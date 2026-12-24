@@ -1,0 +1,35 @@
+#pragma once
+
+/*
+ * DuneOS Hardware Interface — deep sleep (kernel-internal)
+ *
+ * Pure-C API: no SDK types. The ESP-IDF implementation lives in
+ * arch/xtensa_esp32s3/hal/hal_sleep.c. Wake from deep sleep is a reboot, so
+ * nothing here returns after duneos_hal_sleep_enter().
+ *
+ * Returns: 0 on success, -errno on failure (ADR 001).
+ */
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef enum {
+    DUNEOS_SLEEP_WAKE_NONE = 0,   /* this boot did not follow a deep sleep */
+    DUNEOS_SLEEP_WAKE_PIN,
+    DUNEOS_SLEEP_WAKE_TIMER,
+    DUNEOS_SLEEP_WAKE_OTHER,
+} duneos_sleep_wake_t;
+
+/* Clears every wake source armed before, then arms `gpio_num`, with the pull that
+ * keeps it at its inactive level while the chip sleeps. -EINVAL when the pin has
+ * no RTC function. Arm the pin first, then the timer. */
+int duneos_hal_sleep_arm_pin(int gpio_num, bool active_low);
+
+int duneos_hal_sleep_arm_timer(uint32_t seconds);
+
+/* Powers the chip down. Never returns: the next thing that runs is a boot. */
+void duneos_hal_sleep_enter(void) __attribute__((noreturn));
+
+/* Why this boot began, when it followed deep sleep; *pin is the GPIO that woke
+ * the chip for DUNEOS_SLEEP_WAKE_PIN, else -1. */
+duneos_sleep_wake_t duneos_hal_sleep_wake(int *pin);

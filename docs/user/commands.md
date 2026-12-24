@@ -59,6 +59,7 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | `hostapd_cli` | `hostapd_cli` | `-i ap0`, `status`, `all_sta`, `enable`, `disable`, `reload` | Drives the `hostapd` service ([reference](../dev/reference/hostapd-cli.md)). |
 | `wget` | BusyBox `wget` | `-q`, `-O FILE`, `-T SECONDS`, `URL` | `http://` only, no redirects ([reference](../dev/reference/wget.md)). |
 | `companion` | none (`fwupdmgr` is the closest) | `list`, `check`, `update [ID] [--dry-run] [--yes] [--force --reason WHY]` | `fwupdmgr` needs the fwupd service and its online catalogue; `companion` updates only the board's second chip, from an image already on the device ([Companion firmware](companion-firmware.md)). |
+| `power` | none (`systemctl suspend` and `rtcwake` are the closest) | `status`, `sleep [-f] [-t SECONDS]`, `hold cpu\|display` | There is no systemd, and waking up is a restart, where Linux resumes. On the boards that have a wake button ([Sleeping the board](sleep.md)). |
 | `reboot` | `reboot` | `-d SECONDS`, `-f`, `download` | `download` has no Linux counterpart: it restarts the board in the ROM download mode, so a native-USB board can be flashed with no button. |
 
 ## Names that went away

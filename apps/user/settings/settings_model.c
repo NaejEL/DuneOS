@@ -70,6 +70,7 @@ bool sm_panel_visible(int panel, const sm_caps_t *caps)
     if (panel < 0 || panel >= SM_PANEL_COUNT) return false;
     if (panel == SM_BRIGHTNESS) return caps->backlight_dimmable;
     if (panel == SM_SDCARD) return caps->sdctl;
+    if (panel == SM_SLEEP) return caps->can_sleep;
     if (panel == SM_LEDRING) return caps->led_ring;
     if (panel == SM_WALLPAPER) return caps->sd_available;
     if (panel == SM_BATTERY)
@@ -118,6 +119,7 @@ const char *sm_panel_title(int panel)
     case SM_INPUT:   return "Input";
     case SM_LEDRING: return "LED ring";
     case SM_TIME:    return "Time";
+    case SM_SLEEP:   return "Sleep";
     case SM_RESTART: return "Restart";
     default:         return "?";
     }
@@ -393,6 +395,30 @@ void sm_sd_fail_msg(const char *action, int err, const char *err_text,
                  err_text, (unsigned)open_handles);
     else
         snprintf(out, (size_t)cap, "%s failed: %s", action, err_text);
+}
+
+void sm_sleep_fail_msg(int err, bool forced, uint32_t cpu_locks, const char *err_text,
+                       char *out, int cap)
+{
+    if (err == EBUSY && !forced && cpu_locks > 0)
+        snprintf(out, (size_t)cap, "Busy: audio or a USB transfer");
+    else if (err == EBUSY)
+        snprintf(out, (size_t)cap, "Busy: wake key held");
+    else if (err == EAGAIN)
+        snprintf(out, (size_t)cap, "Busy: SD card in use");
+    else if (err == ENOTSUP)
+        snprintf(out, (size_t)cap, "No wake key on this board");
+    else if (err == EACCES)
+        snprintf(out, (size_t)cap, "Sleep not permitted");
+    else
+        snprintf(out, (size_t)cap, "Sleep failed: %s", err_text);
+}
+
+bool sm_sleep_can_force(int err, bool forced, uint32_t cpu_locks)
+{
+    if (forced)
+        return false;
+    return (err == EBUSY && cpu_locks > 0) || err == EAGAIN;
 }
 
 void sm_sd_format_title(uint64_t card_bytes, char *out, int cap)

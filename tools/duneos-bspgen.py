@@ -40,6 +40,9 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   power:
     screen_off_s int     Seconds of input inactivity before the screen turns off
                          (0 disables). Needs a display and an input source.
+    wake_pin     map     {pin: N, active_low: bool} — the RTC GPIO that wakes the
+                         board from deep sleep (ADR 067). Without it the board
+                         cannot deep-sleep. Xtensa chips only; the pin must be RTC-capable.
   main_task_stack int    Bytes for main_task on this board (multiple of 4).
                          Omit to keep the SDK default. Per-board measurement,
                          never a project-wide default — ADR 040.
@@ -692,8 +695,33 @@ def validate_companions(board: dict, yaml_path: Path) -> None:
             f"no entry has transport: wifi.")
 
 
-POWER_KEYS = {"screen_off_s"}
+POWER_KEYS = {"screen_off_s", "wake_pin"}
 SCREEN_OFF_MAX_S = 86400
+
+
+def validate_wake_pin(board: dict, wp, yaml_path: Path) -> None:
+    if not isinstance(wp, dict):
+        die(f"'{yaml_path}' power.wake_pin must be a mapping "
+            f"{{pin: N, active_low: bool}}, got {wp!r}.")
+    unknown = sorted(str(k) for k in wp if k not in board_facts.WAKE_PIN_KEYS)
+    if unknown:
+        die(f"'{yaml_path}' power.wake_pin declares unknown key(s): "
+            f"{', '.join(unknown)}. Valid: {', '.join(board_facts.WAKE_PIN_KEYS)}")
+    pin = wp.get("pin")
+    if isinstance(pin, bool) or not isinstance(pin, int):
+        die(f"'{yaml_path}' power.wake_pin.pin must be an integer GPIO number, got {pin!r}.")
+    if "active_low" in wp and not isinstance(wp["active_low"], bool):
+        die(f"'{yaml_path}' power.wake_pin.active_low must be true or false, "
+            f"got {wp['active_low']!r}.")
+    cpu = board["cpu"]
+    rtc = board_facts.RTC_WAKE_PINS.get(cpu)
+    if rtc is None:
+        die(f"'{yaml_path}' power.wake_pin is set but deep sleep is only implemented "
+            f"for {', '.join(sorted(board_facts.RTC_WAKE_PINS))}, not '{cpu}'.")
+    if pin not in rtc:
+        die(f"'{yaml_path}' power.wake_pin.pin is {pin}, which is not an RTC GPIO on "
+            f"{cpu}: a deep-sleep wake pin must be one of "
+            f"{', '.join(str(p) for p in sorted(rtc))}.")
 
 
 def validate_power(board: dict, yaml_path: Path) -> None:
@@ -710,6 +738,8 @@ def validate_power(board: dict, yaml_path: Path) -> None:
             hints.append(f"power.{k}" + (f" (did you mean 'power.{close[0]}'?)" if close else ""))
         die(f"'{yaml_path}' declares unknown power key(s): {', '.join(hints)}. "
             f"Valid: {', '.join(sorted(POWER_KEYS))}")
+    if "wake_pin" in power:
+        validate_wake_pin(board, power["wake_pin"], yaml_path)
     if "screen_off_s" not in power:
         return
     v = power["screen_off_s"]
@@ -1894,6 +1924,14 @@ def generate(board: dict) -> str:
         lines += [
             "/* ---------- Power ---------- */",
             _define("DUNEOS_POWER_SCREEN_OFF_S", power["screen_off_s"]),
+            "",
+        ]
+    if "wake_pin" in power:
+        wp = power["wake_pin"]
+        lines += [
+            "/* ---------- Deep-sleep wake pin ---------- */",
+            _define("DUNEOS_POWER_WAKE_PIN", wp["pin"]),
+            _define("DUNEOS_POWER_WAKE_ACTIVE_LOW", 1 if wp.get("active_low", True) else 0),
             "",
         ]
 

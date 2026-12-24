@@ -201,6 +201,7 @@ test_libdune_net
 test_enc_reconcile
 test_button_debounce
 test_input_sleep_ready
+test_pm_lock
 test_edit_buf
 test_edit_save
 test_init_after

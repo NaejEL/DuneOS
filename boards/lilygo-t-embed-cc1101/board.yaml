@@ -67,6 +67,12 @@ board:
   # and is swallowed (PWR-01, ADR 051).
   power:
     screen_off_s: 60
+    # Deep-sleep wake (ADR 067): the side key. It is also the recovery pin; the boot
+    # skips the recovery check after a deep-sleep wake, so a key still down does not
+    # boot safe mode. GPIO0 (the knob) is the strap pin and is not used.
+    wake_pin:
+      pin: 6
+      active_low: true
 
   uart:
     - id: 0

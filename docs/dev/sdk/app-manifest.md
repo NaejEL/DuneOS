@@ -181,6 +181,7 @@ used directly under `share/` by the system, so an app cannot be named after one.
 | 12 | 4096 | `TIME` | `settimeofday` (ADR 053) | — (kernel core) |
 | 13 | 8192 | `FIRMWARE` | `/dev/companion*` (companion chip firmware) | `COMPANION` |
 | 14 | 16384 | `NET_ADMIN` | changing an interface address, a route or a DHCP server (the `SIOC*` writes), checked at call time | `WIFI` |
+| 15 | 32768 | `POWER` | `/dev/power`: wake locks and deep sleep | — (kernel core) |
 
 So `permissions: 869` is `GPIO | SPI | FS_READ | FS_WRITE | INPUT | FB`
 (1+4+32+64+256+512) — the typical graphical app. `permissions: 112` is

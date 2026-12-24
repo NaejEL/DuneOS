@@ -30,6 +30,7 @@ POST_BASE_KEYS = {
         r"# [^\n]*\(board\.yaml wifi_static_rx_buffers\)\nCONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=\d+\n\n",
     "wifi_min_largest_block": r"/\* The measured largest-block floor [^\n]*\*/\n#define DUNEOS_WIFI_MIN_LARGEST_BLOCK[^\n]*\n\n",
 }
+WAKE_PIN_BLOCK = r"/\* -+ Deep-sleep wake pin -+ \*/\n(?:#define DUNEOS_POWER_WAKE[^\n]*\n)+\n"
 YAML = Path("board.yaml")
 
 
@@ -269,11 +270,14 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
         before.mkdir(parents=True)
         data = yaml.safe_load(yml.read_text(encoding="utf-8"))
         late = [k for k in POST_BASE_KEYS if k in data.get("board", {})]
+        wake = "wake_pin" in data.get("board", {}).get("power", {})
         base_yml = yml
-        if late:
+        if late or wake:
             base_yml = tmp_path / "before-yaml" / name / "board.yaml"
             base_yml.parent.mkdir(parents=True)
             data["board"] = {k: v for k, v in data["board"].items() if k not in late}
+            if wake:
+                del data["board"]["power"]["wake_pin"]
             base_yml.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
         refused = _run_bspgen(base_tool, base_yml, before)
         if refused.returncode != 0:
@@ -283,6 +287,8 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
             got = masked_output(fname, (now / fname).read_text(encoding="utf-8"))
             for k in late:
                 got = re.sub(POST_BASE_KEYS[k], "", got)
+            if wake:
+                got = re.sub(WAKE_PIN_BLOCK, "", got)
             assert _without_kernel_buttons(got) == masked_output(fname, (before / fname).read_text(encoding="utf-8")), (name, fname)
         compared += 1
     assert "m5stack-cardputer" in boards

@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      21
-#define DUNEOS_VERSION_STRING   "0.21.0"
+#define DUNEOS_ABI_VERSION      22
+#define DUNEOS_VERSION_STRING   "0.22.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -258,6 +258,9 @@ The history recorded in `abi.h` shows what each bump meant:
   of its former reserved bytes, so its size is unchanged. Flags of 0 behave as before and no
   symbol is added. Additive: an app that declares v20 or lower still loads. See
   [Serving the network from an app](serving-the-network.md).
+- **v22** — adds the permission bit `POWER` (bit 15, value 32768) for the new
+  `/dev/power` node (wake locks and deep sleep, four ioctls). No export is added.
+  Additive: an app that declares v21 or lower still loads.
 
 ## ioctls on existing nodes
 

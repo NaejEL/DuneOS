@@ -24,6 +24,7 @@ duneos_reset_cause_t duneos_platform_reset_cause(void)
     case ESP_RST_TASK_WDT: return DUNEOS_RESET_TASK_WDT;
     case ESP_RST_INT_WDT:  return DUNEOS_RESET_INT_WDT;
     case ESP_RST_PANIC:    return DUNEOS_RESET_PANIC;
+    case ESP_RST_DEEPSLEEP: return DUNEOS_RESET_DEEP_SLEEP;
     default:               return DUNEOS_RESET_OTHER;
     }
 }

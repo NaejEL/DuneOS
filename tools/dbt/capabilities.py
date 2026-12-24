@@ -219,6 +219,11 @@ def board_has_network(board_cfg: dict) -> bool:
     return bool(board_get(board_cfg, ["wifi"])) or bool(board_get(board_cfg, ["network"]))
 
 
+def board_has_wake_pin(board_cfg: dict) -> bool:
+    """`power sleep` needs the button that wakes the board: board.yaml power.wake_pin (ADR 067)."""
+    return board_get(board_cfg, ["power", "wake_pin"]) is not None
+
+
 CAPABILITY_MAP: dict[str, CapabilitySpec] = {
     "display": {
         "board_key": ["display", "driver"],
@@ -324,6 +329,12 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "requires": "board.yaml display",
         "sources": [],
         "description": "A display panel whose frame can be captured",
+    },
+    "wake_pin": {
+        "board_check": board_has_wake_pin,
+        "requires": "board.yaml power.wake_pin",
+        "sources": [],
+        "description": "A button that wakes the board from deep sleep (/dev/power, ADR 067)",
     },
     "usb_cdc": {
         "board_check": board_has_usb_cdc,

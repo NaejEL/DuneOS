@@ -32,6 +32,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_twdt_report test_gfx_band test_klog_ring \
            test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
+# PWR-03
+TESTS += test_pm_lock
+
 # NET-RAM-01
 TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 
@@ -624,6 +627,13 @@ test_exec_psram: test_exec_psram.c $(ROOT)/kernel/duneos_loader/src/exec_psram.c
 
 # PWR-01: the screen inactivity decision, from the SHIPPED source. -Werror here
 # is what keeps screen_idle.c free of ESP-IDF and FreeRTOS.
+# ADR 067: the wake-lock ledger and the deep-sleep decisions, pure like screen_idle.
+test_pm_lock: test_pm_lock.c $(KSRC)/power/pm_lock.c $(KSRC)/power/pm_suspend.c \
+              $(KINC)/duneos/pm_lock.h $(KINC)/duneos/pm_suspend.h $(KINC)/duneos/pm_ioctl.h \
+              $(KINC)/duneos/hal_sleep.h $(KINC)/duneos/platform.h tassert.h \
+              $(ROOT)/apps/system/bin/power/power_msg.h
+	$(CC) $(CFLAGS) -I$(KINC) -I$(ROOT)/apps/system/bin/power test_pm_lock.c $(KSRC)/power/pm_lock.c $(KSRC)/power/pm_suspend.c -o $@
+
 test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
@@ -1685,7 +1695,7 @@ test_vfs_console: test_vfs_console.c $(VFS_DIR)/vfs_console.c $(VFS_DIR)/vfs_mou
 # own directory.
 BOOT_DIR := $(ROOT)/kernel/duneos_boot
 test_boot_core: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/duneos/boot.h \
-                $(KINC)/duneos/platform.h stubs_boot/esp_err.h stubs_boot/board_config.h \
+                $(KINC)/duneos/platform.h $(KINC)/duneos/hal_sleep.h stubs_boot/esp_err.h stubs_boot/board_config.h \
                 stubs_boot/duneos/vfs.h stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
@@ -1708,7 +1718,7 @@ test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/inc
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \
                  tassert.h
-	$(CC) $(CFLAGS) -include stubs_init/strlcpy_compat.h -Istubs_boot -I$(KINC) test_init_after.c $(KSRC)/init.c -o $@
+	$(CC) $(CFLAGS) -include stubs_init/strlcpy_compat.h -Istubs_boot -I$(KINC) test_init_after.c $(KSRC)/init.c $(KSRC)/power/pm_suspend.c -o $@
 
 # The radar main loop's minimum wait, from the shipped radar_pace.h.
 test_radar_pace: test_radar_pace.c $(ROOT)/apps/user/radar/radar_pace.h tassert.h

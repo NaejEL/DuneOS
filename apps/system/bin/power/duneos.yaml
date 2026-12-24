@@ -1,0 +1,5 @@
+name: power
+version: "0.1.0"
+required_abi_version: 22
+permissions: 32800        # POWER (32768) | FS_READ (32) — /dev/power; duneos_bin_args reads /tmp/.exec_args
+capabilities: [wake_pin]  # a board with no wake button cannot deep-sleep, so it does not carry the command

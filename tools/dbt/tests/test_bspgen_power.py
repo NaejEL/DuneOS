@@ -1,6 +1,7 @@
-"""Tests for the `power:` board key (PWR-01).
+"""Tests for the `power:` board key (PWR-01, PWR-03).
 
-`power.screen_off_s` is the build-time default of the screen inactivity timeout.
+`power.screen_off_s` is the build-time default of the screen inactivity timeout;
+`power.wake_pin` is the RTC GPIO that wakes the board from deep sleep (ADR 067).
 Every fixture is written into tmp_path; nothing here reads a generated file.
 """
 
@@ -133,8 +134,70 @@ def test_any_input_source_is_enough(tmp_path, source):
     BSPGEN.validate_power(board, tmp_path / "board.yaml")
 
 
+WAKE_PIN = "DUNEOS_POWER_WAKE_PIN"
+WAKE_LOW = "DUNEOS_POWER_WAKE_ACTIVE_LOW"
+
+
+def _define_value(header, name):
+    return [l for l in header.splitlines() if f"#define {name} " in l][0].split()[-1]
+
+
+def test_wake_pin_is_emitted(tmp_path):
+    header = _header(tmp_path, _board(power={"wake_pin": {"pin": 0, "active_low": True}}))
+    assert _define_value(header, WAKE_PIN) == "0"
+    assert _define_value(header, WAKE_LOW) == "1"
+
+
+def test_wake_pin_active_high_and_default_polarity(tmp_path):
+    high = _header(tmp_path, _board(power={"wake_pin": {"pin": 7, "active_low": False}}))
+    assert _define_value(high, WAKE_LOW) == "0"
+    default = _header(tmp_path, _board(power={"wake_pin": {"pin": 7}}))
+    assert _define_value(default, WAKE_LOW) == "1"
+
+
+def test_no_wake_pin_emits_neither_define(tmp_path):
+    header = _header(tmp_path, _board(power={"screen_off_s": 60}))
+    assert WAKE_PIN not in header
+    assert WAKE_LOW not in header
+
+
+@pytest.mark.parametrize("wake_pin", [
+    {"pin": 22, "active_low": True},
+    {"pin": -1},
+    {"pin": True},
+    {"pin": "6"},
+    {"active_low": True},
+    {"pin": 6, "active_low": "yes"},
+    {"pin": 6, "active_low": 1},
+    {"pin": 6, "pull": "up"},
+    6,
+    [6],
+])
+def test_bad_wake_pin_is_refused_by_key(tmp_path, capsys, wake_pin):
+    with pytest.raises(SystemExit) as exc:
+        _checked(tmp_path, _board(power={"wake_pin": wake_pin}))
+    assert exc.value.code != 0
+    assert "power.wake_pin" in capsys.readouterr().err
+
+
+def test_wake_pin_needs_an_rtc_capable_chip(tmp_path, capsys):
+    board = _board(power={"wake_pin": {"pin": 6}})
+    board["cpu"] = "esp32c3"
+    with pytest.raises(SystemExit) as exc:
+        _checked(tmp_path, board)
+    assert exc.value.code != 0
+    assert "power.wake_pin" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("name", ["m5stack-cardputer", "lilygo-t-embed-cc1101"])
 def test_target_boards_declare_sixty_seconds(name):
     board = yaml.safe_load(
         (REPO_ROOT / "boards" / name / "board.yaml").read_text(encoding="utf-8"))["board"]
-    assert board["power"] == {"screen_off_s": 60}
+    assert board["power"]["screen_off_s"] == 60
+
+
+@pytest.mark.parametrize("name,pin", [("m5stack-cardputer", 0), ("lilygo-t-embed-cc1101", 6)])
+def test_target_boards_declare_their_wake_pin(name, pin):
+    board = yaml.safe_load(
+        (REPO_ROOT / "boards" / name / "board.yaml").read_text(encoding="utf-8"))["board"]
+    assert board["power"]["wake_pin"] == {"pin": pin, "active_low": True}

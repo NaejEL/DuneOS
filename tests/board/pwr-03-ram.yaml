@@ -1,0 +1,430 @@
+# PWR-03 AC15 on the CardPuter (3-2), `cardputer-release` image: deep sleep costs about 2.4 KB of internal RAM,
+# so every program of the image must still start beside WiFi. Run it twice, on a cold boot each time, with the card in
+# the slot: first on the reference image (the same tree without deep sleep, train/2-services-shell at 9a862ef1), then on
+# this one. No --fail-fast.
+#   python3 tools/dbt.py shell script tests/board/pwr-03-ram.yaml --usb 3-2 --log pwr-03-ram-REF.log
+#   python3 tools/dbt.py shell script tests/board/pwr-03-ram.yaml --usb 3-2 --log pwr-03-ram-NEW.log
+# It passes when every step that passes on the reference passes here. `power status` is the one step expected to fail
+# on the reference (`not found`). Record MemFreeBytes and MemLargest of the points next to the reference's.
+#
+# Before: the board has at least one saved WiFi network in range (network 0). No network name, key or address is in
+# this file and none is printed by a step, but the klog in the --log file can name the network: do not commit the log.
+#
+# The launcher hands the device to an app and is loaded again when the app ends, so a graphical app is started with
+# the launcher stopped and the launcher is then started again beside WiFi. iconcache runs in both ways the launcher
+# uses it: beside the launcher, and in its place. A command that would act on the board or the card gets an option it
+# refuses (`-Z`): its own diagnostic proves that it was loaded and ran. Nothing sleeps, formats, unmounts, restarts
+# the board or makes a sound.
+description: Launcher and WiFi up, then every program of the release image starts, the icon cache included.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 30
+
+  # Point 1: idle, the services and the launcher.
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\blauncher\b'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\bkb_iomatrix\b'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\bsyslogd\b'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +\d+ kB$'
+      - '^MemFreeBytes: +\d+ B$'
+
+  # Point 2: the launcher with WiFi connected.
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: wpa_cli select_network 0
+    status: 0
+    timeout: 60
+    expect:
+      - '^OK$'
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: wpa_cli status | grep wpa_state
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED$'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\blauncher\b'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +\d+ kB$'
+      - '^MemFreeBytes: +\d+ B$'
+
+  # The icon cache beside the launcher.
+  - kind: run
+    command: iconcache
+    status: 0
+    timeout: 180
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\blauncher\b'
+
+  # The icon cache and each graphical app in the place of the launcher, which then loads again (point 3).
+  - kind: run
+    command: stop launcher
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iconcache
+    status: 0
+    timeout: 180
+  - kind: run
+    command: start launcher
+    status: 0
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\blauncher\b'
+  - kind: run
+    command: stop launcher
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\bsettings\b'
+  - kind: run
+    command: killall settings
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: start launcher
+    status: 0
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\blauncher\b'
+  - kind: run
+    command: stop launcher
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: wifi > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\bwifi\b'
+  - kind: run
+    command: killall wifi
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: start launcher
+    status: 0
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\blauncher\b'
+  - kind: run
+    command: stop launcher
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: splash
+    status: 0
+    timeout: 60
+  - kind: run
+    command: start launcher
+    status: 0
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\blauncher\b'
+  - kind: run
+    command: wpa_cli status | grep wpa_state
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +\d+ kB$'
+      - '^MemFreeBytes: +\d+ B$'
+
+  # The services that are not resident at this point.
+  - kind: run
+    command: killall ntpd > /dev/null 2>&1
+    status: any
+  - kind: run
+    command: ntpd > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\bntpd\b'
+  - kind: run
+    command: killall ntpd
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: networking
+    status: 0
+    timeout: 60
+  - kind: run
+    command: wpa_migrate -Z
+    status: 2
+  - kind: run
+    command: restart syslogd
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\bsyslogd\b'
+
+  # The shell commands, launcher and WiFi still up.
+  - kind: run
+    command: ls /bin
+    status: 0
+    expect:
+      - '^launcher\.dap$'
+  - kind: run
+    command: mkdir -p /data/pwr03
+    status: 0
+  - kind: run
+    command: cp /init.yaml /data/pwr03/a
+    status: 0
+  - kind: run
+    command: touch /data/pwr03/b
+    status: 0
+  - kind: run
+    command: mv /data/pwr03/b /data/pwr03/c
+    status: 0
+  - kind: run
+    command: find /data/pwr03 -name c
+    status: 0
+    expect:
+      - '^/data/pwr03/c$'
+  - kind: run
+    command: cat /data/pwr03/a | wc -l
+    status: 0
+    expect:
+      - '^ *[1-9]\d*'
+  - kind: run
+    command: head -n 1 /data/pwr03/a
+    status: 0
+  - kind: run
+    command: tail -n 1 /data/pwr03/a
+    status: 0
+  - kind: run
+    command: grep -c path /data/pwr03/a
+    status: 0
+    expect:
+      - '^[1-9]\d*$'
+  - kind: run
+    command: sed -n 1p /data/pwr03/a
+    status: 0
+  - kind: run
+    command: du -s /data/pwr03
+    status: 0
+  - kind: run
+    command: df
+    status: 0
+  - kind: run
+    command: rm -r /data/pwr03
+    status: 0
+  - kind: run
+    command: sleep 1
+    status: 0
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: services
+    status: 0
+  - kind: run
+    command: kill -l
+    status: 0
+  - kind: run
+    command: klog > /dev/null
+    status: 0
+    timeout: 60
+  - kind: run
+    command: sd info
+    status: 0
+  - kind: run
+    command: mount
+    status: 0
+  - kind: run
+    command: battery
+    status: 0
+  - kind: run
+    command: gpio info
+    status: 0
+  - kind: run
+    command: ifconfig wlan0 > /dev/null
+    status: 0
+  - kind: run
+    command: route -n > /dev/null
+    status: 0
+  - kind: run
+    command: iw dev > /dev/null
+    status: 0
+  - kind: run
+    command: wpa_cli ping
+    status: 0
+    expect:
+      - '^PONG$'
+  - kind: run
+    command: power status
+    status: 0
+    expect:
+      - '^wake pin: GPIO0, active low$'
+      - '^cpu locks: 0$'
+  - kind: run
+    command: logread -Z
+    status: nonzero
+    expect:
+      - '^logread: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: umount -Z
+    status: nonzero
+    expect:
+      - '^umount: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: mkfs.vfat -Z
+    status: nonzero
+    expect:
+      - '^mkfs\.vfat: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: reboot -Z
+    status: nonzero
+    expect:
+      - '^reboot: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: usbmode -Z
+    status: nonzero
+    expect:
+      - '^usbmode: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: i2c -Z
+    status: nonzero
+    expect:
+      - '^i2c: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: i2cdetect -Z
+    status: nonzero
+    expect:
+      - '^i2cdetect: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: evtest -Z
+    status: nonzero
+    expect:
+      - '^evtest: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: ping -Z
+    status: nonzero
+    expect:
+      - '^ping: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+
+  # Point 4: at the end, everything still up.
+  - kind: run
+    command: wpa_cli status | grep wpa_state
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED$'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - '\blauncher\b'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemLargest: +\d+ kB$'
+      - '^MemFreeBytes: +\d+ B$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|driver table full'

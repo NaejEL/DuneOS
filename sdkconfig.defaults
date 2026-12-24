@@ -167,3 +167,10 @@ CONFIG_I2C_MASTER_ISR_HANDLER_IN_IRAM=n
 CONFIG_SPI_SLAVE_ISR_IN_IRAM=n
 CONFIG_GDMA_ISR_HANDLER_IN_IRAM=n
 CONFIG_LIBC_LOCKS_PLACE_IN_IRAM=n
+
+# PWR-03: the boards only ever deep-sleep (esp_deep_sleep_start); light sleep and
+# tickless idle are never started (no power-management config, no light-sleep caller).
+# CPU power-down in light sleep is the one sleep option that keeps code in IRAM for
+# nothing here: sleep_cpu.c's retention and rtc_cntl_hal's DMA-link code. Deep sleep
+# powers the CPU domain down by itself and never reads it.
+CONFIG_PM_POWER_DOWN_CPU_IN_LIGHT_SLEEP=n

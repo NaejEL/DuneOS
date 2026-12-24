@@ -16,13 +16,14 @@ typedef enum {
     DUNEOS_RESET_TASK_WDT,
     DUNEOS_RESET_INT_WDT,
     DUNEOS_RESET_PANIC,
+    DUNEOS_RESET_DEEP_SLEEP,
 } duneos_reset_cause_t;
 
 /* Wires stdin/stdout to the board's console peripheral when that needs code
  * before the VFS comes up. A no-op where the SDK sets the console up itself. */
 void duneos_platform_early_console(void);
 
-/* Why the previous run ended. The boot core only distinguishes the four above. */
+/* Why the previous run ended. The boot core only distinguishes the five above. */
 duneos_reset_cause_t duneos_platform_reset_cause(void);
 
 /* The real size of the stack the boot code runs on, in bytes — not the Kconfig
