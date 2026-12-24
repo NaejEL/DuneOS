@@ -182,3 +182,4 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 - The devfs backend keeps `.waits = true`: a blocking `/dev` read waits outside any section; the driver's read after the readiness hook, and its write, are sections opened by `devfs_read` and `devfs_write`.
 - AC11, CardPuter "before" size: not recorded. The orchestrator measures it, with the "before" sizes of the other boards, by building the base commit before merge.
 - Cost per call (Risks): not measured. A host micro-benchmark would time the host's spinlock and a short list, not the ESP32-S3's, so it would say nothing about the board. The 10000 small `/dev/null` writes, before and after, are left to the board run.
+- .harness/runs/cut-1224-0854/ (builder-1.md builder-2.md verifier-1.md verifier-2.md )
