@@ -381,6 +381,10 @@ int duneos_child_wait(int pid, int *code, void (*sink)(const char *, int, void *
     return duneos_child_wait_err(pid, code, sink, ctx, NULL, NULL, timeout_ms);
 }
 
+int g_ppid = 1;
+
+int t_getppid(void) { return g_ppid; }
+
 int t_kill(int pid, int sig)
 {
     if (g_nkills < 32) { g_kills[g_nkills] = pid; g_kill_sigs[g_nkills++] = sig; }

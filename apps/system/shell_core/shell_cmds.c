@@ -376,9 +376,9 @@ static void cmd_help(void)
         "Globs:      *  ?  [..]   (expanded against the filesystem)\0"
         "External (the apps of $PATH):\0"
         "  ls cat cp head tail touch wc du df grep sed find\0"
-        "  mkdir(-p) rm(-rf) mv  free klog gpio i2c battery\0"
-        "  services restart reboot input ping\0"
-        "  i2c: scan | read|write [-w16] bus addr reg .. | watch bus addr [reg] [n] [ms] [s]\0";
+        "  mkdir(-p) rm(-rf) mv  free klog\0"
+        "  gpioinfo gpioget gpioset  i2cdetect i2cget i2cset i2ctransfer\0"
+        "  services restart reboot ping\0";
     for (const char *p = k_help; *p; p += strlen(p) + 1) sh_emitln(p);
 }
 #endif
@@ -972,6 +972,17 @@ static int s_loop_ctl = LOOP_NONE;   /* set by break/continue/return/exit, consu
 #define SUB_NOTE(n) ((void)0)
 #define SH_LAST_BG  s_last_bg
 #define SH_ARGC     0
+#endif
+
+#ifndef SHELL_SH
+/* A shell some program started ends with a status that program can read. One that init started
+ * has no reader, and the supervisor counts a non-zero end as a crash: four of them within 30 s
+ * switch the service off, and that service is the only way in on a board with no other console. */
+static int resident_exit_code(int argc, char **argv)
+{
+    if (getppid() == DUNEOS_PID_BOOT) return 0;
+    return argc > 1 ? atoi(argv[1]) & 0xff : s_status;
+}
 #endif
 
 static int var_find(const char *name)
@@ -1821,7 +1832,7 @@ static int cmd_exit(int argc, char **argv)
 /* `exit` inside a script run by name ends that script; everywhere else the shell. */
 static int cmd_exit(int argc, char **argv)
 {
-    if (!s_script_lvl) { jobs_end(); shell_close_console(); duneos_exit(argc > 1 ? atoi(argv[1]) & 0xff : 0); }
+    if (!s_script_lvl) { jobs_end(); shell_close_console(); duneos_exit(resident_exit_code(argc, argv)); }
     s_loop_ctl = LOOP_EXIT;
     return argc > 1 ? atoi(argv[1]) & 0xff : s_status;
 }
@@ -1859,7 +1870,7 @@ static int cmd_exit(int argc, char **argv)
 {
     jobs_end();
     shell_close_console();
-    duneos_exit(argc > 1 ? atoi(argv[1]) & 0xff : 0);
+    duneos_exit(resident_exit_code(argc, argv));
     return 0;
 }
 #endif

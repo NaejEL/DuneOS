@@ -1,4 +1,6 @@
-name: gpio
+name: gpioinfo
 version: "0.1.0"
 required_abi_version: 1
 permissions: 33           # GPIO | FS_READ
+sources:
+  - $ROOT/apps/system/bin/gpioget/gpiotools.c

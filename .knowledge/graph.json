@@ -108,11 +108,6 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/system/bin/battery/battery.c"
-  },
-  {
-   "count": 1,
-   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/cat/cat.c"
   },
   {
@@ -208,27 +203,47 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/system/bin/gpio/gpio.c"
+   "src": "apps/system/bin/gpioget/gpioget.c"
   },
   {
-   "count": 1,
+   "count": 3,
+   "dst": "GPIO_V2_LINE_FLAG_ACTIVE_LOW",
+   "src": "apps/system/bin/gpioget/gpiotools.c"
+  },
+  {
+   "count": 2,
    "dst": "GPIO_V2_LINE_FLAG_BIAS_DISABLED",
-   "src": "apps/system/bin/gpio/gpio.c"
+   "src": "apps/system/bin/gpioget/gpiotools.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "GPIO_V2_LINE_FLAG_BIAS_PULL_DOWN",
-   "src": "apps/system/bin/gpio/gpio.c"
+   "src": "apps/system/bin/gpioget/gpiotools.c"
   },
   {
-   "count": 1,
+   "count": 2,
    "dst": "GPIO_V2_LINE_FLAG_BIAS_PULL_UP",
-   "src": "apps/system/bin/gpio/gpio.c"
+   "src": "apps/system/bin/gpioget/gpiotools.c"
   },
   {
    "count": 2,
    "dst": "GPIO_V2_LINE_FLAG_OUTPUT",
-   "src": "apps/system/bin/gpio/gpio.c"
+   "src": "apps/system/bin/gpioget/gpiotools.c"
+  },
+  {
+   "count": 1,
+   "dst": "GPIO_V2_GET_LINEINFO_IOCTL",
+   "src": "apps/system/bin/gpioget/gpiotools_sys.h"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/gpioinfo/gpioinfo.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/gpioset/gpioset.c"
   },
   {
    "count": 1,
@@ -253,52 +268,57 @@
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
-   "src": "apps/system/bin/i2c/i2c.c"
+   "src": "apps/system/bin/i2c_watch/i2c_watch.c"
   },
   {
    "count": 1,
-   "dst": "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
-   "src": "apps/system/bin/i2c/i2c_cli.c"
+   "dst": "I2CW_WATCH_INTERVAL_DEFAULT_MS",
+   "src": "apps/system/bin/i2c_watch/i2c_watch_cli.c"
   },
   {
    "count": 1,
-   "dst": "I2C_CLI_WATCH_INTERVAL_MAX_MS",
-   "src": "apps/system/bin/i2c/i2c_cli.c"
+   "dst": "I2CW_WATCH_INTERVAL_MAX_MS",
+   "src": "apps/system/bin/i2c_watch/i2c_watch_cli.c"
   },
   {
    "count": 1,
-   "dst": "I2C_CLI_WATCH_SECONDS_DEFAULT",
-   "src": "apps/system/bin/i2c/i2c_cli.c"
+   "dst": "I2CW_WATCH_SECONDS_DEFAULT",
+   "src": "apps/system/bin/i2c_watch/i2c_watch_cli.c"
   },
   {
    "count": 1,
-   "dst": "I2C_CLI_WATCH_SECONDS_MAX",
-   "src": "apps/system/bin/i2c/i2c_cli.c"
+   "dst": "I2CW_WATCH_INTERVAL_DEFAULT_MS",
+   "src": "apps/system/bin/i2c_watch/i2c_watch_cli.h"
   },
   {
    "count": 1,
-   "dst": "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
-   "src": "apps/system/bin/i2c/i2c_cli.h"
+   "dst": "I2CW_WATCH_INTERVAL_MAX_MS",
+   "src": "apps/system/bin/i2c_watch/i2c_watch_cli.h"
   },
   {
    "count": 1,
-   "dst": "I2C_CLI_WATCH_INTERVAL_MAX_MS",
-   "src": "apps/system/bin/i2c/i2c_cli.h"
-  },
-  {
-   "count": 1,
-   "dst": "I2C_CLI_WATCH_SECONDS_DEFAULT",
-   "src": "apps/system/bin/i2c/i2c_cli.h"
-  },
-  {
-   "count": 1,
-   "dst": "I2C_CLI_WATCH_SECONDS_MAX",
-   "src": "apps/system/bin/i2c/i2c_cli.h"
+   "dst": "I2CW_WATCH_SECONDS_DEFAULT",
+   "src": "apps/system/bin/i2c_watch/i2c_watch_cli.h"
   },
   {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/system/bin/i2cdetect/i2cdetect.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/i2cget/i2cget.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/i2cset/i2cset.c"
+  },
+  {
+   "count": 1,
+   "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
+   "src": "apps/system/bin/i2ctransfer/i2ctransfer.c"
   },
   {
    "count": 1,
@@ -806,24 +826,9 @@
    "src": "apps/user/nfc/nfc.c"
   },
   {
-   "count": 2,
-   "dst": "psx_thread_block_signals",
-   "src": "apps/user/posix_suite/harness/psx.c"
-  },
-  {
    "count": 1,
    "dst": "DUNEOS_EXEC_ARGS_BUF_SIZE",
    "src": "apps/user/posix_suite/harness/psx.h"
-  },
-  {
-   "count": 1,
-   "dst": "psx_thread_block_signals",
-   "src": "apps/user/posix_suite/harness/psx.h"
-  },
-  {
-   "count": 1,
-   "dst": "psx_thread_block_signals",
-   "src": "apps/user/posix_suite/signals/signals.c"
   },
   {
    "count": 2,
@@ -843,11 +848,6 @@
   {
    "count": 3,
    "dst": "posix_spawn_file_actions_init",
-   "src": "apps/user/posix_suite/spawn/spawn.c"
-  },
-  {
-   "count": 3,
-   "dst": "posix_spawnattr_getflags",
    "src": "apps/user/posix_suite/spawn/spawn.c"
   },
   {
@@ -873,11 +873,6 @@
   {
    "count": 2,
    "dst": "posix_spawnattr_getsigmask",
-   "src": "apps/user/posix_suite/spawn/spawn.c"
-  },
-  {
-   "count": 3,
-   "dst": "posix_spawnattr_setflags",
    "src": "apps/user/posix_suite/spawn/spawn.c"
   },
   {
@@ -1198,11 +1193,6 @@
   {
    "count": 7,
    "dst": "posix_spawn_file_actions_init",
-   "src": "apps/user/test_spawn/test_spawn.c"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setflags",
    "src": "apps/user/test_spawn/test_spawn.c"
   },
   {
@@ -2277,11 +2267,6 @@
   },
   {
    "count": 1,
-   "dst": "posix_spawnattr_getflags",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
    "dst": "posix_spawnattr_getpgroup",
    "src": "docs/dev/posix-conformance.md"
   },
@@ -2303,11 +2288,6 @@
   {
    "count": 1,
    "dst": "posix_spawnattr_getsigmask",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setflags",
    "src": "docs/dev/posix-conformance.md"
   },
   {
@@ -7432,11 +7412,6 @@
   },
   {
    "count": 1,
-   "dst": "posix_spawnattr_getflags",
-   "src": "libdune/src/libdune_spawn.c"
-  },
-  {
-   "count": 1,
    "dst": "posix_spawnattr_getpgroup",
    "src": "libdune/src/libdune_spawn.c"
   },
@@ -7458,11 +7433,6 @@
   {
    "count": 1,
    "dst": "posix_spawnattr_getsigmask",
-   "src": "libdune/src/libdune_spawn.c"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setflags",
    "src": "libdune/src/libdune_spawn.c"
   },
   {
@@ -13191,6 +13161,31 @@
    "src": "tests/host/test_gfx_wide.c"
   },
   {
+   "count": 3,
+   "dst": "GPIO_V2_LINE_FLAG_ACTIVE_LOW",
+   "src": "tests/host/test_gpio_tools.c"
+  },
+  {
+   "count": 1,
+   "dst": "GPIO_V2_LINE_FLAG_BIAS_DISABLED",
+   "src": "tests/host/test_gpio_tools.c"
+  },
+  {
+   "count": 1,
+   "dst": "GPIO_V2_LINE_FLAG_BIAS_PULL_DOWN",
+   "src": "tests/host/test_gpio_tools.c"
+  },
+  {
+   "count": 3,
+   "dst": "GPIO_V2_LINE_FLAG_BIAS_PULL_UP",
+   "src": "tests/host/test_gpio_tools.c"
+  },
+  {
+   "count": 4,
+   "dst": "GPIO_V2_LINE_FLAG_OUTPUT",
+   "src": "tests/host/test_gpio_tools.c"
+  },
+  {
    "count": 2,
    "dst": "GPIO_V2_GET_LINEINFO_IOCTL",
    "src": "tests/host/test_gpio_v2.c"
@@ -17077,6 +17072,26 @@
   },
   {
    "count": 2,
+   "dst": "test_resident_with_a_parent",
+   "src": "tests/host/test_shell_exit.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_resident_without_a_parent",
+   "src": "tests/host/test_shell_exit.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_script_ends_with_the_last_status",
+   "src": "tests/host/test_shell_exit.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_sh_returns_the_last_status",
+   "src": "tests/host/test_shell_exit.c"
+  },
+  {
+   "count": 2,
    "dst": "test_for_word_limit_through_sh",
    "src": "tests/host/test_shell_handoff.c"
   },
@@ -19937,11 +19952,6 @@
   },
   {
    "count": 2,
-   "dst": "posix_spawnattr_getflags",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
    "dst": "posix_spawnattr_getpgroup",
    "src": "tools/dbt/posix_probe.json"
   },
@@ -19963,11 +19973,6 @@
   {
    "count": 2,
    "dst": "posix_spawnattr_getsigmask",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
-   "dst": "posix_spawnattr_setflags",
    "src": "tools/dbt/posix_probe.json"
   },
   {
@@ -20067,11 +20072,6 @@
   },
   {
    "count": 2,
-   "dst": "posix_spawnattr_getflags",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 2,
    "dst": "posix_spawnattr_getpgroup",
    "src": "tools/dbt/posix_profile.yaml"
   },
@@ -20093,11 +20093,6 @@
   {
    "count": 2,
    "dst": "posix_spawnattr_getsigmask",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 2,
-   "dst": "posix_spawnattr_setflags",
    "src": "tools/dbt/posix_profile.yaml"
   },
   {
@@ -33957,11 +33952,6 @@
   },
   {
    "count": 1,
-   "dst": "posix_spawnattr_getflags",
-   "src": "tools/dbt/tests/test_spawn_exports.py"
-  },
-  {
-   "count": 1,
    "dst": "posix_spawnattr_getpgroup",
    "src": "tools/dbt/tests/test_spawn_exports.py"
   },
@@ -33983,11 +33973,6 @@
   {
    "count": 1,
    "dst": "posix_spawnattr_getsigmask",
-   "src": "tools/dbt/tests/test_spawn_exports.py"
-  },
-  {
-   "count": 1,
-   "dst": "posix_spawnattr_setflags",
    "src": "tools/dbt/tests/test_spawn_exports.py"
   },
   {
@@ -35697,8 +35682,6 @@
    "apps/system/bala_safe/duneos.yaml",
    "apps/system/battery_daemon/battery_daemon.c",
    "apps/system/battery_daemon/duneos.yaml",
-   "apps/system/bin/battery/battery.c",
-   "apps/system/bin/battery/duneos.yaml",
    "apps/system/bin/cat/cat.c",
    "apps/system/bin/cat/duneos.yaml",
    "apps/system/bin/companion/companion.c",
@@ -35733,8 +35716,15 @@
    "apps/system/bin/free/free.c",
    "apps/system/bin/free/free_fmt.c",
    "apps/system/bin/free/free_fmt.h",
-   "apps/system/bin/gpio/duneos.yaml",
-   "apps/system/bin/gpio/gpio.c",
+   "apps/system/bin/gpioget/duneos.yaml",
+   "apps/system/bin/gpioget/gpioget.c",
+   "apps/system/bin/gpioget/gpiotools.c",
+   "apps/system/bin/gpioget/gpiotools.h",
+   "apps/system/bin/gpioget/gpiotools_sys.h",
+   "apps/system/bin/gpioinfo/duneos.yaml",
+   "apps/system/bin/gpioinfo/gpioinfo.c",
+   "apps/system/bin/gpioset/duneos.yaml",
+   "apps/system/bin/gpioset/gpioset.c",
    "apps/system/bin/grep/duneos.yaml",
    "apps/system/bin/grep/grep.c",
    "apps/system/bin/head/duneos.yaml",
@@ -35743,14 +35733,23 @@
    "apps/system/bin/hostapd_cli/hostapd_cli.c",
    "apps/system/bin/hostapd_cli/hostapd_cli_core.c",
    "apps/system/bin/hostapd_cli/hostapd_cli_core.h",
-   "apps/system/bin/i2c/duneos.yaml",
-   "apps/system/bin/i2c/i2c.c",
-   "apps/system/bin/i2c/i2c_cli.c",
-   "apps/system/bin/i2c/i2c_cli.h",
+   "apps/system/bin/i2c_watch/duneos.yaml",
+   "apps/system/bin/i2c_watch/i2c_watch.c",
+   "apps/system/bin/i2c_watch/i2c_watch_cli.c",
+   "apps/system/bin/i2c_watch/i2c_watch_cli.h",
    "apps/system/bin/i2cdetect/duneos.yaml",
    "apps/system/bin/i2cdetect/i2cdetect.c",
    "apps/system/bin/i2cdetect/i2cdetect_cli.c",
    "apps/system/bin/i2cdetect/i2cdetect_cli.h",
+   "apps/system/bin/i2cget/duneos.yaml",
+   "apps/system/bin/i2cget/i2cget.c",
+   "apps/system/bin/i2cget/i2ctools.c",
+   "apps/system/bin/i2cget/i2ctools.h",
+   "apps/system/bin/i2cget/i2ctools_sys.h",
+   "apps/system/bin/i2cset/duneos.yaml",
+   "apps/system/bin/i2cset/i2cset.c",
+   "apps/system/bin/i2ctransfer/duneos.yaml",
+   "apps/system/bin/i2ctransfer/i2ctransfer.c",
    "apps/system/bin/ifconfig/duneos.yaml",
    "apps/system/bin/ifconfig/ifconfig.c",
    "apps/system/bin/ifconfig/ifconfig_fmt.c",
@@ -37545,6 +37544,7 @@
    "tests/host/test_gfx_font_pin.c",
    "tests/host/test_gfx_wide.c",
    "tests/host/test_glob.c",
+   "tests/host/test_gpio_tools.c",
    "tests/host/test_gpio_v2.c",
    "tests/host/test_gpio_v2_abi.c",
    "tests/host/test_heap_map.c",
@@ -37680,6 +37680,7 @@
    "tests/host/test_shell_blocking.c",
    "tests/host/test_shell_complete.c",
    "tests/host/test_shell_exec_args.c",
+   "tests/host/test_shell_exit.c",
    "tests/host/test_shell_fd_guard.c",
    "tests/host/test_shell_handoff.c",
    "tests/host/test_shell_handoff_full.c",
@@ -38307,10 +38308,9 @@
    "HOST_STUB_DUNEOS_SOCKET_H",
    "HOST_STUB_STRLCPY_COMPAT_H",
    "HTTPD_REQUEST_TIMEOUT_MS",
-   "I2C_CLI_WATCH_INTERVAL_DEFAULT_MS",
-   "I2C_CLI_WATCH_INTERVAL_MAX_MS",
-   "I2C_CLI_WATCH_SECONDS_DEFAULT",
-   "I2C_CLI_WATCH_SECONDS_MAX",
+   "I2CW_WATCH_INTERVAL_DEFAULT_MS",
+   "I2CW_WATCH_INTERVAL_MAX_MS",
+   "I2CW_WATCH_SECONDS_DEFAULT",
    "ICON_PATH_GAMEPAD_VARIANT",
    "KEY_DESTRUCTOR_ITERATIONS",
    "LIRC_DUNEOS_CARRIER_DEFAULT_HZ",
@@ -38687,13 +38687,11 @@
    "posix_spawn_file_actions_adddup2",
    "posix_spawn_file_actions_destroy",
    "posix_spawn_file_actions_init",
-   "posix_spawnattr_getflags",
    "posix_spawnattr_getpgroup",
    "posix_spawnattr_getschedparam",
    "posix_spawnattr_getschedpolicy",
    "posix_spawnattr_getsigdefault",
    "posix_spawnattr_getsigmask",
-   "posix_spawnattr_setflags",
    "posix_spawnattr_setpgroup",
    "posix_spawnattr_setschedparam",
    "posix_spawnattr_setschedpolicy",
@@ -38701,7 +38699,6 @@
    "posix_spawnattr_setsigmask",
    "private_capability_problems",
    "probe_format_source_stats",
-   "psx_thread_block_signals",
    "pthread_attr_getdetachstate",
    "pthread_attr_getstacksize",
    "pthread_attr_setdetachstate",
@@ -41567,6 +41564,8 @@
    "test_reset_keeps_first_chunk_below_reserve",
    "test_resethand_resets_after_one_delivery",
    "test_resident_shells_stay_under_their_ceilings",
+   "test_resident_with_a_parent",
+   "test_resident_without_a_parent",
    "test_residual_littlefs_enospc_is_the_same_named_error",
    "test_resolve_by_usb_path_ignores_a_rom_device_on_the_path",
    "test_resolve_by_usb_path_picks_the_board_on_that_path",
@@ -41670,6 +41669,7 @@
    "test_scanner_catches_each_forbidden_form",
    "test_schema_accepts_every_kind",
    "test_screenshot_module_has_no_imaging_library",
+   "test_script_ends_with_the_last_status",
    "test_sd_actions_per_state",
    "test_sd_bin_honours_the_captured_contract",
    "test_sd_bin_reads_its_args_through_the_shared_helper",
@@ -41742,6 +41742,7 @@
    "test_sh_in_apps_flash_satisfies_the_rule",
    "test_sh_on_the_sd_card_still_makes_the_scenario",
    "test_sh_on_the_sd_does_not_satisfy_the_rule",
+   "test_sh_returns_the_last_status",
    "test_sh_ships_only_where_the_board_has_psram",
    "test_sh_stderr_is_its_own_stream",
    "test_sh_writes_a_diagnostic_line_in_one_write",
