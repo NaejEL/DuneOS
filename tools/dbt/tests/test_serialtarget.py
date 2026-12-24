@@ -252,11 +252,10 @@ def test_a_tree_goes_in_one_session_and_every_file_is_checked(tmp_path):
     assert link.batches == []                    # nothing moves until it is all known
     target.close()
     assert sorted(target.sent) == sorted(FILES)
-    assert len(link.batches) == 2                # the files, then the manifest
-    assert sorted(link.batches[0]) == sorted(FILES)
-    assert link.batches[1] == [sdtarget.MANIFEST_NAME]
+    assert len(link.batches) == 1                # the files and their manifest, one rb session
+    assert sorted(link.batches[0]) == sorted([*FILES, sdtarget.MANIFEST_NAME])
     assert all(link.card[r] == d for r, d in FILES.items())
-    assert link.baud_seen == [ST.FAST_BAUD] * 2
+    assert link.baud_seen == [ST.FAST_BAUD]
     assert any(c.startswith("sha256sum") for c in link.commands)
     typed = [c for c in link.commands if c.startswith("<rb ")][0]
     assert "stty 460800; rb -y; stty 115200" in typed and typed.startswith("<rb cd /sd;")
@@ -288,7 +287,7 @@ def test_an_unchanged_tree_sends_no_file(tmp_path):
     push(again, root, FILES)
     again.close()
     assert again.sent == [] and sorted(again.skipped) == sorted(FILES)
-    assert link2.batches == [[sdtarget.MANIFEST_NAME]]
+    assert link2.batches == []                   # nothing to send, the manifest is the same
     assert not any(c.startswith("sha256sum") and "bin/a.dap" in c for c in link2.commands)
 
 
@@ -333,7 +332,7 @@ def test_a_file_already_on_the_card_is_not_sent_again_after_an_interrupted_deplo
     push(second, root, FILES)
     second.close()
     assert len(second.skipped) == 2 and len(second.sent) == 1
-    assert sorted(link2.batches[0]) == sorted(set(FILES) - set(second.skipped))
+    assert sorted(link2.batches[0]) == sorted((set(FILES) - set(second.skipped)) | {sdtarget.MANIFEST_NAME})
 
 
 def test_a_checksum_mismatch_is_removed_sent_once_more_then_reported(tmp_path):
@@ -400,7 +399,8 @@ def test_single_icon_images_are_left_out_when_the_pack_carries_them(tmp_path):
     link, target = make()
     push(target, tree(tmp_path, files), sorted(files))
     target.close()
-    assert sorted(link.batches[0]) == ["share/icons/dune/icons.pack", "share/icons/other/32/b.dr"]
+    assert sorted(link.batches[0]) == [sdtarget.MANIFEST_NAME, "share/icons/dune/icons.pack",
+                                       "share/icons/other/32/b.dr"]
     assert target.omitted == ["share/icons/dune/32/a.dr"]
     assert "not sent" in target.summary()
 
@@ -545,3 +545,42 @@ def test_a_shell_that_never_comes_back_is_a_deploy_error_not_a_traceback(monkeyp
     with pytest.raises(DeployError, match="no shell prompt"):
         link._leave()
     link.close()
+
+
+# ----- verifier round 2 ----------------------------------------------------------------------
+
+def test_a_sha256sum_batch_never_holds_more_than_fifteen_files():
+    link, target = make()
+    names = [f"a/{i}" for i in range(40)]
+    target._sums(names)
+    asked = [c for c in link.commands if c.startswith("sha256sum")]
+    assert len(asked) == 3
+    assert all(len(c.split()) - 1 <= ST.SUM_OPERANDS for c in asked)
+    assert sum(len(c.split()) - 1 for c in asked) == 40
+
+
+def test_a_failed_file_costs_a_second_manifest_session_only_then(tmp_path):
+    link, target = make()
+    root = tree(tmp_path, FILES)
+    push(target, root, FILES)
+    target.close()
+    assert len(link.batches) == 1
+
+
+def test_a_port_lost_mid_transfer_is_a_deploy_error_not_a_traceback():
+    class Lost:
+        def wait_prompt(self, *a):
+            raise OSError(5, "device reports readiness to read but returned no data")
+
+    link = ST.SessionLink.__new__(ST.SessionLink)
+    link.session, link.seams, link.say = Lost(), BR.Seams(), lambda *_: None
+    with pytest.raises(DeployError, match="serial port was lost"):
+        link.send_batch("rb -y", [("a", b"1")], 115200)
+
+
+def test_baud_alone_forces_the_serial_target(monkeypatch):
+    monkeypatch.setattr(sdtarget, "gather", lambda **kw: Inputs())
+    monkeypatch.setattr(sdtarget, "default_board", lambda: "m5stack-cardputer")
+    args = argparse.Namespace(to=None, mtp=None, serial=None, force=False, port=None, baud=115200)
+    target = sdtarget.open_target(args, auto=False)
+    assert isinstance(target, ST.SerialTarget) and target.baud == 115200

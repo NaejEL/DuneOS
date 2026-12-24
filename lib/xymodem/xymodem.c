@@ -1,6 +1,7 @@
 #include "duneos/xymodem.h"
 
 #include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define SOH 0x01
@@ -339,23 +340,26 @@ static xym_status_t run(rx_t *s, int *files)
 
 xym_status_t xym_recv_xmodem(const xym_line_t *line, const xym_file_t *file, const char *name)
 {
-    rx_t s;
-    memset(&s, 0, sizeof(s));
-    s.line = line;
-    s.file = file;
-    if (begin_file(&s, name, -1) != 0) return XYM_ERR_FILE;
+    rx_t *s = calloc(1, sizeof(*s));
+    if (!s) return XYM_ERR_FILE;
+    s->line = line;
+    s->file = file;
     int files = 0;
-    return run(&s, &files);
+    xym_status_t st = begin_file(s, name, -1) != 0 ? XYM_ERR_FILE : run(s, &files);
+    free(s);
+    return st;
 }
 
 xym_status_t xym_recv_batch(const xym_line_t *line, const xym_file_t *file, int *files)
 {
-    rx_t s;
-    memset(&s, 0, sizeof(s));
-    s.line = line;
-    s.file = file;
-    s.ymodem = 1;
-    s.crc = 1;
+    rx_t *s = calloc(1, sizeof(*s));
+    if (!s) return XYM_ERR_FILE;
+    s->line = line;
+    s->file = file;
+    s->ymodem = 1;
+    s->crc = 1;
     *files = 0;
-    return run(&s, files);
+    xym_status_t st = run(s, files);
+    free(s);
+    return st;
 }

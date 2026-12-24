@@ -49,6 +49,7 @@ jobs:
       - name: Run dbt Python unit tests
         run: |
           # lrzsz: test_xymodem_pty.py drives the real sx and sb against the host rb and rx.
+          sudo apt-get update
           sudo apt-get install -y lrzsz
           python -m pip install --upgrade pip
           # pyyaml: duneos-bspgen.py sys.exit()s at import time without it,

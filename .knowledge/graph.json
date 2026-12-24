@@ -14002,11 +14002,6 @@
   },
   {
    "count": 2,
-   "dst": "test_last_state_failure",
-   "src": "tests/host/test_ble_probe_model.c"
-  },
-  {
-   "count": 2,
    "dst": "test_names_are_truncated_not_overflowed",
    "src": "tests/host/test_ble_probe_model.c"
   },
@@ -14308,11 +14303,6 @@
   {
    "count": 2,
    "dst": "test_fd_snapshot_and_leaked",
-   "src": "tests/host/test_captured_state.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_leave_ends_capture",
    "src": "tests/host/test_captured_state.c"
   },
   {
@@ -17072,11 +17062,6 @@
   },
   {
    "count": 2,
-   "dst": "test_levels_and_escapes",
-   "src": "tests/host/test_kmsg.c"
-  },
-  {
-   "count": 2,
    "dst": "test_sequence_and_seek_end",
    "src": "tests/host/test_kmsg.c"
   },
@@ -18203,11 +18188,6 @@
   {
    "count": 2,
    "dst": "test_ioctl_permissions_and_names",
-   "src": "tests/host/test_netdev.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_layouts_are_frozen",
    "src": "tests/host/test_netdev.c"
   },
   {
@@ -35892,6 +35872,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_failed_file_costs_a_second_manifest_session_only_then",
+   "src": "tools/dbt/tests/test_serialtarget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_file_already_on_the_card_is_not_sent_again_after_an_interrupted_deploy",
    "src": "tools/dbt/tests/test_serialtarget.py"
   },
@@ -35912,6 +35897,11 @@
   },
   {
    "count": 1,
+   "dst": "test_a_port_lost_mid_transfer_is_a_deploy_error_not_a_traceback",
+   "src": "tools/dbt/tests/test_serialtarget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_profile_board_decides_not_the_active_one",
    "src": "tools/dbt/tests/test_serialtarget.py"
   },
@@ -35923,6 +35913,11 @@
   {
    "count": 1,
    "dst": "test_a_serial_board_goes_to_the_serial_shell_never_to_an_mtp_device",
+   "src": "tools/dbt/tests/test_serialtarget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_sha256sum_batch_never_holds_more_than_fifteen_files",
    "src": "tools/dbt/tests/test_serialtarget.py"
   },
   {
@@ -35948,6 +35943,11 @@
   {
    "count": 1,
    "dst": "test_another_board_is_refused_before_anything_is_written",
+   "src": "tools/dbt/tests/test_serialtarget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_baud_alone_forces_the_serial_target",
    "src": "tools/dbt/tests/test_serialtarget.py"
   },
   {
@@ -41533,6 +41533,7 @@
    "test_a_failed_calloc_check_fails_the_run",
    "test_a_failed_captured_check_withholds_the_pass_marker",
    "test_a_failed_classification_is_not_remembered",
+   "test_a_failed_file_costs_a_second_manifest_session_only_then",
    "test_a_failed_file_is_counted_named_and_exits_non_zero",
    "test_a_failed_recovery_says_to_reset_by_hand_and_flash_again",
    "test_a_failed_recovery_shows_the_tail_of_esptools_output",
@@ -41831,6 +41832,7 @@
    "test_a_poll_that_repaints_and_never_presents_is_caught",
    "test_a_pool_above_the_external_threshold_is_not_charged_to_internal_ram",
    "test_a_pool_with_no_iram_only_part_is_served_by_the_overflow",
+   "test_a_port_lost_mid_transfer_is_a_deploy_error_not_a_traceback",
    "test_a_portrait_board_scales_by_its_short_side_not_its_height",
    "test_a_portrait_screen_on_its_own_panel_is_the_identity",
    "test_a_pref_writer_without_fs_write_is_caught",
@@ -41954,6 +41956,7 @@
    "test_a_set_mixing_a_native_and_a_passthrough_fd_is_refused",
    "test_a_set_mixing_devfs_and_a_passthrough_fd_is_refused",
    "test_a_set_of_readers_and_writers_reports_each_bit",
+   "test_a_sha256sum_batch_never_holds_more_than_fifteen_files",
    "test_a_shell_claims_isig_at_start",
    "test_a_shell_that_never_answers_still_gets_the_command_and_the_transcript_says_so",
    "test_a_shell_that_never_comes_back_is_a_deploy_error_not_a_traceback",
@@ -42366,6 +42369,7 @@
    "test_bar_colours_follow_theme",
    "test_bars_and_labels_follow_over_only_where_pixels_can_be_read",
    "test_battery_info_t_is_typedefed_in_exactly_one_header",
+   "test_baud_alone_forces_the_serial_target",
    "test_before_any_provider",
    "test_below_the_floor_is_refused",
    "test_below_the_margin_is_a_failure_though_it_fits",
@@ -43380,7 +43384,6 @@
    "test_labels_ignore_the_prefs",
    "test_last_bg_crosses_the_hand_off",
    "test_last_close_deinits_once_and_releases_every_pin_idle_pulled",
-   "test_last_state_failure",
    "test_latch_and_frame_time",
    "test_latch_opt_out_on_a_plain_validate_key",
    "test_launch_autoboot_allocates_logs_and_frees",
@@ -43391,7 +43394,6 @@
    "test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it_runs",
    "test_launcher_policy_at_start",
    "test_launchers_write_args_first_and_return_before_spawning",
-   "test_layouts_are_frozen",
    "test_leading_space_is_dropped",
    "test_leaked_fds_reclaimed",
    "test_learned_trim_frozen_when_driven",
@@ -43399,7 +43401,6 @@
    "test_learning_can_be_switched_off",
    "test_leave_after_slot_reuse_leaves_the_new_section_open",
    "test_leave_before_deadline_never_fires",
-   "test_leave_ends_capture",
    "test_ledbench_frames_leaves_the_probe_out_of_the_rate",
    "test_ledbench_prints_every_line_the_board_script_expects",
    "test_ledger_counts_sd_paths_only",
@@ -43408,7 +43409,6 @@
    "test_leg_18_records_the_board_that_closed_it",
    "test_legacy_value_trimming",
    "test_lend_without_pool_leaves_slot_alone",
-   "test_levels_and_escapes",
    "test_libdune_directory_follows_the_compile_flags",
    "test_libdune_is_rebuilt_when_the_flags_change_and_cached_when_they_do_not",
    "test_libdune_members_are_extracted_into_their_own_directory",

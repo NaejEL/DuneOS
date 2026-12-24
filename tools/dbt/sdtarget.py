@@ -201,12 +201,14 @@ class Target:
     def release(self) -> None:
         """Let go of the device without touching the card (a read-only use)."""
 
+    def manifest_body(self) -> bytes:
+        entries = self._load_entries()
+        return json.dumps({"version": 1, "files": dict(sorted(entries.items()))},
+                          indent=1).encode("utf-8")
+
     def close(self) -> None:
         """Record the deploy manifest on the card."""
-        entries = self._load_entries()
-        body = json.dumps({"version": 1, "files": dict(sorted(entries.items()))},
-                          indent=1).encode("utf-8")
-        self.put_bytes(MANIFEST_NAME, body)
+        self.put_bytes(MANIFEST_NAME, self.manifest_body())
 
     def summary(self) -> str:
         line = f"{len(self.sent)} sent, {len(self.skipped)} skipped, {len(self.failed)} failed"
@@ -696,6 +698,8 @@ def open_target(args, *, auto: bool, must_exist: bool = True,
                 sys.exit(f"ERROR: cannot create {root}: {exc.strerror or exc}")
         print(f"Target: directory {root}")
         return DirTarget(root, force)
+    if serial is None and mtp is None and getattr(args, "baud", None):
+        serial = ""
     if mtp is None and serial is None and not auto:
         return None
     if board is None:

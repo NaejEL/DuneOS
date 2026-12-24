@@ -17,9 +17,10 @@
 
 void app_main(void)
 {
-    char ab[DUNEOS_EXEC_ARGS_BUF_SIZE];
+    struct { char ab[DUNEOS_EXEC_ARGS_BUF_SIZE]; char path[XYM_PATH_MAX]; char m[160]; xym_posix_t px; } *w = malloc(sizeof(*w));
+    if (!w) { duneos_bin_err("rx", "out of memory"); duneos_exit(1); }
     char *argv[8]; char *cwd;
-    int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 8);
+    int argc = duneos_bin_args(w->ab, sizeof(w->ab), &cwd, argv, 8);
     if (argc == 0) {
         duneos_bin_err("rx", "no arguments received \xe2\x80\x94 command not run");
         duneos_exit(1);
@@ -29,8 +30,7 @@ void app_main(void)
     if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("rx", o.bad, USAGE); duneos_exit(1); }
     if (argc - o.argi != 1) { duneos_bin_err("rx", USAGE); duneos_exit(1); }
 
-    char path[XYM_PATH_MAX];
-    duneos_bin_resolve(argv[o.argi], cwd, path, sizeof(path));
+    duneos_bin_resolve(argv[o.argi], cwd, w->path, sizeof(w->path));
 
     xym_tty_t tty;
     int rc = xym_tty_open(&tty, getenv("TTY"));
@@ -39,23 +39,22 @@ void app_main(void)
         duneos_exit(1);
     }
     if (rc != 0) {
-        char m[96]; snprintf(m, sizeof(m), "console: %s", strerror(-rc));
-        duneos_bin_err("rx", m);
+        snprintf(w->m, sizeof(w->m), "console: %s", strerror(-rc));
+        duneos_bin_err("rx", w->m);
         duneos_exit(1);
     }
 
-    xym_posix_t px;
-    xym_posix_init(&px, NULL, 1);
+    xym_posix_init(&w->px, NULL, 1);
     xym_line_t line = xym_tty_line(&tty);
-    xym_file_t file = xym_posix_file(&px);
-    xym_status_t st = xym_recv_xmodem(&line, &file, path);
+    xym_file_t file = xym_posix_file(&w->px);
+    xym_status_t st = xym_recv_xmodem(&line, &file, w->path);
     xym_tty_close(&tty);
 
     if (st != XYM_OK) {
-        char m[160];
-        if (st == XYM_ERR_FILE && px.last_error) snprintf(m, sizeof(m), "%.80s: %s", argv[o.argi], strerror(-px.last_error));
-        else snprintf(m, sizeof(m), "%s", xym_status_text(st));
-        duneos_bin_err("rx", m);
+        if (st == XYM_ERR_FILE && w->px.last_error) snprintf(w->m, sizeof(w->m), "%.80s: %s", argv[o.argi], strerror(-w->px.last_error));
+        else snprintf(w->m, sizeof(w->m), "%s", xym_status_text(st));
+        duneos_bin_err("rx", w->m);
         duneos_exit(1);
     }
+    free(w);
 }

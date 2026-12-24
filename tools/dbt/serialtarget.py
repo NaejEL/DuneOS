@@ -18,6 +18,7 @@ from . import serial_ports as SP
 from . import shell as SH
 from . import xymodem as XM
 from .manifest import data_owner
+from . import sdtarget
 from .sdtarget import DeployError, SendError, Target, _digest
 
 SD = "/sd"
@@ -30,6 +31,7 @@ RECOVER_S = 130.0   # rb waits 99 s for a first byte, then the shell comes back
 PROGRESS_EVERY_S = 0.5
 MANIFEST_READ_S = 120.0
 XM_NAME_MAX = 128
+SUM_OPERANDS = 15   # duneos_bin_args holds 16 words: sha256sum and 15 files
 
 _SUM_LINE = re.compile(r"^([0-9a-f]{64})  (/sd/\S.*)$")
 _BOARD_LINE = re.compile(r"^board:\s*(\S+)", re.M)
@@ -131,6 +133,12 @@ class SessionLink:
         return res.output, res.status
 
     def send_batch(self, command: str, files, baud: int, progress=None, fallback: str | None = None):
+        try:
+            return self._send_batch(command, files, baud, progress, fallback)
+        except OSError as exc:   # pyserial's SerialException is one
+            raise DeployError(f"the serial port was lost during the transfer: {exc}") from exc
+
+    def _send_batch(self, command: str, files, baud: int, progress=None, fallback: str | None = None):
         """Type `command` (which moves the board to `baud` and back) and send `files`. When
         nothing answers at `baud` the board is brought back to 115200 and `fallback` (the same
         transfer with no rate change) is typed instead."""
@@ -219,6 +227,7 @@ class SerialTarget(Target):
         self._last_progress = 0.0
         self._batch_start = 0.0
         self._reasons: dict[str, str] = {}
+        self._manifest_raw: bytes | None = None
 
     # ----- identity ------------------------------------------------------------
 
@@ -258,7 +267,7 @@ class SerialTarget(Target):
             taken = 0
             for rel in rels:
                 trial = f"{cmd} {SD}/{rel}"
-                if SH.check_command(trial) is not None and taken:
+                if taken and (taken >= SUM_OPERANDS or SH.check_command(trial) is not None):
                     break
                 cmd = trial
                 taken += 1
@@ -273,7 +282,9 @@ class SerialTarget(Target):
     def _read_root(self, name: str) -> bytes | None:
         self._ready()
         out, status = self.link.run(f"cat {SD}/{name}", MANIFEST_READ_S)
-        return out.encode("utf-8") if status == 0 and out else None
+        raw = out.encode("utf-8") if status == 0 and out else None
+        self._manifest_raw = raw
+        return raw
 
     def get_file(self, rel: str) -> bytes:
         raise DeployError("reading a file back is not available over the serial shell "
@@ -428,9 +439,20 @@ class SerialTarget(Target):
         return bad
 
     def close(self) -> None:
+        """The manifest travels in the session of the files it describes, written as if every
+        queued file will arrive; a file that does not costs a second, small session."""
+        entries = self._load_entries()
+        for it in self._queue.values():
+            dup = _DUPLICATE_ICON.match(it.rel)
+            if it.want is not None and not (dup and dup[1] in self._packs):
+                entries[it.rel] = it.want
+        body = self.manifest_body()
+        if body != self._manifest_raw:
+            self.put_bytes(sdtarget.MANIFEST_NAME, body)
         self.flush()
-        super().close()
-        self.flush()
+        if self.manifest_body() != body:
+            self.put_bytes(sdtarget.MANIFEST_NAME, self.manifest_body())
+            self.flush()
         self.link.close()
 
     def release(self) -> None:
