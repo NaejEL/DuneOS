@@ -80,7 +80,7 @@ Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&`
 
 ## Addendum 2026-12-24: the GPIO, I2C and battery commands, and the names that stay
 
-`gpio` becomes `gpioinfo`, `gpioget` and `gpioset` (libgpiod v2), `i2c read` and `i2c write` become `i2cget`, `i2cset` and `i2ctransfer` (i2c-tools), and `battery` goes: `cat /sys/class/power_supply/battery/capacity` answers. No alias; the old names answer `not found`. Each command has a `README.md` beside its code, with its named deviations. A Linux name is taken only when the tool keeps its contract: these keep the options, texts and exit statuses of the upstream tools, and refuse any other option by name.
+`gpio` becomes `gpioinfo`, `gpioget` and `gpioset` (libgpiod 2.2.4, the sources of `tools/gpioget.c`, `gpioset.c`, `gpioinfo.c` and `tools-common.c` read), `i2c read` and `i2c write` become `i2cget`, `i2cset` and `i2ctransfer` (i2c-tools 4.4, `tools/i2cget.c`, `i2cset.c`, `i2ctransfer.c` and `i2cbusses.c` read; each command's README names its deviations), and `battery` goes: `cat /sys/class/power_supply/battery/capacity` answers. No alias; the old names answer `not found`. Each command has a `README.md` beside its code, with its named deviations. A Linux name is taken only when the tool keeps its contract: these keep the options, texts and exit statuses of the upstream tools, and refuse any other option by name.
 
 `exit` with no number ends with the status of the last command. A shell started by `init.yaml` has no parent to read it and ends with 0, so a typed `false; exit` never counts as a crash of the console service.
 
