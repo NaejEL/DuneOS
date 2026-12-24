@@ -2,7 +2,7 @@ name: g_shell
 version: "0.1.0"
 required_abi_version: 7
 icon: g_shell
-permissions: 32767         # every bit, as usb_shell (ADR 047 addendum)
+permissions: 24575         # every bit but FIRMWARE, as usb_shell (ADR 047 addendum)
 # stack_size OVERRIDE: the shared interpreter is recursive, so dbt cannot size it
 # (ADR 029), and g_shell adds the libui/gfx draw chain. Kept as it was.
 stack_size: 20480

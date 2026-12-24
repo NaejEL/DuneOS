@@ -1,11 +1,11 @@
 name: sh
 version: "0.1.0"
 required_abi_version: 7
-# Every bit (ADR 047 addendum): it runs the redirections of a local shell's loops,
+# Every bit but FIRMWARE (ADR 047 addendum): it runs the redirections of a local shell's loops,
 # pipes and scripts. Under any other parent (telnetd, an app) it refuses, in its own
 # code, what the old mask 96 refused (sh_rights.h). The apps it starts run under their
 # own manifests; this mask is not transitive.
-permissions: 32767
+permissions: 24575
 # stack_size OVERRIDE (the interpreter is recursive, so dbt cannot size it): the
 # deepest admissible path is summed in ADR 067. heap_size 0: it borrows the captured
 # pool like any command a shell starts.

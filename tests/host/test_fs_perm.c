@@ -503,6 +503,7 @@ static void test_local_shell_rights(void)
         CHECK_INT(duneos_fs_perm_check((uint32_t)perms, DUNEOS_FS_OP_OPEN, sysfs, O_WRONLY | O_TRUNC), 0);
         CHECK_INT(duneos_fs_perm_check((uint32_t)perms, DUNEOS_FS_OP_OPEN, "/dev/gpiochip0", O_RDWR), 0);
         CHECK_INT(duneos_fs_perm_check((uint32_t)perms, DUNEOS_FS_OP_OPEN, "/dev/dsp", O_WRONLY), 0);
+        CHECK_INT(duneos_fs_perm_check((uint32_t)perms, DUNEOS_FS_OP_OPEN, "/dev/companion0", O_RDWR), -EACCES);
     }
 
     long telnet = manifest_perms("../../apps/system/telnetd/duneos.yaml");

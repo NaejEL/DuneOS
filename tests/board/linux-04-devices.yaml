@@ -46,22 +46,31 @@ steps:
     expect:
       - '^(100|[1-9]?[0-9])$'
   - kind: run
-    command: >-
-      b=$(cat /sys/class/backlight/backlight0/brightness);
-      m=$(cat /sys/class/backlight/backlight0/max_brightness);
-      if [ "$m" = 1 ]; then if [ "$b" = 1 ]; then n=0; else n=1; fi; elif [ "$b" = 30 ]; then n=60; else n=30; fi;
-      echo $n > /sys/class/backlight/backlight0/brightness;
-      echo "wrote $n";
-      echo "read $(cat /sys/class/backlight/backlight0/brightness)";
-      echo $b > /sys/class/backlight/backlight0/brightness;
-      echo "restored $(cat /sys/class/backlight/backlight0/brightness) of $b"
+    command: b=$(cat /sys/class/backlight/backlight0/brightness)
+    status: 0
+  - kind: run
+    command: m=$(cat /sys/class/backlight/backlight0/max_brightness)
+    status: 0
+  - kind: run
+    command: if [ "$m" = 1 ]; then n=$((1 - b)); elif [ "$b" = 30 ]; then n=60; else n=30; fi
+    status: 0
+  - kind: run
+    command: echo $n > /sys/class/backlight/backlight0/brightness; echo wrote $n
     status: 0
     expect:
-      - '^wrote ([0-9]+)$'
-      - '^read ([0-9]+)$'
-      - '^restored ([0-9]+) of \1$'
+      - '^wrote [0-9]+$'
     expect_not:
       - 'Permission denied'
+  - kind: run
+    command: if [ "$(cat /sys/class/backlight/backlight0/brightness)" = "$n" ]; then echo level-read-back; else echo level-differs; fi
+    status: 0
+    expect:
+      - '^level-read-back$'
+  - kind: run
+    command: echo $b > /sys/class/backlight/backlight0/brightness; echo restored $(cat /sys/class/backlight/backlight0/brightness) of $b
+    status: 0
+    expect:
+      - '^restored ([0-9]+) of \1$'
   - kind: run
     command: ls /dev
     status: 0

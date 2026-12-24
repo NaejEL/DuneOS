@@ -598,7 +598,7 @@ static void test_recover_a_daemon_is_not_a_foreground_app(void)
     CHECK(duneos_recover_slot_is_foreground(true, DUNEOS_PERM_FB | DUNEOS_PERM_INPUT, true));
     CHECK(!duneos_recover_slot_is_foreground(true, DUNEOS_PERM_NET | DUNEOS_PERM_NET_ADMIN, true));
     CHECK(!duneos_recover_slot_is_foreground(false, DUNEOS_PERM_FB, true));
-    CHECK(!duneos_recover_slot_is_foreground(true, 0x7fff, false));
+    CHECK(!duneos_recover_slot_is_foreground(true, 0x3fff, false));
 }
 
 static void test_recover_a_failing_fallback_screen_is_not_a_dismissal(void)
