@@ -315,6 +315,10 @@ void drv_spi_register(void)
         n->drv.ioctl = node_ioctl;
         if (duneos_dev_register(&n->drv) != 0)
             klog_e(TAG, "%s: dev_register failed", n->name_buf);
+#ifdef DUNEOS_DISPLAY_CS_PIN
+        else if (n->cfg->cs_pin == DUNEOS_DISPLAY_CS_PIN)
+            duneos_supervisor_set_display_node(n->name_buf);
+#endif
     }
 }
 

@@ -11,15 +11,9 @@
 #     gets EBUSY while one is open. No in-tree path opens two at once (the launcher and files close
 #     the display before they start an app); starting a display app from inside g_shell, which keeps
 #     its own, must now fail cleanly where it used to share the panel.
-#   - writing the backlight: the shell holds no FB bit (ADR 047), so in settings moving the brightness dims
-#     the screen and splash applies the saved level at boot; on a switch-only backlight
-#     (max_brightness 1) the level is 0 or 1.
 # Reading an attribute or a /proc file needs FS_READ only (ADR 047), which `cat` holds.
-# Why AC11's `echo 30 > .../brightness` then `cat .../actual_brightness` = 30 is not a step here: a
-# write needs the FB bit and the shell and `echo` hold none (ADR 047), and no in-tree app takes that bit
-# only to write one attribute; settings is the tool that holds it. Likewise `gpio set` on a free pin
-# needs a pin number that is free on that bench wiring, which no board-neutral script can name.
-# Both stay in the human session above.
+# `gpio set` on a free pin needs a pin number that is free on that bench wiring, which no board-neutral
+# script can name: it stays in the human session above.
 description: Battery and backlight attributes, kmsg, ttyGS0, mount, gpio and the route table behave as on Linux.
 steps:
   - kind: wait_prompt
@@ -44,6 +38,53 @@ steps:
     status: 0
     expect:
       - '^(100|[1-9]?[0-9])$'
+  # A local shell is root (ADR 047 addendum): write another level, read it back, write once more from
+  # inside a loop (a board with PSRAM runs the loop in sh, which checks its parent), then put the old level
+  # back. The old level is kept in /tmp/bl.save; the restore step never writes an empty value, and a failed
+  # step does not stop the script, so it always runs. On a switch-only backlight (max_brightness 1) the
+  # level is 0 or 1.
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/brightness > /tmp/bl.save
+    status: 0
+  - kind: run
+    command: m=$(cat /sys/class/backlight/backlight0/max_brightness); b=$(cat /tmp/bl.save); echo saved $b of $m
+    status: 0
+    expect:
+      - '^saved [0-9]+ of (100|1)$'
+  - kind: run
+    command: if [ "$m" = 1 ]; then n=$((1 - b)); elif [ "$b" = 30 ]; then n=60; else n=30; fi; echo target $n
+    status: 0
+    expect:
+      - '^target [0-9]+$'
+  - kind: run
+    command: echo $n > /sys/class/backlight/backlight0/brightness; echo wrote $n
+    status: 0
+    expect:
+      - '^wrote [0-9]+$'
+    expect_not:
+      - 'Permission denied'
+  - kind: run
+    command: if [ "$(cat /sys/class/backlight/backlight0/brightness)" = "$n" ]; then echo level-read-back; else echo level-differs; fi
+    status: 0
+    expect:
+      - '^level-read-back$'
+  - kind: run
+    command: for v in $b; do echo $v > /sys/class/backlight/backlight0/brightness; done; echo loop-wrote $b
+    status: 0
+    expect:
+      - '^loop-wrote [0-9]+$'
+    expect_not:
+      - 'Permission denied'
+  - kind: run
+    command: if [ "$(cat /sys/class/backlight/backlight0/brightness)" = "$b" ]; then echo loop-level-read-back; else echo loop-level-differs; fi
+    status: 0
+    expect:
+      - '^loop-level-read-back$'
+  - kind: run
+    command: v=$(cat /tmp/bl.save); if [ -n "$v" ]; then echo $v > /sys/class/backlight/backlight0/brightness; fi; echo restored $(cat /sys/class/backlight/backlight0/brightness) of $v
+    status: 0
+    expect:
+      - '^restored ([0-9]+) of \1$'
   - kind: run
     command: ls /dev
     status: 0

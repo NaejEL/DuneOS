@@ -332,6 +332,12 @@ typedef struct app_slot {
      * record start_by_name relaunches from, and slot_alloc must not reuse it. */
     bool                    stopped;
     uint32_t                perms;      /* manifest permissions, for PERM-01 */
+    /* Fds of this instance that are open on the display node (the bit of the fd),
+     * and the open that has passed fs_permit and not yet been bound to an fd. A shell
+     * holds the FB bit to write the backlight attribute and must not count as the app
+     * on screen: it holds a display fd only while a redirection to the node lasts. */
+    uint64_t                display_fds;
+    bool                    display_pending;
     /* SUP-02: advanced on every launch into this slot. A relaunch reuses the
      * TCB, so an exit message tells its instance from the next by this alone.
      * One aligned word: the ISR and timer producers read it unlocked. */
@@ -1249,7 +1255,7 @@ static void wdt_timer_cb(void *arg)
     if (s_limbo) {
         bool foreground = false;
         for (const app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-            if (duneos_recover_slot_is_foreground(s->active, s->perms)) foreground = true;
+            if (duneos_recover_slot_is_foreground(s->active, s->perms, s->display_fds != 0)) foreground = true;
         if (foreground) {
             s_limbo_since_ms = now;
             s_limbo          = false;
@@ -2190,6 +2196,8 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
     strlcpy(slot->restart_path, path, sizeof(slot->restart_path));
     slot->restart_policy = policy;
     slot->perms = m->permissions;
+    slot->display_fds = 0;
+    slot->display_pending = false;
     slot->app = app;
 
     if (!same_app_as_before) {
@@ -2720,6 +2728,13 @@ fs_deny_log(const char *name, bool owned, duneos_fs_op_t op, const char *path,
            duneos_fs_op_name(op), path ? path : "(null)", bits);
 }
 
+static char s_display_spidev[16];
+
+void duneos_supervisor_set_display_node(const char *name)
+{
+    strlcpy(s_display_spidev, name ? name : "", sizeof(s_display_spidev));
+}
+
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
 {
     uint32_t need = duneos_fs_perm_needed(op, path, flags);
@@ -2729,7 +2744,17 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
     const char *name;
     int owned = duneos_supervisor_current_owner(&perms, &name);
     uint32_t missing = need == DUNEOS_FS_PERM_UNMAPPED ? need : need & ~perms;
-    if (missing == 0) return 0;
+    if (missing == 0) {
+        if (op == DUNEOS_FS_OP_OPEN) {
+            app_slot_t *slot = slot_by_task(osal_task_current());
+            if (slot) {
+                const char *spidev = s_display_spidev[0] ? s_display_spidev : NULL;
+                slot->display_pending = (perms & DUNEOS_PERM_FB) &&
+                                        duneos_recover_is_display_node(path, spidev);
+            }
+        }
+        return 0;
+    }
     fs_deny_log(name, owned == 0, op, path, missing);
     return -EACCES;
 }
@@ -4274,7 +4299,11 @@ void duneos_supervisor_track_fd(int fd)
     if (fd < 3 || fd >= 64) return;
     sv_lock();
     app_slot_t *slot = slot_by_task(osal_task_current());
-    if (slot) slot->fd_mask |= (1ULL << fd);
+    if (slot) {
+        slot->fd_mask |= (1ULL << fd);
+        if (slot->display_pending) slot->display_fds |= (1ULL << fd);
+        slot->display_pending = false;
+    }
     sv_unlock();
 }
 
@@ -4283,7 +4312,10 @@ void duneos_supervisor_untrack_fd(int fd)
     if (fd < 3 || fd >= 64) return;
     sv_lock();
     app_slot_t *slot = slot_by_task(osal_task_current());
-    if (slot) slot->fd_mask &= ~(1ULL << fd);
+    if (slot) {
+        slot->fd_mask &= ~(1ULL << fd);
+        slot->display_fds &= ~(1ULL << fd);
+    }
     sv_unlock();
 }
 

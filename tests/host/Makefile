@@ -11,7 +11,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap test_app_arena \
+           test_fs_perm test_sh_rights test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap test_app_arena \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
@@ -26,8 +26,10 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
-           test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_pool_s3 test_exec_write \
-           test_child_wait test_child_background test_shell_run01 test_shell_run01_sh test_shell_run01_old test_shell_fit01 test_shell_fit01_old test_shell_fit01_vars_old test_shell_fit01_vars_sh test_shell_session test_shell_blocking test_start_stop_daemon test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
+           test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single \
+           test_exec_pool_s3 test_exec_write test_child_wait test_child_background test_shell_run01 test_shell_run01_sh test_shell_run01_old test_sh_restricted \
+           test_shell_fit01 test_shell_fit01_old test_shell_fit01_vars_old test_shell_fit01_vars_sh test_shell_session test_shell_blocking test_start_stop_daemon \
+           test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
            test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness test_auth
@@ -399,6 +401,12 @@ test_share_path: test_share_path.c $(ROOT)/libdune/src/libdune_share.c \
 # -Werror here is what keeps fs_perm.c free of ESP-IDF and FreeRTOS.
 KSRC := $(ROOT)/kernel/duneos_kernel/src
 KINC := $(ROOT)/kernel/duneos_kernel/include
+SH_DIR := $(ROOT)/apps/system/bin/sh
+
+test_sh_rights: test_sh_rights.c $(SH_DIR)/sh_rights.h $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h tassert.h
+	$(CC) $(CFLAGS) -I$(SH_DIR) -I$(KINC) test_sh_rights.c $(KSRC)/fs_perm.c \
+	    -Wl,--wrap=getppid -Wl,--wrap=open -o $@
+
 test_fs_perm: test_fs_perm.c $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h \
               $(KINC)/duneos/abi.h tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_DRV_COMPANION=1 -I$(KINC) test_fs_perm.c $(KSRC)/fs_perm.c -o $@
@@ -815,6 +823,12 @@ test_shell_run01: $(SHELL_RUN01_DEPS)
 test_shell_run01_sh: $(SHELL_RUN01_DEPS)
 	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_SH $(SHELL_INCS) -Wl,--wrap=close \
 	    test_shell_run01.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
+
+test_sh_restricted: test_sh_restricted.c $(SHELL_STUB_SRC) stubs/close_eio.c $(KSRC)/fs_perm.c \
+                    $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) \
+                    $(wildcard $(ROOT)/apps/system/bin/sh/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_SH $(SHELL_INCS) -I$(ROOT)/apps/system/bin/sh -Wl,--wrap=close \
+	    test_sh_restricted.c shell_stubs.c stubs/close_eio.c $(KSRC)/fs_perm.c $(ROOT)/sdk/re/glob.c -o $@
 
 test_shell_run01_old: $(SHELL_RUN01_DEPS)
 	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_OLD_BUILD $(SHELL_INCS) -Wl,--wrap=close \

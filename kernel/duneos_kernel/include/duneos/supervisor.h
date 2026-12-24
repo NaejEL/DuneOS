@@ -173,6 +173,11 @@ bool duneos_supervisor_captured_active(void);
  */
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags);
 
+/* The "spidev<B>.<C>" node libdisp draws through on a board whose display is driven from
+ * userspace (drv_spi names it at registration); a slot holding an fd on it counts as the app
+ * on screen, as one holding /dev/fb<N> does. */
+void duneos_supervisor_set_display_node(const char *name);
+
 /*
  * The same attribution for one call that needs `perm` bits at call time (the
  * interface-changing ioctls: DUNEOS_PERM_NET_ADMIN, ADR 079). 0, or -EPERM after

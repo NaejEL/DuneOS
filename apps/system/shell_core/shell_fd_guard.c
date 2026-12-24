@@ -31,13 +31,15 @@ static int shell_open_above_stdio(const char *path, int flags, mode_t mode)
     }
 
     int fd = open(path, flags, mode);
+    int err = errno;
     if (fd >= 0 && fd <= STDERR_FILENO) {
         close(fd);
         fd = -1;
-        errno = EMFILE;
+        err = EMFILE;
     }
 
     while (nh > 0) close(hold[--nh]);
+    if (fd < 0) errno = err;
     return fd;
 }
 
