@@ -32,6 +32,7 @@
  */
 
 #include "duneos/supervisor.h"
+#include "duneos/vfs_lfs.h"
 #include "duneos/slot_row.h"
 #include "duneos/posix_env.h"
 #include "duneos/posix_signal.h"
@@ -473,18 +474,18 @@ static osal_mutex_t      s_lock;
  * section for as long as it holds it, or waits for it. The section opens before the
  * lock is taken and closes after it is given; it is not a safe point, since the
  * caller is half-way through an API call. */
-static bool io_depth_add(int delta);
+static bool io_depth_add(int delta, bool *watch);
 
 static inline void sv_lock(void)
 {
-    io_depth_add(1);
+    io_depth_add(1, NULL);
     osal_mutex_lock(s_lock);
 }
 
 static inline void sv_unlock(void)
 {
     osal_mutex_unlock(s_lock);
-    io_depth_add(-1);
+    io_depth_add(-1, NULL);
 }
 static int               s_active_count = 0;
 /* Counts slots in the unload→relaunch window to prevent spurious all_done */
@@ -1126,6 +1127,83 @@ static void slot_heap_free(app_slot_t *slot)
 
 /* ----- WDT timer callback ------------------------------------------------ */
 
+/* One slot's turn of the watch: the forced exit of a stop the app did not honour in its
+ * grace period, and the app watchdog. The timer runs it for every slot each tick, and the
+ * end of the outermost kernel section runs it for its own app (duneos_supervisor_io_leave):
+ * an app that ignores a stop and keeps calling the kernel is almost never at depth 0 when
+ * the timer ticks, so the section end is where it is ended, with the same message the
+ * timer would have posted. */
+static void slot_watch(app_slot_t *s, uint32_t now)
+{
+    /* Decided and marked against one generation: a relaunch into this
+     * slot cannot bump it in between, so the message names the instance
+     * that timed out, and the relaunched one is never marked crashed. A
+     * slot still loading has no task, and an exit for a NULL task would
+     * make supervisor_task delete itself. */
+    osal_critical_enter(&s_gen_mux);
+    osal_task_t task  = s->task;
+    uint32_t     gen   = s->gen;
+    const bool   in_section = s->io_depth > 0;
+    const bool   wdt_due = duneos_supervisor_wdt_fires(s->active, task != NULL,
+                                                       s->crashed,
+                                                       s->wdt_timeout_ms,
+                                                       s->wdt_last_kick_ms, now);
+    const uint32_t wdt_deadline = s->wdt_last_kick_ms + s->wdt_timeout_ms;
+    const uint32_t wdt_from = (int32_t)(s->io_prog_ms - wdt_deadline) > 0
+                                  ? s->io_prog_ms : wdt_deadline;
+    const duneos_force_verdict_t wv =
+        duneos_supervisor_wdt_verdict(wdt_due, in_section, (uint32_t)(now - wdt_from));
+    bool         fires = wdt_due && wv == DUNEOS_FORCE_DELETE;
+    const bool   wdt_stuck = wdt_due && wv == DUNEOS_FORCE_LIVENESS;
+    if (fires) s->crashed = true;
+    /* A stop that reached no safe point inside the grace period is forced,
+     * unless the task is inside a kernel section: then it is looked at again
+     * at the next tick, and only a section with no progress reboots. */
+    duneos_force_tick_t tick = DUNEOS_FORCE_TICK_NONE;
+    if (!fires && s->active && task != NULL && !s->crashed) {
+        duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
+                                   s->io_depth, s->io_prog_ms };
+        tick = duneos_stop_state_tick(&st, now);
+        s->stop_forced = st.forced;
+    }
+    osal_critical_exit(&s_gen_mux);
+    if (tick == DUNEOS_FORCE_TICK_POST) {
+        exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .forced = true };
+        const bool posted = osal_queue_send(s_exit_queue, &msg, 0) == 0;
+        if (!posted) {
+            osal_critical_enter(&s_gen_mux);
+            if (s->gen == gen) {
+                duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
+                                           s->io_depth, s->io_prog_ms };
+                duneos_stop_state_posted(&st, false);
+                s->stop_forced = st.forced;
+            }
+            osal_critical_exit(&s_gen_mux);
+        }
+        return;
+    }
+    if (wdt_stuck) {
+        duneos_liveness_guard_expire(s->name);
+        return;
+    }
+    if (tick == DUNEOS_FORCE_TICK_LIVENESS) {
+        duneos_liveness_guard_expire(s->name);
+        return;
+    }
+    if (!fires) return;
+
+    osal_panic_print("[KERN] WDT: app '%s' timeout\n", s->name);
+    exit_msg_t msg = { .task = task, .gen = gen,
+                       .code = DUNEOS_EXIT_WDT, .forced = true };
+    if (osal_queue_send(s_exit_queue, &msg, 0) != 0) {
+        /* A refused post is retried at the next tick: a slot left marked crashed
+         * with its code 125 lost would never be killed. */
+        osal_critical_enter(&s_gen_mux);
+        if (s->gen == gen) duneos_wdt_posted(&s->crashed, false);
+        osal_critical_exit(&s_gen_mux);
+    }
+}
+
 /* Runs in the FreeRTOS timer-daemon task context (a proper task, not an ISR).
  * Using a timer here — instead of blocking the supervisor on a finite-timeout
  * osal_queue_receive — keeps the supervisor task out of the FreeRTOS delayed-task
@@ -1150,63 +1228,7 @@ static void wdt_timer_cb(void *arg)
             esp_restart();
         }
     }
-    for (app_slot_t *s = s_slot_head; s; s = s->next) {
-        /* Decided and marked against one generation: a relaunch into this
-         * slot cannot bump it in between, so the message names the instance
-         * that timed out, and the relaunched one is never marked crashed. A
-         * slot still loading has no task, and an exit for a NULL task would
-         * make supervisor_task delete itself. */
-        osal_critical_enter(&s_gen_mux);
-        osal_task_t task  = s->task;
-        uint32_t     gen   = s->gen;
-        const bool   in_section = s->io_depth > 0;
-        const bool   wdt_due = duneos_supervisor_wdt_fires(s->active, task != NULL,
-                                                           s->crashed,
-                                                           s->wdt_timeout_ms,
-                                                           s->wdt_last_kick_ms, now);
-        const uint32_t wdt_deadline = s->wdt_last_kick_ms + s->wdt_timeout_ms;
-        const uint32_t wdt_from = (int32_t)(s->io_prog_ms - wdt_deadline) > 0
-                                      ? s->io_prog_ms : wdt_deadline;
-        const duneos_force_verdict_t wv =
-            duneos_supervisor_wdt_verdict(wdt_due, in_section, (uint32_t)(now - wdt_from));
-        bool         fires = wdt_due && wv == DUNEOS_FORCE_DELETE;
-        const bool   wdt_stuck = wdt_due && wv == DUNEOS_FORCE_LIVENESS;
-        if (fires) s->crashed = true;
-        /* A stop that reached no safe point inside the grace period is forced,
-         * unless the task is inside a kernel section: then it is looked at again
-         * at the next tick, and only a section with no progress reboots. */
-        duneos_force_tick_t tick = DUNEOS_FORCE_TICK_NONE;
-        if (!fires && s->active && task != NULL && !s->crashed) {
-            duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
-                                       s->io_depth, s->io_prog_ms };
-            tick = duneos_stop_state_tick(&st, now);
-            s->stop_forced = st.forced;
-        }
-        osal_critical_exit(&s_gen_mux);
-        if (tick == DUNEOS_FORCE_TICK_POST) {
-            exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .forced = true };
-            if (osal_queue_send(s_exit_queue, &msg, 0) != 0) {
-                osal_critical_enter(&s_gen_mux);
-                if (s->gen == gen) s->stop_forced = false;
-                osal_critical_exit(&s_gen_mux);
-            }
-            continue;
-        }
-        if (wdt_stuck) {
-            duneos_liveness_guard_expire(s->name);
-            continue;
-        }
-        if (tick == DUNEOS_FORCE_TICK_LIVENESS) {
-            duneos_liveness_guard_expire(s->name);
-            continue;
-        }
-        if (!fires) continue;
-
-        osal_panic_print("[KERN] WDT: app '%s' timeout\n", s->name);
-        exit_msg_t msg = { .task = task, .gen = gen,
-                           .code = DUNEOS_EXIT_WDT, .forced = true };
-        osal_queue_send(s_exit_queue, &msg, 0);
-    }
+    for (app_slot_t *s = s_slot_head; s; s = s->next) slot_watch(s, now);
 }
 
 /* Under s_lock. Marks the slot stop-pending with `sig` (the first request
@@ -1294,8 +1316,10 @@ void duneos_supervisor_stop_point(void)
 static duneos_thread_reg_t s_thr_reg;
 static osal_spinlock_t     s_thr_mux = OSAL_SPINLOCK_INIT;
 
-/* True when the task is now outside every section (or has none). */
-static bool io_depth_add(int delta)
+/* True when the task is now outside every section (or has none). `*watch` is set when it
+ * is an app's own task that just left its outermost section and has a stop whose grace is
+ * over or a watchdog that is due: the caller then runs slot_watch() for it. */
+static bool io_depth_add(int delta, bool *watch)
 {
     osal_task_t self = osal_task_current();
     const uint32_t now = osal_uptime_ms();
@@ -1310,6 +1334,10 @@ static bool io_depth_add(int delta)
         else outer = duneos_stop_state_leave(&st, now);
         s->io_depth   = st.depth;
         s->io_prog_ms = st.progress_ms;
+        if (watch && outer && delta < 0)
+            *watch = duneos_stop_state_overdue(&st, now) ||
+                     duneos_supervisor_wdt_fires(s->active, s->task != NULL, s->crashed,
+                                                 s->wdt_timeout_ms, s->wdt_last_kick_ms, now);
         found = true;
         break;
     }
@@ -1324,31 +1352,51 @@ static bool io_depth_add(int delta)
 
 void duneos_supervisor_io_enter(void)
 {
-    io_depth_add(1);
+    io_depth_add(1, NULL);
 }
 
+/* The outermost end of a section is the safe point and, for an app whose stop went
+ * undelivered or ignored past its grace period (or whose watchdog is due), the place it
+ * is ended: the timer needs the task at depth 0 on one of its ticks, which an app that
+ * keeps calling the kernel almost never is. Nothing here runs inside a section, and a
+ * kernel task has no slot, so it is never ended by this. */
 void duneos_supervisor_io_leave(void)
 {
-    if (io_depth_add(-1)) duneos_supervisor_stop_point();
+    bool watch = false;
+    if (!io_depth_add(-1, &watch)) return;
+    duneos_supervisor_stop_point();
+    if (!watch) return;
+
+    osal_task_t self = osal_task_current();
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (s->task == self) { slot_watch(s, osal_uptime_ms()); break; }
+    }
 }
 
 void duneos_supervisor_io_leave_nostop(void)
 {
-    (void)io_depth_add(-1);
+    (void)io_depth_add(-1, NULL);
 }
 
 void duneos_supervisor_io_progress(void)
 {
     osal_task_t self = osal_task_current();
     const uint32_t now = osal_uptime_ms();
+    bool found = false;
     osal_critical_enter(&s_gen_mux);
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         if (s->task == self) {
             s->io_prog_ms = now;
+            found = true;
             break;
         }
     }
     osal_critical_exit(&s_gen_mux);
+    if (found) return;
+    /* An app's thread: the reap of its app counts the activity of its threads. */
+    osal_critical_enter(&s_thr_mux);
+    (void)duneos_thread_reg_progress(&s_thr_reg, (const void *)self);
+    osal_critical_exit(&s_thr_mux);
 }
 
 bool duneos_supervisor_stop_pending(void)
@@ -1384,6 +1432,50 @@ bool duneos_supervisor_stop_pending(void)
     pending = owner->gen == gen && owner->stop_pending;
     osal_critical_exit(&s_gen_mux);
     return pending;
+}
+
+/* True once the grace period of a stop that was requested has run out, whether its
+ * signal is still undelivered or a handler already ran (or SIG_IGN discarded it). A
+ * wait inside a kernel section ends on this too (ADR 060 addendum): the app is then
+ * outside every section when the supervisor's timer, which is waiting for exactly that,
+ * deletes it, and no healthy wait runs into the liveness bound. */
+bool duneos_supervisor_stop_overdue(void)
+{
+    osal_task_t self = osal_task_current();
+    const uint32_t now = osal_uptime_ms();
+    bool overdue = false;
+    osal_critical_enter(&s_gen_mux);
+    for (app_slot_t *s = s_slot_head; s; s = s->next) {
+        if (s->task != self) continue;
+        duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
+                                   s->io_depth, s->io_prog_ms };
+        overdue = duneos_stop_state_overdue(&st, now);
+        osal_critical_exit(&s_gen_mux);
+        return overdue;
+    }
+    osal_critical_exit(&s_gen_mux);
+
+    const void *slot = NULL;
+    uint32_t    gen  = 0;
+    osal_critical_enter(&s_thr_mux);
+    for (duneos_thread_reg_node_t *n = s_thr_reg.head; n; n = n->next) {
+        if (n->task != (void *)self) continue;
+        slot = n->slot;
+        gen  = n->gen;
+        break;
+    }
+    osal_critical_exit(&s_thr_mux);
+    if (!slot) return false;
+
+    osal_critical_enter(&s_gen_mux);
+    const app_slot_t *owner = slot;
+    if (owner->gen == gen) {
+        duneos_stop_state_t st = { owner->stop_pending, owner->stop_forced, owner->stop_req_ms,
+                                   owner->io_depth, owner->io_prog_ms };
+        overdue = duneos_stop_state_overdue(&st, now);
+    }
+    osal_critical_exit(&s_gen_mux);
+    return overdue;
 }
 
 /* ----- supervisor task --------------------------------------------------- */
@@ -1848,6 +1940,7 @@ int duneos_supervisor_init(void)
     s_children.pid_in_use = slot_pid_in_use;
     duneos_vfs_section_leave_hook = duneos_supervisor_io_leave;
     duneos_vfs_section_enter_hook = duneos_supervisor_io_enter;
+    duneos_lfs_progress_hook = duneos_supervisor_io_progress;
     if (duneos_idle_guard_start() < 0) klog_w(TAG, "idle guard not started");
     s_child_event = osal_sem_create_binary();
 
@@ -1974,8 +2067,8 @@ log_launch_mem(const app_slot_t *slot, size_t largest_before)
 /* SUP-03: `keep` is the stack of the instance being restarted, held through the
  * relaunch so the new image's data pool cannot take the span it sits in. Only the
  * restart path passes one, so no unrelated launch can take it. */
-static int launch_policy_keeping(const char *path, duneos_restart_policy_t policy,
-                                 duneos_stack_stash_t *keep, duneos_child_t *child)
+static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t policy,
+                                      duneos_stack_stash_t *keep, duneos_child_t *child)
 {
     if (!path) return -EINVAL;
 
@@ -2017,13 +2110,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
 
     duneos_app_t *app = NULL;
     size_t largest_before = duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP);
-    /* The loader holds its own lock for the whole load: a task deleted here would
-     * leave every later launch blocked on it. The end of the section is not a safe
-     * point: the stop completes where this call's caller waits, once the slot
-     * below is committed or released. */
-    duneos_supervisor_io_enter();
     int err = s_loader_ops.load(path, &app);
-    duneos_supervisor_io_leave_nostop();
     if (err != 0) {
         slot->active = false;
         return err;
@@ -2036,9 +2123,7 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     if (child && child->ext) {
         int srv = child_stdio_open(child->ext, m->permissions);
         if (srv != 0) {
-            duneos_supervisor_io_enter();
             s_loader_ops.unload(app);
-            duneos_supervisor_io_leave_nostop();
             slot->active = false;
             return srv;
         }
@@ -2238,6 +2323,21 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
            (unsigned long)m->heap_size, (unsigned long)m->wdt_timeout_ms,
            (int)policy);
     return 0;
+}
+
+/* The whole launch is one kernel section: the loader holds its own lock for the whole
+ * load, and between the slot being claimed and committed (or released) a task deleted, or
+ * ended at a safe point, would leave the slot active with its image loaded for good. The
+ * section ends without a safe point; the stop completes where the caller next waits.
+ * The load reports progress through the file system sections it opens, so a slow one
+ * does not reach the liveness bound. */
+static int launch_policy_keeping(const char *path, duneos_restart_policy_t policy,
+                                 duneos_stack_stash_t *keep, duneos_child_t *child)
+{
+    duneos_supervisor_io_enter();
+    int rc = launch_policy_keeping_impl(path, policy, keep, child);
+    duneos_supervisor_io_leave_nostop();
+    return rc;
 }
 
 int duneos_supervisor_launch_policy(const char *path,
@@ -3446,8 +3546,8 @@ static int child_args_write(int pid, const char *blk, size_t len)
     return 0;
 }
 
-static int child_spawn_common(const char *path, int *pid, int upstream, int pipe_out,
-                              spawn_job_t *job)
+static int child_spawn_impl(const char *path, int *pid, int upstream, int pipe_out,
+                            spawn_job_t *job)
 {
     if (!path || !pid) return -EINVAL;
     osal_task_t self = osal_task_current();
@@ -3547,6 +3647,19 @@ static int child_spawn_common(const char *path, int *pid, int upstream, int pipe
     return 0;
 }
 
+/* One section from the reservation of the child to its commit or abort: the staging of
+ * its arguments, its descriptors and the launch each open and close files, and a stop at
+ * the end of any of them would leave a reserved pid, a staged file and a loaded image
+ * behind. The end is not a safe point; the stop completes where the caller next waits. */
+static int child_spawn_common(const char *path, int *pid, int upstream, int pipe_out,
+                              spawn_job_t *job)
+{
+    duneos_supervisor_io_enter();
+    int rc = child_spawn_impl(path, pid, upstream, pipe_out, job);
+    duneos_supervisor_io_leave_nostop();
+    return rc;
+}
+
 int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)
 {
     return child_spawn_common(path, pid, upstream, pipe_out, NULL);
@@ -3583,8 +3696,10 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
             if (rc != 0) return rc;
             char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
             duneos_child_args_name(pid, args, sizeof(args));
-            unlink(args);
+            /* The block first: the end of the unlink's section is a safe point, and a stop
+             * there would leave a block nobody owns. */
             child_ext_free(ext);
+            unlink(args);
             if (code) *code = cd;
             return 0;
         }

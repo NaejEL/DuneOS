@@ -547,3 +547,7 @@ void duneos_supervisor_io_progress(void);
 /* True when a stop is pending for the calling task: a long kernel loop polls it
  * between units of work and returns early so its caller reaches a safe point. */
 bool duneos_supervisor_stop_pending(void);
+
+/* True once the grace period of a stop request is over, whether or not its signal was
+ * delivered (a handler ran, or SIG_IGN). Waits inside a kernel section end on it. */
+bool duneos_supervisor_stop_overdue(void);

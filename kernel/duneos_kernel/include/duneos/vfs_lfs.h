@@ -56,3 +56,8 @@ int  duneos_lfs_disk_version(duneos_lfs_t *fs, uint32_t *version);
 
 /* The mount-table entry: `ctx` is the duneos_lfs_t. */
 extern const duneos_vfs_backend_t duneos_lfs_backend;
+
+/* Called after each flash program or erase that completed. The supervisor sets it to its
+ * progress mark, so a task inside a kernel section on this file system is seen to make
+ * progress for the liveness bound. NULL (and nothing happens) until then and on the host. */
+extern void (*duneos_lfs_progress_hook)(void);

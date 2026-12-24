@@ -264,7 +264,7 @@ void wifi_netif_connect_cancel(void)
 wifi_connect_result_t wifi_netif_connect_wait(uint32_t timeout_ms)
 {
     uint32_t to = (timeout_ms == 0) ? OSAL_WAIT_FOREVER : timeout_ms;
-    int taken = duneos_sem_take_stop(s_connect_sem, to);
+    int taken = duneos_sem_take_stop_in_section(s_connect_sem, to);
 
     osal_critical_enter(&s_mux);
     s_connecting = false;

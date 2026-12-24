@@ -80,18 +80,27 @@ static int dev_read(const struct lfs_config *c, lfs_block_t block, lfs_off_t off
     return duneos_hal_flash_read(fs->flash, abs_off(c, block, off), buf, n) == 0 ? 0 : LFS_ERR_IO;
 }
 
+void (*duneos_lfs_progress_hook)(void);
+
+static int flash_done(int rc)
+{
+    if (rc != 0) return LFS_ERR_IO;
+    void (*hook)(void) = duneos_lfs_progress_hook;
+    if (hook) hook();
+    return 0;
+}
+
 static int dev_prog(const struct lfs_config *c, lfs_block_t block, lfs_off_t off,
                     const void *buf, lfs_size_t n)
 {
     const duneos_lfs_t *fs = c->context;
-    return duneos_hal_flash_write(fs->flash, abs_off(c, block, off), buf, n) == 0 ? 0 : LFS_ERR_IO;
+    return flash_done(duneos_hal_flash_write(fs->flash, abs_off(c, block, off), buf, n));
 }
 
 static int dev_erase(const struct lfs_config *c, lfs_block_t block)
 {
     const duneos_lfs_t *fs = c->context;
-    return duneos_hal_flash_erase(fs->flash, abs_off(c, block, 0), c->block_size) == 0
-               ? 0 : LFS_ERR_IO;
+    return flash_done(duneos_hal_flash_erase(fs->flash, abs_off(c, block, 0), c->block_size));
 }
 
 static int dev_sync(const struct lfs_config *c)

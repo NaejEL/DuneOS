@@ -241,6 +241,18 @@ duneos_force_tick_t duneos_stop_state_tick(duneos_stop_state_t *st, uint32_t now
 /* The post of a tick's POST: a refused one (a full queue) is retried at the next tick. */
 void duneos_stop_state_posted(duneos_stop_state_t *st, bool ok);
 
+/* The app watchdog's post of its code 125: a refused one (a full queue) takes the slot
+ * out of `crashed` again, so the next tick fires the watchdog once more. */
+void duneos_wdt_posted(bool *crashed, bool ok);
+
+/* True once the grace period of a stop request is over, delivered or not. A wait inside
+ * a kernel section ends on it, so the app is outside every section when it is deleted,
+ * and a healthy wait never runs into the liveness bound. The outermost end of a section
+ * asks it too (duneos_supervisor_io_leave): an app that ignores the stop and calls the
+ * kernel in a loop is at depth 0 on that call, almost never on a tick of the timer, so
+ * the section end ends it with the message the timer would have posted. */
+bool duneos_stop_state_overdue(const duneos_stop_state_t *st, uint32_t now_ms);
+
 /* The supervisor, at the delete, under the same lock: true when the delete may go
  * ahead. A task found inside a section is not deleted and stays pending. */
 bool duneos_stop_state_commit(duneos_stop_state_t *st);

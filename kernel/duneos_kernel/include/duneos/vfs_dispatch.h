@@ -84,7 +84,9 @@ static inline ssize_t duneos_vfs_write(duneos_vfs_t *v, int fd, const void *buf,
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->write) return -ENOSYS;
-    bool sec = duneos_vfs_section_begin(t.backend, true);
+    /* The console passthrough's write runs in a section, as every other call does: the SDK
+     * holds its own locks across it. Its read stays outside, exactly as the SDK serves it. */
+    bool sec = duneos_vfs_section_begin(t.backend, !t.backend->whole_path);
     __typeof__(t.backend->write(t.ctx, t.handle, buf, n)) r = t.backend->write(t.ctx, t.handle, buf, n);
     duneos_vfs_section_end(sec);
     return r;

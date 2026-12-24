@@ -1006,13 +1006,7 @@ static int duneos_socket(int domain, int type, int protocol)
 
 static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 {
-    duneos_supervisor_io_enter();
-    int fd = duneos_sock_accept(s, addr, addrlen);
-    int e = errno;
-    if (fd >= 0) duneos_supervisor_track_fd(fd);
-    duneos_supervisor_io_leave();
-    errno = e;
-    return fd;
+    return duneos_sock_accept_adopt(s, addr, addrlen, duneos_supervisor_track_fd);
 }
 #else
 /* drivers/net/netdev_nosocket.c */

@@ -436,6 +436,37 @@ static void test_a_refused_post_is_retried_on_the_next_tick(void)
     CHECK(duneos_stop_state_commit(&st));
 }
 
+/* A watchdog post the full queue refused takes the slot out of `crashed`, so the next check
+ * fires the watchdog again: a slot left marked with its code 125 lost is never killed. */
+static void test_a_refused_watchdog_post_is_retried(void)
+{
+    bool crashed = false;
+    CHECK(duneos_supervisor_wdt_fires(true, true, crashed, 100, 0, 150));
+    crashed = true;                              /* marked at the decision, as the timer does */
+    CHECK(!duneos_supervisor_wdt_fires(true, true, crashed, 100, 0, 200));
+    duneos_wdt_posted(&crashed, false);
+    CHECK(!crashed);
+    CHECK(duneos_supervisor_wdt_fires(true, true, crashed, 100, 0, 250));
+    crashed = true;
+    duneos_wdt_posted(&crashed, true);
+    CHECK(crashed);
+}
+
+/* A wait inside a section ends once the grace of a stop is over, delivered or not, and
+ * never before the request or without one. */
+static void test_a_wait_in_a_section_ends_when_the_grace_is_over(void)
+{
+    duneos_stop_state_t st = { .pending = false, .req_ms = 0 };
+    CHECK(!duneos_stop_state_overdue(&st, 5 * DUNEOS_STOP_GRACE_MS));
+    st.pending = true;
+    st.req_ms = 1000;
+    CHECK(!duneos_stop_state_overdue(&st, 1000 + DUNEOS_STOP_GRACE_MS - 1));
+    CHECK(duneos_stop_state_overdue(&st, 1000 + DUNEOS_STOP_GRACE_MS));
+    st.req_ms = UINT32_MAX - 10;                 /* the clock wraps inside the grace */
+    CHECK(!duneos_stop_state_overdue(&st, 100));
+    CHECK(duneos_stop_state_overdue(&st, DUNEOS_STOP_GRACE_MS));
+}
+
 static void test_fault_exits_stay_immediate(void)
 {
     CHECK(duneos_supervisor_exit_is_immediate(125));   /* app WDT */
@@ -619,6 +650,8 @@ int main(void)
     test_the_watchdog_obeys_the_same_rule();
     test_a_section_entered_after_the_decision_is_not_deleted();
     test_a_refused_post_is_retried_on_the_next_tick();
+    test_a_refused_watchdog_post_is_retried();
+    test_a_wait_in_a_section_ends_when_the_grace_is_over();
     test_a_nested_section_end_is_not_a_safe_point();
     test_the_bound_never_predates_the_request();
     test_the_watchdog_verdict_obeys_the_section_rule();

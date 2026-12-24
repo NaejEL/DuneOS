@@ -179,6 +179,8 @@ static bool s_deinit_seen;
 static bool s_stop_pending;
 bool duneos_supervisor_signal_point(void) { return false; }
 bool duneos_supervisor_stop_pending(void) { return s_stop_pending; }
+static volatile bool s_stop_overdue;
+bool duneos_supervisor_stop_overdue(void) { return s_stop_overdue; }
 void duneos_supervisor_io_enter(void) { s_io_depth++; }
 void duneos_supervisor_io_leave(void)
 {

@@ -189,3 +189,25 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 - `/dev/shellpipe` writes no longer run in a section: `duneos_dev_driver_t.write_waits` (set by the shell pipe, whose relay wait cannot end at a stop) makes `devfs_write` open none, so a stop of a pipeline producer whose consumer is idle is deleted after the grace as before, not refused until a liveness reboot. Host case `test_a_write_that_waits_for_a_peer_runs_outside_a_section`.
 - `input_read`, `ir_read` and `sg_read` wait on their semaphore in 100 ms slices and return `EINTR` at `duneos_supervisor_stop_pending()`; the other readable drivers (`kmsg`, gpio v2) never block in `read`.
 - AC11, m5stack-cardputer kernel after round 4: text 984700, data 209413, bss 2118668 (dec 3312781); data +64 B is the new `write_waits` field in the const driver structs. The "before" size is NOT recorded: a second worktree of cded498b was created under `_tmp/wt/sf01-base`, but copying `.duneos_board` and `.duneos_idf` into it was denied (outside this cycle's working directory), so the base kernel could not be built. Deferred to the orchestrator before merge, with the 8 B static estimate; the empty worktree `_tmp/wt/sf01-base` is left for the orchestrator to remove (`git worktree remove` was refused by the guard).
+
+### Second round, dd4f16a7 against cded498b (orchestrator, same ESP-IDF 6.0.1, `size -A duneos.elf`)
+
+| Board | `.dram0.data` + `.dram0.bss` | `.iram0.text` | `.flash.text` | `.flash.rodata` |
+|---|---|---|---|---|
+| m5stack-cardputer | +32 B | 0 | +6316 B | +304 B |
+| lilygo-t-embed-cc1101 | +48 B | 0 | +6248 B | +304 B |
+| m5stack-core | +24 B | 0 | +5836 B | +272 B |
+| guition-jc4880p443c | +32 B | 0 | +5850 B | +264 B |
+| kincony-A16 | +48 B | 0 | +5688 B | +256 B |
+
+## Fix round 5 (builder, 2026-12-24)
+
+- Infrared and sub-GHz transmissions go back to one start of the whole frame, as the base did: no pieces, no word limit. `duneos_hal_ir_tx_send` and `duneos_hal_rf_tx_send` take a `duneos_hal_tx_wait_t` and wait in 50 ms slices; each slice calls `duneos_tx_go_on` (progress, then false once a stop is pending or overdue). A cancelled frame is stopped with `rmt_disable()` (the interrupt is silenced before it returns, so nothing reads the caller's buffer afterwards, and the line is parked at the end-of-transmit level, low), the in-flight transaction is recycled and the channel enabled again; the write returns `EINTR`. A failed transmission returns its error. The carrier is the RMT's, so it stops with the frame; the CC1101's own state is the app's. Checked on the host by `tests/host/test_hal_ir_tx.c`, which compiles the shipped `hal_ir.c` over a model of the RMT driver. NOT run on a board.
+- An app that ignores a delivered stop (SIG_IGN, a handler that returns) while it keeps calling the kernel is ended at the outermost section end when the grace of its stop is over or its watchdog is due: the timer's per-slot step `slot_watch` is shared, so the forced exit it posts is the one the timer would have posted. Static checks in `test_kernel_sections.py`.
+- The console passthrough: its write runs in a section. Its read is back to what the base does (no section, no readiness wait, the caller's `O_NONBLOCK` untouched): fd 0 on a board with no console driver answers `select` with `EINTR` at once, so a sliced read made every poller of stdin spin. `test_a_console_read_reaches_the_backend_once_as_the_caller_set_it` keeps it so. The `whole_path` flag exempts a backend's read, not its write, from a section.
+- `getaddrinfo` keeps the addresses of the resolver's answer and builds the lwIP result itself (`gai_build`); lwIP is never asked a second time for a name.
+- The accept claim: one accepting thread at a time checks that a connection is queued and takes it, so a second thread on the same listener never calls `lwip_accept` on an empty queue inside the section (`test_two_accepters_never_wait_inside_lwip_for_the_connection_the_other_took`, which fails without the claim).
+
+### Cost of a section on a board (to measure at the board run)
+
+A section is one `osal_critical_enter`/`exit` pair taking the slot lock twice (enter and leave), a scan of the slot list and a depth counter. The board script measures it with a test app that times, with `clock_gettime(CLOCK_MONOTONIC)`, 20000 calls of a section-free export (`getpid`) and 20000 of a cheap sectioned one (`lseek` on `/tmp`, then `stat` of `/`), on a board with the app at its normal priority and no other app running. The report is three numbers: microseconds per call of each, and their difference, which is the cost of one section. No threshold is set here: the owner judges the figure against the call rates of the apps that matter (a display app at 30 frames per second makes tens of calls per frame).

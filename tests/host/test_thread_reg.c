@@ -221,8 +221,31 @@ static void test_activity_is_counted_per_instance(void)
     CHECK(duneos_thread_reg_activity(&r, &s_a, 7) == 2);
 }
 
+/* An SD command or a flash operation that completes under a thread's section is progress
+ * for the reap of its app: it counts as activity, for that thread only. */
+static void test_a_completed_operation_is_progress_of_its_thread(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t mine, other;
+    int t_mine, t_other, stranger;
+
+    duneos_thread_reg_add(&r, &mine, &s_a, 8);
+    duneos_thread_reg_add(&r, &other, &s_a, 9);
+    mine.task = &t_mine;
+    other.task = &t_other;
+    CHECK(duneos_thread_reg_section(&r, &t_mine, 1));
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 8) == 1);
+    CHECK(duneos_thread_reg_progress(&r, &t_mine));
+    CHECK(duneos_thread_reg_progress(&r, &t_mine));
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 8) == 3);
+    CHECK(duneos_thread_reg_activity(&r, &s_a, 9) == 0);
+    CHECK(!duneos_thread_reg_progress(&r, &stranger));
+    CHECK(duneos_thread_reg_depth(&r, &t_mine) == 1);
+}
+
 int main(void)
 {
+    test_a_completed_operation_is_progress_of_its_thread();
     test_the_depth_and_the_activity_mark_follow_sections();
     test_activity_is_counted_per_instance();
     test_a_thread_inside_a_section_is_never_a_victim();

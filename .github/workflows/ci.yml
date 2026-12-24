@@ -196,7 +196,9 @@ jobs:
           # BENCH-FIX-01 added 23 (test_action_menu_redraw.py, test_supervisor_launch_result.py, test_net_daemon_single_start.py and the hostapd stage rows of test_rambudget.py) and raised it by 23; its host suites have no CI floor.
           # STOP-FORCE-01 added 14 (test_kernel_sections.py: every export has a class, each class goes through its section, no task is deleted without the check, each defect proven on a copy in memory) and raised it by 14; its other suites are host C suites, which have no CI floor.
           # STOP-FORCE-01 fix round 2 added 5 (test_kernel_sections.py: the launching exports are wrapped, a launch with no section is found, the exports taking the supervisor lock are not pure, a section ends as a safe point only at depth 0, the load ends without one) and raised it by 5.
-          FLOOR=4583
+          # STOP-FORCE-01 verifier round 1 added 9 (test_kernel_sections.py: /dev reads run in a section unless the driver declares read_waits, a launch and a spawn are one section, the timer's refused post goes through the policy, a wrapper is compiled where its export is) and raised it by 9.
+          # STOP-FORCE-01 verifier round 2 added 3 (test_kernel_sections.py: an ignored stop is ended at the outermost section end only, with its two planted cases) and raised it by 3.
+          FLOOR=4594
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

@@ -36,7 +36,8 @@
  *
  * `whole_path` is for a backend mounted below "/" that still wants the full path
  * rather than the part after its mount point: the esp_vfs console devices, whose
- * esp_vfs registration is keyed on that full path.
+ * esp_vfs registration is keyed on that full path. Such a backend's write runs in a
+ * kernel section; its read does not, as the SDK serves it.
  */
 typedef struct duneos_vfs_backend {
     const char *name;
