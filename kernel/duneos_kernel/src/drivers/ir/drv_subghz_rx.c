@@ -53,7 +53,6 @@
 
 /* One transmission, in words: the app's 16384-sample capture buffer. */
 #define TX_MAX_WORDS 32768u
-#define TX_SLICE_MS  100u
 
 /* The demodulator output idles low and goes high while the carrier is on. */
 #define DEMOD_ACTIVE_LOW false
@@ -214,7 +213,7 @@ static ssize_t sg_write(duneos_devfd_t *fd, const void *buf, size_t len)
 
     /* The frame is started once and waited for in slices that mark progress; a stop cancels it
      * at the hardware, which leaves the data line low (carrier off). */
-    static const duneos_hal_tx_wait_t wait = { TX_SLICE_MS, duneos_tx_go_on, NULL };
+    static const duneos_hal_tx_wait_t wait = { DUNEOS_STOP_SLICE_MS, duneos_tx_go_on, NULL };
     int rc = duneos_hal_rf_tx_send(buf, words, &wait);
     if (rc < 0) { errno = -rc; return -1; }
     return (ssize_t)len;

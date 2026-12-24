@@ -38,7 +38,7 @@ typedef struct { union { ip6_addr_t ip6; ip4_addr_t ip4; } u_addr; uint8_t type;
 #define ip_2_ip6(p)             (&((p)->u_addr.ip6))
 #define ip6_addr_zone(p)        ((p)->zone)
 #define ip_addr_cmp(a, b)       (memcmp((a), (b), sizeof(ip_addr_t)) == 0)
-#define lwip_htons(x)           htons(x)
+#define PP_HTONS(x)             htons(x)
 #define inet_addr_from_ip4addr(dst, src)  ((dst)->s_addr = (src)->addr)
 #define inet6_addr_from_ip6addr(dst, src) memcpy((dst)->s6_addr, (src)->addr, 16)
 static inline void ip4_2_ipv4_mapped_ipv6(ip6_addr_t *ip6, const ip4_addr_t *ip4)

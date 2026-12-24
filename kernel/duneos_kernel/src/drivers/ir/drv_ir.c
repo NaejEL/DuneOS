@@ -42,7 +42,6 @@ static bool              s_open;
  * The HAL packs them into RMT symbols from the interrupt with unaligned-safe
  * loads, so the app's buffer is handed over as it is. */
 #define IR_TX_MAX_WORDS 1024
-#define IR_TX_SLICE_MS     100u
 
 #ifdef DUNEOS_IR_RX_PIN
 static uint32_t          s_ring[IR_MODE2_RING_WORDS];
@@ -196,7 +195,7 @@ static ssize_t ir_write(duneos_devfd_t *fd, const void *buf, size_t len)
     if (n == 0 || n > IR_TX_MAX_WORDS) { errno = EINVAL; return -1; }
     /* Started once, as written, and waited for in slices: a long list can outlast the 15 s
      * a section may run without progress, and a stop must be able to end it. */
-    static const duneos_hal_tx_wait_t wait = { IR_TX_SLICE_MS, duneos_tx_go_on, NULL };
+    static const duneos_hal_tx_wait_t wait = { DUNEOS_STOP_SLICE_MS, duneos_tx_go_on, NULL };
     int rc = duneos_hal_ir_tx_send(s_carrier_hz, s_duty_pct, buf, n, &wait);
     if (rc < 0) { errno = -rc; return -1; }
     return (ssize_t)(n * sizeof(uint32_t));

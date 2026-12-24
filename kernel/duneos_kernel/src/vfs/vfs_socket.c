@@ -1034,7 +1034,7 @@ static struct addrinfo *gai_entry(ip_addr_t a, const char *node, size_t namelen,
         inet6_addr_from_ip6addr(&sa6->sin6_addr, ip_2_ip6(&a));
         sa6->sin6_family = AF_INET6;
         GAI_SET_LEN(sa6, sizeof(*sa6));
-        sa6->sin6_port = lwip_htons((u16_t)port);
+        sa6->sin6_port = PP_HTONS((u16_t)port);
         sa6->sin6_scope_id = ip6_addr_zone(ip_2_ip6(&a));
         ai->ai_family = AF_INET6;
 #endif
@@ -1044,7 +1044,7 @@ static struct addrinfo *gai_entry(ip_addr_t a, const char *node, size_t namelen,
         inet_addr_from_ip4addr(&sa4->sin_addr, ip_2_ip4(&a));
         sa4->sin_family = AF_INET;
         GAI_SET_LEN(sa4, sizeof(*sa4));
-        sa4->sin_port = lwip_htons((u16_t)port);
+        sa4->sin_port = PP_HTONS((u16_t)port);
         ai->ai_family = AF_INET;
 #endif
     }
