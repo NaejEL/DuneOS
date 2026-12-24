@@ -81,6 +81,7 @@ test_osal_mutex
 test_tvbgone
 test_splash_geom
 test_usb_boot_mode
+test_usb_boot_mode_s3
 test_usb_touch
 test_osal_mem
 test_osal_evgrp

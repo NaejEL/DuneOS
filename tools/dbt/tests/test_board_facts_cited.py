@@ -20,7 +20,7 @@ SIZE_KEY = re.compile(
 SOURCE = re.compile(r"#\s*source:\s*\S")
 
 # Sections the slices so far leave undeclared: a section here is a hardware claim nobody cited.
-UNDECLARED = ("touch", "input", "ble", "usb", "battery",
+UNDECLARED = ("touch", "input", "ble", "battery",
               "lora", "rfid", "network", "recovery_pin", "buttons", "leds")
 
 
@@ -52,7 +52,7 @@ def test_the_facts_the_slice_adopts_are_present():
     board = yaml.safe_load(BOARD.read_text(encoding="utf-8"))["board"]
     assert board["name"] == "guition-jc4880p443c"
     assert (board["arch"], board["sdk"], board["cpu"]) == ("riscv32", "esp-idf", "esp32p4")
-    assert board["console"] == "usb_jtag"
+    assert board["console"] == "none"
     assert board["flash_size_mb"] == 16
     assert board["psram_size_mb"] == 32
 
@@ -118,7 +118,7 @@ def test_the_audio_facts_are_cited_and_match_the_vendor_net_table():
 
 def test_the_wifi_link_is_cited_and_reserves_gpio6():
     text = BOARD.read_text(encoding="utf-8")
-    block = text[text.index("\n  wifi:"):text.index("  # Left undeclared")]
+    block = text[text.index("\n  wifi:"):text.index("  # The connector in use")]
     assert "GPIO6" in text[:text.index("\n  wifi:")][-600:]
     lines = block.splitlines()
     for key in ("transport", "companion", "slot", "width", "clk_pin", "cmd_pin", "d0_pin",
@@ -142,3 +142,21 @@ def test_the_wifi_link_is_the_hosted_c6_on_slot_one():
     left = left[left.index("  # Left undeclared"):]
     left = left.split("\n  # The ESP32-C6 is the one companion")[0]
     assert "wifi" not in left.lower()
+
+
+def test_the_usb_facts_are_cited_and_name_the_full_speed_port_on_phy_0():
+    """PORT-P4-11 AC1: the connector's PHY is a fact of the board, with its source."""
+    text = BOARD.read_text(encoding="utf-8")
+    block = text[text.index("\n  usb:"):text.index("  # Left undeclared")]
+    lines = block.splitlines()
+    for key in ("vid", "pid", "speed", "phy"):
+        i = next(n for n, l in enumerate(lines) if re.match(rf"\s+{key}:", l))
+        assert SOURCE.search(lines[i - 1]), key
+    usb = yaml.safe_load(text)["board"]["usb"]
+    assert usb["mode"] == "otg"
+    assert (usb["vid"], usb["pid"]) == (0x303A, 0x4DAE)
+    assert usb["mtp"] == {"backend": "sd"}
+    assert usb["cdc"] == {"enabled": True}
+    assert usb["otg_port"] == {"speed": "full", "phy": 0}
+    left = text[text.index("  # Left undeclared"):]
+    assert "the high-speed controller" in left and "unused by decision" in left

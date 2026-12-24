@@ -114,7 +114,7 @@ One row per board that has a profile in [`profiles/`](profiles/). The web flashe
 | **M5Stack CardPuter** (`m5stack-cardputer`) — web flasher | ESP32-S3FN8 (Xtensa), no PSRAM | Primary: keyboard + ST7789 display, native USB; launcher, settings, WiFi, shell |
 | **LilyGo T-Embed CC1101** (`lilygo-t-embed-cc1101`) — web flasher | ESP32-S3 (Xtensa), PSRAM | Primary: rotary + buttons, CC1101 sub-GHz radio, native USB; launcher, settings, WiFi, battery tools, shell |
 | **M5Stack Core** (`m5stack-core`) | ESP32 (Xtensa), 16 MB flash, no PSRAM | 320x240 display, three buttons, IP5306 battery, WiFi; shell on its CP2104 USB-UART port; ships `bala`, the app for the M5Bala balancing base |
-| **Guition JC4880P443C** (`guition-jc4880p443c`) | ESP32-P4 + ESP32-C6 (RISC-V) | 4.3″ MIPI-DSI touchscreen, SD card and WiFi through its ESP32-C6 companion; `jtag_shell`, no input yet |
+| **Guition JC4880P443C** (`guition-jc4880p443c`) | ESP32-P4 + ESP32-C6 (RISC-V) | 4.3″ MIPI-DSI touchscreen, SD card (shared with your PC over USB, MTP) and WiFi through its ESP32-C6 companion; `usb_shell` on the one connector, no input yet |
 | **Kincony A16** (`kincony-A16`) | ESP32 (Xtensa) | UART shell, WiFi, Ethernet, 4x PCF8574 |
 | ESP32-S3-DevKitC (`esp32s3-devkitc`) | ESP32-S3 (Xtensa), PSRAM | Reference board; empty image, no boot service |
 | ESP32-P4-DevKitM (`esp32p4-devkitm`) | ESP32-P4 (RISC-V) | Empty image, no boot service |

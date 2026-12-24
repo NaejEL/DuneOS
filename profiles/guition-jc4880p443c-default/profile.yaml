@@ -2,17 +2,20 @@
 
 name: guition-jc4880p443c-default
 board: guition-jc4880p443c
-description: "Guition JC4880P443C — jtag_shell on the USB-Serial/JTAG port, the 480x800 portrait display apps in flash, SD card on the SDMMC slot, WiFi through the ESP32-C6, no input"
+description: "Guition JC4880P443C — usb_shell and the SD card over USB (MTP) on the one connector, the 480x800 portrait display apps in flash, SD card on the SDMMC slot, WiFi through the ESP32-C6, no input"
 
-# jtag_shell on the native USB-Serial/JTAG is the only console and the recovery path.
+# usb_shell on the connector's TinyUSB CDC port is the console and the recovery path (`reboot download`),
+# and the SD card shows up as "DuneOS Storage" over MTP on the same cable. jtag_shell stays in flash
+# for the one-shot USB-Serial/JTAG mode (`usbmode jtag`, or the crash guard): it exits at once in
+# the normal mode, and usb_shell waits idle in the other.
 # The display apps sit in flash and are started by hand by name (init_flash starts only the
-# shell: the launcher has nothing to navigate with until the touch slice). With no USB file
-# transfer on this board yet, cp from /bin is how a file reaches the card; cp, mkdir, rm and wc
+# shell: the launcher has nothing to navigate with until the touch slice). cp, mkdir, rm and wc
 # are the tools the SD board checks need.
 # WiFi is the ESP32-C6 companion (esp_hosted over SDIO): wpa_supplicant starts at boot and owns the
 # radio; iw, ifconfig, ping and wifiscan drive it. companion updates the C6's firmware (`companion list`);
 # at boot it only reports what the last update did. The `wifi` UI waits for touch.
 apps_flash:
+  - usb_shell
   - jtag_shell
   - wpa_supplicant
   - wpa_migrate
@@ -32,11 +35,12 @@ apps_flash:
   - wifiscan
   # The shell's commands, from profiles/groups/cli-core.yaml: `sh` among them, which the shell
   # hands every `for` or pipe to on a PSRAM board. The group skips what this board cannot run
-  # (battery, evtest, edit: no gauge, no input device yet; usbmode: no TinyUSB CDC port).
+  # (battery, evtest, edit: no gauge, no input device yet).
   - {group: cli-core}
 
 init_flash:
-  - { path: /bin/jtag_shell.dap, restart: always }
+  - { path: /bin/usb_shell.dap, restart: always }
+  - { path: /bin/jtag_shell.dap, restart: "no" }
   - { path: /bin/wpa_supplicant.dap, restart: always }
   - { path: /bin/ntpd.dap, restart: always }
   - { path: /bin/companion.dap, restart: "no" }

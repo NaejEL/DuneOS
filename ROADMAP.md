@@ -33,7 +33,7 @@ ESP32-P4 and RISC-V:
 
 | Board | Profiles | What runs | Waits on a board |
 | --- | --- | --- | --- |
-| `guition-jc4880p443c` | `guition-jc4880p443c-default` | `jtag_shell`, the 480x800 display apps, SD on the SDMMC slot, WiFi through the ESP32-C6, no input; headless runs of 2026-12-18 and 2026-12-19 | PORT-P4-03 by eye, PORT-P4-09 audio, PORT-P4-10 first C6 update |
+| `guition-jc4880p443c` | `guition-jc4880p443c-default` | `usb_shell` and the SD card over USB (MTP) on the one connector (code delivered, board runs open), the 480x800 display apps, SD on the SDMMC slot, WiFi through the ESP32-C6, no input; headless runs of 2026-12-18 and 2026-12-19 | PORT-P4-03 by eye, PORT-P4-09 audio, PORT-P4-10 first C6 update |
 | `esp32p4-devkitm` | `esp32p4-devkitm-default` | Empty image, no boot service | No run recorded |
 | `esp32c3-devkitc` | `esp32c3-devkitc-default` | Empty image, no boot service | No run recorded |
 
@@ -174,6 +174,7 @@ M5Stack Core:
 Guition:
 
 - headless: **PORT-P4-01** R4 SD, **PORT-P4-02** rest ([row](project/roadmap/board-runs-pending.md)).
+- headless: **PORT-P4-11** B0-B4, R1-R7 on the Guition, then the regression on the CardPuter and the T-Embed; B1 and B2 only with the owner at hand, who may have to press RESET if a guard fails ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PORT-P4-03** AC17 H1-H6 by eye, then LEG-37 on M and T ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PORT-P4-09** audible tone, PA, microphone ([row](project/roadmap/board-runs-pending.md)).
 - owner: **PORT-P4-10** R6-R8 first C6 update ([row](project/roadmap/board-runs-pending.md)).

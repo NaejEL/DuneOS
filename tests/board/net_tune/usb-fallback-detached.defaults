@@ -1,0 +1,4 @@
+# The commissioning build with the device kept detached on purpose: the 30 s limit must fire.
+# dbt flash kernel --build-only --net-tune usb-fallback-detached
+CONFIG_DUNEOS_USB_COMMISSION=y
+CONFIG_DUNEOS_USB_COMMISSION_DETACHED=y
