@@ -1,5 +1,6 @@
 # HAL-LL-01 LL-1, the COMPARISON builds (AC10, AC11), never a shipped image. Build twice from the
-# same tree, on the CardPuter and on the Guition, in a build directory of its own each time:
+# same tree, on the CardPuter and on the Guition (each build reads the two variables again, so the
+# board's one build directory serves both; build the shipped image last):
 #   DUNEOS_HAL_PWM_PROBE=1 python3 tools/dbt.py flash kernel --build-only              (the LL backend)
 #   DUNEOS_HAL_PWM_PROBE=1 DUNEOS_HAL_PWM_BACKEND=idf python3 tools/dbt.py flash kernel --build-only
 # then, for each kernel flashed by the orchestrator:

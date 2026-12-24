@@ -2101,11 +2101,6 @@
    "src": "docs/adr/079-network-interfaces-netdev-layer.md"
   },
   {
-   "count": 1,
-   "dst": "CONFIG_DUNEOS_DRV_BACKLIGHT",
-   "src": "docs/adr/085-hardware-layer-on-ll-headers.md"
-  },
-  {
    "count": 2,
    "dst": "CONFIG_DUNEOS_APP_ARENA_KB",
    "src": "docs/audit-ram-2026-06.md"
@@ -7691,7 +7686,7 @@
    "src": "platform/esp_idf/duneos_entry/vfs_esp.c"
   },
   {
-   "count": 2,
+   "count": 1,
    "dst": "CONFIG_DUNEOS_DRV_BACKLIGHT",
    "src": "project/hal-ll-ledger.md"
   },

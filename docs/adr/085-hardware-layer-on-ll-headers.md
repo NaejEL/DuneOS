@@ -38,7 +38,7 @@ Two facts shape the rule:
 
 ## Consequences
 
-- LL-1 (PWM) is the end-to-end proof: `hal_pwm.c` includes neither `driver/ledc.h` nor a `freertos/` header, `hal_pwm.h` and `drv_backlight.c` do not change, and `esp_driver_ledc` leaves the arch's requirements (`esp_hal_ledc` replaces it). The LEDC driver was in the image of every board that declares a backlight pin, the pulse and switch ones included, because `hal_pwm.c` is compiled under `CONFIG_DUNEOS_DRV_BACKLIGHT` in a whole-archive component.
+- LL-1 (PWM) is the end-to-end proof: `hal_pwm.c` includes neither `driver/ledc.h` nor a `freertos/` header, `hal_pwm.h` and `drv_backlight.c` do not change, and `esp_driver_ledc` leaves the arch's requirements (`esp_hal_ledc` replaces it). It gives the CardPuter 640 B of heap and 5568 B of flash back and the Guition 736 B and 8346 B. The T-Embed's and the Core's images do not change: they compile `hal_pwm.c`, but their backlight never calls it and the link drops it, with the driver.
 - The callers of a converted HAL serialise: the LL functions are not thread-safe and the converted files take no lock of their own. LL-1's one caller, `drv_backlight`, holds its mutex around every call.
 - An ESP-IDF bump is a build error until someone re-reads the surface list and the probe transcripts. That is the price of the headers' status, paid on purpose and visible.
 - The later stages (ADC, PCNT, RMT, I2C, UART, GPIO, I2S) are ordered by what each returns, on the Core first, in `project/hal-ll-ledger.md`. Those that touch a file OSAL-05 stage D rewrites wait for it.

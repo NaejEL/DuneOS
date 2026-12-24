@@ -68,4 +68,4 @@ def test_the_ledger_covers_the_four_boards_and_answers_the_ledc_question():
     text = ledger_text()
     for board in BOARDS:
         assert re.search(rf"^## Figures: .*{re.escape(board)}", text, re.M), board
-    assert re.search(r"LEDC driver is in the T-Embed and Core images", text)
+    assert re.search(r"LEDC driver is not in the T-Embed and Core images", text)
