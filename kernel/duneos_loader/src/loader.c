@@ -34,6 +34,7 @@
 #include "duneos/hal_time.h"
 #include "duneos/hal_exec_ram.h"
 #include "duneos/exec_psram.h"
+#include "board_config.h"
 
 #ifdef CONFIG_IDF_TARGET_ARCH_RISCV
 #include "loader_reloc_riscv.h"
@@ -213,7 +214,6 @@ static size_t s_exec_overflow_bound = EXEC_OVERFLOW_MAX;
  * serves takes one range of the 8-bit heap sized to that app (every address of that heap is
  * D/IRAM with the same linear alias as the pool), and gives it back with its last block. */
 #define EXEC_OVERFLOW_LINEAR 1
-#include "board_config.h"
 static size_t s_exec_overflow_bound = (size_t)CONFIG_DUNEOS_EXEC_OVERFLOW_KB * 1024u;
 
 /* What the internal heap must keep once the overflow is taken: the WiFi bring-up watermark
