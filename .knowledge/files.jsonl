@@ -1262,7 +1262,7 @@
 {"lang": "yaml", "lines": 46, "path": "profiles/t-embed-release/profile.yaml", "sha256": "6f79e4c863f7320ca1fda6b22b85ee6588bcae08e48ef11f560ec16ad5a663ac", "size": 1378}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "0ffe565681159066b395a7b47e0683a55b30785f311d83e8cebd620c176258cb", "size": 5163}
-{"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "ebcd69793b4be8b84ff59c24ee7764c1406dda2e8e84ba0aa5f813d7ea288a86", "size": 33785}
+{"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "0e187bdb9b34456350009fca51aceb5da2df213c0f1a270b33cf56ec7e9f72e9", "size": 33785}
 {"lang": "markdown", "lines": 460, "path": "project/net-ram-ledger.md", "sha256": "495c21f8c43de4de61afd2db030534389025496bab76419ca6be2dcf0656928a", "size": 50788}
 {"lang": "markdown", "lines": 259, "path": "project/port-inventory.md", "sha256": "72aee02863d7c78573eb82564d29fd9ca1419c3f6692a101bf93ae6eb43fa93b", "size": 25982}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
