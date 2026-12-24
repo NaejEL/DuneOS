@@ -4,9 +4,9 @@
     "edges": 7208,
     "files": 2434,
     "notes": 4,
-    "symbols": 26032
+    "symbols": 26037
   },
-  "digest": "1095d82055ba5e91d5122ef992e12b5519c2fb4255be26815e3b52270c4077ba",
+  "digest": "babefbb27e49ff255c9ddb906dcaef8481ba831f048885a01a384410d008ee2c",
   "languages": [
     "cpp",
     "markdown",

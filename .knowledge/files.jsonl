@@ -10,7 +10,7 @@
 {"lang": "other", "lines": 21, "path": "LICENSES/Zlib.txt", "sha256": "b03c007c5378f0a9c63e4b4a2564ed9282317fe13e22c85218d0b117bf39c67d", "size": 866}
 {"lang": "other", "lines": 95, "path": "NOTICE", "sha256": "cb1cbc0ad94dadfb2c2a599a6f278a68197c6220663c049be6573fa2a7f32c8b", "size": 5224}
 {"lang": "markdown", "lines": 131, "path": "README.md", "sha256": "bb139f9559868aa5a7616bc39872b5130c26684004fa54f88e74579274861aab", "size": 11575}
-{"lang": "markdown", "lines": 184, "path": "ROADMAP.md", "sha256": "62e2faef828a39ebe8831d4196e37bd8784a722c8a96330ca4579c01ebecd886", "size": 25509}
+{"lang": "markdown", "lines": 184, "path": "ROADMAP.md", "sha256": "d10ed3ee54770c5383fdeaa58f6116921ad0bcf1eef71fb6785eaf4bf3350565", "size": 25751}
 {"lang": "cpp", "lines": 49, "path": "apps/system/bala_safe/bala_safe.c", "sha256": "7b962e6994093f2fc4286e6d24f6ccbef0c10610ea04798a6e589f6ad29e0fe5", "size": 1338}
 {"lang": "cpp", "lines": 48, "path": "apps/system/bala_safe/bala_safe_core.c", "sha256": "fdab43a17390bdc82b3799d3ee39fcc34f5e526d4250576589dbb4a9a1a1e0d6", "size": 1080}
 {"lang": "cpp", "lines": 32, "path": "apps/system/bala_safe/bala_safe_core.h", "sha256": "c1fcd7f9290c4e698fa96976a3507b06b4276649e073601b9098e2c0841c30a3", "size": 1474}
@@ -758,7 +758,7 @@
 {"lang": "cpp", "lines": 12, "path": "kernel/duneos_boot/include/duneos/boot.h", "sha256": "42e4f42b5c72ea3b7c2aea80560e193190ca1c3d327063a274cca4217efe22bc", "size": 484}
 {"lang": "other", "lines": 213, "path": "kernel/duneos_kernel/CMakeLists.txt", "sha256": "bd2b5acf3d9fe9b8d31c39d8c24d24d0546367ea43f3fc6bf8298e4edf8f26e7", "size": 10683}
 {"lang": "other", "lines": 575, "path": "kernel/duneos_kernel/Kconfig", "sha256": "3c3b3e2e9834c8ccdd79492d902ceef7a5c912908c67fe907875dea875d2ae1e", "size": 26425}
-{"lang": "yaml", "lines": 52, "path": "kernel/duneos_kernel/idf_component.yml", "sha256": "f054f2418e756af444712ab13ab46b068a981ec9f79ea3555ed2edb8d15768d5", "size": 2527}
+{"lang": "yaml", "lines": 53, "path": "kernel/duneos_kernel/idf_component.yml", "sha256": "91f5c7890bdea3764eaaff55791400ca6a7cfe4d747e3918a1192156574f80bc", "size": 2584}
 {"lang": "cpp", "lines": 224, "path": "kernel/duneos_kernel/include/duneos/abi.h", "sha256": "f1b0a6a012f43d7957e11ffa8c4074a82853258e9b71f2da29f2dc7ae0fed054", "size": 13836}
 {"lang": "cpp", "lines": 66, "path": "kernel/duneos_kernel/include/duneos/ambient.h", "sha256": "3cc7f5665ceaa793fcd27baa8d879cb7d6bc8312e8f10fe273888169ca8bd233", "size": 2800}
 {"lang": "cpp", "lines": 210, "path": "kernel/duneos_kernel/include/duneos/api.h", "sha256": "3b8e4f5084066be0330aad46c009910c0c670c0f5d6166999cd72bf10e6fabc3", "size": 9962}
@@ -1144,9 +1144,9 @@
 {"lang": "yaml", "lines": 35, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "8e27508d8ed4166a9ab57530f8a289b932cc4374a8471c1ef4ef58d9d981f1b0", "size": 1162}
 {"lang": "yaml", "lines": 44, "path": "profiles/t-embed-release/profile.yaml", "sha256": "5c3d68317676cf0f7b11fa9e158205861f653a40e1a589a38fe773db2f55df4a", "size": 1308}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
-{"lang": "markdown", "lines": 101, "path": "project/idf-6.1.1-trial.md", "sha256": "adb8f71bb9375875ffe4d8dc70bfe4875339917a5a1db16a7c3a005be081f433", "size": 7799}
+{"lang": "markdown", "lines": 118, "path": "project/idf-6.1.1-trial.md", "sha256": "e6e3f9057999d4fb9d78e0becfb3c548fe6a316bbf6556afd2d2dee4bc9b6fe1", "size": 9720}
 {"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "0bb8deb540516f12531eb90c7c2096531f75619cec032bd5f48e77532b909967", "size": 33785}
-{"lang": "markdown", "lines": 514, "path": "project/net-ram-ledger.md", "sha256": "2cefce9797b4b53f6e2ced00c72344bb3002cfa03bc0cfd7387abb0697375e7b", "size": 54104}
+{"lang": "markdown", "lines": 574, "path": "project/net-ram-ledger.md", "sha256": "0a3c2d6fe129fb719914f1ae0d6e04425a07ba0b204d3cb377a3556b29b72250", "size": 59791}
 {"lang": "markdown", "lines": 256, "path": "project/port-inventory.md", "sha256": "58140451aac68a2540d77cb928f4ddd42a02410702a13f76ac5e55d84b6df594", "size": 24855}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}

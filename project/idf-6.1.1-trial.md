@@ -99,3 +99,20 @@ Built on 2026-12-24 with `dbt flash kernel --build-only`, read from `build-guiti
 | `esp_wifi_internal_tx` | 1 (weak) | `libespressif__esp_wifi_remote.a(esp_wifi_remote_net.c.obj)` | `libesp_wifi.a(esp_wifi_remote_net.c.obj)`, ESP-IDF's copy |
 
 The managed component contributes no object. ESP-IDF's `esp_wifi_remote_weak.c` (the "unsupported" stubs) and `esp_wifi_with_remote.c` are compiled and not linked. Resolved buffers, equal to what bspgen emits: `WIFI_RMT_STATIC_RX_BUFFER_NUM=4`, `WIFI_RMT_DYNAMIC_RX_BUFFER_NUM=8`, `WIFI_RMT_DYNAMIC_TX_BUFFER_NUM=8`, `WIFI_RMT_MGMT_SBUF_NUM=8`; `AMPDU_TX`, `AMPDU_RX`, `IRAM_OPT` and `RX_IRAM_OPT` off.
+
+## Where the tree still says 6.0 (AC18)
+
+`git grep -nE "v?6\.0(\.1|\.x)?\b"`, without the numbers that are not a version (`65536.0`, `2.6.0`, `[0.6.0]`, `pyyaml==6.0.3`) and without `specs/`, dated contracts of their own time.
+
+| Files | Why it stays |
+| --- | --- |
+| `firmware/esp_hosted_slave_c6/{recipe.yaml,dependencies.lock}`, `docs/dev/dbt/overview.md`, ADR 076 | the companion image is still built with 6.0.1 |
+| `tools/dbt/tests/test_idf_611_toolchain.py`, `tools/dbt/companion.py`, `docs/dev/dbt/overview.md` | the version gate names what it refuses, or a parameter's form |
+| `CHANGELOG.md`, `ROADMAP.md`, `project/roadmap/**`, `project/roadmap-archive.md`, `project/legacy-audit.md`, this file, `project/net-ram-ledger.md`, `project/wifi-blob-inventory.md` | dated records and before/after figures |
+| ADR 008, 016, 039, 060, 062, 078 | the decision as it was read on 6.0.1; each has a 6.1.1 addendum |
+| `boards/m5stack-*/ram_budget.yaml` | the basis of a dated figure |
+| `docs/audit-ble-cost-2026-12.md`, `project/psram-app-exec-study.md`, `docs/dev/psram-app-exec.md`, `docs/dev/usb-msc-shared-spi.md`, `docs/qemu-test-bench.md:362`, `docs/backlog.md` | measurements and source readings with 6.0.1 line numbers |
+| `kernel/duneos_kernel/src/osal_freertos.c:660`, `tools/dbt/tests/test_select_error_no_spin.py`, `tools/dbt/tests/test_riscv_float_abi.py`, `tools/dbt/constants.py` | a source reading that names the version it was made on; `task_wdt.c` is unchanged in 6.1.1 |
+| `tools/dbt/tests/test_qemu.py` | captured boot logs used as test input |
+| `sdkconfig.defaults`, `tests/host/test_console_log.c`, `platform/esp_idf/duneos_hosted/idf_component.yml`, `tests/board/idf-611-*.yaml` | say what changed from 6.0 |
+| `.devcontainer/Dockerfile`, `.claude/agents/factory-{builder,planner,verifier}.md` | **open**: present-tense, to be changed by hand to 6.1.1 (the building sessions may not edit them) |

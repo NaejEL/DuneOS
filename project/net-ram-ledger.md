@@ -457,58 +457,118 @@ INTERNAL free on the CardPuter drops by up to 16384 B (the 16 KB half of the dat
 
 ## ESP-IDF 6.1.1 move (IDF-611-01)
 
-Static figures, per board, 6.0.1 on the base commit against 6.1.1 on `factory/idf-611-01`. The
-rule: no unexplained loss; a loss above 1 KB of internal RAM on the CardPuter or the M5Stack Core
-goes to the owner before merge. Every difference of 64 B or more is attributed to an archive or
-object. `python3 tools/dbt.py ram-ledger static --board <board> --check` and `dbt system size`
-are the gates; a budget value changes only with its cause written here.
+Static figures of the four bench boards, built on 2026-12-24 with `dbt flash kernel --build-only`:
+"6.0.1" is the base commit cded498b in its own worktree on ESP-IDF 6.0.1, "6.1.1" is this branch.
+Read from `build-<board>/duneos.map` (each input section, its archive and its object; the sums equal
+the linker's section totals to the byte). No budget value was changed.
 
-Read from the 6.1.1 libraries and sources, not measured:
+| Board | DRAM `.data`+`.bss` | IRAM | `_heap_start` moves up by | `duneos.bin` | 1536 KB slot |
+| --- | --- | --- | --- | --- | --- |
+| m5stack-cardputer | 59680 -> 61436 (+1756) | 57451 -> 58659 (+1208) | **3040 B** | 1175872 -> 1208656 (+32784) | 74.8 % -> 76.8 % |
+| lilygo-t-embed-cc1101 | 67328 -> 69084 (+1756) | 64963 -> 66323 (+1360) | **3296 B** | 1205952 -> 1239488 (+33536) | 76.7 % -> 78.8 % |
+| m5stack-core | 52032 -> 54608 (+2576) | 56227 -> 57599 (+1372) | **2576 B** | 1085792 -> 1110464 (+24672) | 69.0 % -> 70.6 % |
+| guition-jc4880p443c | 55444 -> 55432 (-12) | 62494 -> 64876 (+2382) | **2288 B** | 1004096 -> 1029856 (+25760) | 63.8 % -> 65.5 % |
 
-| Source | Effect |
-| --- | --- |
-| `esp_libc` `picolibc_init.c` | `stderr` gets its own 128 B buffer and stream object, about 0.2 KB, every board |
-| WiFi blob static data | +502 B on the S3; on the ESP32 +502 to +1354 B depending on whether an unused WiFi-Aware table is linked |
-| IRAM | small moves both ways; on the S3 IRAM is heap, on the M5Stack Core it is the exec pool (74320 B, 48080 B kept) |
-| `CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=n`, `CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n` | set by DuneOS: keeps 6.0's placement and leaves the OWE soft AP out |
+`_heap_start` is what the 8-bit heap loses at boot. On the ESP32-S3 IRAM and DRAM share the same RAM
+and IRAM ends on a 256 B boundary, so its growth counts too; on the P4 it counts as well. On the
+plain ESP32 IRAM does not touch the heap: it shortens the exec pool instead. `_iram_end` goes from
+0x4008dba4 to 0x4008e100, so the pool goes from 74320 B to **72960 B (-1360 B)**
+(`[_iram_end rounded up to 16, 0x400A0000)` less the loader's 512 B guard; the first figure is the one
+the board reported).
 
-Measured (DRAM, IRAM, flash image, partition fill, the Core's exec pool from `_iram_end`):
+**The S3 and Core losses are over 1 KB: the owner decides before the merge.**
 
-| Board | Base 6.0.1 | This branch 6.1.1 | Status |
-| --- | --- | --- | --- |
-| m5stack-cardputer | - | - | the 6.1.1 build is made by the cycle; the 6.0.1 base build and the other three boards need a board selected by `.duneos_board`, which the building cycle may not change |
-| lilygo-t-embed-cc1101 | - | - | pending, as above |
-| m5stack-core | - | - | pending, as above |
-| guition-jc4880p443c | - | - | pending, as above |
+### Where it comes from
 
-What the building cycle measured on the one board it can build (the CardPuter, 6.1.1,
-`build-m5stack-cardputer/duneos.map`):
+Every archive that differs by 64 B or more. Archives ESP-IDF only renamed or split are netted
+(`libhal.a` and `libesp_hal_systimer.a`, 704 B; `libmbed-builtin.a` and `libtfpsacrypto.a`, 104 B;
+on the P4 `libesp_rom.a` and `libesp_hal_regi2c.a`, 764 B).
 
-| Figure | Recorded (6.0.1 budget) | 6.1.1 | Difference |
-| --- | --- | --- | --- |
-| `wifi_blob` DRAM | 17257 B | 18247 B | +990 B |
-| `wifi_blob` IRAM | 6297 B | 6727 B | +430 B |
-| kernel image against its 1536 KB partition slot | - | 1180.2 KB (76 %) | - |
+DRAM, bytes:
 
-`dbt ram-ledger static --board m5stack-cardputer --check` therefore exits 1: both blob rows exceed
-the 256 B tolerance. `ram_budget.yaml` is left unchanged, because the cause is not yet attributed
-to an archive or object: the per-archive sizes of the 6.0.1 base are needed for that (the
-6.1.1 split is, in bytes of DRAM/IRAM, `libnet80211.a` 9178/0, `libphy.a` 3294/5138, `libpp.a`
-3914/1168, `libesp_phy.a` 52/299, `libesp_coex.a` 0/122, `libesp_wifi.a` 486/305). The read estimate
-above (+502 B of blob data) is below the +990 B seen, so the difference is an open item for the
-owner (Q4: a loss above 1 KB of internal RAM on the CardPuter or the Core goes to the owner;
-this one is under 1 KB for the blob alone, and the other components' differences are still unknown).
-`dbt system size` could not run for lack of built apps (`dbt system build` waits behind the
-shared queue); the 6.0.1 base, the three other boards, `dbt system size` per profile and the Core's
-exec pool from `_iram_end` need a board selected by `.duneos_board` and are left to the
-orchestrator's campaign.
+| Object and symbol | CardPuter | T-Embed | Core | Guition | Cause |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `libwpa_supplicant.a` `wpa.c` `gWpaSm` (852 -> 1196) | +344 | +344 | +344 | - | `struct wpa_ptk` holds five more keys and their lengths (longer KCK, KCK2, KEK2, KDK, LTF seed) for PASN and FT, compiled in whatever the options say, and the state machine holds it twice |
+| `libwpa_supplicant.a` `wpa_auth.c` `sae_pmk_copy` | +32 | +32 | +32 | - | new |
+| `libnet80211.a` `ieee80211_nan_datapath.o` `s_dp` (548 -> 1324) | - | - | +776 | - | the WiFi-Aware data path table. The ESP32 blob links it although the feature is off (`ieee80211_output.o` calls `nan_dp_get_own_ndi`); the S3 blob does not |
+| `libnet80211.a` `ieee80211_supplicant.o` `s_nan_igtk`, `ieee80211_nan_common.o` | - | - | +154 | - | WiFi-Aware again |
+| `libnet80211.a` `s_wifi_nvs` (1316 -> 1484) | +168 | +168 | +168 | - | blob: the driver's copy of its stored settings |
+| `libnet80211.a` `g_cnxMgr` (3944 -> 4104) | +160 | +160 | +160 | - | blob: connection manager |
+| `libnet80211.a` `g_ic` | +68 | +68 | +68 | - | blob |
+| `libnet80211.a` pending disconnect event, FTM timers, MAC lists, rest | +159 | +159 | +109 | - | blob |
+| `libpp.a` `g_pm` | +40 | +40 | +40 | - | blob: power management |
+| `libduneos_entry.a` `console_log.c` | +265 | +265 | +265 | +265 | DuneOS: the 256 B line buffer of the console log |
+| `libesp_libc.a` `picolibc_init.c` | +204 | +204 | +204 | +208 | `stderr` has its own 128 B buffer and stream |
+| `libspi_flash.a` | +154 | +162 | +80 | +258 | assertion texts of the new lock checks, a static lock |
+| `libesp_hw_support.a` | +70 | +70 | +107 | -1157 | sleep configuration, clock reference counts; on the P4 `sleep_retention.c` gives back 1412 B |
+| `libesp_psram.a`, `libesp_netif.a` | - | - | - | +336 | PSRAM error handler; `esp_netif` tables |
 
-PHY: the plain ESP32 uses the same `esp-phy-lib` submodule as the S3 (`components/esp_phy/lib`,
-commit `20f1db05`, recorded in `DEPENDENCIES.yaml`); the ESP32 library inside it is
-`esp32/libphy.a`. The component itself is ESP-IDF's own `esp_phy`, not a managed one, so
-`dependencies.lock` has nothing to record for it.
+IRAM, bytes:
 
-Recovery list, in the order AC17 fixes, to price only if a loss shows: options that came with 6.1
-and that DuneOS does not use; the separate `stderr` buffer; the WiFi task stack
-(`wifi_init_config_t`, only with a measured high-water mark); blob tables that are linked but
-unused.
+| Object | CardPuter | T-Embed | Core | Guition | Cause |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `libpp.a` `pp.o` `pp_post` | +342 | +342 | - | - | blob: the function moved from flash to IRAM; on the ESP32 it was there already |
+| `libphy.a` | +77 | +77 | - | - | blob: `phy_hw_freq.o` +104, `phy_init.o` -27 |
+| `libesp_hw_support.a` clock tree | +285 | +163 | +526 | +876 | `esp_clk_tree_enable_src()` was empty and now counts references; the ESP32's APLL and the P4's MPLL code joins it |
+| `libesp_hw_support.a` `rtc_clk.c`, `regi2c_ctrl.c` | +68 | +68 | +500 | +26 | on the ESP32 the APLL set-up is placed in IRAM |
+| `libesp_hw_support.a` flash alignment, MSPI timing | +129 | +241 | - | +230 | `esp_mspi_align.c`, `mspi_timing_*.c` |
+| `libesp_hw_support.a` `spi_bus_lock.c` | +66 | +66 | +66 | - | the bus-lock fix |
+| `libesp_hw_support.a` `cpu_region_protect.c`, `clk_ctrl_os.c`, `pmu_pvt.c` | - | - | - | -156 | P4 |
+| `libesp_mm.a` `esp_cache_msync.c` | +140 | <64 | - | +94 | cache line size by address |
+| `libesp_libc.a` atomics | +64 | +271 | +64 | +86 | 64-bit load, and 16-bit operations in PSRAM |
+| `libesp_system.a` `esp_ipc_isr*` and rest | <64 | <64 | +166 | +54 | inter-core call |
+| `libspi_flash.a` | <64 | <64 | <64 | +298 | `esp_flash_api.c`, OS functions |
+| `libesp_hal_wdt.a`, `libesp_driver_dma.a`, `libhal.a` | - | - | - | +468 | P4: ROM patch, 2D DMA, cache |
+
+### The CardPuter's WiFi blob: +990 B DRAM, +430 B IRAM
+
+`dbt ram-ledger static --board m5stack-cardputer --check` compares the row `wifi_blob` with its record:
+17257 -> 18247 B of DRAM and 6297 -> 6727 B of IRAM. The 6.0.1 build reads exactly the recorded
+figures, so the whole difference is ESP-IDF's.
+
+- DRAM: `libnet80211.a` +555, `libwpa_supplicant.a` +377, `libpp.a` +40, `libphy.a` +18.
+- IRAM: `libpp.a` +338, `libphy.a` +77, `libesp_phy.a` +15.
+
+The estimate of +502 B came from the sizes of the precompiled libraries alone (`libnet80211.a` +503 B
+as a whole). It left out `wpa_supplicant`, which is ESP-IDF source counted in the same row, and it
+could not know which objects the link keeps.
+
+### Gates
+
+- `dbt system size` passes for the 5 CardPuter, 5 T-Embed, 3 Core and 1 Guition profiles, with the
+  same app images as the base. The "S2a background" row of `cardputer-full` and `cardputer-release`
+  is short by 5456 B as before: the launcher hands off. The other CardPuter exec pool rows are
+  unchanged: the pool has a fixed size and every `.dap` is byte-identical.
+- The memory rows of that gate start from boots measured on 6.0.1, so they do not see the figures
+  above until the boards are measured again. The smallest free-memory headrooms are 30612 B on the
+  CardPuter (`cardputer-net`, network floor) and 9316 B on the Core (network floor of the `bala` remote).
+- **Core exec pool.** The gate reads the recorded 74320 B. Evaluated with 72960 B, every row still
+  passes: the 48080 B extent is held, and `uart_shell`, `battery_daemon` and `bala` (72804 B)
+  fit together with **156 B** left, against 1516 B before.
+- `dbt ram-ledger static --check` stays **red** on the CardPuter (`wifi_blob` DRAM 18247 against
+  17257 recorded, IRAM 6727 against 6297) and on the Core (`wifi_blob` DRAM 18146 against 16294).
+  Both pass on the base commit. On the T-Embed and the Guition it is red on both versions, because
+  those boards have no `network.static` record.
+
+### What could win it back
+
+Priced in this order. "Measured" is a build of this branch with only that option changed.
+
+| Lever | Gain | Cost or condition |
+| --- | --- | --- |
+| Options that came with 6.1 and that DuneOS does not use | 0 B | every new option that links something is off already; none returns the rows above |
+| The separate `stderr` buffer and stream | 204 B of heap, every board | no option: ESP-IDF's `picolibc_init.c` would have to be replaced at link time |
+| The WiFi task stack, now a field of `wifi_init_config_t` (6656 B by default) | what a measured high-water mark allows, while WiFi is up | needs the high-water mark first, on each board, with a WPA3 join |
+| WiFi-Aware tables linked and unused, Core only | up to 1852 B of heap | no option: about 30 `nan_*` entry points of the blob would be defined by DuneOS and override the library |
+| **`CONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP=n`, S3 boards** | **CardPuter 2864 B of heap, measured** (IRAM -2304, DRAM -560); the T-Embed links the same objects | the driver of octal Macronix flash. Both S3 boards run their flash in DIO mode, so nothing uses it. It existed in 6.0.1 and needs a board run |
+| Flash drivers of other makers, Core (ISSI, MXIC, Winbond off) | 280 B of heap and 288 B of exec pool, measured | the bench Core has a GigaDevice chip; a Core with another one falls back to the generic driver. The Winbond code stays linked |
+| The console log's line buffer (DuneOS) | 265 B of heap, every board | write the log through stdout's own stream, pointed at the console handle; not built |
+
+With the octal driver out, the CardPuter's loss falls from 3040 B to 176 B. On the Core nothing of
+that size exists without overriding the blob: the console buffer and the flash drivers together
+leave about 2 KB of the 2576 B lost, and 1072 B of the 1360 B lost by the exec pool.
+
+PHY on the plain ESP32: the WiFi PHY library is ESP-IDF's own (`components/esp_phy/lib`, commit
+`20f1db05` in `DEPENDENCIES.yaml`). The Ethernet PHY components, which `dependencies.lock` does not
+cover because it holds the ESP32-S3 target, resolve to `ip101`, `ksz80xx`, `lan87xx` and `rtl8201`
+1.1.0 on 6.1.1 (kincony-A16 build).
