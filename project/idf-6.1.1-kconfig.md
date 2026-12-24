@@ -4,16 +4,17 @@ Read on 2026-12-24 from the `build-<board>/sdkconfig` of the base commit cded498
 this branch on 6.1.1, for the ten boards of `boards/`. `-` means the symbol does not exist in that
 version, `n` that it is not set. A symbol with two rows has different values on different boards.
 
-Boards: CP m5stack-cardputer (148 lines), TE lilygo-t-embed-cc1101 (153), Core m5stack-core (128),
+Boards: CP m5stack-cardputer (149 lines), TE lilygo-t-embed-cc1101 (154), Core m5stack-core (128),
 Gui guition-jc4880p443c (111), A16 kincony-A16 (128), C3 esp32c3-devkitc (143), P4 esp32p4-devkitm
-(248), S3 esp32s3-devkitc (153), Q esp32s3-qemu (149), QP esp32s3-qemu-psram (154).
+(233), S3 esp32s3-devkitc (153), Q esp32s3-qemu (150), QP esp32s3-qemu-psram (155).
 
 `CONFIG_ESP_SYSTEM_MEMPROT` does not appear because it has the same value in both: "is not set" on
 every ESP32-S3, C3 and P4 board. The plain ESP32 has no such option.
 
-The Guition's `ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP` read `y` in the first 6.1.1 build: on a hosted radio
-the symbol follows `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP`, so bspgen now turns that one off too. The rows
-below are the build made after that change.
+On an ESP32-P4 the `ESP_WIFI_*` radio settings follow their `WIFI_RMT_*` twins, which 6.1 offers on
+every P4. bspgen therefore repeats the values of `sdkconfig.defaults` under those names, the OWE
+soft AP included, on the Guition and on the radio-less devkit: without it the settings kept other
+values and dbt refused every build of the board after the first.
 
 | Symbol | 6.0.1 | 6.1.1 | Boards | Verdict |
 | --- | --- | --- | --- | --- |
@@ -21,20 +22,14 @@ below are the build made after that change.
 | `BOOTLOADER_RECOVERY_ENABLE` | - | n | Gui, P4 | no effect: the feature is not used, or the option only names its default |
 | `BT_BLE_LOG_UHCI_OUT_ENABLED` | n | - | all | no effect: the feature is not used, or the option only names its default |
 | `BT_LOG_CRITICAL_ONLY` | - | n | all | no effect: the feature is not used, or the option only names its default |
-| `ESP32_WIFI_AMPDU_RX_ENABLED` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_AMPDU_TX_ENABLED` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_DYNAMIC_RX_BUFFER_NUM` | - | 32 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_DYNAMIC_TX_BUFFER_NUM` | - | 32 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP32_WIFI_DYNAMIC_RX_BUFFER_NUM` | - | 8 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP32_WIFI_DYNAMIC_TX_BUFFER_NUM` | - | 8 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP32_WIFI_ENABLE_WPA3_OWE_STA` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP32_WIFI_ENABLE_WPA3_SAE` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_IRAM_OPT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_MGMT_SBUF_NUM` | - | 32 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP32_WIFI_MGMT_SBUF_NUM` | - | 8 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP32_WIFI_NVS_ENABLED` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_RX_BA_WIN` | - | 6 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_RX_IRAM_OPT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP32_WIFI_SOFTAP_BEACON_MAX_LEN` | - | 752 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_STATIC_RX_BUFFER_NUM` | - | 10 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP32_WIFI_TX_BA_WIN` | - | 6 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP32_WIFI_STATIC_RX_BUFFER_NUM` | - | 4 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP32_WIFI_TX_BUFFER_TYPE` | - | 1 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESPTOOLPY_FLASHFREQ_120M` | - | n | Gui, P4 | no effect: describes the chip, its ROM or the tool |
 | `ESPTOOLPY_FLASHMODE_VAL` | - | 3 | all | no effect: describes the chip, its ROM or the tool |
@@ -63,38 +58,32 @@ below are the build made after that change.
 | `ESP_STDIO_MAX_VFS_ENTRIES` | - | 2 | all | accepted: size of the console sink table, 32 B |
 | `ESP_TLS_USE_SECURE_ELEMENT` | n | - | all | no effect: the feature is not used, or the option only names its default |
 | `ESP_TRACE_TRANSPORT_USB_SERIAL_JTAG` | - | n | Q, QP | no effect: off |
-| `ESP_WIFI_AMPDU_RX_ENABLED` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_AMPDU_TX_ENABLED` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_BSS_MAX_IDLE_SUPPORT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_DYNAMIC_RX_BUFFER_NUM` | - | 32 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP_WIFI_DYNAMIC_RX_BUFFER_NUM` | - | 8 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_DYNAMIC_RX_MGMT_BUF` | - | 0 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_DYNAMIC_TX_BUFFER_NUM` | - | 32 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP_WIFI_DYNAMIC_TX_BUFFER_NUM` | - | 8 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ENABLE_ROAMING_APP` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect: off |
 | `ESP_WIFI_ENABLE_SAE_H2E` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ENABLE_SAE_PK` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | set by DuneOS (`sdkconfig.defaults`; on a hosted radio through `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP`) |
-| `ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP` | - | y | P4 | no effect: this board declares no radio and links no WiFi object |
+| `ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | set by DuneOS (`sdkconfig.defaults`; on an ESP32-P4 through `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP`) |
 | `ESP_WIFI_ENABLE_WPA3_OWE_STA` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ENABLE_WPA3_SAE` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ENTERPRISE_SUPPORT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ESPNOW_MAX_ENCRYPT_NUM` | - | 7 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_EXTRA_IRAM_OPT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_GMAC_SUPPORT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_IRAM_OPT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_MBEDTLS_CRYPTO` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_MBEDTLS_TLS_CLIENT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_MGMT_SBUF_NUM` | - | 32 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP_WIFI_MGMT_SBUF_NUM` | - | 8 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_NVS_ENABLED` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_PASN_SUPPORT` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect: off |
 | `ESP_WIFI_PRIVACY_ENHANCEMENTS_ENABLED` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect: off |
-| `ESP_WIFI_REMOTE_EAP_ENABLED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `ESP_WIFI_REMOTE_ENABLED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `ESP_WIFI_REMOTE_IN_IDF` | - | y | all | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `ESP_WIFI_REMOTE_LIBRARY_CUSTOM` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `ESP_WIFI_REMOTE_LIBRARY_EPPP` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `ESP_WIFI_REMOTE_LIBRARY_HOSTED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `ESP_WIFI_RX_BA_WIN` | - | 6 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_RX_IRAM_OPT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP_WIFI_REMOTE_EAP_ENABLED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `ESP_WIFI_REMOTE_ENABLED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `ESP_WIFI_REMOTE_IN_IDF` | - | y | all | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `ESP_WIFI_REMOTE_LIBRARY_CUSTOM` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `ESP_WIFI_REMOTE_LIBRARY_EPPP` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `ESP_WIFI_REMOTE_LIBRARY_HOSTED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
 | `ESP_WIFI_RX_MGMT_BUF_NUM_DEF` | - | 5 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_SLP_DEFAULT_MAX_ACTIVE_TIME` | - | 10 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_SLP_DEFAULT_MIN_ACTIVE_TIME` | - | 50 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
@@ -103,9 +92,8 @@ below are the build made after that change.
 | `ESP_WIFI_SOFTAP_BEACON_MAX_LEN` | - | 752 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_SOFTAP_SAE_SUPPORT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_SOFTAP_SUPPORT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_STATIC_RX_BUFFER_NUM` | - | 10 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
+| `ESP_WIFI_STATIC_RX_BUFFER_NUM` | - | 4 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_STA_DISCONNECTED_PM_ENABLE` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
-| `ESP_WIFI_TX_BA_WIN` | - | 6 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_TX_BUFFER_TYPE` | - | 1 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_TX_HETB_QUEUE_NUM` | - | 3 | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_WPA3_COMPATIBLE_SUPPORT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
@@ -135,33 +123,33 @@ below are the build made after that change.
 | `SECURE_BOOT_IMAGE_DIGEST_LEN` | - | 32 | all | no effect: the feature is not used, or the option only names its default |
 | `SECURE_BOOT_ROM_FAST_WAKE_RESERVE_SIZE` | - | 0 | all | no effect: the feature is not used, or the option only names its default |
 | `SECURE_BOOT_V2_ECDSA_INSECURE` | - | y | Gui, P4 | no effect: secure boot is off |
-| `SLAVE_FREERTOS_UNICORE` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ARCH_RISCV` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ARCH_XTENSA` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32` | - | n | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32C2` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32C3` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32C5` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32C6` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32C6` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32C61` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32S2` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32S3` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_IDF_TARGET_ESP32S31` | - | n | all | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_CSI_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_FTM_SUPPORT` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_GCMP_SUPPORT` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_HE_SUPPORT` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_HW_TSF` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_LIGHT_SLEEP_CLK_WIDTH` | - | 12 | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_MAC_VERSION_NUM` | - | 2 | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_MESH_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_NAN_SUPPORT` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_SUPPORTED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_SUPPORT_VARIABLE_BEACON_WINDOW` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_TXOP_SUPPORT` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `SLAVE_SOC_WIFI_WAPI_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
+| `SLAVE_FREERTOS_UNICORE` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ARCH_RISCV` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ARCH_XTENSA` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32C2` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32C3` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32C5` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32C6` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32C6` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32C61` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32S2` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32S3` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_IDF_TARGET_ESP32S31` | - | n | all | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_CSI_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_FTM_SUPPORT` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_GCMP_SUPPORT` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_HE_SUPPORT` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_HW_TSF` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_LIGHT_SLEEP_CLK_WIDTH` | - | 12 | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_MAC_VERSION_NUM` | - | 2 | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_MESH_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_NAN_SUPPORT` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_SUPPORTED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_SUPPORT_VARIABLE_BEACON_WINDOW` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_TXOP_SUPPORT` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `SLAVE_SOC_WIFI_WAPI_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
 | `SOC_ANA_CMPR_CAN_DISTINGUISH_EDGE` | y | - | Gui, P4 | no effect: describes the chip, its ROM or the tool |
 | `SOC_ANA_CMPR_NUM` | 2 | - | Gui, P4 | no effect: describes the chip, its ROM or the tool |
 | `SOC_ANA_CMPR_SUPPORT_AUTO_SCAN` | - | y | Gui, P4 | no effect: describes the chip, its ROM or the tool |
@@ -237,75 +225,84 @@ below are the build made after that change.
 | `SOC_USB_OTG_PSRAM_DMA_CAPABLE` | - | y | Gui, P4 | no effect: describes the chip, its ROM or the tool |
 | `SOC_USB_UTMI_PHY_NO_POWER_OFF_ISO` | y | - | Gui, P4 | no effect: describes the chip, its ROM or the tool |
 | `SPIRAM_ENC_EXEMPT` | - | n | Gui, P4 | no effect: off |
+| `SPI_FLASH_SUPPORT_MXIC_OPI_CHIP` | y | n | CP, TE, Q, QP | set by DuneOS: `flash_mode: quad` in `board.yaml` (bspgen) |
 | `UHCI_RECV_FUNC_IN_IRAM` | - | n | all | no effect: the feature is not used, or the option only names its default |
-| `WIFI_RMT_11KV_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_11R_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_AMPDU_RX_ENABLED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_AMPDU_TX_ENABLED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_BSS_MAX_IDLE_SUPPORT` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_BSS_MAX_IDLE_SUPPORT` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_CSI_ENABLED` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_DEBUG_PRINT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_DPP_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_DYNAMIC_RX_BUFFER_NUM` | - | 32 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_DYNAMIC_RX_MGMT_BUF` | - | 0 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_DYNAMIC_RX_MGMT_BUFFER` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_DYNAMIC_TX_BUFFER` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_DYNAMIC_TX_BUFFER_NUM` | - | 32 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENABLE_ROAMING_APP` | - | n | all | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENABLE_SAE_H2E` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENABLE_SAE_PK` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENABLE_WIFI_RX_STATS` | - | n | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENABLE_WIFI_TX_STATS` | - | n | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | set by DuneOS on a hosted radio (bspgen); no effect elsewhere |
-| `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP` | - | n | Gui | set by DuneOS on a hosted radio (bspgen); no effect elsewhere |
-| `WIFI_RMT_ENABLE_WPA3_OWE_STA` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENABLE_WPA3_SAE` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENTERPRISE_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ENT_FREE_DYNAMIC_BUFFER` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_ESPNOW_MAX_ENCRYPT_NUM` | - | 7 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_EXTRA_IRAM_OPT` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_EXTRA_IRAM_OPT` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_FTM_ENABLE` | - | n | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_GCMP_SUPPORT` | - | n | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_GMAC_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_IRAM_OPT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_MBEDTLS_CRYPTO` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_MBEDTLS_TLS_CLIENT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_MBO_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_MGMT_SBUF_NUM` | - | 32 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_NAN_SYNC_ENABLE` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_NVS_ENABLED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_PASN_SUPPORT` | - | n | all | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_PASSIVE_HIDDEN_AP_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_PRIVACY_ENHANCEMENTS_ENABLED` | - | n | all | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_RX_BA_WIN` | - | 6 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_RX_IRAM_OPT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_RX_MGMT_BUF_NUM_DEF` | - | 5 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SLP_BEACON_LOST_OPT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SLP_DEFAULT_MAX_ACTIVE_TIME` | - | 10 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SLP_DEFAULT_MIN_ACTIVE_TIME` | - | 50 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SLP_DEFAULT_WAIT_BROADCAST_DATA_TIME` | - | 15 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SLP_IRAM_OPT` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SLP_IRAM_OPT` | - | y | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SOFTAP_BEACON_MAX_LEN` | - | 752 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SOFTAP_SAE_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SOFTAP_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_STATIC_RX_BUFFER_NUM` | - | 10 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_STATIC_RX_MGMT_BUFFER` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_STATIC_TX_BUFFER` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_STA_DISCONNECTED_PM_ENABLE` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_SUITE_B_192` | - | n | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_TASK_PINNED_TO_CORE_0` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_TASK_PINNED_TO_CORE_1` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_TX_BA_WIN` | - | 6 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_TX_BUFFER_TYPE` | - | 1 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_TX_HETB_QUEUE_NUM` | - | 3 | P4 | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_WAPI_PSK` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_WPA3_COMPATIBLE_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_WPS_PASSPHRASE` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_WPS_RECONNECT_ON_FAIL` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_WPS_SOFTAP_REGISTRAR` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
-| `WIFI_RMT_WPS_STRICT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect on a native radio (no remote object is linked); accepted on the Guition |
+| `WIFI_RMT_11KV_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_11R_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_AMPDU_RX_ENABLED` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_AMPDU_RX_ENABLED` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_AMPDU_TX_ENABLED` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_AMPDU_TX_ENABLED` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_BSS_MAX_IDLE_SUPPORT` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_BSS_MAX_IDLE_SUPPORT` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_CSI_ENABLED` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DEBUG_PRINT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DPP_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DYNAMIC_RX_BUFFER_NUM` | - | 32 | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DYNAMIC_RX_BUFFER_NUM` | - | 8 | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DYNAMIC_RX_MGMT_BUF` | - | 0 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DYNAMIC_RX_MGMT_BUFFER` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DYNAMIC_TX_BUFFER` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DYNAMIC_TX_BUFFER_NUM` | - | 32 | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_DYNAMIC_TX_BUFFER_NUM` | - | 8 | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENABLE_ROAMING_APP` | - | n | all | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENABLE_SAE_H2E` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENABLE_SAE_PK` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENABLE_WIFI_RX_STATS` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENABLE_WIFI_TX_STATS` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | set by DuneOS on an ESP32-P4 (bspgen); no effect elsewhere |
+| `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP` | - | n | Gui, P4 | set by DuneOS on an ESP32-P4 (bspgen); no effect elsewhere |
+| `WIFI_RMT_ENABLE_WPA3_OWE_STA` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENABLE_WPA3_SAE` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENTERPRISE_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ENT_FREE_DYNAMIC_BUFFER` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_ESPNOW_MAX_ENCRYPT_NUM` | - | 7 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_EXTRA_IRAM_OPT` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_EXTRA_IRAM_OPT` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_FTM_ENABLE` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_GCMP_SUPPORT` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_GMAC_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_IRAM_OPT` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_IRAM_OPT` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_MBEDTLS_CRYPTO` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_MBEDTLS_TLS_CLIENT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_MBO_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_MGMT_SBUF_NUM` | - | 32 | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_MGMT_SBUF_NUM` | - | 8 | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_NAN_SYNC_ENABLE` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_NVS_ENABLED` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_PASN_SUPPORT` | - | n | all | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_PASSIVE_HIDDEN_AP_SUPPORT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_PRIVACY_ENHANCEMENTS_ENABLED` | - | n | all | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_RX_BA_WIN` | - | 6 | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_RX_IRAM_OPT` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_RX_IRAM_OPT` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_RX_MGMT_BUF_NUM_DEF` | - | 5 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SLP_BEACON_LOST_OPT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SLP_DEFAULT_MAX_ACTIVE_TIME` | - | 10 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SLP_DEFAULT_MIN_ACTIVE_TIME` | - | 50 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SLP_DEFAULT_WAIT_BROADCAST_DATA_TIME` | - | 15 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SLP_IRAM_OPT` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SLP_IRAM_OPT` | - | y | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SOFTAP_BEACON_MAX_LEN` | - | 752 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SOFTAP_SAE_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SOFTAP_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_STATIC_RX_BUFFER_NUM` | - | 10 | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_STATIC_RX_BUFFER_NUM` | - | 4 | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_STATIC_RX_MGMT_BUFFER` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_STATIC_TX_BUFFER` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_STA_DISCONNECTED_PM_ENABLE` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_SUITE_B_192` | - | n | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_TASK_PINNED_TO_CORE_0` | - | y | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_TASK_PINNED_TO_CORE_1` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_TX_BA_WIN` | - | 6 | CP, TE, Core, A16, C3, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_TX_BUFFER_TYPE` | - | 1 | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_TX_HETB_QUEUE_NUM` | - | 3 | P4 | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_WAPI_PSK` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_WPA3_COMPATIBLE_SUPPORT` | - | y | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_WPS_PASSPHRASE` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_WPS_RECONNECT_ON_FAIL` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_WPS_SOFTAP_REGISTRAR` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
+| `WIFI_RMT_WPS_STRICT` | - | n | CP, TE, Core, A16, C3, P4, S3, Q, QP | no effect where no remote object is linked (every board but the Guition); there accepted, or set by bspgen |
 | `WPA_MBEDTLS_CRYPTO` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `WPA_MBEDTLS_TLS_CLIENT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |

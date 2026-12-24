@@ -1144,8 +1144,8 @@
 {"lang": "yaml", "lines": 35, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "8e27508d8ed4166a9ab57530f8a289b932cc4374a8471c1ef4ef58d9d981f1b0", "size": 1162}
 {"lang": "yaml", "lines": 44, "path": "profiles/t-embed-release/profile.yaml", "sha256": "5c3d68317676cf0f7b11fa9e158205861f653a40e1a589a38fe773db2f55df4a", "size": 1308}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
-{"lang": "markdown", "lines": 311, "path": "project/idf-6.1.1-kconfig.md", "sha256": "ef93dbdb3ef1c7cc7fa413eda25883ccbcd7f2b3f773303c47245117ff8cd718", "size": 39976}
-{"lang": "markdown", "lines": 126, "path": "project/idf-6.1.1-trial.md", "sha256": "d8733c56df477aba6a5c81b8fc9b46e5b58a69c80833ebfc9099de99cc90c857", "size": 10598}
+{"lang": "markdown", "lines": 308, "path": "project/idf-6.1.1-kconfig.md", "sha256": "e39fd7c53862537c015e6bf5a43567ea4f648c70a46ab4c618f37b25e612ed69", "size": 42022}
+{"lang": "markdown", "lines": 126, "path": "project/idf-6.1.1-trial.md", "sha256": "f29105790dcee5d88fde17c0f876a047888b6091c53a797fd32b95a50564c185", "size": 10663}
 {"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "0bb8deb540516f12531eb90c7c2096531f75619cec032bd5f48e77532b909967", "size": 33785}
 {"lang": "markdown", "lines": 604, "path": "project/net-ram-ledger.md", "sha256": "7ab774e2b9864d0f6dedf3918bc184a36952b4a08de64bbaf64b325a42968e9e", "size": 61666}
 {"lang": "markdown", "lines": 256, "path": "project/port-inventory.md", "sha256": "58140451aac68a2540d77cb928f4ddd42a02410702a13f76ac5e55d84b6df594", "size": 24855}
