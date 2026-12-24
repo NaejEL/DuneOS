@@ -76,3 +76,18 @@ Raising the clock is worth it for the scheduler design only if (a) `usable_mhz` 
 roles that matter, (b) the interrupt-off times in microseconds fall rather than stay (a section bound by flash
 or PSRAM does not), and (c) the T-Embed's idle current and the WiFi-send run do not hit a brownout or a
 temperature the case cannot take. With DFS the question is the latency of the first interrupt after idle.
+
+## How an app would know how fast it runs
+
+Today it cannot. `/proc` holds `meminfo`, `mounts`, `net/route` and the per-task `status` (`vfs_procfs.c`); there
+is no `/proc/cpuinfo`, `<duneos/board.h>` carries no clock, and the API table exports no clock query. A kernel
+built with `--cpu-trial 240` therefore shows its frequency nowhere an app can read: `--cpu-trial 240dfs` logs
+`dynamic frequency on: 160..240 MHz` once at boot, and the measurement kernel prints `cpu_mhz=` in its
+`measure: begin` line (which is for people, not apps).
+
+What a user of 240 MHz would need, if the owner decides to ship it: a read-only `/proc/cpuinfo` (one attrfs node
+in `vfs_procfs.c`, the Linux layout `cpu MHz : 240.000`, plus `cpu cores`) filled from the platform's current and
+maximum clock, with a permission row (`fs_perm.c`), the ADR 047 table and the host test. With DFS it would show the
+current clock, which changes between two reads, and a `cpu max MHz` line. It is a new interface, so it is not built
+here: it needs the owner's validation, a spec and the docs in the same change. Until then an app that must adapt
+measures itself (a fixed loop timed against `clock_gettime`), which is what `ledbench math` does.
