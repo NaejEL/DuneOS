@@ -11,7 +11,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap \
+           test_fs_perm test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap test_app_arena \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
@@ -1459,8 +1459,10 @@ test_osal_misc: test_osal_misc.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 
 # OSAL-05A: the backend contract (ADR 050) as a suite that sees only duneos/osal.h, run on the
 # host pthread backend, single-core (the runner asserts OSAL_NUM_CORES == 1 at compile time).
+# The suite is also syntax-checked for two cores, so the two-core tests cannot rot unseen.
 test_osal_conformance: test_osal_conformance.c osal_conformance_runner.c osal_conformance_suite.c \
                        osal_conformance.h $(OSAL_SRC) $(OSAL_HDR)
+	$(CC) $(CFLAGS) -fsyntax-only -DOSAL_NUM_CORES=2 -I$(KINC) -I. osal_conformance_suite.c
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_runner.c \
 	    osal_conformance_suite.c $(OSAL_SRC) -o $@
 
@@ -2316,3 +2318,10 @@ test_shell_tty: test_shell_tty.c $(SHELL_STUB_SRC) \
 bin_rb: bin_host_main.c $(BINSRC)/rb/rb.c $(XYM_SRC) $(XYM_DIR)/xym_tty.c $(XYM_HDR) $(KINC)/duneos/bin_args.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(BINFLAGS) -I$(XYM_DIR)/include bin_host_main.c $(BINSRC)/rb/rb.c \
 	    $(XYM_SRC) $(XYM_DIR)/xym_tty.c -o $@
+
+# TLSF-ARENA: the app arena's heap behind its lock, from the SHIPPED source,
+# over a fake multi_heap that counts tasks inside it.
+test_app_arena: test_app_arena.c $(KSRC)/app_arena.c $(KINC)/duneos/app_arena.h \
+                $(KSRC)/osal_pthread.c stubs_arena/multi_heap.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_arena -I$(KINC) test_app_arena.c $(KSRC)/app_arena.c \
+	    $(KSRC)/osal_pthread.c -o $@

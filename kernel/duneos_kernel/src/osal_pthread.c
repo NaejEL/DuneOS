@@ -38,7 +38,9 @@
  *     spinning with no OSAL call is never stopped. The task-local semaphore's
  *     destructor runs in the dying thread, before osal_task_delete returns.
  *     A task function that returns is tolerated (the handle then waits to be
- *     deleted), which the contract forbids. Clause by clause: ADR 050,
+ *     deleted), which the contract forbids. A suspend of another task returns
+ *     once that task is in an OSAL wait, a delay or the park (C20): one that
+ *     spins with no OSAL call is waited for, as a delete waits for it. Clause by clause: ADR 050,
  *     "OSAL-05: the backend contract".
  *   - osal_uptime_ms reads CLOCK_MONOTONIC directly (clock_gettime) rather than
  *     the arch HAL's duneos_hal_monotonic_us(), which has no host implementation.
@@ -96,6 +98,7 @@ typedef struct {
     pthread_cond_t   resumed;
     bool             suspended;
     bool             self_deleted;
+    int              off;          /* inside an OSAL wait, delay or park: runs nothing [C20] */
 } osal_host_task_t;
 
 static _Thread_local osal_host_task_t *g_self;
@@ -103,6 +106,16 @@ static _Thread_local osal_host_task_t *g_self;
 static void unlock_cleanup(void *m)
 {
     pthread_mutex_unlock((pthread_mutex_t *)m);
+}
+
+static void task_off_enter(void)
+{
+    if (g_self) __atomic_add_fetch(&g_self->off, 1, __ATOMIC_SEQ_CST);
+}
+
+static void task_off_leave(void)
+{
+    if (g_self) __atomic_sub_fetch(&g_self->off, 1, __ATOMIC_SEQ_CST);
 }
 
 /* A task is cancelled only while it sits in an OSAL blocking call: it starts
@@ -113,11 +126,13 @@ static int wait_cancellable(pthread_cond_t *cv, pthread_mutex_t *m, const struct
 {
     int cs;
     int rc;
+    task_off_enter();
     pthread_cleanup_push(unlock_cleanup, m);
     pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &cs);
     rc = deadline ? pthread_cond_timedwait(cv, m, deadline) : pthread_cond_wait(cv, m);
     pthread_setcancelstate(cs, NULL);
     pthread_cleanup_pop(0);
+    task_off_leave();
     return rc;
 }
 
@@ -229,6 +244,13 @@ void osal_task_suspend(osal_task_t handle)
     pthread_mutex_unlock(&t->m);
     if (t == g_self) {
         task_park(t);
+        return;
+    }
+    /* C20: return once the task runs nothing. A task in an OSAL wait or delay is off
+     * at once; one running reaches its next OSAL call and parks there. */
+    while (!__atomic_load_n(&t->off, __ATOMIC_SEQ_CST)) {
+        struct timespec nap = { 0, 50000 };
+        nanosleep(&nap, NULL);
     }
 }
 
@@ -256,6 +278,9 @@ const char *osal_task_name(osal_task_t handle) { (void)handle; return "host"; }
 
 /* No stack introspection on the host: report a task that never ran low. */
 uint32_t osal_task_stack_high_water(osal_task_t handle) { (void)handle; return UINT32_MAX; }
+
+/* 0: unknown. A caller measuring the room below its stack pointer then reads none. */
+uintptr_t osal_task_stack_start(osal_task_t handle) { (void)handle; return 0; }
 
 int osal_core_id(void) { return 0; }
 
@@ -311,6 +336,21 @@ osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_r
     t->cb          = cb;
     t->arg         = arg;
     return t;
+}
+
+/* The host keeps no caller storage: the object is made on the heap, as osal_timer_create's. */
+osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool auto_reload,
+                                      osal_timer_cb_t cb, osal_static_timer_t *storage)
+{
+    return storage ? osal_timer_create(name, period_ms, auto_reload, cb, NULL) : NULL;
+}
+
+int osal_timer_start_from_isr(osal_timer_t timer, bool *higher_prio_task_woken)
+{
+    if (higher_prio_task_woken) {
+        *higher_prio_task_woken = false;
+    }
+    return osal_timer_start(timer);
 }
 
 int osal_timer_start(osal_timer_t timer)
@@ -378,11 +418,13 @@ void osal_delay_ms(uint32_t ms)
     };
     task_checkpoint();
     int cs;
+    task_off_enter();
     pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &cs);
     while (nanosleep(&req, &req) != 0 && errno == EINTR) {
         /* resume the remaining interval */
     }
     pthread_setcancelstate(cs, NULL);
+    task_off_leave();
     task_checkpoint();
 }
 
@@ -419,6 +461,25 @@ int osal_mutex_lock(osal_mutex_t mutex)
         return -EINVAL;
     }
     return (pthread_mutex_lock((pthread_mutex_t *)mutex) == 0) ? 0 : -EBUSY;
+}
+
+int osal_mutex_lock_timeout(osal_mutex_t mutex, uint32_t timeout_ms)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    if (timeout_ms == OSAL_WAIT_FOREVER) {
+        return osal_mutex_lock(mutex);
+    }
+    struct timespec deadline;
+    clock_gettime(CLOCK_REALTIME, &deadline);
+    deadline.tv_sec  += (time_t)(timeout_ms / 1000u);
+    deadline.tv_nsec += (long)(timeout_ms % 1000u) * 1000000L;
+    if (deadline.tv_nsec >= 1000000000L) {
+        deadline.tv_sec++;
+        deadline.tv_nsec -= 1000000000L;
+    }
+    return (pthread_mutex_timedlock((pthread_mutex_t *)mutex, &deadline) == 0) ? 0 : -ETIMEDOUT;
 }
 
 int osal_mutex_trylock(osal_mutex_t mutex)
@@ -480,6 +541,12 @@ static osal_sem_t sem_create(uint32_t max_count, uint32_t initial_count)
 osal_sem_t osal_sem_create_binary(void)
 {
     return sem_create(1, 0);
+}
+
+/* The host keeps no caller storage: the semaphore is made on the heap. */
+osal_sem_t osal_sem_create_binary_static(osal_static_sem_t *storage)
+{
+    return storage ? osal_sem_create_binary() : NULL;
 }
 
 osal_sem_t osal_sem_create_counting(uint32_t max_count, uint32_t initial_count)
@@ -1130,6 +1197,8 @@ void osal_critical_exit(osal_spinlock_t *lock)
     pthread_mutex_unlock(&g_critical);
 }
 
+void osal_critical_enter_safe(osal_spinlock_t *lock) { osal_critical_enter(lock); }
+void osal_critical_exit_safe(osal_spinlock_t *lock)  { osal_critical_exit(lock); }
 void osal_critical_enter_isr(osal_spinlock_t *lock) { osal_critical_enter(lock); }
 void osal_critical_exit_isr(osal_spinlock_t *lock)  { osal_critical_exit(lock); }
 

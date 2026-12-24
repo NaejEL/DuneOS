@@ -32,6 +32,13 @@ typedef portMUX_TYPE osal_spinlock_t;
 
 /* Caller-owned TCB storage for osal_task_create_static (the StaticTask_t). */
 typedef StaticTask_t osal_static_tcb_t;
+
+/* Caller-owned storage of osal_sem_create_binary_static and osal_timer_create_static: the
+ * RTOS's own static types, so a static object costs what it cost before the OSAL. */
+typedef StaticSemaphore_t osal_static_sem_t;
+typedef struct {
+    StaticTimer_t timer;
+} osal_static_timer_t;
 #define OSAL_NUM_CORES portNUM_PROCESSORS
 
 static inline void osal_task_yield(void) { taskYIELD(); }
@@ -51,6 +58,16 @@ static inline uint32_t osal_task_stack_high_water(osal_task_t handle)
            (uint32_t)sizeof(StackType_t);
 }
 
+/* Lowest address of the task's stack (NULL = the calling task), and which way the
+ * stack grows: a caller that measures the room left below its stack pointer
+ * needs both, and must still read the start on every board (a guard behind a
+ * config macro once compiled to nothing). */
+static inline uintptr_t osal_task_stack_start(osal_task_t handle)
+{
+    return (uintptr_t)xTaskGetStackStart((TaskHandle_t)handle);
+}
+#define OSAL_STACK_GROWTH portSTACK_GROWTH
+
 static inline int osal_core_id(void) { return (int)xPortGetCoreID(); }
 
 static inline void osal_yield_from_isr(bool woken) { portYIELD_FROM_ISR(woken); }
@@ -69,6 +86,8 @@ static inline void osal_critical_exit(osal_spinlock_t *lock)  { portEXIT_CRITICA
  * spinlock as the task path, but must enter it through the _ISR port macro so
  * the interrupt state is saved/restored correctly (vfs_dev's select notify). */
 static inline void osal_critical_enter_isr(osal_spinlock_t *lock) { portENTER_CRITICAL_ISR(lock); }
+static inline void osal_critical_enter_safe(osal_spinlock_t *lock) { portENTER_CRITICAL_SAFE(lock); }
+static inline void osal_critical_exit_safe(osal_spinlock_t *lock)  { portEXIT_CRITICAL_SAFE(lock); }
 static inline void osal_critical_exit_isr(osal_spinlock_t *lock)  { portEXIT_CRITICAL_ISR(lock); }
 
 #define osal_panic_print(...) esp_rom_printf(__VA_ARGS__)

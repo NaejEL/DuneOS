@@ -26,8 +26,7 @@
 #include "duneos/input_ioctl.h"
 #include "duneos/klog.h"
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/timers.h"
+#include "duneos/osal.h"
 
 #include <stdint.h>
 
@@ -43,9 +42,9 @@ static const uint8_t s_pullup[DUNEOS_BTN_GPIO_COUNT] = DUNEOS_BTN_GPIO_PULLUP;
 #endif
 
 static btn_deb_t         s_deb[DUNEOS_BTN_GPIO_COUNT];
-static portMUX_TYPE      s_lock = portMUX_INITIALIZER_UNLOCKED;
-static StaticTimer_t     s_timer_buf;
-static TimerHandle_t     s_timer;
+static osal_spinlock_t   s_lock = OSAL_SPINLOCK_INIT;
+static osal_static_timer_t s_timer_buf;
+static osal_timer_t      s_timer;
 static volatile bool     s_sleeping;
 
 static uint32_t now_ms(void)
@@ -69,10 +68,10 @@ static bool btn_service(int i)
 {
     btn_deb_event_t ev;
 
-    portENTER_CRITICAL_SAFE(&s_lock);
+    osal_critical_enter_safe(&s_lock);
     ev = btn_deb_sample(&s_deb[i], is_pressed(i), now_ms(), BTN_DEBOUNCE_MS);
     bool pending = btn_deb_pending(&s_deb[i]);
-    portEXIT_CRITICAL_SAFE(&s_lock);
+    osal_critical_exit_safe(&s_lock);
 
     if (ev.kind != BTN_DEB_NONE) {
         input_event_t out = {
@@ -86,13 +85,14 @@ static bool btn_service(int i)
     return pending;
 }
 
-static void btn_timer_cb(TimerHandle_t t)
+static void btn_timer_cb(void *arg)
 {
+    (void)arg;
     bool again = false;
     for (int i = 0; i < DUNEOS_BTN_GPIO_COUNT; i++)
         again = btn_service(i) || again;
     if (again)
-        xTimerStart(t, 0);
+        osal_timer_start(s_timer);
 }
 
 static void btn_isr(void *arg)
@@ -103,10 +103,10 @@ static void btn_isr(void *arg)
         duneos_hal_gpio_wake_mask(s_pins[i]);
 
     if (btn_service(i)) {
-        BaseType_t woken = pdFALSE;
-        xTimerStartFromISR(s_timer, &woken);
-        if (woken == pdTRUE)
-            portYIELD_FROM_ISR();
+        bool woken = false;
+        osal_timer_start_from_isr(s_timer, &woken);
+        if (woken)
+            osal_yield_from_isr(true);
     }
 }
 
@@ -125,8 +125,8 @@ static void btn_arm_edge(int i)
 
 void btn_irq_start(void)
 {
-    s_timer = xTimerCreateStatic("duneos_btn", pdMS_TO_TICKS(BTN_DEBOUNCE_MS),
-                                 pdFALSE, NULL, btn_timer_cb, &s_timer_buf);
+    s_timer = osal_timer_create_static("duneos_btn", BTN_DEBOUNCE_MS, false, btn_timer_cb,
+                                       &s_timer_buf);
     if (!s_timer) {
         klog_e(TAG, "no debounce timer, buttons disabled");
         return;
@@ -159,9 +159,9 @@ void btn_irq_sleep_leave(void)
         duneos_hal_gpio_wake_disarm(s_pins[i]);
         btn_arm_edge(i);
 
-        portENTER_CRITICAL(&s_lock);
+        osal_critical_enter(&s_lock);
         btn_deb_adopt(&s_deb[i], is_pressed(i));
-        portEXIT_CRITICAL(&s_lock);
+        osal_critical_exit(&s_lock);
     }
 }
 

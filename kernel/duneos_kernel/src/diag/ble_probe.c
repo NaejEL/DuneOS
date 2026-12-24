@@ -18,9 +18,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
-#include "freertos/task.h"
 #include "esp_bt.h"
 #include "esp_err.h"
 #include "esp_wifi.h"
@@ -33,6 +30,7 @@
 #include "duneos/driver_init.h"
 #include "duneos/klog.h"
 #include "duneos/meminfo.h"
+#include "duneos/osal.h"
 #include "duneos/wifi.h"
 
 #include "ble_probe_model.h"
@@ -44,12 +42,12 @@
 #define PROBE_SYNC_MS     5000
 #define PROBE_SCAN_MS     5000
 
-static SemaphoreHandle_t s_synced;
+static osal_sem_t s_synced;
 static volatile uint32_t s_adv_seen;
 
 static void on_sync(void)
 {
-    xSemaphoreGive(s_synced);
+    osal_sem_give(s_synced);
 }
 
 static void host_task(void *arg)
@@ -92,7 +90,7 @@ static int enter_allowed(ble_probe_run_t *run, ble_probe_state_t st, const char 
 static void measure(ble_probe_run_t *run)
 {
     uint32_t free, largest;
-    vTaskDelay(pdMS_TO_TICKS(PROBE_SETTLE_MS));
+    osal_delay_ms(PROBE_SETTLE_MS);
     read_heap(&free, &largest);
     ble_probe_record_ok(run, free, largest);
 }
@@ -129,7 +127,7 @@ static void run_scanning(ble_probe_run_t *run)
     ble_hs_cfg.sync_cb = on_sync;
     nimble_port_freertos_init(host_task);
 
-    if (xSemaphoreTake(s_synced, pdMS_TO_TICKS(PROBE_SYNC_MS)) != pdTRUE) {
+    if (osal_sem_take(s_synced, PROBE_SYNC_MS) != 0) {
         ble_probe_record_err(run, "ble_hs_sync", esp_err_to_name(ESP_ERR_TIMEOUT));
         return;
     }
@@ -153,7 +151,7 @@ static void run_scanning(ble_probe_run_t *run)
         ble_probe_record_err(run, "ble_gap_disc", rc_name);
         return;
     }
-    vTaskDelay(pdMS_TO_TICKS(PROBE_SCAN_MS));
+    osal_delay_ms(PROBE_SCAN_MS);
     measure(run);
     ble_gap_disc_cancel();
 }
@@ -199,7 +197,7 @@ static void probe_task(void *arg)
 
     klog_i(TAG, "measuring in %d s: bring WiFi up now for the 'associated' rows",
            CONFIG_DUNEOS_DIAG_BLE_PROBE_DELAY_S);
-    vTaskDelay(pdMS_TO_TICKS(CONFIG_DUNEOS_DIAG_BLE_PROBE_DELAY_S * 1000));
+    osal_delay_ms(CONFIG_DUNEOS_DIAG_BLE_PROBE_DELAY_S * 1000);
 
     ble_probe_begin(&run, wifi_state());
     if (run.wifi == BLE_PROBE_WIFI_UNASSOC)
@@ -211,15 +209,20 @@ static void probe_task(void *arg)
 
     publish(&run);
     klog_i(TAG, "done, %lu advertisements seen while scanning", (unsigned long)s_adv_seen);
-    vTaskDelete(NULL);
+    osal_task_delete(NULL);
 }
 
 static void ble_probe_register(void)
 {
-    s_synced = xSemaphoreCreateBinary();
-    if (!s_synced ||
-        xTaskCreate(probe_task, "ble_probe", PROBE_STACK_BYTES, NULL,
-                    tskIDLE_PRIORITY + 2, NULL) != pdPASS)
+    s_synced = osal_sem_create_binary();
+    const osal_task_config_t cfg = {
+        .name       = "ble_probe",
+        .func       = probe_task,
+        .stack_size = PROBE_STACK_BYTES,
+        .priority   = 2,
+        .core_id    = OSAL_CORE_ANY,
+    };
+    if (!s_synced || osal_task_create(&cfg, NULL) != 0)
         klog_e(TAG, "cannot start the probe task");
 }
 

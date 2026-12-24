@@ -1,14 +1,13 @@
 /*
  * I2C HAL backend — ESP-IDF implementation.
  * Bridges duneos/hal_i2c.h to driver/i2c_master.h.
- * ESP-IDF types and FreeRTOS mutex stay completely inside this translation unit.
+ * ESP-IDF types stay completely inside this translation unit; the lock is the OSAL's.
  */
 #include "duneos/hal_i2c.h"
 #include "duneos/klog.h"
 
 #include "driver/i2c_master.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
+#include "duneos/osal.h"
 #include "esp_err.h"
 
 #include <stdlib.h>
@@ -37,7 +36,7 @@ typedef struct {
 
 struct duneos_hal_i2c {
     i2c_master_bus_handle_t bus;
-    SemaphoreHandle_t       lock;
+    osal_mutex_t            lock;
     uint32_t                freq_hz;
     i2c_dev_entry_t         devs[HAL_I2C_MAX_DEVICES];
     int                     dev_count;
@@ -62,7 +61,7 @@ duneos_hal_i2c_t *duneos_hal_i2c_init(const duneos_hal_i2c_config_t *cfg)
         return NULL;
     }
 
-    SemaphoreHandle_t lock = xSemaphoreCreateMutex();
+    osal_mutex_t lock = osal_mutex_create();
     if (!lock) {
         i2c_del_master_bus(bus);
         return NULL;
@@ -70,7 +69,7 @@ duneos_hal_i2c_t *duneos_hal_i2c_init(const duneos_hal_i2c_config_t *cfg)
 
     duneos_hal_i2c_t *h = malloc(sizeof(*h));
     if (!h) {
-        vSemaphoreDelete(lock);
+        osal_mutex_destroy(lock);
         i2c_del_master_bus(bus);
         return NULL;
     }
@@ -90,7 +89,7 @@ void duneos_hal_i2c_deinit(duneos_hal_i2c_t *h)
     for (int i = 0; i < h->dev_count; i++)
         i2c_master_bus_rm_device(h->devs[i].dev);
     i2c_del_master_bus(h->bus);
-    vSemaphoreDelete(h->lock);
+    osal_mutex_destroy(h->lock);
     free(h);
 }
 
@@ -101,7 +100,7 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
 {
     if (!h) { errno = EINVAL; return -1; }
 
-    xSemaphoreTake(h->lock, portMAX_DELAY);
+    osal_mutex_lock(h->lock);
 
     /* Find or create a persistent device handle for this address.
      * add_device/rm_device per-transaction causes heap churn and races. */
@@ -114,7 +113,7 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     }
     if (!dev) {
         if (h->dev_count >= HAL_I2C_MAX_DEVICES) {
-            xSemaphoreGive(h->lock);
+            osal_mutex_unlock(h->lock);
             errno = ENOMEM;
             return -1;
         }
@@ -125,7 +124,7 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
         };
         esp_err_t cerr = i2c_master_bus_add_device(h->bus, &dev_cfg, &dev);
         if (cerr != ESP_OK) {
-            xSemaphoreGive(h->lock);
+            osal_mutex_unlock(h->lock);
             klog_e(TAG, "add_device addr=0x%02x: %s", addr, esp_err_to_name(cerr));
             errno = EIO;
             return -1;
@@ -147,7 +146,7 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     }
     if (err == ESP_ERR_TIMEOUT) (void)i2c_master_bus_reset(h->bus);
 
-    xSemaphoreGive(h->lock);
+    osal_mutex_unlock(h->lock);
 
     if (err == ESP_ERR_TIMEOUT) { errno = ETIMEDOUT; return -1; }
     if (err != ESP_OK) { errno = EIO; return -1; }
@@ -157,9 +156,9 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
 int duneos_hal_i2c_probe(duneos_hal_i2c_t *h, uint16_t addr)
 {
     if (!h) { errno = EINVAL; return -1; }
-    xSemaphoreTake(h->lock, portMAX_DELAY);
+    osal_mutex_lock(h->lock);
     esp_err_t err = i2c_master_probe(h->bus, addr, 50 /* ms */);
-    xSemaphoreGive(h->lock);
+    osal_mutex_unlock(h->lock);
     if (err != ESP_OK) { errno = ENXIO; return -1; }
     return 0;
 }

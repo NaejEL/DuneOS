@@ -109,3 +109,32 @@ unsigned duneos_thread_reg_in_section(const duneos_thread_reg_t *r, const void *
         if (n->slot == slot && n->gen == gen && n->depth > 0) count++;
     return count;
 }
+
+duneos_thread_reg_node_t *duneos_thread_reg_stranded(duneos_thread_reg_t *r, const void *slot,
+                                                     uint32_t gen, const void *task)
+{
+    for (duneos_thread_reg_node_t *n = r->head; n; n = n->next)
+        if (n->slot == slot && n->gen == gen && n->task == task && n->reaping) return n;
+    return NULL;
+}
+
+bool duneos_thread_reg_commit_victim(duneos_thread_reg_node_t *n)
+{
+    if (n->depth == 0 && !n->leaving) return true;
+    n->reaping = false;
+    return false;
+}
+
+bool duneos_thread_reg_begin_leave(duneos_thread_reg_node_t *n)
+{
+    if (n->reaping) return false;
+    n->leaving = true;
+    return true;
+}
+
+bool duneos_thread_reg_may_unlink(duneos_thread_reg_node_t *n)
+{
+    if (!n->reaping) return true;
+    n->leaving = true;
+    return false;
+}

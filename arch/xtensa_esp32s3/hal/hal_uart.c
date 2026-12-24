@@ -5,6 +5,7 @@
  */
 #include "duneos/hal_uart.h"
 #include "duneos/klog.h"
+#include "duneos/osal.h"
 
 #include "driver/uart.h"
 #include "driver/uart_vfs.h"
@@ -85,7 +86,7 @@ int duneos_hal_uart_read(duneos_hal_uart_t *h, void *buf, size_t len)
      * Allows read_line's idle-reprint timer and SHELL_FLUSH_ON_START to work.
      * portMAX_DELAY blocks forever — unsafe when garbage bytes can arrive
      * (e.g. floating RX pin on headless boards) and trigger spurious commands. */
-    int n = uart_read_bytes(h->port, buf, (uint32_t)len, pdMS_TO_TICKS(100));
+    int n = uart_read_bytes(h->port, buf, (uint32_t)len, osal_ms_to_ticks(100));
     if (n < 0) { errno = EIO; return -1; }
     return n;
 }
@@ -136,7 +137,7 @@ int duneos_hal_uart_flush_rx(duneos_hal_uart_t *h)
 
 int duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t timeout_ms)
 {
-    esp_err_t err = uart_wait_tx_done(h->port, pdMS_TO_TICKS(timeout_ms));
+    esp_err_t err = uart_wait_tx_done(h->port, osal_ms_to_ticks(timeout_ms));
     if (err == ESP_ERR_TIMEOUT) { errno = ETIMEDOUT; return -1; }
     if (err != ESP_OK)          { errno = EIO; return -1; }
     return 0;
