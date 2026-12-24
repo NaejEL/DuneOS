@@ -5082,16 +5082,6 @@
   },
   {
    "count": 1,
-   "dst": "SHA512CRYPT_ROUNDS_DEFAULT",
-   "src": "lib/auth/include/duneos/sha512.h"
-  },
-  {
-   "count": 1,
-   "dst": "SHA512CRYPT_ROUNDS_DEFAULT",
-   "src": "lib/auth/sha512.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_elf_classify_section",
    "src": "lib/elf/elf_parse.c"
   },
@@ -7752,101 +7742,6 @@
   },
   {
    "count": 2,
-   "dst": "test_files_a_failed_write_keeps_the_old_file",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_gate_success_and_forgetting",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_gate_survives_clock_wrap",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_line_backspace_and_controls",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_line_cr_lf_swallowed_once",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_disconnect_and_interrupt",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_handles_telnet_bytes",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_never_echoes_the_password",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_overlong_password_is_refused_not_cut",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_overlong_user_is_refused",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_three_tries_then_gives_up",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_timeout_is_absolute",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_timeout_keeps_the_count_of_wrong_passwords",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_timeout_on_a_silent_client",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_unknown_user_looks_the_same",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_user_operand_skips_the_user_prompt",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_login_verdict_never_fails_open",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_passwd_old_password_from_a_remote_session",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_tty_claims_only_passwd",
-   "src": "tests/host/test_auth.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_stop_signal_ends_demo_and_watch_in_order",
    "src": "tests/host/test_bala_cli.c"
   },
@@ -7883,6 +7778,11 @@
   {
    "count": 2,
    "dst": "test_remote_args_refuse_everything_else",
+   "src": "tests/host/test_bala_cli.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_reports_missing_parts",
    "src": "tests/host/test_bala_cli.c"
   },
   {
@@ -8277,6 +8177,11 @@
   },
   {
    "count": 2,
+   "dst": "test_recorder_fixed_memory",
+   "src": "tests/host/test_bala_log.c"
+  },
+  {
+   "count": 2,
    "dst": "test_recorder_header_and_path",
    "src": "tests/host/test_bala_log.c"
   },
@@ -8438,6 +8343,11 @@
   {
    "count": 2,
    "dst": "test_s10_remote_goes_silent",
+   "src": "tests/host/test_bala_sim.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_s7_never_arms_from_45",
    "src": "tests/host/test_bala_sim.c"
   },
   {
@@ -8787,6 +8697,11 @@
   },
   {
    "count": 2,
+   "dst": "test_reap_frees_everything",
+   "src": "tests/host/test_captured_state.c"
+  },
+  {
+   "count": 2,
    "dst": "DUNEOS_SHELLPIPE_IOC_PROBE",
    "src": "tests/host/test_captured_stdout.c"
   },
@@ -9124,6 +9039,11 @@
    "count": 2,
    "dst": "test_lqr_double_integrator",
    "src": "tests/host/test_control.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_rejects_bad_arguments",
+   "src": "tests/host/test_data_path.c"
   },
   {
    "count": 2,
@@ -9873,6 +9793,11 @@
   {
    "count": 2,
    "dst": "test_block_crossing_window_end_refused",
+   "src": "tests/host/test_exec_psram.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_out_of_window_refused",
    "src": "tests/host/test_exec_psram.c"
   },
   {
@@ -10648,6 +10573,11 @@
   {
    "count": 2,
    "dst": "test_more_than_1024_bytes_get_431",
+   "src": "tests/host/test_httpd.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_other_methods_get_405",
    "src": "tests/host/test_httpd.c"
   },
   {
@@ -11447,6 +11377,11 @@
   },
   {
    "count": 2,
+   "dst": "test_same_level_runs_merge",
+   "src": "tests/host/test_ir_mode2.c"
+  },
+  {
+   "count": 2,
    "dst": "test_two_instances_do_not_interact",
    "src": "tests/host/test_ir_mode2.c"
   },
@@ -11608,6 +11543,11 @@
   {
    "count": 2,
    "dst": "test_escape_ending_at_the_end_of_the_buffer",
+   "src": "tests/host/test_kmsg.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_sequence_and_seek_end",
    "src": "tests/host/test_kmsg.c"
   },
   {
@@ -11894,6 +11834,16 @@
    "count": 2,
    "dst": "test_interior_stops_are_hit",
    "src": "tests/host/test_led_gradient.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_offset_shift_and_wrap",
+   "src": "tests/host/test_led_gradient.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_output_matches_stages",
+   "src": "tests/host/test_led_output.c"
   },
   {
    "count": 2,
@@ -12968,6 +12918,11 @@
   {
    "count": 2,
    "dst": "test_flags_are_single_bits",
+   "src": "tests/host/test_osal_mem.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_realloc_keeps_content",
    "src": "tests/host/test_osal_mem.c"
   },
   {
@@ -14082,6 +14037,11 @@
   },
   {
    "count": 2,
+   "dst": "test_path_variable_decides",
+   "src": "tests/host/test_shell_run_path.c"
+  },
+  {
+   "count": 2,
    "dst": "test_slash_is_used_as_given",
    "src": "tests/host/test_shell_run_path.c"
   },
@@ -14203,6 +14163,16 @@
   {
    "count": 2,
    "dst": "test_forced_ends_are_signals",
+   "src": "tests/host/test_spawn_status.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_shell_codes_unchanged",
+   "src": "tests/host/test_spawn_status.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_stage_errno_is_eagain",
    "src": "tests/host/test_spawn_status.c"
   },
   {
@@ -14752,22 +14722,12 @@
   },
   {
    "count": 2,
-   "dst": "test_dash_b_listens_on_one_address",
-   "src": "tests/host/test_telnetd_args.c"
-  },
-  {
-   "count": 2,
    "dst": "test_dash_f_is_accepted_and_other_flags_are_not",
    "src": "tests/host/test_telnetd_args.c"
   },
   {
    "count": 2,
-   "dst": "test_dash_l_takes_only_the_login",
-   "src": "tests/host/test_telnetd_args.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_the_usage_line_names_the_new_options",
+   "dst": "test_dash_l_takes_only_the_builtin_shell",
    "src": "tests/host/test_telnetd_args.c"
   },
   {
@@ -19077,6 +19037,11 @@
   },
   {
    "count": 1,
+   "dst": "test_no_key_emits_no_macro",
+   "src": "tools/dbt/tests/test_bspgen_encoder_glitch.py"
+  },
+  {
+   "count": 1,
    "dst": "test_out_of_range_or_non_integer_is_rejected",
    "src": "tools/dbt/tests/test_bspgen_encoder_glitch.py"
   },
@@ -20587,6 +20552,11 @@
   },
   {
    "count": 1,
+   "dst": "test_real_tree_is_complete",
+   "src": "tools/dbt/tests/test_ci_matrix.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_wiring_assertion_bites_on_an_injected_literal",
    "src": "tools/dbt/tests/test_ci_matrix.py"
   },
@@ -20718,6 +20688,11 @@
   {
    "count": 1,
    "dst": "test_a_recipe_source_change_alone_is_caught",
+   "src": "tools/dbt/tests/test_companion_pins.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_five_places_agree",
    "src": "tools/dbt/tests/test_companion_pins.py"
   },
   {
@@ -22183,6 +22158,11 @@
   {
    "count": 1,
    "dst": "test_reachability_is_computable_for_every_board_declaring_input",
+   "src": "tools/dbt/tests/test_input_topology.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_reversed_defaults_off",
    "src": "tools/dbt/tests/test_input_topology.py"
   },
   {
@@ -23713,6 +23693,11 @@
   {
    "count": 1,
    "dst": "test_no_extensionless_file_is_tracked_under_tests_host",
+   "src": "tools/dbt/tests/test_main_fix_01.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_no_run_log_is_tracked",
    "src": "tools/dbt/tests/test_main_fix_01.py"
   },
   {
@@ -25517,6 +25502,11 @@
   },
   {
    "count": 1,
+   "dst": "test_pause_is_a_safe_point",
+   "src": "tools/dbt/tests/test_posix_env_signals.py"
+  },
+  {
+   "count": 1,
    "dst": "test_the_abi_history_lists_the_environment_and_signal_exports",
    "src": "tools/dbt/tests/test_posix_env_signals.py"
   },
@@ -25702,6 +25692,11 @@
   },
   {
    "count": 1,
+   "dst": "test_posix_writes_the_page",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
    "dst": "test_probe_without_a_toolchain_fails_loudly",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -25718,6 +25713,11 @@
   {
    "count": 1,
    "dst": "test_the_committed_page_matches_a_fresh_generation",
+   "src": "tools/dbt/tests/test_posix_inventory.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_docs_are_wired_in",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
   {
@@ -27388,6 +27388,11 @@
   {
    "count": 1,
    "dst": "test_display_only_app_gets_no_radio_line",
+   "src": "tools/dbt/tests/test_radio_capability.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_radio_is_a_capability",
    "src": "tools/dbt/tests/test_radio_capability.py"
   },
   {
@@ -31407,21 +31412,6 @@
   },
   {
    "count": 1,
-   "dst": "test_a_profile_ships_telnetd_for_this_to_check_anything",
-   "src": "tools/dbt/tests/test_telnet_login_profiles.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_telnetd_never_ships_without_its_login_and_passwd",
-   "src": "tools/dbt/tests/test_telnet_login_profiles.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_the_shipped_manifests_name_the_sources_the_login_needs",
-   "src": "tools/dbt/tests/test_telnet_login_profiles.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_psram_board_embeds_the_psram_heap_and_the_cardputer_keeps_6144",
    "src": "tools/dbt/tests/test_tembed_ui_02_heap.py"
   },
@@ -32247,6 +32237,11 @@
   },
   {
    "count": 1,
+   "dst": "test_no_direct_socket_call",
+   "src": "tools/dbt/tests/test_web_hello_link_agnostic.py"
+  },
+  {
+   "count": 1,
    "dst": "test_no_link_specific_literal",
    "src": "tools/dbt/tests/test_web_hello_link_agnostic.py"
   },
@@ -32885,9 +32880,6 @@
    "apps/system/bin/klog/README.md",
    "apps/system/bin/klog/duneos.yaml",
    "apps/system/bin/klog/klog.c",
-   "apps/system/bin/login/README.md",
-   "apps/system/bin/login/duneos.yaml",
-   "apps/system/bin/login/login.c",
    "apps/system/bin/logread/README.md",
    "apps/system/bin/logread/duneos.yaml",
    "apps/system/bin/logread/logread.c",
@@ -32913,9 +32905,6 @@
    "apps/system/bin/mv/README.md",
    "apps/system/bin/mv/duneos.yaml",
    "apps/system/bin/mv/mv.c",
-   "apps/system/bin/passwd/README.md",
-   "apps/system/bin/passwd/duneos.yaml",
-   "apps/system/bin/passwd/passwd.c",
    "apps/system/bin/ping/README.md",
    "apps/system/bin/ping/duneos.yaml",
    "apps/system/bin/ping/ping.c",
@@ -33059,7 +33048,6 @@
    "apps/system/shell_core/shell_redir_policy.h",
    "apps/system/shell_core/shell_run_path.h",
    "apps/system/shell_core/shell_script.h",
-   "apps/system/shell_core/shell_tty.h",
    "apps/system/shell_core/shell_wait.h",
    "apps/system/syslogd/README.md",
    "apps/system/syslogd/duneos.yaml",
@@ -33959,19 +33947,6 @@
    "kernel/duneos_loader/src/loader.c",
    "kernel/duneos_loader/src/manifest_depth.c",
    "kernel/duneos_loader/src/reloc_slot0.c",
-   "lib/auth/auth_cli.c",
-   "lib/auth/auth_files.c",
-   "lib/auth/auth_gate.c",
-   "lib/auth/include/duneos/auth_cli.h",
-   "lib/auth/include/duneos/auth_files.h",
-   "lib/auth/include/duneos/auth_gate.h",
-   "lib/auth/include/duneos/sha512.h",
-   "lib/auth/include/duneos/shadow.h",
-   "lib/auth/include/duneos/tn_line.h",
-   "lib/auth/sha512.c",
-   "lib/auth/shadow.c",
-   "lib/auth/shadow_verify.c",
-   "lib/auth/tn_line.c",
    "lib/elf/elf_parse.c",
    "lib/elf/include/duneos/elf.h",
    "lib/elf/include/duneos/elf_parse.h",
@@ -34477,7 +34452,6 @@
    "specs/SPEC-sup-03-restart-keeps-arena.md",
    "specs/SPEC-svc-01-stop-start.md",
    "specs/SPEC-symtab-01-empty-symtab.md",
-   "specs/SPEC-telnet-login-01.md",
    "specs/SPEC-tembed-ui-02-launcher-smooth-wallpaper.md",
    "specs/SPEC-test-flake-01.md",
    "specs/SPEC-tlsf-01-pool-ownership.md",
@@ -34593,9 +34567,6 @@
    "tests/board/stdout-bind-01.yaml",
    "tests/board/stop_force_01.yaml",
    "tests/board/stop_force_01_peer.yaml",
-   "tests/board/telnet-login-01-after.yaml",
-   "tests/board/telnet-login-01.yaml",
-   "tests/board/telnet_login_01_pc.py",
    "tests/board/wdt-ls-01-cardputer.yaml",
    "tests/board/wdt-ls-01.yaml",
    "tests/board/wifi-blob.yaml",
@@ -34717,7 +34688,6 @@
    "tests/host/test_api_layout.c",
    "tests/host/test_app_heap.c",
    "tests/host/test_appmeta.c",
-   "tests/host/test_auth.c",
    "tests/host/test_backlight_dsi_order.c",
    "tests/host/test_backlight_level.c",
    "tests/host/test_backlight_pref.c",
@@ -35366,7 +35336,6 @@
    "tools/dbt/tests/test_symcheck.py",
    "tools/dbt/tests/test_sysbin_pack_deterministic.py",
    "tools/dbt/tests/test_sysfs_apps_need_fs_read.py",
-   "tools/dbt/tests/test_telnet_login_profiles.py",
    "tools/dbt/tests/test_tembed_ui_02_heap.py",
    "tools/dbt/tests/test_tembed_ui_02_launcher.py",
    "tools/dbt/tests/test_tembed_usb_otg.py",
@@ -35580,7 +35549,6 @@
    "PN532_CMD_TG_INIT_AS_TARGET",
    "REDRAWS_AFTER_EVERY_INTENT",
    "SCSI_ASC_MEDIUM_NOT_PRESENT",
-   "SHA512CRYPT_ROUNDS_DEFAULT",
    "WIFI_INIT_MIN_FREE_INTERNAL_DEFAULT",
    "WIFI_INIT_MIN_LARGEST_BLOCK",
    "WIFI_TRANSPORT_HOSTED_SDIO",
@@ -36436,7 +36404,6 @@
    "test_a_producer_injecting_zero_relies_on_that_stamp",
    "test_a_profile_for_another_board_is_refused_before_any_build",
    "test_a_profile_on_an_unlisted_board_fails_the_expected_membership",
-   "test_a_profile_ships_telnetd_for_this_to_check_anything",
    "test_a_profile_that_does_not_name_the_app_has_no_such_scenario",
    "test_a_profile_that_ships_no_network_has_no_net_scenario",
    "test_a_profile_that_ships_no_wifi_has_no_wifi_up_scenario",
@@ -37369,9 +37336,8 @@
    "test_daemon_logs_every_published_file_failure",
    "test_daemon_seeds_the_scan_sequence_before_the_loop",
    "test_daemon_writes_each_published_file_before_any_wifi_call",
-   "test_dash_b_listens_on_one_address",
    "test_dash_f_is_accepted_and_other_flags_are_not",
-   "test_dash_l_takes_only_the_login",
+   "test_dash_l_takes_only_the_builtin_shell",
    "test_dash_p_overrides_the_file",
    "test_dash_p_repeats_and_dash_q_quits",
    "test_data_is_not_embedded_in_the_binary_manifest",
@@ -37786,7 +37752,6 @@
    "test_fd_snapshot_and_leaked",
    "test_fds_the_supervisor_closed_are_reclaimed",
    "test_fetch_lays_out_the_upstream_tree_under_infrared_irdb",
-   "test_files_a_failed_write_keeps_the_old_file",
    "test_fill_and_rect_cover_all_800_columns_in_every_mode",
    "test_fill_matches_a_bytewise_fill",
    "test_find_qemu_falls_back_to_path",
@@ -37883,8 +37848,6 @@
    "test_gate_is_red_on_kind_mismatch",
    "test_gate_is_red_on_stale_row",
    "test_gate_is_red_on_unlisted_file",
-   "test_gate_success_and_forgetting",
-   "test_gate_survives_clock_wrap",
    "test_gdb_report_names_klog_symbols",
    "test_generate_emits_all_uart_entries",
    "test_generate_without_i2c_emits_no_i2c_defines",
@@ -38094,10 +38057,8 @@
    "test_libdune_members_are_extracted_into_their_own_directory",
    "test_libgfx_declares_one_row_piece_and_no_widest_screen",
    "test_license_and_notice_are_tracked_and_advertised",
-   "test_line_backspace_and_controls",
    "test_line_carries_the_remote_fields_at_a_fixed_width",
    "test_line_counters_saturate",
-   "test_line_cr_lf_swallowed_once",
    "test_line_names_the_led_state_in_a_fixed_width",
    "test_line_operations_refuse_what_does_not_fit",
    "test_line_stays_fixed_width_for_huge_values",
@@ -38122,18 +38083,6 @@
    "test_lock_files_are_no_longer_ignored",
    "test_lock_timeout_never_calls_the_transfer",
    "test_logic_is_emitted_only_for_a_board_declaring_it",
-   "test_login_disconnect_and_interrupt",
-   "test_login_handles_telnet_bytes",
-   "test_login_never_echoes_the_password",
-   "test_login_overlong_password_is_refused_not_cut",
-   "test_login_overlong_user_is_refused",
-   "test_login_three_tries_then_gives_up",
-   "test_login_timeout_is_absolute",
-   "test_login_timeout_keeps_the_count_of_wrong_passwords",
-   "test_login_timeout_on_a_silent_client",
-   "test_login_unknown_user_looks_the_same",
-   "test_login_user_operand_skips_the_user_prompt",
-   "test_login_verdict_never_fails_open",
    "test_logs_mode_parses_within_the_klog_rate_budget",
    "test_long_command_within_the_line_limit_is_sent",
    "test_long_listing_through_stages",
@@ -38270,6 +38219,7 @@
    "test_no_core_file_reaches_for_a_display_or_a_ui",
    "test_no_credential_reaches_a_log_or_print_call",
    "test_no_definition_of_font8x8_basic_is_static",
+   "test_no_direct_socket_call",
    "test_no_display_emits_no_backlight",
    "test_no_display_resolves_to_none",
    "test_no_document_overstates_the_guard_rule",
@@ -38304,6 +38254,7 @@
    "test_no_iram_function_calls_code_that_moved_to_flash",
    "test_no_iram_function_touches_the_heap",
    "test_no_key_emits_no_define",
+   "test_no_key_emits_no_macro",
    "test_no_key_is_todays_switch_active_high",
    "test_no_libc_member_is_selected_for_the_environment_names",
    "test_no_link_specific_literal",
@@ -38354,6 +38305,7 @@
    "test_no_resident_daemon_links_the_file_logger",
    "test_no_roadmap_file_reaches_the_early_warning_bound",
    "test_no_routes_and_bad_rows",
+   "test_no_run_log_is_tracked",
    "test_no_script_names_a_credential_a_bus_a_pin_or_a_sound",
    "test_no_secondary_symbol_on_a_chip_without_usb_serial_jtag",
    "test_no_shell_stack_grows_past_the_allowance",
@@ -38415,6 +38367,7 @@
    "test_observer_leaving_a_held_group_touches_no_pin",
    "test_observer_sees_a_group_released_by_a_reap",
    "test_odd_run_count_closes_with_the_end_marker",
+   "test_offset_shift_and_wrap",
    "test_one_arena_block_over_the_arena_fails",
    "test_one_build_with_the_chip_family_and_a_relative_part_at_offset_zero",
    "test_one_byte_under_the_floor_fails_naming_the_mode_and_the_largest_unit",
@@ -38489,6 +38442,7 @@
    "test_otg_port_needs_the_cdc_shell",
    "test_other_function_is_refused_with_one_log_then_opens_after_release",
    "test_other_launches_keep_their_rule",
+   "test_other_methods_get_405",
    "test_other_paths_are_never_gated",
    "test_other_ranges_map_to_their_selectors",
    "test_other_targets_keep_posix",
@@ -38498,7 +38452,9 @@
    "test_out_of_order_sends_nothing",
    "test_out_of_range_keeps_the_default",
    "test_out_of_range_or_non_integer_is_rejected",
+   "test_out_of_window_refused",
    "test_output_and_status_zero",
+   "test_output_matches_stages",
    "test_output_writes_exactly_n",
    "test_outside_arena_is_general",
    "test_outside_frame_is_stream",
@@ -38528,8 +38484,9 @@
    "test_parse_tls_members_names_the_members_with_a_tls_section",
    "test_parses_values_and_unset_symbols",
    "test_partition_integers_have_one_syntax",
-   "test_passwd_old_password_from_a_remote_session",
+   "test_path_variable_decides",
    "test_pathlib_readers_are_intercepted_too",
+   "test_pause_is_a_safe_point",
    "test_payload_freed_after_send_object",
    "test_payload_freed_on_reset_and_cancel",
    "test_pcrel_lo12_without_hi20",
@@ -38576,6 +38533,7 @@
    "test_posix_check_passes_on_the_committed_tree",
    "test_posix_rerun_script_runs_each_keeper_twice_with_free_between",
    "test_posix_suite_bounds_the_loss_outside_the_network_and_settles_before_its_last_free",
+   "test_posix_writes_the_page",
    "test_post_fix_magic02_form_is_accepted",
    "test_post_link_check_accepts_the_import_with_the_bit",
    "test_post_link_check_fails_on_an_unreadable_elf",
@@ -38651,6 +38609,7 @@
    "test_radar_heap_holds_its_wedge_on_every_board",
    "test_radar_loop_never_waits_less_than_the_yield",
    "test_radar_pool_fits_the_largest_block_of_a_board_without_psram",
+   "test_radio_is_a_capability",
    "test_radio_not_on_a_raw_bus_emits_no_device",
    "test_rainbow_follows_the_knob",
    "test_raise_runs_the_handler_before_it_returns",
@@ -38678,7 +38637,10 @@
    "test_reads_through_a_small_chunk",
    "test_ready_revents_and_count",
    "test_real_symbols_c_gated_rows_resolve_to_known_bits",
+   "test_real_tree_is_complete",
+   "test_realloc_keeps_content",
    "test_reap_drops_the_dead_task_code",
+   "test_reap_frees_everything",
    "test_reap_releases_the_list",
    "test_reap_takes_only_the_exiting_instance",
    "test_reaped_parent_marks_children",
@@ -38710,6 +38672,7 @@
    "test_record_roundtrip_every_protocol",
    "test_record_written_with_elf",
    "test_recorded_archive_has_no_tls_member_and_no_errno_object",
+   "test_recorder_fixed_memory",
    "test_recorder_header_and_path",
    "test_recorder_keeps_the_last_samples",
    "test_recorder_saturates_instead_of_wrapping",
@@ -38757,6 +38720,7 @@
    "test_region_of_a_buffered_context_sends_only_its_rows",
    "test_reinit_waits_for_a_live_call_of_another_task",
    "test_reinit_while_held_keeps_the_hold_and_the_count",
+   "test_rejects_bad_arguments",
    "test_rejects_long_or_multiline",
    "test_relative_stdin_path_is_never_cut",
    "test_release_asset_names_follow_the_documented_pattern",
@@ -38791,6 +38755,7 @@
    "test_replacing_fd1_never_exposes_it_as_free",
    "test_report_hides_the_flash_copy_wins_line_for_a_group_in_both_lists",
    "test_report_prints_one_skip_line_for_a_member_skipped_in_both_lists",
+   "test_reports_missing_parts",
    "test_requires_checked_token_has_no_note",
    "test_requires_ir_met_and_unmet",
    "test_requires_is_a_known_field",
@@ -38831,6 +38796,7 @@
    "test_resume_off_keeps_the_infrared_latch",
    "test_resume_overflow_marks_one_gap_then_samples_return",
    "test_resume_waits_for_half_the_ring_to_be_free",
+   "test_reversed_defaults_off",
    "test_reversed_segment_mirrors",
    "test_reversed_swaps_the_axis_direction",
    "test_rfid_addr_bounds_are_accepted",
@@ -38893,8 +38859,10 @@
    "test_s3_uses_the_station_figure_of_the_network_section",
    "test_s3_with_a_16k_cache_takes_both_regions",
    "test_s3_with_a_32k_cache_takes_the_32k_region_only",
+   "test_s7_never_arms_from_45",
    "test_safe_init_is_derived_from_board_yaml",
    "test_same_inputs_same_frame_and_nothing_leaves_its_segment",
+   "test_same_level_runs_merge",
    "test_save_config_needs_update_config",
    "test_save_config_refuses_a_snapshot_of_the_wrong_size",
    "test_save_config_writes_the_list_the_daemon_left_raw",
@@ -38955,6 +38923,7 @@
    "test_send_object_enomem_answers_error",
    "test_send_object_writes_are_coalesced",
    "test_sentinel_echo_and_spoof",
+   "test_sequence_and_seek_end",
    "test_serial_shell_never_keeps_a_stdio_fd",
    "test_serialize_round_trips_byte_for_byte",
    "test_server_lines_give_the_hosts",
@@ -38997,6 +38966,7 @@
    "test_shared_up_down_up_starts_and_stops_each_service_once_per_cycle",
    "test_shell_allocation_outside_a_run_is_unaffected",
    "test_shell_cmds_never_takes_sizeof_a_char_pointer",
+   "test_shell_codes_unchanged",
    "test_shell_command_gets_through_a_shell_that_discards_its_first_two_seconds",
    "test_shell_command_prints_what_was_sent_and_what_came_back",
    "test_shell_command_uses_a_non_trigger_rate_and_ends_in_the_command",
@@ -39065,6 +39035,7 @@
    "test_stage_assets_names_the_board_whose_file_is_missing",
    "test_stage_assets_renames_each_board_to_the_flat_names",
    "test_stage_diagnostics_follow_its_stderr",
+   "test_stage_errno_is_eagain",
    "test_stage_profile_has_no_default",
    "test_stage_puts_no_image_in_flash_but_the_generic_icons",
    "test_stage_rejects_none_profile",
@@ -39177,7 +39148,6 @@
    "test_task_sem_is_per_task_and_stable",
    "test_tasks_of_different_call_costs_sharing_the_guard_are_asked_to_block",
    "test_tdata_sections_are_refused",
-   "test_telnetd_never_ships_without_its_login_and_passwd",
    "test_tembed_double_click_still_latches_alt",
    "test_tembed_flash_page_note_says_how_to_enter_download_mode",
    "test_tembed_gives_gpio40_to_the_speaker",
@@ -39467,6 +39437,7 @@
    "test_the_display_facts_are_cited_and_say_what_width_and_height_are",
    "test_the_doc_sits_beside_the_code_and_names_the_board_keys",
    "test_the_doc_snippet_is_the_one_the_host_test_compiles",
+   "test_the_docs_are_wired_in",
    "test_the_docs_deploy_job_is_unchanged",
    "test_the_docs_link_the_page",
    "test_the_docs_record_the_exports_and_the_safe_points",
@@ -39523,6 +39494,7 @@
    "test_the_files_app_opens_text_in_the_edit_bin",
    "test_the_first_loop_runs_thirty_iterations_with_an_80_byte_payload",
    "test_the_five_dbt_files_carry_no_tool_kind",
+   "test_the_five_places_agree",
    "test_the_fixed_import_list_covers_the_source",
    "test_the_fixture_cites_its_source",
    "test_the_fixtures_cover_the_four_shapes_of_the_spec",
@@ -40020,7 +39992,6 @@
    "test_the_shift_layer_reaches_upper_case",
    "test_the_shipped_entry_is_a_real_hash_of_a_real_size",
    "test_the_shipped_guarded_forms_are_accepted_by_the_tightened_rule",
-   "test_the_shipped_manifests_name_the_sources_the_login_needs",
    "test_the_shipped_slot0_patch_on_word_only_memory",
    "test_the_shipped_slot0_refusal_writes_nothing",
    "test_the_six_walkers_test_d_type_before_stat",
@@ -40161,7 +40132,6 @@
    "test_the_units_follow_the_public_profile_tables",
    "test_the_unresolvable_allowlist_still_names_something_real",
    "test_the_update_link_is_brought_up_once_and_left_alone_by_the_wifi_stack",
-   "test_the_usage_line_names_the_new_options",
    "test_the_usb_facts_are_cited_and_name_the_full_speed_port_on_phy_0",
    "test_the_usb_manifest_options_esp_hosted_rules_on_are_defined_here",
    "test_the_usbmode_exemption_is_a_board_with_no_usb_cdc",
@@ -40235,7 +40205,6 @@
    "test_tricks_need_run_and_calm",
    "test_trigger_frames_go_through_emit_only",
    "test_truncated_header_is_refused",
-   "test_tty_claims_only_passwd",
    "test_tui_no_longer_imports_the_staging_internals",
    "test_turning_the_access_point_off_frees_the_room",
    "test_tvbgone_and_infrared_build_on_both_boards",
