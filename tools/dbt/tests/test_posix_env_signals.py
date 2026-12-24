@@ -223,7 +223,7 @@ def test_a_stop_still_has_a_deadline_whatever_a_handler_does():
     # The delivered flag changes what the safe point does, never stop_pending,
     # the field the WDT timer measures the grace period on.
     assert "stop_pending = false" not in body
-    timer = function_body(text, "wdt_timer_cb")
+    timer = function_body(text, "slot_watch")
     assert "s->stop_pending" in timer and "stop_delivered" not in timer
 
 

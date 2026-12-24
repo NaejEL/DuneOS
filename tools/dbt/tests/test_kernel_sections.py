@@ -340,7 +340,8 @@ def test_an_export_that_takes_the_supervisor_lock_is_not_classed_pure(tree):
 def test_a_section_end_is_a_safe_point_only_at_depth_zero(tree):
     text = _strip_c(tree[SUPERVISOR])
     body = function_body(tree[SUPERVISOR], "duneos_supervisor_io_leave")
-    assert "if (io_depth_add(-1)) duneos_supervisor_stop_point();" in body
+    assert "if (!io_depth_add(-1, &watch)) return;" in body
+    assert body.index("if (!io_depth_add(-1, &watch)) return;") < body.index("duneos_supervisor_stop_point()")
     assert "duneos_supervisor_stop_point" not in function_body(
         tree[SUPERVISOR], "duneos_supervisor_io_leave_nostop")
     assert "io_leave_nostop" in text
