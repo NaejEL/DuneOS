@@ -1,0 +1,78 @@
+# 240 MHz study (MEASURE-01)
+
+Question: does running the ESP32-S3 boards and the M5Stack Core at 240 MHz instead of 160 MHz give the
+scheduler and the placement work more room, and what does it cost? This file is the paper side; the numbers
+come from board runs that have not happened (`project/latency-ledger.md`, "Procedure" step 5). **It is a
+variant for measurement only. Making it the default is the owner's decision.**
+
+## What runs at 160 MHz today
+
+Nothing in the repository sets the CPU frequency: `sdkconfig.defaults` and the generated `sdkconfig.board`
+carry no `CPU_FREQ` line, so ESP-IDF's default applies. The built CardPuter configuration reads
+`CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=160` (checked in `build-m5stack-cardputer.measure/sdkconfig`), and the plain
+ESP32 of the M5Stack Core defaults to 160 as well. `sdk/led/README.md` used to say 240 MHz for the S3 boards,
+so the cycles-per-pixel columns of its benchmark were 1.5x too low; the table is corrected in this change (the
+nanosecond figures were measured and stand). The ESP32-P4 of the Guition runs at its own default and is out
+of this trial.
+
+## The variants
+
+| Flag | Overlay | What it sets |
+|---|---|---|
+| `--cpu-trial 240` | `sdkconfig.cpu240` | `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y`: fixed 240 MHz from boot |
+| `--cpu-trial 240dfs` | `sdkconfig.cpu240-dfs` | the same, plus `CONFIG_PM_ENABLE=y` and a boot call to `esp_pm_configure()` (max 240, min 160 by `CONFIG_DUNEOS_CPU_TRIAL_MIN_MHZ`, no light sleep): ESP-IDF runs 240 MHz while a task is runnable and the minimum when every core idles |
+
+Each builds in `build-<board>.cpu240/` or `.cpu240dfs/` and combines with `--measure`
+(`build-<board>.measure-cpu240/`). Neither can be chosen by a profile, a board file or a release.
+
+## What ESP-IDF needs
+
+- 240 MHz is a documented CPU setting of the ESP32-S3 and the ESP32; the Kconfig choice is all the S3 needs.
+  The ESP32's choice is `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240` too. The APB clock stays 80 MHz, so the buses
+  below do not move.
+- Dynamic frequency (`PM_ENABLE`) adds the power-management lock machinery: each driver that needs a stable
+  clock (SPI master transfers, RMT, I2S, the WiFi radio, USB) takes an `APB_FREQ_MAX` or `CPU_FREQ_MAX` lock, so
+  the clock does not fall while they need it. The frequency changes at a context switch to or from idle; the
+  cost of a change is a PLL-free divider switch on the S3 (microseconds), but code that times itself with the
+  cycle counter sees the rate change under it.
+- With DFS the interrupt-to-top-task latency of a *sleeping* core gains the time to leave the minimum
+  frequency; the trial records it (same histograms, kernel `measure-cpu240dfs`).
+
+## 160 MHz assumptions looked for
+
+| Place | Finding |
+|---|---|
+| Busy waits (`hal_time.c`, `drv_usb.c`) | `esp_rom_delay_us` is calibrated from the current CPU frequency by the ROM; scales. |
+| `hal_logic.c` (logic probe) | Reads `esp_clk_cpu_freq()` and the cycle counter at run time; scales, its sample ceiling rises. |
+| LEDC (`hal_pwm.c`), RMT (LED strip), SPI, I2C, I2S, USB | Clocked from APB (80 MHz) or their own source, not the CPU: unchanged. LED strip timing is from the RMT clock; the 1.25 us bit is not affected. |
+| Flash (80 MHz DIO) and the T-Embed's octal PSRAM (80 MHz) | Interface clocks, independent of the CPU frequency. The cache is faster in CPU terms at 240 MHz: more CPU cycles per flash or PSRAM access, so a loop that missed the cache gains less than 1.5x. The board run measures the real gain. |
+| Brownout | No `BROWNOUT` setting in the repository; ESP-IDF's default detector level applies. 240 MHz draws more peak current; on a battery with the radio transmitting a brownout reset is the thing to watch for in the klog (`brownout` is in the scripts' alert pattern). |
+| WiFi | The blob needs 80 MHz or more; 240 is supported. Its throughput on the S3 at 160 MHz is CPU-limited at high rate, so a gain is expected and the run measures it (WiFi send, the figure `kBps`). |
+| dbt budgets | `stackusage.py` computes stack bytes from compiler frames, independent of the clock. The only time budgets are board script timeouts (seconds), looser than a 1.5x change. |
+| App timing in apps (`ledbench`, bala's 4 ms loop) | Measured in microseconds from the system timer, not from cycles. bala's control loop is time-driven: it gains margin, not speed. |
+| Cycle-count figures in docs | Only `sdk/led/README.md` (corrected). |
+
+## What the board run must measure
+
+Per board (CardPuter, T-Embed, M5Core), 160 MHz kernel against `--cpu-trial 240` against `240dfs` (one board),
+all with `--measure`, three runs each, roles idle, WiFi send and display:
+
+1. The speed gained by a fixed computation: `usable_mhz` of the `work` line (a probe that is clock-bound), and
+   `ledbench math` (ns per pixel) for a real function mix.
+2. App loading time: a fixed app launched from the shell (`time` around `run`), cold, three times.
+3. A redraw: `gfx_demo` seconds per frame set, and the display role's `usable_mhz` and latency during it.
+4. WiFi: `test_netmem` kBps send and receive.
+5. Latency: the timer-to-top-task histogram and the longest interrupt-off section (these are cycle counts, so at
+   240 MHz the same section is shorter in microseconds; the table says which kernel).
+6. **Current drawn.** Only the T-Embed has a gauge that reports current (the `bqinfo` app reads the BQ27220's
+   AverageCurrent; `/sys/class/power_supply/battery/` has status, capacity and voltage but no current in this
+   tree). The idle current needs the cable out: `tests/board/measure-current-start.yaml`, a person unplugs for 12
+   minutes, `measure-current-read.yaml`. The CardPuter and the Core have no current sensor: their cells are "not
+   measured, no sensor", and the claim would need a meter in series.
+
+## Reading the result
+
+Raising the clock is worth it for the scheduler design only if (a) `usable_mhz` rises by close to 1.5x on the
+roles that matter, (b) the interrupt-off times in microseconds fall rather than stay (a section bound by flash
+or PSRAM does not), and (c) the T-Embed's idle current and the WiFi-send run do not hit a brownout or a
+temperature the case cannot take. With DFS the question is the latency of the first interrupt after idle.
