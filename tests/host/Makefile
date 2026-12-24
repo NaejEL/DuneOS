@@ -965,6 +965,8 @@ test_hal_ir_tx: test_hal_ir_tx.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_ir.c \
 	$(CC) $(CFLAGS) -Istubs_rmt -I$(KSRC)/drivers/ir -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_hal_ir_tx.c $(KSRC)/drivers/ir/rf_tx_pack.c -o $@
 TESTS += test_hal_ir_tx
+all: test_drv_uart test_hal_ir_tx
+
 test_drv_uart: test_drv_uart.c $(KSRC)/drivers/drv_uart.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
                $(KINC)/duneos/hal_uart.h $(KINC)/duneos/dev_driver.h stubs_uart/board_config.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_uart -I$(KINC) -I$(DRV_DIR) test_drv_uart.c $(DRV_DIR)/termios_dev.c -o $@
