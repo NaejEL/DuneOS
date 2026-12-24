@@ -61,3 +61,9 @@ static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)
         klog_w("duneos/ll", "GPIO%d was already reserved by another driver", gpio);
     gpio_matrix_output((gpio_num_t)gpio, signal_idx, false, false);
 }
+
+/* Give a pad's reservation back, for a caller that routes the same pad again. */
+static inline void ll_gpio_release(int gpio)
+{
+    (void)esp_gpio_revoke(BIT64(gpio));
+}

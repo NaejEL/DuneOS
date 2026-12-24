@@ -544,7 +544,7 @@
 {"lang": "cpp", "lines": 17, "path": "arch/xtensa_esp32s3/hal/hal_lwip_glue.c", "sha256": "ba9a4ef71ef230496d8d67414ffcb64205aea23b951a48320ca3e22831187928", "size": 756}
 {"lang": "cpp", "lines": 179, "path": "arch/xtensa_esp32s3/hal/hal_pwm.c", "sha256": "15b99aa6eb2f6d8e693fb9fd173c80cf13a3532b65e7bd2b2b382538dfc985c7", "size": 5773}
 {"lang": "cpp", "lines": 63, "path": "arch/xtensa_esp32s3/hal/hal_pwm_idf.c", "sha256": "b59cf1210b2a12c97beebd3185a7ca7ecb4a8bc0751f64e33b2120108fda0e80", "size": 1813}
-{"lang": "cpp", "lines": 117, "path": "arch/xtensa_esp32s3/hal/hal_pwm_probe.c", "sha256": "fbe93e469b3ddc4d513c3a1aecd0cebe4e708c2ca522168f32d27fd7d0a6c716", "size": 4356}
+{"lang": "cpp", "lines": 120, "path": "arch/xtensa_esp32s3/hal/hal_pwm_probe.c", "sha256": "b1f159638e6374974daa8895c96da56dbbb2489fc7b9b181a88dce10c3b347b6", "size": 4580}
 {"lang": "cpp", "lines": 11, "path": "arch/xtensa_esp32s3/hal/hal_random.c", "sha256": "d49ade073ff1df5fe660ebf0033af047acd0ea92677848f5b40c65817bcbb435", "size": 240}
 {"lang": "cpp", "lines": 39, "path": "arch/xtensa_esp32s3/hal/hal_raw80211.c", "sha256": "3a9f860d0951a05274e797791d7226fd42410d2cbea88c3786bb000f2f0a5962", "size": 1169}
 {"lang": "cpp", "lines": 138, "path": "arch/xtensa_esp32s3/hal/hal_spi.c", "sha256": "a2caf7c52d56a9effedf3827222c5f57b2eb4353ec2ba1ffa0eb6e1bddae2be8", "size": 4209}
@@ -553,7 +553,7 @@
 {"lang": "cpp", "lines": 526, "path": "arch/xtensa_esp32s3/hal/hal_wifi.c", "sha256": "8b45b4d9c31e170ef2d429972d3133853b1a94895a91376177e7a170be890096", "size": 15739}
 {"lang": "cpp", "lines": 520, "path": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c", "sha256": "8a91cd440a4f5e83bf626e05ae8c9fae7b685aeeb54516c0c677c0d16ef59dbe", "size": 16574}
 {"lang": "cpp", "lines": 8, "path": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.h", "sha256": "fd966cfb37db5d83be09cbb0e7488cb9825955e1f45b0042bf772539bb65121a", "size": 394}
-{"lang": "cpp", "lines": 63, "path": "arch/xtensa_esp32s3/hal/ll_idf.h", "sha256": "876f1bd54c9666888fa6eee3c800996a8e9b143d0569278935d1de29d8fcd10d", "size": 2943}
+{"lang": "cpp", "lines": 69, "path": "arch/xtensa_esp32s3/hal/ll_idf.h", "sha256": "95e41c7e5fd115828a6486f1f117177e6388faaacff4218a5b1759d5644de63a", "size": 3115}
 {"lang": "cpp", "lines": 40, "path": "arch/xtensa_esp32s3/hal/ll_pwm_div.h", "sha256": "a6dba91485fbdf7bcd4f4157c6ce9129bb3640a632b51ea1f721581a0468bfa8", "size": 1388}
 {"lang": "cpp", "lines": 78, "path": "arch/xtensa_esp32s3/hal/lwip_start_idf.c", "sha256": "fe736264c5e17140f9af53ddb899d6831137d8e5e6063a47b45de71320239ed5", "size": 2213}
 {"lang": "cpp", "lines": 128, "path": "arch/xtensa_esp32s3/hal/wifi_blob_trace.c", "sha256": "6ec151420cecf3924ae6a7d8138ce947c937ab03332286628125addb77d9230e", "size": 4886}
@@ -1592,7 +1592,7 @@
 {"lang": "yaml", "lines": 17, "path": "tests/board/free-output-arena.yaml", "sha256": "ba6049c23bcc36337cbf790b1bc49dcd29f07d22b30d5c80bfa0c640272179f8", "size": 598}
 {"lang": "yaml", "lines": 29, "path": "tests/board/free-output.yaml", "sha256": "2b1ec1af78128b4d3bec2150c0c4d0be90facfaf40effc84b2edc3758ebf4535", "size": 966}
 {"lang": "yaml", "lines": 111, "path": "tests/board/guition-audio.yaml", "sha256": "2f3a8e767b7eac8d58bac545cd621056c4147e45029fc23f0fa0050ad73582c8", "size": 2679}
-{"lang": "yaml", "lines": 28, "path": "tests/board/hal-ll-pwm-probe.yaml", "sha256": "28d73d40e93ad4c5fa40af3066b6792d7411fc9fdc1af1b43dc5f50d62b685b2", "size": 1643}
+{"lang": "yaml", "lines": 30, "path": "tests/board/hal-ll-pwm-probe.yaml", "sha256": "a03af2addf6751e70e0ccbac4cc02c1d99fcef8866d95674383ad8b6c9add0d9", "size": 1806}
 {"lang": "yaml", "lines": 70, "path": "tests/board/hal-ll-pwm.yaml", "sha256": "2bb9ba903c0f167adcf1667a9afcc8532ddea075d52604c9d95b7302590cc423", "size": 1967}
 {"lang": "yaml", "lines": 50, "path": "tests/board/idf-611-console-log.yaml", "sha256": "d5a33bd28f04e05253b9c389a29fc9084f43402a250a2aaf5bcd07dd9eb04e5c", "size": 1299}
 {"lang": "yaml", "lines": 24, "path": "tests/board/idf-611-ram.yaml", "sha256": "a7734661277302fbd5ac1d21e398db2bd057c97d0ca07ecdc9c66820474bddb2", "size": 750}

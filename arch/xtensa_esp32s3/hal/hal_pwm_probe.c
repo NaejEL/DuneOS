@@ -91,6 +91,9 @@ static void probe_run(void)
 
     klog_i(TAG, "backend=%s, esp-idf 6.1.1, pin %d, %u Hz",
            &duneos_hal_pwm_idf_marker ? "idf" : "ll", DUNEOS_DISPLAY_BL_PIN, (unsigned)freq);
+    /* The backlight driver already routed this pad: without the release both backends would report
+     * a second user, the LL one in klog and the LEDC driver on the console. */
+    ll_gpio_release(DUNEOS_DISPLAY_BL_PIN);
     int rc = duneos_hal_pwm_init(DUNEOS_DISPLAY_BL_PIN, freq, &max_duty);
     if (rc != 0) {
         klog_e(TAG, "init failed (%d)", rc);

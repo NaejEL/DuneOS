@@ -7,7 +7,9 @@
 # The probe runs after the backlight driver and logs, to klog, the clock source, divider,
 # resolution, timer, high point, duty and routed output signal read back from the registers after
 # init and at 0, 1, 50 and 100 %, then samples the pad for 100 ms at 50 % (periods 100 +- 2,
-# high share 50 +- 2 points). The two saved klogs must differ only in the `backend=` line.
+# high share 50 +- 2 points). The probe gives the pad's reservation back before it routes the pad
+# again, so neither backend reports a second user: the two saved klogs must differ only in the
+# `backend=` line, and neither holds "was already reserved".
 description: The probe's register read-back and pad sample, saved to a file for the comparison.
 steps:
   - kind: wait_prompt
