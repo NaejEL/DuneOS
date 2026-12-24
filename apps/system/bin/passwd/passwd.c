@@ -23,6 +23,7 @@
 #define PASSWD_TIMEOUT 120000u
 #define PASSWD_USER    "root"
 
+extern int usleep(unsigned int useconds);
 extern int getentropy(void *buf, size_t len);
 
 typedef struct { int in, out, remote; } tty_t;

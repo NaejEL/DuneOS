@@ -17,6 +17,7 @@
 #include "duneos/auth_files.h"
 #include "duneos/auth_gate.h"
 
+extern int usleep(unsigned int useconds);
 #define LOGIN_USAGE "usage: login [USER]"
 
 static char s_text[SHADOW_FILE_MAX + 1];
