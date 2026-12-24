@@ -73,7 +73,7 @@ below are the build made after that change.
 | `ESP_WIFI_ENABLE_SAE_H2E` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ENABLE_SAE_PK` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP` | - | n | CP, TE, Core, A16, C3, S3, Q, QP | set by DuneOS (`sdkconfig.defaults`; on a hosted radio through `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP`) |
-| `ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP` | - | y | P4 | set by DuneOS (`sdkconfig.defaults`; on a hosted radio through `WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP`) |
+| `ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP` | - | y | P4 | no effect: this board declares no radio and links no WiFi object |
 | `ESP_WIFI_ENABLE_WPA3_OWE_STA` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ENABLE_WPA3_SAE` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |
 | `ESP_WIFI_ENTERPRISE_SUPPORT` | - | y | P4 | no effect: 6.1 offers the remote radio on every P4; this board declares none and links no WiFi object |

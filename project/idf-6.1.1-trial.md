@@ -103,7 +103,7 @@ The managed component contributes no object. ESP-IDF's `esp_wifi_remote_weak.c` 
 ## Build proofs (2026-12-24)
 
 - `dbt flash kernel --build-only` exits 0 for the ten boards of `boards/`, with no compiler warning. ESP-IDF 6.1.1's own CMake adds one notice kind, about include paths between its `esp_wifi` and `wpa_supplicant` components.
-- `dbt buildall` on the CardPuter, T-Embed, Core and Guition: 140, 147, 138 and 134 app images, every SHA-256 equal to the base commit's on 6.0.1. Going back to 6.0.1 therefore needs only the kernel.
+- `dbt buildall` on the CardPuter, T-Embed, Core and Guition: 140, 147, 138 and 134 app images, every SHA-256 equal to the base commit's on 6.0.1. The compiler, assembler and linker files of the two ESP-IDF tool directories are the same (GCC 15.2.0). Going back to 6.0.1 therefore needs only the kernel.
 - `dbt qemu` passes its three payloads on `esp32s3-qemu` and `esp32s3-qemu-psram` with the pinned `esp_develop_9.2.2_20260417`.
 - `dbt release` completes for `cardputer-release` and `t-embed-release`.
 - The `sdkconfig` differences are in `project/idf-6.1.1-kconfig.md`, the RAM figures in `project/net-ram-ledger.md`.

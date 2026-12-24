@@ -118,6 +118,22 @@ def test_sdkconfig_of_6_0_is_refused(tmp_path):
     assert ENV.stale_build_problem(build, tmp_path / "idf") == ""
 
 
+def test_apps_are_built_with_the_compiler_of_the_selected_esp_idf(isolated, monkeypatch):
+    def compiler(tools, version):
+        bin_dir = tools / "tools" / "xtensa-esp-elf" / version / "xtensa-esp-elf" / "bin"
+        bin_dir.mkdir(parents=True)
+        (bin_dir / "xtensa-esp32s3-elf-gcc").write_text("")
+        return bin_dir / "xtensa-esp32s3-elf-gcc"
+
+    monkeypatch.setattr(ESP_IDF.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: isolated / "esp-idf-v6.1.1")
+    other = compiler(isolated / ".espressif", "esp-15.9.0_20990101")
+    own = compiler(isolated / ".espressif-6.1.1", "esp-15.2.0_20251204")
+    assert ESP_IDF.find_compiler("xtensa-esp32s3", "esp32s3")["cc"] == own
+    monkeypatch.setenv("IDF_TOOLS_PATH", str(isolated / ".espressif"))
+    assert ESP_IDF.find_compiler("xtensa-esp32s3", "esp32s3")["cc"] == other
+
+
 def test_kernel_flash_always_writes_everything(tmp_path):
     args = ESP_IDF.flash_args(tmp_path / "build-x", "/dev/ttyX", tmp_path / "sdkconfig")
     assert args[-2:] == ["flash", "--all"]

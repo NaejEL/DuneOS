@@ -8616,11 +8616,6 @@
    "src": "specs/SPEC-data-01-app-data-path.md"
   },
   {
-   "count": 2,
-   "dst": "CapabilityNotApplicable",
-   "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
-  },
-  {
    "count": 1,
    "dst": "test_build_kernel_served_skip_is_not_build_ok",
    "src": "specs/SPEC-dbt-build-01-honest-capability-skip.md"
@@ -8974,11 +8969,6 @@
    "count": 1,
    "dst": "duneos_supervisor_app_calloc",
    "src": "specs/SPEC-leg-04-calloc-overflow.md"
-  },
-  {
-   "count": 1,
-   "dst": "CapabilityNotApplicable",
-   "src": "specs/SPEC-leg-17-18-19-21-tests-that-cover.md"
   },
   {
    "count": 1,
@@ -9859,11 +9849,6 @@
    "count": 1,
    "dst": "test_the_roadmap_targets_pse52_plus_extensions",
    "src": "specs/SPEC-roadmap-split-01.md"
-  },
-  {
-   "count": 1,
-   "dst": "CapabilityNotApplicable",
-   "src": "specs/SPEC-safe-01-recovery-console.md"
   },
   {
    "count": 1,
@@ -20121,11 +20106,6 @@
    "src": "tools/dbt/boardgen.py"
   },
   {
-   "count": 3,
-   "dst": "CapabilityNotApplicable",
-   "src": "tools/dbt/builder.py"
-  },
-  {
    "count": 2,
    "dst": "imports_need_absent_driver",
    "src": "tools/dbt/builder.py"
@@ -20134,11 +20114,6 @@
    "count": 2,
    "dst": "missing_for_absent_driver",
    "src": "tools/dbt/builder.py"
-  },
-  {
-   "count": 6,
-   "dst": "CapabilityNotApplicable",
-   "src": "tools/dbt/capabilities.py"
   },
   {
    "count": 1,
@@ -25417,6 +25392,11 @@
   },
   {
    "count": 1,
+   "dst": "test_apps_are_built_with_the_compiler_of_the_selected_esp_idf",
+   "src": "tools/dbt/tests/test_idf_611_toolchain.py"
+  },
+  {
+   "count": 1,
    "dst": "test_build_dir_of_another_idf_is_refused_with_one_message",
    "src": "tools/dbt/tests/test_idf_611_toolchain.py"
   },
@@ -30101,11 +30081,6 @@
    "src": "tools/dbt/tests/test_psram_exec_kconfig.py"
   },
   {
-   "count": 2,
-   "dst": "CapabilityNotApplicable",
-   "src": "tools/dbt/tests/test_pure_logic.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_bad_category_is_rejected",
    "src": "tools/dbt/tests/test_pure_logic.py"
@@ -32689,11 +32664,6 @@
    "count": 1,
    "dst": "test_the_allowlist_still_earns_its_place",
    "src": "tools/dbt/tests/test_rtos_fork_confinement.py"
-  },
-  {
-   "count": 1,
-   "dst": "CapabilityNotApplicable",
-   "src": "tools/dbt/tests/test_safe_init.py"
   },
   {
    "count": 5,
@@ -38534,7 +38504,6 @@
    "CONFIG_DUNEOS_MTP_IDX_OBJECTS",
    "CONFIG_DUNEOS_MTP_WRITE_BUF",
    "CONFIG_FAILURE_PATTERNS",
-   "CapabilityNotApplicable",
    "DEFAULT_BACKLIGHT_PWM_FREQ_HZ",
    "DRIVE_REMOTE_LOCK_WINDOW_MS",
    "DRIVE_REMOTE_TOKEN_BYTES",
@@ -40098,6 +40067,7 @@
    "test_apply_missing_and_eperm",
    "test_apply_relocations_has_no_large_local_array",
    "test_applying_is_from_the_board_not_cumulative",
+   "test_apps_are_built_with_the_compiler_of_the_selected_esp_idf",
    "test_apps_without_icon_or_svg_are_left_alone",
    "test_arena_outside_every_live_pool_is_orphan",
    "test_args_file_is_per_child",

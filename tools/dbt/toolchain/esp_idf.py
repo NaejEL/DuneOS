@@ -132,6 +132,9 @@ def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
             Path("/opt/espressif/tools") / family,
         ]
 
+    # The selected ESP-IDF's own tools first: another version's compiler may sit in ~/.espressif.
+    candidates.insert(0, _espressif_roots()[0] / "tools" / family)
+
     for base in candidates:
         if not base.exists():
             continue
