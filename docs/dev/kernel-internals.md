@@ -148,7 +148,10 @@ sequence, so the ops are always in place before the first launch. The
     and gives it back when its last block is freed. Small apps never go there while the
     pool has room. The heap is D/IRAM with the pool's own linear alias, so the loader writes
     it the same way. The range is refused, with a log line, when what would be left of the
-    internal heap falls under the WiFi bring-up watermark (`wifi_min_free_internal`).
+    internal heap falls under the WiFi bring-up watermark (`wifi_min_free_internal`) with the
+    radio down, or under `CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET` (32 KB: the radio's dynamic
+    buffers plus one TCP connection) with it running. A block outside the D/IRAM window (RTC
+    fast RAM is executable and has no such alias) is refused and freed.
     `/proc/meminfo` counts the range in the exec pool figures while it is held.
 
 !!! note "The same pattern appears twice more"
