@@ -56,7 +56,7 @@ def test_the_four_jobs_run_in_order(release_yml):
 
 def test_the_build_job_runs_in_the_idf_container_over_a_derived_matrix(release_yml):
     build = release_yml[0]["jobs"]["build"]
-    assert build["container"] == "espressif/idf:v6.0.1"
+    assert build["container"] == "espressif/idf:v6.1.1"
     checkout = next(s for s in build["steps"] if s.get("uses", "").startswith("actions/checkout"))
     assert "submodules" not in checkout.get("with", {})
     steps = build["steps"]

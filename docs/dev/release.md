@@ -117,7 +117,7 @@ jobs, in order, each needing the one before:
    matrix from `profiles/*-release`, one profile per board: a second release
    profile for a board is an error, and no profile or board name is written in the
    workflow.
-2. **build**: one leg per release profile, in the `espressif/idf:v6.0.1`
+2. **build**: one leg per release profile, in the `espressif/idf:v6.1.1`
    container, running `dbt release --tag <tag>`; the board's files are uploaded as
    the artefact `release-<board>`.
 3. **publish**: creates the GitHub Release, or, when it already exists,

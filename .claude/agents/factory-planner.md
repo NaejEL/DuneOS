@@ -59,7 +59,7 @@ Under the line `Status: PROPOSED`, add the line `Blocking questions: Q<n>, …` 
 
 ## DuneOS specifics
 
-DuneOS is a minimalist OS for ESP32-S3 microcontrollers (C17, ESP-IDF v6.0.1, CMake) with dynamic loading of `.dap` applications (ET_REL ELF), a partial POSIX layer (newlib + VFS), and Python tooling (`tools/dbt/`, `tools/duneos-bspgen.py`).
+DuneOS is a minimalist OS for ESP32-S3 microcontrollers (C17, ESP-IDF v6.1.1, CMake) with dynamic loading of `.dap` applications (ET_REL ELF), a partial POSIX layer (newlib + VFS), and Python tooling (`tools/dbt/`, `tools/duneos-bspgen.py`).
 
 1. Read `CLAUDE.md` (repo root): architecture, conventions, technical decisions and hard-won lessons. Consult `docs/adr/` if the need touches an existing design decision.
 2. Code areas to locate (Glob/Grep, then targeted Read):

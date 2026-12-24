@@ -74,3 +74,11 @@ the board's gateway first. INTERNAL free and largest block, bytes:
 | m5stack-cardputer | pending board run | pending board run | pending board run | pending board run |
 | lilygo-t-embed-cc1101 | pending board run | pending board run | pending board run | pending board run |
 | m5stack-core | pending board run | pending board run | pending board run | pending board run |
+
+## ESP-IDF 6.1.1
+
+`ESP_WIFI_OS_ADAPTER_VERSION` is 0x9 (0x8 in 6.0.1); on the S3 and the ESP32 two members are renamed
+(`_wifi_apb80m_*` become `_wifi_pm_sleep_lock_*`) and none is added, so the member count of the table
+is unchanged. `esp_phy_modem_init/deinit` take an argument and the WiFi task stack size is a field of
+`wifi_init_config_t`. The commits of the WiFi, PHY and coexistence libraries are in
+`third_party/DEPENDENCIES.yaml`; `dbt deps --check` refuses a tree that differs.

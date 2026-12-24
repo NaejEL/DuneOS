@@ -33,13 +33,24 @@ from . import _esp_idf_env as _env
 
 def version() -> str:
     """The SDK version this plugin builds with, as a label for prompts."""
-    return "v6.0.x"
+    return "v6.1.x"
 
 
 def find_toolchain_root() -> Path | None:
-    """Locate the ESP-IDF v6.0.x installation root: the marker file, IDF_PATH,
-    idf.py on PATH, then the known install locations."""
+    """Locate the ESP-IDF v6.1.x installation root: the marker file, IDF_PATH,
+    then the known install locations."""
     return _env.find_idf_root()
+
+
+def stale_build_problem(build_dir: Path, sdkconfig: Path | None = None) -> str:
+    """The refusal for a build directory configured by another ESP-IDF, or ""."""
+    root = find_toolchain_root()
+    return _env.stale_build_problem(build_dir, root, sdkconfig) if root else ""
+
+
+def explain_missing() -> str:
+    """Why no install was found: the trees of another version that were seen."""
+    return _env.explain_missing()
 
 
 def write_toolchain_path_marker(root: Path) -> None:
@@ -120,6 +131,9 @@ def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
             Path.home() / ".espressif" / "tools" / family,
             Path("/opt/espressif/tools") / family,
         ]
+
+    # The selected ESP-IDF's own tools first: another version's compiler may sit in ~/.espressif.
+    candidates.insert(0, _espressif_roots()[0] / "tools" / family)
 
     for base in candidates:
         if not base.exists():
@@ -222,6 +236,8 @@ def _espressif_roots() -> list[Path]:
     env = os.environ.get("IDF_TOOLS_PATH")
     if env:
         roots.append(Path(env))
+    else:
+        roots.append(_env.idf_tools_path(find_toolchain_root()))
     if platform.system() == "Windows":
         roots.append(Path(os.environ.get("USERPROFILE", "C:/Users")) / ".espressif")
         roots.append(Path("C:/Espressif"))
@@ -316,6 +332,9 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
+    stale = _env.stale_build_problem(build_dir, idf_root, sdkconfig)
+    if stale:
+        sys.exit(f"ERROR: {stale}")
     return _run_idf(idf_root,
                     ["-B", str(build_dir)] + _sdkconfig_args(sdkconfig) + ["build"],
                     stream=stream)
@@ -333,8 +352,15 @@ def flash_kernel(build_dir: Path, port: str, baud: int,
     idf_root = find_toolchain_root()
     if not idf_root:
         sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
-    return _run_idf(idf_root, _build_target_args(build_dir, sdkconfig)
-                    + ["-p", port, "flash"], stream=stream)
+    return _run_idf(idf_root, flash_args(build_dir, port, sdkconfig), stream=stream)
+
+
+def flash_args(build_dir: Path, port: str, sdkconfig: Path | None = None) -> list[str]:
+    """The idf.py arguments of a kernel flash. `--all` turns off ESP-IDF's fast
+    reflash, which writes only what differs from the last flashed build of this
+    directory: one build directory flashed to several boards would skip regions."""
+    return (_build_target_args(build_dir, sdkconfig)
+            + ["-p", port, "flash", "--all"])
 
 
 def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
@@ -624,7 +650,7 @@ def _kill_idf(proc) -> None:
 
 QEMU_PROGRAM      = "qemu-system-xtensa"
 QEMU_TOOL         = "qemu-xtensa"
-QEMU_TOOL_VERSION = "esp_develop_9.2.2_20250817"
+QEMU_TOOL_VERSION = "esp_develop_9.2.2_20260417"
 
 
 def qemu_platform_supported() -> bool:
@@ -644,6 +670,9 @@ def find_qemu() -> Path | None:
     it does NOT put it on PATH, because `export.sh` only exports tools marked
     for the current target. Looking only at PATH is why `dbt qemu` used to
     tell people to run the very install command they had just run.
+
+    In a tools tree only the pinned version counts: a PC that also holds an older
+    ESP-IDF has that one's QEMU too, and the bench must not run on it unnoticed.
     """
     override = os.environ.get("DUNEOS_QEMU")
     if override and Path(override).exists():
@@ -651,15 +680,10 @@ def find_qemu() -> Path | None:
 
     exe = ".exe" if platform.system() == "Windows" else ""
     for root in _espressif_roots():
-        base = root / "tools" / QEMU_TOOL
-        if not base.is_dir():
-            continue
-        # Newest version directory first; the pinned one is named after its
-        # release date, so a reverse sort is a chronological sort.
-        for version_dir in sorted(base.glob("*"), reverse=True):
-            candidate = version_dir / "qemu" / "bin" / (QEMU_PROGRAM + exe)
-            if candidate.exists():
-                return candidate
+        candidate = (root / "tools" / QEMU_TOOL / QEMU_TOOL_VERSION
+                     / "qemu" / "bin" / (QEMU_PROGRAM + exe))
+        if candidate.exists():
+            return candidate
 
     found = shutil.which(QEMU_PROGRAM)
     return Path(found) if found else None
@@ -691,6 +715,7 @@ def install_qemu() -> bool:
 
     env = dict(os.environ)
     env.setdefault("IDF_PATH", str(idf_root))
+    env.setdefault("IDF_TOOLS_PATH", str(_env.idf_tools_path(idf_root)))
     print(f"  installing {QEMU_TOOL} (expected {QEMU_TOOL_VERSION}) — "
           f"this downloads ~30 MB, please wait…", flush=True)
     rc = subprocess.run([str(python), str(tools_py), "install", QEMU_TOOL],
@@ -711,7 +736,7 @@ def qemu_psram_args(psram_mb: int) -> str:
     """QEMU arguments that make the machine model the board's declared PSRAM.
 
     `idf.py qemu` hardcodes `-M esp32s3 -m 32M` for every ESP32-S3, and on that
-    machine `-m` sizes the emulated `ssi_psram` device. ESP-IDF v6.0.1 has no
+    machine `-m` sizes the emulated `ssi_psram` device. ESP-IDF v6.1.1 has no
     say in the matter: `CONFIG_SPIRAM_TYPE_*` is a vestigial Kconfig choice
     that no source in `components/esp_psram` reads, so the driver always
     auto-detects and maps whatever the model reports. Mapping 32 MiB fills the

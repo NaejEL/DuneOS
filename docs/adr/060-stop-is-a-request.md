@@ -109,6 +109,10 @@ Every DuneOS task runs on core 0 above IDLE0, and a chain of commands (a shell `
 
 Nothing feeds the task watchdog: IDLE0 has to run, and the 5 s timeout, the panic and the priorities are unchanged. `sched_yield` and `duneos_task_yield` still only yield to equal priority. What stays a fault is a spin with no system call: such an app is killed by its `wdt_timeout_ms` (code 125) or resets the board on the task watchdog. ABI unchanged.
 
+## Addendum — ESP-IDF 6.1.1 (2026-12)
+
+The chain above was read against 6.0.1. FreeRTOS's `tasks.c`, `queue.c` and `timers.c` are byte-identical in 6.1.1, and the task watchdog (`task_wdt.c`) is unchanged, so the chain holds; the interrupt watchdog default on boards with PSRAM goes from 300 to 800 ms, which lengthens only how long a stuck CPU runs before the reboot.
+
 ## Addendum - STOP-FORCE-01: the kernel never deletes a task inside a kernel section
 
 **Rule.** The kernel never force-deletes a task or a thread that is inside a kernel section, and the section check runs under the lock section entry takes, just before the delete: a section entered after the timer decided is not deleted. The delete follows in the supervisor task with no lock, which holds because every app task is pinned to core 0 below the supervisor's priority and cannot enter a section in between. A thread's check and delete are one step under the thread registry lock. A section's end is a safe point only when the outermost one ends (depth 0): a nested call finishes its caller's bookkeeping first, and a launch ends its section without a safe point until its slot is committed. The app watchdog (125) follows the same rule: inside a section it is not fired, and a section with no progress for the bound reboots by name. A section is a call into the kernel that owns something a delete would strand: a driver lock, a socket, a file system, the radio, the supervisor's own mutex.

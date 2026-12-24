@@ -196,8 +196,8 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
     shape = [(s["kind"], s.get("command") or s.get("seconds")) for s in steps]
     assert shape == [
         ("wait_prompt", None), ("run", "poll_smoke > /dev/null 2>&1 &"), ("sleep", 7),
-        ("run", "killall poll_smoke"), ("klog", None), ("reboot", None),
-        ("run", "poll_smoke > /dev/null 2>&1 &"), ("sleep", 18), ("run", "killall poll_smoke"),
+        ("run", "stop poll_smoke"), ("klog", None), ("reboot", None),
+        ("run", "poll_smoke > /dev/null 2>&1 &"), ("sleep", 18), ("run", "stop poll_smoke"),
         ("klog", None)]
     klogs = [s for s in steps if s["kind"] == "klog"]
     safe = "'poll_smoke' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms"

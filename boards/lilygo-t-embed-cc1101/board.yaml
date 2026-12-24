@@ -3,8 +3,10 @@ board:
   arch: xtensa-esp32s3
   sdk: esp-idf
   cpu: esp32s3
-  # ESP32-S3-WROOM-1-N16R8: 16MB embedded flash (octal), 8MB OPI PSRAM
+  # ESP32-S3-WROOM-1-N16R8: 16MB quad flash, 8MB OPI PSRAM
   flash_size_mb: 16
+  # Measured 2026-12-22 (esptool flash-id): 0xC8 0x4018, GigaDevice GD25Q128, a quad part.
+  flash_mode: quad
   # source: dbt system size on the unmerged command and network chain, 2026-12-23: t-embed-release leaves 19 of
   # 256 blocks free, under the 26 of its margin.
   sysbin_size_kb: 2048

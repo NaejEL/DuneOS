@@ -170,11 +170,13 @@ def cmd_flash_kernel(args) -> None:
 
     toolchain_root = plugin.find_toolchain_root()
     if not toolchain_root:
+        why = getattr(plugin, "explain_missing", lambda: "")()
         _msg(
             console,
-            "[red]Toolchain root not found.[/red]\n"
+            "[red]Toolchain root not found.[/red]\n" + (why + "\n" if why else "") +
             "Run [cyan]python tools/dbt.py setup[/cyan] for installation instructions.",
-            "ERROR: Toolchain root not found.\nRun: python tools/dbt.py setup",
+            "ERROR: Toolchain root not found.\n" + (why + "\n" if why else "") +
+            "Run: python tools/dbt.py setup",
         )
         sys.exit(1)
     _msg(console, f"[dim]Toolchain: {toolchain_root}[/dim]", f"Toolchain: {toolchain_root}")
@@ -220,6 +222,12 @@ def cmd_flash_kernel(args) -> None:
     notice = legacy_notice()
     if notice:
         print(notice)
+
+    # 3a. Before the Kconfig comparison: a directory of another SDK version differs in many
+    # symbols, and that list would hide the one cause.
+    stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+    if stale:
+        sys.exit(f"ERROR: {stale}")
 
     # 3b. A cached sdkconfig outranks the freshly generated fragment, silently.
     # Checked before the flash path too, not just the build: --flash-only reuses

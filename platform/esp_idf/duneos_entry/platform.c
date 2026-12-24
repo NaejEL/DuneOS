@@ -5,6 +5,7 @@
 
 #include "duneos/platform.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 
@@ -16,7 +17,29 @@
 #include "driver/usb_serial_jtag_vfs.h"
 #endif
 
+#include "esp_log.h"
 #include "duneos/klog.h"
+#include "console_log.h"
+#include "vfs_esp.h"
+
+static int log_open(const char *path, int flags)
+{
+    int h = __real__open_r(__getreent(), path, flags, 0);
+    return h < 0 ? -EIO : h;
+}
+
+static ssize_t log_write(int handle, const void *buf, size_t n)
+{
+    return __real__write_r(__getreent(), handle, buf, n);
+}
+
+/* ESP-IDF 6.1 opens stdin, stdout and stderr as fds 0, 1 and 2 of the native table, and a
+ * captured run replaces fd 1 with /dev/shellpipe: the log must not go through them. */
+static void console_log_install(void)
+{
+    static const console_log_ops_t ops = { .open = log_open, .write = log_write };
+    if (console_log_open(&ops) == 0) esp_log_set_vprintf(console_log_vprintf);
+}
 
 duneos_reset_cause_t duneos_platform_reset_cause(void)
 {
@@ -57,7 +80,8 @@ void duneos_platform_early_console(void)
     usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
     fcntl(fileno(stdin),  F_SETFL, 0);
     fcntl(fileno(stdout), F_SETFL, 0);
+    console_log_install();
 }
 #else
-void duneos_platform_early_console(void) {}
+void duneos_platform_early_console(void) { console_log_install(); }
 #endif

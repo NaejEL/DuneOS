@@ -145,3 +145,7 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 - **Patch upstream submodules with patch files.** Rejected: every bump re-merges the patches, and security fixes stop being a pin change.
 - **Copy Zephyr's `hal_espressif` adapter.** Kept as a reference only. It is written against Zephyr's kernel API, not the OSAL.
 - **Each SDK's own lwIP, mbedTLS and FreeRTOS on every port.** Rejected: that contradicts "same stack, same behaviour" (ADR 013, option D).
+
+## Addendum — ESP-IDF 6.1.1 (2026-12)
+
+The SDK-supplied forks are those of ESP-IDF v6.1.1 (commit 051e4c4e): lwIP (Espressif fork 2.2.0), mbedTLS 4.1.1, the WiFi, PHY and coexistence libraries, wpa_supplicant, and the OS adapter version 0x9 (0x8 in 6.0.1; on the S3 and ESP32 two members were renamed and none added); `third_party/DEPENDENCIES.yaml` records each commit and `dbt deps --check` refuses a tree that differs. `CONFIG_FREERTOS_SMP` is offered on the plain ESP32 only in 6.1, so the trial of the SMP kernel on the S3 boards is no longer possible there; the FreeRTOS core files DuneOS reads are byte-identical to 6.0.1.

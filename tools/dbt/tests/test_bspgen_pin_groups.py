@@ -25,6 +25,7 @@ BASE_COMMIT = "6d6dd330f49396aa3d7e8a0499a6620aab17e308"
 # board: keys added after BASE_COMMIT, with the block each one emits: the base generator never
 # sees them, and their block is dropped before the comparison.
 POST_BASE_KEYS = {
+    "flash_mode": r"# Quad flash: no octal flash driver\n# CONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP is not set\n\n",
     "exec_keep_bytes": r"# [^\n]*\(board\.yaml exec_keep_bytes\)\nCONFIG_DUNEOS_EXEC_KEEP_BYTES=\d+\n\n",
     "wifi_static_rx_buffers":
         r"# [^\n]*\(board\.yaml wifi_static_rx_buffers\)\nCONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=\d+\n\n",

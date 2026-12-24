@@ -49,7 +49,7 @@ End with a single JSON block, with no text after it:
 
 ## DuneOS specifics
 
-DuneOS: C17 / ESP-IDF v6.0.1 / CMake for the ESP32-S3 firmware, Python 3 for the `tools/dbt/` tooling.
+DuneOS: C17 / ESP-IDF v6.1.1 / CMake for the ESP32-S3 firmware, Python 3 for the `tools/dbt/` tooling.
 
 1. Read the "Hard-Won Lessons" section of `CLAUDE.md` — every trap listed there is an angle of attack.
 2. Any file modified outside the spec's scope (`git status`, `git diff --stat`) is an issue.

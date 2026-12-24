@@ -135,7 +135,7 @@ card stays wedged otherwise and the remount fails reading the card's SCR.
 `spi_bus_free` in those paths, and exactly the two calls of the boot path in the file, each under
 `#if !DUNEOS_SD_BUS_SHARED`. `sd_card_release` runs the host's deinit, which for sdspi
 is `sdspi_host_remove_device`: it removes the device and nothing else (checked against the
-ESP-IDF v6.0.1 source).
+ESP-IDF v6.1.1 source).
 
 ### Info
 

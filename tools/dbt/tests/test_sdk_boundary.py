@@ -244,7 +244,7 @@ def test_the_tui_builds_flashes_and_monitors_through_the_plugin():
 def _fake_idf(path):
     (path / "tools").mkdir(parents=True)
     (path / "tools" / "idf.py").write_text("")
-    (path / "version.txt").write_text("v6.0.1\n")
+    (path / "version.txt").write_text("v6.1.1\n")
     return path
 
 

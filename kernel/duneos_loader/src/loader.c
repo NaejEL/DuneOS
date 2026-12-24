@@ -161,7 +161,7 @@ struct duneos_app {
  *                     DRAM = SOC_DIRAM_DRAM_LOW + (SOC_DIRAM_IRAM_HIGH - IRAM) - 4
  *                   Every store is an aligned word (exec_write.h).
  *
- * Requires CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n (sdkconfig.defaults). */
+ * Requires CONFIG_ESP_SYSTEM_MEMPROT=n (bspgen). */
 
 #ifndef CONFIG_DUNEOS_EXEC_POOL_KB
 #define CONFIG_DUNEOS_EXEC_POOL_KB 64

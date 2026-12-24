@@ -70,8 +70,8 @@ dependencies:
   - name: esp-idf
     class: D
     upstream: https://github.com/espressif/esp-idf
-    version: v6.0.1
-    commit: 8c19b156084a0753687347cca1f5355782893533
+    version: v6.1.1
+    commit: 051e4c4eb20346e043cdd47bc388fde75ff8af63
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
     patches: none
@@ -83,7 +83,7 @@ dependencies:
     class: D
     upstream: https://github.com/espressif/esp-lwip
     version: "2.2.0 (Espressif fork)"
-    commit: fd432e4ee2cfb7f7f1c7eb7227e0173412e7b84e
+    commit: c6f2f878e7b0f86033214b85547d579be43351e3
     sdk_path: components/lwip/lwip
     license: BSD-3-Clause
     notice: LICENSES/BSD-3-Clause.txt
@@ -95,8 +95,8 @@ dependencies:
   - name: espressif-mbedtls
     class: D
     upstream: https://github.com/espressif/mbedtls
-    version: "4.0.0 (Espressif fork)"
-    commit: 582ff482038db6e4010dbf6f943d97b05ad06ea5
+    version: "4.1.1 (Espressif fork)"
+    commit: ce3f3485a121c100f58f36d700cb35b060f6e866
     sdk_path: components/mbedtls/mbedtls
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
@@ -108,8 +108,8 @@ dependencies:
   - name: esp-idf-freertos
     class: C
     upstream: https://github.com/espressif/esp-idf
-    version: v6.0.1 (dual-core fork)
-    commit: 8c19b156084a0753687347cca1f5355782893533
+    version: v6.1.1 (dual-core fork)
+    commit: 051e4c4eb20346e043cdd47bc388fde75ff8af63
     sdk_path: components/freertos/FreeRTOS-Kernel
     license: MIT
     notice: LICENSES/MIT.txt
@@ -134,10 +134,10 @@ dependencies:
   - name: esp32-wifi-lib
     class: B
     upstream: https://github.com/espressif/esp32-wifi-lib
-    version: v6.0.1 (submodule)
-    commit: cd66d383a2634e2c7a1998a7d82c5ea41074c5af
+    version: v6.1.1 (submodule)
+    commit: ec08f0cee472c46e9e9c2c5f8180f74653e8c2dd
     sdk_path: components/esp_wifi/lib
-    adapter_version: "0x00000008"
+    adapter_version: "0x00000009"
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
     patches: none
@@ -148,8 +148,8 @@ dependencies:
   - name: esp-phy-lib
     class: B
     upstream: https://github.com/espressif/esp-phy-lib
-    version: v6.0.1 (submodule)
-    commit: ac744ff2c5c39c63f8cdd503d4074905647fdbb6
+    version: v6.1.1 (submodule)
+    commit: 20f1db053a0e6cb9f1c09d255c43bf42483041d0
     sdk_path: components/esp_phy/lib
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
@@ -161,8 +161,8 @@ dependencies:
   - name: esp-coex-lib
     class: B
     upstream: https://github.com/espressif/esp-coex-lib
-    version: v6.0.1 (submodule)
-    commit: 28761900446e46452e252c46092f54ec52fb4707
+    version: v6.1.1 (submodule)
+    commit: c758e7b56e0fa22177a0539796e1df59978dc322
     sdk_path: components/esp_coex/lib
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
@@ -174,8 +174,8 @@ dependencies:
   - name: wpa_supplicant
     class: B
     upstream: https://github.com/espressif/esp-idf
-    version: v6.0.1 (SDK source, tied to the blob's internal API)
-    commit: 8c19b156084a0753687347cca1f5355782893533
+    version: v6.1.1 (SDK source, tied to the blob's internal API)
+    commit: 051e4c4eb20346e043cdd47bc388fde75ff8af63
     sdk_path: components/wpa_supplicant/esp_supplicant
     license: BSD-3-Clause
     notice: LICENSES/BSD-3-Clause.txt

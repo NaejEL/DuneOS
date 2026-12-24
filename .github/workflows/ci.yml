@@ -207,6 +207,7 @@ jobs:
           # LINUX-03 and SHELL-RUN-01, merged, added 53 net (the retired service names, no log on flash, the ring-only daemons, ntpd out of the WiFi daemon; the no-`run` guard, the one search order, the board script's bins; the per-file cases of the new bins) and raised it by 53: 4620 collected, 4604 ran where the cross compilers are, less the 11 this job skips for want of one.
           # WIKI-01 added 27 (the generator's first sentence, group, letter groups, link rewriting and error rules, on fake trees, one pass over the real tree, the excluded-guide link and the page title) and raised it by 27: 4647 collected, 4631 ran where the cross compilers are, less the 11 this job skips for want of one.
           # PORT-P4-11 added 57 collected tests net (4567 on the base commit, 4624 with this change: the otg_port keys and refusals, the facts cited, the restart-path order, the fault reboot that keeps the crash guard, the commissioning marker, the reset path of dbt, the Guition board script and profile, the commissioning variants of the USB driver compiled by the host gcc) and raised the floor by 57, to 4624 less the 27 this job skips; its usb_boot_mode suites are host C suites, which have no CI floor.
+          # IDF-611-01 added 41 (eleven in test_ram04_bspgen.py: a quad flash drops the octal driver, an octal or undeclared one keeps it, the refusals, an old build directory; one in test_kernel_build_dir_flow.py; one in test_qemu.py: the emulator of the selected ESP-IDF's own tools directory; 26 in tools/dbt/tests/test_idf_611_toolchain.py and test_sd_host_invariants.py: the 6.1.x gate and its refusals, the activation layouts, a stale build directory, the full flash, the CI and QEMU pins, the companion's own ESP-IDF, the board scripts, the DSI callback, no SDMMC wrap, the Kconfig defaults, the lock file, the log writer, the build step refusing a stale directory, the radio settings of sdkconfig.defaults on a chip without a radio, FatFs buffers in PSRAM, an ESP-IDF behind a symlink, the app compiler of the selected ESP-IDF) and set it to what runs here: 4608 collected, less the same 27 this job skips; test_console_log is a host C suite, which has no CI floor.
           # BENCH-FIX-01 added 23 (test_action_menu_redraw.py, test_supervisor_launch_result.py, test_net_daemon_single_start.py and the hostapd stage rows of test_rambudget.py) and raised it by 23; its host suites have no CI floor.
           # STOP-FORCE-01 added 14 (test_kernel_sections.py: every export has a class, each class goes through its section, no task is deleted without the check, each defect proven on a copy in memory) and raised it by 14; its other suites are host C suites, which have no CI floor.
           # STOP-FORCE-01 fix round 2 added 5 (test_kernel_sections.py: the launching exports are wrapped, a launch with no section is found, the exports taking the supervisor lock are not pure, a section ends as a safe point only at depth 0, the load ends without one) and raised it by 5.
@@ -215,7 +216,7 @@ jobs:
           # The merge of the 2026-12-24 train (BENCH-FIX-01, STOP-FORCE-01) into train 2 adds 60: those 54 and the 6 per-file cases of the two new apps (recover, test_input) and of the new scripts: 4786 collected, 4770 ran where the cross compilers are, less the 11 this job skips for want of one.
           # SERIAL-RX-01 added 107 collected tests net (the interruption table, the .part and manifest cases and the earlier ones: the serial target, the sender against the host rb and rx on a pseudo-terminal, the first-transfer script, the per-file cases of the four commands; the four lrzsz cases run here because this job installs lrzsz) and raised it by 107; its host suites (test_xymodem, test_sha256, test_stty_cli, test_shell_tty) are host C suites, which have no CI floor.
           # MEASURE-01 added 40 cases (test_measure_report.py: the report parser, the build variants that no profile can select, the load scripts) and raised it by 40; test_measure is a host C suite, which has no CI floor.
-          FLOOR=4898
+          FLOOR=4939
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -356,7 +357,7 @@ jobs:
   kernel-build:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -429,7 +430,7 @@ jobs:
   qemu-smoke:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -494,7 +495,7 @@ jobs:
   profile-check:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     steps:
       - uses: actions/checkout@v4
       - name: Fetch submodules (retry)
@@ -560,7 +561,7 @@ jobs:
   apps-build:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -610,7 +611,7 @@ jobs:
   apps-buildall:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -657,7 +658,7 @@ jobs:
   profile-pack:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:

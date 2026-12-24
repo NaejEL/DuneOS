@@ -1,7 +1,7 @@
 /*
  * The ESP32-S3's idle RAM (duneos/hal_heap_map.h, policy in duneos/heap_map.h).
  *
- * ESP-IDF v6.0.1 hands both regions to the allocator at medium priority, so they stay empty
+ * ESP-IDF v6.1.1 hands both regions to the allocator at medium priority, so they stay empty
  * until the main heap is full while every small resident block splits it. Here the 32 KB bank is
  * reserved at link time and added back first, and the 16 KB half of the data cache is reserved
  * and never added: it is read through the cache, so a stack or a DMA buffer there would fault
@@ -25,8 +25,8 @@
 #include "heap_memory_layout.h"
 #include "soc/soc.h"
 
-#if ESP_IDF_VERSION != ESP_IDF_VERSION_VAL(6, 0, 1)
-#error "hal_heap_map.c is verified against ESP-IDF 6.0.1 only. Before raising this, re-read components/heap/port/esp32s3/memory_layout.c (the region rows and the type priorities), heap_caps_init.c (that heap_caps_add_region_with_caps() still inserts at the head of the list), cache_utils.c (the stack check) and soc.h (SOC_DRAM_*, SOC_DMA_*, SOC_DROM_LOW), then update the constants and this guard."
+#if ESP_IDF_VERSION != ESP_IDF_VERSION_VAL(6, 1, 1)
+#error "hal_heap_map.c is verified against ESP-IDF 6.1.1 only. Before raising this, re-read components/heap/port/esp32s3/memory_layout.c (the region rows and the type priorities), heap_caps_init.c (that heap_caps_add_region_with_caps() still inserts at the head of the list), spi_flash/cache_utils.c (the stack check, which since 6.1 exists only with CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM) and soc.h (SOC_DRAM_*, SOC_DMA_*, SOC_DROM_LOW), then update the constants and this guard."
 #endif
 
 #define HEAP32_LOW  0x3FCF0000u

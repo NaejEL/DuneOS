@@ -14,7 +14,7 @@
 #          4 RS-485, 5 mic), as mirrored in github.com/ultramcu/guition-jc4880p443c-i-w
 #   UMP    github.com/ultramcu/guition-jc4880p4-bsp src/board_p4_pins.h ("verified on hardware")
 #   SBS    github.com/seobaeksol/JC4880P443C_I_W docs 02_pinmap, 09_board_constants
-#   IDF    ESP-IDF v6.0.1 source tree
+#   IDF    ESP-IDF v6.1.1 source tree
 #   VEN3   Guition vendor schematic sheet 3, 3_ESP32-P4.png, right-hand net table (the net names)
 #   GBSP   Guition's demo BSP, bsp.h / bsp.c (an Espressif BSP with the pins changed)
 #   ALX    alexex1993's board_pins.h and netlist trace of the JC4880P443C
@@ -37,7 +37,7 @@ board:
   # in-package PSRAM of the NRW32 is a 16-line part
   psram_type: hex
 
-  # Minimum silicon revision ESP-IDF v6.0.1 accepts at boot. Unset, the SDK default (v3.1)
+  # Minimum silicon revision ESP-IDF v6.1.1 accepts at boot. Unset, the SDK default (v3.1)
   # refuses older silicon before any DuneOS line prints.
   # source: bench 2026-12-18: esptool chip_id on USB 3-1 reads "ESP32-P4 (revision v1.3)",
   # 40 MHz crystal. "1.0" accepts v1.x silicon (the NRW32 is the v1.x part).
