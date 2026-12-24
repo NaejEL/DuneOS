@@ -1,0 +1,48 @@
+# NET-SVC-01 AC31, the CardPuter (3-2) as the access point with hostapd alone. Open test network only:
+# the file written here has no passphrase.
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac31_ap.yaml --usb 3-2 --log net_svc_ac31_ap.log
+# Run net_svc_ac31_peer.yaml on the T-Embed (3-4) once `state=ENABLED` is printed, then
+# net_svc_ac31_after.yaml on the CardPuter. The `free` lines are the PR's record: idle, hostapd
+# running, and (in the after script) the AP up with one station after one page.
+description: Write an open hostapd.conf from the shell, start hostapd and web_hello, read the status.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: mkdir /data/hostapd
+    status: any
+  - kind: run
+    command: echo interface=ap0 > /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo ssid=duneos-ap-test >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo channel=1 >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo hw_mode=g >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: hostapd > /dev/null 2>&1 &
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: web_hello > /dev/null 2>&1 &
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: hostapd_cli status
+    status: 0
+    timeout: 20
+    expect:
+      - 'state=ENABLED'
+      - 'ssid=duneos-ap-test'

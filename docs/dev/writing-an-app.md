@@ -222,7 +222,7 @@ true}`, and includes the standard header names: `<sys/socket.h>`,
 ```
 
 - The network stack starts with WiFi: call `duneos_wifi_init()` (or let
-  `wifi_daemon` run). Before that, `socket()` fails with `ENETDOWN` and
+  `wpa_supplicant` run). Before that, `socket()` fails with `ENETDOWN` and
   `getaddrinfo()` returns `EAI_FAIL`. Loopback (`127.0.0.1`) needs no
   association.
 - A socket is an ordinary fd: `read`, `write`, `close`, `fcntl`, `ioctl`
@@ -240,31 +240,14 @@ true}`, and includes the standard header names: `<sys/socket.h>`,
   file. A lookup blocks until the servers answer or give up. `gai_strerror()`
   names the `EAI_*` codes. A list the app never frees is released when it ends.
 
-## Access point
+## Serving the network
 
-An app can open a WiFi network of its own and serve pages on it with the SDK's
-`httpd`. Declare the `NET` permission and `requires: {wifi: true}`, include
-`<duneos/wifi.h>`, and use four calls:
-
-- `duneos_wifi_ap_start(ssid, psk, channel, flags)` opens the network,
-  `duneos_wifi_ap_stop()` closes it, `duneos_wifi_ap_status()` reports it and
-  `duneos_wifi_ap_clients()` lists the stations (up to 4).
-- The network is 192.168.4.1/24; a DHCP server leases 192.168.4.2 to .9. It
-  offers no router and no DNS server, and never becomes the default route, so a
-  station connection keeps working beside it.
-- One app owns the access point at a time (`-EBUSY` for the next one), and the
-  kernel stops it when that app ends.
-- A network without a passphrase must be asked for: pass `DUNEOS_WIFI_AP_OPEN`
-  with a `NULL` passphrase. A passphrase of 8 to 63 characters gives WPA2.
-- Never take the passphrase from the command line, which a shell echoes and
-  `ps` prints. Read it from a file with `psk_file_read()` from
-  `$SDK/net/psk_file.c` (list it in `sources:` and declare `FS_READ`).
-- On a board whose WiFi runs on a companion chip (the hosted radio) there is no
-  access point mode: `duneos_wifi_ap_start()` returns `-ENOTSUP`, while stop,
-  status and clients succeed and report no access point.
-
-See [Access point and HTTP server](sdk/http-server.md) for the details and the
-HTTP server.
+A server listens on a port and does not care which link carries the request: `httpd_listen_on()`
+takes any address, one address or an interface name, and the access point, the interface
+addresses and the DHCP server are the [network services'](networking.md) job, set up from
+configuration files. An app can still own the soft access point itself with
+`duneos_wifi_ap_start()`. See [Serving the network from an app](serving-the-network.md) for
+both, the access-point security request, and the SDK HTTP server and client.
 
 ## How the shell runs your app
 
@@ -280,6 +263,26 @@ that argument off `argv`, opens it on a descriptor of its own and returns the sh
 `STDIN_FILENO` name that descriptor (fd 0 is global to every task and is never replaced), so a bin
 reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <pid>` or `killall <name>` from another shell, stops you. The full rationale is in
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
+
+A background app (a line ending in `&`) gets its arguments through `/tmp/.exec_args`, which is one
+shared file: read them as soon as you start, because a command typed right afterwards can overwrite
+them.
+
+## Document your app
+
+Write a `README.md` in the folder that holds your `duneos.yaml`. It is your app's page in the wiki's
+[Apps and commands](../apps/index.md), and nothing else is asked of you: no field in the manifest,
+no header in the page.
+
+- Start with `# name`, then a paragraph whose first sentence says what the app is for. That
+  sentence is your line in the catalogue.
+- Put an example before the options.
+- Use plain Markdown that reads the same on GitHub: no `!!!` boxes or tabs (write
+  `> **Warning:** text`), and relative links to files of the repository.
+- The group is the `category` your manifest already declares for the launcher, or "Other". A folder
+  under `apps/system/bin/` is a command.
+
+The page never enters the `.dap` or the flash image. An app with no README is simply not listed.
 
 ## Build and deploy with `dbt`
 

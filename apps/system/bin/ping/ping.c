@@ -154,7 +154,7 @@ static int io_rest(void *ctx)
 {
     ping_io_t *io = ctx;
     for (;;) {
-        const int64_t rest = io->deadline - now_us();
+        const int64_t rest = io->t0 + 1000000LL - now_us();
         if (rest <= 0) return 0;
         if (ctrl_c()) return 1;
         usleep((unsigned)(rest < 100000 ? rest : 100000));

@@ -7,3 +7,6 @@
 [submodule "third_party/picolibc"]
 	path = third_party/picolibc
 	url = https://github.com/picolibc/picolibc
+[submodule "third_party/freertos-kernel"]
+	path = third_party/freertos-kernel
+	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git

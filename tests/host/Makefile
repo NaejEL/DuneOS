@@ -9,7 +9,7 @@ ROOT    := ../..
 TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_elf_scan test_appmeta test_manifest_depth test_ld2450 \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
-           test_enc_replay \
+           test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
            test_fs_perm test_svc_policy test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
@@ -18,7 +18,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
@@ -26,23 +26,24 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
-           test_board_info test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
+           test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_write \
            test_child_wait test_child_background test_shell_run01 test_shell_run01_sh test_shell_run01_old test_shell_session test_shell_blocking test_start_stop_daemon test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
-           test_wifi_survey test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_btn_gpio_pullup test_btn_gpio_nopullup test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
+           test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
 
 # NET-RAM-01
 TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 
 # NET-RAM-02
 TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
+TESTS += test_chunk_pool test_heap_map
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 
-# OSAL-05A
-TESTS += test_osal_conformance
+# OSAL-05A, OSAL-05B
+TESTS += test_osal_conformance test_osal_conformance_runner test_osal_conformance_freertos
 
 # APP-DATA-01
 TESTS += test_share_path
@@ -101,6 +102,9 @@ TESTS += test_ui_gauge
 
 # BALA-02: the web remote (rules at the end of the file)
 TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client test_bala_remote_addrs test_bala_led_remote
+
+# NET-SVC-01 (rules at the end of the file)
+TESTS += test_ap_auth test_ifupdown test_networking
 
 # BALA-01 IMU
 TESTS += test_imu_mpu
@@ -183,10 +187,10 @@ test_known_yaml: test_known_yaml.c known_yaml_cases.h tassert.h \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_known_yaml.c \
 	    $(ROOT)/sdk/net/known_yaml.c -o $@
 
-test_sntp: test_sntp.c $(ROOT)/sdk/net/sntp.c \
-           $(ROOT)/sdk/net/include/duneos/sntp.h tassert.h
-	$(CC) $(CFLAGS) -DSNTP_PURE_ONLY -I$(ROOT)/sdk/net/include test_sntp.c \
-	    $(ROOT)/sdk/net/sntp.c -o $@
+test_sntp: test_sntp.c $(ROOT)/apps/system/ntpd/sntp.c \
+           $(ROOT)/apps/system/ntpd/sntp.h tassert.h
+	$(CC) $(CFLAGS) -DSNTP_PURE_ONLY -I$(ROOT)/apps/system/ntpd test_sntp.c \
+	    $(ROOT)/apps/system/ntpd/sntp.c -o $@
 
 test_ld2450: test_ld2450.c $(ROOT)/sdk/sensor/libld2450.c \
              $(ROOT)/sdk/sensor/include/duneos/ld2450.h \
@@ -231,7 +235,7 @@ test_game_intents: test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
 	    test_game_intents.c $(ROOT)/sdk/game/game_intents.c \
 	    $(ROOT)/sdk/input/libinput.c -o $@
 
-EDIT_DIR := $(ROOT)/apps/system/bin/nano
+EDIT_DIR := $(ROOT)/apps/system/bin/edit
 
 # EDIT-01: the text model and the atomic save of `edit`, the shipped files.
 test_edit_buf: test_edit_buf.c $(EDIT_DIR)/edit_buf.c $(EDIT_DIR)/edit_buf.h tassert.h
@@ -301,7 +305,8 @@ test_ui_carousel_dirty: test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    theme_model.c -o $@
 
 # TEMBED-UI-02: dlog's SD-only path, from the SHIPPED sdk/log/dlog.c (included).
-test_dlog: test_dlog.c $(ROOT)/sdk/log/dlog.c $(ROOT)/sdk/log/include/duneos/dlog.h tassert.h
+test_dlog: test_dlog.c $(ROOT)/sdk/log/dlog.c $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/dlog.h \
+           $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog.c -o $@
 
 # TEMBED-UI-02: on a board without /dev/fb0 (nofb0/_board.h) the pixel caches are
@@ -402,7 +407,7 @@ test_companion: test_companion.c $(COMPANION_DIR)/companion_core.c $(COMPANION_D
 	    $(COMPANION_DIR)/companion_core.c -o $@
 
 # PORT-P4-10: fwupd's decisions and its hash-while-streaming, from the shipped sources.
-FWUPD_DIR := $(ROOT)/apps/system/bin/fwupdmgr
+FWUPD_DIR := $(ROOT)/apps/system/bin/companion
 FWUPD_SRCS := $(FWUPD_DIR)/fwupd_core.c $(FWUPD_DIR)/sha256.c
 FWUPD_DEPS := $(FWUPD_SRCS) $(FWUPD_DIR)/fwupd_core.h $(FWUPD_DIR)/sha256.h \
               $(KINC)/duneos/companion.h tassert.h
@@ -473,16 +478,11 @@ test_raw80211: test_raw80211.c $(KSRC)/drivers/net/drv_raw80211.c \
                $(KINC)/duneos/raw80211_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_raw80211.c $(KSRC)/drivers/net/drv_raw80211.c -o $@
 
-# RAM-03: wifi_daemon's on-demand survey buffer, from the SHIPPED header.
-test_wifi_survey: test_wifi_survey.c $(ROOT)/apps/system/wifi_daemon/wifi_survey.h \
-                  $(KINC)/duneos/wifi.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_survey.c -o $@
-
-# NET-RAM-02: wifi_daemon's retry and temporary-join decisions, and iw join's arguments, as shipped.
-test_wifi_policy: test_wifi_policy.c $(ROOT)/apps/system/wifi_daemon/wifi_policy.c \
-                  $(ROOT)/apps/system/wifi_daemon/wifi_policy.h $(KINC)/duneos/wifi.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wifi_daemon -I$(KINC) test_wifi_policy.c \
-	    $(ROOT)/apps/system/wifi_daemon/wifi_policy.c -o $@
+# NET-RAM-02: wpa_supplicant's retry and temporary-join decisions, and iw join's arguments, as shipped.
+test_wifi_policy: test_wifi_policy.c $(ROOT)/apps/system/wpa_supplicant/wifi_policy.c \
+                  $(ROOT)/apps/system/wpa_supplicant/wifi_policy.h $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/wpa_supplicant -I$(KINC) test_wifi_policy.c \
+	    $(ROOT)/apps/system/wpa_supplicant/wifi_policy.c -o $@
 
 test_lwipstats: test_lwipstats.c $(KSRC)/drivers/net/lwipstats.c $(KSRC)/drivers/net/lwipstats.h \
                 $(KINC)/duneos/hal_lwip.h tassert.h
@@ -628,6 +628,23 @@ test_screen_idle: test_screen_idle.c $(KSRC)/power/screen_idle.c \
                   $(KINC)/duneos/screen_idle.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_screen_idle.c $(KSRC)/power/screen_idle.c -o $@
 
+# INPUT-ISR-01: the pure halves of event-driven input, from the SHIPPED sources.
+# -Werror here is what keeps them free of ESP-IDF and FreeRTOS, so the ISR and the
+# power task can call them.
+test_button_debounce: test_button_debounce.c $(ENC_DIR)/btn_debounce.c \
+                      $(ENC_DIR)/btn_debounce.h tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) test_button_debounce.c $(ENC_DIR)/btn_debounce.c -o $@
+
+test_input_sleep_ready: test_input_sleep_ready.c $(ENC_DIR)/input_sleep.c \
+                        $(ENC_DIR)/input_sleep.h $(KINC)/duneos/screen_idle.h tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) -I$(KINC) test_input_sleep_ready.c \
+	    $(ENC_DIR)/input_sleep.c -o $@
+
+test_enc_reconcile: test_enc_reconcile.c $(ENC_DIR)/enc_reconcile.c \
+                    $(ENC_DIR)/enc_reconcile.h $(ENC_DIR)/enc_decode.c tassert.h
+	$(CC) $(CFLAGS) -I$(ENC_DIR) test_enc_reconcile.c $(ENC_DIR)/enc_reconcile.c \
+	    $(ENC_DIR)/enc_decode.c -o $@
+
 # PORT-P4-03: the logical-to-panel transform of a rotated /dev/fb0.
 test_fb_xform: test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c \
                $(ROOT)/lib/fb_xform/include/duneos/fb_xform.h \
@@ -706,17 +723,28 @@ test_idle_guard: test_idle_guard.c $(KSRC)/idle_guard.c $(KINC)/duneos/idle_guar
 
 # TMPFS-01: the chunked file store behind /tmp, from the SHIPPED header with a
 # fake heap. -Werror here keeps tmpfs_store.h free of ESP-IDF and FreeRTOS.
-test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h tassert.h
+test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h \
+                  $(KINC)/duneos/chunk_pool.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_tmpfs_store.c -o $@
+
+# RAM-05: the fixed chunk pool behind /tmp, and the idle-RAM policy of the ESP32-S3, each from
+# the SHIPPED header.
+test_chunk_pool: test_chunk_pool.c $(KINC)/duneos/chunk_pool.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_chunk_pool.c -o $@
+
+test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_heap_map.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
 # real host OSAL: `ls /tmp` must list every file, and two open streams must not
 # share a position.
 test_tmpfs_readdir: test_tmpfs_readdir.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
-                    stubs/dirent.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c tassert.h
+                    stubs/dirent.h stubs/duneos/vfs.h $(KSRC)/osal_pthread.c \
+                    stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) \
-	    -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=0 test_tmpfs_readdir.c $(KSRC)/osal_pthread.c -o $@
+	    -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=0 test_tmpfs_readdir.c $(KSRC)/osal_pthread.c \
+	    stubs/hal_heap_map_none.c -o $@
 
 # TMPFS-03: where `run <name>` looks, from the shipped header and a fake filesystem.
 test_shell_run_path: test_shell_run_path.c \
@@ -1210,7 +1238,7 @@ WIFISCAN_DIR := $(ROOT)/apps/user/wifiscan
 test_wifiscan_model: test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c \
                      $(WIFISCAN_DIR)/wifiscan_model.h \
                      $(ROOT)/kernel/duneos_kernel/include/duneos/wifi.h tassert.h
-	$(CC) $(CFLAGS) -I$(WIFISCAN_DIR) -I$(ROOT)/kernel/duneos_kernel/include \
+	$(CC) $(CFLAGS) -I$(WIFISCAN_DIR) -I$(ROOT)/kernel/duneos_kernel/include -I$(ROOT)/sdk/net/include \
 	    test_wifiscan_model.c $(WIFISCAN_DIR)/wifiscan_model.c -o $@
 
 # LAUNCH-01 (categories): the launcher's pure half, compiled from the shipped
@@ -1301,7 +1329,7 @@ test_drv_wifi: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
                $(ETH_NETIF_SRC) $(HAL_ETH_FAKE)
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) \
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) \
 	    $(ETH_NETIF_SRC) stubs/hal_eth_fake.c -o $@
 
 # The same suite with the board figure board.yaml's `wifi_min_free_internal` gives the pre-flight
@@ -1314,7 +1342,7 @@ test_drv_wifi_board: test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c \
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -DDUNEOS_WIFI_MIN_FREE_INTERNAL=44144 -DDUNEOS_WIFI_MIN_LARGEST_BLOCK=12288 -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net \
 	    test_drv_wifi.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) \
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) \
 	    $(ETH_NETIF_SRC) stubs/hal_eth_fake.c -o $@
 
 # WIFI-AP-01: the soft-AP state machine and its lwIP interface, from the shipped sources, against
@@ -1326,7 +1354,7 @@ test_wifi_ap: test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c \
               $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net \
 	    test_wifi_ap.c $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
-	    $(KSRC)/drivers/net/wifi_ap_netif.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c \
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c \
 	    $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 
 # WIFI-AP-01: the SDK HTTP server's parser and formatter (no socket call), and the passphrase file
@@ -1351,7 +1379,7 @@ test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_ho
                   $(wildcard stubs_hosted/*.h stubs_hosted/*/*.h) tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_hosted -Istubs -I$(KINC) \
 	    -I$(KSRC)/drivers/net test_wifi_hosted.c $(KSRC)/drivers/net/drv_wifi.c \
-	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c \
+	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
 	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
@@ -1378,10 +1406,46 @@ test_osal_misc: test_osal_misc.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 
 # OSAL-05A: the backend contract (ADR 050) as a suite that sees only duneos/osal.h, run on the
 # host pthread backend, single-core (the runner asserts OSAL_NUM_CORES == 1 at compile time).
-test_osal_conformance: test_osal_conformance.c osal_conformance_suite.c osal_conformance.h \
-                       $(OSAL_SRC) $(OSAL_HDR)
-	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_suite.c \
-	    $(OSAL_SRC) -o $@
+test_osal_conformance: test_osal_conformance.c osal_conformance_runner.c osal_conformance_suite.c \
+                       osal_conformance.h $(OSAL_SRC) $(OSAL_HDR)
+	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_runner.c \
+	    osal_conformance_suite.c $(OSAL_SRC) -o $@
+
+test_osal_conformance_runner: test_osal_conformance_runner.c osal_conformance_runner.c \
+                              osal_conformance.h $(OSAL_HDR)
+	$(CC) $(CFLAGS) -I$(KINC) -I. test_osal_conformance_runner.c osal_conformance_runner.c -o $@
+
+# OSAL-05B: the same suite, scheduler tests included, on the standard FreeRTOS backend
+# (osal_freertos.c) over upstream FreeRTOS-Kernel's GCC/Posix port, one core. The kernel is
+# the pinned submodule third_party/freertos-kernel, built here and in no target image;
+# freertos_posix/ holds the port's config and its two osal backend headers, which shadow the
+# ones of include/duneos/. A checkout without the submodule fails and names it.
+FRT      := $(ROOT)/third_party/freertos-kernel
+FRT_PORT := $(FRT)/portable/ThirdParty/GCC/Posix
+FRT_SRCS := $(FRT)/tasks.c $(FRT)/queue.c $(FRT)/list.c $(FRT)/timers.c $(FRT)/event_groups.c \
+            $(FRT)/portable/MemMang/heap_3.c $(FRT_PORT)/port.c $(FRT_PORT)/utils/wait_for_event.c
+FRT_OBJS := $(foreach s,$(FRT_SRCS),frt_$(notdir $(basename $(s))).o)
+FRT_INC  := -isystem $(FRT)/include -isystem $(FRT_PORT) -isystem $(FRT_PORT)/utils
+
+$(FRT_SRCS):
+	@echo "ERROR: $@ is missing: the third_party/freertos-kernel submodule is not checked out." >&2
+	@echo "       Run: git submodule update --init third_party/freertos-kernel" >&2
+	@exit 1
+
+define FRT_OBJ_RULE
+frt_$(notdir $(basename $(1))).o: $(1) freertos_posix/FreeRTOSConfig.h
+	$$(CC) -std=gnu17 -O1 -g -w -pthread -Ifreertos_posix $$(FRT_INC) -c $(1) -o $$@
+endef
+$(foreach s,$(FRT_SRCS),$(eval $(call FRT_OBJ_RULE,$(s))))
+
+test_osal_conformance_freertos: test_osal_conformance_freertos.c osal_conformance_runner.c \
+        osal_conformance_suite.c osal_conformance.h $(KSRC)/osal_freertos.c $(OSAL_HDR) \
+        freertos_posix/osal_port_posix.c freertos_posix/malloc_guard.c freertos_posix/FreeRTOSConfig.h \
+        freertos_posix/duneos/osal_backend.h freertos_posix/duneos/osal_freertos_port.h $(FRT_OBJS)
+	$(CC) $(CFLAGS) -pthread -Ifreertos_posix -I$(KINC) -I. $(FRT_INC) \
+	    test_osal_conformance_freertos.c osal_conformance_runner.c osal_conformance_suite.c \
+	    $(KSRC)/osal_freertos.c freertos_posix/osal_port_posix.c freertos_posix/malloc_guard.c $(FRT_OBJS) \
+	    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=free,--wrap=pthread_join -o $@
 
 # SPEC-usb-01: the pure download-bit / USB-mode-flag logic, compiled from the
 # SHIPPED kernel source. -Werror here keeps usb_boot_mode.c free of ESP-IDF,
@@ -1389,6 +1453,11 @@ test_osal_conformance: test_osal_conformance.c osal_conformance_suite.c osal_con
 USB_DIR := $(KSRC)/drivers/usb
 test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                     $(KINC)/duneos/usb_boot_mode.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_USB_BOOT_REASONS -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
+
+# The same source in the ESP32-S3 configuration (no reason bits): its mode mask stays covered.
+test_usb_boot_mode_s3: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
+                       $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
 
 # RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
@@ -1521,9 +1590,9 @@ test_shell_exec_args: test_shell_exec_args.c \
 
 # SHELL-ARGS-01: the SHIPPED vfs_tmp.c with a simulated free heap and mutex.
 test_tmpfs_control: test_tmpfs_control.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_store.h \
-                    stubs/dirent.h stubs/duneos/vfs.h tassert.h
+                    stubs/dirent.h stubs/duneos/vfs.h stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -Istubs -I$(KINC) -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=32 \
-	    test_tmpfs_control.c -o $@
+	    test_tmpfs_control.c stubs/hal_heap_map_none.c -o $@
 
 # SHELL-ARGS-01: stop/start/restart with no exec-args file, against a supervisor stub.
 bin_stop: bin_host_main.c $(BINSRC)/stop/stop.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
@@ -1658,32 +1727,24 @@ test_vfs_console: test_vfs_console.c $(VFS_DIR)/vfs_console.c $(VFS_DIR)/vfs_mou
 BOOT_DIR := $(ROOT)/kernel/duneos_boot
 test_boot_core: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/duneos/boot.h \
                 $(KINC)/duneos/platform.h stubs_boot/esp_err.h stubs_boot/board_config.h \
-                stubs_boot/duneos/vfs.h tassert.h
+                stubs_boot/duneos/vfs.h stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
-	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
+	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c stubs/hal_heap_map_none.c -o $@
 
 # The same boot core on a board that holds a pin low (the M5Stack Core's speaker amplifier).
 test_boot_core_hold_low: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/include/duneos/boot.h \
                 $(KINC)/duneos/platform.h stubs_boot/esp_err.h stubs_boot_hold/board_config.h \
-                stubs_boot/duneos/vfs.h tassert.h
+                stubs_boot/duneos/vfs.h stubs/hal_heap_map_none.c tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_LIVENESS_TEST_HOOK -Istubs_boot_hold -Istubs_boot -I$(KINC) \
 	    $(LOADER_INC) -I$(BOOT_DIR)/include -Wl,--wrap=mkdir,--wrap=open \
-	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c -o $@
+	    test_boot_core.c $(BOOT_DIR)/duneos_boot.c stubs/hal_heap_map_none.c -o $@
 
 # The IP5306 battery backend, from the shipped source, against a fake SMBus.
 test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/include/duneos/battery.h \
              stubs_ip5306/_board.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c -o $@
-
-# btn_gpio's start-up ioctls, from the shipped daemon: a board with external pull-ups, and one without.
-BTN_GPIO_SRC := $(ROOT)/apps/system/btn_gpio
-test_btn_gpio_pullup: test_btn_gpio_pullup.c $(BTN_GPIO_SRC)/btn_gpio.c stubs_btn_default/_board.h tassert.h
-	$(CC) $(CFLAGS) -Istubs_btn_default -I$(BTN_GPIO_SRC) -I$(KINC) test_btn_gpio_pullup.c -o $@
-
-test_btn_gpio_nopullup: test_btn_gpio_pullup.c $(BTN_GPIO_SRC)/btn_gpio.c stubs_btn_pullup/_board.h tassert.h
-	$(CC) $(CFLAGS) -Istubs_btn_pullup -I$(BTN_GPIO_SRC) -I$(KINC) test_btn_gpio_pullup.c -o $@
 
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \
@@ -1767,7 +1828,11 @@ include bala.mk
 test: all
 	@rc=0; \
 	for t in $(TESTS); do \
-		./$$t || rc=1; \
+		if [ "$$t" = test_osal_conformance_freertos ]; then \
+			timeout 300 ./$$t; st=$$?; \
+			[ $$st -eq 0 ] || rc=1; \
+			[ $$st -ne 124 ] || echo "$$t: hung, killed after 300 s"; \
+		else ./$$t || rc=1; fi; \
 	done; \
 	for t in $(PSX_BINS); do \
 		PSX_ROOT=$(CURDIR)/posix_suite/scratch ./$$t || rc=1; \
@@ -1804,7 +1869,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch
-	rm -f $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f frt_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
@@ -1821,8 +1886,8 @@ run-%: %
 LFS_DIR := $(ROOT)/third_party/littlefs
 LFS_FLAGS := -std=c17 -O1 -g -Wall -DLFS_NO_DEBUG -DLFS_NO_WARN -DLFS_NO_ERROR
 
-lfs_core.o: $(LFS_DIR)/lfs.c $(LFS_DIR)/lfs.h
-	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(LFS_DIR)/lfs.c -o $@
+lfs_core.o: $(VFS_DIR)/lfs_stat_attr.c $(VFS_DIR)/lfs_stat_attr.h $(LFS_DIR)/lfs.c $(LFS_DIR)/lfs.h
+	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(VFS_DIR)/lfs_stat_attr.c -o $@
 
 lfs_util.o: $(LFS_DIR)/lfs_util.c $(LFS_DIR)/lfs_util.h
 	$(CC) $(LFS_FLAGS) -I$(LFS_DIR) -c $(LFS_DIR)/lfs_util.c -o $@
@@ -1832,6 +1897,23 @@ test_vfs_lfs: test_vfs_lfs.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_S
               fixtures/sysbin_flashimg.lfsimg fixtures/data_esp_littlefs.lfsimg
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) test_vfs_lfs.c \
 	    $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
+
+# FLASH-BOOT-01: the shipped LittleFS backend and core over a counting RAM flash, with the
+# shipped /board.info decision on top.
+test_flash_boot: test_flash_boot.c $(KSRC)/board_info.c $(KSRC)/board_info.h $(VFS_DIR)/vfs_lfs.c \
+                 lfs_core.o lfs_util.o $(OSAL_SRC) $(OSAL_HDR) $(KINC)/duneos/vfs_lfs.h \
+                 $(KINC)/duneos/hal_flash.h $(KINC)/duneos/abi.h tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(KSRC) -I$(LFS_DIR) test_flash_boot.c \
+	    $(KSRC)/board_info.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
+
+# FLASH-LOOKUP-01: flash reads of a stat, an ls and a manifest scan, with the shipped ls decision.
+TESTS += test_flash_lookup
+all: test_flash_lookup
+test_flash_lookup: test_flash_lookup.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) $(OSAL_HDR) \
+                   $(ROOT)/apps/system/bin/ls/ls_fmt.c $(ROOT)/apps/system/bin/ls/ls_fmt.h \
+                   $(KINC)/duneos/vfs_lfs.h $(KINC)/duneos/hal_flash.h tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) -I$(ROOT)/apps/system/bin/ls \
+	    test_flash_lookup.c $(VFS_DIR)/vfs_lfs.c $(ROOT)/apps/system/bin/ls/ls_fmt.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
 
 test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h stubs/ff.h tassert.h
 	$(CC) $(CFLAGS) -Istubs -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@
@@ -1872,6 +1954,7 @@ test_getentropy: test_getentropy.c $(KSRC)/entropy.c $(KINC)/duneos/hal_random.h
 test_httpd_sock: test_httpd_sock.c $(ROOT)/sdk/net/httpd.c $(ROOT)/sdk/net/include/duneos/httpd.h \
                  stubs/duneos/socket.h tassert.h
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
+	    -Wl,--wrap=getifaddrs -Wl,--wrap=freeifaddrs \
 	    -I$(ROOT)/sdk/net/include -idirafter stubs test_httpd_sock.c $(ROOT)/sdk/net/httpd.c -o $@
 
 test_drive_remote: test_drive_remote.c $(ROOT)/sdk/net/drive_remote.c \
@@ -1984,7 +2067,7 @@ test_route_fmt: test_route_fmt.c $(L2)/route/route_fmt.c $(L2)/route/route_fmt.h
 	$(CC) $(CFLAGS) -I$(L2)/route test_route_fmt.c $(L2)/route/route_fmt.c -o $@
 
 test_ls_fmt: test_ls_fmt.c $(L2)/ls/ls_fmt.c $(L2)/ls/ls_fmt.h tassert.h
-	$(CC) $(CFLAGS) -I$(L2)/ls test_ls_fmt.c $(L2)/ls/ls_fmt.c -o $@
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -I$(L2)/ls test_ls_fmt.c $(L2)/ls/ls_fmt.c -o $@
 
 test_tail_cli: test_tail_cli.c $(L2)/tail/tail_cli.c $(L2)/tail/tail_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/tail test_tail_cli.c $(L2)/tail/tail_cli.c -o $@
@@ -2041,6 +2124,103 @@ test_shell_blocking: test_shell_blocking.c $(SHELL_STUB_SRC) \
 # MAIN-FIX-02 E2: the CDC TX policy, from the SHIPPED cdc_tx.c.
 test_cdc_tx: test_cdc_tx.c $(USB_DIR)/cdc_tx.c $(USB_DIR)/cdc_tx.h tassert.h
 	$(CC) $(CFLAGS) -I$(USB_DIR) test_cdc_tx.c $(USB_DIR)/cdc_tx.c -o $@
+
+# NET-SVC-01: ifupdown's parser, apply step and the networking service core, over fakes.
+test_ifupdown: test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errtext.c \
+               $(ROOT)/sdk/net/include/duneos/ifupdown.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_ifupdown.c $(ROOT)/sdk/net/ifupdown.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errtext.c -o $@
+
+test_networking: test_networking.c $(ROOT)/sdk/net/ifupdown.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errtext.c \
+                 $(ROOT)/sdk/net/include/duneos/ifupdown.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_networking.c $(ROOT)/sdk/net/ifupdown.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errtext.c -o $@
+
+# NET-SVC-01: the AP security request, from the shipped pure mapping source.
+test_ap_auth: test_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.h \
+              $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) -I$(KSRC)/drivers/net test_ap_auth.c $(KSRC)/drivers/net/wifi_ap_auth.c -o $@
+
+# NET-SVC-01 (dnsmasq, wget): the pure parsers and apply steps over fakes.
+TESTS += test_dnsmasq test_wget
+all: test_dnsmasq test_wget
+
+test_dnsmasq: test_dnsmasq.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.h \
+                $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_dnsmasq.c $(ROOT)/apps/system/dnsmasq/dnsmasq_conf.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+test_wget: test_wget.c $(ROOT)/apps/system/bin/wget/wget_cli.c $(ROOT)/apps/system/bin/wget/wget_cli.h \
+            $(ROOT)/sdk/net/errtext.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_wget.c $(ROOT)/apps/system/bin/wget/wget_cli.c \
+	    $(ROOT)/sdk/net/errtext.c -o $@
+
+# NET-SVC-01 (hostapd, hostapd_cli): the parser and the daemon core over fakes, the CLI core.
+TESTS += test_hostapd test_hostapd_cli
+all: test_hostapd test_hostapd_cli
+
+HOSTAPD_SRC := $(ROOT)/apps/system/hostapd
+HOSTAPD_CLI_SRC := $(ROOT)/apps/system/bin/hostapd_cli
+
+test_hostapd: test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_SRC)/hostapd_core.h \
+              $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h \
+              $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
+              $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/include/duneos/hostapd_conf.h \
+              $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(ROOT)/sdk/log/include -I$(KINC) -I$(HOSTAPD_SRC) -I$(HOSTAPD_CLI_SRC) \
+	    test_hostapd.c $(HOSTAPD_SRC)/hostapd_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c \
+	    $(ROOT)/sdk/net/hostapd_conf.c $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c \
+	    $(ROOT)/sdk/log/logfmt.c -o $@
+
+test_hostapd_cli: test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.h \
+                  $(ROOT)/sdk/net/hostapd_conf.c $(KINC)/duneos/wifi.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(KINC) -I$(HOSTAPD_CLI_SRC) \
+	    test_hostapd_cli.c $(HOSTAPD_CLI_SRC)/hostapd_cli_core.c $(ROOT)/sdk/net/hostapd_conf.c \
+	    $(ROOT)/sdk/net/confline.c $(ROOT)/sdk/net/errname.c -o $@
+
+# LINUX-03: the daemons take the Linux daemon's name, flags and configuration format.
+TESTS += test_dlog_format test_syslogd_conf test_telnetd_args test_ntpd_conf test_wpa_conf test_wpa_ctrl test_wpa_migrate test_kb_config test_dlog_ring
+all: test_dlog_format test_syslogd_conf test_telnetd_args test_ntpd_conf test_wpa_conf test_wpa_ctrl test_wpa_migrate test_kb_config test_dlog_ring
+
+test_dlog_format: test_dlog_format.c $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog_format.c $(ROOT)/sdk/log/logfmt.c -o $@
+
+test_dlog_ring: test_dlog_ring.c $(ROOT)/sdk/log/dlog_ring.c $(ROOT)/sdk/log/include/duneos/dlog.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/log/include test_dlog_ring.c -o $@
+
+SYSLOGD_SRC := $(ROOT)/apps/system/syslogd
+test_syslogd_conf: test_syslogd_conf.c $(SYSLOGD_SRC)/syslogd_cli.c $(SYSLOGD_SRC)/syslogd_cli.h \
+                   $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
+	$(CC) $(CFLAGS) -I$(SYSLOGD_SRC) -I$(ROOT)/sdk/log/include test_syslogd_conf.c \
+	    $(SYSLOGD_SRC)/syslogd_cli.c $(ROOT)/sdk/log/logfmt.c -o $@
+
+TELNETD_SRC := $(ROOT)/apps/system/telnetd
+test_telnetd_args: test_telnetd_args.c $(TELNETD_SRC)/telnetd_args.c $(TELNETD_SRC)/telnetd_args.h tassert.h
+	$(CC) $(CFLAGS) -I$(TELNETD_SRC) test_telnetd_args.c $(TELNETD_SRC)/telnetd_args.c -o $@
+
+NTPD_SRC := $(ROOT)/apps/system/ntpd
+test_ntpd_conf: test_ntpd_conf.c $(NTPD_SRC)/ntpd_conf.c $(NTPD_SRC)/ntpd_conf.h $(NTPD_SRC)/sntp.c $(NTPD_SRC)/sntp.h tassert.h
+	$(CC) $(CFLAGS) -DSNTP_PURE_ONLY -I$(NTPD_SRC) test_ntpd_conf.c $(NTPD_SRC)/ntpd_conf.c \
+	    $(NTPD_SRC)/sntp.c -o $@
+
+WPA_SRC := $(ROOT)/apps/system/wpa_supplicant
+test_wpa_conf: test_wpa_conf.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/include/duneos/wpa_conf.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_wpa_conf.c $(ROOT)/sdk/net/wpa_conf.c -o $@
+
+test_wpa_ctrl: test_wpa_ctrl.c $(WPA_SRC)/wpa_ctrl.c $(WPA_SRC)/wpa_ctrl.h $(ROOT)/sdk/net/wpa_conf.c \
+               $(ROOT)/sdk/net/wpa_scan.c $(ROOT)/sdk/net/include/duneos/wpa_scan.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(WPA_SRC) -I$(KINC) test_wpa_ctrl.c \
+	    $(WPA_SRC)/wpa_ctrl.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/wpa_scan.c -o $@
+
+MIGRATE_SRC := $(ROOT)/apps/system/wpa_migrate
+test_wpa_migrate: test_wpa_migrate.c $(MIGRATE_SRC)/wpa_migrate.c $(MIGRATE_SRC)/wpa_migrate.h \
+                  $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/known_yaml.c tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include -I$(MIGRATE_SRC) -I$(KINC) test_wpa_migrate.c \
+	    $(MIGRATE_SRC)/wpa_migrate.c $(ROOT)/sdk/net/wpa_conf.c $(ROOT)/sdk/net/known_yaml.c -o $@
+
+KB_SRC := $(ROOT)/apps/system/kb_iomatrix
+test_kb_config: test_kb_config.c $(KB_SRC)/kb_config.c $(KB_SRC)/kb_config.h tassert.h
+	$(CC) $(CFLAGS) -I$(KB_SRC) test_kb_config.c $(KB_SRC)/kb_config.c -o $@
 
 # SERIAL-RX-01: files to the SD card over the serial shell. The receiver (lib/xymodem), the
 # digest (lib/sha256), the `stty` operands and the shell's Ctrl-C rule, from the SHIPPED sources.

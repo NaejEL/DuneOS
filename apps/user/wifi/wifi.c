@@ -1,14 +1,13 @@
 /*
- * wifi — scan list + join UI (the wpa_gui to wifi_daemon's wpa_supplicant).
+ * wifi — scan list + join UI (the wpa_gui of wpa_supplicant).
  *
- * The daemon owns the link. This app only sends it plain-text commands over
- * the supervisor mailbox (SCAN / JOIN <ssid> / DISCONNECT) and watches the
- * files it publishes: /tmp/state/wifi_scan (binary scan blob with a seq byte
- * for freshness), /tmp/state/wifi (ambient link state) and /tmp/net_status
- * (text, for the IP). Credentials persist in /data/wifi/known.yaml, located
- * by <duneos/known_yaml.h> and rewritten whole on every change — so no NET
- * permission is needed here. Without /data the save is refused and the
- * bottom bar says why.
+ * The daemon owns the link and the network list. This app only sends it
+ * wpa_cli's requests (SCAN_RESULTS, LIST_NETWORKS, ADD_NETWORK, SET_NETWORK,
+ * SELECT_NETWORK, REMOVE_NETWORK, SAVE_CONFIG, DISCONNECT; <duneos/wpa_client.h>)
+ * and watches the files it publishes: /run/wifi (ambient link state) and
+ * /run/net_status (text, for the IP). The list is saved by the daemon in
+ * wpa_supplicant.conf — so no NET permission is needed here. Without /data
+ * the save is refused and the bottom bar says why.
  */
 
 #include <errno.h>
@@ -17,6 +16,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <sys/select.h>
 #include <sys/time.h>
 
@@ -26,25 +26,23 @@
 #include "duneos/ui_text_entry.h"
 #include "duneos/ui_action_menu.h"
 #include "duneos/ambient.h"
-#include "duneos/known_yaml.h"
 #include "duneos/libdune.h"
-#include "duneos/wifi.h"      /* duneos_wifi_ap_t — layout of the scan blob */
+#include "duneos/wifi.h"      /* duneos_wifi_ap_t */
+#include "duneos/wpa_client.h"
+#include "duneos/wpa_scan.h"
 #include "wifi_hint.h"
 
 /* Not exposed by the toolchain's headers under default feature macros. */
 extern int usleep(unsigned int usec);
 
-#define DAEMON_NAME  "wifi_daemon"
-#define SCAN_PATH    "/tmp/state/wifi_scan"
-#define NET_STATUS   "/tmp/net_status"
+#define DAEMON_NAME  WPA_DAEMON_NAME
+#define NET_STATUS   "/run/net_status"
 
 #define MAX_AP     16
-#define MAX_KNOWN  KNOWN_YAML_MAX_NETS
+#define MAX_KNOWN  16
 #define ROW_LEN    48
 #define PSK_CAP    64        /* what the prompt accepts: a 63-char WPA2
-                             * passphrase + NUL. The stored capacity is
-                             * KNOWN_YAML_PSK_CAP, which also fits a
-                             * 64 hex-digit PSK. */
+                             * passphrase + NUL. */
 #define TICK_US      150000
 #define SCAN_WAIT_MS 8000
 
@@ -80,8 +78,11 @@ static ui_list_t        s_list;
 static link_t s_link;
 static int    s_mode;
 
-static known_net_t s_known[MAX_KNOWN];
+static char        s_kssid[MAX_KNOWN][33];   /* the saved networks, from LIST_NETWORKS */
+static int         s_kid[MAX_KNOWN];
 static int         s_kn;
+static char        s_reply[WPA_REPLY_MAX + 1];
+static wpa_bss_row_t s_bss[MAX_AP];
 static char        s_save_note[48];   /* replaces the key hints while set */
 
 static ui_text_entry_t s_te;
@@ -105,17 +106,17 @@ static void quit(void)
 
 static int send_cmd(const char *cmd)
 {
-    return duneos_send(DAEMON_NAME, cmd, strlen(cmd) + 1);
+    return wpa_client_send(cmd);
+}
+
+static int ask(const char *cmd, int ms)
+{
+    return wpa_client_request(cmd, s_reply, sizeof(s_reply), ms);
 }
 
 static int daemon_running(void)
 {
-    duneos_slot_info_t slots[8];
-    int n = duneos_supervisor_list_slots(slots, 8);
-    for (int i = 0; i < n; i++)
-        if (slots[i].active && strcmp(slots[i].name, DAEMON_NAME) == 0)
-            return 1;
-    return 0;
+    return duneos_app_running(DAEMON_NAME);
 }
 
 static int ensure_daemon(void)
@@ -131,44 +132,75 @@ static int ensure_daemon(void)
     return -1;
 }
 
-/* ----- known.yaml (read-modify-write, whole file) -------------------------- */
+/* ----- saved networks (the daemon's list) ---------------------------------- */
 
 static void load_known(void)
 {
-    char path[KNOWN_YAML_PATH_CAP];
-    int rc = known_yaml_store_locate(path, sizeof(path));
-    s_kn = known_yaml_store_load(rc, path, s_known, MAX_KNOWN);
-    if (s_kn < 0) s_kn = 0;
+    s_kn = 0;
+    if (ask("LIST_NETWORKS", 3000) != 0) return;
+    char *line = strchr(s_reply, '\n');
+    while (line && *line && s_kn < MAX_KNOWN) {
+        line++;
+        char *nl = strchr(line, '\n');
+        char *t1 = strchr(line, '\t');
+        char *t2 = t1 ? strchr(t1 + 1, '\t') : NULL;
+        if (t2 && (!nl || t2 < nl)) {
+            *t2 = '\0';
+            snprintf(s_kssid[s_kn], sizeof(s_kssid[s_kn]), "%s", t1 + 1);
+            s_kid[s_kn] = atoi(line);
+            s_kn++;
+        }
+        line = nl;
+    }
 }
 
 static int find_known(const char *ssid)
 {
     for (int i = 0; i < s_kn; i++)
-        if (strcmp(s_known[i].ssid, ssid) == 0) return i;
+        if (strcmp(s_kssid[i], ssid) == 0) return i;
     return -1;
 }
 
-/* File scope, not on the stack: the 2 KiB serialize buffer would otherwise
- * deepen the save path's frame. Safe in BSS because heap_size keeps this app
- * spawned (see s_dev above). */
-static char s_fbuf[KNOWN_YAML_BUF_SIZE];
-
-static int save_known(void)
+static int ask_ok(const char *cmd)
 {
-    return known_yaml_store_save(s_known, s_kn, s_fbuf, sizeof(s_fbuf));
+    return ask(cmd, 5000) == 0 && strncmp(s_reply, "OK", 2) == 0 ? 0 : -EIO;
+}
+
+static void wipe(void *buf, size_t len)
+{
+    volatile unsigned char *p = buf;
+    for (size_t i = 0; i < len; i++) p[i] = 0;
 }
 
 static int set_known(const char *ssid, const char *psk)
 {
     load_known();
     int i = find_known(ssid);
-    if (i < 0) {
-        if (s_kn >= MAX_KNOWN) return -ENOSPC;
-        i = s_kn++;
-        snprintf(s_known[i].ssid, sizeof(s_known[i].ssid), "%s", ssid);
+    int id;
+    char line[WPA_MAILBOX_MAX + 96];
+    if (i >= 0) {
+        id = s_kid[i];
+        /* A session-only join (`iw ... connect`) lists like a saved network but SAVE_CONFIG skips it. */
+        snprintf(line, sizeof(line), "SET_NETWORK %d duneos_temp 0", id);
+        if (ask_ok(line) != 0) return -EIO;
+    } else {
+        if (ask("ADD_NETWORK", 5000) != 0 || strncmp(s_reply, "FAIL", 4) == 0) return -ENOSPC;
+        id = atoi(s_reply);
+        snprintf(line, sizeof(line), "SET_NETWORK %d ssid \"%s\"", id, ssid);
+        if (ask_ok(line) != 0) return -EIO;
     }
-    snprintf(s_known[i].psk, sizeof(s_known[i].psk), "%s", psk);
-    return save_known();
+
+    if (psk[0]) {
+        snprintf(line, sizeof(line), "SET_NETWORK %d psk \"%s\"", id, psk);
+        int rc = ask_ok(line);
+        wipe(line, sizeof(line));
+        if (rc != 0) return rc;
+        snprintf(line, sizeof(line), "SET_NETWORK %d key_mgmt WPA-PSK", id);
+    } else {
+        snprintf(line, sizeof(line), "SET_NETWORK %d key_mgmt NONE", id);
+    }
+    if (ask_ok(line) != 0) return -EIO;
+    return ask_ok("SAVE_CONFIG") == 0 ? 0 : -ENODEV;
 }
 
 static int remove_known(const char *ssid)
@@ -176,29 +208,13 @@ static int remove_known(const char *ssid)
     load_known();
     int i = find_known(ssid);
     if (i < 0) return 0;
-    for (; i < s_kn - 1; i++)
-        s_known[i] = s_known[i + 1];
-    s_kn--;
-    return save_known();
+    char line[32];
+    snprintf(line, sizeof(line), "REMOVE_NETWORK %d", s_kid[i]);
+    if (ask_ok(line) != 0) return -EIO;
+    return ask_ok("SAVE_CONFIG") == 0 ? 0 : -ENODEV;
 }
 
 /* ----- daemon-published state ---------------------------------------------- */
-
-static int read_scan(uint8_t *seq)
-{
-    int fd = open(SCAN_PATH, O_RDONLY);
-    if (fd < 0) return -1;
-    uint8_t hdr[2];
-    if (read(fd, hdr, 2) != 2) { close(fd); return -1; }
-    int cnt = hdr[1];
-    if (cnt > MAX_AP) cnt = MAX_AP;
-    int want = cnt * (int)sizeof(duneos_wifi_ap_t);
-    int got = (int)read(fd, s_ap, (size_t)want);
-    close(fd);
-    if (got != want) return -1;
-    *seq = hdr[0];
-    return cnt;
-}
 
 static void read_link(link_t *out)
 {
@@ -354,8 +370,11 @@ static void draw_menu(void)
 
 static void join(const char *ssid)
 {
-    char cmd[64];
-    snprintf(cmd, sizeof(cmd), "JOIN %s", ssid);
+    load_known();
+    int i = find_known(ssid);
+    if (i < 0) return;
+    char cmd[32];
+    snprintf(cmd, sizeof(cmd), "SELECT_NETWORK %d", s_kid[i]);
     send_cmd(cmd);
 }
 
@@ -371,8 +390,8 @@ static void poll_link(void)
     }
 }
 
-/* Blocking scan wait: SCAN then poll the blob for a fresh seq. ESC still
- * exits during the wait; the send retries in case the daemon just launched
+/* Blocking scan wait: SCAN_RESULTS then poll the reply file for a fresh seq. ESC
+ * still exits during the wait; the send retries in case the daemon just launched
  * and its mailbox wasn't up yet. */
 static uint64_t now_ms(void)
 {
@@ -383,9 +402,8 @@ static uint64_t now_ms(void)
 
 static void rescan(void)
 {
-    uint8_t old_seq = 0;
-    int have_old = read_scan(&old_seq) >= 0;
-    int sent = send_cmd("SCAN") == 0;
+    int old_seq = wpa_client_reply_seq();
+    int sent = send_cmd("SCAN_RESULTS") == 0;
 
     ui_message(ui, "WiFi", "Scanning...");
     ui_flush(ui);
@@ -394,7 +412,7 @@ static void rescan(void)
     uint64_t next_resend = 0;
     while (now_ms() < deadline) {
         if (!sent && now_ms() >= next_resend) {
-            sent = send_cmd("SCAN") == 0;
+            sent = send_cmd("SCAN_RESULTS") == 0;
             next_resend = now_ms() + 1000;
         }
 
@@ -416,9 +434,17 @@ static void rescan(void)
             wait_us = 0;
         }
 
-        uint8_t seq;
-        int n = read_scan(&seq);
-        if (n >= 0 && (!have_old || seq != old_seq)) {
+        int seq = sent ? wpa_client_reply_seq() : -1;
+        if (seq >= 0 && seq != old_seq) {
+            wpa_client_reply(s_reply, sizeof(s_reply));
+            if (strncmp(s_reply, "FAIL", 4) == 0) break;
+            int n = wpa_scan_parse(s_reply, s_bss, MAX_AP, 1);
+            for (int i = 0; i < n; i++) {
+                snprintf(s_ap[i].ssid, sizeof(s_ap[i].ssid), "%s", s_bss[i].ssid);
+                s_ap[i].rssi = s_bss[i].rssi;
+                s_ap[i].channel = s_bss[i].channel;
+                s_ap[i].authmode = s_bss[i].auth != 0;
+            }
             s_nap = n;
             build_rows();
             ui_list_set_items(&s_list, s_row_ptrs, s_nap);
@@ -438,12 +464,12 @@ static void start_scan(void)
     if (ensure_daemon() != 0) {
         char hint[40], body[64];
         retry_hint(hint, sizeof(hint));
-        snprintf(body, sizeof(body), "wifi_daemon not found\n%s", hint);
+        snprintf(body, sizeof(body), "wpa_supplicant not found\n%s", hint);
         ui_message(ui, "WiFi error", body);
         ui_flush(ui);
         return;
     }
-    send_cmd("STATUS");
+    ask("STATUS", 2000);
     rescan();
 }
 
@@ -506,8 +532,6 @@ static void select_ap(void)
         return;
     }
     if (k >= 0) {
-        /* refresh the entry per contract */
-        note_save(set_known(ap->ssid, s_known[k].psk));
         join(ap->ssid);
         draw_main();
     } else if (ap->authmode == 0) {

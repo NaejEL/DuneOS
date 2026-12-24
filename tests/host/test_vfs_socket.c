@@ -52,7 +52,7 @@ void *__wrap_realloc(void *p, size_t n) { heap_calls++; return __real_realloc(p,
 /* ---- the fake lwIP ---------------------------------------------------------- */
 
 #define SOCKET_OFFSET 56
-#define NSOCK         8
+#define NSOCK         20
 
 typedef struct {
     bool           used;
@@ -63,6 +63,8 @@ typedef struct {
     bool           nonblock;
     bool           eof;
     bool           slow_connect;  /* a non-blocking connect answers EINPROGRESS */
+    int            connect_err;   /* a connect that lwIP fails with this errno */
+    int            io_err;        /* a send or receive that lwIP fails with this errno */
     int            so_error;
     int            type;
     int            rcvtimeo_ms;
@@ -175,6 +177,7 @@ int lwip_connect(int h, const struct sockaddr *n, socklen_t l)
     (void)n; (void)l;
     fsock_t *s = sock_of(h);
     if (!s) { errno = EBADF; return -1; }
+    if (s->connect_err) { errno = s->connect_err; return -1; }
     if (s->slow_connect) {
         if (!s->nonblock) in_lwip_waits++;
         errno = EINPROGRESS;
@@ -192,6 +195,7 @@ static ssize_t send_impl(int h, size_t n, int f)
 {
     fsock_t *s = sock_of(h);
     if (!s) { errno = EBADF; return -1; }
+    if (s->io_err) { errno = s->io_err; return -1; }
     size_t take = n;
     if (s->sndspace >= 0 && (size_t)s->sndspace < n) take = (size_t)s->sndspace;
     if (take == 0 && n > 0) {
@@ -209,6 +213,7 @@ static ssize_t recv_impl(int h, void *m, size_t n, int f)
     lwip_recv_calls++;
     fsock_t *s = sock_of(h);
     if (!s) { errno = EBADF; return -1; }
+    if (s->io_err) { errno = s->io_err; return -1; }
     if (s->eof) return 0;
     if (!s->rcv) {
         if (!(f & MSG_DONTWAIT) && !s->nonblock) in_lwip_waits++;
@@ -1074,6 +1079,173 @@ static void test_data_wakes_a_blocked_recv_and_a_connect_completes(void)
     pthread_join(th, NULL);
 }
 
+static int so_error_of(int fd)
+{
+    int e = -1;
+    socklen_t len = sizeof(e);
+    CHECK_INT(duneos_sock_getsockopt(fd, SOL_SOCKET, SO_ERROR, &e, &len), 0);
+    return e;
+}
+
+static void test_a_reset_during_a_blocking_connect_is_a_refusal(void)
+{
+    reset();
+    int f = mksock();
+    fs[0].slow_connect = true;
+    fs[0].so_error = ECONNRESET;
+    event_t bad = { SOCKET_OFFSET, NETCONN_EVT_SENDPLUS, 30000 };
+    pthread_t th;
+    pthread_create(&th, NULL, fire_later, &bad);
+    CHECK_INT(duneos_sock_connect(f, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
+    CHECK_INT(errno, ECONNREFUSED);
+    pthread_join(th, NULL);
+    CHECK_INT(in_lwip_waits, 0);
+}
+
+static void test_a_reset_during_a_nonblocking_connect_reads_as_refused_in_so_error(void)
+{
+    reset();
+    int f = mksock();
+    fs[0].nonblock = true;
+    fs[0].slow_connect = true;
+    CHECK_INT(duneos_sock_connect(f, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
+    CHECK_INT(errno, EINPROGRESS);
+    CHECK_INT(so_error_of(f), 0);
+    fs[0].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(f), ECONNREFUSED);
+    CHECK_INT(so_error_of(f), 0);
+}
+
+/* lwIP answers getpeername from SYN_SENT on: only the writable state tells that the
+ * handshake is over, so a SO_ERROR of 0 read before it must keep the slot. */
+static void test_a_so_error_of_zero_during_the_handshake_keeps_the_refusal(void)
+{
+    reset();
+    int f = mksock();
+    fs[0].nonblock = true;
+    fs[0].slow_connect = true;
+    CHECK_INT(duneos_sock_connect(f, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
+    struct sockaddr_in peer;
+    socklen_t plen = sizeof(peer);
+    CHECK_INT(duneos_sock_getpeername(f, (struct sockaddr *)&peer, &plen), 0);
+    CHECK_INT(so_error_of(f), 0);
+    CHECK_INT(so_error_of(f), 0);
+    fs[0].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(f), ECONNREFUSED);
+}
+
+static int start_connect(int *idx);
+
+static void test_a_second_connect_or_a_transfer_after_a_refusal_is_refused_too(void)
+{
+    reset();
+    int i;
+    int a = start_connect(&i);
+    fs[i].connect_err = ECONNRESET;
+    CHECK_INT(duneos_sock_connect(a, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
+    CHECK_INT(errno, ECONNREFUSED);
+    CHECK_INT(duneos_sock_connect(a, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
+    CHECK_INT(errno, ECONNRESET);
+
+    int r = start_connect(&i);
+    fs[i].io_err = ECONNRESET;
+    char buf[4];
+    CHECK_INT(duneos_sock_recv(r, buf, sizeof(buf), 0), -1);
+    CHECK_INT(errno, ECONNREFUSED);
+    CHECK_INT(duneos_sock_recv(r, buf, sizeof(buf), 0), -1);
+    CHECK_INT(errno, ECONNRESET);
+
+    int s = start_connect(&i);
+    fs[i].io_err = ECONNRESET;
+    CHECK_INT(duneos_sock_send(s, "x", 1, 0), -1);
+    CHECK_INT(errno, ECONNREFUSED);
+    CHECK_INT(duneos_sock_send(s, "x", 1, 0), -1);
+    CHECK_INT(errno, ECONNRESET);
+}
+
+static void test_a_reset_of_an_established_connection_stays_a_reset(void)
+{
+    reset();
+    int a = mksock();
+    CHECK_INT(duneos_sock_connect(a, (struct sockaddr *)&any_addr, sizeof(any_addr)), 0);
+    fs[0].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(a), ECONNRESET);
+
+    int b = mksock();
+    fs[1].nonblock = true;
+    fs[1].slow_connect = true;
+    CHECK_INT(duneos_sock_connect(b, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
+    CHECK_INT(errno, EINPROGRESS);
+    fs[1].snd = true;                        /* the handshake finished: writable, no error */
+    CHECK_INT(so_error_of(b), 0);
+    fs[1].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(b), ECONNRESET);
+}
+
+/* A non-blocking connect left in progress on the next free fake socket; returns the
+ * fd and its fake index. */
+static int start_connect(int *idx)
+{
+    int i = 0;
+    while (fs[i].used) i++;
+    int fd = mksock();
+    fs[i].nonblock = true;
+    fs[i].slow_connect = true;
+    CHECK_INT(duneos_sock_connect(fd, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
+    CHECK_INT(errno, EINPROGRESS);
+    if (idx) *idx = i;
+    return fd;
+}
+
+static void test_a_closed_connect_in_progress_leaves_its_handle_clean(void)
+{
+    reset();
+    int i;
+    int a = start_connect(&i);
+    CHECK_INT(duneos_vfs_close(&g_v, a), 0);
+    int b = mksock();                           /* lwIP hands the same handle back */
+    CHECK_INT(duneos_sock_connect(b, (struct sockaddr *)&any_addr, sizeof(any_addr)), 0);
+    fs[i].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(b), ECONNRESET);
+}
+
+static void test_a_reset_after_the_connection_was_used_reads_as_a_reset(void)
+{
+    reset();
+    int i;
+    int a = start_connect(&i);
+    char buf[4];                                /* nobody asked SO_ERROR */
+    fs[i].rcv = true;
+    CHECK(duneos_sock_recv(a, buf, sizeof(buf), MSG_DONTWAIT) > 0);
+    fs[i].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(a), ECONNRESET);
+
+    int c = start_connect(&i);
+    CHECK_INT(duneos_sock_send(c, "x", 1, 0), 1);
+    fs[i].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(c), ECONNRESET);
+}
+
+static void test_a_full_connect_table_keeps_lwips_reset_for_the_overflow(void)
+{
+    reset();
+    int fds[16];
+    for (int k = 0; k < 16; k++) fds[k] = start_connect(NULL);
+    int i;
+    int over = start_connect(&i);               /* the 17th: not tracked */
+    fs[i].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(over), ECONNRESET);
+
+    fs[0].so_error = ECONNRESET;                /* a tracked one still reads refused */
+    CHECK_INT(so_error_of(fds[0]), ECONNREFUSED);
+
+    CHECK_INT(duneos_vfs_close(&g_v, fds[1]), 0);   /* a closed slot is free again */
+    int j;
+    int again = start_connect(&j);
+    fs[j].so_error = ECONNRESET;
+    CHECK_INT(so_error_of(again), ECONNREFUSED);
+}
+
 static void *add_room_later(void *unused)
 {
     (void)unused;
@@ -1093,6 +1265,51 @@ static void test_a_send_goes_on_until_it_all_moved(void)
     CHECK_INT(duneos_sock_send(fd, "abcde", 5, 0), 5);
     pthread_join(th, NULL);
     CHECK_INT(fs[0].sent, 5);
+    CHECK_INT(in_lwip_waits, 0);
+}
+
+static volatile int trickle_gave_up;
+
+/* Each piece is freed only once the sender consumed the previous one; a sender that never does
+ * is released with no limit after two seconds, and the test reports it. */
+static void *trickle_room(void *unused)
+{
+    (void)unused;
+    for (int i = 0; i < 6; i++) {
+        int waited = 0;
+        while (*(volatile long *)&fs[0].sndspace != 0 && waited < 1000) {
+            usleep(2000);
+            waited++;
+        }
+        if (waited >= 1000) {
+            trickle_gave_up = 1;
+            fs[0].sndspace = -1;
+            fire(SOCKET_OFFSET, NETCONN_EVT_SENDPLUS);
+            return NULL;
+        }
+        usleep(10000);
+        fs[0].sndspace = 3;
+        fire(SOCKET_OFFSET, NETCONN_EVT_SENDPLUS);
+    }
+    return NULL;
+}
+
+/* lwIP now calls a socket writable with one byte free, so room arrives in pieces smaller
+ * than what is left to send. */
+static void test_a_blocking_send_survives_room_freed_in_small_pieces(void)
+{
+    reset();
+    int fd = mksock();
+    fs[0].sndspace = 0;
+    trickle_gave_up = 0;
+    pthread_t th;
+    pthread_create(&th, NULL, trickle_room, NULL);
+    unsigned long before = heap_calls;
+    CHECK_INT(duneos_sock_send(fd, "abcdefghijklmnopqr", 18, 0), 18);
+    CHECK_INT(heap_calls - before, 0);
+    pthread_join(th, NULL);
+    CHECK_INT(trickle_gave_up, 0);
+    CHECK_INT(fs[0].sent, 18);
     CHECK_INT(in_lwip_waits, 0);
 }
 
@@ -1655,7 +1872,16 @@ int main(void)
     test_a_stop_ends_a_blocked_send();
     test_a_safe_point_is_taken_before_a_wait_not_after_data();
     test_data_wakes_a_blocked_recv_and_a_connect_completes();
+    test_a_reset_during_a_blocking_connect_is_a_refusal();
+    test_a_reset_during_a_nonblocking_connect_reads_as_refused_in_so_error();
+    test_a_so_error_of_zero_during_the_handshake_keeps_the_refusal();
+    test_a_second_connect_or_a_transfer_after_a_refusal_is_refused_too();
+    test_a_reset_of_an_established_connection_stays_a_reset();
+    test_a_closed_connect_in_progress_leaves_its_handle_clean();
+    test_a_reset_after_the_connection_was_used_reads_as_a_reset();
+    test_a_full_connect_table_keeps_lwips_reset_for_the_overflow();
     test_a_send_goes_on_until_it_all_moved();
+    test_a_blocking_send_survives_room_freed_in_small_pieces();
     test_the_sockets_timeout_and_the_nonblocking_flags_are_kept();
     test_socket_before_lwip_is_enetdown();
     test_addrinfo_lists_are_reclaimed_at_reap();

@@ -18,6 +18,10 @@
 #include "duneos/hal_time.h"
 #endif
 
+#if defined(DUNEOS_INPUT_TOPOLOGY) && DUNEOS_INPUT_TOPOLOGY
+#include "input/input_sources.h"
+#endif
+
 static const char *TAG = "duneos/init";
 
 /* ----- recovery / safe-boot pin (Phase 24.7) ---------------------------- */
@@ -198,6 +202,12 @@ int duneos_init_load(duneos_init_config_t *cfg)
         NULL,
     };
     const char *const *paths = safe ? paths_safe : paths_normal;
+
+    /* After the recovery read: a button can share the recovery pin, and arming
+     * it earlier would have it reconfigured under the read above. */
+#if defined(DUNEOS_INPUT_TOPOLOGY) && DUNEOS_INPUT_TOPOLOGY
+    input_sources_start(safe);
+#endif
 
     char *buf = malloc(INIT_BUF_MAX);
     if (!buf) return -ENOMEM;

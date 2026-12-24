@@ -18,6 +18,10 @@
 /* Mirrors RTC_CNTL_FORCE_DOWNLOAD_BOOT = BIT(0) in RTC_CNTL_OPTION1_REG. */
 #define DUNEOS_RTC_FORCE_DOWNLOAD_BOOT  (1u << 0)
 
+/* Mirrors LP_SYSTEM_REG_FORCE_DOWNLOAD_BOOT = BIT(2) in LP_SYSTEM_REG_SYS_CTRL_REG
+ * (ESP32-P4). */
+#define DUNEOS_P4_FORCE_DOWNLOAD_BOOT   (1u << 2)
+
 /* The next boot's USB personality, persisted in one RTC_CNTL_STORE register. */
 #define DUNEOS_USB_BOOT_MODE_A  0   /* TinyUSB OTG: CDC + MSC (default) */
 #define DUNEOS_USB_BOOT_MODE_B  1   /* skip TinyUSB: internal PHY stays USB-Serial-JTAG */
@@ -29,7 +33,21 @@
  */
 #define DUNEOS_USB_BOOT_MAGIC_MASK  0xFFFF0000u
 #define DUNEOS_USB_BOOT_MAGIC       0x55B00000u
+/* A TU that keeps a reason (DUNEOS_USB_BOOT_REASONS: the ESP32-P4 driver) keeps it in bits 8-15, so its mode is the low byte; the ESP32-S3 keeps the
+ * full half-word it always had, which holds its kernels byte for byte. */
+#ifdef DUNEOS_USB_BOOT_REASONS
+#define DUNEOS_USB_BOOT_MODE_MASK   0x000000FFu
+#else
 #define DUNEOS_USB_BOOT_MODE_MASK   0x0000FFFFu
+#endif
+
+/* Why a boot is mode B, kept in bits 8-15 of the same retained word so the next
+ * boot can say it (the klog ring is ordinary RAM on the ESP32-P4). */
+#define DUNEOS_USB_BOOT_REASON_SHIFT   8
+#define DUNEOS_USB_BOOT_REASON_MASK    0x0000FF00u
+#define DUNEOS_USB_REASON_USER          0   /* `usbmode jtag` */
+#define DUNEOS_USB_REASON_CRASH_GUARD   1   /* two short boots in a row after the PHY was taken */
+#define DUNEOS_USB_REASON_UNCONFIGURED  2   /* commissioning build: no host configured the bus in time */
 
 /* -------------------------------------------------------------------------
  * Capability 1 — force download boot
@@ -43,6 +61,16 @@
  */
 void duneos_download_perform(volatile uint32_t *option1, void (*reset_hook)(void));
 
+/* The same sequence with the chip's own register and bit (Q1 option b of PORT-P4-11: the
+ * ESP32-P4 driver restarts into mode B instead and does not call it). Header-only so the ESP32-S3
+ * object of usb_boot_mode.c is the one it always was. */
+static inline void duneos_download_perform_mask(volatile uint32_t *reg, uint32_t mask,
+                                                void (*reset_hook)(void))
+{
+    if (reg) *reg |= mask;
+    if (reset_hook) reset_hook();
+}
+
 /* -------------------------------------------------------------------------
  * Capability 2 — one-shot USB-mode flag
  * ---------------------------------------------------------------------- */
@@ -51,6 +79,17 @@ void duneos_download_perform(volatile uint32_t *option1, void (*reset_hook)(void
 static inline uint32_t duneos_usb_boot_encode(int mode)
 {
     return DUNEOS_USB_BOOT_MAGIC | ((uint32_t)mode & DUNEOS_USB_BOOT_MODE_MASK);
+}
+
+static inline uint32_t duneos_usb_boot_encode_reason(int mode, int reason)
+{
+    return duneos_usb_boot_encode(mode) |
+           (((uint32_t)reason << DUNEOS_USB_BOOT_REASON_SHIFT) & DUNEOS_USB_BOOT_REASON_MASK);
+}
+
+static inline int duneos_usb_boot_reason(uint32_t reg)
+{
+    return (int)((reg & DUNEOS_USB_BOOT_REASON_MASK) >> DUNEOS_USB_BOOT_REASON_SHIFT);
 }
 
 /* True when the retention register carries our magic (a flag was written). */
@@ -84,6 +123,76 @@ static inline int duneos_usb_boot_consume(uint32_t reg, uint32_t *writeback)
     int mode = duneos_usb_boot_mode(reg);
     if (writeback) *writeback = 0;
     return mode;
+}
+
+/* -------------------------------------------------------------------------
+ * Capability 3 — the crash guard (ESP32-P4: the PHY is taken from USB-Serial-JTAG)
+ *
+ * One retained word. A boot that takes the PHY arms it; a boot that lives past
+ * DUNEOS_USB_GUARD_SHORT_MS clears it, and so does every deliberate restart.
+ * So at boot an armed word means the previous boot ended on its own inside the
+ * window. Two of those in a row and the next boot is mode B.
+ * ---------------------------------------------------------------------- */
+
+#define DUNEOS_USB_GUARD_MAGIC       0x6D000000u
+#define DUNEOS_USB_GUARD_MAGIC_MASK  0xFF000000u
+#define DUNEOS_USB_GUARD_ARMED       0x00000100u
+#define DUNEOS_USB_GUARD_BOOTS_MASK  0x000000FFu
+#define DUNEOS_USB_GUARD_SHORT_MS    10000u
+#define DUNEOS_USB_GUARD_LIMIT       2u
+
+/* The boot decision; *writeback is the word to store (cleared when B is chosen). */
+static inline int duneos_usb_guard_boot(uint32_t reg, uint32_t *writeback)
+{
+    uint32_t shorts = 0;
+    if ((reg & DUNEOS_USB_GUARD_MAGIC_MASK) == DUNEOS_USB_GUARD_MAGIC) {
+        shorts = reg & DUNEOS_USB_GUARD_BOOTS_MASK;
+        if (reg & DUNEOS_USB_GUARD_ARMED)
+            shorts++;
+        else
+            shorts = 0;
+    }
+    if (shorts >= DUNEOS_USB_GUARD_LIMIT) {
+        if (writeback) *writeback = 0;
+        return DUNEOS_USB_BOOT_MODE_B;
+    }
+    if (writeback) *writeback = DUNEOS_USB_GUARD_MAGIC | shorts;
+    return DUNEOS_USB_BOOT_MODE_A;
+}
+
+/* The PHY was just taken: from here a reset that no code asked for is counted. */
+static inline uint32_t duneos_usb_guard_arm(uint32_t reg)
+{
+    uint32_t shorts = ((reg & DUNEOS_USB_GUARD_MAGIC_MASK) == DUNEOS_USB_GUARD_MAGIC)
+                          ? (reg & DUNEOS_USB_GUARD_BOOTS_MASK) : 0;
+    return DUNEOS_USB_GUARD_MAGIC | DUNEOS_USB_GUARD_ARMED | shorts;
+}
+
+/* The boot lived past the window, or a restart was asked for. */
+static inline uint32_t duneos_usb_guard_clear(void)
+{
+    return 0;
+}
+
+/* -------------------------------------------------------------------------
+ * Capability 4 — the commissioning build's host timeout
+ * ---------------------------------------------------------------------- */
+
+#define DUNEOS_USB_COMMISSION_BUS_MS    30000u
+#define DUNEOS_USB_COMMISSION_WDT_MS    60000u
+
+typedef enum {
+    DUNEOS_USB_COMMISSION_KEEP = 0,
+    DUNEOS_USB_COMMISSION_FALLBACK,
+} duneos_usb_commission_t;
+
+/* Not configured by a host within the limit, whatever the reason, is a fallback. */
+static inline duneos_usb_commission_t
+duneos_usb_commission_decide(bool configured, uint32_t elapsed_ms)
+{
+    if (configured || elapsed_ms < DUNEOS_USB_COMMISSION_BUS_MS)
+        return DUNEOS_USB_COMMISSION_KEEP;
+    return DUNEOS_USB_COMMISSION_FALLBACK;
 }
 
 /* -------------------------------------------------------------------------

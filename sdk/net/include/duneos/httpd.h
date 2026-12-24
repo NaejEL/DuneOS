@@ -59,6 +59,29 @@ typedef struct {
 void httpd_request_init(httpd_request_t *r);
 
 /*
+ * Where a server listens (NET-SVC-01): "*" or NULL for every address, a dotted IPv4
+ * address, or an interface name that getifaddrs() resolves. The parse is pure.
+ */
+#define HTTPD_IFNAME_MAX 16
+
+typedef enum { HTTPD_LISTEN_ANY = 0, HTTPD_LISTEN_ADDR, HTTPD_LISTEN_IFACE } httpd_listen_kind_t;
+
+typedef struct {
+    httpd_listen_kind_t kind;
+    uint32_t            addr;                  /* HTTPD_LISTEN_ADDR: network byte order */
+    char                ifname[HTTPD_IFNAME_MAX];
+} httpd_listen_t;
+
+/* 0, or -EINVAL for an address that is not four octets 0-255, or a name that is not an
+ * interface name (a letter, then letters, digits, '.', '_' or '-', 15 at most). */
+int httpd_listen_parse(const char *spec, httpd_listen_t *out);
+
+/* `-p`'s argument, after BusyBox httpd: "<port>", "<addr>:<port>" or "<ifname>:<port>".
+ * The listen part is written to listen (NULL for a bare port) and the port to *port
+ * (1-65535). 0, or -EINVAL. */
+int httpd_parse_port_arg(const char *arg, char *listen, size_t listensz, uint16_t *port);
+
+/*
  * Append what a read returned. HTTPD_FEED_MORE or HTTPD_FEED_DONE, or the HTTP
  * status to answer with: 400 (malformed request line), 405 (a method other than
  * GET or HEAD), 431 (more than HTTPD_MAX_REQUEST bytes before the blank line).
@@ -156,6 +179,10 @@ typedef struct {
     int          listen_fd;
     httpd_conn_t conn[HTTPD_MAX_CONNECTIONS];
     httpd_routes_t routes;
+    char         if_name[HTTPD_IFNAME_MAX];   /* listening on an interface's address: its name */
+    uint16_t     if_port;
+    uint32_t     if_addr;                     /* the address bound to, or 0 while there is none */
+    uint32_t     if_check_ms;
 } httpd_t;
 
 /* Reset *s: no listener, no connection, no route. */
@@ -166,6 +193,18 @@ int httpd_route(httpd_t *s, const char *path, httpd_handler_t fn, void *ctx);
 
 /* Open the listening socket on port. 0 or -errno. */
 int httpd_listen(httpd_t *s, uint16_t port);
+
+/*
+ * httpd_listen() on a chosen address (see httpd_listen_t). With an interface name that
+ * has no address yet it returns 0 and keeps waiting: httpd_poll() binds at the first
+ * poll after an address appears, and binds again to the new address after the address
+ * changed or was lost. A port in use gives -EADDRINUSE, a malformed listen string
+ * -EINVAL.
+ */
+int httpd_listen_on(httpd_t *s, const char *listen, uint16_t port);
+
+/* True while an interface-bound server has no address to listen on. */
+bool httpd_pending(const httpd_t *s);
 
 /*
  * Serve what is ready: accept, read, answer, drop timed-out connections. Waits at

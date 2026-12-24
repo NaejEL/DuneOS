@@ -31,11 +31,12 @@
 #include "duneos/dlog.h"
 #include "duneos/input.h"
 #include "duneos/ui_action_menu.h"
+#include "duneos/ui_text_entry.h"
 #include "duneos/ui_themes.h"
 #include "duneos/ui_wallpaper.h"
 #include "duneos/ambient.h"
 #include "duneos/battery_ioctl.h"
-#include "duneos/known_yaml.h"
+#include "duneos/wpa_conf.h"
 #include "duneos/meminfo.h"
 #include "duneos/sd_ioctl.h"
 #include "duneos/libdune.h"
@@ -61,9 +62,12 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 #define TITLE_LEN    40
 
 enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_WALL, MODE_BRIGHTNESS, MODE_INPUT,
-       MODE_LEDRING };
+       MODE_LEDRING, MODE_TEXT };
 enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
-       ACT_SD_FORMAT_GO };
+       ACT_SD_FORMAT_GO, ACT_AP_SSID, ACT_AP_PSK, ACT_AP_TOGGLE };
+enum { TEXT_AP_SSID, TEXT_AP_PSK };
+
+#define AP_TEXT_CAP  (SM_AP_PSK_MAX + 1)
 
 typedef struct {
     char k[KEY_LEN];
@@ -110,8 +114,15 @@ typedef struct {
     char           sd_status[STATUS_LEN];
     char           fmt_title[TITLE_LEN];
 
-    ui_action_t      acts[2];
+    ui_action_t      acts[4];
     ui_action_menu_t menu;
+
+    sm_ap_view_t     ap;        /* the access-point row, read with the Network panel */
+    int              text_kind; /* what the text entry in MODE_TEXT edits */
+    ui_text_entry_t  te;
+    char             te_buf[AP_TEXT_CAP];
+    char             te_render[AP_TEXT_CAP];
+    char             ap_ssid[SM_AP_SSID_MAX + 1];  /* the SSID of a save waiting on the passphrase */
 } app_t;
 
 /* Scan order of the loader (loader.c s_scan_dirs). */
@@ -177,27 +188,116 @@ static uint32_t uptime_s(void)
     return (uint32_t)ts.tv_sec;
 }
 
-/* 3.6 KiB of scratch, taken from the heap pool for the duration of the call
- * rather than added to the task's worst-case stack. */
-typedef struct {
-    char        buf[KNOWN_YAML_BUF_SIZE];
-    known_net_t nets[KNOWN_YAML_MAX_NETS];
-} known_scratch_t;
-
+/* The saved networks of wpa_supplicant.conf (the board's copy until there is a data one). The
+ * list is 2 KiB: taken from the heap pool for the call rather than added to the stack. */
 static int known_count(void)
 {
-    known_scratch_t *k = malloc(sizeof(*k));
-    if (!k) return -1;
-    /* known_yaml_store_load() would put the read buffer on the stack. */
-    char path[KNOWN_YAML_PATH_CAP];
-    int rc = known_yaml_store_lookup(path, sizeof(path));
-    const char *p;
-    int n = -1;
-    for (int i = 0; n < 0 && (p = known_yaml_store_read(rc, path, i)); i++)
-        n = known_yaml_read(p, k->buf, sizeof(k->buf));
-    if (n > 0) n = known_yaml_parse(k->buf, k->nets, KNOWN_YAML_MAX_NETS);
-    free(k);
-    return n < 0 ? 0 : n;
+    wpa_conf_t *c = malloc(sizeof(*c));
+    if (!c) return -1;
+    char path[64];
+    int n = 0;
+    wpa_conf_err_t err;
+    if (duneos_conf_find("wpa_supplicant", "wpa_supplicant.conf",
+                         "/etc/wpa_supplicant/wpa_supplicant.conf", path, sizeof(path)) == 0 &&
+        wpa_conf_load(path, c, &err) == 0)
+        n = wpa_conf_count(c);
+    free(c);
+    return n;
+}
+
+/* ----- the access point ------------------------------------------------------ */
+
+static int read_text(const char *path, char *buf, int cap)
+{
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -1;
+    int n = (int)read(fd, buf, (size_t)cap - 1);
+    close(fd);
+    if (n < 0) return -1;
+    buf[n] = '\0';
+    return n;
+}
+
+static bool ap_alive(void)
+{
+    return duneos_app_running("hostapd");
+}
+
+static void ap_reload(app_t *a, bool probe_installed)
+{
+    char path[PATH_LEN];
+    bool installed = probe_installed ? find_app("hostapd", path, PATH_LEN) == 0 : a->ap.installed;
+    char buf[320];
+    sm_ap_parse(read_text(SM_AP_STATE_PATH, buf, sizeof(buf)) >= 0 ? buf : NULL, installed,
+                ap_alive(), &a->ap);
+}
+
+static int ap_send(const char *verb)
+{
+    return duneos_send("hostapd", verb, strlen(verb) + 1);
+}
+
+/* Writes hostapd.conf with the new SSID and passphrase, then tells a running hostapd to
+ * reload. The file and the passphrase are held in the heap pool only for the call, and
+ * wiped. */
+static int ap_save(app_t *a, const char *ssid, const char *psk)
+{
+    if (sm_ap_check_ssid(ssid) != 0 || sm_ap_check_psk(psk) != 0) return -EINVAL;
+    char *old = malloc(SM_AP_CONF_CAP);
+    char *out = malloc(SM_AP_CONF_CAP);
+    int rc = -ENOMEM;
+    if (old && out) {
+        bool have = read_text(SM_AP_CONF_PATH, old, SM_AP_CONF_CAP) >= 0;
+        int n = sm_ap_conf_rewrite(have ? old : NULL, ssid, psk, out, SM_AP_CONF_CAP);
+        rc = n;
+        if (n > 0) {
+            mkdir("/data", 0755);
+            mkdir(SM_AP_CONF_DIR, 0755);
+            int fd = open(SM_AP_CONF_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+            rc = fd < 0 ? -errno : 0;
+            if (fd >= 0) {
+                if (write(fd, out, (size_t)n) != n) rc = -EIO;
+                close(fd);
+            }
+        }
+    }
+    volatile char *w;
+    if (old) {
+        for (w = old; w < old + SM_AP_CONF_CAP; w++) *w = 0;
+        free(old);
+    }
+    if (out) {
+        for (w = out; w < out + SM_AP_CONF_CAP; w++) *w = 0;
+        free(out);
+    }
+    if (rc == 0) {
+        ap_reload(a, false);
+        if (a->ap.running) ap_send("RELOAD");
+    }
+    return rc;
+}
+
+static void ap_toggle(app_t *a)
+{
+    ap_reload(a, false);
+    switch (sm_ap_toggle(&a->ap)) {
+    case SM_AP_START:
+    {
+        char path[PATH_LEN];
+        snprintf(a->status, STATUS_LEN, "%s",
+                 find_app("hostapd", path, PATH_LEN) == 0 && duneos_supervisor_launch(path) >= 0
+                 ? "Access point starting" : "Cannot start hostapd");
+        break;
+    }
+    case SM_AP_ENABLE:
+        snprintf(a->status, STATUS_LEN, "%s",
+                 ap_send("ENABLE") == 0 ? "Access point on" : "hostapd not reachable");
+        break;
+    default:
+        snprintf(a->status, STATUS_LEN, "%s",
+                 ap_send("DISABLE") == 0 ? "Access point off" : "hostapd not reachable");
+        break;
+    }
 }
 
 /* ----- panel contents ------------------------------------------------------- */
@@ -372,6 +472,8 @@ static void fill_network(const app_t *a, rows_t *r)
     }
     if (a->known >= 0) addf(r, "known", "%d", a->known);
     if (a->caps.wifi_app) addf(r, "app", "%s", a->wifi_path);
+    char *v = add(r, "AP");
+    if (v) sm_ap_row(&a->ap, v, VAL_LEN);
 }
 
 static void fill_input(const app_t *a, rows_t *r)
@@ -423,7 +525,7 @@ static int fill(const app_t *a, int panel, row_t *rows)
 
 static int panel_has_action(const app_t *a, int panel)
 {
-    return (panel == SM_NETWORK && a->caps.wifi_app) || panel == SM_SDCARD;
+    return (panel == SM_NETWORK && (a->caps.wifi_app || a->ap.installed)) || panel == SM_SDCARD;
 }
 
 /* ----- input preferences ---------------------------------------------------- */
@@ -567,6 +669,10 @@ static void draw_body(app_t *a)
 static void draw_panel(app_t *a)
 {
     draw_body(a);
+    if (a->status[0]) {
+        ui_statusbar(a->ui, a->status);
+        return;
+    }
     hint(a, panel_has_action(a, a->panel) ? "actions"
             : a->panel == SM_INPUT && input_editable(a) ? "edit" : NULL, "back");
 }
@@ -684,6 +790,8 @@ static void draw_menu(app_t *a)
     hint(a, "ok", "cancel");
 }
 
+static void draw_text(app_t *a);
+
 static void draw_screen(gfx_ctx_t *g, void *user)
 {
     (void)g;
@@ -704,6 +812,8 @@ static void draw_screen(gfx_ctx_t *g, void *user)
         draw_wall(a);
     } else if (a->mode == MODE_BRIGHTNESS) {
         draw_brightness(a);
+    } else if (a->mode == MODE_TEXT) {
+        draw_text(a);
     } else {
         if (a->back_mode == MODE_PANEL) draw_body(a);
         draw_menu(a);
@@ -737,12 +847,9 @@ static void release(app_t *a)
  * restart Settings forever, so hand off to the launcher instead. */
 static int relaunched_by_watch(void)
 {
-    duneos_slot_info_t slots[8];
-    int n = duneos_supervisor_list_slots(slots, 8);
-    for (int i = 0; i < n; i++)
-        if (slots[i].active && strcmp(slots[i].name, APP_NAME) == 0)
-            return slots[i].restart_policy == DUNEOS_RESTART_ALWAYS;
-    return 0;
+    duneos_slot_info_t me;
+    if (duneos_app_slot(APP_NAME, &me) != 0) return 0;
+    return me.restart_policy == DUNEOS_RESTART_ALWAYS;
 }
 
 static void leave(app_t *a) __attribute__((noreturn));
@@ -778,6 +885,19 @@ static void open_menu(app_t *a, int id, const char *title, const char *label)
 {
     a->acts[0] = (ui_action_t){ id, label };
     show_menu(a, a->sw / 2, title, 1);
+}
+
+static void open_net_menu(app_t *a)
+{
+    int n = 0;
+    if (a->caps.wifi_app) a->acts[n++] = (ui_action_t){ ACT_OPEN_WIFI, "Open Wi-Fi" };
+    if (a->ap.installed) {
+        a->acts[n++] = (ui_action_t){ ACT_AP_SSID, "AP: SSID" };
+        a->acts[n++] = (ui_action_t){ ACT_AP_PSK, "AP: passphrase" };
+        a->acts[n++] = (ui_action_t){ ACT_AP_TOGGLE,
+                                      a->ap.enabled ? "AP: turn off" : "AP: turn on" };
+    }
+    show_menu(a, a->sw * 3 / 4, "Network", n);
 }
 
 static void open_sd_menu(app_t *a)
@@ -858,7 +978,11 @@ static void open_panel(app_t *a, int panel)
         return;
     }
     a->scroll = 0;
-    if (panel == SM_NETWORK) a->known = known_count();
+    if (panel == SM_NETWORK) {
+        a->known = known_count();
+        a->status[0] = '\0';
+        ap_reload(a, true);
+    }
     if (panel == SM_SDCARD) {
         a->sd_status[0] = '\0';
         sd_reload(a);
@@ -914,7 +1038,7 @@ static void panel_intent(app_t *a, const duneos_intent_t *it)
     } else if ((it->kind == INPUT_INTENT_VALIDATE || it->kind == INPUT_INTENT_MENU) &&
                panel_has_action(a, a->panel)) {
         if (a->panel == SM_SDCARD) open_sd_menu(a);
-        else                       open_menu(a, ACT_OPEN_WIFI, "Actions", "Open Wi-Fi");
+        else                       open_net_menu(a);
     } else if (is_move(it, &step)) {
         int to = a->scroll + step;
         if (to < 0 || to + panel_rows(a) > a->nrows) return;
@@ -1092,6 +1216,143 @@ static void brightness_intent(app_t *a, const duneos_intent_t *it)
     }
 }
 
+/* ----- the access-point text entries -------------------------------------------- */
+
+static void wipe(void *p, size_t n)
+{
+    volatile char *w = p;
+    while (n--) *w++ = 0;
+}
+
+static bool ap_conf_value(const char *key, char *out, size_t cap)
+{
+    char *buf = malloc(SM_AP_CONF_CAP);
+    bool found = false;
+    out[0] = '\0';
+    if (buf) {
+        if (read_text(SM_AP_CONF_PATH, buf, SM_AP_CONF_CAP) >= 0)
+            found = sm_ap_value(buf, key, out, cap);
+        wipe(buf, SM_AP_CONF_CAP);
+        free(buf);
+    }
+    return found;
+}
+
+static void open_text(app_t *a, int kind, const char *prefill)
+{
+    int top = a->bar_h + 14;
+    a->text_kind = kind;
+    a->status[0] = '\0';
+    ui_text_entry_init(&a->te, 2, top, a->sw - 4, a->sh - top - a->bar_h, a->te_buf,
+                       a->te_render, AP_TEXT_CAP, kind == TEXT_AP_SSID ? "ssid " : "psk ",
+                       kind == TEXT_AP_PSK, duneos_input_has_keyboard(&a->in.topo),
+                       ui_vkbd_backend());
+    if (prefill) ui_text_entry_prefill(&a->te, prefill);
+    a->mode = MODE_TEXT;
+    draw_all(a);
+}
+
+static void text_close(app_t *a, const char *status)
+{
+    wipe(a->te_buf, sizeof(a->te_buf));
+    wipe(a->te_render, sizeof(a->te_render));
+    wipe(&a->te, sizeof(a->te));
+    a->mode = MODE_PANEL;
+    ap_reload(a, false);
+    a->nrows = fill(a, SM_NETWORK, a->rows);
+    snprintf(a->status, STATUS_LEN, "%s", status);
+    draw_all(a);
+}
+
+static void text_save(app_t *a, const char *ssid, const char *psk)
+{
+    int rc = ap_save(a, ssid, psk);
+    char msg[STATUS_LEN];
+    if (rc == 0) snprintf(msg, sizeof(msg), "Saved");
+    else         snprintf(msg, sizeof(msg), "Not saved (%d)", -rc);
+    text_close(a, msg);
+}
+
+static void text_submit(app_t *a)
+{
+    if (a->text_kind == TEXT_AP_SSID) {
+        if (sm_ap_check_ssid(a->te_buf) != 0) {
+            snprintf(a->status, STATUS_LEN, "SSID: 1 to %d characters", SM_AP_SSID_MAX);
+            draw_all(a);
+            return;
+        }
+        snprintf(a->ap_ssid, sizeof(a->ap_ssid), "%s", a->te_buf);
+        char psk[AP_TEXT_CAP];
+        bool have = ap_conf_value("wpa_passphrase", psk, sizeof(psk)) && sm_ap_check_psk(psk) == 0;
+        if (have) {
+            text_close(a, "");
+            text_save(a, a->ap_ssid, psk);
+        } else {
+            wipe(a->te_buf, sizeof(a->te_buf));
+            open_text(a, TEXT_AP_PSK, NULL);
+        }
+        wipe(psk, sizeof(psk));
+        return;
+    }
+
+    if (sm_ap_check_psk(a->te_buf) != 0) {
+        snprintf(a->status, STATUS_LEN, "Passphrase: %d to %d characters", SM_AP_PSK_MIN,
+                 SM_AP_PSK_MAX);
+        draw_all(a);
+        return;
+    }
+    char psk[AP_TEXT_CAP];
+    snprintf(psk, sizeof(psk), "%s", a->te_buf);
+    char ssid[SM_AP_SSID_MAX + 1];
+    if (a->ap_ssid[0]) snprintf(ssid, sizeof(ssid), "%s", a->ap_ssid);
+    else               ap_conf_value("ssid", ssid, sizeof(ssid));
+    if (sm_ap_check_ssid(ssid) != 0) {
+        text_close(a, "Set the SSID first");
+    } else {
+        text_close(a, "");
+        text_save(a, ssid, psk);
+    }
+    wipe(psk, sizeof(psk));
+    a->ap_ssid[0] = '\0';
+}
+
+static void draw_text(app_t *a)
+{
+    const ui_theme_t *th = ui_theme(a->ui);
+    char t[40];
+    snprintf(t, sizeof(t), "Access point %s", a->text_kind == TEXT_AP_SSID ? "SSID" : "passphrase");
+    ui_label(a->ui, 2, a->te.line.y - 10, a->sw - 4, t, UI_ALIGN_LEFT, th->accent, th->bg);
+    ui_text_entry_draw(a->ui, &a->te);
+    if (a->status[0]) {
+        ui_statusbar(a->ui, a->status);
+        return;
+    }
+    const char *ok = duneos_input_intent_label(&a->in.topo, INPUT_INTENT_VALIDATE);
+    const char *bk = duneos_input_intent_label(&a->in.topo, INPUT_INTENT_BACK);
+    char s[48];
+    snprintf(s, sizeof(s), "%s=ok  %s=cancel", ok ? ok : "?", bk ? bk : "?");
+    ui_statusbar(a->ui, s);
+}
+
+static void text_intent(app_t *a, const duneos_intent_t *it)
+{
+    switch (ui_text_entry_intent(&a->te, it)) {
+    case UI_TEXT_ENTRY_CHANGED:
+        a->status[0] = '\0';
+        draw_all(a);
+        break;
+    case UI_TEXT_ENTRY_SUBMIT:
+        text_submit(a);
+        break;
+    case UI_TEXT_ENTRY_CANCEL:
+        a->ap_ssid[0] = '\0';
+        text_close(a, "");
+        break;
+    default:
+        break;
+    }
+}
+
 static void menu_intent(app_t *a, const duneos_intent_t *it)
 {
     int r = ui_action_menu_intent(&a->menu, it);
@@ -1105,6 +1366,25 @@ static void menu_intent(app_t *a, const duneos_intent_t *it)
         duneos_exit(0);
     }
     if (r == ACT_OPEN_WIFI) open_wifi(a);
+    if (r == ACT_AP_SSID) {
+        char ssid[SM_AP_SSID_MAX + 1];
+        ap_conf_value("ssid", ssid, sizeof(ssid));
+        a->ap_ssid[0] = '\0';
+        open_text(a, TEXT_AP_SSID, ssid[0] ? ssid : NULL);
+        return;
+    }
+    if (r == ACT_AP_PSK) {
+        a->ap_ssid[0] = '\0';
+        open_text(a, TEXT_AP_PSK, NULL);
+        return;
+    }
+    if (r == ACT_AP_TOGGLE) {
+        ap_toggle(a);
+        a->mode = MODE_PANEL;
+        a->nrows = fill(a, SM_NETWORK, a->rows);
+        draw_all(a);
+        return;
+    }
     if (r == UI_ACTION_MENU_CANCEL) {
         a->mode = a->back_mode;
         draw_all(a);
@@ -1118,6 +1398,7 @@ static void refresh(app_t *a)
 {
     if (a->mode != MODE_PANEL || a->panel == SM_STORAGE || a->panel == SM_SDCARD) return;
     row_t now[ROWS_MAX];
+    if (a->panel == SM_NETWORK) ap_reload(a, false);
     int n = fill(a, a->panel, now);
     if (n == a->nrows && memcmp(now, a->rows, sizeof(now)) == 0) return;
     memcpy(a->rows, now, sizeof(now));
@@ -1194,6 +1475,7 @@ void app_main(void)
             else if (a->mode == MODE_LEDRING) ledring_intent(a, &it[i]);
             else if (a->mode == MODE_WALL)  wall_intent(a, &it[i]);
             else if (a->mode == MODE_BRIGHTNESS) brightness_intent(a, &it[i]);
+            else if (a->mode == MODE_TEXT) text_intent(a, &it[i]);
             else                           menu_intent(a, &it[i]);
         }
     }

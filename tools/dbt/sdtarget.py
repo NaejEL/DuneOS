@@ -23,6 +23,7 @@ DEVICE_ID_VID = 0x303A
 DEVICE_ID_PID = 0x4DAE
 ROOT_HANDLE = 0
 MTP_NAME_MAX = 63
+PROGRAM = re.compile(r"(?:bin|apps)/[^/]+\.dap", re.IGNORECASE)
 
 
 class DeployError(Exception):
@@ -170,10 +171,22 @@ class Target:
         """Remove from the card the files the deploy manifest recorded for `app` that
         are not in `keep`, and drop them from the manifest. Never touches a file it did
         not record, nor another app's. Returns the paths removed."""
+        stale = [r for r, e in self._load_entries().items()
+                 if e.get("app") == app and r not in keep]
+        return self._sweep(stale, f"no longer shipped by {app}")
+
+    def sweep_programs(self, keep) -> list[str]:
+        """The same for programs: the recorded `bin/*.dap` and `apps/*.dap` that are not in
+        `keep`. The card is FAT, so names compare without case. Returns the paths removed."""
+        kept = {rel.casefold() for rel in keep}
+        stale = [r for r in self._load_entries()
+                 if PROGRAM.fullmatch(r) and r.casefold() not in kept]
+        return self._sweep(stale, "no longer shipped by the profile")
+
+    def _sweep(self, stale, why: str) -> list[str]:
         entries = self._load_entries()
         gone = []
-        for rel in sorted(r for r, e in entries.items()
-                          if e.get("app") == app and r not in keep):
+        for rel in sorted(stale):
             try:
                 self._delete(rel)
             except SendError as exc:
@@ -182,7 +195,7 @@ class Target:
                 continue
             del entries[rel]
             gone.append(rel)
-            print(f"  removed  {self.display(rel)}  (no longer shipped by {app})")
+            print(f"  removed  {self.display(rel)}  ({why})")
         return gone
 
     def put_bytes(self, rel: str, data: bytes) -> str:

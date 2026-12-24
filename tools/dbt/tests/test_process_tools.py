@@ -19,7 +19,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import system  # noqa: E402
 
-SHELLS = {"usb_shell", "uart_shell", "jtag_shell", "telnet_shell"}
+SHELLS = {"usb_shell", "uart_shell", "jtag_shell", "telnetd"}
 TOOLS = {"ps", "kill", "stop", "services", "start"}
 DEVKITS = ("esp32s3-devkitc-default", "esp32c3-devkitc-default",
            "esp32p4-devkitm-default")

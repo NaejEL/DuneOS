@@ -3,12 +3,12 @@
 # Touches only /sd/duneos-test: it never lists /sd. The data is read back through the file
 # system cache, after `sd eject` + `sd remount` (the volume is flushed and the cache dropped, so
 # the read comes from the card), and after a reboot. A profile that keeps a file open on /sd
-# (logd on the T-Embed: `open: 1`) makes `sd eject` answer EBUSY, so the script stops logd just
+# (syslogd on the T-Embed: `open: 1`) makes `sd eject` answer EBUSY, so the script stops syslogd just
 # before the eject and does not restart it: the reboot below brings it back the way the profile
 # starts it (`restart: always`), and the eject/remount proof stays on every board. An `sd info`
-# with `open: 0` before the eject names any other holder. After the reboot logd runs again and
+# with `open: 0` before the eject names any other holder. After the reboot syslogd runs again and
 # its first pass may hold a handle, so the script stops it once more before the final `open: 0`
-# check. Where logd is not running, `stop logd` only says "not found" and the script goes on.
+# check. Where syslogd is not running, `stop syslogd` only says "not found" and the script goes on.
 description: Write a file on the SD card, read it back through a remount and a reboot, remove it.
 steps:
   - kind: wait_prompt
@@ -34,8 +34,8 @@ steps:
     expect:
       - '^sdw01-4f2a9c'
   - kind: run
-    command: stop logd
-    status: any   # 1 where the profile runs no logd
+    command: stop syslogd
+    status: any   # 1 where the profile runs no syslogd
     expect_not:
       - 'failed'
       - 'still starting'
@@ -80,8 +80,8 @@ steps:
     command: test -e /sd/duneos-test
     status: 1
   - kind: run
-    command: stop logd
-    status: any   # 1 where the profile runs no logd
+    command: stop syslogd
+    status: any   # 1 where the profile runs no syslogd
     expect_not:
       - 'failed'
       - 'still starting'

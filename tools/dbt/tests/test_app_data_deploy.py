@@ -180,6 +180,77 @@ def test_data_on_sd_keeps_the_card_copy(tree, tmp_path, monkeypatch):
     assert (sd / "share/alpha/greeting.txt").is_file()
 
 
+# --- a program the profile no longer ships ------------------------------------------
+
+@pytest.mark.parametrize("kind", ["dir", "mtp"])
+def test_the_sweep_removes_only_recorded_programs(tree, tmp_path, kind, capsys):
+    card = _Card(kind, tmp_path, False)
+    elf = tree["app"] / "greeting.txt"
+    target = card.target()
+    for rel in ("bin/old.dap", "bin/Kept.dap", "apps/alpha.dap", "share/old/a.dap", "etc/x.dr"):
+        target.put_file(rel, elf)
+    target.close()
+    card.put("bin/mine.dap", b"user")
+    capsys.readouterr()
+
+    target = card.target()
+    assert target.sweep_programs({"bin/kept.dap", "apps/alpha.dap"}) == ["bin/old.dap"]
+    target.close()
+
+    out = capsys.readouterr().out
+    assert [ln for ln in out.splitlines() if "removed" in ln] == [
+        f"  removed  {target.display('bin/old.dap')}  (no longer shipped by the profile)"]
+    assert "mine.dap" not in out
+    assert not card.has("bin/old.dap") and card.has("bin/mine.dap")
+    assert set(card.recorded()) == {"bin/Kept.dap", "apps/alpha.dap", "share/old/a.dap",
+                                    "etc/x.dr"}
+
+
+def test_a_recorded_path_outside_bin_and_apps_is_never_swept(tmp_path):
+    sd = tmp_path / "sd"
+    sd.mkdir()
+    (tmp_path / "out.dap").write_text("x")
+    names = ["bin/../../out.dap", "/bin/a.dap", "bala/run.dap", "bin/sub/a.dap", "bin/notes.txt"]
+    (sd / MANIFEST_NAME).write_text(json.dumps(
+        {"version": 1, "files": {n: {"size": 1, "sha256": "0"} for n in names}}))
+    assert DirTarget(sd).sweep_programs(set()) == []
+    assert (tmp_path / "out.dap").exists()
+
+
+def test_system_deploy_removes_the_program_it_installed_under_an_old_name(
+        tree, tmp_path, monkeypatch):
+    sd = tmp_path / "sd"
+    sd.mkdir()
+    _declare(tree, ["a.txt"])
+    profile = _profile(apps_sd=["alpha"])
+    _system_deploy(monkeypatch, tree, profile, sd)
+    old = DirTarget(sd)
+    old.put_file("bin/logs.dap", tree["app"] / "greeting.txt")
+    old.close()
+    (sd / "bin/mine.dap").write_text("user")
+
+    _system_deploy(monkeypatch, tree, profile, sd)
+    assert not (sd / "bin/logs.dap").exists()
+    assert (sd / "bin/mine.dap").read_text() == "user"
+    assert (sd / "apps/alpha.dap").is_file()
+    assert "bin/logs.dap" not in json.loads((sd / MANIFEST_NAME).read_text())["files"]
+
+
+def test_a_deploy_with_a_failure_removes_no_program(tree, tmp_path, monkeypatch):
+    sd = tmp_path / "sd"
+    sd.mkdir()
+    _declare(tree, ["a.txt"])
+    profile = _profile(apps_sd=["alpha"])
+    _system_deploy(monkeypatch, tree, profile, sd)
+    old = DirTarget(sd)
+    old.put_file("bin/logs.dap", tree["app"] / "greeting.txt")
+    old.close()
+
+    monkeypatch.setattr(system, "_app_map", lambda: {})
+    _system_deploy(monkeypatch, tree, profile, sd, code=1)
+    assert (sd / "bin/logs.dap").is_file() and (sd / "apps/alpha.dap").is_file()
+
+
 # --- the board record covers the data ---------------------------------------------
 
 def test_a_deploy_the_board_record_refuses_copies_neither_the_elf_nor_the_data(

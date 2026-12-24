@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-EDIT = "apps/system/bin/nano"
+EDIT = "apps/system/bin/edit"
 
 HEAP_CEILING = 20480
 POOL_SLACK = 4096
@@ -75,7 +75,7 @@ def test_the_buffer_leaves_room_to_type_past_the_largest_file():
 
 def test_the_manifest_names_the_app_and_its_authority():
     m = _manifest()
-    assert m["name"] == "nano"
+    assert m["name"] == "edit"
     assert m["permissions"] == 869
     assert m["launchable"] is False
     assert "display" in m["capabilities"]

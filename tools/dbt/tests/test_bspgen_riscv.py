@@ -57,7 +57,8 @@ def test_guition_sdkconfig_board(regenerated_root):
     text = (dest / "sdkconfig.board").read_text(encoding="utf-8")
     lines = text.splitlines()
 
-    assert "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y" in lines
+    assert "CONFIG_ESP_CONSOLE_NONE=y" in lines
+    assert "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y" not in lines
     assert "CONFIG_SPIRAM=y" in lines
     flash_mb = _board(GUITION)["flash_size_mb"]
     assert f"CONFIG_ESPTOOLPY_FLASHSIZE_{flash_mb}MB=y" in lines
@@ -136,8 +137,10 @@ def test_the_s3_psram_branch_is_what_it_was():
 def test_guition_has_gpiochip_and_the_tool_to_drive_it():
     """A bench needs `gpio set <pin> <0|1>` on this board (the backlight pin among them)."""
     import yaml
-    profile = yaml.safe_load((REPO_ROOT / "profiles" / "guition-jc4880p443c-default"
-                              / "profile.yaml").read_text(encoding="utf-8"))
+    from dbt.tests.profile_index import expand_doc
+    profile = expand_doc(yaml.safe_load(
+        (REPO_ROOT / "profiles" / "guition-jc4880p443c-default"
+         / "profile.yaml").read_text(encoding="utf-8")))
     assert "gpio" in profile["apps_flash"]
     text = BSPGEN.generate_sdkconfig_board(_board(GUITION))
     assert "CONFIG_DUNEOS_DRV_GPIO=y" in text.splitlines()

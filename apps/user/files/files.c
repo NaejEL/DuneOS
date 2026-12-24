@@ -13,6 +13,10 @@
  * sizes derive from the screen (ADR 024), so the same .dap fits any panel.
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE   /* DT_REG and DT_DIR of <dirent.h> */
+#endif
+
 #include <unistd.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -70,7 +74,7 @@ static char s_view_path[PATH_LEN];
 #define LAST_PATH   "/tmp/.files_last"
 #define EXEC_ARGS_PATH "/tmp/.exec_args"
 #define ARGS_LEN    512   /* what a bin reads of it (bin_args.h) */
-#define EDIT_APP    "nano"
+#define EDIT_APP    "edit"
 static const char *const k_app_dirs[] = { "/bin", "/sd/bin", "/sd/apps" };
 static bool s_relaunched;
 static char s_note[40];
@@ -104,10 +108,13 @@ static void scan_dir(void)
             if (e->d_name[0] == '\0' ||
                 strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0)
                 continue;
-            char p[PATH_LEN];
-            full_path(e->d_name, p);
-            struct stat st;
-            int is_dir = (stat(p, &st) == 0 && S_ISDIR(st.st_mode));
+            int is_dir = e->d_type == DT_DIR;
+            if (e->d_type != DT_DIR && e->d_type != DT_REG) {
+                char p[PATH_LEN];
+                full_path(e->d_name, p);
+                struct stat st;
+                is_dir = (stat(p, &st) == 0 && S_ISDIR(st.st_mode));
+            }
             add_entry(e->d_name, is_dir);
         }
         closedir(d);
@@ -292,7 +299,7 @@ static void draw_view(void)
 
     char hint[64] = "";
     if (s_view_kind == K_TEXT) {
-        hint_add(hint, sizeof(hint), INPUT_INTENT_VALIDATE, "nano");
+        hint_add(hint, sizeof(hint), INPUT_INTENT_VALIDATE, "edit");
         hint_add(hint, sizeof(hint), INPUT_INTENT_BACK, "back");
         char scroll[24] = "";
         hint_scroll(scroll, sizeof(scroll));
@@ -411,15 +418,15 @@ static void note(const char *msg)
 static void edit_viewed_file(void)
 {
     char edit[PATH_LEN];
-    if (app_path(EDIT_APP, edit, PATH_LEN) != 0) { note("nano is not installed"); return; }
-    if (pass_path_to_editor(s_view_path) != 0) { note("cannot pass the file to nano"); return; }
+    if (app_path(EDIT_APP, edit, PATH_LEN) != 0) { note("edit is not installed"); return; }
+    if (pass_path_to_editor(s_view_path) != 0) { note("cannot pass the file to edit"); return; }
 
     if (getppid() > 1) {
         int pid = 0, code = 0, rc = duneos_child_spawn(edit, &pid);
-        if (rc != 0) { unlink(EXEC_ARGS_PATH); note("cannot start nano"); return; }
+        if (rc != 0) { unlink(EXEC_ARGS_PATH); note("cannot start edit"); return; }
         while ((rc = duneos_child_wait(pid, &code, NULL, NULL, UINT32_MAX)) == -ETIMEDOUT) {}
         open_view();
-        if (code != 0) note("nano refused the file");
+        if (code != 0) note("edit refused the file");
         return;
     }
 

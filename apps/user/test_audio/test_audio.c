@@ -5,6 +5,7 @@
  *   test_audio regs                    open /dev/dsp at 16000 Hz, dump ES8311 regs 0x00..0x45
  *   test_audio tone <hz> <ms> [rate]   sine at quarter scale, timing, the PA line
  *   test_audio sweep                   300 ms of 1 kHz at each rate the codec table lists
+ *   test_audio silence <ms> [rate]     zero samples only: the device is opened, fed and closed, no sound
  *   test_audio rec <ms> [rate]         capture, statistics of the samples
  *   test_audio modes                   EBUSY / EINVAL / EBADF
  *
@@ -238,6 +239,36 @@ static int cmd_tone(int argc, char **argv)
     return 0;
 }
 
+static int cmd_silence(int argc, char **argv)
+{
+    if (argc < 3) {
+        dprintf(STDOUT_FILENO, "usage: test_audio silence <ms> [rate]\n");
+        return 1;
+    }
+    int ms = atoi(argv[2]);
+    int rate = argc >= 4 ? atoi(argv[3]) : 8000;
+    if (ms <= 0) return 1;
+    int dsp = open(DSP_DEV, O_WRONLY);
+    check(dsp >= 0, "silence: open");
+    if (dsp < 0) return 0;
+    int fmt = AFMT_S16_LE, ch = 1, got = rate;
+    check(ioctl(dsp, SNDCTL_DSP_SETFMT, &fmt) == 0 && ioctl(dsp, SNDCTL_DSP_CHANNELS, &ch) == 0 &&
+          ioctl(dsp, SNDCTL_DSP_SPEED, &got) == 0, "silence: s16 mono, rate");
+    static const int16_t zeros[480];
+    uint32_t total = (uint32_t)got * (uint32_t)ms / 1000u * 2u, sent = 0;
+    while (sent < total) {
+        uint32_t chunk = total - sent;
+        if (chunk > sizeof zeros) chunk = sizeof zeros;
+        ssize_t n = write(dsp, zeros, chunk);
+        if (n <= 0) break;
+        sent += (uint32_t)n;
+    }
+    ioctl(dsp, SNDCTL_DSP_SYNC);
+    check(sent == total, "silence: every byte accepted");
+    check(close(dsp) == 0, "silence: close");
+    return 0;
+}
+
 static int cmd_sweep(void)
 {
     static const int rates[] = { 8000, 11025, 16000, 22050, 32000, 44100, 48000 };
@@ -392,6 +423,8 @@ void app_main(void)
         usage = cmd_tone(argc, argv);
     } else if (!strcmp(cmd, "sweep")) {
         cmd_sweep();
+    } else if (!strcmp(cmd, "silence")) {
+        usage = cmd_silence(argc, argv);
     } else if (!strcmp(cmd, "rec")) {
         usage = cmd_rec(argc, argv);
     } else if (!strcmp(cmd, "modes")) {
@@ -401,7 +434,7 @@ void app_main(void)
     }
     if (usage) {
         dprintf(STDOUT_FILENO, "usage: test_audio probe|regs|tone <hz> <ms> [rate]|sweep|"
-                               "rec <ms> [rate]|modes\n");
+                               "silence <ms> [rate]|rec <ms> [rate]|modes\n");
         duneos_exit(2);
     }
     dprintf(STDOUT_FILENO, "test_audio: %d checks, %d failed\n", s_checks, s_failed);

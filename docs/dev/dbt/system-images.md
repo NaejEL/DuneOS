@@ -48,6 +48,11 @@ app icon, the procedural mark for the logo — so a card-less boot still works.
 | `/sd/etc/<same relative path as boards/<board>/etc/>` | the board's `etc/` images, PNGs converted to a panel-sized `.dr` | e.g. `/sd/etc/splash/logo.dr`, which `etc/splash/config.yaml` names |
 | `/sd/init.yaml` | `init_sd` | always rewritten |
 
+After a deploy that sent everything, a program in `/sd/bin` or `/sd/apps` that an earlier deploy
+recorded in the card's deploy manifest and the profile no longer puts on the card is removed, with
+one line each, so a renamed command stops answering under its old name. A file the manifest does
+not record is never touched nor listed.
+
 The assets are written even when `apps_sd` is empty. The launcher resolves an icon
 of the slot's exact size in this order: the theme's `icons.pack`,
 `/sd/share/icons/<theme>/<size>/<icon>.dr`, the same path in flash, then the `application` icon the same way, then a
@@ -130,8 +135,8 @@ description: "Shell commands: files, text, processes, system and network tools"
 members:                           # app names, in the order they are spliced in
   - ls
   - cat
-excluded:                          # optional: what is deliberately not a member, and why
-  sh: needs PSRAM, so a no-PSRAM board cannot run it
+excluded:                          # optional: what no board should get by default, and why
+  somebin: a reason that is not a board capability
 ```
 
 A profile names a group with a mapping item in `apps_flash` or `apps_sd`; the item sits where the
@@ -141,8 +146,14 @@ members land, so author order is kept and the list it is in decides the placemen
 apps_flash:
 - usb_shell
 - { group: cli-core, exclude: [shot] }   # every member but shot
-- usbmode
 ```
+
+Name the group; never name one of its members beside it. The members a board cannot run are
+skipped by their capabilities, so the same line fits a PSRAM board and a plain one. An
+`exclude:` carries its reason in a comment (a flash budget, a copy of the same command on the
+SD). A group in `apps_sd` beside the one in `apps_flash` takes exactly what the flash entry
+leaves out. The `*-recovery` profiles stay minimal on purpose, name their few commands and say
+so in a comment.
 
 - **Expansion.** Every `dbt system` verb (`check`, `build`, `flash`, `deploy`, `size`, `diff`),
   `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists.
@@ -167,7 +178,36 @@ apps_flash:
   let it be unstaged, and saves the reference and its `exclude:` unchanged.
 
 `cli-core` holds the shell's command-line bins. A test fails when a directory of
-`apps/system/bin` is neither a member nor listed under `excluded:` with a reason.
+`apps/system/bin` is neither a member nor listed under `excluded:` with a reason, and another
+fails when a tracked profile names a group member by hand or starts a shell without naming a
+group.
+
+Each member declares what it needs in its manifest `capabilities`; a board that lacks it
+skips the member with one printed line:
+
+| Member | Needs | The board must have |
+| --- | --- | --- |
+| `sh` | `psram` | `psram_size_mb` above 0 (the shell hands a `for` or a pipe to it) |
+| `edit` | `display`, `input_events` | a display driver and a keyboard matrix, buttons or an encoder |
+| `companion` | `companion` | a `companions` entry |
+| `usbmode` | `usb_cdc` | `usb.cdc.enabled` |
+| `battery` | `power_supply` | a `battery:` section |
+| `evtest` | `input_events` | a keyboard matrix, buttons or an encoder |
+| `iw`, `wpa_cli` | `wifi` | `wifi:` |
+| `ping` | `net` | a WiFi radio or a `network:` list |
+| `i2c`, `i2cdetect` | `i2c` | an `i2c:` bus |
+| `shot` | `screen` | a `display:` section |
+| `sd`, `umount`, `mkfs.vfat` | `sd_card` | `has_sd` not false |
+
+Every other member (the file, text, process and service tools, `gpio`, `ifconfig`, `route`,
+`mount`) runs on any board.
+
+### The shell finds its interpreter
+
+On a board with PSRAM the resident shell hands every line that needs more than a simple
+command to `/bin/sh`. `dbt system check` refuses a profile that starts a shell
+(`usb_shell`, `uart_shell`, `jtag_shell`, `telnetd`) on such a board without `sh` in
+`apps_flash`; the group carries it.
 
 ### The recovery-path rule
 
@@ -197,7 +237,7 @@ The failure is one line naming the profile and the board. Staging an image with
 ### Process commands
 
 A profile whose `apps_flash` holds a system shell (`usb_shell`, `uart_shell`,
-`jtag_shell` or `telnet_shell`) must also list `ps`, `kill`, `stop` and
+`jtag_shell` or `telnetd`) must also list `ps`, `kill`, `stop` and
 `services` (and `start`, which `stop` implies). `system.process_tools_error()`
 names the profile and each missing command, and `dbt system check` fails on it.
 `system build` and `system flash` do not enforce it: a missing `ps` costs
@@ -334,8 +374,8 @@ the missing apps, when a new app is added and a full profile does not ship it.
 
 Left out on purpose, each with its reason in that test: the test and QEMU
 fixtures (`test_*`, `qemu_*`), the alternative console shells (`uart_shell`,
-`telnet_shell`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
-with no keyboard matrix and `btn_gpio` on one with no buttons. `t-embed-gfx`
+`telnetd`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
+with no keyboard matrix. `t-embed-gfx`
 stays the narrow portability probe; `t-embed-full` is its superset.
 
 ### Recovery images are profiles too
@@ -435,7 +475,7 @@ addendum) puts a per-app heap pool above 8 KiB in PSRAM on a PSRAM board. The ga
 **over-counts** internal RAM on a PSRAM board; read a shortfall on one as an upper bound.
 
 WiFi has two cases, because the launcher is never resident while a child app runs
-([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
+([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wpa_supplicant`
 among its boot services: S1 also gates INTERNAL free (55 KiB, or the board's `wifi_min_free_internal`) and largest block (16 KiB)
 against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
@@ -443,8 +483,8 @@ against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `internal_largest`, the resident `apps`). An app in the profile but not in that boot is
 charged its slot and every pool as if all of it landed in the general heap; for the measured
 set itself the prediction is the measurement, and the headroom is printed.
-(b) A profile that ships `wifi_daemon` and the launcher: scenario **S3 WiFi up** is the
-launcher loading again, after the user left the wifi app, beside the running `wifi_daemon`
+(b) A profile that ships `wpa_supplicant` and the launcher: scenario **S3 WiFi up** is the
+launcher loading again, after the user left the wifi app, beside the running `wpa_supplicant`
 and WiFi stack. Its capacity is the board's, less `network.modes.sta.internal_bytes`, with the
 largest block replaced by `network.modes.sta.internal_largest_after`. Each network figure
 carries its source: `measured` (`free` with WiFi connected), `map`, `computed` or `estimate`.

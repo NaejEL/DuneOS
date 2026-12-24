@@ -42,10 +42,139 @@ Switching an interface to DHCP removes its static address at once, whether or no
 
 A frame that arrives while the soft access point is stopping or restarting is dropped and counted in the interface's `rx_dropped`; it never reaches the stack through a half-removed interface.
 
+## Sending on a TCP socket
+
+A TCP socket is writable in `select()` and `poll()` as soon as one byte of its send buffer is free, so a sender that writes small blocks is woken after every acknowledgement and keeps the link busy. A non-blocking `send()` may therefore move fewer bytes than asked: it returns the count it took, and the app sends the rest on its next wake, or when `send()` answers `EAGAIN`. A short send is not an error.
+
+Set `TCP_NODELAY` on a socket that sends small messages and waits for an answer (a request, a command line). Without it the stack holds a small segment back while an earlier one is unacknowledged, and the peer's delayed acknowledgement can add up to 250 ms to each exchange. A socket that streams data needs no such option.
+
 ## One TCP/IP start
 
 Whichever link driver starts first starts lwIP, once: the WiFi and the Ethernet drivers call the same entry in either order, and a second start finds the TCP/IP thread running and returns. The socket calls, the interface ioctls and `getifaddrs` are present on any board with a network link, wired or WiFi.
 
 ## Boards without a network layer
 
-`ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.
+`ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints nothing for them. `lo` is listed whenever the stack runs.
+
+## Services
+
+Addressing, the access point and the DHCP server are small programs that read plain
+text files, the way their Linux namesakes do. Each has a page that documents the subset it
+accepts, and refuses a key outside it by name instead of ignoring it.
+
+| Program | Reads | Does |
+| --- | --- | --- |
+| [`networking`](../../apps/system/networking/README.md) | `/etc/network/interfaces` | applies each stanza when its interface first appears; exits when all are applied |
+| [`ifup`](../../apps/system/bin/ifup/README.md), [`ifdown`](../../apps/system/bin/ifdown/README.md) | the same file | address, route, metric and method of one interface, or `-a` for every `auto` one |
+| [`hostapd`](../../apps/system/hostapd/README.md) | `/etc/hostapd/hostapd.conf` | runs the soft access point `ap0` from the file; [`hostapd_cli`](../../apps/system/bin/hostapd_cli/README.md) drives it |
+| [`dnsmasq`](../../apps/system/dnsmasq/README.md) | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
+| [`wpa_supplicant`](../../apps/system/wpa_supplicant/README.md) | `/etc/wpa_supplicant/wpa_supplicant.conf` | keeps the station association and the saved networks; [`wpa_cli`](../../apps/system/bin/wpa_cli/README.md) drives it |
+| [`ntpd`](../../apps/system/ntpd/README.md) | `/etc/ntp.conf` | sets the clock over SNTP when the board has a default route |
+| [`telnetd`](../../apps/system/telnetd/README.md) | none | the shell over TCP |
+
+A file in `/data/<name>/` replaces the one in `/etc` as a whole (`/data/network/interfaces`,
+`/data/hostapd/hostapd.conf`, `/data/dnsmasq/dnsmasq.conf`). `/data` is the board's
+internal flash, not the SD card, and is not visible over MTP. Write the files on the device
+with `edit` or `echo ... >`.
+
+### The files under `/run`
+
+The services and the kernel publish their state as files under `/run`. It is a second mount of
+the same RAM store as `/tmp`, so it costs no extra RAM and is empty after every boot.
+
+| File | Written by | Holds |
+| --- | --- | --- |
+| `/run/wifi` | `wpa_supplicant` | the WiFi state that Settings and the status bars read (binary) |
+| `/run/net_status` | `wpa_supplicant` | text `ip=`, `gw=`, `netmask=`, `ssid=`, `rssi=`, for the WiFi app |
+| `/run/wpa_req`, `/run/wpa_reply` | `wpa_cli` and apps, `wpa_supplicant` | a request and its answer, see [the control interface](../../apps/system/wpa_supplicant/control-interface.md) |
+| `/run/hostapd`, `/run/dnsmasq` | `hostapd`, `dnsmasq` | their state |
+| `/run/network/ifstate` | `ifup`, `ifdown`, `networking` | the configured interfaces |
+| `/run/ntpd_streak` | `ntpd` | two counters of failures in a row, so that a repeated failure is logged only a few times |
+| `/run/kbd` | `kb_iomatrix` | the keyboard modifiers that are on (binary) |
+| `/run/companions` | `companion check` | the companion chips found |
+| `/run/stack` | the kernel | the boot stack record (binary) |
+| `/run/netmem`, `/run/lwipstats` | the kernel | the network memory ledger and, in calibration builds, lwIP's pools |
+
+### Boot flow
+
+No image ships a configuration file, and `hostapd` and `dnsmasq` are never started at boot.
+The full profiles start `networking` with `restart: no`: with no `interfaces` file it exits at
+once and costs nothing. With one, it applies `auto` stanzas at start and each `allow-hotplug`
+stanza (and any `auto` interface not registered yet) when the interface first appears,
+`getifaddrs` polled every 2 s. It exits when every listed interface has been applied; the
+registry keeps the configuration across link loss. An image of your own opts in with
+`path: /bin/networking.dap`, `restart: no`.
+
+`hostapd` and `dnsmasq` are started by hand (`hostapd &`) or from your own `init.yaml`.
+`hostapd` uses 192.168.4.1/24 and a built-in pool of .2 to .9 until `ifup` gives `ap0` a
+static address, then restarts the link with that address alone. `dnsmasq` never sets an
+address: it waits for the `inet static` one, and says `EADDRNOTAVAIL` when the interface has
+a built-in or DHCP-client address.
+
+### Examples
+
+Each is a file written on the device. None of them contains a real passphrase.
+
+**Station only.** Nothing to write: `wpa_supplicant` keeps the association and the kernel's DHCP
+client addresses `wlan0`. To pin the metric:
+
+```text
+allow-hotplug wlan0
+iface wlan0 inet dhcp
+    metric 600
+```
+
+**Access point only, hostapd alone** (`/data/hostapd/hostapd.conf`), then `hostapd &`.
+The address is the built-in 192.168.4.1/24 with a DHCP pool of .2 to .9:
+
+```text
+interface=ap0
+ssid=duneos-ap
+channel=1
+hw_mode=g
+```
+
+**Access point with ifupdown and dnsmasq.** Your own subnet, and DHCP only where `ifup`
+addressed the interface:
+
+```text
+# /data/network/interfaces
+allow-hotplug ap0
+iface ap0 inet static
+    address 192.168.5.1/24
+```
+
+```text
+# /data/dnsmasq/dnsmasq.conf
+interface=ap0
+listen-address=192.168.5.1
+dhcp-range=192.168.5.2,192.168.5.9,255.255.255.0
+port=0
+```
+
+**Station and access point.** Both stanzas in one `interfaces` file, `networking`, `hostapd`
+and `dnsmasq` started. The default route stays on `wlan0` because the access point is
+never the default. The radio has one channel: the access point follows the station's.
+
+**Ethernet.** An `eth0` stanza is accepted now and applied when the interface appears:
+
+```text
+allow-hotplug eth0
+iface eth0 inet static
+    address 192.168.1.20/24
+    gateway 192.168.1.1
+    metric 100
+```
+
+### `ifdown wlan0`
+
+`ifdown wlan0` clears `IFF_UP`: `wpa_supplicant` publishes the link down and stops reconnecting.
+`ifup wlan0` sets it up again; reconnecting is `wpa_cli reconnect`.
+
+### Who can read the passphrase
+
+`/data/hostapd/hostapd.conf` holds the passphrase in clear text. It is readable by every app
+whose manifest declares `FS_READ` (`cat`, `grep`, `edit`, the shells, Settings, hostapd) and
+writable by every app with `FS_WRITE`. It is not served over MTP and is never on the SD card.
+`/data/wpa_supplicant/wpa_supplicant.conf` has the same exposure. A per-path permission for `/data` secrets is
+not there yet.

@@ -13,7 +13,6 @@ apps_flash:
   - rb
   - stty
   - sha256sum
-  - btn_gpio
   - battery_daemon
   - launcher
   - settings
@@ -25,17 +24,20 @@ apps_flash:
   - hello_world
   - test_fb
   - test_share
-  - wifi_daemon
+  - wpa_supplicant
+  - wpa_migrate
+  - ntpd
+  - networking
   - wifiscan
   - bala
   - bala_safe
 
 init_flash:
   - { path: /bin/uart_shell.dap, restart: always }
-  - { path: /bin/btn_gpio.dap, restart: always }
   - { path: /bin/battery_daemon.dap, restart: always }
   - { path: /bin/bala_safe.dap, restart: "no" }
   - { path: /bin/launcher.dap, restart: always }
+  - { path: /bin/networking.dap, restart: no }
 
 # The web remote of bala runs over the station, two connections at a time (BALA-02).
 network:

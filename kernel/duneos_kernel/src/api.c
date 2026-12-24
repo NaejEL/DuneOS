@@ -192,21 +192,29 @@ static int api_dup(int fd)
 static int api_dup2(int fd, int newfd)
 {
     duneos_idle_guard_point();
+    if (fcntl(fd, F_GETFD) < 0) return -1;
+    if (newfd < 0 || newfd >= DUNEOS_VFS_FD_MAX) {
+        errno = EBADF;
+        return -1;
+    }
     if (fd == newfd) return newfd;
     duneos_supervisor_untrack_fd(newfd);
     int counted = sd_admin_fd_unbind(newfd);
-    close(newfd);
-    sd_admin_release(counted);
-    int nfd = fcntl(fd, F_DUPFD, newfd);
-    if (nfd >= 0) {
-        if (sd_admin_fd_dup(fd, nfd) < 0) {
-            close(nfd);
-            errno = EMFILE;
-            return -1;
-        }
-        duneos_supervisor_track_fd(nfd);
+    int rc = duneos_vfs_dup2(duneos_vfs_get(), fd, newfd);
+    if (rc < 0) {
+        if (counted) sd_admin_fd_bind(counted, newfd);
+        if (fcntl(newfd, F_GETFD) >= 0) duneos_supervisor_track_fd(newfd);
+        errno = -rc;
+        return -1;
     }
-    return nfd;
+    sd_admin_release(counted);
+    if (sd_admin_fd_dup(fd, newfd) < 0) {
+        close(newfd);
+        errno = EMFILE;
+        return -1;
+    }
+    duneos_supervisor_track_fd(newfd);
+    return newfd;
 }
 
 /* dprintf absent from PicoLibc — bridge via vsnprintf + write             */

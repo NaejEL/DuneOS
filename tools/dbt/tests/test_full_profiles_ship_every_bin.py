@@ -53,7 +53,7 @@ def test_full_profile_ships_every_system_bin(profile):
     cfg = cfg.get("board", cfg) or {}
     psram = cfg.get("psram_size_mb", 0)
     wanted = _system_bins() - (set() if psram else {"sh"})   # sh needs PSRAM (ADR 074)
-    wanted -= set() if cfg.get("companions") else {"fwupdmgr"}   # fwupdmgr needs a companion chip (ADR 076)
+    wanted -= set() if cfg.get("companions") else {"companion"}   # companion needs a companion chip (ADR 076)
     if usb_transfer(cfg):
         wanted -= SERIAL_DEPLOY_BINS
     missing = sorted(wanted - shipped)

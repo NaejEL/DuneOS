@@ -6,13 +6,16 @@ description: "Full-featured image — graphical launcher home, sideloadable apps
 # needs. These boot from /bin so the device comes up to the launcher even with
 # no SD card inserted.
 apps_flash:
-- wifi_daemon
+- wpa_supplicant
+- wpa_migrate
+- ntpd
+- networking
 - splash
 - kb_iomatrix
 - usb_shell
 - launcher
 - iconcache
-- logd
+- syslogd
 # settings and the wifi app it hands off to stay in flash: the launcher lists
 # flash and SD apps together, so they are there with or without a card.
 - settings
@@ -21,8 +24,9 @@ apps_flash:
 - test_share
 # CLI coreutils — land in /bin so the shell is useful with no SD card.
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
-- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot]}
-- usbmode
+# Flash minimal, assets on SD: the diagnostics, the display tools and edit ride on the SD
+# (the group entry of apps_sd below); the sysbin margin is the limit.
+- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot, edit]}
 # A program that must outlive its shell (a `&` job ends with it).
 - start-stop-daemon
 
@@ -31,7 +35,7 @@ apps_flash:
 # in parallel; the launcher waits for splash to exit (after: splash) so the
 # display is free, then takes over as the home screen.
 #
-# wifi_daemon is intentionally NOT auto-started here: the WiFi runtime costs
+# wpa_supplicant is intentionally NOT auto-started here: the WiFi runtime costs
 # ~40-50 KiB of DRAM, and on the no-PSRAM CardPuter that DRAM is the scarce
 # resource (contiguous app arena). The .dap stays staged in /bin so a future
 # "WiFi on demand" path can launch it when a network app actually needs it.
@@ -42,8 +46,10 @@ init_flash:
   restart: always
 - path: /bin/usb_shell.dap
   restart: always
-- path: /bin/logd.dap
+- path: /bin/syslogd.dap
   restart: always
+- path: /bin/networking.dap
+  restart: no
 - path: /bin/launcher.dap
   restart: always
   after: splash
@@ -53,16 +59,9 @@ init_flash:
 # /sd/etc. Drag-and-drop more .dap here over USB MSC and they appear in the
 # launcher grid.
 apps_sd:
-# Flash minimal, assets on SD: diagnostics the boot and recovery path do not need.
-- iw
-- wpa_cli
-- ping
-- evtest
-- gpio
-- i2c
-- i2cdetect
-- du
-- battery
+# Flash minimal, assets on SD: the group members the flash entry leaves out (the flash copy wins
+# for every other member): diagnostics the boot and recovery path do not need, shot and edit.
+- {group: cli-core}
 - g_shell
 - gfx_demo
 - i2cscope
@@ -71,7 +70,7 @@ apps_sd:
 - drview
 - snake
 - tetris
-# WIFISCAN-01: read-only scanner; starts wifi_daemon on demand like wifi.
+# WIFISCAN-01: read-only scanner; starts wpa_supplicant on demand like wifi.
 - wifiscan
 # FULL-01: "full" means every app of the repo that runs on this board
 # (tools/dbt/tests/test_full_profiles_ship_every_app.py names what is missing).
@@ -86,15 +85,18 @@ apps_sd:
 - tcp_client
 - sock_smoke
 - execbench
-# SHOTS-01: kept off flash, the sysbin margin is the limit.
-- shot
-# EDIT-01: the text editor, on SD; the launcher does not list it (it needs a file).
-- nano
 # The CardPuter has an IR emitter only: infrared learns nothing there but sends and browses.
 - infrared
 - tvbgone
 # LED-01: the addressable strip demo and its headless measurements.
 - leds
 - ledbench
+
+# NET-SVC-01: the Linux network services. hostapd, dnsmasq and web_hello are started by hand
+# (nothing starts an access point or a DHCP server at boot); the files they read are written
+# on the device (docs/dev/reference). Their commands come with the group.
+- hostapd
+- dnsmasq
+- web_hello
 
 init_sd: []

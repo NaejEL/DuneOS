@@ -71,7 +71,7 @@ and only creates its own task (4 KiB stack), so nothing is added to
    that cell holds `err=<esp_err name> call=<function>`, a refused one
    `err=preflight:<free>/<largest>`, and the later ones the same, marked
    `not-reached`;
-5. writes one line per state to klog and to `/tmp/state/ble_probe`.
+5. writes one line per state to klog and to `/run/ble_probe`.
 
 The probe's own task (4 KiB stack + TCB) and semaphore exist in all three of
 its rows and not in the default build. Compare "not compiled" with
@@ -99,34 +99,35 @@ the board directory name, `<port>` its serial port.
 6. Static figures (§3): `idf.py -B <dir> -D SDKCONFIG=<dir>/sdkconfig size` on
    both directories (prefix the measurement one with `DUNEOS_BLE_PROBE=1`).
 7. Flash one system image for every boot of the board and keep it: its
-   `/init.yaml` must **not** start `wifi_daemon` (the board's own
-   `boards/<board>/init.yaml` does not), and it must ship `wifi_daemon`, `iw`,
+   `/init.yaml` must **not** start `wpa_supplicant` (the board's own
+   `boards/<board>/init.yaml` does not), and it must ship `wpa_supplicant`, `wpa_cli`, `iw`,
    `free`, `cat` and `klog`. Write its profile name in the results header.
 8. Flash a kernel: `idf.py -B <dir> -D SDKCONFIG=<dir>/sdkconfig -p <port> flash`
    (`<dir>` = `build-<board>` for the "not compiled" rows, `build-ble-<board>`
    for the others; prefix the latter with `DUNEOS_BLE_PROBE=1`).
 
 **WiFi.** "WiFi off" boots run with no `/sd/init.yaml`. "WiFi associated"
-boots run with an `/sd/init.yaml` that starts `wifi_daemon`:
+boots run with an `/sd/init.yaml` that starts `wpa_supplicant`:
 
 ```yaml
 services:
-  - path: /bin/wifi_daemon.dap
+  - path: /bin/wpa_supplicant.dap
     restart: always
 ```
 
-and a known network: on a first boot with that file, run
-`iw join <ssid> <psk>` once (it persists in `/data/wifi/known.yaml`), then
+and a saved network: on a first boot with that file, add it once with
+`wpa_cli add_network`, `set_network`, `select_network` and `save_config` (it persists in
+`/data/wpa_supplicant/wpa_supplicant.conf`), then
 reboot, so the daemon associates on its own well inside the probe's 60 s.
 
 **Read the figures.** On the shell (`usb_shell`), with no foreground app
 launched and nothing typed until the reading:
 
 - "BT not compiled" rows (default kernel): 60 s after boot, run `free` and
-  copy `INTERNAL free` and `largest`. For the associated row, check `iw status`
+  copy `INTERNAL free` and `largest`. For the associated row, check `wpa_cli status`
   shows an IP first.
 - The other rows (measurement kernel): 70 s after boot or later,
-  `cat /tmp/state/ble_probe` (or `klog`). Each boot fills the three rows of
+  `cat /run/ble_probe` (or `klog`). Each boot fills the three rows of
   its WiFi column. A line reading `wifi=unassoc` means WiFi was up without an
   IP: reboot and retry, that boot is not a cell.
 - On the measurement kernel, also run `free` and copy the `boot stack` line

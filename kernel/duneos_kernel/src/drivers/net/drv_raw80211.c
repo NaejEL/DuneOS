@@ -4,9 +4,9 @@
  * write(fd, frame, len) → hal_wifi_raw_tx(iface, frame, len)
  *
  * Interface selection:
- *   Default: WIFI_IF_STA — works while wifi_daemon maintains a STA connection.
+ *   Default: WIFI_IF_STA — works while wpa_supplicant maintains a STA connection.
  *   WIFI_IF_AP: requires WiFi to be in APSTA or AP mode; the kernel does NOT
- *   automatically switch mode.  Start wifi_daemon in APSTA mode, or have the
+ *   automatically switch mode.  Start wpa_supplicant in APSTA mode, or have the
  *   app call duneos_wifi_init() with explicit mode management if needed.
  *
  * The open() callback checks that WiFi has been started; if not, it returns

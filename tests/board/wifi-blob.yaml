@@ -2,7 +2,7 @@
 #   python3 tools/dbt.py shell script tests/board/wifi-blob.yaml --usb 3-2   # CardPuter
 #   python3 tools/dbt.py shell script tests/board/wifi-blob.yaml --usb 3-4   # T-Embed
 #   python3 tools/dbt.py shell script tests/board/wifi-blob.yaml --usb /dev/ttyUSB0   # M5Stack Core
-# The board must already know a network (/data/wifi/known.yaml): the script never joins one, so no
+# The board must already know a network (/data/wpa_supplicant/wpa_supplicant.conf): the script never joins one, so no
 # credential passes through it. Replace GATEWAY below with the board's gateway before a run.
 # Each `cat /proc/meminfo` is read for the MemFree and MemLargest lines: idle, after WiFi init,
 # after `wpa_cli reconnect` with an address, after `ping`.

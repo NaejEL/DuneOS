@@ -1,0 +1,166 @@
+# NET-SVC-01 AC32, the T-Embed (3-4) as station and access point, with ifupdown and dnsmasq. Open
+# test network only: no passphrase is written. The files are the script's own and are removed at the end.
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac32_tembed.yaml --usb 3-4 --log net_svc_ac32_tembed.log
+# The CardPuter joins duneos-ap-test with net_svc_ac32_peer.yaml during the three web_hello phases.
+# Start order: this script first; the orchestrator starts the peer script once this one has run its
+# first `web_hello &` (phase 1 begins there, peer time 0). The peer's wait_prompt and `iw dev wlan0 connect`
+# can each take up to 60 s, so its fetches drift by up to about 190 s: phases 1 and 2 last at least
+# 180 s and 240 s, phase 3 at least 280 s, so every worst-case fetch of the peer lands in its phase.
+# web_hello is a job of the shell and a second copy could not take its port, so each phase stops the
+# previous one. A shell holds three jobs: wpa_supplicant is started with start-stop-daemon, not `&`.
+description: interfaces + dnsmasq.conf + hostapd.conf, ifup -n -i <file> ap0, dnsmasq --test, networking, web_hello in three phases (all interfaces, ap0:8080, all interfaces).
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: start-stop-daemon -S -b -x /bin/wpa_supplicant
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: mkdir /data/network
+    status: any
+  - kind: run
+    command: mkdir /data/dnsmasq
+    status: any
+  - kind: run
+    command: mkdir /data/hostapd
+    status: any
+  - kind: run
+    command: echo allow-hotplug wlan0 > /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo iface wlan0 inet dhcp >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo metric 600 >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo allow-hotplug ap0 >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo iface ap0 inet static >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo address 192.168.5.1/24 >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo interface=ap0 > /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: echo listen-address=192.168.5.1 >> /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: echo dhcp-range=192.168.5.2,192.168.5.9,255.255.255.0 >> /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: echo port=0 >> /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: echo interface=ap0 > /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo ssid=duneos-ap-test >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo channel=1 >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo hw_mode=g >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: ifup -n -i /data/network/interfaces ap0
+    status: 0
+    expect:
+      - 'set address'
+    timeout: 20
+  - kind: run
+    command: dnsmasq --test
+    status: 0
+    timeout: 20
+    expect:
+      - 'syntax check OK\.'
+  - kind: run
+    command: networking > /dev/null 2>&1 &
+  - kind: run
+    command: hostapd > /dev/null 2>&1 &
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: dnsmasq > /dev/null 2>&1 &
+  - kind: run
+    command: web_hello > /dev/null 2>&1 &
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: ifconfig
+    status: 0
+    expect:
+      - 'wlan0'
+      - 'ap0'
+      - '192\.168\.5\.1'
+  - kind: run
+    command: ps
+    status: 0
+    expect_not:
+      - '\bnetworking\b'
+  - kind: run
+    command: hostapd_cli status
+    status: 0
+    expect:
+      - 'state=ENABLED'
+  - kind: run
+    command: cat /run/dnsmasq
+    status: 0
+    expect:
+      - 'state=applied'
+  - kind: sleep
+    seconds: 170
+  - kind: run
+    command: killall web_hello
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: web_hello -p ap0:8080 > /dev/null 2>&1 &
+  - kind: sleep
+    seconds: 240
+  - kind: run
+    command: killall web_hello
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: web_hello > /dev/null 2>&1 &
+  - kind: sleep
+    seconds: 280
+  - kind: run
+    command: ifdown wlan0
+    status: 0
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: ifup wlan0
+    status: 0
+  - kind: run
+    command: wpa_cli reconnect
+    status: 0
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: ifconfig wlan0
+    status: 0
+  - kind: run
+    command: klog
+    status: 0
+    timeout: 20
+    expect_not:
+      - '(?i)(stack overflow|watchpoint|guru meditation|task watchdog|panic|assert failed)'
+  - kind: run
+    command: rm /data/network/interfaces
+    status: 0
+  - kind: run
+    command: rm /data/dnsmasq/dnsmasq.conf
+    status: 0
+  - kind: run
+    command: rm /data/hostapd/hostapd.conf
+    status: 0

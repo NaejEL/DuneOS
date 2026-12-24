@@ -27,10 +27,14 @@ FORK = re.compile(
     r"\b(?:xTaskCreatePinnedToCore|xTaskCreateStaticPinnedToCore|xPortGetCoreID"
     r"|xTaskGetStackStart|portMUX_TYPE)\b|\bportENTER_CRITICAL\(")
 
+# The ESP-IDF flavour of the backend headers (OSAL-05B, AC9; osal_freertos_esp.c names none
+# of them and so earns no place), then the files stage D has not purged yet.
+STANDARD_PART = "kernel/duneos_kernel/src/osal_freertos.c"
 ALLOWED_FILES = frozenset({
-    "kernel/duneos_kernel/src/osal_freertos.c",
-    "kernel/duneos_kernel/include/duneos/osal.h",
+    "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h",
+    "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h",
     "kernel/duneos_loader/src/loader.c",
+    "kernel/duneos_kernel/src/drivers/input/btn_irq.c",
     "kernel/duneos_kernel/src/drivers/input/drv_input.c",
     "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",
     "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c",
@@ -81,6 +85,15 @@ def test_the_allowlist_still_earns_its_place():
             f"{path} no longer names a fork identifier: take it off the allowlist")
 
 
+def test_the_standard_api_part_of_the_backend_names_none_of_them():
+    assert not FORK.search(port_inventory.strip_c_comments(blob(STANDARD_PART)))
+
+
+def test_osal_h_names_none_of_them():
+    text = blob("kernel/duneos_kernel/include/duneos/osal.h")
+    assert not FORK.search(port_inventory.strip_c_comments(text))
+
+
 def test_a_constructed_file_outside_the_list_fails():
     files = {
         "kernel/duneos_kernel/src/new_driver.c":
@@ -107,7 +120,12 @@ def test_comments_and_strings_of_other_names_do_not_count():
     assert offenders(files, files.__getitem__) == []
 
 
+def test_the_standard_part_is_not_on_the_allowlist():
+    files = {STANDARD_PART: "xTaskCreatePinnedToCore(f, n, d, a, p, &h, 1);\n"}
+    assert offenders(files, files.__getitem__) == [STANDARD_PART]
+
+
 def test_an_allowlisted_path_is_not_reported():
     files = {"arch/xtensa_esp32s3/hal/new.c": "portMUX_TYPE m;\n",
-             "kernel/duneos_kernel/src/osal_freertos.c": "xPortGetCoreID();\n"}
+             "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h": "xPortGetCoreID();\n"}
     assert offenders(files, files.__getitem__) == []

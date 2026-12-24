@@ -15,7 +15,7 @@ from dbt import board_record  # noqa: E402
 from dbt import manifest as manifest_mod  # noqa: E402
 
 BOARD = "tb-devkit"
-ENTRY = {"path": "/bin/logd.dap", "restart": False}
+ENTRY = {"path": "/bin/syslogd.dap", "restart": False}
 
 
 def _restart_lines(text: str) -> list[str]:
@@ -23,7 +23,7 @@ def _restart_lines(text: str) -> list[str]:
 
 
 def test_writers_emit_no_for_yaml_false(monkeypatch, tmp_path):
-    profile = {"name": "p", "board": BOARD, "apps_flash": ["logd"],
+    profile = {"name": "p", "board": BOARD, "apps_flash": ["syslogd"],
                "init_flash": [dict(ENTRY)], "init_sd": [dict(ENTRY)]}
 
     out = tmp_path / "flash_init.yaml"
@@ -37,7 +37,7 @@ def test_writers_emit_no_for_yaml_false(monkeypatch, tmp_path):
     board_dir.joinpath("board.yaml").write_text(
         "board:\n  usb:\n    mode: otg\n    cdc:\n      enabled: true\n")
     entries = []
-    for app in ("logd", "usb_shell"):
+    for app in ("syslogd", "usb_shell"):
         app_dir = tmp_path / "apps" / app
         (app_dir / "build").mkdir(parents=True)
         (app_dir / "build" / "app.elf").write_bytes(b"\x7fELF" + b"\0" * 124)
@@ -62,7 +62,7 @@ def test_load_profile_normalises_unquoted_no(monkeypatch, tmp_path):
         "name: p\n"
         f"board: {BOARD}\n"
         "init_flash:\n"
-        "  - path: /bin/logd.dap\n"
+        "  - path: /bin/syslogd.dap\n"
         "    restart: no\n"
         "  - path: /bin/launcher.dap\n"
         "    restart: always\n"
@@ -79,7 +79,7 @@ def test_load_profile_normalises_unquoted_no(monkeypatch, tmp_path):
 def test_diff_treats_false_as_no(capsys):
     a = {"name": "a", "board": BOARD, "init_flash": [dict(ENTRY)], "init_sd": []}
     b = {"name": "b", "board": BOARD,
-         "init_flash": [{"path": "/bin/logd.dap", "restart": "no"}], "init_sd": []}
+         "init_flash": [{"path": "/bin/syslogd.dap", "restart": "no"}], "init_sd": []}
     system.report_diff(a, b)
     out = capsys.readouterr().out
     assert "init_flash: identical (1 entries)" in out

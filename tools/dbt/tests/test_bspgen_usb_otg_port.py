@@ -1,0 +1,149 @@
+"""PORT-P4-11 AC2: `usb.otg_port`, the fact naming the connector's PHY on the ESP32-P4.
+
+Everything is generated into tmp_path (the `regenerated_root` fixture) or in memory, never read
+from a gitignored file. The other boards' generated files are compared with what the parent of
+the commit that added this key generated.
+"""
+
+import importlib.util
+import io
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+GUITION = "guition-jc4880p443c"
+BASE = "97a5b0d6f9e9330c05fd938978055480626b5ad7"
+GENERATED = ("board_config.h", "sdkconfig.board", "partitions.csv", "idf_target.txt")
+
+
+def _bspgen():
+    spec = importlib.util.spec_from_file_location(
+        "duneos_bspgen_otg_port", REPO_ROOT / "tools" / "duneos-bspgen.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+BSPGEN = _bspgen()
+
+
+def _guition():
+    with open(REPO_ROOT / "boards" / GUITION / "board.yaml", encoding="utf-8") as f:
+        return yaml.safe_load(f)["board"]
+
+
+def _refusal(board, capsys):
+    with pytest.raises(SystemExit) as exc:
+        BSPGEN.validate_usb(board, Path("board.yaml"))
+    assert exc.value.code != 0
+    return capsys.readouterr().err
+
+
+def test_the_guition_gets_the_tinyusb_files_and_the_phy_define(regenerated_root):
+    dest = regenerated_root / "boards" / GUITION
+    lines = (dest / "sdkconfig.board").read_text(encoding="utf-8").splitlines()
+    for line in ("CONFIG_ESP_CONSOLE_NONE=y", "CONFIG_DUNEOS_DRV_USB_MTP=y",
+                 "CONFIG_DUNEOS_DRV_USB_CDC=y", "CONFIG_TINYUSB_CDC_ENABLED=y",
+                 "CONFIG_TINYUSB_CDC_EP_BUFSIZE=64"):
+        assert line in lines, line
+    assert "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y" not in lines
+    header = (dest / "board_config.h").read_text(encoding="utf-8")
+    assert "#define DUNEOS_USB_OTG_PHY" in header
+    phy = next(l for l in header.splitlines() if "DUNEOS_USB_OTG_PHY" in l)
+    assert phy.split()[-1] == "0"
+
+
+def test_the_committed_guition_board_validates():
+    BSPGEN.validate(_guition(), Path("board.yaml"))
+
+
+def test_the_key_is_refused_on_another_cpu(capsys):
+    board = _guition()
+    board["cpu"] = "esp32s3"
+    err = _refusal(board, capsys)
+    assert "otg_port" in err and "esp32p4" in err
+
+
+def test_otg_on_a_p4_needs_the_key(capsys):
+    board = _guition()
+    del board["usb"]["otg_port"]
+    err = _refusal(board, capsys)
+    assert "usb.otg_port" in err and "mode: otg" in err
+
+
+@pytest.mark.parametrize("change, named", [
+    ({"speed": "high"}, "speed"),
+    ({"phy": 1}, "phy"),
+    ({"phy": True}, "phy"),
+    ({"phy": "0"}, "phy"),
+])
+def test_any_value_but_the_full_speed_port_on_phy_0_is_refused(change, named, capsys):
+    board = _guition()
+    board["usb"]["otg_port"].update(change)
+    err = _refusal(board, capsys)
+    assert f"otg_port.{named}" in err
+
+
+def test_a_missing_or_extra_member_is_refused(capsys):
+    board = _guition()
+    board["usb"]["otg_port"]["lanes"] = 2
+    assert "otg_port" in _refusal(board, capsys)
+    board = _guition()
+    del board["usb"]["otg_port"]["phy"]
+    assert "otg_port" in _refusal(board, capsys)
+
+
+@pytest.mark.parametrize("pin", (24, 25))
+def test_another_section_claiming_the_phy_pins_is_refused(pin, capsys):
+    board = _guition()
+    board["uart"] = [{"id": 2, "tx_pin": pin, "rx_pin": 2}]
+    err = _refusal(board, capsys)
+    assert f"GPIO{pin}" in err and "otg_port" in err
+
+
+def test_otg_port_needs_mode_otg(capsys):
+    board = _guition()
+    board["usb"]["mode"] = "jtag"
+    err = _refusal(board, capsys)
+    assert "usb.mode: otg" in err
+
+
+def _base_tools(tmp_path):
+    proc = subprocess.run(["git", "-C", str(REPO_ROOT), "archive", BASE, "tools", "sdk/ui/include", "lib/ledfx"],
+                          capture_output=True, check=True)
+    with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as tar:
+        tar.extractall(tmp_path, filter="data")
+    return tmp_path / "tools" / "duneos-bspgen.py"
+
+
+@pytest.mark.parametrize("cdc", [None, {"enabled": False}])
+def test_otg_port_needs_the_cdc_shell(cdc, capsys):
+    board = _guition()
+    board["usb"]["cdc"] = cdc
+    assert "usb.cdc.enabled" in _refusal(board, capsys)
+
+
+def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_path):
+    base_bspgen = _base_tools(tmp_path / "base")
+    checked = 0
+    for yaml_path in sorted((REPO_ROOT / "boards").glob("*/board.yaml")):
+        name = yaml_path.parent.name
+        if name == GUITION:
+            continue
+        now, then = tmp_path / "now" / name, tmp_path / "then" / name
+        for gen, dest in ((REPO_ROOT / "tools" / "duneos-bspgen.py", now), (base_bspgen, then)):
+            dest.mkdir(parents=True)
+            subprocess.run([sys.executable, str(gen), str(yaml_path), "--out",
+                            str(dest / "board_config.h")], check=True, capture_output=True)
+        for fname in GENERATED:
+            a, b = now / fname, then / fname
+            assert a.exists() == b.exists(), (name, fname)
+            if a.exists():
+                assert a.read_bytes() == b.read_bytes(), (name, fname)
+        checked += 1
+    assert checked >= 8

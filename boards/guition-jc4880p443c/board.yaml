@@ -50,9 +50,9 @@ board:
   # 5632 real - 3740 = 1892 B free.
   main_task_stack: 5120
 
-  # source: SCH-3 "Full Speed USB" block is the P4 USB-Serial/JTAG unit (flashing + console, no
-  # USB-UART bridge); the owner's bench notes saw 303a:1001 on this connector
-  console: usb_jtag
+  # source: owner decision 2026-12-23 (SPEC-port-p4-11): TinyUSB owns the connector, as on the
+  # ESP32-S3 boards; the USB-Serial/JTAG console is brought up at runtime in mode B only
+  console: none
 
   # SDMMC slot 0, 4-bit. The kernel brings it up with the legacy SDMMC host and powers the
   # card from the P4's on-chip LDO (vfs.c). There is no card-detect or write-protect line (SCH-1).
@@ -221,16 +221,35 @@ board:
     # source: esp_hosted default for the P4 host; dated bench: 40000 kHz first, drop to 20000 on CRC errors (2026-12-19)
     freq_khz: 40000
 
+  # The connector in use is the one that enumerates as 303a:1001 by default (the P4's
+  # USB-Serial/JTAG unit, on PHY 0). `usb` hands PHY 0 to the full-speed OTG controller;
+  # the kernel gives it back to USB-Serial/JTAG before every restart (docs/dev/usb-mtp.md).
+  usb:
+    mode: otg
+    # source: the ESP32-S3 boards' board.yaml: VID 0x303A (Espressif)
+    vid: 0x303A
+    # source: the ESP32-S3 boards' board.yaml: PID 0x4DAE (DuneOS device)
+    pid: 0x4DAE
+    mtp:
+      backend: sd
+    cdc:
+      enabled: true
+    otg_port:
+      # source: IDF components/soc/esp32p4/register/hw_ver1/soc/io_mux_reg.h:167-170 (PHY 0 = GPIO24/25, PHY 1 = GPIO26/27) and SCH-3 block "Full Speed USB" to module pins USB1_P1_N/P; the module's inner trace is inferred, not read
+      speed: full
+      # source: bench 2026-12-18: the connector in use enumerates as 303a:1001, which is USB-Serial/JTAG on PHY 0 by default (IDF esp_hal_usb/esp32p4 usb_wrap_ll.h)
+      phy: 0
+
   # Left undeclared, for the next slices (see docs in ROADMAP Phase 28):
   #   touch      GT911 on i2c 0; RST/INT disputed between sources (22/21 vs 3/none)
   #   ble        the ESP32-C6's Bluetooth over the same link: DuneOS has no BLE stack
   #   battery    IP5306 + divider on GPIO53 (ADC2 ch4, ratio 1.68: needs a num/den pair)
-  #   usb otg    P4 HS controller on the second USB-C
+  #   usb otg    the high-speed controller on the second USB-C: unused by decision
   #   buttons    BOOT = GPIO35, a strapping pin: no recovery_pin is possible
   #   camera     MIPI-CSI OV02C10
 
   # The ESP32-C6 is the one companion chip: DuneOS ships its esp_hosted slave firmware
-  # (firmware/catalogue.yaml) and offers its update through /dev/companion0 and `fwupd`.
+  # (firmware/catalogue.yaml) and offers its update through /dev/companion0 and `companion`.
   companions:
     # source: SPEC-port-p4-10 Scope 1; the C6 of the wifi block above
     - id: c6

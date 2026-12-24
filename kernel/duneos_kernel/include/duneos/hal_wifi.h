@@ -114,14 +114,47 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk);
 /* Disconnect the station interface and stop the radio's STA activity. */
 int hal_wifi_disconnect(void);
 
+/* Pairwise cipher set of a soft-AP; DEFAULT is whatever the radio does unasked. */
+typedef enum {
+    HAL_WIFI_AP_CIPHER_DEFAULT = 0,
+    HAL_WIFI_AP_CIPHER_TKIP,
+    HAL_WIFI_AP_CIPHER_CCMP,
+    HAL_WIFI_AP_CIPHER_TKIP_CCMP,
+    HAL_WIFI_AP_CIPHER_GCMP,
+    HAL_WIFI_AP_CIPHER_GCMP256,
+} hal_wifi_ap_cipher_t;
+
+/* Protected management frames of a soft-AP. */
+typedef enum {
+    HAL_WIFI_AP_PMF_DEFAULT = 0,
+    HAL_WIFI_AP_PMF_CAPABLE,
+    HAL_WIFI_AP_PMF_REQUIRED,
+} hal_wifi_ap_pmf_t;
+
+/* What a soft-AP asks of the radio. auth is HAL_WIFI_AUTH_OPEN, _WPA_PSK, _WPA2_PSK,
+ * _WPA_WPA2_PSK, _WPA3_PSK or _WPA2_WPA3_PSK. */
+typedef struct {
+    hal_wifi_auth_t      auth;
+    hal_wifi_ap_cipher_t cipher;
+    hal_wifi_ap_pmf_t    pmf;
+} hal_wifi_ap_sec_t;
+
+/* What a backend's soft-AP can do (hal_wifi_ap_caps()). A backend with no AP reports 0. */
+#define HAL_WIFI_AP_CAP_AP    0x1u   /* it can host an AP at all */
+#define HAL_WIFI_AP_CAP_SAE   0x2u   /* WPA3-SAE */
+#define HAL_WIFI_AP_CAP_GCMP  0x4u   /* GCMP and GCMP-256 */
+
+unsigned hal_wifi_ap_caps(void);
+
 /*
  * Start a soft-AP advertising ssid with psk (NULL or "" for an open AP) on the
- * given channel. The radio must already be in HAL_WIFI_MODE_APSTA
- * (hal_wifi_set_mode()); this call does not change the mode. The backend keeps
- * no copy of psk and never stores it. A backend whose radio cannot host an AP
- * returns -ENOTSUP before it touches the radio.
+ * given channel, secured as sec asks (NULL: WPA2-PSK with the radio's default
+ * ciphers when psk is set, open otherwise). The radio must already be in
+ * HAL_WIFI_MODE_APSTA (hal_wifi_set_mode()); this call does not change the mode.
+ * The backend keeps no copy of psk and never stores it. A backend whose radio
+ * cannot host an AP returns -ENOTSUP before it touches the radio.
  */
-int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel);
+int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel, const hal_wifi_ap_sec_t *sec);
 
 /*
  * Change the operating mode at run time. Only HAL_WIFI_MODE_STA and
@@ -189,10 +222,11 @@ int hal_wifi_stop(void);
 
 /*
  * Stop the radio and release the driver's own memory: the inverse of
- * hal_wifi_init() for the WiFi driver alone (the shared services hal_wifi_init()
- * started stay up). Not an error when the driver is not initialised. A later
- * hal_wifi_init() brings it back. -EOPNOTSUPP on a backend that cannot give the
- * driver back, which then stays initialised.
+ * hal_wifi_init(), including the shared services (NVS, default event loop) it
+ * started itself; a loop somebody else created is left in place. Not an error
+ * when the driver is not initialised. A later hal_wifi_init() brings it back.
+ * -EOPNOTSUPP on a backend that cannot give the driver back, which then stays
+ * initialised.
  */
 int hal_wifi_deinit(void);
 

@@ -1,0 +1,14 @@
+# Commissioning build of a board whose connector is shared with USB-Serial-JTAG (opt-in, never shipped):
+# a host that has not configured the bus within 30 s sends the board back to USB-Serial-JTAG, and the
+# low-power watchdog backs it up at 60 s (docs/dev/usb-mtp.md).
+#
+# Built through dbt, one build directory per variant, with the same lines as the fragments of
+# tests/board/net_tune/ (a test keeps them equal):
+#   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback
+#   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback-detached
+#   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback-watchdog
+CONFIG_DUNEOS_USB_COMMISSION=y
+# usb-fallback-detached: the device stays detached on purpose, to prove the fallback.
+# CONFIG_DUNEOS_USB_COMMISSION_DETACHED is not set
+# usb-fallback-watchdog (needs the detached option): no software timer, to prove the low-power watchdog.
+# CONFIG_DUNEOS_USB_COMMISSION_NO_TIMER is not set

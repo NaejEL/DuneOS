@@ -1,4 +1,8 @@
 name: iw
-version: "0.2.0"
+version: "0.3.0"
 required_abi_version: 1
 permissions: 96
+capabilities: [wifi]
+sources:
+  - $SDK/net/wpa_client.c
+  - $SDK/net/wpa_scan.c

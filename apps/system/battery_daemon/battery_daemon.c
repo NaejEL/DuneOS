@@ -34,8 +34,6 @@ extern void duneos_exit(int code);
 
 void app_main(void)
 {
-    dlog_open("battery_daemon");
-
     battery_handle_t *h = battery_open();
     if (!h) duneos_exit(2);
 
@@ -47,11 +45,9 @@ void app_main(void)
      *
      * Not fatal: a gauge that refuses reconfiguration still reports a voltage,
      * and a battery indicator that is wrong is better than a daemon that is
-     * absent. Logged either way — a silently rescaled gauge would be worse
-     * than both. */
+     * absent. A refusal is logged to the kernel ring. */
     int prov = duneos_battery_provision(h);
-    if (prov > 0)      DLOGI("gauge reconfigured to the board's pack");
-    else if (prov < 0) DLOGW("gauge keeps its own configuration (%d)", prov);
+    if (prov < 0) DLOGW("gauge keeps its own configuration (%d)", prov);
 
     /* The charger, when the board has one. It is the authority on whether the
      * cell is full: the gauge only knows what it inferred from a current taper
@@ -65,8 +61,7 @@ void app_main(void)
         DLOGW("charger not responding; status will come from the gauge alone");
     } else {
         int crc = duneos_charger_configure(chg);
-        if (crc > 0)      DLOGI("charger set to the board's charge profile");
-        else if (crc < 0) DLOGW("charger keeps its own profile (%d)", crc);
+        if (crc < 0) DLOGW("charger keeps its own profile (%d)", crc);
     }
 #endif
 

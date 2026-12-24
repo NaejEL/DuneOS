@@ -1,5 +1,10 @@
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE   /* DT_REG and DT_DIR of <dirent.h> */
+#endif
+
 #include "ls_fmt.h"
 
+#include <dirent.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -25,6 +30,12 @@ int ls_parse(int argc, char **argv, ls_opts_t *o, int *first)
     }
     *first = i;
     return 0;
+}
+
+int ls_needs_stat(const ls_opts_t *o, int d_type)
+{
+    if (d_type != DT_REG && d_type != DT_DIR) return 1;
+    return o->lng || (o->classify && d_type == DT_REG);
 }
 
 static void human(uint64_t bytes, char out[24])

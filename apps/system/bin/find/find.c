@@ -13,6 +13,10 @@
  * through the recursion by pointer — frames stay tiny.
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE   /* DT_REG and DT_DIR of <dirent.h> */
+#endif
+
 #include <unistd.h>
 #include <string.h>
 #include <stdio.h>
@@ -42,8 +46,13 @@ static void walk(char *path, int len, int depth)
         int nl = snprintf(path + len, PATH_MAX_LEN - len, "/%s", e->d_name);
         if (nl <= 0 || len + nl >= PATH_MAX_LEN) { path[len] = '\0'; continue; }
 
-        struct stat st;
-        int isdir = (stat(path, &st) == 0 && S_ISDIR(st.st_mode));
+        int isdir;
+        if (e->d_type == DT_DIR || e->d_type == DT_REG) {
+            isdir = e->d_type == DT_DIR;
+        } else {
+            struct stat st;
+            isdir = (stat(path, &st) == 0 && S_ISDIR(st.st_mode));
+        }
 
         int typeok = (g_type == 0) || (g_type == 'd' && isdir) || (g_type == 'f' && !isdir);
         if (typeok && (!g_name || duneos_globmatch(g_name, e->d_name)))

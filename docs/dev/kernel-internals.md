@@ -26,7 +26,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here; the `duneos_vfs_*` functions return 0 or `-errno`. |
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
-| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked heap-backed files (`duneos/tmpfs_store.h`), one mutex. |
+| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
 | `klog.c` | Ring logger behind `/dev/kmsg` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
@@ -188,7 +188,9 @@ the old name. A child with no `heap_size` borrows the captured pool when it is f
 `duneos_loader_run_captured()` calls `app_main()` as an ordinary
 function **in the caller's task** and captures its stdout.
 fd 1 is bound to `/dev/shellpipe` on the first captured run and a healthy run
-never closes it (each run probes it and rebinds if an app closed or replaced it);
+never touches it (each run probes it and rebinds if an app closed or replaced it);
+the bind opens the device and puts it on fd 1 with the fd table's atomic `dup2`, so fd 1
+is never free for another task's `open()` to take;
 a run only switches the sink, and fds the app leaves open are closed when it ends
 (ADR 016 addendum).
 `/dev/shellpipe` forwards a write to the sink only when the writing task is the one
@@ -240,7 +242,7 @@ task before unloading its code.
 
 #### Stopping an app (ADR 060)
 
-`kill`/`stop`/`restart` by name, `duneos_child_stop` (Ctrl-C) and the stop of a dead
+`kill` and `killall`, `stop` and `restart`, `duneos_child_stop` (Ctrl-C) and the stop of a dead
 parent's child do **not** post a forced exit. They mark the slot `stop_pending` and wake the
 task through its devfs select registration. The exported `select`, `usleep`, `sleep`,
 `nanosleep` and `duneos_recv` are kernel wrappers (`symbols.c`, `duneos_recv` in
@@ -460,6 +462,31 @@ only the backlight changes, and `/dev/gpiochip0` writes to the backlight pin are
 recorded, not applied, while the screen is off. A board without the key compiles
 all of it to no-ops.
 
+## Event-driven input and sleep-ready sources
+
+Input sources wait on interrupts wherever the hardware allows
+([ADR 069](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/069-event-driven-input-and-light-sleep.md)).
+The GPIO buttons a board declares under `buttons:` are kernel-side
+(`src/drivers/input/btn_irq.c`): an edge interrupt opens a debounce window
+(`btn_debounce.c`, pure), a one-shot timer confirms it, and the press or release
+enters `/dev/input/event0` stamped with the edge's own time. They are armed from
+`duneos_init_load()`, after the recovery-pin read, because a button can share that
+pin. The encoder is a PCNT interrupt backend.
+
+When the screen goes off every source enters a sleep-ready state
+(`input_sources.c`, decided by the pure `input_sleep.c`): it holds no power-management
+lock and its lines are armed as level wake sources through the GPIO HAL
+(`duneos_hal_gpio_wake_arm`). The encoder parks its PCNT unit
+(`duneos_hal_encoder_park`) and re-seats the decoder from the A/B levels when it
+resumes (`enc_reconcile.c`). The `duneos_pwr` tick re-reads the wake lines while a
+source sleeps, so a key held down lights the screen even when no interrupt
+reached the kernel. A safe boot never enters the state.
+
+The keyboard matrix cannot raise an interrupt (its row decoder has no enable line),
+so `kb_iomatrix` keeps a periodic scan, made cheap by the GPIO v2 line requests: the
+row-select lines are one request and the columns another, each set or read whole in one
+ioctl, 16 calls per full scan.
+
 ## `/sys` and `/proc`
 
 `src/vfs/vfs_attrfs.c` is one small engine, mounted twice by `vfs_pseudo.c`: `/sys`
@@ -486,7 +513,7 @@ current level, 0 = dark), so `libst7789`'s request cannot detach LEDC. It applie
 the panel is lit and the screen is on, so wake restores the level. The mode comes from
 `display.backlight` (`pwm` through `hal_pwm`, `pulse`, `switch`); `backlight_level.c` is the pure,
 host-tested mapping. Userspace helper: `sdk/display/backlight.c`, see
-[Graphics](sdk/graphics.md).
+[Graphics](../../sdk/display/README.md).
 
 ### `/dev/fb0` on a MIPI-DSI panel
 

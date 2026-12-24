@@ -81,6 +81,7 @@ test_osal_mutex
 test_tvbgone
 test_splash_geom
 test_usb_boot_mode
+test_usb_boot_mode_s3
 test_usb_touch
 test_osal_mem
 test_osal_evgrp
@@ -95,6 +96,8 @@ test_stack_stash
 test_ui_icon_path
 test_st7789_seq
 test_tmpfs_store
+test_chunk_pool
+test_heap_map
 test_shell_redir_policy
 test_tmpfs_readdir
 test_shell_run_path
@@ -196,6 +199,9 @@ test_vfs_console
 boot_core_*/
 test_ui_statusbar
 test_libdune_net
+test_enc_reconcile
+test_button_debounce
+test_input_sleep_ready
 test_edit_buf
 test_edit_save
 test_init_after
@@ -290,4 +296,12 @@ test_httpc
 test_httpd_sock
 test_bala_led_remote
 test_netmem_bringup
+test_ap_auth
+test_ifupdown
+test_networking
+test_dnsmasq
+test_wget
+test_hostapd
+test_hostapd_cli
 test_httpd_sock.??????
+test_dlog_ring

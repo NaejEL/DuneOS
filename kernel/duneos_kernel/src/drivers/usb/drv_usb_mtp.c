@@ -23,6 +23,7 @@
 #include "duneos/sd_admin.h"
 #include "duneos/vfs.h"
 
+#include "board_config.h"
 #include "device/usbd_pvt.h"
 #include "esp_heap_caps.h"
 
@@ -52,6 +53,14 @@ static const char *TAG = "duneos/mtp";
 #define MTP_WRITE_BUF    CONFIG_DUNEOS_MTP_WRITE_BUF
 _Static_assert(MTP_WRITE_BUF % 512 == 0 && MTP_WRITE_BUF >= MTP_DATASET_MAX,
                "the MTP write buffer is whole sectors and holds a dataset");
+
+/* TinyUSB's DWC2 driver runs in DMA mode on the ESP32-P4, whose L1 cache line is 64 B: a
+ * buffer the controller writes must start on a line and share it with nothing. */
+#ifdef DUNEOS_USB_OTG_PHY
+#define MTP_DMA_ALIGN    64
+#else
+#define MTP_DMA_ALIGN    4
+#endif
 
 #define MTP_FS_PACKET    64
 #define MTP_CT_DATA      2u
@@ -259,7 +268,7 @@ static void index_notice(void *ctx, int what)
 static void *payload_alloc(void *ctx, size_t n)
 {
     (void)ctx;
-    return heap_caps_aligned_alloc(4, n,
+    return heap_caps_aligned_alloc(MTP_DMA_ALIGN, n,
                                    MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
 }
 
@@ -298,8 +307,9 @@ static struct {
 } s;
 
 static mtp_t   s_mtp;
-static uint8_t s_in[MTP_XFER_BUF] __attribute__((aligned(4)));
-static uint8_t s_out[MTP_XFER_BUF] __attribute__((aligned(4)));
+static uint8_t s_in[MTP_XFER_BUF] __attribute__((aligned(MTP_DMA_ALIGN)));
+static uint8_t s_out[MTP_XFER_BUF] __attribute__((aligned(MTP_DMA_ALIGN)));
+_Static_assert(MTP_XFER_BUF % MTP_DMA_ALIGN == 0, "the bulk buffers own whole cache lines");
 
 /* SETTINGS-05: /dev/sdctl refuses an eject, remount or format while a session is
  * open, and this answers OpenSession Device_Busy while one runs. */

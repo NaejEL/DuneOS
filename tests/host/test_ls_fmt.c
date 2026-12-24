@@ -1,3 +1,5 @@
+#include <dirent.h>
+
 #include "tassert.h"
 #include "ls_fmt.h"
 
@@ -44,6 +46,26 @@ int main(void)
     CHECK_INT(first, 2);
     char *bad[] = { "ls", "-x" };
     CHECK_INT(ls_parse(2, bad, &o, &first), 'x');
+
+    static const char *const none_needed[] = { NULL, "-a", "-1", "-p" };
+    for (unsigned i = 0; i < sizeof none_needed / sizeof none_needed[0]; i++) {
+        char *av[] = { "ls", (char *)none_needed[i] };
+        ls_parse(none_needed[i] ? 2 : 1, av, &o, &first);
+        CHECK_INT(ls_needs_stat(&o, DT_REG), 0);
+        CHECK_INT(ls_needs_stat(&o, DT_DIR), 0);
+        CHECK_INT(ls_needs_stat(&o, DT_UNKNOWN), 1);
+        CHECK_INT(ls_needs_stat(&o, DT_LNK), 1);
+    }
+    char *lng[] = { "ls", "-l" };
+    ls_parse(2, lng, &o, &first);
+    CHECK_INT(ls_needs_stat(&o, DT_REG), 1);
+    CHECK_INT(ls_needs_stat(&o, DT_DIR), 1);
+    CHECK_INT(ls_needs_stat(&o, DT_UNKNOWN), 1);
+    char *cls[] = { "ls", "-F" };
+    ls_parse(2, cls, &o, &first);
+    CHECK_INT(ls_needs_stat(&o, DT_REG), 1);
+    CHECK_INT(ls_needs_stat(&o, DT_DIR), 0);
+    CHECK_INT(ls_needs_stat(&o, DT_UNKNOWN), 1);
 
     return t_report("test_ls_fmt");
 }

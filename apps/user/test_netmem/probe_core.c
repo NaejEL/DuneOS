@@ -57,16 +57,23 @@ static int parse_mode(int argc, char **argv, probe_args_t *out)
         return 0;
     }
     if (strcmp(mode, "source") == 0) {
-        if (argc < 5 || argc > 6) return -EINVAL;
+        if (argc < 5 || argc > 7) return -EINVAL;
         out->mode = PROBE_SOURCE;
         out->chunk = PROBE_SEND_CHUNK;
+        out->sender = PROBE_SEND_FILL;
         if (parse_host(argv[2], out->host) != 0) return -EINVAL;
         if (parse_uint(argv[3], 65535, &out->port) != 0 || out->port < 1) return -EINVAL;
         if (parse_uint(argv[4], PROBE_MAX_SECONDS, &out->seconds) != 0 || out->seconds < 1)
             return -EINVAL;
-        if (argc == 6 && (parse_uint(argv[5], PROBE_SEND_CHUNK, &out->chunk) != 0 ||
+        if (argc >= 6 && (parse_uint(argv[5], PROBE_SEND_CHUNK, &out->chunk) != 0 ||
                           out->chunk < 1))
             return -EINVAL;
+        if (argc == 7) {
+            if (strcmp(argv[6], "fill") == 0) out->sender = PROBE_SEND_FILL;
+            else if (strcmp(argv[6], "block") == 0) out->sender = PROBE_SEND_BLOCK;
+            else if (strcmp(argv[6], "one") == 0) out->sender = PROBE_SEND_ONE;
+            else return -EINVAL;
+        }
         return 0;
     }
     if (strcmp(mode, "conns") == 0) {
@@ -200,10 +207,21 @@ int probe_format_get_result(char *out, size_t n, const probe_http_t *h, uint32_t
                     h->line, (unsigned long)h->body, (unsigned)ms);
 }
 
+const char *probe_send_name(probe_send_t m)
+{
+    switch (m) {
+    case PROBE_SEND_FILL:  return "fill";
+    case PROBE_SEND_BLOCK: return "block";
+    case PROBE_SEND_ONE:   return "one";
+    }
+    return "?";
+}
+
 int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, size_t chunk_len,
-                     probe_source_result_t *out)
+                     probe_send_t sender, probe_source_result_t *out)
 {
     memset(out, 0, sizeof(*out));
+    out->sender = sender;
     int fd = io->open_conn(io->ctx);
     if (fd < 0) return -ECONNREFUSED;
     out->connected = 1;
@@ -212,21 +230,29 @@ int probe_source_run(const probe_io_t *io, uint32_t seconds, const char *chunk, 
     const uint32_t start = io->now_ms(io->ctx);
     const uint32_t limit = seconds * 1000u;
     while (!io->stopped(io->ctx) && io->now_ms(io->ctx) - start < limit) {
+        if (sender == PROBE_SEND_BLOCK) {
+            long n = io->send(io->ctx, fd, chunk, chunk_len, 1);
+            if (n < 0) break;
+            out->wakes++;
+            if (n == 0) { out->eagain++; continue; }
+            out->sends++;
+            if ((size_t)n < chunk_len) out->shorts++;
+            out->total += (uint64_t)n;
+            continue;
+        }
         int ready = io->wait_writable(io->ctx, fd, PROBE_WRITE_SLICE_MS);
         if (ready < 0) break;
         if (ready == 0) continue;
         out->wakes++;
-        /* A send buffer of 2 x MSS reads writable only once it is empty (lwIP's
-         * send low-water mark sits one byte below its size), so each wake must
-         * fill it, in whole segments: write until the socket answers EAGAIN. */
         int failed = 0;
         while (!io->stopped(io->ctx) && io->now_ms(io->ctx) - start < limit) {
-            long n = io->send(io->ctx, fd, chunk, chunk_len);
+            long n = io->send(io->ctx, fd, chunk, chunk_len, 0);
             if (n < 0) { failed = 1; break; }
             if (n == 0) { out->eagain++; break; }
             out->sends++;
             if ((size_t)n < chunk_len) out->shorts++;
             out->total += (uint64_t)n;
+            if (sender == PROBE_SEND_ONE) break;
         }
         if (failed) break;
     }
@@ -240,7 +266,7 @@ int probe_format_source_stats(char *out, size_t n, const probe_source_result_t *
     uint32_t per_wake = r->wakes ? (uint32_t)(r->total / r->wakes) : 0;
     uint32_t per_s = r->ms ? (uint32_t)((uint64_t)r->wakes * 1000u / r->ms) : 0;
     return snprintf(out, n,
-                    "netmem: source-stats chunk=%u wakes=%u sends=%u eagain=%u short=%u bytes_per_wake=%u wakes_per_s=%u\r\n",
-                    (unsigned)chunk, (unsigned)r->wakes, (unsigned)r->sends, (unsigned)r->eagain,
+                    "netmem: source-stats chunk=%u mode=%s wakes=%u sends=%u eagain=%u short=%u bytes_per_wake=%u wakes_per_s=%u\r\n",
+                    (unsigned)chunk, probe_send_name(r->sender), (unsigned)r->wakes, (unsigned)r->sends, (unsigned)r->eagain,
                     (unsigned)r->shorts, (unsigned)per_wake, (unsigned)per_s);
 }

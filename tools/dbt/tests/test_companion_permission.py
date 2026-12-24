@@ -37,7 +37,7 @@ def test_the_capability_map_names_it_and_ties_it_to_the_driver():
 
 
 def test_the_manifest_accepts_the_permission_mask_of_fwupd():
-    manifest = yaml.safe_load(blob("apps/system/bin/fwupdmgr/duneos.yaml"))
+    manifest = yaml.safe_load(blob("apps/system/bin/companion/duneos.yaml"))
     mask = int(manifest["permissions"])
     assert mask & (1 << 13)
     assert mask == (1 << 13) | 32 | 64
@@ -47,7 +47,7 @@ def test_the_manifest_accepts_the_permission_mask_of_fwupd():
 def test_no_other_system_bin_holds_it():
     for path in subprocess.run(["git", "-C", str(REPO_ROOT), "ls-files", "apps"],
                                capture_output=True, check=True).stdout.decode().split():
-        if not path.endswith("duneos.yaml") or path.startswith("apps/system/bin/fwupdmgr/"):
+        if not path.endswith("duneos.yaml") or path.startswith("apps/system/bin/companion/"):
             continue
         mask = int(yaml.safe_load(blob(path)).get("permissions", 0))
         # 255 and similar "everything" masks of older apps are below bit 13

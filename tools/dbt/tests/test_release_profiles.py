@@ -20,11 +20,14 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # against a 26-block margin with it (flash minimal, assets on SD).
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
+# The network commands ship on the SD card of the -full profiles; a release image carries no
+# network service and no configuration file, and keeps its flash margin.
+NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
 # start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
 # rx, rb, stty, sha256sum: serial deploy tools, carried only by a board with a UART console and no USB file transfer.
 SERIAL_DEPLOY = {"rx", "rb", "stty", "sha256sum"}
-FLASH_EXEMPT = {"cardputer-release": {"shot", "nano", "sh", "start-stop-daemon"} | SERIAL_DEPLOY,
-                "t-embed-release": {"nano", "start-stop-daemon"} | SERIAL_DEPLOY}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY,
+                "t-embed-release": {"edit", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 
@@ -92,6 +95,6 @@ def test_every_shell_command_under_apps_system_bin_is_in_the_flash_image(name):
     board = expand_doc(tracked_yaml(f"profiles/{name}/profile.yaml"))["board"]
     cfg = tracked_yaml(f"boards/{board}/board.yaml")
     cfg = cfg.get("board", cfg) or {}
-    no_companion = set() if cfg.get("companions") else {"fwupdmgr"}   # ADR 076
+    no_companion = set() if cfg.get("companions") else {"companion"}   # ADR 076
     missing = commands - apps - FLASH_EXEMPT.get(name, set()) - no_companion
     assert not missing, sorted(missing)

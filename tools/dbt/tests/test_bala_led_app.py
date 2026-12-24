@@ -303,8 +303,8 @@ def test_the_runner_accepts_a_good_demo_and_a_good_watch_and_refuses_a_missing_s
 
 def test_nothing_this_change_adds_names_the_speaker_or_a_credential():
     own = [p for prefix in (BALA, LEDS, SAFE) for p in _tracked(prefix) if p.endswith((".c", ".h", ".yaml", ".md"))]
-    named = [SCRIPT, "profiles/m5stack-core-led/profile.yaml", "docs/user/bala.md", "docs/user/led-strip.md",
-             "docs/dev/sdk/led.md", "tests/host/bala.mk", "tests/host/test_bala_led.c",
+    named = [SCRIPT, "profiles/m5stack-core-led/profile.yaml", "apps/user/leds/README.md",
+             "sdk/led/README.md", "tests/host/bala.mk", "tests/host/test_bala_led.c",
              "tests/host/test_bala_cli.c", "tests/host/test_bala_log.c", "tests/host/test_bala_conf.c",
              "tests/host/test_bala_safe.c", "tools/dbt/tests/test_bspgen_led_segments.py",
              "tools/dbt/tests/test_bala_board_scripts.py"]

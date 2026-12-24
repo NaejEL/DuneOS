@@ -270,10 +270,10 @@ static ssize_t line_read(duneos_devfd_t *fd, void *buf, size_t len)
 
     req_t *r = &s_req[idx];
     struct gpio_v2_line_event *out = buf;
-    uint64_t now = duneos_hal_monotonic_us();
     size_t count = 0;
 
     osal_critical_enter(&s_lock);
+    uint64_t now = duneos_hal_monotonic_us();
     for (unsigned k = s_tail; k != s_head && count < room; k = (k + 1) % GPIO_V2_EV_RING) {
         event_t *e = &s_ring[k];
         if (!e->live || e->req != idx) continue;

@@ -71,8 +71,8 @@ absent.
 
 | Board | Interfaces tested | Interfaces passed |
 | --- | --- | --- |
-| lilygo-t-embed-cc1101 | 339 | 321 |
-| m5stack-cardputer | 339 | 321 |
+| lilygo-t-embed-cc1101 | 328 | 310 |
+| m5stack-cardputer | 328 | 310 |
 
 ### Running the suite
 
@@ -247,7 +247,7 @@ in one call. Its status is in the table below.
 | `wcstombs` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: wcstombs | untested | untested |
 | `wctomb` | POSIX_C_LANG_SUPPORT | PSE51 | `stdlib.h` | absent | - |  |  | undefined: wctomb | untested | untested |
 | `clearerr` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: clearerr | untested | untested |
-| `close` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `close` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `dprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | kernel |  |  | not declared by <stdio.h>; the app must declare the prototype itself | untested | untested |
 | `fclose` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fclose | untested | untested |
 | `fdopen` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fdopen | untested | untested |
@@ -270,9 +270,9 @@ in one call. Its status is in the table below.
 | `getdelim` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getdelim | untested | untested |
 | `getline` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: getline | untested | untested |
 | `isatty` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: isatty | untested | untested |
-| `open` | POSIX_DEVICE_IO | PSE51 | `fcntl.h` | provided | kernel |  |  |  | pass | pass |
+| `open` | POSIX_DEVICE_IO | PSE51 | `fcntl.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `perror` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: perror | untested | untested |
-| `poll` | POSIX_DEVICE_IO | PSE51 | `poll.h` | provided | kernel |  |  |  | pass | pass |
+| `poll` | POSIX_DEVICE_IO | PSE51 | `poll.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `pread` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pread | untested | untested |
 | `printf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: printf | untested | untested |
 | `pselect` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | absent | - |  |  | undefined: pselect | untested | untested |
@@ -280,9 +280,9 @@ in one call. Its status is in the table below.
 | `putchar` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: fputc, stdout | untested | untested |
 | `puts` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: puts | untested | untested |
 | `pwrite` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pwrite | untested | untested |
-| `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `scanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: scanf | untested | untested |
-| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL | pass | pass |
+| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL | untested (stale) | untested (stale) |
 | `setbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setbuf | untested | untested |
 | `setvbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setvbuf | untested | untested |
 | `ungetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ungetc | untested | untested |
@@ -291,7 +291,7 @@ in one call. Its status is in the table below.
 | `vfscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vfscanf | untested | untested |
 | `vprintf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vprintf | untested | untested |
 | `vscanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: vscanf | untested | untested |
-| `write` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `write` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `mlockall` | POSIX_MEMLOCK | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `munlockall` | POSIX_MEMLOCK | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
 | `mlock` | POSIX_MEMLOCK_RANGE | PSE51 | `sys/mman.h` | absent | - |  |  | <sys/mman.h> is missing from the toolchain | untested | untested |
@@ -739,10 +739,10 @@ in one call. Its status is in the table below.
 | `wmemset` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wmemset | untested | untested |
 | `wprintf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wprintf | untested | untested |
 | `wscanf` | POSIX_C_LANG_WIDE_CHAR | PSE52 | `wchar.h` | absent | - |  |  | undefined: wscanf | untested | untested |
-| `dup` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
-| `dup2` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
-| `fcntl` | POSIX_FD_MGMT | PSE52 | `fcntl.h` | provided | kernel |  |  |  | pass | pass |
-| `lseek` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `dup` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `dup2` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `fcntl` | POSIX_FD_MGMT | PSE52 | `fcntl.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
+| `lseek` | POSIX_FD_MGMT | PSE52 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `access` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: access | untested | untested |
 | `chdir` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: chdir | untested | untested |
 | `chmod` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: chmod | untested | untested |
@@ -798,7 +798,7 @@ in one call. Its status is in the table below.
 | `tmpfile` | POSIX_FILE_SYSTEM | PSE52 | `stdio.h` | absent | - |  |  | undefined: tmpfile | untested | untested |
 | `truncate` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: truncate | untested | untested |
 | `umask` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: umask | untested | untested |
-| `unlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | provided | kernel |  |  |  | pass | pass |
+| `unlink` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `unlinkat` | POSIX_FILE_SYSTEM | PSE52 | `unistd.h` | absent | - |  |  | undefined: unlinkat | untested | untested |
 | `utime` | POSIX_FILE_SYSTEM | PSE52 | `utime.h` | absent | - |  |  | not declared by <utime.h> | untested | untested |
 | `utimensat` | POSIX_FILE_SYSTEM | PSE52 | `sys/stat.h` | absent | - |  |  | undefined: utimensat | untested | untested |

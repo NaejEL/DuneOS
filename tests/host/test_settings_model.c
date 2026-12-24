@@ -678,8 +678,128 @@ static void test_led_ring_panel(void)
     CHECK(strncmp(text, "effect: ", 8) == 0);
 }
 
+#define PSK_SENTINEL "SENTINEL-PSK-not-a-secret"
+
+static void ap_row_of(const char *state, bool installed, char *out, int cap)
+{
+    sm_ap_view_t v;
+    sm_ap_parse(state, installed, true, &v);
+    sm_ap_row(&v, out, cap);
+}
+
+static void test_ap_row(void)
+{
+    char row[96];
+
+    ap_row_of(NULL, false, row, sizeof(row));
+    CHECK_STR(row, "hostapd not installed");
+    ap_row_of(NULL, true, row, sizeof(row));
+    CHECK_STR(row, "off");
+    ap_row_of("state=DISABLED\nerror=none\nssid=\nnum_sta=0\n", true, row, sizeof(row));
+    CHECK_STR(row, "off");
+
+    ap_row_of("state=ENABLED\nerror=none\nssid=duneos\nchannel=1\nwpa=2\nkey_mgmt=WPA-PSK\n"
+              "pairwise=CCMP\nnum_sta=2\naddress=192.168.4.1\nowner=7\n",
+              true, row, sizeof(row));
+    CHECK_STR(row, "on: duneos 192.168.4.1 2 sta WPA-PSK CCMP");
+    ap_row_of("state=ENABLED\nerror=none\nssid=open1\nwpa=0\nnum_sta=0\naddress=192.168.4.1\n",
+              true, row, sizeof(row));
+    CHECK_STR(row, "on: open1 192.168.4.1 0 sta open");
+
+    ap_row_of("state=DISABLED\nerror=EBUSY\nowner=9\n", true, row, sizeof(row));
+    CHECK_STR(row, "error: EBUSY");
+
+    for (int i = 0; i < 4; i++) {
+        ap_row_of("state=ENABLED\nerror=none\nssid=duneos\nwpa=2\nkey_mgmt=WPA-PSK\n"
+                  "pairwise=CCMP\nnum_sta=1\naddress=192.168.4.1\n", true, row, 12 + i);
+        CHECK((int)strlen(row) < 12 + i);
+    }
+}
+
+static void test_ap_checks(void)
+{
+    CHECK_INT(sm_ap_check_psk("1234567"), -EINVAL);
+    CHECK_INT(sm_ap_check_psk("12345678"), 0);
+    char sixty3[64], sixty4[65];
+    memset(sixty3, 'a', 63);
+    sixty3[63] = '\0';
+    memset(sixty4, 'a', 64);
+    sixty4[64] = '\0';
+    CHECK_INT(sm_ap_check_psk(sixty3), 0);
+    CHECK_INT(sm_ap_check_psk(sixty4), -EINVAL);
+    CHECK_INT(sm_ap_check_psk("line\nbreak!"), -EINVAL);
+    CHECK_INT(sm_ap_check_ssid(""), -EINVAL);
+    CHECK_INT(sm_ap_check_ssid("duneos"), 0);
+    CHECK_INT(sm_ap_check_ssid("bad\nssid"), -EINVAL);
+}
+
+static void test_ap_rewrite(void)
+{
+    char out[SM_AP_CONF_CAP];
+
+    const char *old =
+        "# my access point\n"
+        "interface=ap0\n"
+        "ssid=old\n"
+        "channel=6\n"
+        "wpa=1\n"
+        "something_unknown=yes\n"
+        "wpa_passphrase=oldoldold\n"
+        "ssid=duplicate\n";
+    int n = sm_ap_conf_rewrite(old, "new net", PSK_SENTINEL, out, sizeof(out));
+    CHECK(n > 0);
+    CHECK_INT(n, (int)strlen(out));
+    CHECK_STR(out,
+              "# my access point\n"
+              "interface=ap0\n"
+              "ssid=new net\n"
+              "channel=6\n"
+              "wpa=2\n"
+              "something_unknown=yes\n"
+              "wpa_passphrase=" PSK_SENTINEL "\n"
+              "wpa_key_mgmt=WPA-PSK\n"
+              "rsn_pairwise=CCMP\n");
+
+    n = sm_ap_conf_rewrite(NULL, "duneos", "passphrase1", out, sizeof(out));
+    CHECK(n > 0);
+    CHECK_STR(out,
+              "interface=ap0\nhw_mode=g\nchannel=1\n"
+              "ssid=duneos\nwpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\n"
+              "wpa_passphrase=passphrase1\n");
+
+    CHECK_INT(sm_ap_conf_rewrite("channel=6\n", "x", "short", out, sizeof(out)), -EINVAL);
+    CHECK_INT(sm_ap_conf_rewrite("channel=6\n", "x", "passphrase1", out, 20), -ENOSPC);
+    CHECK_INT(sm_ap_conf_rewrite("channel=6", "x", "passphrase1", out, sizeof(out)) > 0, 1);
+    CHECK(strncmp(out, "channel=6\n", 10) == 0);
+}
+
+static void test_ap_toggle(void)
+{
+    sm_ap_view_t v;
+    sm_ap_parse(NULL, true, true, &v);
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_START);
+    sm_ap_parse("state=DISABLED\nerror=none\n", true, true, &v);
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_ENABLE);
+    sm_ap_parse("state=ENABLED\nerror=none\n", true, true, &v);
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_DISABLE);
+
+    /* a killed hostapd leaves its state file: it is not running, and the row says off */
+    sm_ap_parse("state=ENABLED\nerror=none\nssid=x\n", true, false, &v);
+    CHECK(!v.running);
+    CHECK_INT(sm_ap_toggle(&v), SM_AP_START);
+    char row[96];
+    ap_row_of(NULL, true, row, sizeof(row));
+    CHECK_STR(row, "off");
+    sm_ap_row(&v, row, sizeof(row));
+    CHECK_STR(row, "off");
+}
+
 int main(void)
 {
+    test_ap_row();
+    test_ap_checks();
+    test_ap_rewrite();
+    test_ap_toggle();
     test_led_ring_panel();
     test_info_lookup();
     test_visibility();

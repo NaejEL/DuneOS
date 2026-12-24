@@ -1,0 +1,5 @@
+# The commissioning build, detached, with no software timer: only the 60 s watchdog can bring the
+# connector back. dbt flash kernel --build-only --net-tune usb-fallback-watchdog
+CONFIG_DUNEOS_USB_COMMISSION=y
+CONFIG_DUNEOS_USB_COMMISSION_DETACHED=y
+CONFIG_DUNEOS_USB_COMMISSION_NO_TIMER=y

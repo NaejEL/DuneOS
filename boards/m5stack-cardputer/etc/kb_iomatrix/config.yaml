@@ -1,5 +1,7 @@
 # kb_iomatrix — per-modifier latch behaviour (ADR 027).
-# Edit + re-flash the sysbin to change how the CardPuter modifier keys stick.
+# Your own copy is /data/kb_iomatrix/config.yaml and wins over this one; it survives a
+# reflash. Change how the CardPuter modifier keys stick on the device:
+#   mkdir -p /data/kb_iomatrix; edit /data/kb_iomatrix/config.yaml; restart kb_iomatrix
 #
 #   momentary : hold to use, never latches (the bare modifier)
 #   toggle    : tap latches until the next tap — navigate/play without holding

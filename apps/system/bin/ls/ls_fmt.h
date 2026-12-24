@@ -25,6 +25,11 @@ typedef struct {
  * character of the unknown flag. */
 int ls_parse(int argc, char **argv, ls_opts_t *o, int *first);
 
+/* Whether printing an entry of type `d_type` (a DT_* value from readdir) needs a stat: its
+ * size and date for -l, its mode for -F on a regular file (a FAT file reports every mode
+ * as executable), and its kind when readdir gave none. */
+int ls_needs_stat(const ls_opts_t *o, int d_type);
+
 /* The line for one entry, without the newline. `size` is in bytes, `mtime` in seconds
  * since 1970 (0 when unknown). */
 void ls_format(const ls_opts_t *o, const char *name, int is_dir, int is_exec, uint64_t size,

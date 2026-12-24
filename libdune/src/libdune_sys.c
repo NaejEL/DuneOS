@@ -15,8 +15,10 @@
  */
 
 #include <duneos/libdune.h>
+#include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 extern const duneos_api_t *__duneos_api_ptr;
@@ -103,6 +105,29 @@ int duneos_supervisor_running_count(void)
 int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
 {
     return __duneos_api_ptr->sys.supervisor_list_slots((void *)out, count);
+}
+
+int duneos_app_slot(const char *name, duneos_slot_info_t *out)
+{
+    int cap = duneos_supervisor_running_count() + 4;
+    duneos_slot_info_t *slots = malloc((size_t)cap * sizeof(*slots));
+    if (!slots) return -ENOMEM;
+    int n = duneos_supervisor_list_slots(slots, cap);
+    int rc = -ENOENT;
+    for (int i = 0; i < n && i < cap; i++) {
+        if (slots[i].active && strcmp(slots[i].name, name) == 0) {
+            if (out) *out = slots[i];
+            rc = 0;
+            break;
+        }
+    }
+    free(slots);
+    return rc;
+}
+
+bool duneos_app_running(const char *name)
+{
+    return duneos_app_slot(name, NULL) == 0;
 }
 
 int duneos_supervisor_restart_by_name(const char *name)

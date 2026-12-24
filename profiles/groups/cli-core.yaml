@@ -7,6 +7,7 @@ name: cli-core
 description: "Shell commands: files, text, processes, system and network tools"
 
 members:
+  - sh
   - ls
   - cat
   - cp
@@ -49,14 +50,20 @@ members:
   - wpa_cli
   - ping
   - shot
+  - edit
+  - companion
+  - usbmode
+  - ifup
+  - ifdown
+  - wget
+  - hostapd_cli
 
+# What no board should get by default, each with a reason that is not a board capability
+# (a capability is declared in the bin's manifest and the expansion skips the member, with
+# one printed line, on a board that lacks it).
 excluded:
-  sh: needs PSRAM (ADR 074), so a no-PSRAM board cannot run it
-  nano: needs a display and is 37 KB; release profiles keep it on the SD
-  fwupdmgr: needs a companion board (capability companion)
   start-stop-daemon: only the images with a telnet service and the full ones carry it (a serial shell ends only when told to, so `&` is enough there); elsewhere copy it to the SD card
   rx: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
   rb: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
   stty: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
   sha256sum: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
-  usbmode: only makes sense on a board with USB-Serial/JTAG, which a plain ESP32 lacks

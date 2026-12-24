@@ -1,7 +1,7 @@
 """PORT-P4-10: the PC half of `dbt companion` against a fake board shell.
 
 No serial port, no `tools/dbt.py`: `update` and `list_companions` take the session as a
-parameter. The fake answers the commands the real `fwupdmgr` would.
+parameter. The fake answers the commands the real `companion` would.
 """
 
 import sys
@@ -26,7 +26,7 @@ class FakeBoard:
 
     def run(self, command, timeout):
         self.commands.append(command)
-        if command == "fwupdmgr get-devices":
+        if command == "companion list":
             running = self.after if self.rebooted else self.running
             verdict = "match" if running == "2.11.7" else "update-available"
             return shell.RunResult(LINE.format(running=running, verdict=verdict), 0, "ok")
@@ -61,8 +61,8 @@ def test_a_successful_update_is_dry_run_then_confirmed_then_applied_then_verifie
     code, text = run(board)
     assert code == 0
     assert "now runs 2.11.7" in text
-    assert board.commands == ["fwupdmgr get-devices", "fwupdmgr update c6 --dry-run",
-                              "fwupdmgr update c6 --yes", "fwupdmgr get-devices"]
+    assert board.commands == ["companion list", "companion update c6 --dry-run",
+                              "companion update c6 --yes", "companion list"]
     assert board.rebooted
 
 
@@ -108,8 +108,8 @@ def test_force_needs_a_reason_and_carries_it_to_both_commands():
     board = FakeBoard()
     code, _ = run(board, force=True, reason="bisecting")
     assert code == 0
-    assert board.commands[1] == 'fwupdmgr update c6 --dry-run --force --reason "bisecting"'
-    assert board.commands[2] == 'fwupdmgr update c6 --yes --force --reason "bisecting"'
+    assert board.commands[1] == 'companion update c6 --dry-run --force --reason "bisecting"'
+    assert board.commands[2] == 'companion update c6 --yes --force --reason "bisecting"'
 
 
 def test_a_reason_with_a_quote_is_refused():

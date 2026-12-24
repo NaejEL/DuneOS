@@ -8,7 +8,7 @@ description: "M5Stack Core network measurement image — m5stack-core-default pl
 # Why a separate profile: the default ships neither ap_smoke nor test_netmem and the Core has no
 # SD card, so the NET-RAM measurements (tests/board/net_ram_*.yaml) have no way to load them. `bala`
 # is in apps_flash only, for the soft-AP remote measurement (`bala --remote`, which never switches the
-# motors on), never in init_flash; `rm` (from the cli-core group) clears the files `wifi_daemon` publishes between measurements; bala_safe stays in
+# motors on), never in init_flash; `rm` (from the cli-core group) clears the files `wpa_supplicant` publishes between measurements; bala_safe stays in
 # init_flash, identical to the default's, as the boot safety. `ci_elect: false` keeps it out of CI's
 # build_profiles election (it would win on app count and the default would no longer be built); it is still
 # checked and packed through check_profiles and pack_boards. Never flashed for daily use.
@@ -20,7 +20,6 @@ apps_flash:
   - rb
   - stty
   - sha256sum
-  - btn_gpio
   - battery_daemon
   - launcher
   - settings
@@ -31,7 +30,10 @@ apps_flash:
   - waves
   - hello_world
   - test_fb
-  - wifi_daemon
+  - wpa_supplicant
+  - wpa_migrate
+  - ntpd
+  - networking
   - wifiscan
   - bala
   - bala_safe
@@ -41,10 +43,10 @@ apps_flash:
 
 init_flash:
   - { path: /bin/uart_shell.dap, restart: always }
-  - { path: /bin/btn_gpio.dap, restart: always }
   - { path: /bin/battery_daemon.dap, restart: always }
   - { path: /bin/bala_safe.dap, restart: "no" }
   - { path: /bin/launcher.dap, restart: always }
+  - { path: /bin/networking.dap, restart: no }
 
 apps_sd: []
 init_sd: []

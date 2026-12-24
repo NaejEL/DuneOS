@@ -225,6 +225,81 @@ FatFS under the unmount. `drv_usb_mtp.c` registers `sd_admin_busy()` as the prob
 as the administrator's `-EBUSY` source. An open MTP session makes those three actions fail with
 `EBUSY`, and the PC keeps browsing. Covered by `tests/host/test_mtp.c`.
 
+## The ESP32-P4: one connector, two owners
+
+The Guition's flashing connector is on the chip's PHY 0. By default USB-Serial/JTAG owns PHY 0
+and the full-speed OTG controller owns PHY 1; `LP_SYS.usb_ctrl` swaps them. `board.yaml`
+`usb.otg_port` (`speed: full`, `phy: 0`) says so, and bspgen emits `DUNEOS_USB_OTG_PHY`; the
+same MTP and CDC code then runs on the full-speed controller, and only the register access and
+the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h`).
+
+- **Taking PHY 0.** ESP-IDF's `usb_phy.c` never calls the selector, and it raises the drive
+  strength of GPIO26/27, not GPIO24/25. `duneos_hal_usb_phy_take()` selects PHY 0 for the OTG
+  controller, raises the drive strength of GPIO24/25, and disables the USB-Serial/JTAG pad, which
+  is now mapped to GPIO26/27: the pins of `/dev/uart1` and the RS-485 driver. The driver
+  passes `TINYUSB_PORT_FULL_SPEED_0` to esp_tinyusb, which sets up the full-speed PHY itself.
+- **Giving it back.** The selector is in the low-power domain: neither `esp_restart()` (CPUs
+  only) nor a core reset clears it. Every restart the driver asks for (`reboot`, `reboot
+  download`, `usbmode`, the 1200 and 2400 baud touches, both guards) goes through
+  `drv_usb_restart()`, which clears the crash guard, detaches from the bus (`tud_disconnect()`,
+  then 150 ms so the PC sees it leave), gives PHY 0 back and only then resets the whole digital
+  system. The driver also registers that function as an `esp_register_shutdown_handler()` handler,
+  so a caller of `esp_restart()` (the `reboot` command, the companion update) is routed to it
+  after the handlers registered later have run, and ESP-IDF's own CPU-only reset is never
+  reached. It does not return, so the handlers registered before it (the timer service's
+  timekeeping sync) are skipped. The one
+  exception is the liveness checker's reboot of a stuck kernel path: it keeps the crash guard
+  armed, so a reboot loop inside the window still reaches mode B. A restart nothing asked for
+  (panic, watchdog) is repaired at the next boot, which gives PHY 0 back before any other USB
+  action.
+- **Mode B.** `usbmode jtag`, `reboot download` and the guards restart without TinyUSB: the
+  connector is USB-Serial/JTAG again and the kernel installs its driver. `jtag_shell` opens the
+  secondary console (`/dev/secondary`, already registered by ESP-IDF, so no `esp_vfs` slot is
+  taken) while `usb_shell` finds `/dev/ttyGS0` with nothing behind it (`ENODEV`) and idles. In
+  the normal mode `jtag_shell` finds the CDC port and exits. The mode is one-shot: it lives in
+  `LP_STORE11` (`usb_boot_mode.h`), which reads zero after a power-on reset. Its upper byte
+  holds why (requested, crash guard, no host), and `klog` prints it.
+- **Download.** `reboot download` restarts into mode B, where esptool resets the chip into the
+  ROM itself, as at every flash of this board; the forced-download bit of the ROM is not used,
+  so nothing persistent can trap the board in the ROM. `dbt` accepts a 303a:1001 device on the
+  board's own USB port as the board in download mode.
+- **Crash guard (shipped).** `LP_STORE12` holds a count armed when the driver takes the PHY and
+  cleared after 10 s or by any deliberate restart. After two boots in a row that ended inside
+  the window, the next boot is mode B. An app that crashes at every boot reaches it too.
+- **Commissioning build (`sdkconfig.usb-fallback`, opt-in, never shipped).** A host that has not
+  configured the bus within 30 s, whatever the reason, sends the board to mode B; the
+  low-power watchdog, set to reset the RTC domain, backs it up at 60 s. A watchdog reset reads as
+  the fallback at the next boot only when a word kept across the reset says the build armed it
+  and no host ever configured the bus: esptool's own `--after watchdog-reset`, which `dbt` uses
+  after every flash, gives the same reset reason and must not send the board to mode B. `CONFIG_DUNEOS_USB_COMMISSION_DETACHED` keeps
+  the device detached on purpose and `..._NO_TIMER` (only with the detached option) leaves the
+  watchdog alone to prove it. Each build is one command, in its own build directory:
+  `python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback` (or
+  `usb-fallback-detached`, `usb-fallback-watchdog`).
+  A host-less start (battery, charger) is not a failure of the shipped build, which has no time
+  limit.
+- **Which port esp_tinyusb uses.** The driver passes `TINYUSB_PORT_FULL_SPEED_0` (the default
+  configuration macro picks the high-speed port on the P4, so the port is set explicitly).
+  esp_tinyusb 2.2.0 then installs a full-speed internal PHY and asks for no high-speed
+  descriptor: it checks the high-speed configuration only for `TINYUSB_PORT_HIGH_SPEED_0`, so
+  the full-speed configuration the driver passes is the only one used. The component's DCD mode
+  is its default, `CONFIG_TINYUSB_MODE_DMA` (buffer DMA); no DuneOS sdkconfig changes it.
+- **Buffers and cache.** TinyUSB's DWC2 driver runs in DMA mode on the P4, whose L1 cache line is
+  64 B. The two 512-byte bulk buffers of `drv_usb_mtp.c` are `aligned(64)` and a whole number of
+  lines, so they share a line with nothing, and sit in internal RAM (`nm -S` shows both on a
+  64-byte boundary in the HP L2 memory). The SendObject buffer is taken 64-byte aligned from the
+  DMA-capable heap. The cache clean and invalidate around each transfer are TinyUSB's DWC2
+  driver's; DuneOS adds none.
+- **Speed.** A full-speed port caps bulk transfers near 1.2 MB/s; the S3 boards read at 201 to
+  270 KB/s. The Guition's own throughput and its RAM cost with a session open have not been
+  measured yet.
+- **Image size.** The Guition kernel image is 1004096 B without USB and 1062048 B with TinyUSB, CDC
+  and MTP (57952 B more), in the 1572864 B application partition. The CardPuter and T-Embed
+  kernels have the same SHA-256 as the ones built before this support on every loadable section
+  except the application descriptor. So do all the `.dap` files `dbt buildall` makes for them
+  (140 on the CardPuter, 147 on the T-Embed) except `usb_shell.dap`, 68 B larger on both: it now
+  idles when `/dev/ttyGS0` answers `ENODEV`.
+
 ## Limits and untested areas
 
 Verified on hardware: enumeration of CDC + MTP, a file round trip, and no task watchdog
@@ -244,3 +319,9 @@ during a transfer. Not yet verified, or only partly:
    a host stream whose last transfer is exactly 512 bytes ends on the zero-length packet.
 5. **Hosts.** Only Linux (gvfs and `mtp-tools`) has run; the descriptor on Windows (native)
    and the macOS client is untested.
+6. **The commissioning marker across the low-power watchdog reset.** The word that tells the
+   fallback reset from esptool's `--after watchdog-reset` lives in `RTC_NOINIT` memory; that it
+   survives the P4's low-power watchdog reset (which resets the RTC domain) is not proven, and
+   rests on a test of the watchdog-only variant (`usb-fallback-watchdog`, timer off) on the
+   Guition. If
+   it does not survive, the fallback no longer reads as one and the board boots normally.

@@ -18,6 +18,7 @@
 
 static char g_dir[64];
 static char g_out[1024], g_err[1024];
+static const char *g_stdin = "/dev/null";
 
 static void slurp(int fd, char *buf, size_t sz)
 {
@@ -51,7 +52,7 @@ static int run(const char *words)
         dup2(po[1], STDOUT_FILENO);
         dup2(pe[1], STDERR_FILENO);
         close(po[0]); close(po[1]); close(pe[0]); close(pe[1]);
-        if (!freopen("/dev/null", "r", stdin)) _exit(126);
+        if (!freopen(g_stdin, "r", stdin)) _exit(126);
         char exe[64];
         snprintf(exe, sizeof(exe), "./bin_%s", w[0]);
         execl(exe, exe, (char *)NULL);
@@ -128,6 +129,44 @@ static void diag_on_stderr(const char *cmd)
     snprintf(prefix, sizeof(prefix), "%s: ", cmd);
     CHECK(strstr(g_err, prefix) != NULL);
     CHECK(strstr(g_out, prefix) == NULL);
+}
+
+/* head and tail take -N as -n N, from a file and from standard input; anything else that
+ * starts with a digit is refused. */
+static void test_head_tail_dash_count(void)
+{
+    make_fixtures();
+    put("t", "one\ntwo\nthree\n");
+    char in[128];
+    snprintf(in, sizeof(in), "%s/t", g_dir);
+
+    CHECK_INT(runf("head -1 %D/t"), 0);
+    CHECK_STR(g_out, "one\n");
+    CHECK_INT(runf("head -0 %D/t"), 0);
+    CHECK_STR(g_out, "");
+    CHECK_INT(runf("tail -1 %D/t"), 0);
+    CHECK_STR(g_out, "three\n");
+    CHECK_INT(runf("tail -2 %D/t"), 0);
+    CHECK_STR(g_out, "two\nthree\n");
+
+    g_stdin = in;
+    CHECK_INT(runf("head -2"), 0);
+    CHECK_STR(g_out, "one\ntwo\n");
+    CHECK_INT(runf("tail -2"), 0);
+    CHECK_STR(g_out, "two\nthree\n");
+    CHECK_INT(runf("tail"), 0);
+    CHECK_STR(g_out, "one\ntwo\nthree\n");
+    g_stdin = "/dev/null";
+
+    static const char *const refused[] = {
+        "head -1x %D/t", "head -n 1 -1 %D/t", "head -9999999999 %D/t",
+        "tail -1x %D/t", "tail -f -1 %D/t", "tail -9999999999 %D/t",
+    };
+    for (unsigned i = 0; i < sizeof(refused) / sizeof(refused[0]); i++) {
+        CHECK_INT(runf(refused[i]), 1);
+        CHECK(strstr(g_err, "invalid option") != NULL);
+        CHECK_STR(g_out, "");
+    }
 }
 
 static void test_grep_statuses(void)
@@ -280,6 +319,7 @@ int main(void)
     snprintf(g_dir, sizeof(g_dir), "/tmp/duneos_exitcodes_XXXXXX");
     if (!mkdtemp(g_dir)) { perror("mkdtemp"); return 2; }
     test_grep_statuses();
+    test_head_tail_dash_count();
     test_operand_failures();
     test_unknown_option_is_a_usage_error();
     test_usage_without_operands();

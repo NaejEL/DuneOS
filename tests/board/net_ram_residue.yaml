@@ -5,7 +5,7 @@
 # stopped with its /tmp files still there, 4 those files removed. Point 3 minus point 4 is the footprint
 # of the files; point 4 must be within 1024 B of point 1. Each cycle repeats the sequence, so a steady
 # loss shows as a trend.
-description: Start and stop wifi_daemon with the driver never started, remove its /tmp files, and compare free with idle.
+description: Start and stop wpa_supplicant with the driver never started, remove its /tmp files, and compare free with idle.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -18,7 +18,7 @@ steps:
     count: 3
     steps:
       - kind: run
-        command: wifi_daemon > /dev/null 2>&1 &
+        command: wpa_supplicant > /dev/null 2>&1 &
         status: 0
       - kind: sleep
         seconds: 5
@@ -26,7 +26,7 @@ steps:
         command: cat /proc/meminfo
         status: 0
       - kind: run
-        command: stop wifi_daemon
+        command: stop wpa_supplicant
         status: 0
       - kind: sleep
         seconds: 5
@@ -34,16 +34,16 @@ steps:
         command: cat /proc/meminfo
         status: 0
       - kind: run
-        command: rm -f /tmp/state/wifi
+        command: rm -f /run/wifi
         status: 0
       - kind: run
-        command: rm -f /tmp/state/wifi_scan
+        command: rm -f /run/wifi_scan
         status: 0
       - kind: run
-        command: rm -f /tmp/state/wifi_survey
+        command: rm -f /run/wifi_survey
         status: 0
       - kind: run
-        command: rm -f /tmp/net_status
+        command: rm -f /run/net_status
         status: 0
       - kind: run
         command: cat /proc/meminfo

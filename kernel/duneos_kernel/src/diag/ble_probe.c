@@ -7,7 +7,7 @@
  * added to main_task's depth), the operator has the delay to bring WiFi up or
  * leave it off, then each BT state is entered in turn and the internal heap
  * is read with duneos_meminfo(), the figure `free` prints. Results go to klog
- * and to /tmp/state/ble_probe. The stack is left running at the end: tearing
+ * and to /run/ble_probe. The stack is left running at the end: tearing
  * it down is not a measured state, and a one-shot build does not need it.
  */
 

@@ -163,6 +163,7 @@ def test_bspgen_output_for_the_core(regenerated_root):
                     "{ KEY_ENTER, INPUT_INTENT_VALIDATE, INPUT_INTENT_MENU, 600 }, "
                     "{ KEY_DOWN, INPUT_INTENT_NEXT, INPUT_INTENT_BACK, 600 } }")
     assert "DUNEOS_IMU" not in header
+    assert re.search(r"^#define DUNEOS_BTN_GPIO_PULLUP\s+\{ 0, 0, 0 \}$", header, re.M)
     sdkconfig = (out / "sdkconfig.board").read_text(encoding="utf-8")
     assert "CONFIG_DUNEOS_DRV_WIFI=y" in sdkconfig
     assert "CONFIG_SPIRAM=n" in sdkconfig
@@ -178,7 +179,6 @@ def _app_header(board_name, caps):
 def test_boardgen_output_for_the_core():
     header = _app_header("m5stack-core", ["display", "input", "battery", "imu"])
     assert re.search(r"^#define DUNEOS_DISPLAY_INVERT\s+0$", header, re.M)
-    assert re.search(r"^#define DUNEOS_BTN_GPIO_PULLUP\s+\{ 0, 0, 0 \}$", header, re.M)
     assert re.search(r'^#define DUNEOS_BATTERY_DRIVER\s+"ip5306"$', header, re.M)
     assert re.search(r"^#define DUNEOS_BATTERY_GAUGE_ADDR\s+0x75$", header, re.M)
     assert re.search(r'^#define DUNEOS_IMU_DRIVER\s+"mpu9250"$', header, re.M)
@@ -207,6 +207,7 @@ def test_another_board_gets_none_of_the_new_keys_or_macros(name, regenerated_roo
     header = (regenerated_root / "boards" / name / "board_config.h").read_text(encoding="utf-8")
     assert "HOLD_LOW" not in header
     assert "DUNEOS_IMU" not in header
+    assert "DUNEOS_BTN_GPIO_PULLUP" not in header
     for line in re.findall(r"^#define DUNEOS_DISPLAY_INVERT\s+(\S+)$", header, re.M):
         assert line == "1"
 
@@ -271,7 +272,6 @@ def test_a_button_pull_up_must_be_a_bool(capsys):
     with pytest.raises(SystemExit):
         BSPGEN.generate_input_topology(b)
     assert "pull_up" in capsys.readouterr().err
-    _boardgen_refuses(b, capsys, "buttons[0].pull_up")
 
 
 @pytest.mark.parametrize("change,needle", [

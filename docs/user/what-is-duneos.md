@@ -31,9 +31,9 @@ makes DuneOS feel like a device you *use* rather than one you *program*.
 
 Out of the box, a DuneOS device gives you:
 
-- **A shell** — a text command line (over USB, or on-screen) with around thirty
-  built-in commands: list files, read files, check free memory, read the kernel
-  log, poke GPIO pins, configure WiFi, `ping`, and more.
+- **A shell** — a text command line (over USB, or on-screen) with the
+  commands you may know from Linux: list files, read files, check free memory, read the kernel
+  log, poke GPIO pins, configure WiFi, `ping`, and more. See [The shell](shell.md).
 - **A launcher** *(boards with a display)* — an on-screen, scrollable menu of
   your apps, grouped into categories, that you drive with the keyboard or the
   rotary wheel. See [The launcher](the-launcher.md).
@@ -68,8 +68,8 @@ DuneOS targets the ESP32-S3 family. The two lead devices are:
 
 The ESP32-S3-DevKitC serves as a reference/bring-up board. The **Guition
 JC4880P443C** (an ESP32-P4 with 16 MB flash and 32 MB PSRAM) is supported
-headless only: you get a shell on its USB-Serial/JTAG port and the commands and
-apps that need no touch panel or speaker; the SD card and WiFi (through the board's ESP32-C6 companion chip, scan and join like on the other boards, no access-point mode and no raw frames) are supported. Those parts of
+headless only: you get a shell on its USB port, with the SD card shared with your PC over
+the same cable, and the commands and apps that need no touch panel or speaker; the SD card and WiFi (through the board's ESP32-C6 companion chip, scan and join like on the other boards, no access-point mode and no raw frames) are supported. Those parts of
 the board are not driven yet. More boards are in progress. If your board is supported,
 You can [flash it from your browser](web-flash.md) with no toolchain;
 [Flashing a device](flashing.md) covers the other routes.

@@ -30,12 +30,14 @@ void app_main(void) { duneos_exit(0); }
 #include <string.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <sys/stat.h>           /* mkdir for /tmp/state */
+#include <sys/stat.h>           /* mkdir for /run */
 
 #include <duneos/gpio_ioctl.h>
 #include <duneos/input_ioctl.h>
-#include <duneos/ambient.h>     /* AMBIENT_MOD_* + /tmp/state/kbd */
+#include <duneos/ambient.h>     /* AMBIENT_MOD_* + /run/kbd */
 #include <duneos/dlog.h>
+#include <duneos/libdune.h>
+#include "kb_config.h"
 
 extern int usleep(unsigned int useconds);
 
@@ -111,18 +113,16 @@ static const uint8_t s_keymap[4][14][LAYERS] = {
     /* col 13 */   {' ',  ' ',  0          } },
 };
 
-/* ----- configurable sticky modifiers (ADR 027, /etc/kb_iomatrix) ----- */
+/* ----- configurable sticky modifiers (ADR 027, kb_config.h) ----- */
 /* Each of Fn/Shift/Ctrl/Alt has a latch MODE from config.yaml:
  *   momentary : hold to use, never latches (the bare modifier)
  *   toggle    : a tap latches until the next tap (nav/gaming without holding Fn)
  *   oneshot   : a tap latches for the NEXT key only (sticky-keys), then clears
  * Fn/Shift select the keymap layer (2 / 1); Ctrl/Alt are held-modifier events
  * apps consume (KEY_CTRL/KEY_ALT). Opt is left as a plain momentary modifier.
- * The latched set is published to /tmp/state/kbd for the status bar. */
+ * The latched set is published to /run/kbd for the status bar. */
 
-extern int duneos_config_path(const char *app, char *out, size_t outsz);
-
-typedef enum { MOD_MOMENTARY, MOD_TOGGLE, MOD_ONESHOT } latch_mode_t;
+typedef enum { MOD_MOMENTARY = KB_MOMENTARY, MOD_TOGGLE = KB_TOGGLE, MOD_ONESHOT = KB_ONESHOT } latch_mode_t;
 
 typedef struct {
     const char  *name;     /* config key                                       */
@@ -162,57 +162,20 @@ static void mod_step(modifier_t *m, bool phys)
     }
 }
 
-static latch_mode_t parse_mode(const char *s)
-{
-    while (*s == ' ' || *s == '\t') s++;
-    if (strncmp(s, "moment",  6) == 0) return MOD_MOMENTARY;
-    if (strncmp(s, "oneshot", 7) == 0 || strncmp(s, "one-shot", 8) == 0) return MOD_ONESHOT;
-    return MOD_TOGGLE;
-}
-
-/* /etc/kb_iomatrix/config.yaml — one "name: mode" line per modifier.
- * Missing file or keys keep the table defaults. */
+/* /data/kb_iomatrix/config.yaml first, then the board's /etc/kb_iomatrix/config.yaml; a
+ * missing file or key keeps the table default. */
 static void read_config(void)
 {
-    char path[64];
-    if (duneos_config_path("kb_iomatrix", path, sizeof(path)) != 0) return;
-    int fd = open(path, O_RDONLY);
-    if (fd < 0) return;
-    /* Read the whole file: the comment header alone can exceed a small buffer,
-     * pushing the actual `name: mode` lines past a single short read. Loop so a
-     * partial read() can't truncate the config silently. */
-    char buf[1024];
-    int total = 0;
-    for (;;) {
-        int r = (int)read(fd, buf + total, sizeof(buf) - 1 - total);
-        if (r <= 0) break;
-        total += r;
-        if (total >= (int)sizeof(buf) - 1) break;
-    }
-    close(fd);
-    if (total <= 0) return;
-    buf[total] = '\0';
-
-    for (char *line = buf; line && *line; ) {
-        char *nl = strchr(line, '\n');
-        if (nl) *nl = '\0';
-        char *colon = strchr(line, ':');
-        if (colon) {
-            *colon = '\0';
-            char *name = line;  while (*name == ' ' || *name == '\t') name++;
-            char *end  = name + strlen(name);
-            while (end > name && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r'))
-                *--end = '\0';
-            if (*name && *name != '#')
-                for (int i = 0; i < NMODS; i++)
-                    if (strcmp(s_mods[i].name, name) == 0)
-                        s_mods[i].mode = parse_mode(colon + 1);
-        }
-        line = nl ? nl + 1 : 0;
-    }
+    kb_config_t c;
+    kb_config_load("/data/kb_iomatrix/config.yaml", "/etc/kb_iomatrix/config.yaml", &c);
+    for (int i = 0; i < NMODS; i++) s_mods[i].mode = (latch_mode_t)c.modes[i];
+    if (c.refused[0]) DLOGW("config.yaml refused, the board's copy is used: %s", c.refused);
 }
 
-static const int s_row_pins[3] = {
+#define KB_ROW_SELECT_LINES  3    /* the 74HC138 address inputs                  */
+#define KB_DECODER_OUTPUTS   8    /* 1 << KB_ROW_SELECT_LINES                    */
+
+static const int s_row_pins[KB_ROW_SELECT_LINES] = {
     DUNEOS_KB_ROW_A0_PIN,
     DUNEOS_KB_ROW_A1_PIN,
     DUNEOS_KB_ROW_A2_PIN,
@@ -228,12 +191,49 @@ static int row_fd   = -1;   /* the three row-select lines, outputs */
 static int col_fd   = -1;   /* the column lines, pulled-up inputs */
 static int input_fd = -1;
 
+/* One scan step is one ioctl to drive the decoder's address lines and one to
+ * sample every column: the matrix cannot raise an interrupt, so the scan itself
+ * is what costs. */
+static int rows_select(int output)
+{
+    return gpio_v2_set(row_fd, KB_DECODER_OUTPUTS - 1, (uint64_t)output);
+}
+
+/* Bit i of the result is the level of column i. A failed read is "nothing
+ * pressed", never a phantom key. */
+static uint32_t cols_read(void)
+{
+    uint64_t levels = ~0ULL;
+    gpio_v2_get(col_fd, 0, &levels);
+    return (uint32_t)levels;
+}
+
+static __attribute__((noinline)) void die(int code, const char *what)
+{
+    DLOGE("cannot use %s", what);
+    close(input_fd);
+    close(gpio_fd);
+    duneos_exit(code);
+}
+
 static void inject(const input_event_t *ev)
 {
     ioctl(input_fd, INPUT_INJECT_EVENT, (void *)ev);
 }
 
-/* Publish the latched modifiers to /tmp/state/kbd (ADR 027) for the status bar:
+/* Ctrl/Alt: the held-modifier event apps consume (Ctrl+C...), sent when the held state
+ * changes. The emit also wakes the foreground app to repaint the indicator. */
+static void sync_held(modifier_t *m, bool phys)
+{
+    bool active = phys || m->latch;
+    if (active == m->sent) return;
+    input_event_t ev = { .type = INPUT_EV_KEY, .code = m->code,
+                         .value = active ? INPUT_VAL_PRESS : INPUT_VAL_RELEASE };
+    inject(&ev);
+    m->sent = active;
+}
+
+/* Publish the latched modifiers to /run/kbd (ADR 027) for the status bar:
  * `locks` = all latched, `oneshot` = those armed in one-shot mode (own colour).
  * Only writes on change. */
 static void publish_locks(void)
@@ -260,18 +260,16 @@ static void publish_locks(void)
 
 void app_main(void)
 {
-    dlog_open("kb_iomatrix");
-
     gpio_fd  = open("/dev/gpiochip0", O_RDWR);
-    if (gpio_fd  < 0) { DLOGE("cannot open /dev/gpiochip0"); duneos_exit(2); }
+    if (gpio_fd  < 0) die(2, "/dev/gpiochip0");
     input_fd = open(DUNEOS_INPUT_DEV, O_RDWR);
-    if (input_fd < 0) { DLOGE("cannot open %s", DUNEOS_INPUT_DEV); close(gpio_fd); duneos_exit(3); }
+    if (input_fd < 0) die(3, DUNEOS_INPUT_DEV);
 
     /* Row select lines are outputs (low by default), columns pulled-up inputs
      * (active-LOW on press). */
-    uint32_t rows[3];
-    uint64_t row_flags[3];
-    for (int i = 0; i < 3; i++) {
+    uint32_t rows[KB_ROW_SELECT_LINES];
+    uint64_t row_flags[KB_ROW_SELECT_LINES];
+    for (int i = 0; i < KB_ROW_SELECT_LINES; i++) {
         rows[i]      = (uint32_t)s_row_pins[i];
         row_flags[i] = GPIO_V2_LINE_FLAG_OUTPUT | GPIO_V2_LINE_FLAG_BIAS_DISABLED;
     }
@@ -281,30 +279,24 @@ void app_main(void)
         cols[i]      = (uint32_t)s_col_pins[i];
         col_flags[i] = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_BIAS_PULL_UP;
     }
-    row_fd = gpio_v2_request(gpio_fd, rows, 3, row_flags, 0, "kb_iomatrix");
+    row_fd = gpio_v2_request(gpio_fd, rows, KB_ROW_SELECT_LINES, row_flags, 0, "kb_iomatrix");
     col_fd = gpio_v2_request(gpio_fd, cols, DUNEOS_KB_NUM_COLS, col_flags, 0, "kb_iomatrix");
-    if (row_fd < 0 || col_fd < 0) {
-        DLOGE("cannot request the matrix lines");
-        close(input_fd); close(gpio_fd);
-        duneos_exit(4);
-    }
+    if (row_fd < 0 || col_fd < 0) die(4, "the matrix lines");
 
-    read_config();   /* per-modifier latch mode from /etc/kb_iomatrix */
-    DLOGI("ready (%d cols)", DUNEOS_KB_NUM_COLS);
+    read_config();
 
     memset(s_prev_state, 0, sizeof(s_prev_state));
     bool cur[DUNEOS_KB_MATRIX_ROWS][DUNEOS_KB_MATRIX_COLS];
 
     for (;;) {
-        for (int output = 0; output < 8; output++) {
-            gpio_v2_set(row_fd, 0x7, (uint64_t)output);
+        for (int output = 0; output < KB_DECODER_OUTPUTS; output++) {
+            rows_select(output);
+            uint32_t levels = cols_read();
 
             int row      = (output > 3) ? (7 - output) : (3 - output);
             int col_base = (output > 3) ? 0 : 1;
-            uint64_t levels = ~0ULL;   /* a failed read leaves every key up */
-            gpio_v2_get(col_fd, 0, &levels);
             for (int bit = 0; bit < DUNEOS_KB_NUM_COLS; bit++)
-                cur[row][col_base + bit * 2] = !((levels >> bit) & 1u);
+                cur[row][col_base + bit * 2] = ((levels >> bit) & 1u) == 0;
         }
 
         /* --- modifiers: latch state, resolved layer, held events, wake --- */
@@ -326,17 +318,9 @@ void app_main(void)
         publish_locks();
 
         for (int i = 0; i < NMODS; i++) {
-            bool phys   = cur[s_mods[i].row][s_mods[i].col];
-            bool active = phys || s_mods[i].latch;
+            bool phys = cur[s_mods[i].row][s_mods[i].col];
             if (s_mods[i].layer < 0) {
-                /* Ctrl/Alt: held-modifier event apps consume (Ctrl+C…). The emit
-                 * also wakes the foreground app to repaint the indicator. */
-                if (active != s_mods[i].sent) {
-                    input_event_t ev = { .type = INPUT_EV_KEY, .code = s_mods[i].code,
-                                         .value = active ? INPUT_VAL_PRESS : INPUT_VAL_RELEASE };
-                    inject(&ev);
-                    s_mods[i].sent = active;
-                }
+                sync_held(&s_mods[i], phys);
             } else if (edge[i]) {
                 /* Fn/Shift change the LAYER of other keys — no event otherwise.
                  * Emit the (app-ignored) code on a physical edge so the
@@ -389,16 +373,8 @@ void app_main(void)
                 }
             if (changed) {
                 publish_locks();
-                for (int i = 0; i < NMODS; i++) {
-                    if (s_mods[i].layer >= 0) continue;
-                    bool active = cur[s_mods[i].row][s_mods[i].col] || s_mods[i].latch;
-                    if (active != s_mods[i].sent) {
-                        input_event_t ev = { .type = INPUT_EV_KEY, .code = s_mods[i].code,
-                                             .value = active ? INPUT_VAL_PRESS : INPUT_VAL_RELEASE };
-                        inject(&ev);
-                        s_mods[i].sent = active;
-                    }
-                }
+                for (int i = 0; i < NMODS; i++)
+                    if (s_mods[i].layer < 0) sync_held(&s_mods[i], cur[s_mods[i].row][s_mods[i].col]);
             }
         }
 

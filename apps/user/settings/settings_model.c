@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "duneos/backlight.h"
@@ -485,4 +486,153 @@ const char *sm_lr_pref(int row, const led_ring_cfg_t *cfg, char *val, int cap)
         val[0] = '\0';
         return LED_RING_PREF_ON;
     }
+}
+
+bool sm_ap_value(const char *text, const char *key, char *out, size_t cap)
+{
+    size_t klen = strlen(key);
+    for (const char *line = text; line && *line; ) {
+        if (strncmp(line, key, klen) == 0 && line[klen] == '=') {
+            const char *v = line + klen + 1;
+            size_t n = 0;
+            while (v[n] && v[n] != '\n' && v[n] != '\r') n++;
+            if (n >= cap) n = cap - 1;
+            memcpy(out, v, n);
+            out[n] = '\0';
+            return true;
+        }
+        line = strchr(line, '\n');
+        if (line) line++;
+    }
+    out[0] = '\0';
+    return false;
+}
+
+void sm_ap_parse(const char *state_text, bool installed, bool alive, sm_ap_view_t *v)
+{
+    memset(v, 0, sizeof(*v));
+    v->installed = installed;
+    if (!state_text || !alive) return;
+    v->running = true;
+
+    char tmp[32];
+    sm_ap_value(state_text, "state", tmp, sizeof(tmp));
+    v->enabled = strcmp(tmp, "ENABLED") == 0;
+    sm_ap_value(state_text, "error", v->error, sizeof(v->error));
+    if (strcmp(v->error, "none") == 0) v->error[0] = '\0';
+    sm_ap_value(state_text, "ssid", v->ssid, sizeof(v->ssid));
+    sm_ap_value(state_text, "address", v->address, sizeof(v->address));
+    if (sm_ap_value(state_text, "num_sta", tmp, sizeof(tmp))) v->stations = atoi(tmp);
+
+    char wpa[8], km[24], pw[16];
+    sm_ap_value(state_text, "wpa", wpa, sizeof(wpa));
+    sm_ap_value(state_text, "key_mgmt", km, sizeof(km));
+    sm_ap_value(state_text, "pairwise", pw, sizeof(pw));
+    if (wpa[0] == '\0' || strcmp(wpa, "0") == 0 || km[0] == '\0' || strcmp(km, "none") == 0)
+        snprintf(v->security, sizeof(v->security), "open");
+    else
+        snprintf(v->security, sizeof(v->security), "%s %s", km, pw);
+}
+
+void sm_ap_row(const sm_ap_view_t *v, char *out, int cap)
+{
+    if (!v->installed) {
+        snprintf(out, (size_t)cap, "hostapd not installed");
+    } else if (v->error[0]) {
+        snprintf(out, (size_t)cap, "error: %s", v->error);
+    } else if (v->running && v->enabled) {
+        snprintf(out, (size_t)cap, "on: %s %s %d sta %s", v->ssid, v->address, v->stations,
+                 v->security);
+    } else {
+        snprintf(out, (size_t)cap, "off");
+    }
+}
+
+sm_ap_act_t sm_ap_toggle(const sm_ap_view_t *v)
+{
+    if (!v->running) return SM_AP_START;
+    return v->enabled ? SM_AP_DISABLE : SM_AP_ENABLE;
+}
+
+int sm_ap_check_ssid(const char *ssid)
+{
+    size_t n = ssid ? strlen(ssid) : 0;
+    if (n < 1 || n > SM_AP_SSID_MAX) return -EINVAL;
+    for (size_t i = 0; i < n; i++)
+        if ((unsigned char)ssid[i] < 0x20 || (unsigned char)ssid[i] == 0x7f) return -EINVAL;
+    return 0;
+}
+
+int sm_ap_check_psk(const char *psk)
+{
+    size_t n = psk ? strlen(psk) : 0;
+    if (n < SM_AP_PSK_MIN || n > SM_AP_PSK_MAX) return -EINVAL;
+    for (size_t i = 0; i < n; i++)
+        if ((unsigned char)psk[i] < 0x20 || (unsigned char)psk[i] > 0x7e) return -EINVAL;
+    return 0;
+}
+
+typedef struct {
+    char *out;
+    int   cap;
+    int   len;
+    bool  full;
+} ap_out_t;
+
+static void ap_put(ap_out_t *o, const char *s, size_t n)
+{
+    if (o->full || o->len + (int)n >= o->cap) {
+        o->full = true;
+        return;
+    }
+    memcpy(o->out + o->len, s, n);
+    o->len += (int)n;
+    o->out[o->len] = '\0';
+}
+
+static void ap_put_kv(ap_out_t *o, const char *key, const char *val)
+{
+    ap_put(o, key, strlen(key));
+    ap_put(o, "=", 1);
+    ap_put(o, val, strlen(val));
+    ap_put(o, "\n", 1);
+}
+
+int sm_ap_conf_rewrite(const char *old, const char *ssid, const char *psk, char *out, int cap)
+{
+    if (sm_ap_check_ssid(ssid) != 0 || sm_ap_check_psk(psk) != 0) return -EINVAL;
+    if (cap < 1) return -ENOSPC;
+    out[0] = '\0';
+    ap_out_t o = { out, cap, 0, false };
+
+    static const char *const keys[] = { "ssid", "wpa", "wpa_key_mgmt", "rsn_pairwise",
+                                        "wpa_passphrase" };
+    const char *vals[] = { ssid, "2", "WPA-PSK", "CCMP", psk };
+    bool done[5] = { false };
+
+    if (!old) {
+        ap_put_kv(&o, "interface", "ap0");
+        ap_put_kv(&o, "hw_mode", "g");
+        ap_put_kv(&o, "channel", "1");
+    }
+    for (const char *line = old; line && *line; ) {
+        const char *nl = strchr(line, '\n');
+        size_t len = nl ? (size_t)(nl - line) : strlen(line);
+        int hit = -1;
+        for (int k = 0; k < 5; k++) {
+            size_t kl = strlen(keys[k]);
+            if (len > kl && strncmp(line, keys[k], kl) == 0 && line[kl] == '=') hit = k;
+        }
+        if (hit < 0) {
+            ap_put(&o, line, len);
+            ap_put(&o, "\n", 1);
+        } else if (!done[hit]) {
+            ap_put_kv(&o, keys[hit], vals[hit]);
+            done[hit] = true;
+        }
+        line = nl ? nl + 1 : NULL;
+    }
+    for (int k = 0; k < 5; k++)
+        if (!done[k]) ap_put_kv(&o, keys[k], vals[k]);
+    return o.full ? -ENOSPC : o.len;
 }

@@ -9,15 +9,20 @@
  * arch HAL (OSAL time is built on duneos_hal_monotonic_us, per ADR 009), and
  * NOT app-facing threading (apps keep POSIX pthreads via duneos_api_t).
  *
- * Two backends share this header:
- *   - osal_freertos.c  on-target, one OSAL call ↔ one FreeRTOS/esp call;
+ * Backends share this header:
+ *   - osal_freertos.c (the standard FreeRTOS API) with osal_freertos_esp.c (the
+ *     Espressif part) on target, one OSAL call ↔ one FreeRTOS/esp call;
  *   - osal_pthread.c   on host, so OSAL-dependent core logic is testable
- *                      under gcc without ESP-IDF (the tests/host/ pattern).
+ *                      under gcc without ESP-IDF (the tests/host/ pattern);
+ *   - osal_freertos.c over upstream FreeRTOS-Kernel's GCC/Posix port, in the
+ *     host conformance run.
  *
- * The header parses standalone (gcc -fsyntax-only -I include): the on-target
- * FreeRTOS types and the hot-path inline wrappers are only pulled in when
- * ESP_PLATFORM is defined; otherwise plain prototypes and an opaque spinlock
- * stand in, which the host backend defines.
+ * The header is hermetic: it names no RTOS or SDK header and tests no platform
+ * macro. What a backend decides — the critical-section type, the static TCB, the
+ * core count and the hot-path inline wrappers — comes from "duneos/osal_backend.h",
+ * which the build resolves: the ESP-IDF kernel component puts
+ * include/duneos/backend/esp_idf/ ahead of include/, everything else gets
+ * include/duneos/osal_backend.h (plain prototypes, an opaque spinlock).
  *
  * Error convention (ADR 001): int-returning calls yield 0 on success and
  * -errno on failure.
@@ -76,28 +81,10 @@ typedef struct {
 } osal_task_config_t;
 
 /* --- Critical sections -----------------------------------------------------
- * osal_spinlock_t is the real portMUX_TYPE on target so the inline enter/exit
- * are a literal portENTER/EXIT_CRITICAL; a layout-neutral stand-in keeps the
- * header parseable off-target. OSAL_SPINLOCK_INIT mirrors the on-target
- * unlocked initializer exactly (which is NOT all-zero on ESP targets). */
-#ifdef ESP_PLATFORM
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "esp_rom_sys.h"
-
-typedef portMUX_TYPE osal_spinlock_t;
-#define OSAL_SPINLOCK_INIT portMUX_INITIALIZER_UNLOCKED
-
-/* Caller-owned TCB storage for osal_task_create_static (the StaticTask_t). */
-typedef StaticTask_t osal_static_tcb_t;
-#define OSAL_NUM_CORES portNUM_PROCESSORS
-#else
-typedef struct { uint32_t _owner; uint32_t _count; } osal_spinlock_t;
-#define OSAL_SPINLOCK_INIT { 0u, 0u }
-
-typedef struct { _Alignas(max_align_t) uint8_t _opaque[512]; } osal_static_tcb_t;
-#define OSAL_NUM_CORES 1
-#endif
+ * osal_spinlock_t, OSAL_SPINLOCK_INIT (the unlocked initializer, which is not
+ * necessarily all-zero), osal_static_tcb_t (caller-owned TCB storage for
+ * osal_task_create_static) and OSAL_NUM_CORES come from the backend. */
+#include "duneos/osal_backend.h"
 
 /* --- Tasks -----------------------------------------------------------------
  * Equal priorities are time-sliced [C6]. A task function never returns: it ends with osal_task_delete(NULL) [C1, C3].
@@ -238,71 +225,19 @@ int        osal_idle_hook_register(void (*hook)(void));
 
 /* --- Delays / time, critical sections, panic print -------------------------
  * Hot-/boot-path wrappers are static inline on target so they add no call
- * frame (LEG-37). Off-target they are plain prototypes the host backend
+ * frame (LEG-37); off-target they are plain prototypes the host backend
  * defines. Delays last at least ms minus one tick, osal_uptime_ms is the HAL
  * clock [C15], which keeps running while a tickless backend sleeps and whose
  * timers are late, never early [C18]; a critical section nests per lock, excludes other cores on the
  * same lock and holds nothing that blocks [C9]; the _isr pair and
  * osal_yield_from_isr are in the ISR-safe subset [C7]. osal_panic_print is last-resort output that bypasses the VFS and
- * the allocator — it must NEVER be rerouted to klog_e/dprintf (CLAUDE.md). */
-#ifdef ESP_PLATFORM
-
-static inline void osal_task_yield(void) { taskYIELD(); }
-
-static inline osal_task_t osal_task_current(void) { return (osal_task_t)xTaskGetCurrentTaskHandle(); }
-
-/* NULL = the calling task. */
-static inline const char *osal_task_name(osal_task_t handle)
-{
-    return pcTaskGetName((TaskHandle_t)handle);
-}
-
-/* Lowest free stack ever seen, in BYTES (FreeRTOS counts StackType_t units) [C13]. */
-static inline uint32_t osal_task_stack_high_water(osal_task_t handle)
-{
-    return (uint32_t)uxTaskGetStackHighWaterMark((TaskHandle_t)handle) *
-           (uint32_t)sizeof(StackType_t);
-}
-
-static inline int osal_core_id(void) { return (int)xPortGetCoreID(); }
-
-static inline void osal_yield_from_isr(bool woken) { portYIELD_FROM_ISR(woken); }
-
-static inline void osal_delay_ms(uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
-
-static inline uint32_t osal_uptime_ms(void)
-{
-    return (uint32_t)(duneos_hal_monotonic_us() / 1000);
-}
-
-static inline void osal_critical_enter(osal_spinlock_t *lock) { portENTER_CRITICAL(lock); }
-static inline void osal_critical_exit(osal_spinlock_t *lock)  { portEXIT_CRITICAL(lock); }
-
-/* ISR-context critical section: a driver ISR signalling select() holds the same
- * spinlock as the task path, but must enter it through the _ISR port macro so
- * the interrupt state is saved/restored correctly (vfs_dev's select notify). */
-static inline void osal_critical_enter_isr(osal_spinlock_t *lock) { portENTER_CRITICAL_ISR(lock); }
-static inline void osal_critical_exit_isr(osal_spinlock_t *lock)  { portEXIT_CRITICAL_ISR(lock); }
-
-#define osal_panic_print(...) esp_rom_printf(__VA_ARGS__)
-
-#else /* host / standalone parse */
-
-void     osal_task_yield(void);
-osal_task_t osal_task_current(void);
-const char *osal_task_name(osal_task_t handle);
-uint32_t osal_task_stack_high_water(osal_task_t handle);
-int      osal_core_id(void);
-void     osal_yield_from_isr(bool woken);
-void     osal_delay_ms(uint32_t ms);
-uint32_t osal_uptime_ms(void);
-void     osal_critical_enter(osal_spinlock_t *lock);
-void     osal_critical_exit(osal_spinlock_t *lock);
-void     osal_critical_enter_isr(osal_spinlock_t *lock);
-void     osal_critical_exit_isr(osal_spinlock_t *lock);
-void     osal_panic_print(const char *fmt, ...);
-
-#endif /* ESP_PLATFORM */
+ * the allocator — it must NEVER be rerouted to klog_e/dprintf (CLAUDE.md).
+ *
+ * The backend declares or defines, under these names: osal_task_yield,
+ * osal_task_current, osal_task_name (NULL = the calling task),
+ * osal_task_stack_high_water (bytes [C13]), osal_core_id, osal_yield_from_isr,
+ * osal_delay_ms, osal_uptime_ms, osal_critical_enter/_exit, osal_critical_enter_isr/
+ * _exit_isr and osal_panic_print. */
 
 #ifdef __cplusplus
 }

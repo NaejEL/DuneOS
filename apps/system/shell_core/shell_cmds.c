@@ -106,6 +106,13 @@ static void diag_ln(const char *s);
 
 /* ----- configuration ----------------------------------------------------- */
 
+/* The backends include <dirent.h> before this file, under -D_POSIX_C_SOURCE alone, which
+ * hides the DT_* values; they are the same ones the kernel's header gives. */
+#ifndef DT_DIR
+#define DT_REG 1
+#define DT_DIR 2
+#endif
+
 #define CWD_MAX       256
 #define BIN_DIR       "/sd/bin"
 #define FLASH_BIN_DIR "/bin"
@@ -148,6 +155,15 @@ static void resolve_path(const char *arg, char *out, size_t out_sz)
     normalize_path(out, out_sz);
 }
 
+/* `path` made absolute in place (the source and the destination must not overlap). */
+static void absolutize(char *path, size_t n)
+{
+    if (path[0] == '/') return;
+    char rel[CWD_MAX];
+    sh_strlcpy(rel, path, sizeof(rel));
+    resolve_path(rel, path, n);
+}
+
 /* ----- exec args --------------------------------------------------------- */
 
 #define EXEC_ARGS_PATH "/tmp/.exec_args"
@@ -184,7 +200,7 @@ static void args_io_remove(void *ctx)
 }
 
 /* One line formatted and written: the call sites of the shell's messages stay small. */
-static __attribute__((noinline)) void sh_outf(const char *fmt, ...)
+static __attribute__((noinline, format(printf, 1, 2))) void sh_outf(const char *fmt, ...)
 {
     char m[160];
     va_list ap;
@@ -259,9 +275,7 @@ static int cmd_cd(int argc, char **argv)
     if (strcmp(path, "/") != 0) {
         struct stat st;
         if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode)) {
-            char msg[CWD_MAX + 32];
-            snprintf(msg, sizeof(msg), "cd: %s: not a directory", path);
-            sh_outln(msg);
+            sh_outf("cd: %.128s: not a directory", path);
             return 1;
         }
     }
@@ -312,24 +326,15 @@ static __attribute__((noinline)) void cmd_echo(int argc, char **argv)
             char c = *s;
             if (esc && c == '\\' && s[1]) {
                 c = *++s;
-                switch (c) {
-                case 'a': c = '\a'; break;
-                case 'b': c = '\b'; break;
-                case 'f': c = '\f'; break;
-                case 'n': c = '\n'; break;
-                case 'r': c = '\r'; break;
-                case 't': c = '\t'; break;
-                case 'v': c = '\v'; break;
-                case '\\': break;
-                case 'c': stop = 1; nl = 0; continue;
-                case '0': {
+                static const char NAMES[] = "abfnrtv\\", CHARS[] = "\a\b\f\n\r\t\v\\";
+                const char *k = strchr(NAMES, c);
+                if (k) c = CHARS[k - NAMES];
+                else if (c == 'c') { stop = 1; nl = 0; continue; }
+                else if (c == '0') {
                     int v = 0;
-                    for (int k = 0; k < 3 && s[1] >= '0' && s[1] <= '7'; k++) v = v * 8 + (*++s - '0');
+                    for (int j = 0; j < 3 && s[1] >= '0' && s[1] <= '7'; j++) v = v * 8 + (*++s - '0');
                     c = (char)v;
-                    break;
-                }
-                default: echo_ch(b, &o, '\\'); break;
-                }
+                } else echo_ch(b, &o, '\\');
             }
             echo_ch(b, &o, c);
         }
@@ -405,6 +410,7 @@ static void stream_sink(const char *data, int len, void *ctx)
     s_in_sink = 0;
 }
 
+#ifdef SHELL_SH
 /* A child's fd 2 left on the console: `sh` runs inside a command's captures, so it
  * relays that to its own fd 2 and never into what its stdout feeds. */
 static void errcons_sink(const char *data, int len, void *ctx)
@@ -412,13 +418,12 @@ static void errcons_sink(const char *data, int len, void *ctx)
     (void)ctx;
     if (s_in_sink) return;
     s_in_sink = 1;
-#ifdef SHELL_SH
     sh_ewrite(data, len);
-#else
-    sh_write(data, len);
-#endif
     s_in_sink = 0;
 }
+#else
+#define errcons_sink stream_sink
+#endif
 
 /* Where the child being run writes its fd 2 (LINUX-01): the console unless the
  * stage said otherwise. ERR_MERGE hands it to the stdout sink with the rest. */
@@ -473,11 +478,7 @@ static __attribute__((noinline)) int cmd_path(const char *cmd, char *path, size_
     if (found < 0) return 0;
     if (found) return 1;
     if (!strchr(cmd, '/')) return 0;
-    if (path[0] != '/') {
-        char rel[CWD_MAX];
-        sh_strlcpy(rel, path, sizeof(rel));
-        resolve_path(rel, path, n);
-    }
+    absolutize(path, n);
     return run_path_exists(NULL, path);
 }
 
@@ -848,11 +849,8 @@ static int comp_scan_bin(void *ctx, const char *dir_slash)
     while ((e = readdir(d)) != NULL) {
         int bl;
         if (!comp_has_dap(e->d_name, &bl)) continue;
-        if (bl >= COMP_NAME) bl = COMP_NAME - 1;
-        char base[COMP_NAME];
-        memcpy(base, e->d_name, bl);
-        base[bl] = '\0';
-        if (c->plen == 0 || strncmp(base, c->pfx, c->plen) == 0) comp_add(base, 0);
+        e->d_name[bl] = '\0';
+        if (c->plen == 0 || strncmp(e->d_name, c->pfx, c->plen) == 0) comp_add(e->d_name, 0);
     }
     closedir(d);
     return 0;
@@ -871,10 +869,12 @@ static void comp_scan_dir(const char *dir, const char *base, int blen)
         if (nm[0] == '.' && (blen == 0 || base[0] != '.')) continue;  /* hide dotfiles */
         if (blen > 0 && strncmp(nm, base, blen) != 0) continue;
         char full[CWD_MAX];
-        if (trail) snprintf(full, sizeof(full), "%s%s",  dir, nm);
-        else       snprintf(full, sizeof(full), "%s/%s", dir, nm);
-        struct stat st;
-        int isdir = (stat(full, &st) == 0 && S_ISDIR(st.st_mode));
+        int isdir = e->d_type == DT_DIR;
+        if (e->d_type != DT_DIR && e->d_type != DT_REG) {
+            struct stat st;
+            snprintf(full, sizeof(full), "%s%s%s", dir, trail ? "" : "/", nm);
+            isdir = stat(full, &st) == 0 && S_ISDIR(st.st_mode);
+        }
         comp_add(nm, isdir);
     }
     closedir(d);
@@ -1030,6 +1030,12 @@ static void var_unset(const char *name)
     if (i < 0) return;
     s_nvars--;
     memmove(&s_vars[i], &s_vars[i + 1], (size_t)(s_nvars - i) * sizeof(s_vars[0]));
+}
+
+/* The text of `v`, cut where the expansion buffer ends. */
+static void put_str(const char *v, char *out, int *o, int osz)
+{
+    while (*v && *o < osz - 1) out[(*o)++] = *v++;
 }
 
 #ifdef SHELL_FULL
@@ -1336,7 +1342,7 @@ static void put_params(char *out, int *o, int osz, char sep)
 {
     for (int k = 1; k <= (s_frame ? s_frame->argc : 0); k++) {
         if (k > 1 && sep && *o < osz - 1) out[(*o)++] = sep;
-        for (const char *c = param_get(k); *c && *o < osz - 1; c++) out[(*o)++] = *c;
+        put_str(param_get(k), out, o, osz);
         if (!sep && *o < osz) out[(*o)++] = '\0';
     }
 }
@@ -1364,8 +1370,8 @@ static __attribute__((noinline)) void arith_append(const char *e, int el, char *
     memcpy(expr, e, (size_t)el);
     expr[el] = '\0';
     char b[24];
-    int  bn = snprintf(b, sizeof(b), "%ld", eval_arith(expr));
-    for (int i = 0; i < bn && *o < osz - 1; i++) out[(*o)++] = b[i];
+    snprintf(b, sizeof(b), "%ld", eval_arith(expr));
+    put_str(b, out, o, osz);
 }
 #endif
 
@@ -1395,20 +1401,20 @@ static const char *expand_dollar(const char *p, char *out, int *o, int osz)
 #ifdef SHELL_OLD
     if (*p == '?' || *p == '#' || *p == '!') {
         char b[12];
-        int n = snprintf(b, sizeof(b), "%d", *p == '?' ? s_status : *p == '!' ? SH_LAST_BG : s_frame ? s_frame->argc : 0);
+        snprintf(b, sizeof(b), "%d", *p == '?' ? s_status : *p == '!' ? SH_LAST_BG : s_frame ? s_frame->argc : 0);
 #else
     if (*p == '?' || *p == '#' || *p == '!') {
         char b[12];
-        int n = snprintf(b, sizeof(b), "%d", *p == '?' ? s_status : *p == '!' ? SH_LAST_BG : SH_ARGC);
+        snprintf(b, sizeof(b), "%d", *p == '?' ? s_status : *p == '!' ? SH_LAST_BG : SH_ARGC);
 #endif
         p++;
-        for (int i = 0; i < n && *o < osz - 1; i++) out[(*o)++] = b[i];
+        put_str(b, out, o, osz);
         return p;
     }
     if (*p == '@' || (*p >= '0' && *p <= '9')) {
 #ifdef SHELL_FULL
         if (*p == '@') put_params(out, o, osz, ' ');
-        else for (const char *c = param_get(*p - '0'); *c && *o < osz - 1; c++) out[(*o)++] = *c;
+        else put_str(param_get(*p - '0'), out, o, osz);
 #endif
         return p + 1;
     }
@@ -1419,8 +1425,7 @@ static const char *expand_dollar(const char *p, char *out, int *o, int osz)
     while (is_name_char(*p) && n < SH_VARNAME - 1) name[n++] = *p++;
     name[n] = '\0';
     if (braced && *p == '}') p++;
-    const char *v = var_get(name);
-    while (*v && *o < osz - 1) out[(*o)++] = *v++;
+    put_str(var_get(name), out, o, osz);
     return p;
 }
 
@@ -1639,13 +1644,13 @@ static int test_eval(int c, char **a)
         if (strcmp(op, "=")  == 0) return strcmp(a[0], a[2]) == 0 ? 0 : 1;
         if (strcmp(op, "!=") == 0) return strcmp(a[0], a[2]) != 0 ? 0 : 1;
         int x = atoi(a[0]), y = atoi(a[2]);
-        if (strcmp(op, "-eq") == 0) return x == y ? 0 : 1;
-        if (strcmp(op, "-ne") == 0) return x != y ? 0 : 1;
-        if (strcmp(op, "-lt") == 0) return x <  y ? 0 : 1;
-        if (strcmp(op, "-le") == 0) return x <= y ? 0 : 1;
-        if (strcmp(op, "-gt") == 0) return x >  y ? 0 : 1;
-        if (strcmp(op, "-ge") == 0) return x >= y ? 0 : 1;
-        return test_err(op);
+        static const char NUMOPS[] = "-eq\0-ne\0-lt\0-le\0-gt\0-ge";
+        int k = 0;
+        while (k < 6 && strcmp(op, NUMOPS + k * 4) != 0) k++;
+        if (k == 6) return test_err(op);
+        int hold = k == 0 ? x == y : k == 1 ? x != y : k == 2 ? x < y : k == 3 ? x <= y
+                 : k == 4 ? x > y : x >= y;
+        return hold ? 0 : 1;
     }
     sh_outln("test: too many arguments");
     return 2;
@@ -2994,7 +2999,10 @@ static char *const k_dsemi = (char *)";;";   /* the `;;` that ends a case item *
 
 static int is_term(const char *s)
 {
-    return shell_kw(s, "fi") || shell_kw(s, "done") || shell_kw(s, "else") || shell_kw(s, "elif") != NULL;
+    static const char *const TERMS[] = { "fi", "done", "else", "elif" };
+    for (unsigned i = 0; i < sizeof TERMS / sizeof TERMS[0]; i++)
+        if (shell_kw(s, TERMS[i])) return 1;
+    return 0;
 }
 
 /* Run a statement string without mutating it (loop bodies re-run). */
@@ -3034,6 +3042,12 @@ static int find_block_end(stmts_t *S, int start)
 }
 
 static int ctrl_exec(stmts_t *S, int i, int run);
+
+/* `i` past the statement when it is the keyword `kw`. */
+static int eat_kw(const stmts_t *S, int i, const char *kw)
+{
+    return i < S->n && shell_kw(S->v[i], kw) ? i + 1 : i;
+}
 
 /* Once break/continue fires, statements are skipped (run gated off) but still
  * scanned so i advances correctly past the rest of the block; the enclosing loop
@@ -3224,19 +3238,20 @@ static int ctrl_exec(stmts_t *S, int i, int run)
         int cond = 0;
         if (run) { run_stmt_str(r); cond = (s_status == 0); }
         i++;
-        if (i < S->n && shell_kw(S->v[i], "then")) i++;
+        i = eat_kw(S, i, "then");
         i = ctrl_seq_until(S, i, run && cond);
         int taken = cond;
         while (i < S->n && (r = shell_kw(S->v[i], "elif"))) {
             int c2 = 0;
             if (run && !taken) { run_stmt_str(r); c2 = (s_status == 0); }
             i++;
-            if (i < S->n && shell_kw(S->v[i], "then")) i++;
+            i = eat_kw(S, i, "then");
             i = ctrl_seq_until(S, i, run && !taken && c2);
             if (c2) taken = 1;
         }
-        if (i < S->n && shell_kw(S->v[i], "else")) { i++; i = ctrl_seq_until(S, i, run && !taken); }
-        if (i < S->n && shell_kw(S->v[i], "fi")) i++;
+        int els = eat_kw(S, i, "else");
+        if (els != i) i = ctrl_seq_until(S, els, run && !taken);
+        i = eat_kw(S, i, "fi");
         return i;
     }
 
@@ -3248,17 +3263,17 @@ static int ctrl_exec(stmts_t *S, int i, int run)
         while (*p == ' ' || *p == '\t') p++;
         const char *words = shell_kw(p, "in");
         i++;
-        if (i < S->n && shell_kw(S->v[i], "do")) i++;
+        i = eat_kw(S, i, "do");
         int body = i, end = find_block_end(S, i);
         if (run && var[0] && words) ctrl_for(S, var, words, body, end);
         i = end;
-        if (i < S->n && shell_kw(S->v[i], "done")) i++;
+        i = eat_kw(S, i, "done");
         return i;
     }
 
     if ((r = shell_kw(s, "while"))) {
         i++;
-        if (i < S->n && shell_kw(S->v[i], "do")) i++;
+        i = eat_kw(S, i, "do");
         int body = i, end = find_block_end(S, i), guard = 0;
         while (run) {
             run_stmt_str(r);
@@ -3268,7 +3283,7 @@ static int ctrl_exec(stmts_t *S, int i, int run)
             if (++guard > 100000) break;          /* runaway guard */
         }
         i = end;
-        if (i < S->n && shell_kw(S->v[i], "done")) i++;
+        i = eat_kw(S, i, "done");
         return i;
     }
 

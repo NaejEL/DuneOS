@@ -134,7 +134,7 @@ def board_has_ledstrip(board_cfg: dict) -> bool:
 
 
 def board_has_companion(board_cfg: dict) -> bool:
-    """`fwupdmgr` talks to /dev/companion<N>, which exists only for a board that declares one."""
+    """`companion` talks to /dev/companion<N>, which exists only for a board that declares one."""
     from . import board_facts
     return board_facts.has_companions(board_cfg)
 
@@ -169,8 +169,11 @@ def board_console(board_cfg: dict) -> str:
 
 def board_has_usb_serial_jtag(board_cfg: dict) -> bool:
     """The ESP-IDF entry (platform.c) installs the USB-Serial-JTAG driver and VFS (/dev/usbserjtag)
-    only under CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG, i.e. console usb_jtag."""
-    return board_console(board_cfg) == "usb_jtag"
+    only under CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG, i.e. console usb_jtag. A board whose one
+    connector is shared with TinyUSB (`usb.otg_port`) has it too, in mode B: the kernel installs
+    the driver there (drv_usb.c) and the shell uses the secondary console."""
+    return (board_console(board_cfg) == "usb_jtag"
+            or bool(board_get(board_cfg, ["usb", "otg_port"])))
 
 
 def board_declares_uart_console(board_cfg: dict) -> bool:
@@ -178,6 +181,39 @@ def board_declares_uart_console(board_cfg: dict) -> bool:
     the implicit default also covers boards where UART0 has no header."""
     explicit = board_get(board_cfg, ["console"])
     return isinstance(explicit, str) and explicit.lower() == "uart"
+
+
+def board_has_psram(board_cfg: dict) -> bool:
+    """`psram_size_mb` above zero: the fact the shell build and `sh` (ADR 074) follow."""
+    return int(board_get(board_cfg, ["psram_size_mb"]) or 0) > 0
+
+
+def board_has_i2c(board_cfg: dict) -> bool:
+    """/dev/i2c-<N> exists only for a board that declares an `i2c:` bus."""
+    return bool(board_get(board_cfg, ["i2c"]))
+
+
+def board_has_power_supply(board_cfg: dict) -> bool:
+    """/sys/class/power_supply/battery is served (by the kernel or by battery_daemon)
+    only for a board with a `battery:` section."""
+    return bool(board_get(board_cfg, ["battery"]))
+
+
+def board_has_input_events(board_cfg: dict) -> bool:
+    """/dev/input/event0 exists only for a board with a keyboard matrix, buttons or an encoder."""
+    return any(board_get(board_cfg, [key])
+               for key in ("keyboard_matrix", "buttons", "encoder"))
+
+
+def board_has_sd_card(board_cfg: dict) -> bool:
+    """The kernel mounts /sd unless the board says `has_sd: false` (default true)."""
+    declared = board_get(board_cfg, ["has_sd"])
+    return True if declared is None else bool(declared)
+
+
+def board_has_screen(board_cfg: dict) -> bool:
+    """A board.yaml `display:` section: there is a panel whose frame `shot` can capture."""
+    return bool(board_get(board_cfg, ["display"]))
 
 
 def board_has_network(board_cfg: dict) -> bool:
@@ -207,15 +243,14 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "description": "Graphical display via chip-specific userspace backend",
     },
     "input": {
-        # Marker-only: no driver dispatch, no SDK lib to pull. The daemons
-        # (apps/system/kb_iomatrix.dap, apps/system/btn_gpio.dap) ARE the
-        # implementation; this capability exists so boardgen.py can gate
-        # the kb/btn pin defines in <duneos/board.h> to apps that ask
-        # for them. Apps that only READ from /dev/input/event0 (g_shell,
+        # Marker-only: no driver dispatch, no SDK lib to pull. The daemon
+        # (apps/system/kb_iomatrix.dap) IS the implementation; this
+        # capability exists so boardgen.py can gate the kb pin defines in
+        # <duneos/board.h> to apps that ask for them. Apps that only READ from /dev/input/event0 (g_shell,
         # …) get DUNEOS_INPUT_DEV unconditionally — declaring this
         # capability is for the producer side.
         "sources": [],
-        "description": "Hardware input source (keyboard matrix, GPIO buttons) — producer side",
+        "description": "Hardware input source (keyboard matrix) — producer side",
     },
     "battery": {
         "board_key": ["battery", "type"],
@@ -257,6 +292,42 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "sources": [],
         "description": "A companion chip beside the main one: /dev/companion<N>, firmware update",
     },
+    "psram": {
+        "board_check": board_has_psram,
+        "requires": "board.yaml psram_size_mb above 0",
+        "sources": [],
+        "description": "External PSRAM: the interpreter `sh` and the shell's hand-off to it (ADR 074)",
+    },
+    "i2c": {
+        "board_check": board_has_i2c,
+        "requires": "board.yaml i2c",
+        "sources": [],
+        "description": "An I2C bus node, /dev/i2c-<N>",
+    },
+    "power_supply": {
+        "board_check": board_has_power_supply,
+        "requires": "board.yaml battery",
+        "sources": [],
+        "description": "The /sys/class/power_supply/battery attributes, whoever serves them",
+    },
+    "input_events": {
+        "board_check": board_has_input_events,
+        "requires": "board.yaml keyboard_matrix, buttons or encoder",
+        "sources": [],
+        "description": "The input event node /dev/input/event0",
+    },
+    "sd_card": {
+        "board_check": board_has_sd_card,
+        "requires": "board.yaml has_sd not false",
+        "sources": [],
+        "description": "An SD card slot: /sd and /dev/sdctl",
+    },
+    "screen": {
+        "board_check": board_has_screen,
+        "requires": "board.yaml display",
+        "sources": [],
+        "description": "A display panel whose frame can be captured",
+    },
     "usb_cdc": {
         "board_check": board_has_usb_cdc,
         "requires": "board.yaml usb.cdc.enabled",
@@ -279,12 +350,12 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "description": "Sub-GHz radio transceiver — userspace backend on a raw SPI bus",
     },
     "wifi": {
-        # Marker: the radio is kernel-driven and wifi_daemon owns it (ADR 044),
+        # Marker: the radio is kernel-driven and wpa_supplicant owns it (ADR 044),
         # so nothing is linked — the token only makes a board without
         # `wifi: true` skip the app and lets `requires` check it.
         "board_key": ["wifi"],
         "sources": [],
-        "description": "WiFi STA radio, driven through wifi_daemon",
+        "description": "WiFi STA radio, driven through wpa_supplicant",
     },
     "net": {
         # Marker, link-agnostic: the board has any network interface (ADR 079), so an app that

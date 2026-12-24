@@ -26,14 +26,13 @@ Status: Proposed 2026-12-22. Extends [ADR 019](019-linux-device-interface-semant
 
 ## Addendum 2026-12-23: the debts of the first review are closed
 
-The review this ADR asked for was done for the commands, and each rename landed with the command that took it, **with no alias and no compatibility-name file**: a script or a profile that names an old command gets `not found`, and `tools/dbt/tests/test_linux02_names.py` fails a profile, an init file or a board script that still does. [The command reference](../user/commands.md) lists every command with its flags and its named deviations.
+The review this ADR asked for was done for the commands, and each rename landed with the command that took it, **with no alias and no compatibility-name file**: a script or a profile that names an old command gets `not found`, and `tools/dbt/tests/test_linux02_names.py` fails a profile, an init file or a board script that still does. [Each command's page](../../apps/system/bin/) lists its flags and its named deviations.
 
 | Was | Now (Linux counterpart) |
 | --- | --- |
 | `logs` | `logread` |
-| `edit` | `nano` |
 | `input` | `evtest` |
-| `fwupd` (`list`, `apply`) | `fwupdmgr` (`get-devices`, `update`) |
+| `fwupd` (`list`, `apply`) | `companion` (`list`, `check`, `update`), a name of its own: see below |
 | `kill NAME` | `killall NAME`; `kill` takes a pid, as `ps` prints it |
 | `i2c scan` | `i2cdetect -y BUS` |
 | `iw scan\|status\|disconnect\|join --temp` | `iw dev wlan0 scan\|link\|disconnect\|connect` |
@@ -41,9 +40,37 @@ The review this ADR asked for was done for the commands, and each rename landed 
 
 A command gains the output shape of its counterpart where a script reads it: `ps` (`PID USER TIME COMMAND`), `free` (the procps table), `df` and `du` (1K blocks), `ls -l`, `tail` on standard input, `ping` (BusyBox lines), `ifconfig` (`flags=<n><...>  mtu <n>`) and `route -n` (`Kernel IP routing table`). The memory detail that `free` used to print (the executable pool, the arena, the boot baselines, the process memory) moved to `/proc/meminfo` and `/proc/<pid>/status`, where Linux keeps it; `free`, `df` and `route` read `/proc/meminfo`, `/proc/mounts` and `/proc/net/route`. `sleep` is new. No `meminfo` or `pmap` command exists.
 
-Named deviations, each with its reason: `ps` prints `root`, `0:00` and PPID 1 because there are no users and no per-process CPU accounting; `ls -l` prints `root root` and a link count of 1 for the same reason; `nano` takes `Esc` as its command key because the keyboard layer does not deliver Ctrl chords; `evtest` keeps the Linux names for event codes with the values of this system's input layer; `route` is always numeric; `iw` reports an all-zero access point address because the radio driver exposes none; `ping HOST 3` is refused (`-c 3` is the count); `reboot download` has no counterpart and stays because a native-USB board cannot enter the ROM download mode otherwise.
+Named deviations, each with its reason: `ps` prints `root`, `0:00` and PPID 1 because there are no users and no per-process CPU accounting; `ls -l` prints `root root` and a link count of 1 for the same reason; `evtest` keeps the Linux names for event codes with the values of this system's input layer; `route` is always numeric; `iw` reports an all-zero access point address because the radio driver exposes none; `ping HOST 3` is refused (`-c 3` is the count); `reboot download` has no counterpart and stays because a native-USB board cannot enter the ROM download mode otherwise.
+
+### What a Linux name promises
+
+A command takes a Linux name only when someone who knows the Linux tool succeeds with its ordinary use. The flags it does not have are refused by name (decision 1), but a missing core of the tool is not a flag: every key a `nano` user knows is a Ctrl chord, and the keyboard layer of these boards does not deliver Ctrl chords, so a command called `nano` would fail the first thing its users try. A command that cannot keep that contract takes its own name, with the reason written in the table below, and the Linux tool it was compared against. `wpa_supplicant` and `wpa_cli` keep their names: the same configuration file and the same commands, and the missing control socket is documented.
+
+| Name | Closest Linux tool | Why it is not that name |
+| --- | --- | --- |
+| `edit` | `nano` | `nano` is driven by Ctrl chords (Ctrl-X, Ctrl-O), which the keyboard layer does not deliver: `Esc` opens a menu instead. |
+| `companion` | `fwupdmgr` | `fwupdmgr` talks to the fwupd service and its online catalogue for every device of the PC. `companion` updates only the board's second chip, from a file already on the device, and is named after `/dev/companion<N>`. |
 
 `klog` (Linux: `dmesg`) is the next rename.
+
+## Addendum 2026-12-23: the daemons
+
+The services take the name, flags and configuration format of the Linux daemon that does their job, as subsets that refuse an unknown key by name, each with a `/data/<daemon>/` override ([ADR 080](080-per-app-data-directories.md)):
+
+| Was | Now | Configuration |
+| --- | --- | --- |
+| `logd` | `syslogd` | `/etc/syslog.conf` ([ADR 038](038-userspace-logging.md)) |
+| `telnet_shell` | `telnetd` | none; `-p PORT` |
+| `wifi_daemon` (WiFi) | `wpa_supplicant` | `/etc/wpa_supplicant/wpa_supplicant.conf`, replacing `known.yaml` ([ADR 044](044-daemon-control-plane.md)) |
+| `wifi_daemon` (SNTP) | `ntpd` | `/etc/ntp.conf` ([ADR 053](053-wall-clock-sntp-in-userspace.md)) |
+
+Compatibility: none for names. An `init.yaml` entry that names an old service (`wifi_daemon`, `logd`, `telnet_shell`) fails like any unknown app, with one log line, and `dbt system check` refuses a profile that names it. Commands keep no alias, as above. `known.yaml` is imported once into the new file (`wpa_migrate`) and left in place; that import is removed one tagged release after this change.
+
+Named deviations, each with its reason. No control socket: `wpa_supplicant`'s requests go through the app mailbox and `/run/wpa_req`, answers through `/run/wpa_reply`, because DuneOS has no `AF_UNIX` socket. `DUNEOS_SURVEY_PASSIVE` is an extension verb with the §4 reason: `wpa_ctrl` has no request that listens without probing, and Linux does it with `iw dev wlan0 scan passive`, which is wired to it. No `/dev/log` for the same `AF_UNIX` reason. `telnetd -l` accepts only `/bin/sh`, the built-in shell, because another program cannot own a socket as its console.
+
+`kb_iomatrix` stays YAML (`/data/kb_iomatrix/config.yaml`, then `/etc/kb_iomatrix/config.yaml`), by §4's exception: no Linux tool configures the latch mode of each modifier of a GPIO key matrix, since Linux keeps keymaps and sticky keys in the keyboard layout (kbd, XKB). It is now editable on the device (`restart kb_iomatrix` applies an edit), as §3 asks.
+
+`/run` replaces `/tmp/state` ([ADR 027](027-ambient-system-state.md)), and `apps/system/btn_gpio`, a stub that nothing started, is removed.
 
 ## Addendum - `run` is gone, an app starts by its name (SHELL-RUN-01)
 

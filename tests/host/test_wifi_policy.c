@@ -1,5 +1,5 @@
 /*
- * apps/system/wifi_daemon/wifi_policy.c as shipped: what a connect failing with ENETDOWN
+ * apps/system/wpa_supplicant/wifi_policy.c as shipped: what a connect failing with ENETDOWN
  * means, and the rules of a temporary (session-only, open-network) join.
  */
 #include <errno.h>

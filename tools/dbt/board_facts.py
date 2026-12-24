@@ -236,6 +236,15 @@ WIFI_HOSTED_KEYS = (
 # GPIO6 is the companion's C6_IO2: never driven by another block.
 WIFI_HOSTED_RESERVED_PINS = (6,)
 
+# usb.otg_port: the P4 has two full-speed PHYs, PHY 0 on GPIO24/25 and PHY 1 on GPIO26/27
+# (IDF soc/esp32p4/register/hw_ver1/soc/io_mux_reg.h:167-170). Only the full-speed controller
+# on PHY 0 is written.
+USB_OTG_PORT_CPUS = ("esp32p4",)
+USB_OTG_PORT_KEYS = ("speed", "phy")
+USB_OTG_PORT_SPEED = "full"
+USB_OTG_PORT_PHY = 0
+USB_OTG_PORT_PHY_PINS = {0: (24, 25), 1: (26, 27)}
+
 
 def wifi_hosted(board: dict):
     """The `wifi:` mapping of a board whose radio sits on a companion chip, else None."""

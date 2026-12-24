@@ -25,6 +25,10 @@
  * duneos_input_intent_label().
  */
 
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE   /* DT_REG and DT_DIR of <dirent.h> */
+#endif
+
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -754,10 +758,13 @@ static int files_scan(const char *after, const char *before)
         snprintf(e.name, sizeof(e.name), "%s", nm);
         e.dir = false;
         if (!is_ir_name(nm)) {
-            char p[IR_PATH_MAX];
-            struct stat st;
-            if (!path_join(p, sizeof(p), s_dir, nm) || stat(p, &st) != 0 || !S_ISDIR(st.st_mode))
-                continue;
+            if (de->d_type == DT_REG) continue;
+            if (de->d_type != DT_DIR) {
+                char p[IR_PATH_MAX];
+                struct stat st;
+                if (!path_join(p, sizeof(p), s_dir, nm) || stat(p, &st) != 0 || !S_ISDIR(st.st_mode))
+                    continue;
+            }
             e.dir = true;
         }
         if (after && ci_cmp(nm, after) <= 0) continue;

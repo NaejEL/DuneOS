@@ -24,6 +24,7 @@ int tail_parse(int argc, char **argv, tail_args_t *a, const char **bad_arg)
         const char *s = argv[i];
         if (s[0] != '-' || !s[1]) break;
         if (strcmp(s, "--") == 0) { i++; break; }
+        if (i == 1 && parse_count(s + 1, &a->lines) == 0) continue;
         for (const char *f = s + 1; *f; f++) {
             if (*f == 'f') {
                 a->follow = 1;

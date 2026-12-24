@@ -27,8 +27,8 @@
  * open /dev/raw80211 until it is closed, and an administratively up interface
  * keeps its users' hold meaningful. When none is left (or both interfaces are
  * administratively down), the driver is released through hal_wifi_deinit(); the
- * next call brings it back. lwIP's TCP/IP thread, NVS and the default event loop
- * are shared services that stay.
+ * next call brings it back. hal_wifi_deinit() also gives back the NVS handle and
+ * the default event loop its init started; lwIP's TCP/IP thread stays.
  *
  * OSAL-04: this file reaches the radio only through duneos/hal_wifi.h, memory
  * only through duneos/osal.h and lwIP only through netdev.h and wifi_netif.c,
@@ -45,6 +45,7 @@
 
 #include "duneos/supervisor.h"
 
+#include "wifi_ap_auth.h"
 #include "wifi_ap_netif.h"
 #include "wifi_netif.h"
 
@@ -71,6 +72,8 @@ static struct {
     int        owner;
     bool       open;
     uint8_t    channel;
+    uint8_t    key_mgmt;
+    uint8_t    cipher;
     char       ssid[33];
     unsigned   reaped;
 } s_ap;
@@ -620,7 +623,7 @@ static void ap_start_failed(int me)
 
 int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigned flags)
 {
-    if (flags & ~(DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY)) return -EINVAL;
+    if (flags & ~(DUNEOS_WIFI_AP_OPEN | DUNEOS_WIFI_AP_LINK_ONLY | DUNEOS_WIFI_AP_SEC_MASK)) return -EINVAL;
     bool open = (flags & DUNEOS_WIFI_AP_OPEN) != 0;
     bool link_only = (flags & DUNEOS_WIFI_AP_LINK_ONLY) != 0;
 
@@ -635,6 +638,10 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
         if (n < AP_PSK_MIN || n > AP_PSK_MAX) return -EINVAL;
     }
     uint8_t ch = channel == 0 ? 1 : (uint8_t)channel;
+
+    hal_wifi_ap_sec_t sec;
+    int arc = wifi_ap_auth_resolve(flags, open, hal_wifi_ap_caps(), &sec);
+    if (arc != 0) return arc;
 
     int me = duneos_getpid();
     osal_critical_enter(&s_mux);
@@ -676,7 +683,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     netmem_mark_t step = netmem_begin();
     int rc = hal_wifi_set_mode(HAL_WIFI_MODE_APSTA);
     if (rc == 0) {
-        rc = hal_wifi_start_ap(ssid, psk, ch);
+        rc = hal_wifi_start_ap(ssid, psk, ch, &sec);
         if (rc == 0) rc = hal_wifi_get_ap_mac(mac);
         if (rc == 0) netmem_end(NETMEM_STEP_AP_LINK_UP, "ap0", step);
         if (rc == 0) rc = wifi_ap_netif_start(mac, link_only);
@@ -693,6 +700,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
     if (!reaped) {
         s_ap.open    = open;
         s_ap.channel = ch;
+        wifi_ap_auth_report(&sec, &s_ap.key_mgmt, &s_ap.cipher);
         strlcpy(s_ap.ssid, ssid, sizeof(s_ap.ssid));
         s_ap.state   = AP_UP;
     }
@@ -711,7 +719,7 @@ int duneos_wifi_ap_start(const char *ssid, const char *psk, int channel, unsigne
         return -ECANCELED;
     }
 
-    klog_i(TAG, "soft-AP up: channel %d, %s", (int)ch, open ? "open" : "WPA2");
+    klog_i(TAG, "soft-AP up: channel %d, %s", (int)ch, open ? "open" : "secured");
     return 0;
 }
 
@@ -811,7 +819,7 @@ static int ap_admin(void *ctx, bool up)
     return 0;
 }
 
-/* The teardown runs in the task whose call released the last holder, often wifi_daemon's own,
+/* The teardown runs in the task whose call released the last holder, often wpa_supplicant's own,
  * and its calls are no safe point. A stop landing there was forced at DUNEOS_STOP_GRACE_MS and
  * deleted the task with s_tearing set and the radio half released (NET-RAM-04, ADR 060
  * addendum). Two rules now. The drain of a call still inside the radio, which can last
@@ -894,6 +902,8 @@ int duneos_wifi_ap_status(duneos_wifi_ap_status_t *out)
         out->owner_pid = s_ap.owner;
         out->open      = s_ap.open;
         out->channel   = s_ap.channel;
+        out->key_mgmt  = s_ap.key_mgmt;
+        out->cipher    = s_ap.cipher;
         strlcpy(out->ssid, s_ap.ssid, sizeof(out->ssid));
     }
     osal_critical_exit(&s_mux);

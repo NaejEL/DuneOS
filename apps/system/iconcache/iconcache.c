@@ -232,16 +232,11 @@ void app_main(void)
     int max_size = ICON_MIN_SIZE;
     DIR *sd;
 
-    dlog_open("iconcache");
-
     n = board_sizes(sizes);
     if (n == 0) { DLOGW("no icon sizes under %s", FLASH_THEME); duneos_exit(0); }
 
     sd = opendir("/sd");
-    if (!sd) {
-        DLOGI("no SD card (%d): nothing to do", errno);
-        duneos_exit(0);
-    }
+    if (!sd) duneos_exit(0);
     closedir(sd);
 
     for (int i = 0; i < n; i++)
@@ -265,9 +260,9 @@ void app_main(void)
         };
         rc = ic_run(ui_icon_theme(), sizes, n, &fs, &res);
     }
-    DLOGI("theme %s: %d app(s), %d missing, %d rendered, %d failed, %d unreadable%s",
-          ui_icon_theme(), res.seen, res.missing, res.rendered, res.failed,
-          res.unreadable, rc ? " (card busy, stopped)" : "");
+    if (res.failed || res.unreadable || rc)
+        DLOGW("theme %s: %d failed, %d unreadable%s", ui_icon_theme(), res.failed, res.unreadable,
+              rc ? " (card busy, stopped)" : "");
 
     free(w.arena);
     free(w.pixels);

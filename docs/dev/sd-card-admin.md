@@ -167,8 +167,9 @@ confirmation title. `Format...` opens a second menu spanning the screen, titled 
 
 ## After an action
 
-- `logd` keeps its `/sd/log` base after an eject: its writes fail quietly until a remount, and
-  after a format until it restarts.
+- `syslogd` and the apps' logs live in `/sd/var/log`. After an eject `syslogd` stops reading
+  the kernel log and writes nothing until the card is back; after a format the directory is
+  created again on the next pass.
 - `/sd/board.info` is not rewritten on a remount.
 - USB MSC storage is not re-registered after a remount (it refuses the action instead).
 

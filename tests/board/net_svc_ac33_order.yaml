@@ -1,0 +1,63 @@
+# NET-SVC-01 AC33, the CardPuter (3-2): hostapd starts with built-in addressing, then ifup ap0 gives the
+# interface its static address and the link is restarted with it. Open test network only.
+#   python3 tools/dbt.py shell script tests/board/net_svc_ac33_order.yaml --usb 3-2 --log net_svc_ac33_order.log
+description: hostapd first, ifup ap0 after; 192.168.5.1 within 5 s.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: run
+    command: mkdir /data/hostapd
+    status: any
+  - kind: run
+    command: mkdir /data/network
+    status: any
+  - kind: run
+    command: echo interface=ap0 > /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo ssid=duneos-ap-test >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo channel=1 >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo hw_mode=g >> /data/hostapd/hostapd.conf
+    status: 0
+  - kind: run
+    command: echo iface ap0 inet static > /data/network/interfaces
+    status: 0
+  - kind: run
+    command: echo address 192.168.5.1/24 >> /data/network/interfaces
+    status: 0
+  - kind: run
+    command: hostapd > /dev/null 2>&1 &
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: ifconfig ap0
+    status: 0
+    expect:
+      - '192\.168\.4\.1'
+  - kind: run
+    command: ifup ap0
+    status: 0
+    timeout: 20
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: ifconfig ap0
+    status: 0
+    expect:
+      - '192\.168\.5\.1'
+    expect_not:
+      - '192\.168\.4\.1'
+  - kind: run
+    command: stop hostapd
+  - kind: run
+    command: rm /data/network/interfaces
+    status: 0
+  - kind: run
+    command: rm /data/hostapd/hostapd.conf
+    status: 0

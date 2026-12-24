@@ -1,6 +1,6 @@
 # MAIN-FIX-01 G1: what each leaking suite app keeps, run twice (posixts_spawn four times), with `free` around every run.
 #   python3 tools/dbt.py shell script tests/board/posix-rerun.yaml --usb 3-4 --log rerun.log
-# The script reboots first and lets `wifi_daemon` come up. Needs the suite on the SD (`python3 tools/dbt.py buildall <sd>`).
+# The script reboots first and lets `wpa_supplicant` come up. Needs the suite on the SD (`python3 tools/dbt.py buildall <sd>`).
 # Read the transcript: for each app, the `free` after the second run must equal the `free` after the
 # first (a kept amount is state that persists by design, taken once: the supervisor's slot list grows to
 # the peak of running apps, the TCP/IP stack starts once). A second run that loses again is a leak.

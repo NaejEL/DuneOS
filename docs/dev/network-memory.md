@@ -20,7 +20,7 @@ largest block left. The table keeps the 16 most recent steps; the kernel updates
 the same however long the board stays up. It also counts the socket descriptors held now and the most held
 since boot.
 
-The ledger is the binary record `/tmp/state/netmem` (`netmem_record_t` in `<duneos/netmem.h>`), and the
+The ledger is the binary record `/run/netmem` (`netmem_record_t` in `<duneos/netmem.h>`), and the
 kernel also writes each step to the log at debug level, but the table does not depend on it: a build that
 silences the log still fills it. `free` prints the memory the kernel reports and nothing more: it reads
 `/proc/meminfo` like the procps tool. The ledger is read as text from the same file, `cat /proc/meminfo`,
@@ -50,9 +50,9 @@ made. Below its floor, or below a 16 KiB largest block, the driver refuses to st
 
 On the M5 with `m5stack-core-default`, the boot set and the launcher leave about 79 KB free with a 46 KiB
 largest block. The station starts beside them and holds its link, leaving about 21 KB free and a 16 KiB
-largest block once associated with `wifi_daemon` resident. That is short of the target (96 KiB free at idle,
+largest block once associated with `wpa_supplicant` resident. That is short of the target (96 KiB free at idle,
 33792 B with the station associated), and it shows: a sustained TCP send stalls, a game cannot load beside
-the station, a soft-AP next to `wifi_daemon` leaves too little to start another command, and after a stop
+the station, a soft-AP next to `wpa_supplicant` leaves too little to start another command, and after a stop
 that followed a soft-AP the largest block is below 16 KiB, so the radio does not start again until the next
 boot. `ap_smoke` alone as a soft-AP leaves about 26 KB, enough to serve a station.
 
@@ -78,9 +78,9 @@ logs one warning naming the app and its size.
 The M5 declares `exec_keep_bytes: 48080` in `board.yaml` (`CONFIG_DUNEOS_EXEC_KEEP_BYTES`). The loader keeps one
 whole IRAM-only extent of that size for the biggest app, `bala` (48072 B), and sends an app of 4096 B or more to
 an overflow range when placing it in the IRAM-only part would leave its largest extent below the figure; a
-smaller app is a command and stays in the pool. On the M5 `uart_shell` (23328 B), `btn_gpio` (432 B),
-`battery_daemon` (1252 B) and `bala` (47312 B) fit together in 72324 B, so at idle the heap holds nothing for
-code, and `wifi_daemon` (5948 B) is the one resident that runs from the overflow while it lives. `dbt system
+smaller app is a command and stays in the pool. On the M5 `uart_shell` (23596 B),
+`battery_daemon` (1028 B) and `bala` (48072 B) fit together in 72696 B, so at idle the heap holds nothing for
+code, and `wpa_supplicant` (7876 B) is the one resident that runs from the overflow while it lives. `dbt system
 size` places the boot set in launch order with the same rule and fails a scenario in which an app finds
 neither range.
 
@@ -98,18 +98,18 @@ driver's start thresholds, not the pool's. The M5 also asks for two static recei
 is the only measured setting whose sustained TCP send completes.
 
 What WiFi needs on the M5: 30268 B for the driver's first start and 4036 B for lwIP's, plus the 8192 B margin
-make the 42496 B floor; with the station associated and `wifi_daemon` resident the board holds about 21 KB free.
+make the 42496 B floor; with the station associated and `wpa_supplicant` resident the board holds about 21 KB free.
 What `bala` needs: its 47212 B of code in one IRAM-only extent (none of the 8-bit heap), and its own heap pool
 declared in `apps/user/bala/duneos.yaml`.
 
-The M5's remote for `bala` runs over the station. A soft-AP beside `wifi_daemon` leaves too little internal RAM
+The M5's remote for `bala` runs over the station. A soft-AP beside `wpa_supplicant` leaves too little internal RAM
 for the remote's connections, and a station is what a phone or the headless peer already has.
 
 ## What WiFi returns when it stops
 
 WiFi gives its memory back. When the last process that used the radio exits, or an interface is taken down with `ifconfig wlan0 down` / `ifconfig ap0 down` and nothing else needs the radio, the driver stops and de-initialises it and `wlan0` leaves the stack; the next WiFi call brings it back. The two ledger steps `STA_DETACH` and `DRIVER_DEINIT` show in the ledger as `detach` and `driver deinit`.
 
-Not everything comes back. A **permanent** part stays resident for the life of the boot: lwIP's TCP/IP thread and its stack, and the NVS and default event loop that the WiFi start leaves behind. `dbt ram-ledger` prints it in its own table, and the modes table shows what each mode holds, what is returned on teardown (held minus permanent) and the permanent total. The permanent figures live in each board's `ram_budget.yaml` under `permanent:`, with their basis; a figure that is an estimate says so.
+Not everything comes back. A **permanent** part stays resident for the life of the boot: lwIP's TCP/IP thread and its stack (lwIP has no stop). The NVS and the default event loop that the WiFi start brings up are freed when the radio stops, and started again by the next WiFi call; a loop that something else created first is left in place. `dbt ram-ledger` prints it in its own table, and the modes table shows what each mode holds, what is returned on teardown (held minus permanent) and the permanent total. The permanent figures live in each board's `ram_budget.yaml` under `permanent:`, with their basis; a figure that is an estimate says so.
 
 A radio on a companion chip (hosted WiFi) cannot be de-initialised: the driver logs once that the radio is kept up and nothing is returned.
 
@@ -127,7 +127,7 @@ network:
   ap_stations: 2        # stations associated to the soft-AP at once
 ```
 
-Every key is optional. Modes are also inferred from what the profile ships: `wifi_daemon` gives `sta`, an access-point app gives `ap`, and both together give `apsta`. A declaration only adds to the inference, never removes from it. `modes` accepts `sta`, `ap`, `apsta` and `eth`; any other name, any other key, or a negative or non-integer count is refused by name.
+Every key is optional. Modes are also inferred from what the profile ships: `wpa_supplicant` gives `sta`, an access-point app gives `ap`, and both together give `apsta`. A declaration only adds to the inference, never removes from it. `modes` accepts `sta`, `ap`, `apsta` and `eth`; any other name, any other key, or a negative or non-integer count is refused by name.
 
 `dbt system size --profile <name>` adds a **network** scenario for the combination. It charges the modes' bytes plus the per-unit cost times the counts against what is left of the board's measured boot once the profile's apps are resident, and fails when what remains is below the floor, or when the mode's largest block is below the floor for blocks. A mode whose only figure is an estimate is charged and labelled `(estimate)`. A mode or unit with no figure at all fails as `cost unknown`: a feature does not ship uncosted. A shortfall that is known and tracked is listed under `known_shortfalls` in the board's capacity file, which turns the failure into a warning that names its reason.
 
@@ -166,7 +166,11 @@ Chips differ. On the plain ESP32 the IRAM is not heap, so moving code between IR
 
 ### Sending on a TCP socket with `select()`
 
-With the shipped 2880 B send buffer (two segments), a TCP socket reads writable in `select()` and `poll()` only when its send buffer is empty: lwIP's send low-water mark is one byte below the buffer size, so any unacknowledged byte clears the writable state until the peer has acknowledged everything. A sender that writes one small chunk per wake keeps a single segment in flight and runs at the pace of the peer's delayed acknowledgement, about 8 KiB/s. Write until `send()` answers `EAGAIN` on each wake instead: one wake then fills the whole buffer, and the probe's `source` mode does exactly that. A larger `LWIP_TCP_SND_BUF_DEFAULT` raises the low-water mark with it, at a cost of memory per sending socket.
+A TCP socket reads writable in `select()` and `poll()` as soon as one byte of its send buffer is free, whatever the buffer size. A sender that writes one small block per wake is woken after each acknowledgement, so blocks of any size from 128 B up run at the link's speed. The consequence is that a non-blocking `send()` may be short: with one byte free it takes one byte. The app keeps the rest and sends it on its next wake, and a loop that writes until `send()` answers `EAGAIN` fills the buffer in one wake. A short send is not an error.
+
+`TCP_NODELAY` is useful for small messages that expect an answer: without it the stack holds a small segment while an earlier one is unacknowledged, and the peer's delayed acknowledgement can add up to 250 ms. A sender that streams needs no such option.
+
+A sender that fills the buffer with small blocks keeps more data in flight than before, and a connection's peak internal RAM while it sends is a little higher; the probe's `source-peak` figure measures it.
 
 ### Trying a knob set
 
@@ -188,6 +192,7 @@ No default has changed yet, so no per-board key exists. The first knob that wins
 test_netmem sockets tcp 4          # open 4 TCP sockets, then close them
 test_netmem sink 5601 60           # accept connections and drain them, for 60 s
 test_netmem source 192.168.4.2 5601 30   # send for 30 s, report KB/s
+test_netmem source 192.168.4.2 5601 30 1024 one   # 1024 B blocks, one send per writable wake
 test_netmem conns 192.168.4.2 5601 2     # hold 2 established connections
 ```
 
@@ -205,7 +210,7 @@ prints the status line and the number of body bytes, which is how a station is c
 own access point (`test_netmem --peer 192.168.4.1 get 192.168.4.1 80 /`); it is a measurement aid, not
 an HTTP client.
 
-In the calibration build `/tmp/state/lwipstats` lists lwIP's `memp` pools and its `mem` heap. ESP-IDF's
+In the calibration build `/run/lwipstats` lists lwIP's `memp` pools and its `mem` heap. ESP-IDF's
 lwIP takes both from the C heap, which turns lwIP's own pool and heap statistics off even when statistics
 are on, so that build also defines `MEMP_STATS` and `MEM_STATS` for every component. If a lwIP build keeps no
 counters the file says so on its first line instead of reading back blank.

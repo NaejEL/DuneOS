@@ -1,12 +1,12 @@
 /*
  * SETTINGS-06 AC5 — the SNTPv4 packet and schedule logic, compiled from the
- * shipped sdk/net/sntp.c with only its pure half (-DSNTP_PURE_ONLY).
+ * shipped apps/system/ntpd/sntp.c with only its pure half (-DSNTP_PURE_ONLY).
  */
 
 #include <stdint.h>
 #include <string.h>
 
-#include "duneos/sntp.h"
+#include "sntp.h"
 #include "tassert.h"
 
 static void put32(uint8_t *p, uint32_t v)

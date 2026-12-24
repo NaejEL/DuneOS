@@ -1,5 +1,5 @@
 # lwIP's counters at idle-associated and at the peak of a 30 s transfer (headless). Needs the
-# calibration build (`DUNEOS_NET_RAM_PROBE=1`, which publishes /tmp/state/lwipstats) and the probe app
+# calibration build (`DUNEOS_NET_RAM_PROBE=1`, which publishes /run/lwipstats) and the probe app
 # (`cd apps/user/test_netmem && python3 ../../../tools/dbt.py build && python3 ../../../tools/dbt.py deploy <sd target>`
 # on a board with an SD card; the M5Stack Core takes it from the m5stack-core-netram image):
 #   python3 tools/dbt.py shell script tests/board/net_ram_lwipstats.yaml --usb 3-2            # CardPuter
@@ -7,12 +7,12 @@
 # The peer board runs tests/board/net_ram_peer.yaml and `test_netmem sink 5601 60`. Replace PEER_IP
 # with the peer's address (`ifconfig` on the peer). The first `cat` is idle-associated, the second is
 # read 15 s into the 30 s source run, the third after it.
-description: Read /tmp/state/lwipstats associated and idle, during a 30 s TCP source run, and after it.
+description: Read /run/lwipstats associated and idle, during a 30 s TCP source run, and after it.
 steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: wifi_daemon > /dev/null 2>&1 &
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -26,7 +26,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: cat /tmp/state/lwipstats
+    command: cat /run/lwipstats
     status: 0
   - kind: run
     command: test_netmem --peer PEER_IP source PEER_IP 5601 30 > /dev/null 2>&1 &
@@ -34,7 +34,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: cat /tmp/state/lwipstats
+    command: cat /run/lwipstats
     status: 0
   - kind: run
     command: cat /proc/meminfo
@@ -42,13 +42,13 @@ steps:
   - kind: sleep
     seconds: 25
   - kind: run
-    command: cat /tmp/state/lwipstats
+    command: cat /run/lwipstats
     status: 0
   - kind: run
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: klog
     this_boot: true

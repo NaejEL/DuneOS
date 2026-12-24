@@ -1,6 +1,6 @@
 # `test_netmem source` from a CardPuter to the T-Embed sink, 30 s: the figure the ledger calls 70 kBps.
 #   python3 tools/dbt.py shell script tests/board/net_ram_source.yaml --usb 3-2    # CardPuter
-# The T-Embed is the peer. It runs `wifi_daemon &`, waits until its own station has an address, then
+# The T-Embed is the peer. It runs `wpa_supplicant &`, waits until its own station has an address, then
 # `ap_smoke net-ram-peer --open &`, then `<path>/test_netmem.dap --peer 192.168.4.1 sink 5601 200` twice
 # in a row: a sink ends with its first client and this script makes two transfers. With no address on the peer's
 # own wlan0 (access point alone) the sink exits `no network after 15 s` and the source reads `connect failed`.
@@ -25,12 +25,12 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: sleep
     seconds: 10
   - kind: run
-    command: wifi_daemon > /dev/null 2>&1 &
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
@@ -49,7 +49,7 @@ steps:
     timeout: 90
     expect:
       - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
-      - '^netmem: source-stats chunk=2880 wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+      - '^netmem: source-stats chunk=2880 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
     expect_not:
       - 'connect failed'
   - kind: run
@@ -63,7 +63,7 @@ steps:
     timeout: 90
     expect:
       - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
-      - '^netmem: source-stats chunk=1024 wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
+      - '^netmem: source-stats chunk=1024 mode=fill wakes=[0-9]+ sends=[0-9]+ eagain=[0-9]+ short=[0-9]+ bytes_per_wake=[0-9]+ wakes_per_s=[0-9]+$'
     expect_not:
       - 'connect failed'
   - kind: run
@@ -73,5 +73,5 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0

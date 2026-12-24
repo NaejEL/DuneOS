@@ -66,6 +66,7 @@ partitions.csv
 # Phase 25.5: per-board /etc — non-sensitive configs (splash logo path,
 # etc.) ARE committed. Apps that hold credentials list themselves below so
 # the real config stays local; only the .example template is committed.
+boards/*/etc/wpa_supplicant/wpa_supplicant.conf
 boards/*/etc/wifi_daemon/config.yaml
 boards/*/etc/wifi/known.yaml
 

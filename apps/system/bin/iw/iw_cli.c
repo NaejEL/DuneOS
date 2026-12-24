@@ -49,6 +49,8 @@ void iw_parse(int argc, char **argv, iw_cmd_t *c)
 
     const char *verb = argv[3];
     if (strcmp(verb, "scan") == 0 && argc == 4)            c->kind = IW_SCAN;
+    else if (strcmp(verb, "scan") == 0 && argc == 5 && strcmp(argv[4], "passive") == 0)
+        c->kind = IW_SCAN_PASSIVE;
     else if (strcmp(verb, "link") == 0 && argc == 4)       c->kind = IW_LINK;
     else if (strcmp(verb, "disconnect") == 0 && argc == 4) c->kind = IW_DISCONNECT;
     else if (strcmp(verb, "connect") == 0 && argc == 5) {

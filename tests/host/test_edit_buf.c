@@ -1,5 +1,5 @@
 /*
- * apps/system/bin/nano/edit_buf.c — the text model of `nano`: gap buffer,
+ * apps/system/bin/edit/edit_buf.c — the text model of `edit`: gap buffer,
  * cursor and layout. Pure, so this runs the shipped file.
  */
 
@@ -456,12 +456,12 @@ static void test_refusal_lines(void)
 {
     char m[96];
     CHECK_INT(edit_refusal(m, sizeof(m), "/sd/e13k.txt", EDIT_REFUSE_LARGE, 12289), 1);
-    CHECK_STR(m, "nano: /sd/e13k.txt: too large (12289 bytes, limit 12288)");
+    CHECK_STR(m, "edit: /sd/e13k.txt: too large (12289 bytes, limit 12288)");
     CHECK_INT(edit_refusal(m, sizeof(m), "/sd/ebin.bin", EDIT_REFUSE_BINARY, 0), 1);
-    CHECK_STR(m, "nano: /sd/ebin.bin: binary file");
+    CHECK_STR(m, "edit: /sd/ebin.bin: binary file");
     CHECK_INT(edit_refusal(m, sizeof(m), "/sd", EDIT_REFUSE_DIR, 0), 1);
-    CHECK_STR(m, "nano: /sd: is a directory");
-    CHECK_STR(EDIT_USAGE, "usage: nano FILE");
+    CHECK_STR(m, "edit: /sd: is a directory");
+    CHECK_STR(EDIT_USAGE, "usage: edit FILE");
     CHECK_INT(EDIT_EXIT_USAGE, 1);
 }
 

@@ -198,6 +198,9 @@ def test_every_mapped_capability_block_is_actually_reachable(monkeypatch):
     board = _board(GAUGE, CHARGER)
     board["display"] = {"driver": "st7789", "width": 320, "height": 170}
     board["buttons"] = [{"pin": 0, "intent": "VALIDATE"}]
+    board["keyboard_matrix"] = {"type": "ioMatrix", "row_select_pins": [8, 9, 11],
+                                "col_pins": [13, 15, 3, 4, 5, 6, 7],
+                                "matrix_rows": 4, "matrix_cols": 14}
     board["lora"] = {"type": "cc1101", "cs_pin": 12}
     board["rfid"] = {"type": "pn532", "i2c_id": 0, "addr": 0x24}
     board["audio"] = {"speaker": {"type": "i2s", "bclk_pin": 41,

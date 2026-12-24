@@ -234,6 +234,7 @@ with. `sdkconfig.defaults` is their ESP-IDF realisation (`test_lwip_options.py` 
 | `CONFIG_LWIP_DHCPS` | `y` | The soft-AP's DHCP server (WIFI-AP-01); pinned so a changed default cannot remove it |
 | `CONFIG_LWIP_DHCPS_MAX_STATION_NUM` | `4` | The soft-AP serves at most four stations, the radio's `max_connection` |
 | `CONFIG_LWIP_DHCPS_REPORT_CLIENT_HOSTNAME` | `n` | Saves 64 B of RAM per lease; no DuneOS code reads a client's name |
+| `TCP_SNDLOWAT` | `0` | A TCP socket is writable as soon as one byte of its send buffer is free. lwIP's default, one byte below the buffer, makes a 2880 B buffer read writable only when empty, so a sender of small blocks waits for the peer's delayed ACK every round (about 12 kB/s at 1024 B against 184 kB/s at 2880 B). No ESP-IDF Kconfig exists: it is a compile definition on the lwIP component (`platform/esp_idf/duneos_entry/CMakeLists.txt`), not a `sdkconfig.defaults` line. A vendored lwIP defines it the same way |
 
 **Open, stated plainly.** Whether `esp_wifi_remote` / `esp_hosted` on the ESP32-P4 expose the raw-frame
 hooks N3's data path uses (`esp_wifi_internal_tx` and `reg_rxcb` behind `hal_wifi_tx_packet` and
