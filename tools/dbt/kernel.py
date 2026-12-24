@@ -67,7 +67,31 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
     return rel, {NET_TUNE_ENV: rel}
 
 
-_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV)
+# MEASURE-01: the measurement kernel and the 240 MHz trial, each in its own build directory. Like
+# every overlay above they are selected by an environment variable that only these flags set.
+MEASURE_ENV = "DUNEOS_MEASURE"
+MEASURE_GPIO_ENV = "DUNEOS_MEASURE_GPIO_OVERLAY"
+CPU_TRIAL_ENV = "DUNEOS_CPU_TRIAL"
+MEASURE_OVERLAY = "sdkconfig.measure"
+CPU_TRIAL_OVERLAYS = {"240": "sdkconfig.cpu240", "240dfs": "sdkconfig.cpu240-dfs"}
+MEASURE_GPIO_OVERLAY_NAME = "measure-gpio.defaults"
+
+_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV,
+                MEASURE_ENV, MEASURE_GPIO_ENV, CPU_TRIAL_ENV)
+
+
+def measure_variant(measure: bool, cpu_trial: str | None) -> str | None:
+    """Build-directory suffix of the MEASURE-01 variants: measure, cpu240, measure-cpu240, ..."""
+    parts = (["measure"] if measure else []) + ([f"cpu{cpu_trial}"] if cpu_trial else [])
+    return "-".join(parts) or None
+
+
+def measure_gpio_overlay(build_dir: Path, pin: int) -> Path:
+    """The one-line Kconfig overlay that gives the GPIO probe its pin, written into the build dir."""
+    path = Path(build_dir) / MEASURE_GPIO_OVERLAY_NAME
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"CONFIG_DUNEOS_MEASURE_GPIO={pin}\n", encoding="utf-8")
+    return path
 
 
 def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
@@ -103,6 +127,11 @@ def _overlay_env(fn):
         tune = getattr(args, "net_tune", None)
         if tune:
             os.environ.update(net_tune_overlay(tune)[1])
+        if getattr(args, "measure", False):
+            os.environ[MEASURE_ENV] = "1"
+        trial = getattr(args, "cpu_trial", None)
+        if trial:
+            os.environ[CPU_TRIAL_ENV] = trial
         try:
             return fn(args)
         finally:
@@ -161,12 +190,32 @@ def cmd_flash_kernel(args) -> None:
     net_tune = getattr(args, "net_tune", None)
     if net_tune and no_psram_exec:
         sys.exit("ERROR: --net-tune and --no-psram-exec are two different variants; pick one.")
-    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None)
+    measure = getattr(args, "measure", False)
+    cpu_trial = getattr(args, "cpu_trial", None)
+    gpio_pin = getattr(args, "measure_gpio", None)
+    if (measure or cpu_trial) and (net_tune or no_psram_exec):
+        sys.exit("ERROR: --measure and --cpu-trial are their own variants; "
+                 "they do not combine with --net-tune or --no-psram-exec.")
+    if gpio_pin is not None and not measure:
+        sys.exit("ERROR: --measure-gpio gives the pin of the measurement kernel's GPIO probe; "
+                 "it needs --measure.")
+    if cpu_trial is not None and cpu_trial not in CPU_TRIAL_OVERLAYS:
+        sys.exit(f"ERROR: --cpu-trial takes {' or '.join(CPU_TRIAL_OVERLAYS)}, not '{cpu_trial}'.")
+    variant = (NO_PSRAM_EXEC_VARIANT if no_psram_exec
+               else (f"net-{net_tune}" if net_tune else measure_variant(measure, cpu_trial)))
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
     if net_tune:
         extra = [DUNEOS_ROOT / net_tune_overlay(net_tune)[0]]
+    if measure:
+        extra.append(DUNEOS_ROOT / MEASURE_OVERLAY)
+        if gpio_pin is not None:
+            gpio_overlay = measure_gpio_overlay(build_dir, gpio_pin)
+            os.environ[MEASURE_GPIO_ENV] = str(gpio_overlay)
+            extra.append(gpio_overlay)
+    if cpu_trial:
+        extra.append(DUNEOS_ROOT / CPU_TRIAL_OVERLAYS[cpu_trial])
 
     notice = legacy_notice()
     if notice:

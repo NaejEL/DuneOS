@@ -771,6 +771,17 @@ def main(argv=None) -> None:
         help="NET-RAM-01 variant build in build-<board>.net-<VARIANT>/: `probe` (lwIP and memp "
              "statistics) or a tests/board/net_tune/<VARIANT>.defaults knob set; the default "
              "build directory and sdkconfig are untouched")
+    p_flash_kernel.add_argument(
+        "--measure", action="store_true",
+        help="MEASURE-01 measurement kernel (interrupt-off sampler, latency probes, run-time "
+             "statistics) in build-<board>.measure/; never a shipped configuration")
+    p_flash_kernel.add_argument(
+        "--measure-gpio", dest="measure_gpio", type=int, metavar="PIN", default=None,
+        help="with --measure: the free GPIO the GPIO-interrupt latency probe drives (none by default)")
+    p_flash_kernel.add_argument(
+        "--cpu-trial", dest="cpu_trial", choices=("240", "240dfs"), default=None,
+        help="MEASURE-01 trial kernel at 240 MHz (240dfs: esp_pm dynamic frequency) in "
+             "build-<board>.cpu240/ or .cpu240dfs/; combines with --measure")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

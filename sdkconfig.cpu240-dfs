@@ -1,0 +1,9 @@
+# MEASURE-01 240 MHz trial with dynamic frequency — NOT a shipped configuration.
+# Applied only when DUNEOS_CPU_TRIAL=240dfs is set (platform/esp_idf/setup.cmake), which
+# `dbt flash kernel --cpu-trial 240dfs` does in its own build directory, build-<board>.cpu240dfs/.
+# The kernel calls esp_pm_configure() at boot (src/diag/cpu_trial.c): 240 MHz while a task runs, the
+# minimum while every core is idle, no light sleep.
+
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_PM_ENABLE=y
+CONFIG_DUNEOS_DIAG_CPU_DFS=y

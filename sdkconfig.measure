@@ -1,0 +1,13 @@
+# MEASURE-01 measurement overlay — NOT a shipped configuration.
+# Applied after sdkconfig.defaults and the board fragment only when DUNEOS_MEASURE=1 is set
+# (platform/esp_idf/setup.cmake), which `python3 tools/dbt.py flash kernel --build-only --measure`
+# does in its own build directory, build-<board>.measure/. specs/SPEC-measure-01.md and
+# project/latency-ledger.md have the procedure.
+
+CONFIG_DUNEOS_DIAG_MEASURE=y
+
+# Per-task run time, idle time per core, and the core a task is pinned to in the census.
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y

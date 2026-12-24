@@ -97,6 +97,22 @@ if(NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_BLE_PROBE}" STR
     list(APPEND DUNEOS_KERNEL_REQUIRES bt) # src/diag/ble_probe.c:24
 endif()
 
+# ── MEASURE-01 measurement build only (specs/SPEC-measure-01.md) ───────────
+# Same rule as the BLE probe above: the environment is visible in the requirements phase, a
+# CONFIG_* symbol is not. Absent, the default build does not even see these components.
+if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_REQUIRES
+        esp_driver_gptimer  # src/diag/measure.c
+        esp_driver_gpio     # src/diag/measure.c
+        esp_timer           # src/diag/measure.c
+        esp_hw_support      # src/diag/measure.c
+        spi_flash           # src/diag/measure.c
+    )
+endif()
+if(NOT "$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "" AND NOT "$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "0")
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_pm) # src/diag/cpu_trial.c
+endif()
+
 # The SDK-neutral source list (ADR 065). It comes after the REQUIRES above because
 # the arch modules it includes append to DUNEOS_KERNEL_REQUIRES.
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
@@ -213,4 +229,16 @@ endif()
 # the closed-source WiFi library — requires muldefs to resolve the conflict.
 if(CONFIG_DUNEOS_DRV_RAW80211)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,-zmuldefs")
+endif()
+
+# MEASURE-01: the measurement kernel times each flash write, erase and stop window by wrapping
+# the ESP-IDF calls (src/diag/measure.c defines the __wrap_ functions). Present only when the
+# symbol is set, so the other kernels link the real calls untouched.
+if(CONFIG_DUNEOS_DIAG_MEASURE)
+    foreach(_sym spi_flash_disable_interrupts_caches_and_other_cpu
+                 spi_flash_enable_interrupts_caches_and_other_cpu
+                 esp_flash_write esp_flash_erase_region esp_flash_erase_chip)
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+    unset(_sym)
 endif()

@@ -1,0 +1,7 @@
+# MEASURE-01 240 MHz trial — NOT a shipped configuration.
+# Applied after sdkconfig.defaults and the board fragment only when DUNEOS_CPU_TRIAL=240 is set
+# (platform/esp_idf/setup.cmake), which `dbt flash kernel --cpu-trial 240` does in its own build
+# directory, build-<board>.cpu240/. The shipped boards run at ESP-IDF's default of 160 MHz.
+# project/cpu240-study.md lists what else assumes 160 MHz and what the board run measures.
+
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
