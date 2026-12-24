@@ -1451,6 +1451,7 @@
 {"lang": "markdown", "lines": 37, "path": "specs/SPEC-sdk-slim-01.md", "sha256": "57921a385d9b31c7d1e0e5e6b9e930992226978121f479d6494432cb6abc5852", "size": 2499}
 {"lang": "markdown", "lines": 167, "path": "specs/SPEC-sdk-slim-02.md", "sha256": "3e881366c3fa1da3cae2d7ef9ba29413da4996eda68a53258914f0938f8150c0", "size": 18105}
 {"lang": "markdown", "lines": 211, "path": "specs/SPEC-sdtool-01-sd-shell-command.md", "sha256": "430c108c8f0d289fa713daf1cdaaf69b928f50de0772c49587c020cbf3044199", "size": 24184}
+{"lang": "markdown", "lines": 103, "path": "specs/SPEC-serial-rx-01.md", "sha256": "3f538ea4d68517375612d052072440f5d5299ff20d2e376548adbfc201edfb50", "size": 14805}
 {"lang": "markdown", "lines": 144, "path": "specs/SPEC-settings-01-settings-app.md", "sha256": "31bf8f3f57ee101a31290f1066fca366ae33b7a78eae2936b05c91a57ee88f7b", "size": 12833}
 {"lang": "markdown", "lines": 163, "path": "specs/SPEC-settings-02-persisted-preferences-theme.md", "sha256": "6ef8b0855bf8d45a7b1cf91e417a9f0c23c30b8514ecf2e0fd545f5ac9ca10e7", "size": 19225}
 {"lang": "markdown", "lines": 196, "path": "specs/SPEC-settings-03-board-info.md", "sha256": "3256421dcfee7c6e86fceb178c4c518a0623ca13d45fb26fd5563f54cfd6e1a0", "size": 19765}
