@@ -1384,7 +1384,7 @@
 {"lang": "markdown", "lines": 81, "path": "specs/SPEC-icons-03-svg-render-prototype.md", "sha256": "60be584d7e4ff1629aca0ef36963aedf476e704534e81a5c6549e7c86b2e77ae", "size": 5991}
 {"lang": "markdown", "lines": 160, "path": "specs/SPEC-icons-04-app-glyphs.md", "sha256": "cd3d83aa80b3a5f55772d1cdd74c601145de7df0c86b278ddfa22f5132a48c29", "size": 15787}
 {"lang": "markdown", "lines": 103, "path": "specs/SPEC-icons-pack-01.md", "sha256": "60744bdbdfe6bceac016d1d12ee7555605013fe37665f6bf3ecc4602948ea3c2", "size": 16117}
-{"lang": "markdown", "lines": 208, "path": "specs/SPEC-idf-611-01.md", "sha256": "80d016994966aa28260503db639ad2f95ad18edc790cb47dcffeea02771e1440", "size": 27682}
+{"lang": "markdown", "lines": 208, "path": "specs/SPEC-idf-611-01.md", "sha256": "6848d3c028455f031e337e12e56589271bc4519c3a524828f400e1898cdc08d9", "size": 27686}
 {"lang": "markdown", "lines": 230, "path": "specs/SPEC-input-02-wifi-intents.md", "sha256": "f43364208d0557fcc0f5b173dc1c80f43eddb53087174d44fca33bd3ea9a9a45", "size": 16108}
 {"lang": "markdown", "lines": 128, "path": "specs/SPEC-input-03a-browsing-apps-intents.md", "sha256": "7a736b0a2a67e92e8c5d48cc368922014c293c137f9c84d69b6a3f573600c440", "size": 15630}
 {"lang": "markdown", "lines": 192, "path": "specs/SPEC-input-03b-i2cscope-wheel.md", "sha256": "7f120c1408b4d0145091431497ac18b4b60fadb8b1277d9843d64e2f1c5afe11", "size": 20984}
@@ -2071,7 +2071,7 @@
 {"lang": "python", "lines": 251, "path": "tools/dbt/input_map.py", "sha256": "22021cd2e8c230616e571a337837eb7285b2d7988b95e340a8f0201e244445ce", "size": 9760}
 {"lang": "yaml", "lines": 19, "path": "tools/dbt/ir_library.yaml", "sha256": "cd3f7a824e91a816089f4737f9414e17187286515aa010340f93a40eb2bfe12c", "size": 948}
 {"lang": "python", "lines": 170, "path": "tools/dbt/irlibrary.py", "sha256": "bb6c42e679723f6acbb325fecc8b22eb8e0f4f3de514d279cb706cec4294b0ca", "size": 5866}
-{"lang": "python", "lines": 220, "path": "tools/dbt/kernel.py", "sha256": "029bc9fddbb4a5f981384f357d8c8646ee9ccdbf8a681a5245d018c46445f09b", "size": 9125}
+{"lang": "python", "lines": 222, "path": "tools/dbt/kernel.py", "sha256": "5abc6da3466cfc178bb1d5639bafad64d650b951baadfac6ec297cd3dd70aab8", "size": 9267}
 {"lang": "other", "lines": 828, "path": "tools/dbt/libc_layout.json", "sha256": "cbcbd95418bd513c9c3991014ad828fc5f2dad3fc91dbf7c4d8078bbc06fe499", "size": 17177}
 {"lang": "yaml", "lines": 204, "path": "tools/dbt/libc_pure.yaml", "sha256": "022cd15fcbe42e4fe7815fdfc5e96f45f25b80fcaf898a55a2ee14138fa093f2", "size": 3850}
 {"lang": "python", "lines": 271, "path": "tools/dbt/libclayout.py", "sha256": "e79b9af0e79f61e99a552523b576f7bfdc1e33d05370aa449065c6f6fea3ca33", "size": 11259}
@@ -2398,9 +2398,9 @@
 {"lang": "python", "lines": 29, "path": "tools/dbt/tests/test_xtensa_size_flags.py", "sha256": "50320bf31516f41bed1ba65d11075db7b8ca30181a5a2cb919e52a3f2233ea6c", "size": 986}
 {"lang": "python", "lines": 39, "path": "tools/dbt/tlsgate.py", "sha256": "fc9f54092806277fa72aab2e99017f9a598aeec4e5f941c181f6f1fa3b4e54d2", "size": 1507}
 {"lang": "python", "lines": 220, "path": "tools/dbt/toolchain/__init__.py", "sha256": "42524d00a21d0a4fd47638705cbc00c67b5629e5d252597bbf1441f955e76cc8", "size": 8961}
-{"lang": "python", "lines": 254, "path": "tools/dbt/toolchain/_esp_idf_env.py", "sha256": "72586588c0592141a4342ae3f22f846c79d9b79b0af9588a896c5bb9abe92348", "size": 9368}
+{"lang": "python", "lines": 293, "path": "tools/dbt/toolchain/_esp_idf_env.py", "sha256": "ef8c8172ae27071bb29c17bbe646f270301172ee5de8fc91e6ab745fca399dc0", "size": 11359}
 {"lang": "other", "lines": 19, "path": "tools/dbt/toolchain/app_gc_xtensa.ld", "sha256": "4ab55013a45f26a7d2566793d4a29d9c91a039985ce5e5c64844d26a8adaff53", "size": 967}
-{"lang": "python", "lines": 872, "path": "tools/dbt/toolchain/esp_idf.py", "sha256": "04aaab97c9de2ced13f1b6aab30f566116b2cf27172851d77a1d0d7d6052c7ca", "size": 34241}
+{"lang": "python", "lines": 877, "path": "tools/dbt/toolchain/esp_idf.py", "sha256": "1d78b98842a91e85c67c4794aae5c8d689541a0f6515b6933fc3078495a9dbb8", "size": 34372}
 {"lang": "python", "lines": 1900, "path": "tools/dbt/tui.py", "sha256": "be683b0882f8d42b9a89109f369eeb75cc5ccf48827c59637eb274d8bd8a1615", "size": 71066}
 {"lang": "python", "lines": 2824, "path": "tools/duneos-bspgen.py", "sha256": "9418a2f09694893ca3e11a1f610de04c9a31682e3e28223584542cefe8ec634c", "size": 138074}
 {"lang": "other", "lines": 38, "path": "tools/iconproto/NOTICE", "sha256": "1e3c17fad1db6dc37648de76684bfd3d125bac83d0a2924169eb5482f5497fe3", "size": 1748}

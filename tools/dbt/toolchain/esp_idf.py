@@ -33,13 +33,18 @@ from . import _esp_idf_env as _env
 
 def version() -> str:
     """The SDK version this plugin builds with, as a label for prompts."""
-    return "v6.0.x"
+    return "v6.1.x"
 
 
 def find_toolchain_root() -> Path | None:
-    """Locate the ESP-IDF v6.0.x installation root: the marker file, IDF_PATH,
-    idf.py on PATH, then the known install locations."""
+    """Locate the ESP-IDF v6.1.x installation root: the marker file, IDF_PATH,
+    then the known install locations."""
     return _env.find_idf_root()
+
+
+def explain_missing() -> str:
+    """Why no install was found: the trees of another version that were seen."""
+    return _env.explain_missing()
 
 
 def write_toolchain_path_marker(root: Path) -> None:

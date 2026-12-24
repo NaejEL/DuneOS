@@ -5,6 +5,7 @@ loader never mistakes it for an SDK.
 """
 import os
 import platform
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,119 +16,128 @@ MARKER_FILE = ".duneos_idf"                  # user-saved IDF root (gitignored)
 _IDF_FILE   = DUNEOS_ROOT / MARKER_FILE
 
 
-_IDF_REQUIRED_VERSION = "v6.0"  # major.minor prefix — patch level doesn't matter
+IDF_REQUIRED = (6, 1)            # major, minor: any 6.1.x, no other line
+IDF_REQUIRED_LABEL = "v6.1.1"     # the release DuneOS is built and tested on
+TOOLS_MARKER_FILE = ".duneos_idf_tools"   # optional per-worktree IDF_TOOLS_PATH (gitignored)
+_TOOLS_FILE = DUNEOS_ROOT / TOOLS_MARKER_FILE
+
+
+def idf_version(idf_root: Path) -> tuple[int, int, int] | None:
+    """The (major, minor, patch) of the ESP-IDF tree at idf_root, or None when unreadable."""
+    vcmake = idf_root / "tools" / "cmake" / "version.cmake"
+    if vcmake.exists():
+        found: dict[str, int] = {}
+        for line in vcmake.read_text().splitlines():
+            for key in ("MAJOR", "MINOR", "PATCH"):
+                if f"IDF_VERSION_{key}" in line and key not in found:
+                    try:
+                        found[key] = int(line.split()[-1].rstrip(")"))
+                    except (ValueError, IndexError):
+                        pass
+        if "MAJOR" in found and "MINOR" in found:
+            return found["MAJOR"], found["MINOR"], found.get("PATCH", 0)
+    version_file = idf_root / "version.txt"
+    if version_file.exists():
+        m = re.match(r"v?(\d+)\.(\d+)(?:\.(\d+))?", version_file.read_text().strip())
+        if m:
+            return int(m[1]), int(m[2]), int(m[3] or 0)
+    return None
 
 
 def _check_idf_version(idf_root: Path) -> bool:
-    """Return True if the IDF at idf_root is v6.0.x (required version)."""
-    # Primary: tools/cmake/version.cmake  — present since IDF v4
-    vcmake = idf_root / "tools" / "cmake" / "version.cmake"
-    if vcmake.exists():
-        major = minor = None
-        for line in vcmake.read_text().splitlines():
-            if "IDF_VERSION_MAJOR" in line:
-                try:
-                    major = int(line.split()[-1].rstrip(")"))
-                except (ValueError, IndexError):
-                    pass
-            elif "IDF_VERSION_MINOR" in line:
-                try:
-                    minor = int(line.split()[-1].rstrip(")"))
-                except (ValueError, IndexError):
-                    pass
-        if major is not None and minor is not None:
-            return major == 6 and minor == 0
-    # Fallback: legacy version.txt
-    version_file = idf_root / "version.txt"
-    if version_file.exists():
-        return version_file.read_text().strip().startswith(_IDF_REQUIRED_VERSION)
-    # Cannot verify — let it through
-    return True
+    """True if the IDF at idf_root is a 6.1.x tree. An unreadable version is refused."""
+    v = idf_version(idf_root)
+    return v is not None and v[:2] == IDF_REQUIRED
 
 
-def find_idf_root() -> Path | None:
-    """
-    Locate the ESP-IDF v6.0.x root directory by checking (in order):
-      1. .duneos_idf file in the repo root
-      2. IDF_PATH environment variable
-      3. idf.py found in PATH (export.sh was sourced)
-      4. Common install locations (~/.espressif, ~/esp, C:/Espressif …)
-    Only returns paths that match ESP-IDF v6.0.x.
-    """
-    def _valid(p: Path) -> bool:
-        return (p / "tools" / "idf.py").exists() and _check_idf_version(p)
+def version_problem(idf_root: Path) -> str:
+    """The refusal for a tree that is not 6.1.x, naming the version found."""
+    v = idf_version(idf_root)
+    found = "v%d.%d.%d" % v if v else "an unreadable version"
+    return (f"ESP-IDF {IDF_REQUIRED_LABEL} is required (any 6.1.x); {idf_root} is {found}.")
 
-    # 1. Saved path
+
+def _candidate_roots() -> list[Path]:
+    """Every place an ESP-IDF tree may sit, most specific first (no version filter)."""
+    found: list[Path] = []
     if _IDF_FILE.exists():
-        p = Path(_IDF_FILE.read_text().strip())
-        if _valid(p):
-            return p
-
-    # 2. IDF_PATH env
+        found.append(Path(_IDF_FILE.read_text().strip()))
     idf_env = os.environ.get("IDF_PATH")
     if idf_env:
-        p = Path(idf_env)
-        if _valid(p):
-            return p
+        found.append(Path(idf_env))
 
-    # 3. idf.py already on PATH (export.sh sourced in the shell)
-    import shutil
-    if shutil.which("idf.py") and idf_env:
-        p = Path(idf_env)
-        if _valid(p):
-            return p
-
-    # 4. Common install locations — check both direct and version-namespaced layouts:
     #    ~/esp/esp-idf              (direct clone)
-    #    ~/esp/v6.0.1/esp-idf      (version-prefixed)
-    #    ~/.espressif/v6.0.1/esp-idf   (vscode-idf installer layout)
-    #    C:/Espressif/frameworks/esp-idf-v6.0.1  (Windows installer)
-    is_win = platform.system() == "Windows"
-    if is_win:
+    #    ~/esp/v6.1.1/esp-idf       (version-prefixed)
+    #    ~/.espressif/v6.1.1/esp-idf   (installer layout)
+    #    C:/Espressif/frameworks/esp-idf-v6.1.1  (Windows installer)
+    if platform.system() == "Windows":
         search_bases = [
             Path("C:/Espressif/frameworks"),
             Path(os.environ.get("USERPROFILE", "C:/Users")) / ".espressif" / "frameworks",
-            Path("C:/esp"),   # version-prefixed layout: C:/esp/v6.0.1/esp-idf
+            Path("C:/esp"),
         ]
     else:
         home = Path.home()
-        search_bases = [
-            home / ".espressif",   # vscode-idf + idf_tools_path default
-            home / "esp",          # manual clone convention
-            Path("/opt/espressif"),
-        ]
+        search_bases = [home / ".espressif", home / "esp", Path("/opt/espressif")]
 
     for base in search_bases:
         if not base.exists():
             continue
-        # Direct: base/esp-idf
         for name in ["esp-idf"] + [d.name for d in sorted(base.glob("esp-idf*"), reverse=True)]:
-            candidate = base / name
-            if candidate.is_dir() and _valid(candidate):
-                return candidate
-        # Version-prefixed: base/v*/esp-idf  (e.g. ~/.espressif/v6.0.1/esp-idf)
+            found.append(base / name)
         for version_dir in sorted(base.glob("v*"), reverse=True):
-            if not version_dir.is_dir():
-                continue
-            candidate = version_dir / "esp-idf"
-            if _valid(candidate):
-                return candidate
+            if version_dir.is_dir():
+                found.append(version_dir / "esp-idf")
+    return found
 
+
+def _is_idf_tree(p: Path) -> bool:
+    return (p / "tools" / "idf.py").exists()
+
+
+def find_idf_root() -> Path | None:
+    """Locate the ESP-IDF 6.1.x root: .duneos_idf, IDF_PATH, then the known install
+    locations. A tree of any other version is never returned."""
+    for p in _candidate_roots():
+        if _is_idf_tree(p) and _check_idf_version(p):
+            return p
     return None
 
 
-def find_idf_activate_script(idf_root: Path) -> Path | None:
-    """Find the VSCode-idf activation script for idf_root.
+def explain_missing() -> str:
+    """Why find_idf_root found nothing: the wrong-version trees that were seen."""
+    seen: list[str] = []
+    for p in _candidate_roots():
+        if _is_idf_tree(p) and not _check_idf_version(p) and str(p) not in seen:
+            seen.append(str(p))
+    if not seen:
+        return f"ESP-IDF {IDF_REQUIRED_LABEL} not found."
+    return "\n".join(version_problem(Path(p)) for p in seen)
 
-    VSCode layout: ~/.espressif/v6.0.1/esp-idf → ~/.espressif/tools/activate_idf_v6.0.1.sh
+
+def find_idf_activate_script(idf_root: Path) -> Path | None:
+    """The installer's activation script for exactly this tree, or None.
+
+    Installer layout: ~/.espressif/v6.1.1/esp-idf -> ~/.espressif/tools/activate_idf_v6.1.1.sh.
+    The script of another version is never used: it would put another toolchain on PATH.
     """
     version_dir = idf_root.parent
     tools_dir   = version_dir.parent / "tools"
     candidate   = tools_dir / f"activate_idf_{version_dir.name}.sh"
-    if candidate.exists():
-        return candidate
-    hits = sorted(tools_dir.glob("activate_idf_v*.sh"), reverse=True)
-    return hits[0] if hits else None
+    return candidate if candidate.exists() else None
+
+
+def idf_tools_path() -> Path:
+    """The tools directory of a git-clone install: IDF_TOOLS_PATH, the per-worktree
+    .duneos_idf_tools marker, then ~/.espressif (the installer's default)."""
+    env = os.environ.get("IDF_TOOLS_PATH")
+    if env:
+        return Path(env)
+    if _TOOLS_FILE.exists():
+        text = _TOOLS_FILE.read_text().strip()
+        if text:
+            return Path(text)
+    return Path.home() / ".espressif"
 
 
 KCONFIG_POLICY_VAR = "KCONFIG_DEFAULTS_POLICY"
@@ -157,42 +167,71 @@ def build_idf_env(idf_root: Path) -> dict:
     return with_kconfig_policy(_activation_env(idf_root))
 
 
-def _activation_env(idf_root: Path) -> dict:
-    """Parses KEY=VALUE output of activate_idf_*.sh -e so we get the full PATH
-    (cmake, ninja, xtensa-esp-elf-gcc, venv/bin) without needing to source
-    export.sh, which silently fails when ~/.espressif/python_env/ is absent.
-    """
-    script = find_idf_activate_script(idf_root)
-    if not script:
-        return os.environ.copy()
-
-    try:
-        result = subprocess.run(
-            ["bash", str(script), "-e"],
-            capture_output=True, text=True, timeout=10,
-        )
-        if result.returncode != 0:
-            return os.environ.copy()
-    except Exception:
-        return os.environ.copy()
-
-    env       = os.environ.copy()
-    tool_path = ""
-    for line in result.stdout.splitlines():
+def _parse_key_values(text: str) -> dict:
+    env: dict = {}
+    for line in text.splitlines():
         if "=" not in line:
             continue
         key, _, val = line.partition("=")
-        key = key.strip(); val = val.strip()
+        env[key.strip()] = val.strip()
+    return env
+
+
+def _activation_env(idf_root: Path) -> dict:
+    """The environment of an activated install, without sourcing export.sh.
+
+    1. The installer's activate_idf_<this version>.sh, when it exists.
+    2. A git clone: `idf_tools.py export` against the tools directory (IDF_TOOLS_PATH,
+       .duneos_idf_tools or ~/.espressif). Nothing is written outside the repository.
+    3. The caller's own environment (export.sh already sourced).
+    """
+    script = find_idf_activate_script(idf_root)
+    if script:
+        try:
+            result = subprocess.run(
+                ["bash", str(script), "-e"],
+                capture_output=True, text=True, timeout=10,
+            )
+        except Exception:
+            result = None
+        if result is not None and result.returncode == 0:
+            env       = os.environ.copy()
+            tool_path = ""
+            for key, val in _parse_key_values(result.stdout).items():
+                if key == "PATH":
+                    tool_path = val
+                elif key != "SYSTEM_PATH":
+                    env[key] = val
+            if tool_path:
+                env["PATH"] = tool_path + ":" + os.environ.get("PATH", "")
+            return env
+        return os.environ.copy()
+
+    tools = idf_tools_path()
+    idf_tools = idf_root / "tools" / "idf_tools.py"
+    if not idf_tools.exists() or not tools.is_dir():
+        return os.environ.copy()
+    probe = os.environ.copy()
+    probe["IDF_TOOLS_PATH"] = str(tools)
+    probe["IDF_PATH"] = str(idf_root)
+    probe["IDF_DEACTIVATE_FILE_PATH"] = os.devnull
+    try:
+        result = subprocess.run(
+            [sys.executable, str(idf_tools), "export", "--format", "key-value"],
+            capture_output=True, text=True, timeout=60, env=probe,
+        )
+    except Exception:
+        return os.environ.copy()
+    if result.returncode != 0:
+        return os.environ.copy()
+    env = os.environ.copy()
+    env["IDF_TOOLS_PATH"] = str(tools)
+    env["IDF_PATH"] = str(idf_root)
+    for key, val in _parse_key_values(result.stdout).items():
         if key == "PATH":
-            tool_path = val
-        elif key == "SYSTEM_PATH":
-            pass  # we reconstruct PATH below
-        else:
+            env["PATH"] = val.replace("$PATH", os.environ.get("PATH", ""))
+        elif key != "IDF_DEACTIVATE_FILE_PATH":
             env[key] = val
-
-    if tool_path:
-        env["PATH"] = tool_path + ":" + os.environ.get("PATH", "")
-
     return env
 
 
@@ -228,21 +267,21 @@ def run_wizard(console=None) -> bool:
         return True
 
     _msg(console,
-         "[red]✗ ESP-IDF v6.0.x not found.[/red]\n\n"
-         "[bold]DuneOS requires ESP-IDF v6.0.1[/bold] (other versions are not supported).\n\n"
+         "[red]✗ " + explain_missing().replace("\n", "\n  ") + "[/red]\n\n"
+         "[bold]DuneOS requires ESP-IDF v6.1.1[/bold] (other versions are not supported).\n\n"
          "Install on Linux / macOS:\n\n"
          "  [cyan]mkdir -p ~/esp && cd ~/esp[/cyan]\n"
-         "  [cyan]git clone --recursive https://github.com/espressif/esp-idf.git -b v6.0.1[/cyan]\n"
+         "  [cyan]git clone --recursive https://github.com/espressif/esp-idf.git -b v6.1.1[/cyan]\n"
          "  [cyan]cd esp-idf && ./install.sh esp32s3[/cyan]\n"
          "  [cyan]source ~/esp/esp-idf/export.sh[/cyan]\n\n"
          "Then save the path so dbt finds it automatically:\n"
          "  [cyan]echo ~/esp/esp-idf > .duneos_idf[/cyan]\n\n"
-         "[dim]Full guide: https://docs.espressif.com/projects/esp-idf/en/v6.0.1/esp32s3/get-started/[/dim]",
-         "✗ ESP-IDF v6.0.x not found.\n\n"
-         "DuneOS requires ESP-IDF v6.0.1 (other versions are not supported).\n\n"
+         "[dim]Full guide: https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32s3/get-started/[/dim]",
+         "✗ " + explain_missing() + "\n\n"
+         "DuneOS requires ESP-IDF v6.1.1 (other versions are not supported).\n\n"
          "Install:\n"
          "  mkdir -p ~/esp && cd ~/esp\n"
-         "  git clone --recursive https://github.com/espressif/esp-idf.git -b v6.0.1\n"
+         "  git clone --recursive https://github.com/espressif/esp-idf.git -b v6.1.1\n"
          "  cd esp-idf && ./install.sh esp32s3\n"
          "  source ~/esp/esp-idf/export.sh\n\n"
          "Then save the path:\n"
