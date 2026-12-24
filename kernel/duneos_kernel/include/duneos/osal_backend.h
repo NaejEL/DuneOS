@@ -19,6 +19,9 @@ typedef struct { uint32_t _owner; uint32_t _count; } osal_spinlock_t;
 typedef struct { _Alignas(max_align_t) uint8_t _opaque[512]; } osal_static_tcb_t;
 #define OSAL_NUM_CORES 1
 
+typedef struct { _Alignas(max_align_t) uint8_t _opaque[160]; } osal_static_sem_t;
+typedef struct { _Alignas(max_align_t) uint8_t _opaque[224]; } osal_static_timer_t;
+
 void        osal_task_yield(void);
 osal_task_t osal_task_current(void);
 const char *osal_task_name(osal_task_t handle);
@@ -33,4 +36,6 @@ void        osal_critical_enter(osal_spinlock_t *lock);
 void        osal_critical_exit(osal_spinlock_t *lock);
 void        osal_critical_enter_isr(osal_spinlock_t *lock);
 void        osal_critical_exit_isr(osal_spinlock_t *lock);
+void        osal_critical_enter_safe(osal_spinlock_t *lock);
+void        osal_critical_exit_safe(osal_spinlock_t *lock);
 void        osal_panic_print(const char *fmt, ...);

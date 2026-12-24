@@ -25,6 +25,13 @@ typedef struct { UBaseType_t _saved; } osal_spinlock_t;
 typedef StaticTask_t osal_static_tcb_t;
 #define OSAL_NUM_CORES 1
 
+typedef StaticSemaphore_t osal_static_sem_t;
+typedef struct {
+    StaticTimer_t timer;
+    void        (*cb)(void *arg);
+    void         *arg;
+} osal_static_timer_t;
+
 static inline void osal_task_yield(void) { taskYIELD(); }
 
 static inline osal_task_t osal_task_current(void) { return (osal_task_t)xTaskGetCurrentTaskHandle(); }
@@ -63,5 +70,9 @@ static inline void osal_critical_exit_isr(osal_spinlock_t *lock)
 {
     taskEXIT_CRITICAL_FROM_ISR(lock->_saved);
 }
+
+/* No interrupt context on this port: the task form is the one that runs. */
+static inline void osal_critical_enter_safe(osal_spinlock_t *lock) { osal_critical_enter(lock); }
+static inline void osal_critical_exit_safe(osal_spinlock_t *lock)  { osal_critical_exit(lock); }
 
 #define osal_panic_print(...) fprintf(stderr, __VA_ARGS__)

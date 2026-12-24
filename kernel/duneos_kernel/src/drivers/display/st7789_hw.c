@@ -6,8 +6,7 @@
 
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
+#include "duneos/osal.h"
 
 #include <string.h>
 #include <stdbool.h>
@@ -37,7 +36,7 @@ static int io_data(void *ctx, const void *buf, size_t len)
 static int io_delay_ms(void *ctx, unsigned ms)
 {
     (void)ctx;
-    vTaskDelay(pdMS_TO_TICKS(ms));
+    osal_delay_ms(ms);
     return 0;
 }
 
@@ -98,9 +97,9 @@ esp_err_t st7789_hw_init(void)
 
 #if DUNEOS_DISPLAY_RST_PIN >= 0
     gpio_set_level(DUNEOS_DISPLAY_RST_PIN, 0);
-    vTaskDelay(pdMS_TO_TICKS(10));
+    osal_delay_ms(10);
     gpio_set_level(DUNEOS_DISPLAY_RST_PIN, 1);
-    vTaskDelay(pdMS_TO_TICKS(120));
+    osal_delay_ms(120);
 #endif
 
     if (st7789_seq_init(&s_io, NULL, DUNEOS_DISPLAY_MADCTL) != 0) {

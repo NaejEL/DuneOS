@@ -11,7 +11,7 @@
  * We deliberately avoid xRingbufferReceiveUpTo (BYTEBUF type) because
  * vRingbufferReturnItem advances the read pointer by the full contiguous
  * block, not by the caller's maxSize, silently dropping bytes when a USB
- * packet carries more than 1 character.  We also avoid xStreamBufferReceive
+ * packet carries more than 1 character.  We also avoid a stream buffer receive
  * because it uses task notifications, which can conflict with other
  * FreeRTOS mechanisms active on the shell task.
  */
@@ -24,9 +24,7 @@
 #include "tinyusb_cdc_acm.h"
 #include "duneos/hal_time.h"
 #include "esp_log.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
-#include "freertos/task.h"
+#include "duneos/osal.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -49,13 +47,13 @@ static const char *TAG = "duneos/usb_cdc";
  * TX — single mutex shared by cdc_write and s_cdc_log_vprintf.
  * ---------------------------------------------------------------------- */
 
-static SemaphoreHandle_t s_write_mutex = NULL;
+static osal_mutex_t      s_write_mutex = NULL;
 
 /* -------------------------------------------------------------------------
  * RX — plain circular byte buffer + counting semaphore.
  *
  * s_rx_sem: one token per byte in the buffer.  s_rx_head/tail protected by
- * s_rx_mux (portMUX, safe to take inside and outside ISR context).
+ * s_rx_mux (an OSAL spin lock, safe to take inside and outside ISR context).
  *
  * Invariant: semaphore count == (s_rx_head - s_rx_tail) % CDC_RX_BUF_SIZE
  * ---------------------------------------------------------------------- */
@@ -63,8 +61,8 @@ static SemaphoreHandle_t s_write_mutex = NULL;
 static uint8_t           s_rx_buf[CDC_RX_BUF_SIZE];
 static volatile uint16_t s_rx_head   = 0;   /* write index (RX callback) */
 static volatile uint16_t s_rx_tail   = 0;   /* read  index (cdc_read)   */
-static SemaphoreHandle_t s_rx_sem    = NULL;
-static portMUX_TYPE      s_rx_mux    = portMUX_INITIALIZER_UNLOCKED;
+static osal_sem_t        s_rx_sem    = NULL;
+static osal_spinlock_t   s_rx_mux    = OSAL_SPINLOCK_INIT;
 static bool              s_connected = false;
 static duneos_usb_touch_t s_touch;
 
@@ -87,7 +85,7 @@ void drv_usb_cdc_rx_cb(int itf, cdcacm_event_t *event)
      * Give exactly one semaphore token per byte actually stored so the
      * semaphore count stays equal to (s_rx_head - s_rx_tail) % BUF_SIZE. */
     size_t stored = 0;
-    portENTER_CRITICAL(&s_rx_mux);
+    osal_critical_enter(&s_rx_mux);
     for (size_t i = 0; i < rx_size; i++) {
         uint16_t next = (s_rx_head + 1u) % CDC_RX_BUF_SIZE;
         if (next == s_rx_tail) break;   /* full — drop remaining bytes */
@@ -95,10 +93,10 @@ void drv_usb_cdc_rx_cb(int itf, cdcacm_event_t *event)
         s_rx_head = next;
         stored++;
     }
-    portEXIT_CRITICAL(&s_rx_mux);
+    osal_critical_exit(&s_rx_mux);
 
     /* Give tokens AFTER the critical section to avoid priority inversion. */
-    for (size_t i = 0; i < stored; i++) xSemaphoreGive(s_rx_sem);
+    for (size_t i = 0; i < stored; i++) osal_sem_give(s_rx_sem);
 }
 
 void drv_usb_cdc_line_state_cb(int itf, cdcacm_event_t *event)
@@ -148,21 +146,21 @@ static ssize_t cdc_read(duneos_devfd_t *fd, void *dst, size_t size)
     size_t   total = 0;
 
     /* Block until the first byte arrives (or 100 ms timeout). */
-    if (xSemaphoreTake(s_rx_sem, pdMS_TO_TICKS(CDC_READ_TIMEOUT_MS)) != pdTRUE)
+    if (osal_sem_take(s_rx_sem, CDC_READ_TIMEOUT_MS) != 0)
         return 0;  /* timeout — shell_core treats 0 as idle */
 
-    portENTER_CRITICAL(&s_rx_mux);
+    osal_critical_enter(&s_rx_mux);
     out[total++] = s_rx_buf[s_rx_tail];
     s_rx_tail = (s_rx_tail + 1u) % CDC_RX_BUF_SIZE;
-    portEXIT_CRITICAL(&s_rx_mux);
+    osal_critical_exit(&s_rx_mux);
 
     /* Greedily drain any additional bytes the caller requested. */
     while (total < size) {
-        if (xSemaphoreTake(s_rx_sem, 0) != pdTRUE) break;  /* non-blocking */
-        portENTER_CRITICAL(&s_rx_mux);
+        if (osal_sem_take(s_rx_sem, 0) != 0) break;  /* non-blocking */
+        osal_critical_enter(&s_rx_mux);
         out[total++] = s_rx_buf[s_rx_tail];
         s_rx_tail = (s_rx_tail + 1u) % CDC_RX_BUF_SIZE;
-        portEXIT_CRITICAL(&s_rx_mux);
+        osal_critical_exit(&s_rx_mux);
     }
 
     return (ssize_t)total;
@@ -186,15 +184,14 @@ static int cdc_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 static bool tx_lock(void *ctx, uint32_t timeout_ms)
 {
     (void)ctx;
-    TickType_t ticks = timeout_ms == CDC_SEND_LOCK_FOREVER
-                           ? portMAX_DELAY : pdMS_TO_TICKS(timeout_ms);
-    return xSemaphoreTake(s_write_mutex, ticks) == pdTRUE;
+    return osal_mutex_lock_timeout(s_write_mutex,
+               timeout_ms == CDC_SEND_LOCK_FOREVER ? OSAL_WAIT_FOREVER : timeout_ms) == 0;
 }
 
 static void tx_unlock(void *ctx)
 {
     (void)ctx;
-    xSemaphoreGive(s_write_mutex);
+    osal_mutex_unlock(s_write_mutex);
 }
 
 static size_t tx_queue(void *ctx, const uint8_t *p, size_t n)
@@ -230,7 +227,7 @@ static uint32_t tx_now_ms(void *ctx)
 static void tx_yield(void *ctx)
 {
     (void)ctx;
-    vTaskDelay(1);
+    osal_delay_ms(1);
 }
 
 static int tx_section_enter(void *ctx)
@@ -298,8 +295,8 @@ void drv_usb_cdc_attach_log(void)
 
 void drv_usb_cdc_preinit(void)
 {
-    s_write_mutex = xSemaphoreCreateMutex();
-    s_rx_sem      = xSemaphoreCreateCounting(CDC_RX_BUF_SIZE, 0);
+    s_write_mutex = osal_mutex_create();
+    s_rx_sem      = osal_sem_create_counting(CDC_RX_BUF_SIZE, 0);
 
     if (!s_write_mutex || !s_rx_sem) {
         klog_e(TAG, "mutex / semaphore alloc failed");
@@ -311,9 +308,9 @@ void drv_usb_cdc_preinit(void)
 #ifdef DUNEOS_USB_OTG_PHY
 void drv_usb_cdc_disable(void)
 {
-    SemaphoreHandle_t m = s_write_mutex;
+    osal_mutex_t m = s_write_mutex;
     s_write_mutex = NULL;
-    if (m) vSemaphoreDelete(m);
+    if (m) osal_mutex_destroy(m);
 }
 #endif
 

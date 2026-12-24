@@ -21,8 +21,7 @@
 extern void enc_quadrature_init(void);
 #endif
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
+#include "duneos/osal.h"
 
 #include <string.h>
 #include <errno.h>
@@ -40,8 +39,8 @@ static const char *TAG = "duneos/input";
 static input_event_t     s_ring[INPUT_RING_SIZE];
 static volatile int      s_head = 0;
 static volatile int      s_tail = 0;
-static portMUX_TYPE      s_mux  = portMUX_INITIALIZER_UNLOCKED;
-static SemaphoreHandle_t s_data_sem;
+static osal_spinlock_t   s_mux  = OSAL_SPINLOCK_INIT;
+static osal_sem_t        s_data_sem;
 
 static const duneos_dev_driver_t s_drv_input;   /* fwd ref for select notify */
 
@@ -83,7 +82,7 @@ void drv_input_push_event(const input_event_t *ev)
     bool trig_press = is_validate_press(&stamped);
 #endif
 
-    portENTER_CRITICAL_SAFE(&s_mux);
+    osal_critical_enter_safe(&s_mux);
     deliver = screen_power_decide(&stamped, &wake);
     if (deliver) {
 #ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
@@ -99,16 +98,16 @@ void drv_input_push_event(const input_event_t *ev)
         if (next == s_tail) s_dropped++;
 #endif
     }
-    portEXIT_CRITICAL_SAFE(&s_mux);
+    osal_critical_exit_safe(&s_mux);
 
     /* The encoder pushes from the PCNT ISR (ENC-02); the task-context APIs
      * are not legal there. Daemon tasks (btn_gpio, kb_iomatrix) keep the
      * task path. */
-    if (xPortInIsrContext()) {
-        BaseType_t woken = pdFALSE;
+    if (osal_in_isr()) {
+        bool woken = false;
         int sel_woken = 0;
         if (deliver && was_empty)
-            xSemaphoreGiveFromISR(s_data_sem, &woken);
+            osal_sem_give_from_isr(s_data_sem, &woken);
         if (deliver)
             duneos_dev_select_notify_isr(&s_drv_input, &sel_woken);
         /* The ISR cannot start the renderer's timer: the power task does, once woken. */
@@ -117,8 +116,8 @@ void drv_input_push_event(const input_event_t *ev)
         pwr_wake = pwr_wake || trig_kick;
 #endif
         bool pwr_woken = pwr_wake && screen_power_kick(true);
-        if (woken == pdTRUE || sel_woken || pwr_woken)
-            portYIELD_FROM_ISR();
+        if (woken || sel_woken || pwr_woken)
+            osal_yield_from_isr(true);
         return;
     }
 
@@ -132,19 +131,19 @@ void drv_input_push_event(const input_event_t *ev)
         return;
 
     if (was_empty)
-        xSemaphoreGive(s_data_sem);
+        osal_sem_give(s_data_sem);
 
     duneos_dev_select_notify(&s_drv_input);
 }
 
 void drv_input_state_lock(void)
 {
-    portENTER_CRITICAL(&s_mux);
+    osal_critical_enter(&s_mux);
 }
 
 void drv_input_state_unlock(void)
 {
-    portEXIT_CRITICAL(&s_mux);
+    osal_critical_exit(&s_mux);
 }
 
 static bool input_readable(duneos_devfd_t *fd)
@@ -163,27 +162,27 @@ static ssize_t input_read(duneos_devfd_t *fd, void *buf, size_t len)
 
     /* Inside a kernel section: a reader that lost the race for the event waits
      * here, so the wait is sliced and ends at a stop request. */
-    while (xSemaphoreTake(s_data_sem, pdMS_TO_TICKS(100)) != pdTRUE) {
+    while (osal_sem_take(s_data_sem, 100) != 0) {
         if (duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue()) { errno = EINTR; return -1; }
     }
 
     size_t count = 0;
     input_event_t *out = (input_event_t *)buf;
 
-    portENTER_CRITICAL(&s_mux);
+    osal_critical_enter(&s_mux);
     while (count < n && s_head != s_tail) {
         out[count++] = s_ring[s_tail];
         s_tail = (s_tail + 1) % INPUT_RING_SIZE;
     }
     bool more = (s_head != s_tail);
-    portEXIT_CRITICAL(&s_mux);
+    osal_critical_exit(&s_mux);
 
     /* push_event only gives the semaphore on an empty→non-empty transition.
      * A reader that drains fewer events than are queued (e.g. one event per
      * read(), the common case) would otherwise leave the rest stranded with
      * the semaphore at 0 — a lost wakeup that hangs the next read until a new
      * empty→non-empty edge. Re-signal so leftover events stay readable. */
-    if (more) xSemaphoreGive(s_data_sem);
+    if (more) osal_sem_give(s_data_sem);
 
     return (ssize_t)(count * sizeof(input_event_t));
 }
@@ -276,7 +275,7 @@ static int input_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 
 static int input_init(void)
 {
-    s_data_sem = xSemaphoreCreateBinary();
+    s_data_sem = osal_sem_create_binary();
     if (!s_data_sem) return -1;
 #ifdef CONFIG_DUNEOS_DRV_INPUT_ENCODER
     enc_quadrature_init();

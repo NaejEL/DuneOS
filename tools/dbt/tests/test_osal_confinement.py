@@ -144,3 +144,88 @@ def test_the_loader_reads_its_stack_start_from_the_osal():
     text = code(blob(LOADER))
     assert "osal_task_stack_start(NULL)" in text
     assert "OSAL_STACK_GROWTH" in text
+
+
+# --- OSAL-05D (AC17, AC19): the common code reaches the RTOS through osal.h only -------------
+#
+# A ratchet over `kernel/`, `lib/`, `arch/` and `platform/`: no `freertos/` include and no
+# FreeRTOS identifier outside a comment, except in the files below, each with its reason.
+# The list only shrinks: a file that stops naming FreeRTOS must leave it, and a new file
+# that names one fails. Files are read from the git index (LEG-38).
+
+ROOTS = ("kernel/", "lib/", "arch/", "platform/")
+FREERTOS_INCLUDE = re.compile(r'^\s*#\s*include\s*[<"](?:freertos/|FreeRTOS\.h|esp_freertos_hooks)',
+                              re.MULTILINE)
+
+ALLOWLIST = {
+    "kernel/duneos_kernel/src/osal_freertos.c":
+        "the standard-API FreeRTOS backend of the OSAL (ADR 050)",
+    "kernel/duneos_kernel/src/osal_freertos_esp.c":
+        "the Espressif part of that backend (ADR 050, ADR 078)",
+    "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h":
+        "the ESP-IDF flavour of the backend header: the hot-path inlines",
+    "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h":
+        "what the standard backend takes from ESP-IDF's FreeRTOS",
+    "arch/xtensa_esp32s3/hal/wifi_blob_trace.c":
+        "the wrapper of the Espressif WiFi blob's own OS adapter (WIFI-BLOB, ADR 078)",
+}
+ALLOWED_PREFIXES = {
+    "platform/esp_idf/": "SDK glue by definition: the entry component of ESP-IDF (ADR 065)",
+}
+FORBIDDEN_HOMES = ("kernel/duneos_kernel/src/drivers/", "kernel/duneos_loader/", "lib/",
+                   "arch/xtensa_esp32s3/hal/hal_", "arch/riscv32/hal/", "arch/xtensa_esp32/hal/hal_")
+
+
+def names_freertos(text):
+    body = code(text)
+    return bool(FREERTOS_INCLUDE.search(body) or FREERTOS_NAME.search(body))
+
+
+def allowed(path):
+    return path in ALLOWLIST or any(path.startswith(p) for p in ALLOWED_PREFIXES)
+
+
+def rtos_offenders(paths, read):
+    return [p for p in paths
+            if p.startswith(ROOTS) and p.endswith((".c", ".h")) and not allowed(p)
+            and names_freertos(read(p))]
+
+
+def test_no_common_file_names_freertos_outside_the_allowlist():
+    tracked = [p for p in git("ls-files").split("\n") if p]
+    assert rtos_offenders(tracked, blob) == []
+
+
+def test_every_allowlist_entry_still_names_freertos():
+    tracked = set(git("ls-files").split("\n"))
+    for path in sorted(ALLOWLIST):
+        assert path in tracked, f"{path} is allowlisted but not tracked"
+        assert names_freertos(blob(path)), f"{path} no longer names FreeRTOS: take it off the list"
+
+
+def test_the_allowlist_names_no_driver_loader_lib_or_hal_file():
+    assert [p for p in ALLOWLIST if p.startswith(FORBIDDEN_HOMES)] == []
+
+
+def test_every_allowlist_entry_has_a_reason():
+    assert all(reason.strip() for reason in [*ALLOWLIST.values(), *ALLOWED_PREFIXES.values()])
+
+
+def test_a_constructed_file_outside_the_list_fails():
+    files = {
+        "kernel/duneos_kernel/src/drivers/new_driver.c": '#include "freertos/FreeRTOS.h"\n',
+        "arch/xtensa_esp32s3/hal/hal_new.c": "static portMUX_TYPE m;\n",
+        "lib/x/x.c": "void f(void) { vTaskDelay(1); }\n",
+        "kernel/duneos_loader/src/l.c": "TaskHandle_t t;\n",
+    }
+    assert rtos_offenders(files, files.__getitem__) == sorted(files, key=list(files).index)
+
+
+def test_comments_and_the_allowlist_do_not_count():
+    files = {
+        "kernel/duneos_kernel/src/drivers/a.c": "/* vTaskDelay and portMUX_TYPE, historically */\nint x;\n",
+        "kernel/duneos_kernel/src/osal_freertos.c": "vTaskDelay(1);\n",
+        "platform/esp_idf/duneos_entry/platform.c": '#include "freertos/task.h"\n',
+        "tests/host/x.c": "vTaskDelay(1);\n",
+    }
+    assert rtos_offenders(files, files.__getitem__) == []

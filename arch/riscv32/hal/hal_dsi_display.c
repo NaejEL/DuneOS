@@ -13,8 +13,7 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_err.h"
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/semphr.h"
+#include "duneos/osal.h"
 
 #include <errno.h>
 #include <stdbool.h>
@@ -34,7 +33,7 @@ static uint16_t                 *s_scanout;
 static uint16_t                 *s_fbs[2];
 static size_t                    s_scanout_bytes;
 static volatile uint32_t         s_frames;
-static SemaphoreHandle_t         s_vsync;
+static osal_sem_t                s_vsync;
 
 #define FLIP_FRAMES   1
 #define FLIP_WAIT_MS  100
@@ -58,10 +57,10 @@ static bool on_refresh_done(esp_lcd_panel_handle_t panel,
 {
     (void)panel; (void)edata; (void)user_ctx;
     s_frames++;
-    BaseType_t woken = pdFALSE;
+    bool woken = false;
     if (s_vsync)
-        xSemaphoreGiveFromISR(s_vsync, &woken);
-    return woken == pdTRUE;
+        osal_sem_give_from_isr(s_vsync, &woken);
+    return woken;
 }
 
 void duneos_hal_dsi_close(void)
@@ -71,7 +70,7 @@ void duneos_hal_dsi_close(void)
     if (s_io)   { esp_lcd_panel_io_del(s_io); s_io = NULL; }
     if (s_bus)  { esp_lcd_del_dsi_bus(s_bus); s_bus = NULL; }
     if (s_ldo)  { esp_ldo_release_channel(s_ldo); s_ldo = NULL; }
-    if (s_vsync) { vSemaphoreDelete(s_vsync); s_vsync = NULL; }
+    if (s_vsync) { osal_sem_destroy(s_vsync); s_vsync = NULL; }
     s_scanout = NULL;
     s_fbs[0] = s_fbs[1] = NULL;
     s_scanout_bytes = 0;
@@ -144,7 +143,7 @@ int duneos_hal_dsi_open(const duneos_hal_dsi_cfg_t *cfg)
             rc = -ENOMEM;
         if (rc)
             goto fail;
-        s_vsync = xSemaphoreCreateCounting(FLIP_FRAMES, 0);
+        s_vsync = osal_sem_create_counting(FLIP_FRAMES, 0);
         if (!s_vsync) {
             rc = -ENOMEM;
             goto fail;
@@ -244,7 +243,7 @@ int duneos_hal_dsi_flip_begin(unsigned idx, uint16_t y, uint16_t h)
     if (h > s_ph - y)
         h = (uint16_t)(s_ph - y);
 
-    while (xSemaphoreTake(s_vsync, 0) == pdTRUE) { }
+    while (osal_sem_take(s_vsync, 0) == 0) { }
     return errno_of(esp_lcd_panel_draw_bitmap(s_dpi, 0, y, s_pw, y + h, s_fbs[idx]));
 }
 
@@ -253,7 +252,7 @@ int duneos_hal_dsi_flip_wait(void)
     if (!s_vsync)
         return -ENODEV;
     for (int i = 0; i < FLIP_FRAMES; i++)
-        if (xSemaphoreTake(s_vsync, pdMS_TO_TICKS(FLIP_WAIT_MS)) != pdTRUE)
+        if (osal_sem_take(s_vsync, FLIP_WAIT_MS) != 0)
             return -ETIMEDOUT;
     return 0;
 }

@@ -338,6 +338,21 @@ osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_r
     return t;
 }
 
+/* The host keeps no caller storage: the object is made on the heap, as osal_timer_create's. */
+osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool auto_reload,
+                                      osal_timer_cb_t cb, void *arg, osal_static_timer_t *storage)
+{
+    return storage ? osal_timer_create(name, period_ms, auto_reload, cb, arg) : NULL;
+}
+
+int osal_timer_start_from_isr(osal_timer_t timer, bool *higher_prio_task_woken)
+{
+    if (higher_prio_task_woken) {
+        *higher_prio_task_woken = false;
+    }
+    return osal_timer_start(timer);
+}
+
 int osal_timer_start(osal_timer_t timer)
 {
     if (!timer) {
@@ -448,6 +463,25 @@ int osal_mutex_lock(osal_mutex_t mutex)
     return (pthread_mutex_lock((pthread_mutex_t *)mutex) == 0) ? 0 : -EBUSY;
 }
 
+int osal_mutex_lock_timeout(osal_mutex_t mutex, uint32_t timeout_ms)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    if (timeout_ms == OSAL_WAIT_FOREVER) {
+        return osal_mutex_lock(mutex);
+    }
+    struct timespec deadline;
+    clock_gettime(CLOCK_REALTIME, &deadline);
+    deadline.tv_sec  += (time_t)(timeout_ms / 1000u);
+    deadline.tv_nsec += (long)(timeout_ms % 1000u) * 1000000L;
+    if (deadline.tv_nsec >= 1000000000L) {
+        deadline.tv_sec++;
+        deadline.tv_nsec -= 1000000000L;
+    }
+    return (pthread_mutex_timedlock((pthread_mutex_t *)mutex, &deadline) == 0) ? 0 : -ETIMEDOUT;
+}
+
 int osal_mutex_trylock(osal_mutex_t mutex)
 {
     if (!mutex) {
@@ -507,6 +541,12 @@ static osal_sem_t sem_create(uint32_t max_count, uint32_t initial_count)
 osal_sem_t osal_sem_create_binary(void)
 {
     return sem_create(1, 0);
+}
+
+/* The host keeps no caller storage: the semaphore is made on the heap. */
+osal_sem_t osal_sem_create_binary_static(osal_static_sem_t *storage)
+{
+    return storage ? osal_sem_create_binary() : NULL;
 }
 
 osal_sem_t osal_sem_create_counting(uint32_t max_count, uint32_t initial_count)
@@ -1157,6 +1197,8 @@ void osal_critical_exit(osal_spinlock_t *lock)
     pthread_mutex_unlock(&g_critical);
 }
 
+void osal_critical_enter_safe(osal_spinlock_t *lock) { osal_critical_enter(lock); }
+void osal_critical_exit_safe(osal_spinlock_t *lock)  { osal_critical_exit(lock); }
 void osal_critical_enter_isr(osal_spinlock_t *lock) { osal_critical_enter(lock); }
 void osal_critical_exit_isr(osal_spinlock_t *lock)  { osal_critical_exit(lock); }
 

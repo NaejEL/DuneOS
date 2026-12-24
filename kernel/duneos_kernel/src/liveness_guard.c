@@ -20,7 +20,7 @@
 #define CHECK_STACK_BYTES 2048u
 /* Above every app (2) and the supervisor, below the ESP-IDF timer and IPC tasks:
  * a blocked kernel path must be reportable even while a lower task spins. */
-#define CHECK_PRIORITY  (configMAX_PRIORITIES - 4)
+#define CHECK_PRIORITY  ((uint8_t)(osal_max_priority() - 3))
 #define REPORT_MAGIC    0x4C495645u
 #define REPORT_NAME_MAX 24
 

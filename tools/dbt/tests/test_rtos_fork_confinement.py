@@ -33,13 +33,8 @@ STANDARD_PART = "kernel/duneos_kernel/src/osal_freertos.c"
 ALLOWED_FILES = frozenset({
     "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h",
     "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h",
-    "kernel/duneos_kernel/src/drivers/input/btn_irq.c",
-    "kernel/duneos_kernel/src/drivers/input/drv_input.c",
-    "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",
-    "kernel/duneos_kernel/src/drivers/ir/drv_subghz_rx.c",
-    "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c",
 })
-ALLOWED_PREFIXES = ("arch/",)
+ALLOWED_PREFIXES = ()
 SCANNED = (".c", ".h")
 SKIPPED_PREFIXES = ("tests/", "third_party/", "apps/", "docs/", "specs/", "project/")
 
@@ -125,6 +120,10 @@ def test_the_standard_part_is_not_on_the_allowlist():
 
 
 def test_an_allowlisted_path_is_not_reported():
-    files = {"arch/xtensa_esp32s3/hal/new.c": "portMUX_TYPE m;\n",
-             "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h": "xPortGetCoreID();\n"}
+    files = {"kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h": "xPortGetCoreID();\n"}
     assert offenders(files, files.__getitem__) == []
+
+
+def test_the_hal_files_are_off_the_list_since_the_purge():
+    files = {"arch/xtensa_esp32s3/hal/new.c": "portMUX_TYPE m;\n"}
+    assert offenders(files, files.__getitem__) == ["arch/xtensa_esp32s3/hal/new.c"]

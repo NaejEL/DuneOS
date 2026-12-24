@@ -26,8 +26,7 @@
 #include "gpio_v2.h"
 #include "../i2c_bus.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+#include "duneos/osal.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -65,7 +64,7 @@ static const duneos_gpiochip_desc_t s_descs[] = {
 static pcf8574_slot_t    s_slots[PCF8574_SLOT_MAX];
 static int               s_num_slots = 0;
 #endif
-static SemaphoreHandle_t s_lock = NULL;
+static osal_mutex_t s_lock = NULL;
 
 static pcf8574_slot_t *slot_from_fd(const duneos_devfd_t *fd)
 {
@@ -98,10 +97,10 @@ static int pcf8574_set_dir(void *ctx, unsigned line, bool output)
 {
     pcf8574_slot_t *s = ctx;
     if (output) return 0;   /* the next set() writes the actual desired level */
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
     s->out_shadow |= (uint8_t)(1u << line);
     int rc = pcf8574_write_byte(s, s->out_shadow);
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     return rc < 0 ? -EIO : 0;
 }
 
@@ -117,9 +116,9 @@ static int pcf8574_get(void *ctx, unsigned line)
 {
     pcf8574_slot_t *s = ctx;
     uint8_t v;
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
     int rc = pcf8574_read_byte(s, &v);
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     return rc < 0 ? -EIO : (int)((v >> line) & 1u);
 }
 
@@ -127,11 +126,11 @@ static int pcf8574_set(void *ctx, unsigned line, int value)
 {
     pcf8574_slot_t *s = ctx;
     if (s->direction == PCF8574_DIR_INPUT) return -EPERM;
-    xSemaphoreTake(s_lock, portMAX_DELAY);
+    osal_mutex_lock(s_lock);
     if (value) s->out_shadow |=  (uint8_t)(1u << line);
     else       s->out_shadow &= ~(uint8_t)(1u << line);
     int rc = pcf8574_write_byte(s, s->out_shadow);
-    xSemaphoreGive(s_lock);
+    osal_mutex_unlock(s_lock);
     return rc < 0 ? -EIO : 0;
 }
 
@@ -188,7 +187,7 @@ static int register_instance(const duneos_gpiochip_desc_t *d)
 void drv_gpiochip_pcf8574_register(void)
 {
 #ifdef DUNEOS_GPIOCHIP_LIST
-    if (!s_lock) s_lock = xSemaphoreCreateMutex();
+    if (!s_lock) s_lock = osal_mutex_create();
     if (!s_lock) { klog_e(TAG, "mutex alloc failed"); return; }
 
     for (size_t i = 0; i < PCF8574_SLOT_MAX; i++) {
