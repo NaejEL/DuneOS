@@ -194,11 +194,12 @@ Recovery images are profiles too: `dbt system flash --profile <board>-recovery`.
 
 ## Serial SD target
 
-`tools/dbt/sdtarget.py` picks the card's route in this order: an explicit path, a mounted card,
-`.duneos_sd`, then MTP. A board that declares neither `usb.mtp` nor `usb.msc` and has
-`console: uart` (`serialtarget.serial_capable`) goes to the serial target instead and is never
-sent to an MTP device; `--serial [PORT]` forces it and `--port` / `--baud` set the port and the
-rate (default 460800).
+`tools/dbt/sdtarget.py` picks the card's route. A board with USB file transfer tries MTP first
+(ADR 052). A board that declares neither `usb.mtp` nor `usb.msc` and has `console: uart`
+(`serialtarget.serial_capable`) goes, in this order, to an explicit path, a mounted card,
+`.duneos_sd`, then the serial target, and is never sent to an MTP device. `--serial [PORT]`
+forces the serial target on any board, as does `--baud N` alone; `--port` / `--baud` set the
+port and the rate (default 460800).
 
 `tools/dbt/serialtarget.py` reuses the `dbt shell` session and its port lock. It reads
 `/board.info` and refuses another board, refuses a board with no card mounted, then sends every

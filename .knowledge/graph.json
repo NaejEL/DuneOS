@@ -14002,6 +14002,11 @@
   },
   {
    "count": 2,
+   "dst": "test_last_state_failure",
+   "src": "tests/host/test_ble_probe_model.c"
+  },
+  {
+   "count": 2,
    "dst": "test_names_are_truncated_not_overflowed",
    "src": "tests/host/test_ble_probe_model.c"
   },
@@ -35872,11 +35877,6 @@
   },
   {
    "count": 1,
-   "dst": "test_a_failed_file_costs_a_second_manifest_session_only_then",
-   "src": "tools/dbt/tests/test_serialtarget.py"
-  },
-  {
-   "count": 1,
    "dst": "test_a_file_already_on_the_card_is_not_sent_again_after_an_interrupted_deploy",
    "src": "tools/dbt/tests/test_serialtarget.py"
   },
@@ -41533,7 +41533,6 @@
    "test_a_failed_calloc_check_fails_the_run",
    "test_a_failed_captured_check_withholds_the_pass_marker",
    "test_a_failed_classification_is_not_remembered",
-   "test_a_failed_file_costs_a_second_manifest_session_only_then",
    "test_a_failed_file_is_counted_named_and_exits_non_zero",
    "test_a_failed_recovery_says_to_reset_by_hand_and_flash_again",
    "test_a_failed_recovery_shows_the_tail_of_esptools_output",
@@ -43384,6 +43383,7 @@
    "test_labels_ignore_the_prefs",
    "test_last_bg_crosses_the_hand_off",
    "test_last_close_deinits_once_and_releases_every_pin_idle_pulled",
+   "test_last_state_failure",
    "test_latch_and_frame_time",
    "test_latch_opt_out_on_a_plain_validate_key",
    "test_launch_autoboot_allocates_logs_and_frees",

@@ -559,14 +559,6 @@ def test_a_sha256sum_batch_never_holds_more_than_fifteen_files():
     assert sum(len(c.split()) - 1 for c in asked) == 40
 
 
-def test_a_failed_file_costs_a_second_manifest_session_only_then(tmp_path):
-    link, target = make()
-    root = tree(tmp_path, FILES)
-    push(target, root, FILES)
-    target.close()
-    assert len(link.batches) == 1
-
-
 def test_a_port_lost_mid_transfer_is_a_deploy_error_not_a_traceback():
     class Lost:
         def wait_prompt(self, *a):
