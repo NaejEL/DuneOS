@@ -543,7 +543,7 @@
 {"lang": "cpp", "lines": 270, "path": "arch/xtensa_esp32s3/hal/hal_heap_map.c", "sha256": "5c606f0a7cbbb48ede3dd59500a835ba2787a9b798d7c3b68f2287097bdf9f17", "size": 8183}
 {"lang": "cpp", "lines": 165, "path": "arch/xtensa_esp32s3/hal/hal_i2c.c", "sha256": "e4746b49713675ccdb224d9a253033f08c331ded6746df53b4af4eb1e95b3507", "size": 5269}
 {"lang": "cpp", "lines": 335, "path": "arch/xtensa_esp32s3/hal/hal_i2s.c", "sha256": "40b6ee7e9ab17144fd089be80b708c1d6502534a0264a439209169be9a49f348", "size": 10435}
-{"lang": "cpp", "lines": 422, "path": "arch/xtensa_esp32s3/hal/hal_ir.c", "sha256": "c84ebd8eb0e11a9132c9e5b6628a43377438230050235d1c5bc2cf128324c195", "size": 13805}
+{"lang": "cpp", "lines": 422, "path": "arch/xtensa_esp32s3/hal/hal_ir.c", "sha256": "430459ebf465e4b8f842255502a567b505042cc6a66a38558a593634c53128e4", "size": 13805}
 {"lang": "cpp", "lines": 153, "path": "arch/xtensa_esp32s3/hal/hal_ledstrip.c", "sha256": "0325b31b307e413a140b93e04d9bfad08be51b17913dc3dc5ac8424c21e50057", "size": 4789}
 {"lang": "cpp", "lines": 136, "path": "arch/xtensa_esp32s3/hal/hal_logic.c", "sha256": "131d0225716836794716e92fd9a5e3dc505d5e2c29d6bea0f4d4711ec38eeb56", "size": 4443}
 {"lang": "cpp", "lines": 286, "path": "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c", "sha256": "e0f4c710204c3897b08f38e6bb42c024e63d16e32e9524aacc36ae4d549cd660", "size": 8778}
@@ -1776,7 +1776,7 @@
 {"lang": "cpp", "lines": 5, "path": "tests/host/stubs_ip5306/_board.h", "sha256": "80cd7651540fd1c29061f2853b212f9e62eab7cdbe17880095f9ea5736e41cd3", "size": 173}
 {"lang": "cpp", "lines": 9, "path": "tests/host/stubs_pinmux/board_config.h", "sha256": "5f68c491a92c04bc555eb6d21c0c3040d08b843a3962226fee0f81d433290fb1", "size": 285}
 {"lang": "cpp", "lines": 12, "path": "tests/host/stubs_rmt/driver/rmt_common.h", "sha256": "68cd133bd8b9a4719b29c9e13109f04ff693d5d25c14657a8d617ae01c44d938", "size": 560}
-{"lang": "cpp", "lines": 10, "path": "tests/host/stubs_rmt/driver/rmt_encoder.h", "sha256": "4ae3ebb1f733b1ce7644d49b80aae453ca3fd8be00d828f32df54cc4d45fd9eb", "size": 728}
+{"lang": "cpp", "lines": 10, "path": "tests/host/stubs_rmt/driver/rmt_encoder.h", "sha256": "4501fd987c581c8a34e06f2592aef83d5dd24b845d8357fad76613a80304e0ea", "size": 728}
 {"lang": "cpp", "lines": 2, "path": "tests/host/stubs_rmt/driver/rmt_rx.h", "sha256": "84d65f3a09c3efe6d2900334bd05a8a3bb8d1bf29afde4ce79826db77dace4ca", "size": 44}
 {"lang": "cpp", "lines": 13, "path": "tests/host/stubs_rmt/driver/rmt_tx.h", "sha256": "f7981bc4afa8eb87736c74a652e927b090124d0ff1c9e665cbc54fb25d02d853", "size": 1078}
 {"lang": "cpp", "lines": 10, "path": "tests/host/stubs_rmt/esp_err.h", "sha256": "7e301dbd834e6a9c7ce857bfac292e6f48dab30562ed5cb2438662db482bdd77", "size": 270}

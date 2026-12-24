@@ -258,7 +258,7 @@ static void tx_close(tx_dev_t **slot)
     *slot = NULL;
 }
 
-static int tx_open(tx_dev_t **slot, int pin, rmt_simple_encode_cb_t encode)
+static int tx_open(tx_dev_t **slot, int pin, rmt_encode_simple_cb_t encode)
 {
     if (*slot) return -EBUSY;
     if (pin < 0) return -EINVAL;
