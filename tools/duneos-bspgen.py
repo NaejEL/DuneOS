@@ -2413,6 +2413,10 @@ def generate_sdkconfig_board(board: dict) -> str:
         lines += ["# Quad flash: no octal flash driver", f"# {OCTAL_FLASH_DRIVER} is not set", ""]
     elif board.get("flash_mode") == "octal":
         lines += ["# Octal flash", "CONFIG_ESPTOOLPY_OCT_FLASH=y", f"{OCTAL_FLASH_DRIVER}=y", ""]
+    elif board["cpu"] == "esp32s3":
+        # Said, not left to ESP-IDF's default: a build directory made while the board declared
+        # `quad` caches the driver as off, and only a contradiction makes dbt refuse it.
+        lines += ["# Flash not declared quad: the octal flash driver stays", f"{OCTAL_FLASH_DRIVER}=y", ""]
     if board.get("flash_driver") == "rom":
         lines += ["# Flash driver in ROM", "CONFIG_SPI_FLASH_ROM_IMPL=y", ""]
     if "dcache_kb" in board:
@@ -2447,6 +2451,8 @@ def generate_sdkconfig_board(board: dict) -> str:
             lines += ["CONFIG_SPIRAM_MODE_QUAD=y"]
         if board.get("psram_app_exec") is True:
             lines += ["CONFIG_DUNEOS_PSRAM_APP_EXEC=y"]
+        lines += ["# Keeps FatFs buffers in PSRAM (see sdkconfig.defaults)",
+                  "CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=y"]
     else:
         lines += ["# PSRAM", "CONFIG_SPIRAM=n"]
     lines.append("")

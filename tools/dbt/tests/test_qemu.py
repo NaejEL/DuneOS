@@ -530,6 +530,7 @@ def test_qemu_lives_in_the_tools_directory_of_the_esp_idf_tree(tmp_path, monkeyp
     idf = tmp_path / "esp-idf-v6.1.1"
     (idf / "tools").mkdir(parents=True)
     (idf / "tools" / "idf_tools.py").write_text("")
+    (idf / "version.txt").write_text("v6.1.1\n")
     own = tmp_path / ".espressif-6.1.1"
     own.mkdir()
     _fake_tools_tree(tmp_path / ".espressif", "esp_develop_9.2.2_20250817")

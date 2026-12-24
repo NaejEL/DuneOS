@@ -10192,11 +10192,6 @@
   },
   {
    "count": 1,
-   "dst": "test_stop_code_preserved",
-   "src": "specs/SPEC-twdt-01-kill-watchdog.md"
-  },
-  {
-   "count": 1,
    "dst": "test_stop_forces_after_grace",
    "src": "specs/SPEC-twdt-01-kill-watchdog.md"
   },
@@ -11538,11 +11533,6 @@
   {
    "count": 2,
    "dst": "test_head_tail_dash_count",
-   "src": "tests/host/test_bin_exit_codes.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_supervisor_failures",
    "src": "tests/host/test_bin_exit_codes.c"
   },
   {
@@ -13198,11 +13188,6 @@
   {
    "count": 2,
    "dst": "test_snake_keyboard_refuses_a_reversal",
-   "src": "tests/host/test_game_intents.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_snake_keyboard_rows",
    "src": "tests/host/test_game_intents.c"
   },
   {
@@ -18072,11 +18057,6 @@
   },
   {
    "count": 2,
-   "dst": "test_stop_code_preserved",
-   "src": "tests/host/test_svc_policy.c"
-  },
-  {
-   "count": 2,
    "dst": "test_stop_defers_inside_io_section",
    "src": "tests/host/test_svc_policy.c"
   },
@@ -21423,11 +21403,6 @@
   {
    "count": 1,
    "dst": "test_bin_args_app_declares_fs_read",
-   "src": "tools/dbt/tests/test_bin_args_need_fs_read.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_some_apps_read_args",
    "src": "tools/dbt/tests/test_bin_args_need_fs_read.py"
   },
   {
@@ -25267,6 +25242,11 @@
   },
   {
    "count": 1,
+   "dst": "test_an_esp_idf_reached_through_a_symlink_is_the_same_one",
+   "src": "tools/dbt/tests/test_idf_611_toolchain.py"
+  },
+  {
+   "count": 1,
    "dst": "test_apps_are_built_with_the_compiler_of_the_selected_esp_idf",
    "src": "tools/dbt/tests/test_idf_611_toolchain.py"
   },
@@ -25303,6 +25283,11 @@
   {
    "count": 1,
    "dst": "test_every_container_and_the_qemu_pin_name_6_1_1",
+   "src": "tools/dbt/tests/test_idf_611_toolchain.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_fatfs_buffers_stay_where_6_0_put_them",
    "src": "tools/dbt/tests/test_idf_611_toolchain.py"
   },
   {
@@ -25944,6 +25929,11 @@
    "count": 1,
    "dst": "test_kernel_sdkconfig_lives_in_the_build_directory",
    "src": "tools/dbt/tests/test_kernel_build_dir.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_directory_of_another_esp_idf_gets_the_one_message_that_says_so",
+   "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
   },
   {
    "count": 1,
@@ -30873,6 +30863,11 @@
   {
    "count": 1,
    "dst": "test_regenerated_fragment_carries_the_lines_only_where_declared",
+   "src": "tools/dbt/tests/test_ram04_bspgen.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_removing_quad_makes_the_old_build_directory_refused",
    "src": "tools/dbt/tests/test_ram04_bspgen.py"
   },
   {
@@ -39091,6 +39086,7 @@
    "test_a_different_app_does_not_satisfy_the_scan_assertion",
    "test_a_direct_prefs_access_is_caught",
    "test_a_directory_keeps_its_nested_layout",
+   "test_a_directory_of_another_esp_idf_gets_the_one_message_that_says_so",
    "test_a_directory_target_skips_unchanged_files_too",
    "test_a_dirty_describe_survives_intact",
    "test_a_disabled_guard_never_asks_and_init_rearms_it",
@@ -39829,6 +39825,7 @@
    "test_an_entry_carries_every_field_and_the_file_it_describes",
    "test_an_entry_must_name_known_chips",
    "test_an_entry_without_an_equal_sign_is_refused",
+   "test_an_esp_idf_reached_through_a_symlink_is_the_same_one",
    "test_an_estimate_is_not_compared_with_a_map",
    "test_an_ethernet_only_board_generates_eth_and_no_wifi",
    "test_an_exclusion_leaves_the_member_out",
@@ -40710,6 +40707,7 @@
    "test_fallen_is_amber_and_blinks_at_one_hertz",
    "test_falls_back_to_the_other_live_source",
    "test_fat_unlinks_then_renames_littlefs_does_not",
+   "test_fatfs_buffers_stay_where_6_0_put_them",
    "test_fault_exits_stay_immediate",
    "test_fault_is_red_and_blinks_at_two_hertz",
    "test_fd_beyond_the_set_is_pollnval",
@@ -41720,6 +41718,7 @@
    "test_remount_does_not_redo_the_sibling_chip_selects",
    "test_remount_keeps_the_others",
    "test_removal_failure_stays_silent",
+   "test_removing_quad_makes_the_old_build_directory_refused",
    "test_removing_the_guard_is_caught",
    "test_removing_the_stop_point_is_caught",
    "test_render_is_deterministic_and_the_arena_reusable",
@@ -41993,7 +41992,6 @@
    "test_small_table_never_overflows",
    "test_smoke_script_has_the_required_steps",
    "test_snake_keyboard_refuses_a_reversal",
-   "test_snake_keyboard_rows",
    "test_snake_tick_without_input_keeps_the_heading",
    "test_snake_turns_queue_relative_to_the_last_queued",
    "test_snake_two_queued_turns_are_a_u_turn",
@@ -42008,7 +42006,6 @@
    "test_sole_cdc_shell_answers_flashes_the_rom_device_with_no_touch",
    "test_sole_cdc_silent_shell_is_touched_at_1200_then_the_rom_is_flashed",
    "test_sole_cdc_that_never_resets_stops_before_any_esptool",
-   "test_some_apps_read_args",
    "test_source_include_dir_is_none_without_a_sibling_include",
    "test_source_takes_a_sender_mode_after_the_chunk",
    "test_sources_come_from_the_index_not_the_working_tree",
@@ -42051,7 +42048,6 @@
    "test_stop_after_a_failed_select_leaves_too",
    "test_stop_and_start_bins_are_tracked_abi_1_with_fs_read_only",
    "test_stop_at_safe_point_exits",
-   "test_stop_code_preserved",
    "test_stop_defers_inside_io_section",
    "test_stop_during_calibration_samples",
    "test_stop_during_the_retry_pause",
@@ -42088,7 +42084,6 @@
    "test_success_touches_nothing",
    "test_successful_close_stays_silent",
    "test_supervisor_failure_idles_before_the_services",
-   "test_supervisor_failures",
    "test_survey_alloc_failure_reports_enomem",
    "test_survey_buffers_freed_on_success",
    "test_survey_buffers_freed_when_publish_fails",

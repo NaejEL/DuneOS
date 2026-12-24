@@ -3,18 +3,18 @@
 # Plain ESP32 (M5Stack Core, no PSRAM, `boards/m5stack-core/board.yaml` psram_size_mb: 0). The capacity
 # rows come from the NET-RAM-03 board run of 2026-12-21 (main 6d6dd330, tests/board/net_ram_idle.yaml on
 # m5stack-core-default and on the probe build, logs nr03-idle-*). `network.static` is read from the linker
-# map of the kernel built at commit 829a768c.
+# map of the kernel built at commit 4760078f (ESP-IDF 6.1.1).
 exec_pool:
-  value: 74320
-  source: "measured: RAM-04 board run on the M5 Core, 2026-12-22, exec pool 68832 -> 74320 B (project/roadmap/board-runs-pending.md, project/net-ram-ledger.md). The range is [_iram_end, 0x400A0000) of the linker map (_iram_end 0x4008dba4, the same in this kernel), reserved from the heap by the HAL (arch/xtensa_esp32/hal/hal_exec_ram.c, SOC_RESERVE_MEMORY_REGION) so TLSF's control block and bucket rounding do not take any of it; the loader keeps a 512 B guard. It moves with the kernel's IRAM text, and the loader reads it at boot"
-  date: 2026-12-22
+  value: 72960
+  source: "computed from the linker map of the ESP-IDF 6.1.1 kernel (commit 4760078f): _iram_end 0x4008e100 instead of 0x4008dba4, 1360 B less, accepted by the owner on 2026-12-24; the board has not reported it yet. Before: measured: RAM-04 board run on the M5 Core, 2026-12-22, exec pool 68832 -> 74320 B (project/roadmap/board-runs-pending.md, project/net-ram-ledger.md). The range is [_iram_end, 0x400A0000) of the linker map (_iram_end 0x4008dba4, the same in this kernel), reserved from the heap by the HAL (arch/xtensa_esp32/hal/hal_exec_ram.c, SOC_RESERVE_MEMORY_REGION) so TLSF's control block and bucket rounding do not take any of it; the loader keeps a 512 B guard. It moves with the kernel's IRAM text, and the loader reads it at boot"
+  date: 2026-12-24
 exec_overflow_max:
   value: 12288
   source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wifi_daemon, 5948 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
   date: 2026-12-21
 exec_keep:
   value: 48080
-  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 74320 B pool uart_shell 23356 + battery_daemon 1376 + bala 48072 = 72804 B fit together (1516 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
+  source: "CONFIG_DUNEOS_EXEC_KEEP_BYTES 48080 (board.yaml exec_keep_bytes: 48080, bspgen): the loader keeps one whole IRAM-only extent for the largest app (bala, 48072 B, rounded up to 16 B) and sends an app of 4096 B or more to an overflow range when placing it would leave the extent below this figure. On the 72960 B pool uart_shell 23356 + battery_daemon 1376 + bala 48072 = 72804 B fit together (156 B spare) and wifi_daemon (5948 B) is the one app that spills; a command under 4096 B is placed in the pool. Computed from the built images; the board run of 2026-12-21 (`bala probe` loads with wifi_daemon resident and the launcher stopped) was made with the smaller images"
   date: 2026-12-23
 exec_pool_8bit_released:
   value: 65536
@@ -203,41 +203,41 @@ reclaim:
 network:
   static:
     wifi_blob:
-      dram: { value: 16294, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 11453, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 18146, source: map, date: 2026-12-24, commit: "4760078f", note: "ESP-IDF 6.1.1; 16294 B on 6.0.1 (commit 829a768c), attributed in project/net-ram-ledger.md, accepted by the owner on 2026-12-24" }
+      iram: { value: 11490, source: map, date: 2026-12-24, commit: "4760078f", note: "ESP-IDF 6.1.1; 11453 B on 6.0.1 (commit 829a768c), attributed in project/net-ram-ledger.md, accepted by the owner on 2026-12-24" }
     esp_wifi:
-      dram: { value: 494, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 303, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 494, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 311, source: map, date: 2026-12-24, commit: "4760078f" }
     lwip:
-      dram: { value: 2084, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 2084, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     dhcps_glue:
-      dram: { value: 136, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 136, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     esp_netif:
-      dram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     esp_event:
-      dram: { value: 4, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 4, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     duneos_wifi_driver:
-      dram: { value: 218, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 308, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     netdev_registry:
-      dram: { value: 934, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 1015, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     socket_vfs_bridge:
-      dram: { value: 140, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 216, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     lwip_start:
-      dram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     soft_ap:
-      dram: { value: 6, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 6, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     netmem_ledger:
-      dram: { value: 340, source: map, date: 2026-12-20, commit: "829a768c" }
-      iram: { value: 0, source: map, date: 2026-12-20, commit: "829a768c" }
+      dram: { value: 340, source: map, date: 2026-12-24, commit: "4760078f" }
+      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     tls_session:
       dram: { value: 40960, source: estimate, date: 2026-12-20, basis: "mbedTLS session: two 16 KiB record buffers plus handshake state, the usual ESP-IDF figure (about 40 KiB); the TLS spec measures it" }
     mdns:
