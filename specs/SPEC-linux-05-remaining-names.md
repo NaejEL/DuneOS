@@ -295,6 +295,10 @@ Host tests run under `make -C tests/host test` and compile the shipped sources.
 
   `smoke.yaml` passes on each board. `reboot download` still enters the flashing mode on the CardPuter and the T-Embed, and `dbt` brings each board back.
 
+### Deviation (needs owner ruling)
+
+AC7 says the packed image uses no more blocks than without `/etc/os-release`. It holds for every board that already stages `/etc` (the CardPuter and the T-Embed, the two release images: `test_a_board_with_an_etc_tree_packs_in_no_more_blocks`). It cannot hold for a board with no `boards/<b>/etc` (the M5 Core, the Guition): the path `/etc/os-release` is fixed by os-release(5), the file is inline (under 256 B, no block of its own), but LittleFS gives the new directory `/etc` one metadata pair, 2 blocks. `test_a_board_without_etc_pays_only_the_directory_pair` measures exactly +2 on a staged image. Neither of those boards is a release image; the owner decides whether they accept 2 blocks or the file moves.
+
 ## Out of scope
 
 - Parts B to E: the briefs bind them, but nothing of them is built here.

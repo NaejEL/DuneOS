@@ -1,0 +1,747 @@
+
+[pytest] dbt and bspgen tooling
+  $ /home/naej/repos/DuneOS.harness-wt/linux-05a/tools/.dbt-venv/bin/python3 -m pytest -q --junitxml=/home/naej/repos/DuneOS.harness-wt/_tmp/t-linux-05a/tmptuesj085/pytest-report.xml
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+............................................................F........... [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................sssss.s......................................... [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+..
+sdk/led const data: 1780 B
+................................................................F..... [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+...................................................................sssss [ 72%]
+sssss................................................................... [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+....................................................                     [100%]
+=================================== FAILURES ===================================
+___ test_bin_diagnostics_stay_off_stdout[apps/system/bin/i2cget/i2ctools.c] ____
+
+path = 'apps/system/bin/i2cget/i2ctools.c'
+
+    @pytest.mark.parametrize("path", BIN_PATHS)
+    def test_bin_diagnostics_stay_off_stdout(path):
+        cmd = Path(path).parts[3]
+>       assert bin_violations(cmd, _tracked_text(path)) == [], (
+            f"{path}: a line starting with '{cmd}: ' can reach stdout; use "
+            f"duneos_bin_err/duneos_bin_badopt (stderr)")
+E       AssertionError: apps/system/bin/i2cget/i2ctools.c: a line starting with 'i2cget: ' can reach stdout; use duneos_bin_err/duneos_bin_badopt (stderr)
+E       assert ['line 54: "i...aches stdout'] == []
+E         
+E         Left contains 3 more items, first extra item: 'line 54: "i2cget: LENGTH is only for mode i\\n" reaches stdout'
+E         Use -v to get more diff
+
+tools/dbt/tests/test_bin_diag_stderr.py:169: AssertionError
+_ test_companion_keeps_its_pending_marker_under_data_and_makes_the_directory_first _
+
+    def test_companion_keeps_its_pending_marker_under_data_and_makes_the_directory_first():
+        text = _git("show", ":apps/system/bin/companion/companion.c")
+>       assert '#define PENDING_PATH     "/data/companion/pending"' in text
+E       assert '#define PENDING_PATH     "/data/companion/pending"' in '/*\n * companion — the firmware of the chips beside the main one (ADR 076).\n *\n *   companion list     one line per...len(USAGE));\n        rc = FWUPD_USAGE;\n        break;\n    }\n    if (rc != FWUPD_OK)\n        duneos_exit(rc);\n}\n'
+
+tools/dbt/tests/test_linux05_names.py:128: AssertionError
+=========================== short test summary info ============================
+SKIPPED [6] tools/dbt/tests/test_icon_render_every_board_size.py:31: a board with no display renders nothing
+SKIPPED [10] tools/dbt/tests/test_ram04_bspgen.py:230: base 06809dff already carries the RAM-04 lines (CONFIG_RINGBUF_PLACE_ISR_FUNCTIONS_INTO_FLASH...): nothing left to compare against
+FAILED tools/dbt/tests/test_bin_diag_stderr.py::test_bin_diagnostics_stay_off_stdout[apps/system/bin/i2cget/i2ctools.c]
+FAILED tools/dbt/tests/test_linux05_names.py::test_companion_keeps_its_pending_marker_under_data_and_makes_the_directory_first
+2 failed, 4642 passed, 16 skipped in 762.02s (0:12:42)
+  collected 4660 tests, 16 skipped, 4644 ran (floor 4593)
+
+[host-c] C host suites
+  $ make -C tests/host test
+make : on entre dans le répertoire « /home/naej/repos/DuneOS.harness-wt/linux-05a/tests/host »
+gcc -std=c17 -O1 -g -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L -I../../apps/system/bin/i2cget -I../../kernel/duneos_kernel/include test_i2c_tools.c ../../apps/system/bin/i2cget/i2ctools.c -o test_i2c_tools
+gcc -std=c17 -O1 -g -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L -I../../apps/system/bin/gpioget -I../../kernel/duneos_kernel/include test_gpio_tools.c -o test_gpio_tools
+test_re: 123 checks, 0 failed
+test_i2c_decode: 67 checks, 0 failed
+test_known_yaml: 12853 checks, 0 failed
+elf corpus: 26 cases, 26 passed, 0 expected failures, 0 unexpected passes, 0 hard failures, 0 not run
+test_elf_validate: 1046 checks, 0 failed
+test_elf_scan: 56 checks, 0 failed
+test_appmeta: 282 checks, 0 failed
+manifest_depth: 30 checks, 0 failed
+test_ld2450: 49 checks, 0 failed
+test_input_intent: 1623 checks, 0 failed
+test_ui_vkbd: 361 checks, 0 failed
+test_ui_action_menu: 35 checks, 0 failed
+test_enc_decode: 4184 checks, 0 failed
+test_enc_replay: 1381460 checks, 0 failed
+test_enc_reconcile: 123 checks, 0 failed
+test_button_debounce: 97 checks, 0 failed
+test_input_sleep_ready: 23 checks, 0 failed
+test_data_path: 138 checks, 0 failed
+test_cc1101: 812 checks, 0 failed
+test_shell_fd_guard: 26 checks, 0 failed
+test_settings_model: 431 checks, 0 failed
+test_fs_perm: 1045 checks, 0 failed
+test_svc_policy: 575 checks, 0 failed
+test_captured_state: 135 checks, 0 failed
+test_app_heap: 43 checks, 0 failed
+test_wifiscan_model: 72 checks, 0 failed
+test_game_intents: 92 checks, 0 failed
+test_pn532: 1213 checks, 0 failed
+test_pn532_hsu: 858 checks, 0 failed
+test_nfc_file: 6370 checks, 0 failed
+test_nfc_dict: 100 checks, 0 failed
+test_nfc_card: 106 checks, 0 failed
+test_nfc_ndef: 62 checks, 0 failed
+test_nfc_names: 39 checks, 0 failed
+test_nfc_read: 126 checks, 0 failed
+test_nfc_write: 56 checks, 0 failed
+test_nfc_emulate: 78 checks, 0 failed
+test_nfc_probe: 17 checks, 0 failed
+test_pcm_params: 169 checks, 0 failed
+test_es8311_seq: 458 checks, 0 failed
+test_tone: 88 checks, 0 failed
+test_ir_mode2: 1119 checks, 0 failed
+test_ir_decode: 389 checks, 0 failed
+test_ir_learn: 33 checks, 0 failed
+test_launcher_core: 194 checks, 0 failed
+test_launcher_model: 77 checks, 0 failed
+test_ble_probe_model: 44 checks, 0 failed
+test_ir_encode: 2230 checks, 0 failed
+test_ir_file: 730 checks, 0 failed
+test_sub_file: 281 checks, 0 failed
+test_sub_capture: 91 checks, 0 failed
+test_wav: 538 checks, 0 failed
+test_rtttl: 4374 checks, 0 failed
+test_osal_sem: 228 checks, 0 failed
+test_osal_queue: 1052 checks, 0 failed
+test_osal_mutex: 28 checks, 0 failed
+test_tvbgone: 860 checks, 0 failed
+test_usb_boot_mode: 36 checks, 0 failed
+test_usb_touch: 38 checks, 0 failed
+test_splash_geom: 120 checks, 0 failed
+test_osal_mem: 72 checks, 0 failed
+test_screen_idle: 35 checks, 0 failed
+test_battery_adc: 16 checks, 0 failed
+test_glob: 30 checks, 0 failed
+test_smbus: 53 checks, 0 failed
+test_captured_pool: 55 checks, 0 failed
+test_st7789_seq: 46 checks, 0 failed
+test_fb_xform: 1299 checks, 0 failed
+test_st7701_init: 218 checks, 0 failed
+test_captured_stdout: 5880 checks, 0 failed
+test_load_imports: 22 checks, 0 failed
+test_ui_icon_path: 3677 checks, 0 failed
+test_tmpfs_store: 6279 checks, 0 failed
+test_shell_redir_policy: 26 checks, 0 failed
+test_stack_stash: 23 checks, 0 failed
+thread_reg: 42 checks, 0 failed
+lazy_sync: 122 checks, 0 failed
+test_tmpfs_readdir: 69 checks, 0 failed
+test_shell_run_path: 37 checks, 0 failed
+test_liveness: 64 checks, 0 failed
+test_idle_guard: 23 checks, 0 failed
+test_msc_guard: 41 checks, 0 failed
+test_mtp: 3092419 checks, 0 failed
+test_sd_admin: 364 checks, 0 failed
+test_sd_cli: 174 checks, 0 failed
+test_i2c_cli: 47 checks, 0 failed
+test_i2c_tools: 176 checks, 0 failed
+test_gpio_tools: 130 checks, 0 failed
+test_icon_svg: 1597 checks, 0 failed
+test_icon_render: 29849 checks, 0 failed
+test_iconcache_scan: 71 checks, 0 failed
+test_prefs: 126 checks, 0 failed
+test_ui_theme_pref: 171 checks, 0 failed
+test_ui_wallpaper: 8187 checks, 0 failed
+test_settime: 20 checks, 0 failed
+test_sntp: 71 checks, 0 failed
+test_backlight_level: 1493 checks, 0 failed
+test_backlight_pref: 218 checks, 0 failed
+test_backlight_dsi_order: 21 checks, 0 failed
+test_board_info: 43 checks, 0 failed
+with the compare:
+  boot 1: wrote 1, programs 3, erases 0, reads per stat pair 59
+  boot 2: wrote 0, programs 0, erases 0, reads per stat pair 59
+  boot 3: wrote 0, programs 0, erases 0, reads per stat pair 59
+  boot 4: wrote 0, programs 0, erases 0, reads per stat pair 59
+  boot 5: wrote 0, programs 0, erases 0, reads per stat pair 59
+  boot 6: wrote 0, programs 0, erases 0, reads per stat pair 59
+  boot 7: wrote 0, programs 0, erases 0, reads per stat pair 59
+  boot 8: wrote 0, programs 0, erases 0, reads per stat pair 59
+  boot 9: wrote 0, programs 0, erases 0, reads per stat pair 59
+  boot 10: wrote 0, programs 0, erases 0, reads per stat pair 59
+with an unconditional rewrite:
+  boot 1: wrote 1, programs 3, erases 0, reads per stat pair 59
+  boot 2: wrote 1, programs 2, erases 0, reads per stat pair 63
+  boot 3: wrote 1, programs 2, erases 0, reads per stat pair 67
+  boot 4: wrote 1, programs 2, erases 0, reads per stat pair 71
+  boot 5: wrote 1, programs 2, erases 0, reads per stat pair 79
+  boot 6: wrote 1, programs 3, erases 1, reads per stat pair 53
+  boot 7: wrote 1, programs 2, erases 0, reads per stat pair 59
+  boot 8: wrote 1, programs 2, erases 0, reads per stat pair 63
+  boot 9: wrote 1, programs 2, erases 0, reads per stat pair 71
+  boot 10: wrote 1, programs 2, erases 0, reads per stat pair 75
+test_flash_boot: 721 checks, 0 failed
+test_input_prefs: 58 checks, 0 failed
+test_shell_bg: 56 checks, 0 failed
+test_shell_bg: 88 checks, 0 failed
+test_shellpipe: 47 checks, 0 failed
+test_kill_cli: 81 checks, 0 failed
+test_idle_cli: 44 checks, 0 failed
+test_exec_pool: 277613 checks, 0 failed
+test_exec_pool_single: 9 checks, 0 failed
+test_exec_write: 180 checks, 0 failed
+test_child_wait: 2236 checks, 0 failed
+test_child_background: 14 checks, 0 failed
+test_shell_run01: 125 checks, 0 failed
+test_shell_run01_sh: 98 checks, 0 failed
+test_shell_run01_old: 133 checks, 0 failed
+test_shell_exit: 8 checks, 0 failed
+test_shell_exit_sh: 7 checks, 0 failed
+test_shell_exit_old: 10 checks, 0 failed
+test_shell_session: 16 checks, 0 failed
+test_shell_blocking: 9 checks, 0 failed
+test_stdout_relay: 204 checks, 0 failed
+test_shell_wait: 46 checks, 0 failed
+test_bin_pipeline: 28 checks, 0 failed
+test_exec_psram: 29 checks, 0 failed
+test_shell_exec_args: 70 checks, 0 failed
+test_shell_complete: 102 checks, 0 failed
+test_shell_complete: 117 checks, 0 failed
+test_shell_script: 476 checks, 0 failed
+test_shell_script_full: 273 checks, 0 failed
+test_shell_handoff: 271 checks, 0 failed
+test_shell_handoff_full: 1 checks, 0 failed
+test_shell_jobs: 56 checks, 0 failed
+test_tmpfs_control: 13 checks, 0 failed
+test_bin_noargs: 18 checks, 0 failed
+test_bin_close: 13 checks, 0 failed
+test_twdt_report: 21 checks, 0 failed
+test_gfx_band: 189 checks, 0 failed
+test_klog_ring: 36320 checks, 0 failed
+test_tone_ui: 21 checks, 0 failed
+test_ui_icon_cache: 2372 checks, 0 failed
+test_ui_carousel_dirty: 598 checks, 0 failed
+test_dlog: 42 checks, 0 failed
+test_ui_cache_cfg: 7 checks, 0 failed
+test_gfx_backends: 3 checks, 0 failed
+test_shot: 105 checks, 0 failed
+test_libdisp: 16 checks, 0 failed
+test_wifi_netif: 94 checks, 0 failed
+test_netdev: 557 checks, 0 failed
+test_netdev_layout: app and kernel layouts agree
+test_lwip_dhcps: 50 checks, 0 failed
+test_netdev_ifconfig: 70 checks, 0 failed
+test_drv_wifi: 233 checks, 0 failed
+test_drv_wifi: 233 checks, 0 failed
+test_wifi_ap: 346 checks, 0 failed
+test_httpd: 362 checks, 0 failed
+test_psk_file: 36 checks, 0 failed
+test_wifi_hosted: 106 checks, 0 failed
+test_raw80211: 33 checks, 0 failed
+test_gfx_alpha: 723 checks, 0 failed
+test_gfx_wide: 408 checks, 0 failed
+test_gfx_font_pin: 4219 checks, 0 failed
+test_image_dr: 329 checks, 0 failed
+test_ui_hint: 16 checks, 0 failed
+test_ui_statusbar: 24 checks, 0 failed
+test_poll_shim: 91 checks, 0 failed
+test_libdune_str: 1046 checks, 0 failed
+test_vfs_mount: 166 checks, 0 failed
+test_vfs_fdtable: 20171 checks, 0 failed
+test_vfs_wait: 1072 checks, 0 failed
+test_vfs_dispatch: 341 checks, 0 failed
+test_vfs_socket: 9392 checks, 0 failed
+test_vfs_devfs: 4159 checks, 0 failed
+test_vfs_lfs: 371 checks, 0 failed
+test_vfs_fat_map: 47 checks, 0 failed
+test_spidev_abi: 21 checks, 0 failed
+test_spidev_msg: 74 checks, 0 failed
+test_termios: 186 checks, 0 failed
+test_boot_core: 92 checks, 0 failed
+test_vfs_console: 24 checks, 0 failed
+test_boot_core_hold_low: 94 checks, 0 failed
+test_ip5306: 53 checks, 0 failed
+test_posix_time: 45 checks, 0 failed
+test_posix_keys: 48 checks, 0 failed
+test_api_layout: 95 checks, 0 failed
+test_posix_env: 25 checks, 0 failed
+test_posix_envfn: 52 checks, 0 failed
+test_posix_signal: 116 checks, 0 failed
+test_spawn_status: 122 checks, 0 failed
+test_spawn_args: 36 checks, 0 failed
+test_spawn_actions: 110 checks, 0 failed
+test_libdune_net: 33 checks, 0 failed
+test_init_after: 23 checks, 0 failed
+test_radar_pace: 6 checks, 0 failed
+test_radar_hint: 6 checks, 0 failed
+test_edit_buf: 34946 checks, 0 failed
+test_edit_save: 82 checks, 0 failed
+test_reloc_riscv: 4248 checks, 0 failed
+test_companion: 198 checks, 0 failed
+test_fwupd: 86 checks, 0 failed
+test_fwupd_hash: 26 checks, 0 failed
+test_psx_harness: 35 checks, 0 failed
+test_netmem: 104 checks, 0 failed
+test_netmem: 104 checks, 0 failed
+lowat 2879, block, 1024 B: 45 kB/s
+test_netmem_probe: 2866 checks, 0 failed
+test_netmem_bringup: 7 checks, 0 failed
+test_wifi_policy: 79 checks, 0 failed
+test_lwipstats: 15 checks, 0 failed
+test_lwipstats_file: 11 checks, 0 failed
+test_heap_regions: 4 checks, 0 failed
+test_chunk_pool: 129 checks, 0 failed
+test_heap_map: 98 checks, 0 failed
+test_osal_evgrp: 43 checks, 0 failed
+test_osal_utimer: 21 checks, 0 failed
+test_osal_misc: 46 checks, 0 failed
+PASS C1/create_runs_task_with_arg (portable)
+PASS C1/create_refuses_a_missing_function (portable)
+PASS C2/delete_task_blocked_in_sem_take (portable)
+PASS C2/delete_task_blocked_in_queue_receive (portable)
+PASS C2/delete_sleeping_task_returns_promptly (portable)
+PASS C2/delete_suspended_task (portable)
+PASS C2/delete_running_task_stops_it (portable)
+PASS C3/self_delete_with_null_never_returns (portable)
+PASS C3/self_delete_with_own_handle_never_returns (portable)
+PASS C3/self_deleting_tasks_can_be_created_again_and_again (portable)
+PASS C4/suspend_null_blocks_until_resumed (portable)
+PASS C4/suspend_does_not_nest (portable)
+PASS C5/priority_range_reaches_seven_and_the_top_level_runs (portable)
+SKIP C5/higher_priority_preempts_a_busy_lower_one (scheduler)
+SKIP C6/equal_priority_tasks_share_the_core (scheduler)
+PASS C7/isr_subset_works_and_reports_task_context (portable)
+PASS C7/isr_give_past_the_maximum_is_overflow (portable)
+PASS C8/one_shot_timer_fires_once_in_a_task_not_early (portable)
+PASS C8/auto_reload_timer_repeats_at_its_period (portable)
+PASS C8/utimer_stop_cancels_and_start_rearms (portable)
+PASS C18/timers_are_late_never_early_while_the_caller_sleeps (portable)
+PASS C18/the_clock_runs_across_a_sleep (portable)
+PASS C19/the_idle_hook_registers_or_says_it_has_no_idle_task (portable)
+PASS C19/a_second_idle_hook_is_refused_not_swapped_in (portable)
+PASS C9/sections_nest_per_lock_and_across_locks (portable)
+PASS C9/a_section_excludes_other_tasks (portable)
+PASS C10/mutex_owner_rules (portable)
+PASS C10/recursive_mutex_depth_timeout_and_owner (portable)
+PASS C11/binary_starts_empty_and_counting_saturates (portable)
+PASS C11/a_give_wakes_at_most_one_waiter (portable)
+PASS C12/queue_is_fifo_copies_and_front_jumps_the_line (portable)
+PASS C12/queue_copies_the_item_at_send_time (portable)
+PASS C12/event_group_bits_wait_any_all_and_clear (portable)
+PASS C13/high_water_is_in_bytes_or_unknown (portable)
+PASS C14/the_overflow_handler_can_be_set_replaced_and_removed (portable)
+PASS C15/delays_and_timeouts_last_at_least_the_request (portable)
+PASS C15/uptime_never_goes_back_and_ticks_round_trip (portable)
+PASS C16/task_sem_is_one_per_task_and_survives_other_deletes (portable)
+PASS C17/core_zero_and_any_are_valid (portable)
+PASS C17/a_core_beyond_the_count_falls_back_to_any (portable)
+test_osal_conformance: 40 tests, 38 run, 0 failed, 2 skipped
+test_share_path: 80 checks, 0 failed
+test_pinmux: 168 checks, 0 failed
+test_drv_i2c_ungrouped: 7 checks, 0 failed
+test_ledstrip_timing: 98 checks, 0 failed
+test_ledstrip_frame: 365 checks, 0 failed
+test_ledstrip_stage: 4 checks, 0 failed
+led_sin16 worst error: 0.97 / 32767 (0.0030 %)
+test_led_math: 196 checks, 0 failed
+led_rgb8_to_hsv8 round trip worst channel error: 0
+led_hsv16_to_rgb16 worst per-hue-step channel change: 6 / 65535
+led_rgb16_to_oklab worst component error: 0.000105
+OKLab 16^3 round trip worst 8-bit error: 1
+test_led_color: 28 checks, 0 failed
+test_led_tables: 515 checks, 0 failed
+midpoint blue-yellow  OKLab-mode error 0.0000   sRGB-byte lerp error 0.1104
+midpoint red-green    OKLab-mode error 0.0000   sRGB-byte lerp error 0.1674
+fade 50% white    linear16 L error 0.0000   sRGB-byte L error 0.1972
+fade 50% orange   linear16 L error 0.0000   sRGB-byte L error 0.1489
+fade 50% sky      linear16 L error 0.0000   sRGB-byte L error 0.1518
+test_led_perceptual: 10 checks, 0 failed
+test_led_gradient: 10897 checks, 0 failed
+led_blur1d_rgb8 worst loss per pass per channel: 235 (bound 252)
+test_led_blend: 17 checks, 0 failed
+led_random16 16-bucket worst deviation: 144 of 4096 (3.52 %)
+noise8_1d: min 2 max 254 mean 127.5 largest 1/256 step 2
+noise8_1d: seed 1 vs 2 correlation -0.0059
+noise8_2d: min 0 max 255 mean 128.2 largest 1/256 step 3
+noise8_2d: seed 1 vs 2 correlation 0.0207
+test_led_noise: 831 checks, 0 failed
+dither longest run of identical outputs: 7 frames for a fraction in 32..224; in general at most 512 / min(f, 256 - f) + 2
+10 s fade at brightness 10/255, 100 fps: 16-bit pre-dither longest run 1 frames, 8-bit scale8 chain longest run 94 frames
+test_led_output: 3491 checks, 0 failed
+fx 9 mean luminance 25 fps 28911.6 vs 100 fps 29026.3 (0.4 %)
+fx 10 mean luminance 25 fps 14843.8 vs 100 fps 14843.8 (0.0 %)
+fx 11 mean luminance 25 fps 79284.6 vs 100 fps 79481.0 (0.2 %)
+fx 12 mean luminance 25 fps 4787.6 vs 100 fps 4999.3 (4.3 %)
+fx 15 mean luminance 25 fps 49524.2 vs 100 fps 49135.0 (0.8 %)
+twinkle intensity 40 lit fraction 0.164 (want 0.157)
+twinkle intensity 128 lit fraction 0.508 (want 0.502)
+twinkle intensity 220 lit fraction 0.856 (want 0.863)
+sparkle intensity 60 flash density 0.062 (want 0.062)
+sparkle intensity 160 flash density 0.164 (want 0.164)
+sparkle intensity 255 flash density 0.250 (want 0.250)
+fire mean luminance of the first 3 pixels 305323, of the tip x3 28980
+test_led_fx: 42474 checks, 0 failed
+50 fps cap: 50 writes in 1 s (1200 bytes)
+test_led_strip: 26 checks, 0 failed
+status LED snippet: 17 lines
+status LED snippet wrote 240 frames in 4 s
+test_led_snippet: 8 checks, 0 failed
+test_ledring: 31690 checks, 0 failed
+test_led_ring_policy: 453 checks, 0 failed
+  kalman: bias 1.947, rms 0.072 deg
+test_control: 12297 checks, 0 failed
+test_m5bala: 39 checks, 0 failed
+derived K = { -0.449588f, -3.671036f, -3.434816f, -0.247334f, 0.275007f }
+S1 lean0=+5: armed=1 fell=0 fault=0 lean>3s=0.320 pos=0.012
+S1 lean0=-5: armed=1 fell=0 fault=0 lean>3s=0.332 pos=0.012
+S1 lean0=+10: armed=1 fell=0 fault=0 lean>3s=0.328 pos=0.013
+S2 lean0=+5 corner  0 (m x0.7 l x0.7 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.524 pos=0.018
+S2 lean0=+5 corner  1 (m x1.3 l x0.7 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.264 pos=0.005
+S2 lean0=+5 corner  2 (m x0.7 l x1.3 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.204 pos=0.014
+S2 lean0=+5 corner  3 (m x1.3 l x1.3 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.192 pos=0.010
+S2 lean0=+5 corner  4 (m x0.7 l x0.7 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=1.023 pos=0.051
+S2 lean0=+5 corner  5 (m x1.3 l x0.7 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.362 pos=0.013
+S2 lean0=+5 corner  6 (m x0.7 l x1.3 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.436 pos=0.036
+S2 lean0=+5 corner  7 (m x1.3 l x1.3 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.183 pos=0.011
+S2 lean0=+5 corner  8 (m x0.7 l x0.7 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.551 pos=0.028
+S2 lean0=+5 corner  9 (m x1.3 l x0.7 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.587 pos=0.024
+S2 lean0=+5 corner 10 (m x0.7 l x1.3 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.555 pos=0.026
+S2 lean0=+5 corner 11 (m x1.3 l x1.3 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.626 pos=0.022
+S2 lean0=+5 corner 12 (m x0.7 l x0.7 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=1.017 pos=0.081
+S2 lean0=+5 corner 13 (m x1.3 l x0.7 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.469 pos=0.019
+S2 lean0=+5 corner 14 (m x0.7 l x1.3 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.597 pos=0.035
+S2 lean0=+5 corner 15 (m x1.3 l x1.3 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.535 pos=0.023
+S2 lean0=+5 corner 16 (m x0.7 l x0.7 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.408 pos=0.013
+S2 lean0=+5 corner 17 (m x1.3 l x0.7 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.307 pos=0.006
+S2 lean0=+5 corner 18 (m x0.7 l x1.3 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.383 pos=0.015
+S2 lean0=+5 corner 19 (m x1.3 l x1.3 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.321 pos=0.012
+S2 lean0=+5 corner 20 (m x0.7 l x0.7 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.544 pos=0.028
+S2 lean0=+5 corner 21 (m x1.3 l x0.7 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.282 pos=0.009
+S2 lean0=+5 corner 22 (m x0.7 l x1.3 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.385 pos=0.031
+S2 lean0=+5 corner 23 (m x1.3 l x1.3 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.368 pos=0.011
+S2 lean0=-5 corner  0 (m x0.7 l x0.7 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.458 pos=0.014
+S2 lean0=-5 corner  1 (m x1.3 l x0.7 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.253 pos=0.007
+S2 lean0=-5 corner  2 (m x0.7 l x1.3 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.188 pos=0.013
+S2 lean0=-5 corner  3 (m x1.3 l x1.3 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.202 pos=0.010
+S2 lean0=-5 corner  4 (m x0.7 l x0.7 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=1.044 pos=0.054
+S2 lean0=-5 corner  5 (m x1.3 l x0.7 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.410 pos=0.011
+S2 lean0=-5 corner  6 (m x0.7 l x1.3 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.428 pos=0.033
+S2 lean0=-5 corner  7 (m x1.3 l x1.3 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.205 pos=0.010
+S2 lean0=-5 corner  8 (m x0.7 l x0.7 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.578 pos=0.025
+S2 lean0=-5 corner  9 (m x1.3 l x0.7 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.607 pos=0.024
+S2 lean0=-5 corner 10 (m x0.7 l x1.3 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.559 pos=0.022
+S2 lean0=-5 corner 11 (m x1.3 l x1.3 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.671 pos=0.026
+S2 lean0=-5 corner 12 (m x0.7 l x0.7 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.948 pos=0.068
+S2 lean0=-5 corner 13 (m x1.3 l x0.7 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.446 pos=0.018
+S2 lean0=-5 corner 14 (m x0.7 l x1.3 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.504 pos=0.028
+S2 lean0=-5 corner 15 (m x1.3 l x1.3 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.539 pos=0.019
+S2 lean0=-5 corner 16 (m x0.7 l x0.7 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.379 pos=0.011
+S2 lean0=-5 corner 17 (m x1.3 l x0.7 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.340 pos=0.009
+S2 lean0=-5 corner 18 (m x0.7 l x1.3 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.366 pos=0.014
+S2 lean0=-5 corner 19 (m x1.3 l x1.3 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.377 pos=0.013
+S2 lean0=-5 corner 20 (m x0.7 l x0.7 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.588 pos=0.023
+S2 lean0=-5 corner 21 (m x1.3 l x0.7 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.405 pos=0.008
+S2 lean0=-5 corner 22 (m x0.7 l x1.3 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.365 pos=0.027
+S2 lean0=-5 corner 23 (m x1.3 l x1.3 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.344 pos=0.012
+S2 lean0=+10 corner  0 (m x0.7 l x0.7 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.561 pos=0.017
+S2 lean0=+10 corner  1 (m x1.3 l x0.7 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.234 pos=0.014
+S2 lean0=+10 corner  2 (m x0.7 l x1.3 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.214 pos=0.013
+S2 lean0=+10 corner  3 (m x1.3 l x1.3 gain x0.7 dz x0.5): fell=0 fault=0 lean>3s=0.179 pos=0.028
+S2 lean0=+10 corner  4 (m x0.7 l x0.7 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=1.005 pos=0.040
+S2 lean0=+10 corner  5 (m x1.3 l x0.7 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.378 pos=0.012
+S2 lean0=+10 corner  6 (m x0.7 l x1.3 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.328 pos=0.011
+S2 lean0=+10 corner  7 (m x1.3 l x1.3 gain x1.3 dz x0.5): fell=0 fault=0 lean>3s=0.205 pos=0.016
+S2 lean0=+10 corner  8 (m x0.7 l x0.7 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.620 pos=0.037
+S2 lean0=+10 corner  9 (m x1.3 l x0.7 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.586 pos=0.023
+S2 lean0=+10 corner 10 (m x0.7 l x1.3 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.556 pos=0.026
+S2 lean0=+10 corner 11 (m x1.3 l x1.3 gain x0.7 dz x1.5): fell=0 fault=0 lean>3s=0.595 pos=0.048
+S2 lean0=+10 corner 12 (m x0.7 l x0.7 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.974 pos=0.074
+S2 lean0=+10 corner 13 (m x1.3 l x0.7 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.487 pos=0.020
+S2 lean0=+10 corner 14 (m x0.7 l x1.3 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.544 pos=0.026
+S2 lean0=+10 corner 15 (m x1.3 l x1.3 gain x1.3 dz x1.5): fell=0 fault=0 lean>3s=0.523 pos=0.024
+S2 lean0=+10 corner 16 (m x0.7 l x0.7 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.432 pos=0.016
+S2 lean0=+10 corner 17 (m x1.3 l x0.7 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.271 pos=0.016
+S2 lean0=+10 corner 18 (m x0.7 l x1.3 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.383 pos=0.014
+S2 lean0=+10 corner 19 (m x1.3 l x1.3 gain x0.7 dz x1.0): fell=0 fault=0 lean>3s=0.321 pos=0.034
+S2 lean0=+10 corner 20 (m x0.7 l x0.7 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.434 pos=0.010
+S2 lean0=+10 corner 21 (m x1.3 l x0.7 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.281 pos=0.010
+S2 lean0=+10 corner 22 (m x0.7 l x1.3 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.255 pos=0.012
+S2 lean0=+10 corner 23 (m x1.3 l x1.3 gain x1.3 dz x1.0): fell=0 fault=0 lean>3s=0.353 pos=0.019
+S3: fell=0 fault=0 max lean=12.382 settle=2.70 s
+S4: fell=0 fault=0 max pos=0.358 learned=3.878 deg final lean=0.008
+S5: max lean=9.075 v at 3 s of command=0.2099 (want 0.200) travel after release=0.138 fell=0
+S6: estimated heading=176.09 deg, heading=176.25 deg max lean=0.298 fell=0 fault=0
+S8: fault after 0.86 s
+S10: v at 2.5 s=0.1952, v 3 s after the last post=-0.0221 (local release: -0.0252), max lean=8.893 (local release: 9.075) fell=0 fault=0
+AC3 push: kalman rms 0.1729 deg (fell=0), complementary rms 0.1468 deg (fell=0)
+AC3 trim error: kalman rms 0.3214 deg (fell=0), complementary rms 0.0629 deg (fell=0)
+test_bala_sim: 267 checks, 0 failed
+test_bala_ctrl: 1603 checks, 0 failed
+test_bala_cmd: 42 checks, 0 failed
+test_bala_conf: 97 checks, 0 failed
+test_bala_log: 98 checks, 0 failed
+test_bala_cli: 200 checks, 0 failed
+test_bala_ident: 39 checks, 0 failed
+test_bala_safe: 44 checks, 0 failed
+test_bala_run: 58 checks, 0 failed
+test_bala_led: 4326 checks, 0 failed
+test_ui_gauge: 250 checks, 0 failed
+test_getentropy: 14 checks, 0 failed
+test_httpd_sock: 20267 checks, 0 failed
+test_drive_remote: 159 checks, 0 failed
+test_httpc: 121 checks, 0 failed
+test_bala_remote: 477 checks, 0 failed
+test_bala_remote_client: 63 checks, 0 failed
+test_bala_remote_addrs: 9 checks, 0 failed
+test_bala_led_remote: 19 checks, 0 failed
+test_ap_auth: 73 checks, 0 failed
+test_ifupdown: 133 checks, 0 failed
+test_networking: 23 checks, 0 failed
+test_imu_mpu: 228 checks, 0 failed
+test_rf_tx_pack: 10045 checks, 0 failed
+test_sub_rolling: 7 checks, 0 failed
+test_sub_decode: 298 checks, 0 failed
+test_sub_encode: 326 checks, 0 failed
+test_sub_region: 103 checks, 0 failed
+test_free_output: 38 checks, 0 failed
+test_cdc_tx: 42 checks, 0 failed
+test_shell_one_write: 60 checks, 0 failed
+test_shell_one_write_sh: 62 checks, 0 failed
+test_kmsg: 252 checks, 0 failed
+test_netdev_stack_start: 10 checks, 0 failed
+test_drv_eth: 25 checks, 0 failed
+test_eth_netif: 211 checks, 0 failed
+test_netdev_nosocket: 4 checks, 0 failed
+test_ping_match: 27 checks, 0 failed
+test_supervisor_perm: 23 checks, 0 failed
+test_bin_exit_codes: 221 checks, 0 failed
+test_net_ethonly: 35 checks, 0 failed
+  worst stat: 40 reads (ceiling 50)
+  plain ls /bin: 391 reads (ceiling 450)
+  manifest scan: 777 reads (ceiling 1400)
+  ls -l /bin: 1305 reads
+test_flash_lookup: 257 checks, 0 failed
+test_gpio_v2_abi: 65 checks, 0 failed
+test_gpio_v2: 661 checks, 0 failed
+test_sysattr: 113 checks, 0 failed
+test_procfs: 149 checks, 0 failed
+test_proc_net_route: 10 checks, 0 failed
+test_shell_linux01: 100 checks, 0 failed
+test_shell_linux01: 113 checks, 0 failed
+test_shell_linux01: 115 checks, 0 failed
+cmd: input path too long
+cmd: input path too long
+test_bin_args_overflow: 18 checks, 0 failed
+test_sleep_cli: 32 checks, 0 failed
+test_killall_cli: 56 checks, 0 failed
+test_ps_fmt: 38 checks, 0 failed
+test_free_fmt: 33 checks, 0 failed
+test_df_fmt: 28 checks, 0 failed
+test_du_walk: 10 checks, 0 failed
+test_evtest_fmt: 22 checks, 0 failed
+test_route_fmt: 13 checks, 0 failed
+test_ls_fmt: 35 checks, 0 failed
+test_tail_cli: 46 checks, 0 failed
+test_i2cdetect_cli: 11 checks, 0 failed
+test_logread_cli: 44 checks, 0 failed
+test_reboot_cli: 17 checks, 0 failed
+test_ping_fmt: 44 checks, 0 failed
+test_iw_cli: 43 checks, 0 failed
+test_wpa_cli: 24 checks, 0 failed
+test_services_slots: 10 checks, 0 failed
+test_dnsmasq: 77 checks, 0 failed
+test_wget: 55 checks, 0 failed
+test_hostapd: 3446 checks, 0 failed
+test_hostapd_cli: 61 checks, 0 failed
+test_dlog_format: 1032 checks, 0 failed
+test_syslogd_conf: 96 checks, 0 failed
+test_telnetd_args: 23 checks, 0 failed
+test_ntpd_conf: 33 checks, 0 failed
+test_wpa_conf: 51 checks, 0 failed
+test_wpa_ctrl: 95 checks, 0 failed
+test_wpa_migrate: 105 checks, 0 failed
+test_kb_config: 43 checks, 0 failed
+test_dlog_ring: 16 checks, 0 failed
+POSIXTS posixts_threads thr_create_join PASS pthread_create,pthread_join,pthread_self,pthread_equal,pthread_attr_init,pthread_attr_destroy
+POSIXTS posixts_threads thr_detach PASS pthread_attr_setdetachstate,pthread_attr_getdetachstate,pthread_detach,pthread_create
+POSIXTS posixts_threads thr_stacksize PASS pthread_attr_setstacksize,pthread_attr_getstacksize,pthread_create,pthread_join
+POSIXTS posixts_threads thr_exit PASS pthread_exit,pthread_join,pthread_create
+POSIXTS posixts_threads thr_mutex PASS pthread_mutex_init,pthread_mutex_destroy,pthread_mutex_lock,pthread_mutex_unlock,pthread_mutex_trylock,pthread_mutexattr_init,pthread_mutexattr_destroy,sched_yield
+POSIXTS posixts_threads thr_mutex_timedlock PASS pthread_mutex_timedlock,pthread_mutex_lock,pthread_mutex_unlock
+POSIXTS posixts_threads thr_cond_signal PASS pthread_cond_init,pthread_cond_destroy,pthread_cond_wait,pthread_cond_signal,pthread_condattr_init,pthread_condattr_destroy
+POSIXTS posixts_threads thr_cond_broadcast PASS pthread_cond_broadcast,pthread_cond_wait,pthread_create,pthread_join
+POSIXTS posixts_threads thr_cond_timedwait PASS pthread_cond_timedwait,pthread_cond_init,pthread_cond_destroy
+POSIXTS posixts_threads thr_once PASS pthread_once,pthread_create,pthread_join
+POSIXTS posixts_threads thr_keys PASS pthread_key_create,pthread_key_delete,pthread_getspecific,pthread_setspecific,pthread_create,pthread_join
+POSIXTS posixts_threads thr_cancel PASS pthread_cancel,pthread_testcancel,pthread_setcancelstate,pthread_setcanceltype,pthread_create,pthread_join
+POSIXTS-END posixts_threads 12 0
+POSIXTS posixts_sync sync_sem_counting PASS sem_init,sem_destroy,sem_post,sem_wait,sem_trywait,sem_getvalue
+POSIXTS posixts_sync sync_sem_timedwait PASS sem_timedwait,sem_init,sem_destroy,sem_post
+POSIXTS posixts_sync sync_sem_threads PASS sem_wait,sem_post,sem_init,sem_destroy,pthread_create,pthread_join
+POSIXTS posixts_sync sync_rwlock_basic PASS pthread_rwlock_init,pthread_rwlock_destroy,pthread_rwlock_rdlock,pthread_rwlock_wrlock,pthread_rwlock_unlock,pthread_rwlockattr_init,pthread_rwlockattr_destroy
+POSIXTS posixts_sync sync_rwlock_try PASS pthread_rwlock_tryrdlock,pthread_rwlock_trywrlock,pthread_rwlock_rdlock,pthread_rwlock_wrlock,pthread_rwlock_unlock,pthread_rwlock_init,pthread_rwlock_destroy
+POSIXTS posixts_sync sync_rwlock_timed PASS pthread_rwlock_timedrdlock,pthread_rwlock_timedwrlock,pthread_rwlock_unlock,pthread_create,pthread_join
+POSIXTS posixts_sync sync_condattr_clock PASS pthread_condattr_setclock,pthread_condattr_getclock,pthread_condattr_init,pthread_condattr_destroy,pthread_cond_init,pthread_cond_timedwait,pthread_cond_destroy
+POSIXTS-END posixts_sync 7 0
+POSIXTS posixts_time time_clock_read PASS clock_gettime,clock_getres
+POSIXTS posixts_time time_settime_invalid PASS clock_settime
+POSIXTS posixts_time time_settime_realtime PASS clock_settime,clock_gettime
+POSIXTS posixts_time time_nanosleep PASS nanosleep
+POSIXTS posixts_time time_clock_nanosleep PASS clock_nanosleep,clock_gettime
+POSIXTS posixts_time time_sleep PASS sleep
+POSIXTS-END posixts_time 6 0
+POSIXTS posixts_timeconv time_gm PASS gmtime,gmtime_r,time,difftime
+POSIXTS posixts_timeconv time_local PASS localtime,localtime_r,mktime,tzset,setenv,getenv,unsetenv
+POSIXTS posixts_timeconv time_format PASS asctime,asctime_r,ctime,ctime_r,strftime,tzset,setenv
+POSIXTS-END posixts_timeconv 3 0
+POSIXTS posixts_fs fs_tmp_file PASS open,close,read,write,lseek,fstat,stat,rename,unlink
+POSIXTS posixts_fs fs_sd_file PASS open,close,read,write,lseek,fstat,stat,rename,unlink,mkdir
+POSIXTS posixts_fs fs_open_flags PASS open,close,read,write,unlink,stat
+POSIXTS posixts_fs fs_rename_replace PASS rename,open,read,unlink,stat
+POSIXTS posixts_fs fs_directory PASS mkdir,opendir,readdir,closedir,rmdir,stat,open,unlink
+POSIXTS posixts_fs fs_cleanup PASS rmdir
+POSIXTS-END posixts_fs 6 0
+POSIXTS posixts_fdio fdio_dup PASS dup,dup2,close,open,read,write,lseek
+POSIXTS posixts_fdio fdio_fcntl PASS fcntl,open,close
+POSIXTS posixts_fdio fdio_null_zero PASS open,read,write,close
+POSIXTS posixts_fdio fdio_poll_dev PASS poll,open,close
+POSIXTS posixts_fdio fdio_select_dev PASS select,open,close
+POSIXTS posixts_fdio fdio_poll_tmp PASS poll,select,open,write,close,unlink
+POSIXTS posixts_fdio fdio_bad_fd PASS read,write,close,lseek,poll
+POSIXTS-END posixts_fdio 7 0
+POSIXTS posixts_signals sig_sets PASS sigemptyset,sigfillset,sigaddset,sigdelset,sigismember
+POSIXTS posixts_signals sig_handler PASS signal,sigaction,raise
+POSIXTS posixts_signals sig_kill_probe PASS kill,getpid
+POSIXTS posixts_signals sig_kill_self PASS kill,getpid,sigaction
+POSIXTS posixts_signals sig_mask PASS sigprocmask,sigpending,raise,sigaddset,sigemptyset,sigismember
+POSIXTS posixts_signals sig_wait PASS sigwait,sigwaitinfo,sigtimedwait,sigqueue,sigprocmask,sigaddset,sigemptyset
+POSIXTS posixts_signals sig_pause PASS pause,kill,getpid,signal,pthread_create,pthread_join
+POSIXTS posixts_signals sig_suspend PASS sigsuspend,sigprocmask,kill,getpid,pthread_create,pthread_join
+POSIXTS posixts_signals env_basic PASS getenv,setenv,unsetenv
+POSIXTS-END posixts_signals 9 0
+POSIXTS posixts_spawn spawn_exit_status UNSUPPORTED posix_spawnp,waitpid,wait,getpid,getppid board-only
+POSIXTS posixts_spawn spawn_by_path UNSUPPORTED posix_spawn,waitpid board-only
+POSIXTS posixts_spawn spawn_file_actions UNSUPPORTED posix_spawn_file_actions_init,posix_spawn_file_actions_destroy,posix_spawn_file_actions_addopen,posix_spawn_file_actions_adddup2,posix_spawn_file_actions_addclose,posix_spawnp,waitpid board-only
+POSIXTS posixts_spawn spawn_attr_basic UNSUPPORTED posix_spawnattr_init,posix_spawnattr_destroy,posix_spawnattr_setflags,posix_spawnattr_getflags,posix_spawnattr_setpgroup,posix_spawnattr_getpgroup,posix_spawnp board-only
+POSIXTS posixts_spawn spawn_attr_sched UNSUPPORTED posix_spawnattr_setschedparam,posix_spawnattr_getschedparam,posix_spawnattr_setschedpolicy,posix_spawnattr_getschedpolicy,posix_spawnattr_init,posix_spawnattr_destroy board-only
+POSIXTS posixts_spawn spawn_attr_signals UNSUPPORTED posix_spawnattr_setsigdefault,posix_spawnattr_getsigdefault,posix_spawnattr_setsigmask,posix_spawnattr_getsigmask,posix_spawnattr_init,posix_spawnattr_destroy board-only
+POSIXTS posixts_spawn spawn_end_modes UNSUPPORTED exit,_exit,_Exit,waitpid,posix_spawnp board-only
+POSIXTS posixts_spawn spawn_abort_status UNSUPPORTED abort,waitpid,posix_spawnp board-only
+POSIXTS posixts_spawn spawn_kill_child UNSUPPORTED kill,waitpid,posix_spawnp board-only
+POSIXTS posixts_spawn spawn_exit_with_live_thread UNSUPPORTED pthread_create,posix_spawnp,waitpid,exit board-only
+POSIXTS posixts_spawn spawn_exit_with_cond_waiters UNSUPPORTED pthread_cond_timedwait,pthread_mutex_lock,posix_spawnp,waitpid,exit board-only
+POSIXTS posixts_spawn spawn_wait_options UNSUPPORTED waitpid,wait,posix_spawnp board-only
+POSIXTS-END posixts_spawn 12 12
+POSIXTS posixts_sockets sock_tcp_echo PASS socket,bind,listen,accept,connect,getsockname,getpeername,send,recv,shutdown
+POSIXTS posixts_sockets sock_udp PASS socket,bind,getsockname,sendto,recvfrom,close
+POSIXTS posixts_sockets sock_msg PASS sendmsg,recvmsg,socket,bind,getsockname
+POSIXTS posixts_sockets sock_options PASS setsockopt,getsockopt,socket,fcntl,accept,recv
+POSIXTS posixts_sockets sock_errors PASS socket,connect,send,setsockopt,close
+POSIXTS posixts_sockets sock_addr PASS inet_addr,inet_ntoa,inet_ntop,inet_pton,htonl,htons,ntohl,ntohs
+POSIXTS posixts_sockets sock_resolve PASS getaddrinfo,freeaddrinfo,gai_strerror
+POSIXTS-END posixts_sockets 7 0
+POSIXTS posixts_ifaces sock_ifaces PASS getifaddrs,freeifaddrs,if_nametoindex,if_indextoname
+POSIXTS-END posixts_ifaces 1 0
+POSIXTS posixts_libc libc_ctype PASS isalnum,isalpha,isblank,iscntrl,isdigit,isgraph,islower,isprint,ispunct,isspace,isupper,isxdigit,tolower,toupper
+POSIXTS posixts_libc libc_ctype_l PASS isalnum_l,isalpha_l,isblank_l,iscntrl_l,isdigit_l,isgraph_l,islower_l,isprint_l,ispunct_l,isspace_l,isupper_l,isxdigit_l,tolower_l,toupper_l
+POSIXTS posixts_libc libc_mem PASS memchr,memcmp,memcpy,memmove,memset
+POSIXTS posixts_libc libc_string PASS strcat,strchr,strcmp,strcoll,strcpy,strcspn,strlen,strncat,strncmp,strncpy,strnlen,strpbrk,strrchr,strspn,strstr,strxfrm,stpcpy,stpncpy
+POSIXTS posixts_libc libc_string_alloc PASS strdup,strndup,strerror,strerror_r,strtok,strtok_r
+POSIXTS posixts_libc libc_strings PASS strcasecmp,strncasecmp
+POSIXTS posixts_libc libc_arith PASS abs,labs,llabs,div,ldiv,lldiv
+POSIXTS posixts_libc libc_sort_search PASS qsort,bsearch
+POSIXTS posixts_libc libc_rand PASS rand,srand,rand_r
+POSIXTS posixts_libc libc_heap PASS malloc,calloc,realloc,free
+POSIXTS-END posixts_libc 10 0
+POSIXTS posixts_libcfmt libc_convert PASS atoi,atol,atoll,strtol,strtoll,strtoul,strtoull,strtoimax,strtoumax
+POSIXTS posixts_libcfmt libc_float_parse PASS strtod,strtof,atof
+POSIXTS posixts_libcfmt libc_format PASS snprintf,sprintf,vsnprintf,vsprintf,sscanf
+POSIXTS-END posixts_libcfmt 3 0
+POSIXTS posixts_mathexp math_exp_log PASS exp,exp2,expm1,log,log2,log10,log1p
+POSIXTS-END posixts_mathexp 1 0
+POSIXTS posixts_mathpow math_pow_root PASS pow,sqrt,cbrt,hypot
+POSIXTS-END posixts_mathpow 1 0
+POSIXTS posixts_mathsin math_sin_cos_tan PASS sin,cos,tan
+POSIXTS-END posixts_mathsin 1 0
+POSIXTS posixts_mathatan math_arc PASS asin,acos,atan,atan2
+POSIXTS-END posixts_mathatan 1 0
+POSIXTS posixts_mathhyp math_hyperbolic PASS sinh,cosh,tanh
+POSIXTS-END posixts_mathhyp 1 0
+POSIXTS posixts_mathahyp math_area_hyperbolic PASS asinh,acosh,atanh
+POSIXTS-END posixts_mathahyp 1 0
+POSIXTS posixts_mathsinf math_sin_arc_f PASS sinf,cosf,tanf,asinf,acosf,atanf,atan2f
+POSIXTS-END posixts_mathsinf 1 0
+POSIXTS posixts_mathhypf math_hyperbolic_f PASS sinhf,coshf,tanhf,asinhf,acoshf,atanhf
+POSIXTS-END posixts_mathhypf 1 0
+POSIXTS posixts_mathspecial math_erf PASS erf,erfc
+POSIXTS-END posixts_mathspecial 1 0
+POSIXTS posixts_mathgamma math_gamma PASS tgamma
+POSIXTS-END posixts_mathgamma 1 0
+POSIXTS posixts_mathlgamma math_lgamma PASS lgamma
+POSIXTS-END posixts_mathlgamma 1 0
+POSIXTS posixts_mathexpf math_exp_log_f PASS expf,exp2f,expm1f,logf,log2f,log10f,log1pf,powf,sqrtf,cbrtf,hypotf
+POSIXTS-END posixts_mathexpf 1 0
+POSIXTS posixts_mathspecialf math_special_f PASS erff,erfcf,tgammaf,lgammaf
+POSIXTS-END posixts_mathspecialf 1 0
+POSIXTS posixts_mathround math_round PASS ceil,floor,trunc,round,rint,nearbyint,lround,llround,lrint,llrint,fabs
+POSIXTS posixts_mathround math_round_f PASS ceilf,floorf,truncf,roundf,rintf,nearbyintf,lroundf,llroundf,lrintf,llrintf,fabsf
+POSIXTS-END posixts_mathround 2 0
+POSIXTS posixts_matharith math_arith PASS fmod,remainder,remquo,copysign,fmax,fmin,fdim,modf,frexp,ldexp,scalbn,scalbln,ilogb,logb,nan
+POSIXTS posixts_matharith math_arith_f PASS fmodf,remainderf,remquof,copysignf,fmaxf,fminf,fdimf,fmaf,modff,frexpf,ldexpf,scalbnf,scalblnf,ilogbf,logbf,nanf
+POSIXTS-END posixts_matharith 2 0
+make : on quitte le répertoire « /home/naej/repos/DuneOS.harness-wt/linux-05a/tests/host »
+
+============================================================
+  [     FAILED] pytest — exit 1
+  [     PASSED] host-c
+============================================================
+FAIL: pytest

@@ -1,4 +1,4 @@
-# DuneOS CLI self-test — run with:  source selftest.sh  (copy it to /sd/bin first)
+# DuneOS CLI self-test — run with:  source /sd/bin/selftest.sh  (copy it to /sd/bin first; it is not in the image)
 # Exercises the coreutils + the scripting shell (vars, $?, pipes, redirection,
 # globs, &&/||, if/for/while, test). No arithmetic ($((...))) yet — for loops
 # over explicit word lists are the iteration workhorse.

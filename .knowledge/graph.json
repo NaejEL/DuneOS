@@ -97,6 +97,136 @@
   },
   {
    "count": 1,
+   "dst": "posix_spawn_file_actions_addclose",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_adddup2",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_destroy",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawn_file_actions_init",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getpgroup",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedparam",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getschedpolicy",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigdefault",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_getsigmask",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setpgroup",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedparam",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setschedpolicy",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigdefault",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "posix_spawnattr_setsigmask",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getdetachstate",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_getstacksize",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setdetachstate",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_attr_setstacksize",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_getclock",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_condattr_setclock",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_mutexattr_destroy",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlock_timedrdlock",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlock_timedwrlock",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
+   "dst": "pthread_rwlockattr_destroy",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 3,
+   "dst": "test_bin_diagnostics_stay_off_stdout",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 3,
+   "dst": "test_companion_keeps_its_pending_marker_under_data_and_makes_the_directory_first",
+   "src": "_tmp/dbt-test-1.log"
+  },
+  {
+   "count": 1,
    "dst": "duneos_battery_provision",
    "src": "apps/system/battery_daemon/battery_daemon.c"
   },
@@ -8607,6 +8737,16 @@
   },
   {
    "count": 1,
+   "dst": "test_a_board_with_an_etc_tree_packs_in_no_more_blocks",
+   "src": "specs/SPEC-linux-05-remaining-names.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_board_without_etc_pays_only_the_directory_pair",
+   "src": "specs/SPEC-linux-05-remaining-names.md"
+  },
+  {
+   "count": 1,
    "dst": "DUNEOS_BATTERY_GAUGE_ADDR",
    "src": "specs/SPEC-m5core-01-board.md"
   },
@@ -12991,7 +13131,7 @@
    "src": "tests/host/test_gfx_wide.c"
   },
   {
-   "count": 3,
+   "count": 4,
    "dst": "GPIO_V2_LINE_FLAG_ACTIVE_LOW",
    "src": "tests/host/test_gpio_tools.c"
   },

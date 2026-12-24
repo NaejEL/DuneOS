@@ -20,12 +20,28 @@ steps:
     status: 0
     expect:
       - '^0x[0-9a-f]{2} 0x[0-9a-f]{2}$'
+  # A shell variable lives only as long as the shell: it is set, seen, and gone after five exits,
+  # so a prompt that came back from a shell that did not end fails the last check. Five rounds of
+  # at most 6 s each stay inside the supervisor's 30 s window.
+  - kind: run
+    command: MARK=alive
+    status: 0
+  - kind: run
+    command: echo mark-$MARK
+    status: 0
+    expect:
+      - '^mark-alive$'
   - kind: repeat
     count: 5
     steps:
       - kind: exit_shell
         command: 'false; exit'
         timeout: 6
+  - kind: run
+    command: echo mark-$MARK
+    status: 0
+    expect:
+      - '^mark-$'
   - kind: run
     command: cat /etc/os-release
     status: 0

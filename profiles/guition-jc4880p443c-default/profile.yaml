@@ -32,7 +32,7 @@ apps_flash:
   - wifiscan
   # The shell's commands, from profiles/groups/cli-core.yaml: `sh` among them, which the shell
   # hands every `for` or pipe to on a PSRAM board. The group skips what this board cannot run
-  # (evtest, edit: no gauge, no input device yet; usbmode: no TinyUSB CDC port).
+  # (evtest, edit: no input device yet; usbmode: no TinyUSB CDC port).
   - {group: cli-core}
 
 init_flash:

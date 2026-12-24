@@ -73,6 +73,7 @@ def test_a_board_with_an_etc_tree_packs_in_no_more_blocks(monkeypatch, tmp_path)
 
 def test_a_board_without_etc_pays_only_the_directory_pair(monkeypatch, tmp_path):
     # LittleFS spends one metadata pair (2 blocks) on a directory: the only image that grows is
-    # one that had no /etc at all, and none of those is a release image.
+    # one that had no /etc at all, and none of those is a release image. The path is fixed by
+    # os-release(5), so this is a recorded deviation (specs/SPEC-linux-05-remaining-names.md).
     with_file, without = _blocks_with_and_without(monkeypatch, tmp_path, [])
-    assert with_file - without <= 2
+    assert with_file - without == 2

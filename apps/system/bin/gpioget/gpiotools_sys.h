@@ -44,7 +44,12 @@ static int sys_line_info(void *ctx, int chip, unsigned offset, struct gpio_v2_li
 static int sys_request(void *ctx, int chip, const uint32_t *offsets, unsigned n, uint64_t flags,
                        uint64_t values)
 {
+#ifdef GPIOT_SET
     int fd = gpio_v2_request_same(chip, offsets, n, flags, values, (const char *)ctx);
+#else
+    (void)values;
+    int fd = gpio_v2_request_same(chip, offsets, n, flags, 0, (const char *)ctx);
+#endif
     return fd < 0 ? -errno : fd;
 }
 
@@ -84,6 +89,15 @@ static void sys_err(void *ctx, const char *text)
 }
 
 #define GPIOT_ARGV_MAX 24
+
+/* No command here reads stdin, so the stage-input handling of duneos_bin_args() is code they would
+ * only carry: a trailing pipe or `<` word is refused as a line like any other. */
+static int gpiot_args(char *buf, int bufsz, char **argv)
+{
+    int argc = duneos_bin_args_raw(buf, bufsz, NULL, argv, GPIOT_ARGV_MAX);
+    if (argc < 0) duneos_bin_args_die(argv[0], "too many arguments");
+    return argc;
+}
 #if defined(GPIOT_INFO)
 #define GPIOT_IO(tool) { sys_open_chip, sys_chip_info, sys_line_info, NULL, NULL, NULL, sys_close, \
                          sys_out, sys_err, (void *)(tool) }

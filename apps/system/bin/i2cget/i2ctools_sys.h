@@ -42,3 +42,12 @@ static void sys_err(void *ctx, const char *text)
 }
 
 #define I2CT_ARGV_MAX 40
+
+/* No command here reads stdin, so the stage-input handling of duneos_bin_args() is code they would
+ * only carry: a trailing pipe or `<` word is refused as an argument like any other. */
+static int i2ct_args(char *buf, int bufsz, char **argv)
+{
+    int argc = duneos_bin_args_raw(buf, bufsz, NULL, argv, I2CT_ARGV_MAX);
+    if (argc < 0) duneos_bin_args_die(argv[0], "too many arguments");
+    return argc;
+}

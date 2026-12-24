@@ -34,32 +34,41 @@ int i2ct_reg_bytes(uint16_t reg, int reg16, uint8_t out[2])
 
 typedef struct { int yes, all, argi; } flags_t;
 
-/* The messages, one string, so a call site passes an index and no pointer: no relocation each. */
-enum { M_FLAG, M_USAGE, M_BUS, M_ADDR_NAN, M_ADDR_RANGE, M_DATA, M_YES, M_OPEN, M_PEC, M_MODE_S,
-       M_MODE, M_LEN_I, M_BLOCK, M_NEED_LEN, M_NEED_REG, M_READ, M_MANY_ARGS, M_C_VALUE,
-       M_NEED_VALUE, M_WRITE, M_SUFFIX, M_DESC, M_MANY_MSGS, M_LEN_MAX,
-       M_NO_ADDR, M_MANY_DATA, M_FEW_DATA, M_READ_DATA, M_SEND };
-static const char MSG[] =
-    "%s: option -%c is not supported\n" "\0"
-    "usage: %s\n" "\0"
-    "Error: Invalid bus number!\n" "\0"
-    "Error: Chip address is not a number!\n" "\0"
-    "Error: Chip address out of range (0x%02x-0x%02x)!\n" "\0"
-    "Error: Invalid data '%s' (0-%u)!\n" "\0"
-    "%s: use -y (interactive confirmation not supported)\n" "\0"
+/* The messages, one string per command with its own text only, so a call site passes an index
+ * and no pointer, and a command carries no message of another. Each main sets s_tab. */
+enum { M_FLAG, M_USAGE, M_BUS, M_ADDR_NAN, M_ADDR_RANGE, M_DATA, M_YES, M_OPEN, M_COMMON_N };
+enum { M_PEC = M_COMMON_N, M_MODE_S, M_MODE, M_MODE_N };
+enum { M_LEN_I = M_MODE_N, M_BLOCK, M_NEED_LEN, M_NEED_REG, M_READ };
+enum { M_MANY_ARGS = M_MODE_N, M_C_VALUE, M_NEED_VALUE, M_WRITE };
+enum { M_SUFFIX = M_COMMON_N, M_DESC, M_MANY_MSGS, M_LEN_MAX, M_NO_ADDR, M_MANY_DATA,
+       M_FEW_DATA, M_READ_DATA, M_SEND };
+
+#define MSGS_COMMON \
+    "%s: option -%c is not supported\n" "\0" \
+    "usage: %s\n" "\0" \
+    "Error: Invalid bus number!\n" "\0" \
+    "Error: Chip address is not a number!\n" "\0" \
+    "Error: Chip address out of range (0x%02x-0x%02x)!\n" "\0" \
+    "Error: Invalid data '%s' (0-%u)!\n" "\0" \
+    "%s: use -y (interactive confirmation not supported)\n" "\0" \
     "Error: Could not open file `/dev/i2c-%d': %s\n" "\0"
-    "%s: the 'p' (PEC) suffix is not supported\n" "\0"
-    "%s: mode 's' (SMBus block) is not supported\n" "\0"
+#define MSGS_MODE \
+    "%s: the 'p' (PEC) suffix is not supported\n" "\0" \
+    "%s: mode 's' (SMBus block) is not supported\n" "\0" \
     "Error: Unsupported mode '%s'!\n" "\0"
-    "i2cget: LENGTH is only for mode i\n" "\0"
+
+static const char TAB_GET[] = MSGS_COMMON MSGS_MODE
+    "Error: LENGTH is only for mode i\n" "\0"
     "Error: Block length invalid (1-%d)!\n" "\0"
-    "i2cget: mode i needs a LENGTH (1-%d)\n" "\0"
-    "i2cget: mode %c needs a DATA-ADDRESS\n" "\0"
-    "Error: Read failed\n" "\0"
+    "Error: mode i needs a LENGTH (1-%d)\n" "\0"
+    "Error: mode %c needs a DATA-ADDRESS\n" "\0"
+    "Error: Read failed\n" "\0";
+static const char TAB_SET[] = MSGS_COMMON MSGS_MODE
     "Error: Too many arguments!\n" "\0"
     "i2cset: mode c takes no VALUE\n" "\0"
     "i2cset: mode %c needs a VALUE\n" "\0"
-    "Error: Write failed\n" "\0"
+    "Error: Write failed\n" "\0";
+static const char TAB_XFER[] = MSGS_COMMON
     "i2ctransfer: the '%c' suffix is not supported\n" "\0"
     "Error: Invalid message description '%s'!\n" "\0"
     "Error: Too many messages (max %d)!\n" "\0"
@@ -69,10 +78,11 @@ static const char MSG[] =
     "Error: Too few data bytes for message %d!\n" "\0"
     "Error: A read message takes no data (message %d)!\n" "\0"
     "Error: Sending messages failed: %s\n" "\0";
+static const char *s_tab;
 
 static void errm(const i2ct_io_t *io, int m, ...)
 {
-    const char *f = MSG;
+    const char *f = s_tab;
     char buf[160];
     va_list ap;
     int k = m;
@@ -191,6 +201,7 @@ static int mode_of(const char *tool, const char *s, const char *ok, char *mode, 
 int i2cget_main(int argc, char **argv, const i2ct_io_t *io)
 {
     flags_t f;
+    s_tab = TAB_GET;
     if (parse_flags("i2cget", argc, argv, &f, io) != 0) return 1;
     int n = argc - f.argi;
     if (n < 2 || n > 5) return usage(io, I2CGET_USAGE);
@@ -249,6 +260,7 @@ int i2cget_main(int argc, char **argv, const i2ct_io_t *io)
 int i2cset_main(int argc, char **argv, const i2ct_io_t *io)
 {
     flags_t f;
+    s_tab = TAB_SET;
     if (parse_flags("i2cset", argc, argv, &f, io) != 0) return 1;
     int n = argc - f.argi;
     if (n < 3) return usage(io, I2CSET_USAGE);
@@ -322,6 +334,7 @@ static int data_byte(const char *s, uint8_t *out, int *fill, const i2ct_io_t *io
 int i2ctransfer_main(int argc, char **argv, const i2ct_io_t *io)
 {
     flags_t f;
+    s_tab = TAB_XFER;
     if (parse_flags("i2ctransfer", argc, argv, &f, io) != 0) return 1;
     int i = f.argi;
     if (argc - i < 2) return usage(io, I2CTRANSFER_USAGE);

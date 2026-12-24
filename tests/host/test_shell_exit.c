@@ -82,18 +82,22 @@ static void run(const char *text)
     free(buf);
 }
 
-/* `false`, then `exit [N]`, typed the way the build takes them. */
+/* `false; exit [N]` on one line: what the board script types on every build. */
 static void false_then_exit(const char *exit_line)
 {
-#ifdef SHELL_THIN
-    run("false");
-    run(exit_line);
-#else
     char line[32];
     snprintf(line, sizeof(line), "false; %s", exit_line);
     run(line);
-#endif
 }
+
+#ifndef SHELL_SH
+/* The same two commands, each on its own line. */
+static void false_then_exit_lines(const char *exit_line)
+{
+    run("false");
+    run(exit_line);
+}
+#endif
 
 #ifdef SHELL_SH
 static void test_sh_returns_the_last_status(void)
@@ -132,6 +136,12 @@ static void test_resident_with_a_parent(void)
 
     reset();
     g_ppid = 7;
+    false_then_exit_lines("exit");
+    CHECK_INT(g_exited, 1);
+    CHECK_INT(g_exit_code, 1);
+
+    reset();
+    g_ppid = 7;
     run("true");
     run("exit");
     CHECK_INT(g_exit_code, 0);
@@ -148,6 +158,12 @@ static void test_resident_without_a_parent(void)
     reset();
     g_ppid = DUNEOS_PID_BOOT;
     false_then_exit("exit 3");
+    CHECK_INT(g_exited, 1);
+    CHECK_INT(g_exit_code, 0);
+
+    reset();
+    g_ppid = DUNEOS_PID_BOOT;
+    false_then_exit_lines("exit");
     CHECK_INT(g_exited, 1);
     CHECK_INT(g_exit_code, 0);
 }

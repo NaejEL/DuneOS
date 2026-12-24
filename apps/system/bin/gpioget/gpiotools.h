@@ -6,8 +6,9 @@
  * code (tests/host/test_gpio_tools.c). Each command is one function.
  *
  * The syntax is libgpiod v2's. Named deviations: lines are numbers (they have no names), the
- * chip is a name, a number or a /dev path, `-c` is required, and `-t0` is the only toggle
- * period. A pin keeps its level and its pull after the command ends.
+ * chip is a name, a number or a /dev path, `-c` is required, `-t0` is the only toggle period,
+ * and the only long option is `--numeric` (the others are refused by name: each command must
+ * fit the size its spec sets). A pin keeps its level and its pull after the command ends.
  */
 
 #include <stdint.h>

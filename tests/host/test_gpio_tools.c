@@ -1,12 +1,14 @@
 /*
  * gpioinfo, gpioget and gpioset, from the shipped apps/system/bin/gpioget/gpiotools_impl.h, over a
- * stub of the GPIO v2 calls. The texts follow libgpiod v2's tools (gpioget prints "4"=active,
- * --numeric prints 1 or 0 separated by spaces, gpioset without -t0 holds the lines).
+ * stub of the GPIO v2 calls. The texts follow libgpiod v2's tools (gpioget prints all values on
+ * one line, "4"=inactive "5"=active; --numeric prints 1 or 0 separated by spaces; gpioinfo pads
+ * the line name to 16 columns and, for lines asked by offset, starts the row with the chip name
+ * and the offset; gpioset without -t0 holds the lines).
  *
- * Upstream read: libgpiod v2.1 (tools/gpioget.c, gpioset.c, gpioinfo.c, tools-common.c). The build
- * host has no network and no libgpiod source, so the formats are those of v2.1 as known from its
- * documentation and sources; the one DuneOS difference is that the kernel cannot name the program
- * using a line, so a used line prints consumer="unknown".
+ * Upstream: libgpiod v2.1 (tools/gpioget.c, gpioset.c, gpioinfo.c, tools-common.c), NOT read here:
+ * the build host has no network and no libgpiod source, so the formats are those of v2.1 as a
+ * reviewer described them, not checked against the sources. The one DuneOS difference is that the
+ * kernel cannot name the program using a line, so a used line prints consumer="unknown".
  */
 #include <errno.h>
 #include <string.h>
@@ -105,7 +107,7 @@ static void test_gpioget_forms(void)
 
     g_bits = 0x2;
     CHECK_INT(RUN(gpioget_main, "gpioget", "-c", "0", "4", "5", "6"), 0);
-    CHECK_STR(g_out, "\"4\"=inactive\n\"5\"=active\n\"6\"=inactive\n");
+    CHECK_STR(g_out, "\"4\"=inactive \"5\"=active \"6\"=inactive\n");
     CHECK_INT(g_n, 3);
     CHECK_INT(g_off[0], 4); CHECK_INT(g_off[1], 5); CHECK_INT(g_off[2], 6);
     CHECK_INT(g_mask, 7);
@@ -116,8 +118,13 @@ static void test_gpioget_forms(void)
     CHECK_STR(g_out, "1 0 1\n");
     CHECK_STR(g_opened, "/dev/gpiochip0");
 
-    CHECK_INT(RUN(gpioget_main, "gpioget", "--chip=gpiochip0", "4"), 0);
     CHECK_INT(RUN(gpioget_main, "gpioget", "-cgpiochip0", "4"), 0);
+    CHECK_INT(RUN(gpioget_main, "gpioget", "-lac", "gpiochip0", "4"), 0);
+    CHECK_INT(g_flags, GPIO_V2_LINE_FLAG_ACTIVE_LOW);
+
+    CHECK_INT(RUN(gpioget_main, "gpioget", "--chip=gpiochip0", "4"), 1);
+    CHECK_STR(g_err, "gpioget: option --chip=gpiochip0 is not supported\n");
+    CHECK_INT(g_requests, 0);
     g_bits = 0;
 }
 
@@ -206,8 +213,8 @@ static void test_gpioset(void)
 
     CHECK_INT(RUN(gpioset_main, "gpioset", "-t", "0", "-c", "gpiochip0", "4=0"), 0);
     CHECK_INT(g_holds, 0);
-    CHECK_INT(RUN(gpioset_main, "gpioset", "--toggle", "0", "-c", "gpiochip0", "4=0"), 0);
-    CHECK_INT(g_holds, 0);
+    CHECK_INT(RUN(gpioset_main, "gpioset", "--toggle", "0", "-c", "gpiochip0", "4=0"), 1);
+    CHECK_INT(g_requests, 0);
 
     CHECK_INT(RUN(gpioset_main, "gpioset", "-c", "gpiochip0", "4=1"), 0);
     CHECK_INT(g_requests, 1);
@@ -258,16 +265,16 @@ static void test_gpioinfo(void)
 {
     CHECK_INT(RUN(gpioinfo_main, "gpioinfo", "-c", "gpiochip0"), 0);
     CHECK(strncmp(g_out, "gpiochip0 - 6 lines:\n", 21) == 0);
-    CHECK(strstr(g_out, "\tline   0:\tunnamed\tinput\n") != NULL);
-    CHECK(strstr(g_out, "\tline   1:\tunnamed\toutput consumer=\"unknown\"\n") != NULL);
-    CHECK(strstr(g_out, "\tline   2:\tunnamed\tinput active-low bias=pull-up\n") != NULL);
-    CHECK(strstr(g_out, "\tline   5:\tunnamed\tinput\n") != NULL);
+    CHECK(strstr(g_out, "\tline   0:\tunnamed         \tinput\n") != NULL);
+    CHECK(strstr(g_out, "\tline   1:\tunnamed         \toutput consumer=\"unknown\"\n") != NULL);
+    CHECK(strstr(g_out, "\tline   2:\tunnamed         \tinput active-low bias=pull-up\n") != NULL);
+    CHECK(strstr(g_out, "\tline   5:\tunnamed         \tinput\n") != NULL);
     CHECK_INT(g_requests, 0);
 
     CHECK_INT(RUN(gpioinfo_main, "gpioinfo", "-c", "0", "2", "1"), 0);
     CHECK_STR(g_out,
-              "\tline   2:\tunnamed\tinput active-low bias=pull-up\n"
-              "\tline   1:\tunnamed\toutput consumer=\"unknown\"\n");
+              "gpiochip0 2\tunnamed         \tinput active-low bias=pull-up\n"
+              "gpiochip0 1\tunnamed         \toutput consumer=\"unknown\"\n");
 
     CHECK_INT(RUN(gpioinfo_main, "gpioinfo", "-c", "/dev/gpiochip0", "9"), 1);
     CHECK(strstr(g_err, "out of range") != NULL);

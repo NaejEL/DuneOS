@@ -125,7 +125,8 @@ def test_self_proof_each_form_is_caught():
 
 def test_companion_keeps_its_pending_marker_under_data_and_makes_the_directory_first():
     text = _git("show", ":apps/system/bin/companion/companion.c")
-    assert '#define PENDING_PATH     "/data/companion/pending"' in text
+    assert '#define PENDING_PATH     FWUPD_PENDING_PATH' in text
+    assert '#define FWUPD_PENDING_PATH "/data/companion/pending"' in _git("show", ":apps/system/bin/companion/fwupd_core.h")
     apply_body = text[text.index("static int cmd_apply"):]
     assert apply_body.index('mkdir("/data/companion"') < apply_body.index("open(PENDING_PATH")
     for old in ("/fwupd.pending", "/companion.pending"):

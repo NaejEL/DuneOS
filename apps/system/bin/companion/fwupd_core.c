@@ -354,3 +354,29 @@ fwupd_cmd_t fwupd_parse_command(int argc, char **argv, fwupd_args_t *out)
         return parse_update_options(argc, argv, out) == 0 ? FWUPD_CMD_UPDATE : FWUPD_CMD_BAD;
     return FWUPD_CMD_BAD;
 }
+
+int fwupd_pending_format(char *out, size_t outlen, const char *id, const char *from,
+                         const char *target)
+{
+    int n = snprintf(out, outlen, "%s %s %s\n", id, from, target);
+    return (n > 0 && (size_t)n < outlen) ? n : -1;
+}
+
+int fwupd_pending_parse(char *line, const char **id, const char **from, const char **target)
+{
+    char *f = strchr(line, ' ');
+    if (!f)
+        return -1;
+    *f++ = '\0';
+    char *t = strchr(f, ' ');
+    if (!t)
+        return -1;
+    *t++ = '\0';
+    char *eol = strchr(t, '\n');
+    if (eol)
+        *eol = '\0';
+    *id = line;
+    *from = f;
+    *target = t;
+    return 0;
+}

@@ -38,7 +38,7 @@ extern int duneos_supervisor_stop_by_name(const char *name);
 #define COMPANION_NODES  4
 #define CATALOGUE_MAX    4096
 #define LOG_PATH         "/sd/var/log/companion.log"
-#define PENDING_PATH     "/data/companion/pending"
+#define PENDING_PATH     FWUPD_PENDING_PATH
 #define PUBLISH_PATH     "/run/companions"
 #define RESTART_WAIT_S   6
 
@@ -250,18 +250,9 @@ static void report_last_update(const companion_info_t *info, int fd)
     ssize_t n = read_whole(PENDING_PATH, line, sizeof(line));
     if (n <= 0)
         return;
-    /* "<id> <from> <target>\n" */
-    char *id = line, *from = strchr(line, ' ');
-    if (!from)
+    const char *id, *from, *target;
+    if (fwupd_pending_parse(line, &id, &from, &target) != 0)
         return;
-    *from++ = '\0';
-    char *target = strchr(from, ' ');
-    if (!target)
-        return;
-    *target++ = '\0';
-    char *eol = strchr(target, '\n');
-    if (eol)
-        *eol = '\0';
     if (strcmp(id, info->id) != 0)
         return;
     char msg[COMPANION_NOTE_MAX];
@@ -487,8 +478,8 @@ static int cmd_apply(const fwupd_args_t *a)
     int pending = open(PENDING_PATH, O_WRONLY | O_CREAT | O_TRUNC);
     if (pending >= 0) {
         char line[96];
-        int n = snprintf(line, sizeof(line), "%s %s %s\n", info.id,
-                         info.running_valid ? info.running : "unreadable", info.pinned);
+        int n = fwupd_pending_format(line, sizeof(line), info.id,
+                                     info.running_valid ? info.running : "unreadable", info.pinned);
         if (n > 0)
             write(pending, line, (size_t)n);
         close(pending);
