@@ -1612,7 +1612,7 @@
 {"lang": "yaml", "lines": 60, "path": "tests/board/net_ram_tune.yaml", "sha256": "47135fd019ce28cf9297efbcad8c916720561bd8e3e258ecf60156e9bfad4fa1", "size": 2208}
 {"lang": "yaml", "lines": 66, "path": "tests/board/net_ram_units.yaml", "sha256": "050ea3a511eae1e6ccbf2d381c015d9fee20a4615543cfe92dece4e2bc05792f", "size": 2509}
 {"lang": "yaml", "lines": 118, "path": "tests/board/net_send_sink.yaml", "sha256": "06e65990a8c2342d3f544cba4baf71d92a71aa8e6522ee8322ad7538ec1fee7a", "size": 3793}
-{"lang": "yaml", "lines": 210, "path": "tests/board/net_send_source.yaml", "sha256": "91d7d096399ef07c06eff105a075d9abadeb9673169b9a3d19943ef9032d20e8", "size": 8163}
+{"lang": "yaml", "lines": 210, "path": "tests/board/net_send_source.yaml", "sha256": "aad66628fef567dc01a9dff43099e9b0c03b181f7a88a5caf5b64f8b3d9ba5e8", "size": 8165}
 {"lang": "yaml", "lines": 26, "path": "tests/board/net_svc_ac30_client.yaml", "sha256": "60c5048c73951d8f689f2a87ef4f74b3df5cb447d015877bcbe3b100722e4437", "size": 871}
 {"lang": "yaml", "lines": 35, "path": "tests/board/net_svc_ac30_server.yaml", "sha256": "108cc638804cd138714af97b95396f1ed13752f288569d70571b023b101f7e7b", "size": 1134}
 {"lang": "yaml", "lines": 80, "path": "tests/board/net_svc_ac31_after.yaml", "sha256": "f3c3538d2f5625f926763dab46ce147f3916563d81e95d7bb54085a9325b9c55", "size": 2213}
