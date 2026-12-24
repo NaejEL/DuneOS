@@ -104,7 +104,9 @@ static event_t recv_block(rx_t *s, uint32_t hdr_ms)
 {
     uint8_t c;
     int size;
+    unsigned junk = 0;
     for (;;) {
+        if (++junk > XYM_JUNK_MAX) return EV_BAD;
         int n = s->line->read(s->line->ctx, &c, 1, hdr_ms);
         if (n < 0) return EV_LINE;
         if (n == 0) return EV_TIMEOUT;

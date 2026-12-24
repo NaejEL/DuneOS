@@ -65,7 +65,12 @@ void app_main(void)
     xym_tty_close(&w->tty);
 
     if (st != XYM_OK) {
-        if (st == XYM_ERR_FILE && w->px.last_error) snprintf(w->m, sizeof(w->m), "%.80s: %s", w->argv[w->o.argi], strerror(-w->px.last_error));
+        if (st == XYM_ERR_FILE && w->px.kept)
+            snprintf(w->m, sizeof(w->m), "cannot take the name (%s); the data is kept in %.80s",
+                     strerror(-w->px.last_error), w->px.tmp_path);
+        else if (st == XYM_ERR_FILE && w->px.last_error == -EBUSY)
+            snprintf(w->m, sizeof(w->m), "%.80s: left by an earlier transfer; remove it first", w->px.tmp_path);
+        else if (st == XYM_ERR_FILE && w->px.last_error) snprintf(w->m, sizeof(w->m), "%.80s: %s", w->argv[w->o.argi], strerror(-w->px.last_error));
         else snprintf(w->m, sizeof(w->m), "%s", xym_status_text(st));
         fail(w->m);
         duneos_exit(1);

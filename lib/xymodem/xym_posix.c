@@ -9,6 +9,7 @@
 
 static ssize_t default_write(int fd, const void *buf, size_t n) { return write(fd, buf, n); }
 static int     default_close(int fd) { return close(fd); }
+static int     default_rename(const char *a, const char *b) { return rename(a, b); }
 
 void xym_posix_init(xym_posix_t *p, const char *base, int overwrite)
 {
@@ -18,6 +19,7 @@ void xym_posix_init(xym_posix_t *p, const char *base, int overwrite)
     p->fd = -1;
     p->sys_write = default_write;
     p->sys_close = default_close;
+    p->sys_rename = default_rename;
 }
 
 static int make_folders(char *path, size_t from)
@@ -57,8 +59,9 @@ static int px_open_(xym_posix_t *p, const char *name)
     if (rc != 0) return rc;
 
     snprintf(p->tmp_path, sizeof(p->tmp_path), "%s.part", p->final_path);
-    p->fd = open(p->tmp_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    return p->fd < 0 ? -errno : 0;
+    p->fd = open(p->tmp_path, O_WRONLY | O_CREAT | O_EXCL, 0644);
+    if (p->fd >= 0) return 0;
+    return errno == EEXIST ? -EBUSY : -errno;
 }
 
 static int px_write_(xym_posix_t *p, const uint8_t *buf, size_t n)
@@ -99,9 +102,9 @@ static int px_commit_(xym_posix_t *p)
     }
     /* A FAT rename will not replace: the old file goes just before the new one takes its name. */
     unlink(p->final_path);
-    if (rename(p->tmp_path, p->final_path) != 0) {
+    if (p->sys_rename(p->tmp_path, p->final_path) != 0) {
         err = errno;
-        unlink(p->tmp_path);
+        p->kept = 1;
         return -err;
     }
     return 0;

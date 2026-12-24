@@ -65,7 +65,12 @@ void app_main(void)
     xym_tty_close(&w->tty);
 
     if (st != XYM_OK) {
-        if (st == XYM_ERR_FILE && w->px.last_error)
+        if (st == XYM_ERR_FILE && w->px.kept)
+            snprintf(w->m, sizeof(w->m), "%.80s: cannot take its name (%s); the data is kept in %.80s",
+                     w->px.final_path, strerror(-w->px.last_error), w->px.tmp_path);
+        else if (st == XYM_ERR_FILE && w->px.last_error == -EBUSY)
+            snprintf(w->m, sizeof(w->m), "%.80s: left by an earlier transfer; remove it first", w->px.tmp_path);
+        else if (st == XYM_ERR_FILE && w->px.last_error)
             snprintf(w->m, sizeof(w->m), "%.80s: %s%s", w->px.final_path, strerror(-w->px.last_error),
                      w->px.last_error == -EEXIST ? " (-y replaces it)" : "");
         else snprintf(w->m, sizeof(w->m), "%s after %d file(s)", xym_status_text(st), files);

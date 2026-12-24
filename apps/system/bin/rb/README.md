@@ -19,6 +19,12 @@ file is written as `<name>.part` and renamed after its last block, so a failed o
 leaves no half-written file. The line is raw while the command runs and restored when it ends.
 Over telnet there is no serial console and `rb` refuses with a message.
 
+If the command is killed from outside (a forced stop of the process, not Ctrl-C), the file being
+received stays as `<name>.part`; the line is given back by the shell. A transfer never truncates
+an existing `<name>.part`: it refuses with a message, so remove a leftover one first (`dbt system deploy`
+removes the `.part` of a file it sends again). If the final rename fails after the old file was
+removed, the received data stays in `<name>.part` and the message says so.
+
 ## Usage
 
 ```text

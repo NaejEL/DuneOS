@@ -52,7 +52,7 @@ class Card:
         return "", 0
 
     def send_batch(self, command, files, baud, progress=None, fallback=None):
-        assert command.startswith(f"cd {DIR}; ") and "rb;" in command and "rb -y" not in command
+        assert command.startswith(f"cd {DIR} && ") and " && rb;" in command and "rb -y" not in command
         res = XM.BatchResult()
         for name, data in files:
             self.files[f"{DIR}/{name}"] = data[:-1] + b"?" if name == self.damage else data

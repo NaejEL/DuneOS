@@ -33,6 +33,8 @@ class FakeLink:
         self.corrupt: dict[str, int] = {}      # rel -> deliveries to damage
         self.lose_port_after: int | None = None
         self.baud_seen: list[int] = []
+        self.always_fail: set[str] = set()     # rb stops on this file every time (a full card)
+        self.stop_once: str | None = None      # ... or only the first time
 
     def open(self):
         self.commands.append("<open>")
@@ -59,6 +61,8 @@ class FakeLink:
                 if data is not None:
                     out.append(f"{hashlib.sha256(data).hexdigest()}  {path}")
             return "\n".join(out) + "\n", 0 if len(out) == len(command.split()) - 1 else 1
+        if command.startswith("rm -f /sd/"):
+            return "", 0
         if command.startswith("rm /sd/"):
             self.card.pop(command[len("rm /sd/"):], None)
             return "", 0
@@ -70,6 +74,12 @@ class FakeLink:
         self.batches.append([n for n, _ in files])
         result = XM.BatchResult()
         for i, (name, data) in enumerate(files):
+            if name in self.always_fail or name == self.stop_once:
+                self.stop_once = None if name == self.stop_once else self.stop_once
+                result.failed[name] = "the card is full"
+                for later, _ in files[i + 1:]:
+                    result.failed[later] = "not sent: the batch stopped"
+                break
             if self.lose_port_after is not None and i >= self.lose_port_after:
                 raise DeployError("lost the port while sending")
             if self.corrupt.get(name):
@@ -258,7 +268,7 @@ def test_a_tree_goes_in_one_session_and_every_file_is_checked(tmp_path):
     assert link.baud_seen == [ST.FAST_BAUD]
     assert any(c.startswith("sha256sum") for c in link.commands)
     typed = [c for c in link.commands if c.startswith("<rb ")][0]
-    assert "stty 460800; rb -y; stty 115200" in typed and typed.startswith("<rb cd /sd;")
+    assert "cd /sd && stty 460800 && rb -y; stty 115200" in typed and typed.startswith("<rb cd /sd && ")
     manifest = json.loads(link.card[sdtarget.MANIFEST_NAME])
     assert sorted(manifest["files"]) == sorted(FILES)
 
@@ -269,7 +279,7 @@ def test_the_line_goes_back_to_115200_in_the_typed_command_for_any_rate(tmp_path
     push(target, root, ["a"])
     target.close()
     typed = [c for c in link.commands if c.startswith("<rb ")][0]
-    assert "stty 921600; rb -y; stty 115200" in typed
+    assert "stty 921600 && rb -y; stty 115200" in typed
     link2, target2 = make(baud=115200)
     push(target2, root, ["a"])
     target2.close()
@@ -620,3 +630,88 @@ def test_baud_alone_forces_the_serial_target(monkeypatch):
     args = argparse.Namespace(to=None, mtp=None, serial=None, force=False, port=None, baud=115200)
     target = sdtarget.open_target(args, auto=False)
     assert isinstance(target, ST.SerialTarget) and target.baud == 115200
+
+
+# ----- a batch that stops midway never deletes what it did not receive -------------------------
+
+def test_a_batch_that_stops_midway_touches_nothing_it_did_not_receive(tmp_path):
+    files = {"a": b"a" * 10, "b": b"b" * 10, "c": b"c" * 10}
+    root = tree(tmp_path, files)
+    old = {"b": b"old b", "c": b"old c", "init.yaml": b"boot"}
+    link = FakeLink(card=old)
+    link.stop_once = "b"
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    push(target, root, files)
+    target.close()
+    assert not target.failed
+    assert not [c for c in link.commands if c.startswith("rm /sd/")]
+    assert link.card["init.yaml"] == b"boot"
+    assert link.batches[1][-1] == "b" and "c" in link.batches[1]
+
+
+def test_a_file_that_always_fails_goes_last_and_does_not_block_the_others(tmp_path):
+    files = {"a": b"a" * 10, "b": b"b" * 10, "c": b"c" * 10}
+    root = tree(tmp_path, files)
+    link = FakeLink(card={"b": b"old b", "c": b"old c"})
+    link.always_fail = {"b"}
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    push(target, root, files)
+    target.close()
+    assert [r for r, _ in target.failed] == ["b"]
+    assert link.card["a"] == files["a"] and link.card["c"] == files["c"]
+    assert link.card["b"] == b"old b"
+    assert not [c for c in link.commands if c.startswith("rm /sd/")]
+    assert "rm -f /sd/b.part" in link.commands
+
+
+def test_the_files_of_a_stopped_batch_are_never_removed_even_when_the_card_checksum_differs(tmp_path):
+    link = FakeLink(card={"x": b"old"})
+    link.always_fail = {"x"}
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    target.put_bytes("x", b"new")
+    target.flush()
+    assert link.card["x"] == b"old"
+
+
+# ----- names read from the card's manifest ---------------------------------------------------
+
+def test_a_manifest_name_the_shell_would_misread_is_never_typed(tmp_path):
+    link = FakeLink()
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    for bad in ("../etc/x", "a/../../b", "/init.yaml", "a b", "x;rm -rf /", "$(x)"):
+        with pytest.raises(sdtarget.SendError):
+            target._delete(bad)
+    assert not [c for c in link.commands if c.startswith("rm")]
+
+
+# ----- an unreadable manifest is never replaced ---------------------------------------------------
+
+def test_a_manifest_that_cannot_be_read_is_not_overwritten(tmp_path):
+    link = FakeLink(card={sdtarget.MANIFEST_NAME: b"{not json"})
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    root = tree(tmp_path, {"a": b"1"})
+    push(target, root, ["a"])
+    target.close()
+    assert link.card[sdtarget.MANIFEST_NAME] == b"{not json"
+    assert any(r == sdtarget.MANIFEST_NAME for r, _ in target.failed)
+    assert link.card["a"] == b"1"
+
+
+def test_a_failed_read_of_the_manifest_stops_the_deploy_before_anything_is_written(tmp_path):
+    class Broken(FakeLink):
+        def run(self, command, timeout=30.0):
+            if command.startswith("cat /sd/.dbt"):
+                return "cat: read error", 1
+            return super().run(command, timeout)
+
+    link = Broken()
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    root = tree(tmp_path, {"a": b"1"})
+    with pytest.raises(DeployError):
+        push(target, root, ["a"])
+    assert not link.batches
+
+
+def test_a_telnet_shell_never_inherits_the_serial_console():
+    src = (REPO_ROOT / "apps/system/telnetd/telnetd.c").read_text()
+    assert 'unsetenv("TTY")' in src

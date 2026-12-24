@@ -137,6 +137,7 @@ class Target:
                         self._entries[rel] = kept
             except (ValueError, UnicodeDecodeError, AttributeError):
                 self._entries = {}
+                self.manifest_unreadable = True
         return self._entries
 
     def put_file(self, rel: str, src: Path) -> str:
@@ -219,8 +220,19 @@ class Target:
         return json.dumps({"version": 1, "files": dict(sorted(entries.items()))},
                           indent=1).encode("utf-8")
 
+    manifest_unreadable = False   # the card's manifest could not be parsed: it is never replaced
+
+    def refuse_to_replace_manifest(self) -> bool:
+        if not self.manifest_unreadable:
+            return False
+        self.failed.append((MANIFEST_NAME, "the manifest on the card could not be read; left untouched "
+                            "(fix or remove it, then deploy again)"))
+        return True
+
     def close(self) -> None:
         """Record the deploy manifest on the card."""
+        if self.refuse_to_replace_manifest():
+            return
         self.put_bytes(MANIFEST_NAME, self.manifest_body())
 
     def summary(self) -> str:

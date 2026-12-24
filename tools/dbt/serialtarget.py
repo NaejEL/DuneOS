@@ -228,6 +228,7 @@ class SerialTarget(Target):
         self._batch_start = 0.0
         self._reasons: dict[str, str] = {}
         self._manifest_raw: bytes | None = None
+        self._culprits: set[str] = set()
 
     # ----- identity ------------------------------------------------------------
 
@@ -282,6 +283,9 @@ class SerialTarget(Target):
     def _read_root(self, name: str) -> bytes | None:
         self._ready()
         out, status = self.link.run(f"cat {SD}/{name}", MANIFEST_READ_S)
+        if status != 0 and "No such file" not in out:
+            raise DeployError(f"cannot read {SD}/{name} on the board ({out.strip()[:80] or 'cat failed'}); "
+                              "nothing was written, so the manifest is not replaced")
         raw = out.encode("utf-8") if status == 0 and out else None
         self._manifest_raw = raw
         return raw
@@ -300,6 +304,10 @@ class SerialTarget(Target):
         raise NotImplementedError("a serial deploy sends its files in one batch (flush)")
 
     def _delete(self, rel: str) -> None:
+        if (not rel or rel.startswith("/") or ".." in rel.split("/")
+                or _UNSAFE.search(rel) or self._bad_name(rel)):
+            raise SendError("refusing to remove a name the shell would misread: "
+                            "the manifest on the card names it")
         self._ready()
         out, status = self.link.run(f"rm {SD}/{rel}")
         if status not in (0, None) and "No such file" not in out:
@@ -400,44 +408,58 @@ class SerialTarget(Target):
             print(f"  ERROR: {it.rel}: {why}", file=sys.stderr)
 
     def _deliver(self, todo, last: bool):
-        """Send `todo` in one rb session and check each file on the board; the files that do not
-        match are removed from the card and returned."""
+        """Send `todo` in one rb session and check each file rb reported received. A received file
+        that does not match is removed from the card; a file rb never received is not touched
+        (the card still holds whatever it held). Both are returned, the file that stopped the
+        batch last, so it cannot block the others again."""
         entries = self._load_entries()
         self._batch_start = self.monotonic()
+        for it in todo:
+            if it.rel in self._culprits:
+                # rb's temporary name for a file this run sends: a stopped transfer may have left it
+                self.link.run(f"rm -f {SD}/{it.rel}.part")
         files = [(i.rel, i.data) for i in todo]
-        cmd = f"cd {SD}; " + (f"stty {self.baud}; rb -y; stty {SHELL_BAUD}"
-                              if self.baud != SHELL_BAUD else "rb -y")
+        cmd = (f"cd {SD} && stty {self.baud} && rb -y; stty {SHELL_BAUD}"
+               if self.baud != SHELL_BAUD else f"cd {SD} && rb -y")
         total = sum(len(d) for _, d in files)
         self.say(f"  sending {len(files)} file(s), {total} B, with rb")
         result = self.link.send_batch(cmd, files, self.baud, self._progress,
-                                      fallback=f"cd {SD}; rb -y")
+                                      fallback=f"cd {SD} && rb -y")
         print()
         self.blocks += result.blocks
         self.resent += result.resent
         self.seconds += result.seconds
         self.link.run("cd /")
         self._reasons.update(result.failed)
+        self._culprits = {n for n, why in result.failed.items() if not why.startswith("not sent")}
 
-        sums = self._sums(i.rel for i in todo)
+        got = set(result.sent)
+        received = [i for i in todo if i.rel in got]
+        sums = self._sums(i.rel for i in received) if received else {}
         bad = []
         for it in todo:
-            if sums.get(it.rel) == it.digest:
+            if it.rel in got and sums.get(it.rel) == it.digest:
                 self.bytes_sent += len(it.data)
                 if it.want is not None:
                     self.sent.append(it.rel)
                     entries[it.rel] = it.want
             else:
                 bad.append(it)
-                if it.rel in sums:
+                if it.rel in got and it.rel in sums:
                     self._delete(it.rel)
+        bad.sort(key=lambda i: i.rel in self._culprits)
         if bad and not last:
-            self.say(f"  {len(bad)} file(s) did not match; sending them once more")
+            self.say(f"  {len(bad)} file(s) did not arrive or did not match; sending them once more")
         return bad
 
     def close(self) -> None:
         """The manifest travels in the session of the files it describes, written as if every
         queued file will arrive; a file that does not costs a second, small session."""
         entries = self._load_entries()
+        if self.refuse_to_replace_manifest():
+            self.flush()
+            self.link.close()
+            return
         for it in self._queue.values():
             dup = _DUPLICATE_ICON.match(it.rel)
             if it.want is not None and not (dup and dup[1] in self._packs):

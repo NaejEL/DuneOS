@@ -49,6 +49,7 @@ typedef struct {
     int      can_at_block;      /* this data block is replaced by CAN CAN */
     int      corrupt_data;      /* every data block is sent with one bad byte */
     int      mute_from_start;
+    int      noise;             /* the line never goes quiet: junk bytes that start no block */
 
     sstate_t st;
     int      crc, mute, blocks, acks;
@@ -219,6 +220,10 @@ static void on_rx(sim_t *s, uint8_t b)
 static int sim_read(void *ctx, uint8_t *buf, int n, uint32_t timeout_ms)
 {
     sim_t *s = ctx;
+    if (s->qh == s->qt && s->noise && n > 0) {
+        memset(buf, 0x55, (size_t)n);
+        return n;
+    }
     if (s->qh == s->qt) {
         s->clock_ms += timeout_ms;
         return 0;
@@ -730,6 +735,72 @@ static void test_silence_bounds(void)
     sandbox_drop();
 }
 
+static int failing_rename(const char *a, const char *b) { (void)a; (void)b; errno = EIO; return -1; }
+
+static void test_part_files_are_never_truncated_and_a_failed_rename_keeps_the_data(void)
+{
+    uint8_t d[3000];
+    fill(d, sizeof(d), 8, 0);
+    size_t n;
+
+    /* A <name>.part that is not ours: the open is refused, the file is untouched, the old file stays. */
+    sandbox_new();
+    put_file("f.bin", "old");
+    put_file("f.bin.part", "someone else's");
+    sim_t *s = calloc(1, sizeof(*s));
+    s->ymodem = 1;
+    s->nfiles = 1;
+    s->files[0] = (sfile_t){ "f.bin", d, sizeof(d) };
+    xym_posix_t px;
+    xym_posix_init(&px, g_dir, 1);
+    int files = 0;
+    CHECK_INT(run_b(s, &px, &files), XYM_ERR_FILE);
+    CHECK_INT(px.last_error, -EBUSY);
+    CHECK(slurp("f.bin.part", g_got, sizeof(g_got), &n) == 0 && n == 14 && memcmp(g_got, "someone else's", 14) == 0);
+    check_old_kept("f.bin");
+    free(s);
+    sandbox_drop();
+
+    /* A rename that fails after the old file went: the received data stays in the .part. */
+    sandbox_new();
+    put_file("f.bin", "old");
+    s = calloc(1, sizeof(*s));
+    s->ymodem = 1;
+    s->nfiles = 1;
+    s->files[0] = (sfile_t){ "f.bin", d, sizeof(d) };
+    xym_posix_init(&px, g_dir, 1);
+    px.sys_rename = failing_rename;
+    files = 0;
+    CHECK_INT(run_b(s, &px, &files), XYM_ERR_FILE);
+    CHECK(px.kept);
+    CHECK(slurp("f.bin.part", g_got, sizeof(g_got), &n) == 0 && n == sizeof(d) && memcmp(g_got, d, n) == 0);
+    free(s);
+    sandbox_drop();
+}
+
+static void test_endless_junk_ends_the_transfer(void)
+{
+    sandbox_new();
+    sim_t *s = calloc(1, sizeof(*s));
+    s->noise = 1;
+    s->mute = 1;
+    xym_posix_t px;
+    xym_posix_init(&px, NULL, 1);
+    CHECK_INT(run_x(s, &px, "z"), XYM_ERR_ERRORS);
+    free(s);
+
+    s = calloc(1, sizeof(*s));
+    s->noise = 1;
+    s->mute = 1;
+    s->ymodem = 1;
+    xym_posix_init(&px, g_dir, 0);
+    int files = 0;
+    CHECK_INT(run_b(s, &px, &files), XYM_ERR_ERRORS);
+    CHECK(!has_part_files(g_dir));
+    free(s);
+    sandbox_drop();
+}
+
 int main(void)
 {
     test_xmodem_sizes();
@@ -743,5 +814,7 @@ int main(void)
     test_failures_leave_nothing();
     test_ymodem_failures_leave_nothing();
     test_silence_bounds();
+    test_part_files_are_never_truncated_and_a_failed_rename_keeps_the_data();
+    test_endless_junk_ends_the_transfer();
     return t_report("test_xymodem");
 }

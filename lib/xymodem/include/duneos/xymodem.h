@@ -17,6 +17,7 @@
 #define XYM_BODY_MS       1000   /* wait for the rest of a block */
 #define XYM_SILENT_MAX    5      /* headers in a row with nothing: 10 s */
 #define XYM_ERRORS_MAX    10     /* bad blocks in a row */
+#define XYM_JUNK_MAX      4096   /* bytes in a row that start no block: counted as one bad block */
 #define XYM_START_MS      3000   /* between two handshake bytes */
 #define XYM_START_TRIES   33     /* 99 s */
 

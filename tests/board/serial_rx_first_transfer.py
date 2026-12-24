@@ -1,6 +1,8 @@
 """SERIAL-RX-01, the first real transfer to an M5Stack Core, with nothing of the board overwritten.
 
-    PYTHONPATH=tools python3 -I tests/board/serial_rx_first_transfer.py [--port DEV | --usb LOCATION]
+    PYTHONPATH=tools tools/.dbt-venv/bin/python tests/board/serial_rx_first_transfer.py [--port DEV | --usb LOCATION]
+
+Run it with the dbt venv's Python (pyserial lives there), not with -I: that flag drops PYTHONPATH.
 
 It writes four files into /sd/serial-rx-test, a folder it creates itself and refuses to reuse,
 sends them with `rb` (no -y: nothing is replaced) at 460800 baud, reads each one back with
@@ -53,8 +55,8 @@ def run_transfer(link, files, say, baud=460800, expect_board="m5stack-core"):
             return False, report
 
         try:
-            command = f"cd {TEST_DIR}; stty {baud}; rb; stty 115200"
-            result = link.send_batch(command, files, baud, fallback=f"cd {TEST_DIR}; rb")
+            command = f"cd {TEST_DIR} && stty {baud} && rb; stty 115200"
+            result = link.send_batch(command, files, baud, fallback=f"cd {TEST_DIR} && rb")
             link.run("cd /")
             blocks = max(result.blocks, 1)
             check("no file reported failed", not result.failed, str(result.failed))

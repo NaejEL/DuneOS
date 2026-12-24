@@ -204,7 +204,7 @@ port and the rate (default 460800).
 `tools/dbt/serialtarget.py` reuses the `dbt shell` session and its port lock. It reads
 `/board.info` and refuses another board, refuses a board with no card mounted, then sends every
 file the manifest does not vouch for in one `rb` session (`tools/dbt/xymodem.py` is the YMODEM
-sender). The line returns to 115200 when `rb` ends; when nothing answers at the fast rate the
+sender). Only files `rb` reported received are checked or removed; a file it never received is left as it was, and the file that stopped a batch is sent last in the retry (after `rm -f <name>.part` for it). The typed line chains with `&&`, so a failed `cd /sd` never runs `rb -y` elsewhere. The line returns to 115200 when `rb` ends; when nothing answers at the fast rate the
 board is cancelled there and the transfer is asked again at 115200. Each file is compared with
 the board's `sha256sum`, a mismatch is removed and sent once more, and dbt never lists a folder
 of the card. The `icons.pack` files are sent, the single images they hold are not.
