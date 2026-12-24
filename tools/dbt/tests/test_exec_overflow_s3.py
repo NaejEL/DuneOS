@@ -146,3 +146,55 @@ def test_removing_any_call_of_the_loader_glue_is_seen():
         cut = re.sub(pattern, "removed", body, count=1, flags=re.S)
         assert cut != body
         assert what in _missing(loader.replace(body, cut)), what
+
+
+def _replay_sizes():
+    return {"kb_iomatrix": 2000, "usb_shell": 23400, "syslogd": 2500, "splash": 3000,
+            "networking": 3000, "launcher": 20564, "settings": 28936, "wpa_supplicant": 8128,
+            "hostapd": 5500, "wifi": 9000}
+
+
+def _replay_cap(bound, pool=61440):
+    return {"exec_pool": pool, "margins": {"exec": 4096}, "exec_overflow_max": bound}
+
+
+def _profile():
+    return {"name": "p", "init_flash": [
+        {"path": f"/bin/{n}.dap", "restart": "always"} for n in ("kb_iomatrix", "usb_shell", "syslogd", "launcher")]}
+
+
+def test_a_placement_the_pool_refuses_takes_an_overflow_range_and_says_so():
+    from dbt import rambudget as ram
+    sizes = _replay_sizes()
+    prof = _profile()
+    tight = 23400 + 2000 + 2500 + 28936 + 8128 - 36
+    without = ram.daemon_placement(prof, _replay_cap(0, tight), sizes, "wpa_supplicant", ["settings"])
+    peaks = []
+    with_ovf = ram.daemon_placement(prof, _replay_cap(32768, tight), sizes, "wpa_supplicant",
+                                    ["settings"], peaks)
+    assert without[1] > without[2] and "finds no extent" in without[3]
+    assert with_ovf[2] >= with_ovf[1] and "overflow range of the heap held 8128 B" in with_ovf[3]
+    assert max(peaks) == 8128
+
+
+def test_a_replayed_overflow_is_charged_to_the_stage_heap():
+    from dbt import rambudget as ram
+    prof = {"name": "p", "network": {"modes": ["ap"]}}
+    base = _s3_cap()
+    apps = [a for a in _s3_apps() if a.name != "settings"]
+    plain = _rows(ram._network_rows(prof, base, apps, modes=["ap"], unmeasured_ok=True))
+    lent = _rows(ram._network_rows(prof, base, apps, modes=["ap"], unmeasured_ok=True,
+                                   placement_overflow=8128))
+    assert (lent["Network floor: internal free"][1] - plain["Network floor: internal free"][1]) >= 8128
+
+
+def test_the_pool_replay_holds_at_most_the_bound_in_two_ranges():
+    from dbt import rambudget as ram
+    pool = ram.ExecPool(4096, overflow=10000)
+    assert pool.alloc(4096) is not None
+    a = pool.alloc(6000)
+    assert a is not None and a >= pool.size
+    assert pool.alloc(6000) is None
+    assert pool.alloc(3000) is not None and pool.ov_peak == 9000
+    pool.release(a, 6000)
+    assert pool.ov_held == 3000
