@@ -169,8 +169,11 @@ def board_console(board_cfg: dict) -> str:
 
 def board_has_usb_serial_jtag(board_cfg: dict) -> bool:
     """The ESP-IDF entry (platform.c) installs the USB-Serial-JTAG driver and VFS (/dev/usbserjtag)
-    only under CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG, i.e. console usb_jtag."""
-    return board_console(board_cfg) == "usb_jtag"
+    only under CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG, i.e. console usb_jtag. A board whose one
+    connector is shared with TinyUSB (`usb.otg_port`) has it too, in mode B: the kernel installs
+    the driver there (drv_usb.c) and the shell uses the secondary console."""
+    return (board_console(board_cfg) == "usb_jtag"
+            or bool(board_get(board_cfg, ["usb", "otg_port"])))
 
 
 def board_declares_uart_console(board_cfg: dict) -> bool:

@@ -3,7 +3,7 @@
  *
  * The suite (osal_conformance_suite.c) includes this header and duneos/osal.h
  * and nothing else of the project, so the same file can run against any
- * backend: the host pthread one today, a FreeRTOS one later. A test belongs to
+ * backend: the host pthread one and FreeRTOS-Kernel's GCC/Posix port. A test belongs to
  * one clause of ADR 050 ("OSAL-05: the backend contract") and carries a tag:
  * `portable` runs on every backend; `scheduler` needs priority preemption, time
  * slicing or a second core, and a backend may skip it (the runner prints each
@@ -45,6 +45,12 @@ void osal_conf_skip(const char *why);
  * what the kernel handler answered (false with no handler). */
 unsigned osal_conf_task_sem_released(void);
 bool osal_conf_overflow_dispatch(osal_task_t task, const char *name);
+
+/* Runs every registered test, prints one line each and a summary, and returns the
+ * process exit status: 0 when none failed and none was skipped, `portable` or not. A
+ * backend with no scheduler passes skip_scheduler, which names each `scheduler` test
+ * and is the only way to leave one out without failing the run. */
+int osal_conf_run(const char *title, bool skip_scheduler);
 
 #define OSAL_SKIP(why) do { osal_conf_skip(why); return; } while (0)
 

@@ -33,11 +33,12 @@ hostapd > /dev/null 2>&1 &
 hostapd_cli status
 ```
 
-For anything more, `edit /data/hostapd/hostapd.conf` opens it in the [editor](editing-text.md).
-`hostapd_cli reload` applies a change, and a file with a mistake is refused by name while the
+For anything more, `edit /data/hostapd/hostapd.conf` opens it in the [editor](../../apps/system/bin/edit/README.md).
+[`hostapd_cli reload`](../../apps/system/bin/hostapd_cli/README.md) applies a change, and a file with a mistake is refused by name while the
 running network stays up. The accepted lines, WPA2, WPA3 and the other modes are listed in the
-[hostapd.conf reference](../dev/reference/hostapd-conf.md). To give the network its own address
-range and a DHCP server, see [Network interfaces](../dev/networking.md).
+[page of hostapd](../../apps/system/hostapd/README.md#the-configuration-file). To give the network its own address
+range and a DHCP server, see [networking](../../apps/system/networking/README.md) and
+[dnsmasq](../../apps/system/dnsmasq/README.md).
 
 A `hostapd.conf` copied from a Linux howto often carries lines this one does not accept
 (`driver=nl80211`, `ctrl_interface=...`): the board names the first one it refuses; delete the

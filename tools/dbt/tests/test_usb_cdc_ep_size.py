@@ -27,9 +27,11 @@ def _bspgen():
     return mod
 
 
-def _frag(cpu):
-    board = {"name": "t", "cpu": cpu, "console": "none",
-             "usb": {"mode": "otg", "mtp": {"backend": "sd"}, "cdc": {"enabled": True}}}
+def _frag(cpu, otg_port=None):
+    usb = {"mode": "otg", "mtp": {"backend": "sd"}, "cdc": {"enabled": True}}
+    if otg_port:
+        usb["otg_port"] = otg_port
+    board = {"name": "t", "cpu": cpu, "console": "none", "usb": usb}
     return _bspgen().generate_sdkconfig_board(board).splitlines()
 
 
@@ -44,4 +46,7 @@ def test_full_speed_chip_gets_64():
 
 
 def test_high_speed_chip_keeps_the_default():
+    """The rule is per port, not per chip: a P4 on its high-speed port keeps the default, a P4
+    whose connector is its full-speed port (usb.otg_port) gets 64."""
     assert not any(l.startswith("CONFIG_TINYUSB_CDC_EP_BUFSIZE") for l in _frag("esp32p4"))
+    assert EP in _frag("esp32p4", {"speed": "full", "phy": 0})

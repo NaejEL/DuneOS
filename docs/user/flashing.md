@@ -167,6 +167,33 @@ to the card, the PC goes through it. A board that is built with `usb.msc` instea
 `usb.mtp` shows the card as a plain drive and cannot use `/sd` meanwhile; that is not
 the default.
 
+## Guition JC4880P443C: one cable for the shell, the card and flashing
+
+The Guition's USB-C connector next to the SD slot (the one you flash it through) is used
+three ways, one at a time. In the normal mode the board is "DuneOS Storage" (see [Copying
+files over USB](usb-file-transfer.md)) with a serial shell on `usb_shell`. In the other
+mode, the chip's own USB-Serial/JTAG, the same connector shows up as an Espressif
+USB-Serial/JTAG device with a shell on `jtag_shell`. The second USB-C connector (the "high
+speed" one) is not used.
+
+- `dbt flash kernel` and `dbt system flash` reach the board from the normal mode: `dbt`
+  restarts it into the USB-Serial/JTAG mode, from which `esptool` resets the chip into
+  download mode itself, and the board comes back as "DuneOS Storage" by itself afterwards.
+  `dbt reboot --download` does the same and works with `usb_shell` stopped (the 1200 baud
+  touch).
+- `usbmode jtag` makes the next boot come up as USB-Serial/JTAG with a working shell;
+  `reboot` returns to the normal mode.
+- The board falls back to the USB-Serial/JTAG mode on its own for one boot when two boots
+  in a row restarted within ten seconds of USB starting (an app that crashes at every boot,
+  for example). `klog` says so.
+- Every restart the board asks for gives the connector back to the chip first. A restart
+  nothing asked for (a crash, a watchdog) is repaired at the next boot, and the PC sees the
+  board leave and return.
+- If nothing answers: press **RESET** on the circuit board once; it is expected to bring
+  back a normal start. The last resort is the button gesture: hold **BOOT**, press and
+  release **RESET**, release **BOOT**. Both buttons are on the circuit board and may not
+  be reachable through the case: prefer the PC-side commands above, which need no button.
+
 ## If a flash goes wrong
 
 DuneOS has safety nets so a bad boot configuration does not brick the device:

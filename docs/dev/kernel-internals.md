@@ -242,7 +242,7 @@ task before unloading its code.
 
 #### Stopping an app (ADR 060)
 
-`kill`/`stop`/`restart` by name, `duneos_child_stop` (Ctrl-C) and the stop of a dead
+`kill` and `killall`, `stop` and `restart`, `duneos_child_stop` (Ctrl-C) and the stop of a dead
 parent's child do **not** post a forced exit. They mark the slot `stop_pending` and wake the
 task through its devfs select registration. The exported `select`, `usleep`, `sleep`,
 `nanosleep` and `duneos_recv` are kernel wrappers (`symbols.c`, `duneos_recv` in
@@ -513,7 +513,7 @@ current level, 0 = dark), so `libst7789`'s request cannot detach LEDC. It applie
 the panel is lit and the screen is on, so wake restores the level. The mode comes from
 `display.backlight` (`pwm` through `hal_pwm`, `pulse`, `switch`); `backlight_level.c` is the pure,
 host-tested mapping. Userspace helper: `sdk/display/backlight.c`, see
-[Graphics](sdk/graphics.md).
+[Graphics](../../sdk/display/README.md).
 
 ### `/dev/fb0` on a MIPI-DSI panel
 

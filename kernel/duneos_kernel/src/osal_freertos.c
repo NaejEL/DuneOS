@@ -1,34 +1,34 @@
 /*
- * osal_freertos.c — on-target OSAL backend (Phase 26, ADR 050).
+ * osal_freertos.c — the FreeRTOS OSAL backend, standard-API part (Phase 26, ADR 050).
  *
- * Each function is a thin, mechanical 1:1 pass-through to the FreeRTOS/esp
- * call named in the SPEC-osal primitive↔FreeRTOS map. No policy lives here:
- * scheduler choice, priorities and affinity are the caller's, the arch HAL
- * owns time. Return values follow ADR 001 (0 / -errno).
+ * Each function is a thin, mechanical pass-through to the FreeRTOS call named in the
+ * SPEC-osal primitive↔FreeRTOS map. No policy lives here: scheduler choice, priorities
+ * and affinity are the caller's, the arch HAL owns time. Return values follow ADR 001
+ * (0 / -errno).
  *
- * The hot-/boot-path wrappers (delay, uptime, yield, critical sections, panic
- * print) are static inline in duneos/osal.h to avoid adding a stack frame on
- * paths the LEG-37 lesson flags; they are intentionally absent from this file.
+ * This file calls only what upstream FreeRTOS-Kernel has. Everything a port decides
+ * comes from its two headers (duneos/osal_backend.h and duneos/osal_freertos_port.h,
+ * which also pull in the RTOS headers) and from the functions it defines itself:
+ * the allocator (osal_mem_*), core pinning when the port has several cores, and
+ * whichever of the microsecond timer, the idle hook and the per-task semaphore it
+ * claims with OSAL_PORT_HAS_USEC_TIMER / _IDLE_HOOK / _TASK_SEM. Without a claim this
+ * file provides a generic one on the RTOS timer, the idle hook and the task-local
+ * storage. The ESP-IDF port is osal_freertos_esp.c; the host conformance run uses
+ * the GCC/Posix port (tests/host/freertos_posix/).
+ *
+ * The hot-/boot-path wrappers (delay, uptime, yield, critical sections, panic print)
+ * are static inline in the backend header to avoid adding a stack frame on paths the
+ * LEG-37 lesson flags; they are intentionally absent from this file.
  */
 #include "duneos/osal.h"
+#include "duneos/osal_freertos_port.h"
 
 #include <errno.h>
-#include <pthread.h>
 #include <string.h>
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "freertos/queue.h"
-#include "freertos/semphr.h"
-#include "freertos/timers.h"
-#include "freertos/event_groups.h"
-#include "esp_heap_caps.h"
-#include "esp_system.h"
-#include "esp_attr.h"
-#include "esp_timer.h"
-#include "esp_task_wdt.h"
-#include "esp_freertos_hooks.h"
-#include "duneos/twdt_report.h"
+#ifndef OSAL_PORT_TLS_INDEX
+#define OSAL_PORT_TLS_INDEX 0
+#endif
 
 static inline TickType_t osal_ticks(uint32_t timeout_ms)
 {
@@ -49,36 +49,34 @@ int osal_task_create_static(const osal_task_config_t *cfg, osal_task_t *out_hand
     bool          owns_alloc = (stack == NULL);
 
     if (owns_alloc) {
-        const uint32_t caps = cfg->use_psram_stack ? MALLOC_CAP_SPIRAM
-                                                    : (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-        tcb   = heap_caps_malloc(sizeof(StaticTask_t), caps);
+        const uint32_t cls = cfg->use_psram_stack ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL;
+        tcb   = osal_mem_alloc(sizeof(StaticTask_t), cls);
         /* Xtensa CALL0/CALL8 ABI requires a 16-byte-aligned stack base. */
-        stack = heap_caps_aligned_alloc(16, cfg->stack_size, caps);
+        stack = osal_mem_aligned_alloc(16, cfg->stack_size, cls);
         if (!tcb || !stack) {
-            heap_caps_free(tcb);
-            heap_caps_free(stack);
+            osal_mem_free(tcb);
+            osal_mem_free(stack);
             return -ENOMEM;
         }
     }
 
-    /* IDF v6+: the stack-depth argument is in BYTES, not words — matching the
-     * board-validated supervisor.c path (see its launch comment). */
-    const uint32_t depth = cfg->stack_size;
+    const uint32_t depth = OSAL_PORT_STACK_DEPTH(cfg->stack_size);
 
     TaskHandle_t handle;
-    if (cfg->core_id == OSAL_CORE_ANY) {
+#if OSAL_PORT_MULTICORE
+    if (cfg->core_id >= 0 && cfg->core_id < OSAL_NUM_CORES) {
+        handle = osal_port_task_create_static_pinned(cfg, stack, tcb);
+    } else
+#endif
+    {
         handle = xTaskCreateStatic(cfg->func, cfg->name, depth, cfg->arg,
                                    cfg->priority, stack, tcb);
-    } else {
-        handle = xTaskCreateStaticPinnedToCore(cfg->func, cfg->name, depth, cfg->arg,
-                                               cfg->priority, stack, tcb,
-                                               (BaseType_t)cfg->core_id);
     }
 
     if (!handle) {
         if (owns_alloc) {
-            heap_caps_free(tcb);
-            heap_caps_free(stack);
+            osal_mem_free(tcb);
+            osal_mem_free(stack);
         }
         return -ENOMEM;
     }
@@ -96,19 +94,21 @@ int osal_task_create(const osal_task_config_t *cfg, osal_task_t *out_handle)
     }
 
     TaskHandle_t handle = NULL;
-    /* IDF v6+: stack-depth argument is in BYTES (see osal_task_create_static). */
-    const uint32_t depth = cfg->stack_size;
+    const uint32_t depth = OSAL_PORT_STACK_DEPTH(cfg->stack_size);
 
-    BaseType_t ok;
-    if (cfg->core_id == OSAL_CORE_ANY) {
-        ok = xTaskCreate(cfg->func, cfg->name, depth, cfg->arg,
-                         cfg->priority, &handle);
-    } else {
-        ok = xTaskCreatePinnedToCore(cfg->func, cfg->name, depth, cfg->arg,
-                                     cfg->priority, &handle, (BaseType_t)cfg->core_id);
+#if OSAL_PORT_MULTICORE
+    if (cfg->core_id >= 0 && cfg->core_id < OSAL_NUM_CORES) {
+        handle = osal_port_task_create_pinned(cfg);
+    } else
+#endif
+    {
+        if (xTaskCreate(cfg->func, cfg->name, depth, cfg->arg,
+                        cfg->priority, &handle) != pdPASS) {
+            handle = NULL;
+        }
     }
 
-    if (ok != pdPASS || !handle) {
+    if (!handle) {
         return -ENOMEM;
     }
 
@@ -118,9 +118,49 @@ int osal_task_create(const osal_task_config_t *cfg, osal_task_t *out_handle)
     return 0;
 }
 
+#ifndef OSAL_PORT_HAS_TASK_SEM
+
+static volatile unsigned s_task_sem_released;
+
+/* The conformance runner's probe: how many task semaphores a dying task released. */
+unsigned osal_freertos_task_sem_released(void)
+{
+    return s_task_sem_released;
+}
+
+static osal_sem_t task_sem_of(TaskHandle_t task)
+{
+    return pvTaskGetThreadLocalStoragePointer(task, OSAL_PORT_TLS_INDEX);
+}
+
+static void task_sem_release(osal_sem_t sem)
+{
+    if (sem) {
+        osal_sem_destroy(sem);
+        s_task_sem_released++;
+    }
+}
+
+#endif /* OSAL_PORT_HAS_TASK_SEM */
+
 void osal_task_delete(osal_task_t handle)
 {
+#ifndef OSAL_PORT_HAS_TASK_SEM
+    /* Upstream FreeRTOS has no destructor for task-local storage, so the delete runs
+     * the task semaphore's: in the ending task for a self-exit, in the deleter for
+     * another task, once the victim is gone [C3, C16]. */
+    TaskHandle_t task = (TaskHandle_t)handle;
+    if (task == NULL || task == xTaskGetCurrentTaskHandle()) {
+        task_sem_release(task_sem_of(NULL));
+        vTaskDelete(NULL);
+        return;
+    }
+    osal_sem_t sem = task_sem_of(task);
+    vTaskDelete(task);
+    task_sem_release(sem);
+#else
     vTaskDelete((TaskHandle_t)handle);
+#endif
 }
 
 void osal_task_suspend(osal_task_t handle)
@@ -161,6 +201,11 @@ int osal_mutex_unlock(osal_mutex_t mutex)
 {
     if (!mutex) {
         return -EINVAL;
+    }
+    /* Giving a mutex the caller does not hold trips an assert inside the RTOS, so the
+     * -EPERM of C10 is decided before it. */
+    if (xSemaphoreGetMutexHolder((SemaphoreHandle_t)mutex) != xTaskGetCurrentTaskHandle()) {
+        return -EPERM;
     }
     return (xSemaphoreGive((SemaphoreHandle_t)mutex) == pdTRUE) ? 0 : -EPERM;
 }
@@ -285,13 +330,27 @@ void osal_set_stack_overflow_handler(osal_stack_overflow_fn fn)
     s_overflow_handler = fn;
 }
 
-/* Called by FreeRTOS from the tick ISR (CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY). */
+static inline __attribute__((always_inline))
+bool overflow_dispatch(osal_task_t task, const char *name)
+{
+    osal_stack_overflow_fn fn = s_overflow_handler;
+    return fn ? fn(task, name) : false;
+}
+
+/* The conformance runner's stand-in for a detection. */
+bool osal_freertos_stack_overflow_dispatch(osal_task_t task, const char *name)
+{
+    return overflow_dispatch(task, name);
+}
+
+/* Called by FreeRTOS from the tick ISR (CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY);
+ * the dispatch is forced inline: the hook gains no call frame. */
 void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 {
-    if (s_overflow_handler && s_overflow_handler((osal_task_t)task, name)) {
+    if (overflow_dispatch((osal_task_t)task, name)) {
         return;
     }
-    esp_system_abort("kernel task stack overflow");
+    OSAL_PORT_ABORT("kernel task stack overflow");
 }
 
 /* --- Timers ---------------------------------------------------------------- */
@@ -314,8 +373,7 @@ osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_r
     if (!cb) {
         return NULL;
     }
-    osal_timer_impl_t *impl = heap_caps_malloc(sizeof(*impl),
-                                               MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    osal_timer_impl_t *impl = osal_mem_alloc(sizeof(*impl), OSAL_MEM_INTERNAL);
     if (!impl) {
         return NULL;
     }
@@ -324,7 +382,7 @@ osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_r
     impl->handle = xTimerCreate(name, pdMS_TO_TICKS(period_ms),
                                 auto_reload ? pdTRUE : pdFALSE, impl, timer_trampoline);
     if (!impl->handle) {
-        heap_caps_free(impl);
+        osal_mem_free(impl);
         return NULL;
     }
     return impl;
@@ -397,6 +455,15 @@ int osal_evgrp_set_from_isr(osal_evgrp_t group, uint32_t bits, bool *higher_prio
     if (!group || (bits & ~OSAL_EVGRP_BITS)) {
         return -EINVAL;
     }
+    if (!OSAL_PORT_IN_ISR()) {
+        /* From a task [C7]: the RTOS's ISR form hands the set to the timer service, so the
+         * bits would not be there yet when this returns. */
+        xEventGroupSetBits((EventGroupHandle_t)group, (EventBits_t)bits);
+        if (higher_prio_task_woken) {
+            *higher_prio_task_woken = false;
+        }
+        return 0;
+    }
     BaseType_t woken = pdFALSE;
     BaseType_t ok = xEventGroupSetBitsFromISR((EventGroupHandle_t)group, (EventBits_t)bits, &woken);
     if (higher_prio_task_woken) {
@@ -442,15 +509,17 @@ int osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
 
 /* --- Microsecond one-shot timer -------------------------------------------- */
 
+#ifndef OSAL_PORT_HAS_USEC_TIMER
+
 typedef struct {
-    esp_timer_handle_t handle;
-    osal_timer_cb_t    cb;
-    void              *arg;
+    TimerHandle_t   handle;
+    osal_timer_cb_t cb;
+    void           *arg;
 } osal_utimer_impl_t;
 
-static void utimer_trampoline(void *raw)
+static void utimer_trampoline(TimerHandle_t t)
 {
-    const osal_utimer_impl_t *impl = raw;
+    const osal_utimer_impl_t *impl = pvTimerGetTimerID(t);
     impl->cb(impl->arg);
 }
 
@@ -459,20 +528,15 @@ osal_utimer_t osal_utimer_create(const char *name, osal_timer_cb_t cb, void *arg
     if (!cb) {
         return NULL;
     }
-    osal_utimer_impl_t *impl = heap_caps_calloc(1, sizeof(*impl),
-                                                MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    osal_utimer_impl_t *impl = osal_mem_alloc(sizeof(*impl), OSAL_MEM_INTERNAL);
     if (!impl) {
         return NULL;
     }
     impl->cb  = cb;
     impl->arg = arg;
-    const esp_timer_create_args_t args = {
-        .callback = utimer_trampoline,
-        .arg      = impl,
-        .name     = name,
-    };
-    if (esp_timer_create(&args, &impl->handle) != ESP_OK) {
-        heap_caps_free(impl);
+    impl->handle = xTimerCreate(name, 1, pdFALSE, impl, utimer_trampoline);
+    if (!impl->handle) {
+        osal_mem_free(impl);
         return NULL;
     }
     return impl;
@@ -483,66 +547,68 @@ int osal_utimer_stop(osal_utimer_t timer)
     if (!timer) {
         return -EINVAL;
     }
-    esp_timer_stop(((osal_utimer_impl_t *)timer)->handle);
+    xTimerStop(((osal_utimer_impl_t *)timer)->handle, 0);
     return 0;
 }
 
+/* The delay is rounded up to whole ticks: a timer is late, never early [C18]. */
 int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
 {
     if (!timer) {
         return -EINVAL;
     }
-    osal_utimer_impl_t *impl = timer;
-    esp_timer_stop(impl->handle);
-    return (esp_timer_start_once(impl->handle, delay_us) == ESP_OK) ? 0 : -ENOSPC;
+    uint64_t ticks = (delay_us * configTICK_RATE_HZ + 999999u) / 1000000u;
+    if (ticks == 0) {
+        ticks = 1;
+    }
+    if (ticks >= portMAX_DELAY) {
+        ticks = portMAX_DELAY - 1;
+    }
+    /* Starts a dormant timer and re-arms a running one. */
+    return (xTimerChangePeriod(((osal_utimer_impl_t *)timer)->handle, (TickType_t)ticks, 0) == pdPASS)
+               ? 0 : -ENOSPC;
+}
+
+static void utimer_free(void *impl, uint32_t unused)
+{
+    (void)unused;
+    osal_mem_free(impl);
 }
 
 void osal_utimer_destroy(osal_utimer_t timer)
 {
-    if (timer) {
-        osal_utimer_impl_t *impl = timer;
-        esp_timer_stop(impl->handle);
-        esp_timer_delete(impl->handle);
-        heap_caps_free(impl);
+    if (!timer) {
+        return;
     }
+    /* The delete and the free go through the timer service in order, so a callback
+     * already running reads the record before it is released. */
+    xTimerDelete(((osal_utimer_impl_t *)timer)->handle, portMAX_DELAY);
+    xTimerPendFunctionCall(utimer_free, timer, 0, portMAX_DELAY);
 }
+
+#endif /* OSAL_PORT_HAS_USEC_TIMER */
 
 /* --- Per-task semaphore, scheduler facts ------------------------------------ */
 
-static pthread_key_t  s_task_sem_key;
-static pthread_once_t s_task_sem_once = PTHREAD_ONCE_INIT;
-static bool           s_task_sem_key_ok;
-
-static void task_sem_free(void *sem)
-{
-    osal_sem_destroy(sem);
-}
-
-static void task_sem_key_init(void)
-{
-    s_task_sem_key_ok = (pthread_key_create(&s_task_sem_key, task_sem_free) == 0);
-}
+#ifndef OSAL_PORT_HAS_TASK_SEM
 
 osal_sem_t osal_task_sem(void)
 {
-    pthread_once(&s_task_sem_once, task_sem_key_init);
-    if (!s_task_sem_key_ok) {
-        return NULL;
-    }
-    osal_sem_t sem = pthread_getspecific(s_task_sem_key);
+    osal_sem_t sem = task_sem_of(NULL);
     if (!sem) {
         sem = osal_sem_create_binary();
-        if (sem && pthread_setspecific(s_task_sem_key, sem) != 0) {
-            osal_sem_destroy(sem);
-            sem = NULL;
+        if (sem) {
+            vTaskSetThreadLocalStoragePointer(NULL, OSAL_PORT_TLS_INDEX, sem);
         }
     }
     return sem;
 }
 
+#endif /* OSAL_PORT_HAS_TASK_SEM */
+
 bool osal_in_isr(void)
 {
-    return xPortInIsrContext() != 0;
+    return OSAL_PORT_IN_ISR();
 }
 
 uint32_t osal_ms_to_ticks(uint32_t ms)
@@ -556,145 +622,28 @@ uint32_t osal_ticks_to_ms(uint32_t ticks)
                                         : (uint32_t)((uint64_t)ticks * 1000u / configTICK_RATE_HZ);
 }
 
+#ifndef OSAL_PORT_HAS_IDLE_HOOK
+
 static void (*s_idle_hook)(void);
 
-static bool idle_hook_trampoline(void)
+void vApplicationIdleHook(void)
 {
-    s_idle_hook();
-    return true;
+    void (*hook)(void) = s_idle_hook;
+    if (hook) {
+        hook();
+    }
 }
 
 int osal_idle_hook_register(void (*hook)(void))
 {
     if (s_idle_hook) return -EBUSY;
     s_idle_hook = hook;
-    if (esp_register_freertos_idle_hook_for_cpu(idle_hook_trampoline, 0) != ESP_OK) {
-        s_idle_hook = NULL;
-        return -ENOSPC;
-    }
     return 0;
 }
+
+#endif /* OSAL_PORT_HAS_IDLE_HOOK */
 
 uint32_t osal_max_priority(void)
 {
     return configMAX_PRIORITIES - 1;
-}
-
-/* --- Memory ---------------------------------------------------------------- */
-
-/* MALLOC_CAP_EXEC is never combined with MALLOC_CAP_8BIT: IRAM only takes
- * 32-bit accesses (the loader writes it through its DRAM alias). */
-static uint32_t mem_caps(uint32_t flags)
-{
-    switch (flags) {
-    case OSAL_MEM_EXTERNAL:
-#ifdef CONFIG_SPIRAM
-        return MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
-#else
-        return MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
-#endif
-    case OSAL_MEM_EXEC: return MALLOC_CAP_EXEC;
-    case OSAL_MEM_DMA:  return MALLOC_CAP_DMA;
-    case OSAL_MEM_ANY:  return MALLOC_CAP_DEFAULT;
-    case OSAL_MEM_BYTE: return MALLOC_CAP_8BIT;
-    case OSAL_MEM_INTERNAL:
-    default:            return MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
-    }
-}
-
-void *osal_mem_alloc(size_t size, uint32_t flags)
-{
-    if (!osal_mem_class_valid(flags)) {
-        return NULL;
-    }
-    return heap_caps_malloc(size, mem_caps(flags));
-}
-
-void *osal_mem_calloc(size_t n, size_t size, uint32_t flags)
-{
-    if (!osal_mem_class_valid(flags)) {
-        return NULL;
-    }
-    return heap_caps_calloc(n, size, mem_caps(flags));
-}
-
-void *osal_mem_realloc(void *ptr, size_t size, uint32_t flags)
-{
-    if (!osal_mem_class_valid(flags)) {
-        return NULL;
-    }
-    return heap_caps_realloc(ptr, size, mem_caps(flags));
-}
-
-void *osal_mem_aligned_alloc(size_t align, size_t size, uint32_t flags)
-{
-    if (!osal_mem_class_valid(flags)) {
-        return NULL;
-    }
-    return heap_caps_aligned_alloc(align, size, mem_caps(flags));
-}
-
-void osal_mem_free(void *ptr)
-{
-    heap_caps_free(ptr);
-}
-
-void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
-{
-    multi_heap_info_t in;
-    if (!osal_mem_class_valid(flags)) {
-        memset(out, 0, sizeof(*out));
-        return;
-    }
-    heap_caps_get_info(&in, mem_caps(flags));
-    out->total_free      = in.total_free_bytes;
-    out->total_allocated = in.total_allocated_bytes;
-    out->largest_free    = in.largest_free_block;
-    out->min_free        = in.minimum_free_bytes;
-}
-
-/* --- Task-watchdog record (TWDT-01 D1) -------------------------------------- */
-
-/*
- * The task-watchdog interrupt calls esp_task_wdt_isr_user_handler() once it has
- * decided to panic and before it does (IDF v6.0.1, task_wdt/task_wdt.c). It runs
- * in interrupt context on a wedged system: no lock, no heap, no klog, only reads
- * into an RTC_NOINIT record that the next boot formats (duneos_boot.c).
- */
-static RTC_NOINIT_ATTR twdt_record_t s_twdt_record;
-
-typedef struct { twdt_record_t *rec; bool name_next; } twdt_collect_t;
-
-/* print_triggered_tasks hands over text fragments: a name follows a "\n - " one. */
-static void twdt_collect_fragment(void *opaque, const char *msg)
-{
-    twdt_collect_t *c = opaque;
-    if (c->name_next) twdt_record_add_starved(c->rec, msg);
-    c->name_next = (strcmp(msg, "\n - ") == 0);
-}
-
-void esp_task_wdt_isr_user_handler(void)
-{
-    twdt_record_t *r = &s_twdt_record;
-    twdt_record_begin(r, (uint32_t)(esp_timer_get_time() / 1000));
-
-    twdt_collect_t c = { r, false };
-    int cpus = 0;
-    esp_task_wdt_print_triggered_tasks(twdt_collect_fragment, &c, &cpus);
-
-    for (int cpu = 0; cpu < TWDT_CPUS && cpu < CONFIG_FREERTOS_NUMBER_OF_CORES; cpu++) {
-        TaskHandle_t t = xTaskGetCurrentTaskHandleForCore(cpu);
-        if (!t) continue;
-        twdt_record_set_cpu(r, cpu, pcTaskGetName(t),
-                            (uint8_t)uxTaskPriorityGetFromISR(t), TWDT_NO_PRIO);
-    }
-    twdt_record_seal(r);
-}
-
-bool twdt_hook_take_boot_line(char *buf, size_t len)
-{
-    twdt_record_t rec;
-    if (!twdt_record_take(&s_twdt_record, &rec)) return false;
-    twdt_record_format(&rec, buf, len);
-    return true;
 }

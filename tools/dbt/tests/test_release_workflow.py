@@ -103,7 +103,11 @@ def test_docs_still_deploys_on_main_and_by_hand():
     data = workflow("docs.yml")[0]
     assert data["on"] == {
         "push": {"branches": ["main"],
-                 "paths": ["docs/**", "mkdocs.yml", ".github/workflows/docs.yml"]},
+                 "paths": ["docs/**", "mkdocs.yml", "apps/**/*.md", "apps/**/*.png",
+                           "apps/**/*.jpg", "apps/**/*.gif", "apps/**/*.svg",
+                           "apps/**/duneos.yaml", "sdk/**/*.md", "sdk/**/*.png",
+                           "sdk/**/*.jpg", "sdk/**/*.gif", "sdk/**/*.svg", "tools/wiki/**",
+                           ".github/workflows/docs.yml"]},
         "workflow_dispatch": None,
     }
 

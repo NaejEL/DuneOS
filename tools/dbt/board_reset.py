@@ -164,9 +164,23 @@ def _same_port(rec: SP.PortRecord, target: SP.PortRecord) -> bool:
     return target.serial is None or rec.serial == target.serial
 
 
+def _same_usb_path(rec: SP.PortRecord, target: SP.PortRecord) -> bool:
+    here, there = SP.usb_port_path(rec.location), SP.usb_port_path(target.location)
+    return bool(here and there and here == there)
+
+
 def _rom(target: SP.PortRecord):
-    return lambda records: next(
-        (r for r in records if r.cls == SP.CLASS_ROM and _same_port(r, target)), None)
+    """What a board offers esptool after `reboot download`: the ROM's own port (the ESP32-S3),
+    or, on a board whose one connector is shared with USB-Serial-JTAG (the ESP32-P4), the
+    USB-Serial-JTAG port, from which esptool resets the chip into the ROM itself. The latter
+    counts only on the very USB port the board was on: two boards must never be mixed up."""
+    def pick(records):
+        for r in records:
+            if r.cls == SP.CLASS_ROM and _same_port(r, target):
+                return r
+        return next((r for r in records
+                     if r.cls == SP.CLASS_JTAG and _same_usb_path(r, target)), None)
+    return pick
 
 
 def _same_board(rec: SP.PortRecord, target: SP.PortRecord) -> bool:
@@ -255,7 +269,8 @@ def recover(target: SP.PortRecord, download: bool, seams: Seams | None = None):
     found = await_result(ENUM_WAIT_S)
     if found:
         return found
-    wanted = "ROM download port (303a:0009)" if download else "board's CDC port"
+    wanted = ("ROM download port (303a:0009) or USB-Serial-JTAG port (303a:1001)"
+              if download else "board's CDC port")
     raise ResetError(f"ERROR: the {wanted} did not appear after both attempts on "
                      f"{device}: the shell command `{command}` and the {rate}-baud "
                      f"touch.\n  The shell and the TinyUSB task may both be stuck, or the port changed; list the ports with your OS and retry with --port. "
