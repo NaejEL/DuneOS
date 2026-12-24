@@ -15,8 +15,8 @@ int duneos_vfs_mount_pseudofs(void)
     duneos_sysfs_power_supply_userspace();
 #endif
     int rc = duneos_vfs_mount_native("/sys", &duneos_sysfs_backend, duneos_sysfs_fs());
-    if (rc < 0) klog_w(TAG, "mount /sys: %d", rc);
+    if (rc < 0) klog_e(TAG, "mount /sys: %d", rc);
     int rc2 = duneos_vfs_mount_native("/proc", &duneos_procfs_backend, duneos_procfs_fs());
-    if (rc2 < 0) klog_w(TAG, "mount /proc: %d", rc2);
+    if (rc2 < 0) klog_e(TAG, "mount /proc: %d", rc2);
     return rc < 0 ? rc : rc2;
 }

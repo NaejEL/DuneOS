@@ -13,7 +13,7 @@
  * claims, so "/sdx" is a root path while "/sd/x" is an "/sd" path.
  */
 
-#define DUNEOS_VFS_MOUNT_MAX       12
+#define DUNEOS_VFS_MOUNT_MAX       14   /* 8 file systems and 5 console points; test_vfs_mount_table.py counts them */
 #define DUNEOS_VFS_MOUNT_PATH_MAX  16   /* longest mount point, NUL included */
 
 typedef struct {
