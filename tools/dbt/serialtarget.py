@@ -348,7 +348,7 @@ class SerialTarget(Target):
         if why:
             self.failed.append((rel, why))
             return "failed"
-        self._queue_item(rel, data, None, ask_card=True)
+        self._queue_item(rel, data, None, ask_card=False)
         return "written"
 
     # ----- the transfer ------------------------------------------------------------
@@ -384,9 +384,8 @@ class SerialTarget(Target):
         todo = []
         for it in items:
             if it.ask_card and on_card.get(it.rel) == it.digest:
-                if it.want is not None:
-                    self.skipped.append(it.rel)
-                    entries[it.rel] = it.want
+                self.skipped.append(it.rel)
+                entries[it.rel] = it.want
             else:
                 todo.append(it)
 

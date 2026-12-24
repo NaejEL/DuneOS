@@ -35927,7 +35927,7 @@
   },
   {
    "count": 1,
-   "dst": "test_an_unchanged_system_deploy_opens_no_rb_session",
+   "dst": "test_an_unchanged_system_deploy_sends_only_init_yaml_in_one_session",
    "src": "tools/dbt/tests/test_serialtarget.py"
   },
   {
@@ -42260,7 +42260,7 @@
    "test_an_unbuilt_safe_shell_is_refused_by_name",
    "test_an_unbuilt_service_fails_the_gate",
    "test_an_unchanged_data_file_is_skipped_on_the_second_deploy",
-   "test_an_unchanged_system_deploy_opens_no_rb_session",
+   "test_an_unchanged_system_deploy_sends_only_init_yaml_in_one_session",
    "test_an_unchanged_tree_sends_no_file",
    "test_an_unconfigured_build_directory_passes",
    "test_an_undeclared_but_linkable_interface_shows_its_source",

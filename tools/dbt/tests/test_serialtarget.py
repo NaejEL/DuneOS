@@ -404,7 +404,7 @@ def test_a_system_deploy_flow_opens_one_rb_session(tmp_path, monkeypatch):
     assert link.card["init.yaml"] == b"services: []\n"
 
 
-def test_an_unchanged_system_deploy_opens_no_rb_session(tmp_path, monkeypatch):
+def test_an_unchanged_system_deploy_sends_only_init_yaml_in_one_session(tmp_path, monkeypatch):
     from dbt import system
     monkeypatch.setattr(system.profile_groups, "apps_flash", lambda p: ["app"])
     monkeypatch.setattr(system.profile_groups, "apps_sd", lambda p: [])
@@ -421,7 +421,8 @@ def test_an_unchanged_system_deploy_opens_no_rb_session(tmp_path, monkeypatch):
     run(first)
     second = FakeLink(card=first.card)
     run(second)
-    assert len(first.batches) == 1 and second.batches == []
+    assert len(first.batches) == 1
+    assert second.batches == [["init.yaml"]]
 
 
 def test_an_unrecorded_file_the_deploy_overwrites_is_asked_for_by_name_only(tmp_path):
