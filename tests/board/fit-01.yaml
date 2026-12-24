@@ -1,13 +1,13 @@
 # Board run of FIT-01's shell and daemon changes on the CardPuter and the M5Stack Core:
-# `dbt shell script tests/board/fit-01.yaml --usb <path>`. The profile carries a resident shell
-# and wpa_supplicant started at boot (cardputer-net, m5stack-core-default). `help` is read from
+# `dbt shell script tests/board/fit-01.yaml --usb <path>`. The profile carries a resident shell. `help` is read from
 # the data file of the shell; the variable table exists from the first assignment; `-B` is
 # refused by name; a second wpa_supplicant refuses to run while the first one still answers.
-# The M5 Core does not start wpa_supplicant at boot, so the script starts it. The board holds one
+# The CardPuter's cardputer-net starts wpa_supplicant at boot and the M5 Core's m5stack-core-default does not, so
+# the script starts it (status any: on the CardPuter that start is refused as a second copy). The board holds one
 # saved WPA2 network (id 0): the join reads it from the daemon's own file, so no network name or key
 # is in this script. The `cat /proc/*/status` steps are the record to read: for the shells and
 # wpa_supplicant, VmStk less StkUsed (both in kB) must leave at least 1 kB after the nested
-# functions plus a sourced `$(...)`, after the join with save_config, and after the loop with WiFi up.
+# functions with a `$(...)` in the inner one (three levels, the most the shell nests) plus a sourced `$(...)`, after the join with save_config, and after the loop with WiFi up.
 description: help reads its file, a variable is set read and unset, wpa_supplicant -B is refused, a second copy refuses, a stopped daemon starts again within 3 s, and the stack peaks of the shells and the daemon are recorded after the heaviest paths.
 steps:
   - kind: wait_prompt
@@ -55,7 +55,7 @@ steps:
     expect:
       - '^wpa_supplicant: already running'
   - kind: run
-    command: wpa_cli status
+    command: wpa_cli status | grep wpa_state
     status: 0
     expect:
       - '^wpa_state='
@@ -78,10 +78,7 @@ steps:
     command: f1() { f2; }
     status: 0
   - kind: run
-    command: f2() { local a=one; f3; }
-    status: 0
-  - kind: run
-    command: f3() { local b=$(echo two); echo "$a $b"; }
+    command: f2() { local a=one; local b=$(echo two); echo "$a $b"; }
     status: 0
   - kind: run
     command: f1
@@ -113,7 +110,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: wpa_cli status
+    command: wpa_cli status | grep wpa_state
     status: 0
     expect:
       - '^wpa_state=COMPLETED$'

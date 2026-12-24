@@ -307,16 +307,6 @@
   },
   {
    "count": 3,
-   "dst": "pthread_rwlock_timedwrlock",
-   "src": "apps/user/posix_suite/sync/sync.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_rwlockattr_destroy",
-   "src": "apps/user/posix_suite/sync/sync.c"
-  },
-  {
-   "count": 3,
    "dst": "pthread_attr_getdetachstate",
    "src": "apps/user/posix_suite/threads/threads.c"
   },
@@ -1247,16 +1237,6 @@
   },
   {
    "count": 1,
-   "dst": "pthread_rwlock_timedwrlock",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_rwlockattr_destroy",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
    "dst": "CONFIG_DUNEOS_EXEC_POOL_KB",
    "src": "docs/dev/psram-app-exec.md"
   },
@@ -1268,11 +1248,6 @@
   {
    "count": 1,
    "dst": "duneos_supervisor_fs_permit",
-   "src": "docs/dev/sd-card-admin.md"
-  },
-  {
-   "count": 1,
-   "dst": "sd_admin_state_after_mount",
    "src": "docs/dev/sd-card-admin.md"
   },
   {
@@ -1979,11 +1954,6 @@
    "count": 1,
    "dst": "duneos_timespec_to_timeval",
    "src": "kernel/duneos_kernel/include/duneos/posix_time.h"
-  },
-  {
-   "count": 1,
-   "dst": "sd_admin_state_after_mount",
-   "src": "kernel/duneos_kernel/include/duneos/sd_admin.h"
   },
   {
    "count": 1,
@@ -3822,11 +3792,6 @@
   },
   {
    "count": 1,
-   "dst": "sd_admin_state_after_mount",
-   "src": "kernel/duneos_kernel/src/sd_admin.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_loader_get_captured_exit_code",
    "src": "kernel/duneos_kernel/src/section_classes.txt"
   },
@@ -3903,11 +3868,6 @@
   {
    "count": 1,
    "dst": "pthread_rwlock_timedrdlock",
-   "src": "kernel/duneos_kernel/src/section_classes.txt"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_rwlock_timedwrlock",
    "src": "kernel/duneos_kernel/src/section_classes.txt"
   },
   {
@@ -4626,11 +4586,6 @@
    "src": "kernel/duneos_kernel/src/symbols.c"
   },
   {
-   "count": 4,
-   "dst": "pthread_rwlock_timedwrlock",
-   "src": "kernel/duneos_kernel/src/symbols.c"
-  },
-  {
    "count": 1,
    "dst": "duneos_thread_reg_activity",
    "src": "kernel/duneos_kernel/src/thread_reg.c"
@@ -4693,11 +4648,6 @@
   {
    "count": 1,
    "dst": "duneos_vfs_sd_set_host_probe",
-   "src": "kernel/duneos_kernel/src/vfs.c"
-  },
-  {
-   "count": 2,
-   "dst": "sd_admin_state_after_mount",
    "src": "kernel/duneos_kernel/src/vfs.c"
   },
   {
@@ -5188,11 +5138,6 @@
   {
    "count": 1,
    "dst": "pthread_attr_setdetachstate",
-   "src": "libdune/src/libdune_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_rwlockattr_destroy",
    "src": "libdune/src/libdune_pthread.c"
   },
   {
@@ -9472,11 +9417,6 @@
   },
   {
    "count": 2,
-   "dst": "test_a_new_file_is_created",
-   "src": "tests/host/test_edit_save.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_normal_save_leaves_only_the_file",
    "src": "tests/host/test_edit_save.c"
   },
@@ -13631,11 +13571,6 @@
    "src": "tests/host/test_screen_idle.c"
   },
   {
-   "count": 7,
-   "dst": "sd_admin_state_after_mount",
-   "src": "tests/host/test_sd_admin.c"
-  },
-  {
    "count": 2,
    "dst": "test_a_close_in_flight_keeps_the_count_raised",
    "src": "tests/host/test_sd_admin.c"
@@ -13882,6 +13817,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_full_table_fails_the_loop_and_local_like_a_failed_allocation",
+   "src": "tests/host/test_shell_fit01_vars.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_restore_never_needs_memory",
    "src": "tests/host/test_shell_fit01_vars.c"
   },
@@ -13898,6 +13838,11 @@
   {
    "count": 2,
    "dst": "test_local_that_cannot_set_its_variable_ends_the_function",
+   "src": "tests/host/test_shell_fit01_vars.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_state_read_gives_the_table_back_when_no_variable_is_left",
    "src": "tests/host/test_shell_fit01_vars.c"
   },
   {
@@ -16872,16 +16817,6 @@
   },
   {
    "count": 2,
-   "dst": "pthread_rwlock_timedwrlock",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_rwlockattr_destroy",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
    "dst": "posix_spawn_file_actions_addclose",
    "src": "tools/dbt/posix_profile.yaml"
   },
@@ -16956,16 +16891,6 @@
    "src": "tools/dbt/posix_profile.yaml"
   },
   {
-   "count": 1,
-   "dst": "pthread_rwlock_timedwrlock",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_rwlockattr_destroy",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
    "count": 2,
    "dst": "CALLOC_APP_FAILURE_PATTERNS",
    "src": "tools/dbt/qemu.py"
@@ -17028,11 +16953,6 @@
   {
    "count": 2,
    "dst": "REDRAWS_AFTER_EVERY_INTENT",
-   "src": "tools/dbt/tests/test_action_menu_redraw.py"
-  },
-  {
-   "count": 4,
-   "dst": "settings_repaints_the_menu",
    "src": "tools/dbt/tests/test_action_menu_redraw.py"
   },
   {
@@ -26141,16 +26061,6 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
-   "count": 2,
-   "dst": "pthread_rwlock_timedwrlock",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_rwlockattr_destroy",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
    "count": 1,
    "dst": "test_a_libdune_name_exported_or_a_kernel_name_defined_twice_is_caught",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
@@ -31227,7 +31137,22 @@
   },
   {
    "count": 1,
+   "dst": "test_a_result_cut_inside_a_cycle_is_never_stored",
+   "src": "tools/dbt/tests/test_stackusage_tables.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_table_another_object_defines_is_followed_by_its_symbol_name",
+   "src": "tools/dbt/tests/test_stackusage_tables.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_table_no_function_on_the_path_names_adds_nothing",
+   "src": "tools/dbt/tests/test_stackusage_tables.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_recursion_through_a_followed_pointer_reads_unbounded",
    "src": "tools/dbt/tests/test_stackusage_tables.py"
   },
   {
@@ -35908,13 +35833,9 @@
    "pthread_attr_getdetachstate",
    "pthread_attr_setdetachstate",
    "pthread_rwlock_timedrdlock",
-   "pthread_rwlock_timedwrlock",
-   "pthread_rwlockattr_destroy",
    "references_in_target_builds",
    "resolve_all_match_the_table",
-   "sd_admin_state_after_mount",
    "send_a_frame_from_the_tcpip_thread",
-   "settings_repaints_the_menu",
    "teardown_gives_way_to_a_stop",
    "test_a_1024_run_frame_passes_the_driver_ring_without_overflow",
    "test_a_16384_sample_buffer_fills_and_reports_full",
@@ -36206,6 +36127,7 @@
    "test_a_full_pool_falls_back_to_the_heap_under_the_reserve",
    "test_a_full_survey_fits_the_reply",
    "test_a_full_table_closes_what_the_backend_opened",
+   "test_a_full_table_fails_the_loop_and_local_like_a_failed_allocation",
    "test_a_full_table_releases_the_lwip_socket",
    "test_a_full_table_replaces_the_oldest_and_the_file_keeps_its_size",
    "test_a_full_waiter_table_is_enomem_not_a_spin",
@@ -36419,7 +36341,6 @@
    "test_a_netmask_only_change_drops_an_off_link_administrator_gateway",
    "test_a_network_without_ssid_or_key_is_refused",
    "test_a_new_board_fails_the_expected_membership",
-   "test_a_new_file_is_created",
    "test_a_new_lease_whose_router_is_the_administrators_gateway_forgets_the_old_router",
    "test_a_new_wallpaper_is_decoded_once_and_none_clears_it",
    "test_a_newline_follows_the_files_line_ending",
@@ -36587,6 +36508,7 @@
    "test_a_reset_of_an_established_connection_stays_a_reset",
    "test_a_resolved_slot0_entry_is_dropped_for_every_instruction_form",
    "test_a_restore_never_needs_memory",
+   "test_a_result_cut_inside_a_cycle_is_never_stored",
    "test_a_result_for_changed_sources_is_stale_never_pass",
    "test_a_result_never_upgrades_a_status",
    "test_a_reused_fd_number_is_not_counted_twice",
@@ -36765,6 +36687,7 @@
    "test_a_synthetic_export_of_a_pure_name_is_caught",
    "test_a_sys_or_proc_reader_declares_fs_read",
    "test_a_system_that_idles_within_the_bound_is_never_asked",
+   "test_a_table_another_object_defines_is_followed_by_its_symbol_name",
    "test_a_table_no_function_on_the_path_names_adds_nothing",
    "test_a_table_that_differs_gives_none_and_a_reason",
    "test_a_table_with_no_app_row_yields_none",
@@ -38780,6 +38703,7 @@
    "test_recover_the_caller_is_home_is_not_tried_twice",
    "test_recovery_pin_without_transport_is_refused",
    "test_recovery_profile_stages_the_shell_and_reboot",
+   "test_recursion_through_a_followed_pointer_reads_unbounded",
    "test_red_in_both_byte_orders_from_raw_bytes",
    "test_redeploy_removes_only_what_the_app_stopped_shipping",
    "test_redirect_close_failure",
@@ -39127,6 +39051,7 @@
    "test_stale_state_after_kill",
    "test_state_files_are_written_in_place_after_the_first_write",
    "test_state_is_published_in_place",
+   "test_state_read_gives_the_table_back_when_no_variable_is_left",
    "test_stateful_frame_rate_independence",
    "test_static_gate_is_red_on_an_injected_buffer",
    "test_static_prints_each_component_and_passes_within_the_recorded_figures",
