@@ -27,6 +27,11 @@ static bool     g_running;            /* a frame is on the wire */
 static unsigned g_wire_ms_left;       /* milliseconds the frame still needs, 0: stalls for ever */
 static bool     g_stalls;
 static int      g_last_wait_ms;
+static unsigned g_logged;             /* calls that timed out inside the driver: each one logs an ERROR line */
+static rmt_tx_done_callback_t g_done_cb;
+static void *g_done_user;
+static int   g_sem_count;
+static int   g_sem_takes;
 static unsigned g_waited_ms;
 
 static void ev(int e) { if (g_nev < 64) g_events[g_nev++] = e; }
@@ -41,6 +46,9 @@ static void model_reset(void)
     g_wire_ms_left = 0;
     g_stalls = false;
     g_waited_ms = 0;
+    g_logged = 0;
+    g_sem_count = 0;
+    g_sem_takes = 0;
 }
 
 esp_err_t rmt_new_tx_channel(const rmt_tx_channel_config_t *cfg, rmt_channel_handle_t *out)
@@ -79,6 +87,7 @@ esp_err_t rmt_disable(rmt_channel_handle_t chan)
     g_disables++;
     g_enabled = false;
     g_running = false;        /* the interrupt is silenced: nothing reads the payload any more */
+    g_sem_count = 0;
     return ESP_OK;
 }
 
@@ -95,20 +104,61 @@ esp_err_t rmt_transmit(rmt_channel_handle_t chan, rmt_encoder_handle_t enc, cons
     return ESP_OK;
 }
 
-esp_err_t rmt_tx_wait_all_done(rmt_channel_handle_t chan, int timeout_ms)
+
+esp_err_t rmt_tx_register_event_callbacks(rmt_channel_handle_t chan, const rmt_tx_event_callbacks_t *cbs,
+                                          void *user)
 {
     (void)chan;
-    ev(EV_WAIT);
-    g_last_wait_ms = timeout_ms;
-    if (!g_running) return ESP_OK;
-    if (g_stalls) { g_waited_ms += (unsigned)timeout_ms; return ESP_ERR_TIMEOUT; }
-    if ((unsigned)timeout_ms >= g_wire_ms_left) {
-        g_waited_ms += g_wire_ms_left;
-        g_running = false;
-        return ESP_OK;
+    g_done_cb = cbs->on_trans_done;
+    g_done_user = user;
+    return ESP_OK;
+}
+
+static void wire_done(void)
+{
+    g_running = false;
+    rmt_tx_done_event_data_t ev = { 0 };
+    if (g_done_cb) g_done_cb((rmt_channel_handle_t)(uintptr_t)0x1000, &ev, g_done_user);
+}
+
+osal_sem_t osal_sem_create_binary(void) { return (osal_sem_t)&g_sem_count; }
+void osal_sem_destroy(osal_sem_t sem) { (void)sem; }
+int osal_sem_give_from_isr(osal_sem_t sem, bool *woken)
+{
+    (void)sem;
+    *woken = false;
+    g_sem_count = 1;
+    return 0;
+}
+
+/* The wait for the done interrupt: time passes only here, a slice at a time. */
+int osal_sem_take(osal_sem_t sem, uint32_t timeout_ms)
+{
+    (void)sem;
+    g_sem_takes++;
+    g_last_wait_ms = (int)timeout_ms;
+    if (g_running && !g_stalls) {
+        if (timeout_ms >= g_wire_ms_left) {
+            g_waited_ms += g_wire_ms_left;
+            g_wire_ms_left = 0;
+            wire_done();
+        } else {
+            g_wire_ms_left -= timeout_ms;
+            g_waited_ms += timeout_ms;
+        }
+    } else if (g_running) {
+        g_waited_ms += timeout_ms;
     }
-    g_wire_ms_left -= (unsigned)timeout_ms;
-    g_waited_ms += (unsigned)timeout_ms;
+    if (g_sem_count) { g_sem_count = 0; return 0; }
+    return -ETIMEDOUT;
+}
+
+esp_err_t rmt_tx_wait_all_done(rmt_channel_handle_t chan, int timeout_ms)
+{
+    (void)chan; (void)timeout_ms;
+    ev(EV_WAIT);
+    if (!g_running) return ESP_OK;
+    g_logged++;
     return ESP_ERR_TIMEOUT;
 }
 
@@ -152,6 +202,7 @@ static void test_a_whole_frame_is_started_once_exactly_as_written(void)
     CHECK_INT(g_go_on_calls, 9);          /* ten slices of 100 ms, the last one finishes */
     CHECK_INT(g_disables, 0);
     CHECK_INT(g_waited_ms, 1000);
+    CHECK_INT(g_logged, 0);               /* no driver call timed out: no ERROR line, ever */
     finish();
 }
 
@@ -171,6 +222,7 @@ static void test_a_cancelled_frame_is_stopped_and_the_channel_is_ready_again(voi
     g_cancel_at = 3;
     CHECK_INT(duneos_hal_ir_tx_send(38000, 33, g_frame, 4, &g_wait), -EINTR);
     CHECK_INT(g_go_on_calls, 3);
+    CHECK_INT(g_logged, 0);
     CHECK_INT(g_transmits, 1);
     CHECK(!g_running);                     /* the interrupt no longer reads the buffer */
     CHECK_INT(g_disables, 1);
@@ -194,6 +246,7 @@ static void test_a_stalled_frame_is_stopped_and_reported(void)
     g_stalls = true;
     uint32_t short_frame[2] = { LIRC_MODE2_PULSE | 560, LIRC_MODE2_SPACE | 1000 };
     CHECK_INT(duneos_hal_ir_tx_send(38000, 33, short_frame, 2, &g_wait), -ETIMEDOUT);
+    CHECK_INT(g_logged, 0);
     CHECK_INT(g_disables, 1);
     CHECK(g_enabled);
     finish();

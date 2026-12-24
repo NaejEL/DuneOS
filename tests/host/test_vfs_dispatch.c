@@ -880,27 +880,18 @@ static void test_an_open_ends_its_section_after_the_descriptor_is_adopted(void)
     duneos_vfs_section_leave_hook = NULL;
 }
 
-/* The console passthrough: its write is a kernel section, its read waits for data outside any
- * section, a slice at a time, and runs only the read itself inside one. */
-static int  cons_selects, cons_ready_after, cons_reads, cons_writes;
-static int  cons_select_depth_max, cons_read_depth, cons_write_depth, cons_select_rc;
-static bool cons_stop;
-static bool cons_stop_after_selects;
-
-static bool cons_stop_hook(void)
-{
-    return cons_stop || (cons_stop_after_selects && cons_selects >= 2);
-}
+/* The console passthrough (fd 0 on a board with no console driver). Its write is a kernel
+ * section. Its read is the backend's own, exactly once, with no select before it and no
+ * section around it, and the caller's O_NONBLOCK reaches the backend: a program that polls
+ * stdin must not spin on a readiness wait the console cannot answer. */
+static int  cons_selects, cons_reads, cons_writes, cons_fcntl_flags;
+static int  cons_read_depth, cons_write_depth;
 
 static int cons_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
 {
-    (void)ctx; (void)w; (void)e;
+    (void)ctx; (void)nfds; (void)r; (void)w; (void)e; (void)tv;
     cons_selects++;
-    if (sec_depth > cons_select_depth_max) cons_select_depth_max = sec_depth;
-    CHECK(nfds > 0 && FD_ISSET(nfds - 1, r));
-    CHECK(tv && tv->tv_sec == 0 && tv->tv_usec > 0 && tv->tv_usec <= 100000);
-    if (cons_select_rc < 0) return cons_select_rc;
-    return cons_selects > cons_ready_after ? 1 : 0;
+    return -EINTR;                 /* what the console answers at once, board without a driver */
 }
 
 static ssize_t cons_read(void *ctx, int handle, void *buf, size_t n)
@@ -908,7 +899,7 @@ static ssize_t cons_read(void *ctx, int handle, void *buf, size_t n)
     (void)ctx; (void)handle; (void)buf;
     cons_reads++;
     cons_read_depth = sec_depth;
-    return (ssize_t)n;
+    return cons_fcntl_flags & O_NONBLOCK ? -EAGAIN : (ssize_t)n;
 }
 
 static ssize_t cons_write(void *ctx, int handle, const void *buf, size_t n)
@@ -925,121 +916,54 @@ static int cons_open(void *ctx, const char *path, int flags, int mode)
     return 3;
 }
 
-static void cons_reset(void)
+static int cons_fcntl(void *ctx, int handle, int cmd, int arg)
 {
-    cons_selects = cons_reads = cons_writes = 0;
-    cons_ready_after = 0;
-    cons_select_depth_max = cons_read_depth = cons_write_depth = -1;
-    cons_select_rc = 0;
-    cons_stop = cons_stop_after_selects = false;
-    sec_depth = sec_enters = sec_max = 0;
+    (void)ctx; (void)handle;
+    if (cmd == F_SETFL) cons_fcntl_flags = arg;
+    return 0;
 }
 
-static int cons_fd(duneos_vfs_backend_t *be)
+static void test_a_console_read_reaches_the_backend_once_as_the_caller_set_it(void)
 {
+    duneos_vfs_backend_t be = { .name = "console", .whole_path = true, .open = cons_open,
+                                .read = cons_read, .write = cons_write, .select = cons_select,
+                                .fcntl = cons_fcntl };
+    char buf[8];
+    duneos_vfs_section_enter_hook = sec_enter;
+    duneos_vfs_section_leave_hook = sec_leave;
     duneos_vfs_core_init(&v);
-    CHECK_INT(duneos_vfs_mount(&v.mounts, "/dev/console", be, NULL), 0);
-    return duneos_vfs_open(&v, "/dev/console", O_RDWR, 0);
-}
-
-static void test_a_console_read_waits_outside_a_section_and_reads_inside_one(void)
-{
-    duneos_vfs_backend_t be = { .name = "console", .whole_path = true, .open = cons_open,
-                                .read = cons_read, .write = cons_write, .select = cons_select };
-    char buf[8];
-    duneos_vfs_section_enter_hook = sec_enter;
-    duneos_vfs_section_leave_hook = sec_leave;
-    duneos_vfs_stop_hook = cons_stop_hook;
-
-    cons_reset();
-    int fd = cons_fd(&be);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/dev/console", &be, NULL), 0);
+    int fd = duneos_vfs_open(&v, "/dev/console", O_RDWR, 0);
     CHECK(fd >= 0);
-    cons_reset();
-    cons_ready_after = 3;                       /* three idle slices, then data */
+
+    cons_selects = cons_reads = cons_writes = cons_fcntl_flags = 0;
+    cons_read_depth = cons_write_depth = -1;
+    sec_depth = sec_enters = sec_max = 0;
     CHECK_INT(duneos_vfs_read(&v, fd, buf, sizeof(buf)), 8);
-    CHECK_INT(cons_selects, 4);
-    CHECK_INT(cons_select_depth_max, 0);        /* no section across the wait */
     CHECK_INT(cons_reads, 1);
-    CHECK_INT(cons_read_depth, 1);              /* the read itself is in one */
-    CHECK_INT(sec_depth, 0);
-
-    cons_reset();
-    cons_ready_after = 0;                       /* data already there: one select, no delay */
-    CHECK_INT(duneos_vfs_read(&v, fd, buf, sizeof(buf)), 8);
-    CHECK_INT(cons_selects, 1);
-
-    duneos_vfs_section_enter_hook = NULL;
-    duneos_vfs_section_leave_hook = NULL;
-    duneos_vfs_stop_hook = NULL;
-}
-
-static void test_a_console_write_runs_in_a_section(void)
-{
-    duneos_vfs_backend_t be = { .name = "console", .whole_path = true, .open = cons_open,
-                                .read = cons_read, .write = cons_write, .select = cons_select };
-    char buf[8] = "hello";
-    duneos_vfs_section_enter_hook = sec_enter;
-    duneos_vfs_section_leave_hook = sec_leave;
-    int fd = cons_fd(&be);
-    cons_reset();
-    CHECK_INT(duneos_vfs_write(&v, fd, buf, sizeof(buf)), 8);
-    CHECK_INT(cons_writes, 1);
-    CHECK_INT(cons_write_depth, 1);
-    CHECK_INT(sec_depth, 0);
-    duneos_vfs_section_enter_hook = NULL;
-    duneos_vfs_section_leave_hook = NULL;
-}
-
-static void test_a_stop_ends_a_console_read_between_two_slices(void)
-{
-    duneos_vfs_backend_t be = { .name = "console", .whole_path = true, .open = cons_open,
-                                .read = cons_read, .write = cons_write, .select = cons_select };
-    char buf[8];
-    duneos_vfs_section_enter_hook = sec_enter;
-    duneos_vfs_section_leave_hook = sec_leave;
-    duneos_vfs_stop_hook = cons_stop_hook;
-    int fd = cons_fd(&be);
-
-    cons_reset();
-    cons_ready_after = 1000;
-    cons_stop_after_selects = true;
-    CHECK_INT(duneos_vfs_read(&v, fd, buf, sizeof(buf)), -EINTR);
-    CHECK_INT(cons_selects, 2);
-    CHECK_INT(cons_reads, 0);                   /* nothing was read, nothing is lost */
+    CHECK_INT(cons_selects, 0);                 /* nothing is waited for before the read */
+    CHECK_INT(cons_read_depth, 0);              /* and the read is no section */
     CHECK_INT(sec_enters, 0);
 
-    duneos_vfs_section_enter_hook = NULL;
-    duneos_vfs_section_leave_hook = NULL;
-    duneos_vfs_stop_hook = NULL;
-}
+    CHECK_INT(duneos_vfs_fcntl(&v, fd, F_SETFL, O_NONBLOCK), 0);
+    CHECK_INT(cons_fcntl_flags, O_NONBLOCK);    /* the caller's flag reaches the backend */
+    sec_enters = 0;
+    CHECK_INT(duneos_vfs_read(&v, fd, buf, sizeof(buf)), -EAGAIN);
+    CHECK_INT(cons_reads, 2);
+    CHECK_INT(cons_selects, 0);
 
-static void test_a_console_select_that_cannot_be_used_leaves_the_read_as_it_was(void)
-{
-    duneos_vfs_backend_t be = { .name = "console", .whole_path = true, .open = cons_open,
-                                .read = cons_read, .write = cons_write, .select = cons_select };
-    char buf[8];
-    duneos_vfs_section_enter_hook = sec_enter;
-    duneos_vfs_section_leave_hook = sec_leave;
-    duneos_vfs_stop_hook = cons_stop_hook;
-    int fd = cons_fd(&be);
-
-    cons_reset();
-    cons_select_rc = -ENOTSUP;
-    CHECK_INT(duneos_vfs_read(&v, fd, buf, sizeof(buf)), 8);
-    CHECK_INT(cons_reads, 1);
-    CHECK_INT(cons_read_depth, 0);              /* the plain blocking read: no section, as before */
+    CHECK_INT(duneos_vfs_write(&v, fd, buf, sizeof(buf)), 8);
+    CHECK_INT(cons_writes, 1);
+    CHECK_INT(cons_write_depth, 1);             /* the write is in a section */
+    CHECK_INT(sec_depth, 0);
 
     duneos_vfs_section_enter_hook = NULL;
     duneos_vfs_section_leave_hook = NULL;
-    duneos_vfs_stop_hook = NULL;
 }
 
 int main(void)
 {
-    test_a_console_read_waits_outside_a_section_and_reads_inside_one();
-    test_a_console_write_runs_in_a_section();
-    test_a_stop_ends_a_console_read_between_two_slices();
-    test_a_console_select_that_cannot_be_used_leaves_the_read_as_it_was();
+    test_a_console_read_reaches_the_backend_once_as_the_caller_set_it();
     test_an_open_ends_its_section_after_the_descriptor_is_adopted();
     test_every_call_but_a_waiting_read_runs_in_a_kernel_section();
     test_a_native_select_blocks_until_notified();

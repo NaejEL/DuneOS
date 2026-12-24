@@ -23,33 +23,6 @@ void duneos_vfs_core_init(duneos_vfs_t *v)
     v->waits.lock = (osal_spinlock_t)OSAL_SPINLOCK_INIT;
 }
 
-#define CONSOLE_SLICE_MS 50
-
-ssize_t duneos_vfs_console_read(const duneos_vfs_target_t *t, void *buf, size_t n)
-{
-    const duneos_vfs_backend_t *be = t->backend;
-    bool (*stopped)(void) = duneos_vfs_stop_hook;
-    bool ready = false;
-
-    /* The SDK's read holds its console locks until data comes, so nothing is waited for in
-     * it: readiness first, a slice at a time, then a read that has data to return. A
-     * select that cannot be used leaves the read as it always was. */
-    while (be->select && stopped && t->handle >= 0 && t->handle < FD_SETSIZE) {
-        fd_set rd;
-        FD_ZERO(&rd);
-        FD_SET(t->handle, &rd);
-        struct timeval tv = { .tv_sec = 0, .tv_usec = CONSOLE_SLICE_MS * 1000 };
-        int rc = be->select(t->ctx, t->handle + 1, &rd, NULL, NULL, &tv);
-        if (rc > 0) { ready = true; break; }
-        if (rc < 0 && rc != -EINTR) break;
-        if (stopped()) return -EINTR;
-    }
-    bool sec = ready && duneos_vfs_section_begin(be, false);
-    ssize_t r = be->read(t->ctx, t->handle, buf, n);
-    duneos_vfs_section_end(sec);
-    return r;
-}
-
 int duneos_vfs_open(duneos_vfs_t *v, const char *path, int flags, int mode)
 {
     duneos_vfs_match_t m;

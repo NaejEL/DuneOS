@@ -1797,7 +1797,6 @@ int duneos_supervisor_init(void)
     duneos_child_table_init(&s_children);
     s_children.pid_in_use = slot_pid_in_use;
     duneos_vfs_section_leave_hook = duneos_supervisor_io_leave;
-    duneos_vfs_stop_hook = duneos_supervisor_stop_pending;
     duneos_vfs_section_enter_hook = duneos_supervisor_io_enter;
     duneos_lfs_progress_hook = duneos_supervisor_io_progress;
     if (duneos_idle_guard_start() < 0) klog_w(TAG, "idle guard not started");
@@ -3555,8 +3554,10 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
             if (rc != 0) return rc;
             char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
             duneos_child_args_name(pid, args, sizeof(args));
-            unlink(args);
+            /* The block first: the end of the unlink's section is a safe point, and a stop
+             * there would leave a block nobody owns. */
             child_ext_free(ext);
+            unlink(args);
             if (code) *code = cd;
             return 0;
         }

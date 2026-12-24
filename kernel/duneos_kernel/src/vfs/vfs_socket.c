@@ -445,10 +445,12 @@ static int accept_adopt(int h, struct sockaddr *addr, socklen_t *addrlen,
     while (__atomic_test_and_set(&s_accepting, __ATOMIC_ACQUIRE)) osal_delay_ms(1);
     int fd = -1;
     int e = EAGAIN;
+    struct sockaddr_storage peer;
+    socklen_t plen = sizeof(peer);
     if (!accept_ready(h)) {
         *blocked = true;
     } else {
-        int nh = lwip_accept(h, addr, addrlen);
+        int nh = lwip_accept(h, addr ? (struct sockaddr *)&peer : NULL, addr ? &plen : NULL);
         e = errno;
         if (nh >= 0) {
             fd = adopt(nh);
@@ -457,6 +459,14 @@ static int accept_adopt(int h, struct sockaddr *addr, socklen_t *addrlen,
         }
     }
     __atomic_clear(&s_accepting, __ATOMIC_RELEASE);
+    /* The app's own pointers are written only now: a fault on them must not strand the
+     * claim, which would stop every accept of the kernel. A short buffer is truncated and
+     * the real length reported, as POSIX says. */
+    if (fd >= 0 && addr && addrlen) {
+        socklen_t room = *addrlen;
+        memcpy(addr, &peer, room < plen ? room : plen);
+        *addrlen = plen;
+    }
     duneos_supervisor_io_leave();
     errno = e;
     return fd;
@@ -1110,14 +1120,15 @@ int duneos_sock_getaddrinfo(const char *node, const char *service,
     } else {
         rc = lwip_getaddrinfo(node, service, hints, res);
     }
-    duneos_supervisor_io_leave();
-    if (rc != 0 || !*res) return rc;
-    if (!ainfo_track(osal_task_current(), *res)) {
+    /* Recorded before the section ends: its end is a safe point, and a stop there would
+     * leave a result nobody owns. */
+    if (rc == 0 && *res && !ainfo_track(osal_task_current(), *res)) {
         lwip_freeaddrinfo(*res);
         *res = NULL;
-        return EAI_MEMORY;
+        rc = EAI_MEMORY;
     }
-    return 0;
+    duneos_supervisor_io_leave();
+    return rc;
 }
 
 void duneos_sock_freeaddrinfo(struct addrinfo *ai)

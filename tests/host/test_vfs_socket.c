@@ -202,9 +202,16 @@ struct lwip_sock *lwip_socket_dbg_get_socket(int fd)
 static unsigned accept_delay_us;                /* a slow accept, so that two can overlap */
 static int      accept_inside, accept_inside_max;
 
+static const void *accept_addr_seen;
+
 int lwip_accept(int h, struct sockaddr *addr, socklen_t *len)
 {
-    (void)addr; (void)len;
+    accept_addr_seen = addr;
+    if (addr && len) {
+        struct sockaddr_in in = { .sin_family = AF_INET, .sin_port = htons(7) };
+        memcpy(addr, &in, sizeof(in));
+        *len = sizeof(in);
+    }
     fsock_t *l = sock_of(h);
     if (!l) { errno = EBADF; return -1; }
     int now = __atomic_add_fetch(&accept_inside, 1, __ATOMIC_SEQ_CST);
@@ -1292,6 +1299,39 @@ static void test_two_accepters_never_wait_inside_lwip_for_the_connection_the_oth
     CHECK_INT(accept_inside_max, 1);
     duneos_vfs_close(&g_v, a.rc);
     duneos_vfs_close(&g_v, b.rc);
+    CHECK_INT(duneos_vfs_close(&g_v, l), 0);
+}
+
+/* The app's addr and addrlen are written after the claim is gone, from a local copy, and a
+ * short buffer is truncated with the real length reported. */
+static void test_accept_writes_the_apps_address_after_the_claim_and_truncates(void)
+{
+    reset();
+    int l = mksock();
+    fs[0].pending = 2;
+    fs[0].nonblock = true;
+    unsigned char app[sizeof(struct sockaddr_in) + 4];
+    memset(app, 0xEE, sizeof(app));
+    socklen_t alen = 4;
+    accept_addr_seen = NULL;
+    int fd = duneos_sock_accept_adopt(l, (struct sockaddr *)app, &alen, NULL);
+    CHECK(fd >= 0);
+    CHECK(accept_addr_seen != NULL);
+    CHECK(accept_addr_seen != (const void *)app);   /* lwIP never saw the app's pointer */
+    CHECK_INT(alen, sizeof(struct sockaddr_in));    /* the real length */
+    CHECK_INT(app[4], 0xEE);                        /* only 4 bytes were written */
+    CHECK(app[0] != 0xEE || app[1] != 0xEE);
+    duneos_vfs_close(&g_v, fd);
+
+    alen = sizeof(struct sockaddr_in);
+    fd = duneos_sock_accept_adopt(l, (struct sockaddr *)app, &alen, NULL);
+    CHECK(fd >= 0);
+    struct sockaddr_in got;
+    memcpy(&got, app, sizeof(got));
+    CHECK_INT(got.sin_family, AF_INET);
+    CHECK_INT(got.sin_port, htons(7));
+    CHECK_INT(alen, sizeof(struct sockaddr_in));
+    duneos_vfs_close(&g_v, fd);
     CHECK_INT(duneos_vfs_close(&g_v, l), 0);
 }
 
@@ -2470,6 +2510,7 @@ int main(void)
     test_a_blocked_accept_waits_outside_a_section();
     test_the_accepted_fd_is_recorded_inside_the_section();
     test_two_accepters_never_wait_inside_lwip_for_the_connection_the_other_took();
+    test_accept_writes_the_apps_address_after_the_claim_and_truncates();
     test_a_stop_ends_a_blocked_connect();
     test_a_stop_ends_a_blocked_send();
     test_a_safe_point_is_taken_before_a_wait_not_after_data();

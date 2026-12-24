@@ -40,12 +40,11 @@ static bool detach(duneos_vfs_fdtable_t *t, int fd, duneos_vfs_target_t *last)
 
 void (*duneos_vfs_section_enter_hook)(void);
 void (*duneos_vfs_section_leave_hook)(void);
-bool (*duneos_vfs_stop_hook)(void);
 
 bool duneos_vfs_section_begin(const duneos_vfs_backend_t *be, bool wait_op)
 {
     void (*enter)(void) = duneos_vfs_section_enter_hook;
-    if (!enter || (wait_op && be->waits)) return false;
+    if (!enter || (wait_op && (be->waits || be->whole_path))) return false;
     enter();
     return true;
 }

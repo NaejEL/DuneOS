@@ -6681,7 +6681,7 @@
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
-   "count": 3,
+   "count": 2,
    "dst": "duneos_supervisor_stop_pending",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -7256,7 +7256,7 @@
    "src": "kernel/duneos_kernel/src/vfs/vfs_dispatch.c"
   },
   {
-   "count": 10,
+   "count": 9,
    "dst": "duneos_vfs_section_begin",
    "src": "kernel/duneos_kernel/src/vfs/vfs_dispatch.c"
   },
@@ -10488,6 +10488,11 @@
   {
    "count": 1,
    "dst": "duneos_thread_reg_activity",
+   "src": "specs/SPEC-stop-force-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_console_read_reaches_the_backend_once_as_the_caller_set_it",
    "src": "specs/SPEC-stop-force-01.md"
   },
   {
@@ -15237,6 +15242,11 @@
   },
   {
    "count": 2,
+   "dst": "test_active_low_polarity",
+   "src": "tests/host/test_ir_mode2.c"
+  },
+  {
+   "count": 2,
    "dst": "test_duration_clamps_never_wraps",
    "src": "tests/host/test_ir_mode2.c"
   },
@@ -19622,17 +19632,7 @@
   },
   {
    "count": 2,
-   "dst": "test_a_console_read_waits_outside_a_section_and_reads_inside_one",
-   "src": "tests/host/test_vfs_dispatch.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_a_console_select_that_cannot_be_used_leaves_the_read_as_it_was",
-   "src": "tests/host/test_vfs_dispatch.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_a_console_write_runs_in_a_section",
+   "dst": "test_a_console_read_reaches_the_backend_once_as_the_caller_set_it",
    "src": "tests/host/test_vfs_dispatch.c"
   },
   {
@@ -19677,12 +19677,12 @@
   },
   {
    "count": 2,
-   "dst": "test_a_stop_ends_a_console_read_between_two_slices",
+   "dst": "test_a_stop_wake_ends_a_native_select_with_eintr",
    "src": "tests/host/test_vfs_dispatch.c"
   },
   {
    "count": 2,
-   "dst": "test_a_stop_wake_ends_a_native_select_with_eintr",
+   "dst": "test_adopt_and_handle_of",
    "src": "tests/host/test_vfs_dispatch.c"
   },
   {
@@ -20073,6 +20073,11 @@
   {
    "count": 2,
    "dst": "test_abandoned_lookups_return_every_byte_once_answered",
+   "src": "tests/host/test_vfs_socket.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_accept_writes_the_apps_address_after_the_claim_and_truncates",
    "src": "tests/host/test_vfs_socket.c"
   },
   {
@@ -39804,9 +39809,7 @@
    "test_a_concurrent_receiver_finishes_before_the_removal_proceeds",
    "test_a_configuration_error_does_not_masquerade_as_an_assertion_failure",
    "test_a_connect_failing_with_enetdown_is_a_user_disconnect",
-   "test_a_console_read_waits_outside_a_section_and_reads_inside_one",
-   "test_a_console_select_that_cannot_be_used_leaves_the_read_as_it_was",
-   "test_a_console_write_runs_in_a_section",
+   "test_a_console_read_reaches_the_backend_once_as_the_caller_set_it",
    "test_a_constructed_file_outside_the_list_fails",
    "test_a_control_character_in_the_text_does_not_reach_the_ring",
    "test_a_core_that_includes_gfx_or_names_the_carousel_is_caught",
@@ -40406,7 +40409,6 @@
    "test_a_stop_ends_a_blocked_connect",
    "test_a_stop_ends_a_blocked_recv",
    "test_a_stop_ends_a_blocked_send",
-   "test_a_stop_ends_a_console_read_between_two_slices",
    "test_a_stop_ends_a_lookup_that_never_answers",
    "test_a_stop_ends_an_idle_wait_at_once",
    "test_a_stop_ends_the_association_wait",
@@ -40540,10 +40542,12 @@
    "test_ac5_security_semantics",
    "test_ac7_every_verb_changes_seq",
    "test_ac8_retry_schedule_and_ebusy",
+   "test_accept_writes_the_apps_address_after_the_claim_and_truncates",
    "test_actions_apply_in_order",
    "test_activate_follows_the_running_version",
    "test_active_high_inverts",
    "test_active_low_false_is_emitted_as_zero",
+   "test_active_low_polarity",
    "test_activity_is_counted_per_instance",
    "test_adapter_member_count",
    "test_adapter_version_difference_is_named",
@@ -40554,6 +40558,7 @@
    "test_adjacent_frees_coalesce",
    "test_admin_paths_do_not_free_the_bus",
    "test_administrative_down_goes_through_the_link_drivers_hook",
+   "test_adopt_and_handle_of",
    "test_adr_012_points_at_its_superseding_adr",
    "test_adr_041_supersedes_adr_012_clause_by_clause",
    "test_after_one_pass_no_frame_opens_a_file",
