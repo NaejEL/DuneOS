@@ -37086,6 +37086,7 @@
    "specs/SPEC-enc-01-encoder-fast-rotation.md",
    "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md",
    "specs/SPEC-exit-01-per-task-captured.md",
+   "specs/SPEC-fit-01.md",
    "specs/SPEC-flash-boot-01.md",
    "specs/SPEC-flash-lookup-01.md",
    "specs/SPEC-gfx-auto-01-banded-draw.md",

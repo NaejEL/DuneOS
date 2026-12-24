@@ -1406,6 +1406,7 @@
 {"lang": "markdown", "lines": 210, "path": "specs/SPEC-enc-01-encoder-fast-rotation.md", "sha256": "fb76f617995d6ba818fb8366b1e568d08209cfaff2637df5f346f14df1822cc7", "size": 16114}
 {"lang": "markdown", "lines": 148, "path": "specs/SPEC-enc-02-encoder-ccw-loss-and-stray-reversals.md", "sha256": "e3f1943ee50b141785625f56462325747821abc85d4e44905912e2554c1bd338", "size": 20684}
 {"lang": "markdown", "lines": 72, "path": "specs/SPEC-exit-01-per-task-captured.md", "sha256": "33af787ae91b40bc7ea2bdfc2419ce78a68af13b1a25a5caa86b692b207dcbe4", "size": 11096}
+{"lang": "markdown", "lines": 179, "path": "specs/SPEC-fit-01.md", "sha256": "80b12ec51584a2a0309731636a3c3203a5f68698eb62178ca4b0a8278574341d", "size": 17187}
 {"lang": "markdown", "lines": 131, "path": "specs/SPEC-flash-boot-01.md", "sha256": "c7ced3790f700899a23594f01d1289aa9495e9c8dfe10f09d7da85a9ec5fd304", "size": 13131}
 {"lang": "markdown", "lines": 161, "path": "specs/SPEC-flash-lookup-01.md", "sha256": "b4c0a775807af3f09569c6f87cc8cbf27cf7f18307dd833ba4b7948472c705aa", "size": 16614}
 {"lang": "markdown", "lines": 175, "path": "specs/SPEC-gfx-auto-01-banded-draw.md", "sha256": "871a078390c52ad8d0f946f46d9836c427bac4a77424b267990fca34b26ae08c", "size": 18748}
