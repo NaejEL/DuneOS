@@ -3,7 +3,7 @@
 Status: APPROVED (owner 2026-12-23: the two apps `recover` and `test_input`; the other defaults taken by the orchestrator)
 Blocking questions: none
 Files scope: apps/user/settings/**, apps/user/wifi/**, apps/user/wifiscan/**, apps/user/recover/**, apps/user/test_input/**, sdk/net/**, sdk/ui/ui_action_menu.c, sdk/ui/ui_action_menu_draw.c, sdk/ui/include/duneos/ui_action_menu.h, kernel/duneos_kernel/src/supervisor.c, kernel/duneos_kernel/src/supervisor_policy.c, kernel/duneos_kernel/include/duneos/supervisor_policy.h, kernel/duneos_kernel/include/duneos/supervisor.h, kernel/duneos_loader/src/loader.c, kernel/duneos_loader/src/exec_pool.c, kernel/duneos_loader/include/duneos/exec_pool.h, kernel/duneos_loader/include/duneos/loader.h, tools/dbt/rambudget.py, tools/dbt/tests/**, tests/host/**, tests/board/bench-fix-01.yaml, boards/m5stack-cardputer/ram_budget.yaml, profiles/**, .github/workflows/ci.yml, docs/adr/031-navigation-stack-handoff.md, docs/adr/008-memory-fragmentation.md, docs/user/access-point.md, docs/dev/networking.md, docs/dev/dbt/system-images.md, CHANGELOG.md, ROADMAP.md, project/roadmap/board-runs-pending.md, specs/SPEC-bench-fix-01.md
-Delivered when: the verifier approves AND the board run of AC16 and AC17 has passed on the CardPuter and the T-Embed, kernel and sysbin flashed from the branch, with results in `project/roadmap/board-runs-pending.md` (LEG-37). The owner's gestures (AC18) may follow in the grouped session. `train/2026-12-24` does not merge before this.
+Delivered when: the verifier approves AND the board run of AC16 and AC17 has passed on the CardPuter and the T-Embed, and the Guition JC4880P443C has booted the branch (the zoned exec placement of `loader.c` reaches every board, LEG-37), kernel and sysbin flashed from the branch, with results in `project/roadmap/board-runs-pending.md` (LEG-37). The owner's gestures (AC18) may follow in the grouped session. `train/2026-12-24` does not merge before this.
 
 ## Context
 
@@ -29,12 +29,12 @@ Exec sizes on the CardPuter (pool 65536 B, gate margin 4096 B):
 | `kb_iomatrix` + `logd` | 4172 | derived: 66868 - 23344 - 20244 - 19108 |
 | Settings | 26032 | the failure log |
 | `hostapd` + `wifi_daemon` | 14192 | derived: 65536 - 27516 - 23828 free |
-| `wifi_daemon` / `hostapd` | 5948 / about 8244 | 5948 recorded on the M5 Core build; the rest derived |
-| wifi app | about 15708 | inferred: the largest free extent in the log |
+| `wifi_daemon` / `hostapd` | 6008 / 5876 | measured by AC1 (the 5948 and about 8244 first written here were a recorded M5 Core figure and a derivation, both wrong for the CardPuter build) |
+| wifi app | 15708 at the branch point (inferred), 16372 on the branch | AC1 |
 
-Two consequences, to confirm by AC1:
-1. Boot services + Settings + `hostapd` = about 61792 B against 61440 B allowed: short by about 352 B before this change adds a byte.
-2. The loader takes the best-fitting extent from its low end. A daemon started by a foreground app therefore lands right behind that app. When the app leaves, the free space is cut in two. With only `wifi_daemon` resident, launcher → wifi app → home leaves about 32072 B free with a largest extent of about 16364 B, under the launcher's 20244 B. Stopping the other daemon is necessary and not sufficient.
+Two consequences, checked by AC1 (figures below):
+1. **Does not hold.** Boot services + Settings + `hostapd` = 27544 + 26032 + 5876 = 59452 B against 61440 B allowed, 1988 B under. The 352 B shortfall came from the derived `hostapd` figure (8244 B against the measured 5876 B).
+2. **Holds, and it is worse than first written.** The loader takes the best-fitting extent from its low end. A daemon started by a foreground app therefore lands right behind that app. When the app leaves, the free space is cut in two. With only `wifi_daemon` resident, launcher → wifi app → home leaves about 32072 B free with a largest extent of about 16364 B, under the launcher's 20244 B. Stopping the other daemon is necessary and not sufficient.
 
 **What Linux does.** NetworkManager allows one active connection per WiFi device: starting a hotspot takes the station down, and the reverse. `ifup`/`ifdown`, `hostapd` and `wpa_supplicant` enforce nothing. The rule belongs to the program the person uses, not to the kernel or the daemons. This spec does the same: Settings and the WiFi apps enforce it, the shell stays free.
 
@@ -99,7 +99,7 @@ Two consequences, to confirm by AC1:
 - [ ] AC14 — **The reason is shown.** `test_settings_model.c`: a state file with `state=DISABLED`, `error=ENOENT` and `detail=hostapd: no configuration file` puts the detail text on the panel; an error with an empty detail shows the error name; `ENABLED` clears it. If no state file says `ENABLED` 10 s after the start, the panel says `hostapd` did not start the access point. "Access point starting" never outlives either outcome. No passphrase appears in any message.
 
 ### Gates and boards
-- [ ] AC15 — `python3 tools/dbt.py test` passes. `python3 tools/dbt.py flash kernel --build-only` and `buildall` pass with no new warning for the CardPuter, the T-Embed and the M5Stack Core. `system size` passes for every profile. `DUNEOS_ABI_VERSION` stays 21.
+- [ ] AC15 — `python3 tools/dbt.py test` passes. `python3 tools/dbt.py flash kernel --build-only` and `buildall` pass with no new warning for the CardPuter, the T-Embed and the M5Stack Core. `system size` passes for every profile. `DUNEOS_ABI_VERSION` stays 21. Run here: the CardPuter profiles. The T-Embed and M5Stack Core profiles (`system size`, including the per-daemon stages of the no-PSRAM `m5stack-core-*` profiles, whose access-point largest-block figure reads `not measured yet` and does not gate) need a build for their own board, which this run cannot make without editing `.duneos_board`: they run on matching builds as part of the board run, before merge.
 - [ ] AC16 — **Headless, CardPuter** (`tests/board/bench-fix-01.yaml`, `cardputer-full`, three passes, keys injected by the Q4 tool, access point open and named for the test, `/data` saved before the flash and restored):
   1. `shot arm`, one NEXT in the Network menu, `shot`: the capture holds an accent-coloured second row. On the old image the same steps capture nothing, because nothing is drawn.
   2. Sequences (b), (c) and (d) of AC6: `ps` shows the expected app after each step, never two network daemons, and `klog` has no `alloc failed`.
@@ -111,6 +111,34 @@ Two consequences, to confirm by AC1:
   2. `AP: turn on` with no saved name: it asks for the name, then the passphrase, and the row turns `on`.
   3. `Open Wi-Fi`: it says the access point stops. Leave: Settings is back.
 - [ ] AC19 — **Docs in the same change.** ADR 031 addendum: who decides after a failed handoff, and the order. ADR 008 addendum: placement of daemons. `docs/user/access-point.md` and `docs/dev/networking.md`: one at a time on boards without PSRAM, both from the shell at your own risk. `docs/dev/dbt/system-images.md`: the new stage. CHANGELOG, ROADMAP row and the CI pytest floor.
+
+## Recorded figures (fix round 1)
+
+**AC1.** `python3 tools/dbt.py system size --profile cardputer-full` reads each ELF's exec bytes and the manifest and relocation data give the rest (`read_app` in `tools/dbt/rambudget.py`). The apps below are unchanged by this branch, so their figures are the branch point's. `settings` and `wifi` changed: the branch-point `settings` is the 26032 B of the failure log, the branch is 27636 B; the branch-point `wifi` is not measurable here, the branch is 16372 B.
+
+| App | exec | data | heap | stack |
+| --- | --- | --- | --- | --- |
+| `usb_shell` | 23372 | 11116 | 0 | 11264 |
+| `kb_iomatrix` | 2804 | 772 | 0 | 5664 |
+| `logd` | 1368 | 2536 | 0 | 4688 |
+| `splash` | 5604 | 288 | 16384 | 6048 |
+| `networking` | 6288 | 2916 | 0 | 6144 |
+| `launcher` | 20244 | 7264 | 6144 | 5552 |
+| `settings` (branch) | 27636 | 7588 | 12288 | 6496 |
+| `wifi` (branch) | 16372 | 9272 | 8192 | 6656 |
+| `wifi_daemon` | 6008 | 1124 | 0 | 10064 |
+| `hostapd` | 5876 | 4264 | 0 | 8032 |
+| `recover` (new) | 5428 | 2060 | 4096 | 5216 |
+
+Consequence 1 does not hold (59452 B, 1988 B under the limit; with this branch's Settings, 61056 B with `hostapd` and 61188 B with `wifi_daemon`, both under 61440 B). Consequence 2 holds and has a second cause that the zones alone do not remove: `splash` and `networking` load at boot and leave, and with `splash` first the two holes they leave (5604 B and 5008 B once Settings is resident) are kept apart by `kb_iomatrix` and `logd`, so neither holds `hostapd` (5876 B) or `wifi_daemon` (6008 B). The CardPuter profiles now start `kb_iomatrix`, `usb_shell` and `logd` before `splash`; the holes join and the four sequences of AC6 find room with Settings at 27636 B. The gate replays the profile's own order (`profile_boot` in `tools/dbt/rambudget.py`).
+
+**AC2, AC3, AC4, AC5 on `97a5b0d6`.**
+- AC3: `offenders()` of `test_action_menu_redraw.py` run over the tree of `97a5b0d6` returns `['apps/user/settings/settings.c']`; over the index it returns `[]`.
+- AC5: `discarded_launches()` of `test_supervisor_launch_result.py` over `supervisor.c` of `97a5b0d6` returns the lines `[350, 358]` of `supervisor_task()` (the child-failure relaunch and the watch relaunch); over the index, `[]`.
+- AC4: `tests/host/test_svc_policy.c` of this branch does not build against `kernel/duneos_kernel/src/supervisor_policy.c` of `97a5b0d6` (`duneos_recover_t`, `duneos_recover_start`, `duneos_recover_after`, `duneos_recover_limbo_expired` and `duneos_recover_slot_is_foreground` are undeclared there): the rule did not exist, it was two ignored `duneos_supervisor_launch_policy()` calls.
+- AC2: the menu code the test drives (`settings_menu.c`, `sm_menu_feed`) did not exist at `97a5b0d6`, where `menu_intent()` dropped `UI_ACTION_MENU_MOVED`; AC3 names that file. There is no base build of the test.
+
+**AC9.** Exec: Settings + `hostapd` + boot services = 27636 + 5876 + 27544 = 61056 B, 384 B under 61440 B; with `wifi_daemon`, 61188 B. Kernel, from the new statics (`s_home_path` 128 B, `s_ladder_name` 64 B, `s_limbo` and `s_limbo_since_ms` 8 B): about 200 B of `.dram0.bss`, under the 256 B allowed; `supervisor.c` and `supervisor_policy.c` carry no `IRAM_ATTR`, so `.iram0.text` grows by 0 B. The supervisor stack gains the frame of `recover_foreground()` (a `duneos_recover_t` and a few locals) on the path to the loader, under 128 B; `recover_note()`'s 160 B buffer is on a shallower path. Read from the map of the kernel built on this branch (`build-m5stack-cardputer/duneos.map`, before the last review round): `.dram0.data` 21845 B, `.dram0.bss` 38040 B, `.iram0.text` 56423 B; the new statics are in it as `s_limbo` 1 B, `s_limbo_since_ms` 4 B, `s_ladder_name` 64 B and `s_home_path` 128 B, 197 B plus 3 B of padding, under the 256 B allowed. A base kernel build is not available here (a second build tree needs `.duneos_board`, which this run may not create), so the comparison of the totals with the branch point, and the supervisor stack peak, are confirmed by the board run (AC16 step 4 records `BootStackTotal` and `BootStackPeak` of `/proc/meminfo` and the `supervisor stack peak` klog line of each boot).
 
 ## Out of scope
 

@@ -209,7 +209,8 @@ const char *sm_lr_pref(int row, const led_ring_cfg_t *cfg, char *val, int cap);
 #define SM_AP_STATE_PATH "/tmp/state/hostapd"
 #define SM_AP_CONF_DIR   "/data/hostapd"
 #define SM_AP_CONF_PATH  "/data/hostapd/hostapd.conf"
-#define SM_AP_CONF_CAP   1024      /* bytes of hostapd.conf the app reads and writes */
+#define SM_AP_CONF_ETC_PATH "/etc/hostapd/hostapd.conf"
+#define SM_AP_CONF_CAP   1024     /* bytes of hostapd.conf the app reads and writes */
 #define SM_AP_SSID_MAX   32
 #define SM_AP_PSK_MIN    8
 #define SM_AP_PSK_MAX    63
@@ -219,6 +220,7 @@ typedef struct {
     bool running;            /* a hostapd slot runs and its state file exists */
     bool enabled;            /* state=ENABLED */
     char error[16];          /* "" when none */
+    char detail[48];         /* hostapd's own words for the error, "" when none */
     char ssid[SM_AP_SSID_MAX + 1];
     char address[16];
     char security[40];      /* "open", or the key management and cipher */
@@ -237,11 +239,57 @@ void sm_ap_parse(const char *state_text, bool installed, bool alive, sm_ap_view_
  * or "error: <name>". */
 void sm_ap_row(const sm_ap_view_t *v, char *out, int cap);
 
-typedef enum { SM_AP_START = 0, SM_AP_ENABLE, SM_AP_DISABLE } sm_ap_act_t;
+typedef enum { SM_AP_START = 0, SM_AP_ENABLE, SM_AP_DISABLE, SM_AP_ASK_NAME } sm_ap_act_t;
 
 /* What the on/off action does: start hostapd by name when it is not running, ENABLE when it
  * runs disabled, DISABLE when it runs enabled. */
 sm_ap_act_t sm_ap_toggle(const sm_ap_view_t *v);
+
+/* Whether either hostapd.conf (the saved one under /data, else the one under /etc) names the
+ * access point; NULL for a file that does not exist. */
+bool sm_ap_has_name(const char *conf_data, const char *conf_etc);
+
+/* sm_ap_toggle, except that a start with no saved name asks for it first. */
+sm_ap_act_t sm_ap_toggle_named(const sm_ap_view_t *v, bool name_saved);
+
+/* The status line while the access point is being started: "Access point starting" until
+ * it is ENABLED or an error shows (then ""), and past SM_AP_START_WAIT_S seconds the line
+ * that says hostapd did not start it. Returns whether the start is still pending. */
+#define SM_AP_START_WAIT_S 10
+bool sm_ap_start_status(const sm_ap_view_t *v, uint32_t elapsed_s, char *out, int cap);
+
+/* The name and passphrase entries of the access point, as one flow the host tests drive:
+ * AP: turn on with no saved name asks for the name, then the passphrase (unless a valid
+ * one is saved), then saves and starts. Cancelling an entry writes and starts nothing. */
+typedef enum { SM_APF_IDLE = 0, SM_APF_SSID, SM_APF_PSK } sm_apf_step_t;
+
+typedef struct {
+    sm_apf_step_t step;
+    bool          start_after_save;                 /* the flow was opened by AP: turn on */
+    char          ssid[SM_AP_SSID_MAX + 1];         /* the name of a save waiting on the passphrase */
+} sm_apf_t;
+
+typedef enum {
+    SM_APF_REJECT,   /* the entry is invalid: it stays open, nothing is written */
+    SM_APF_NEXT,     /* the passphrase is asked next */
+    SM_APF_SAVE,     /* write ssid and psk, then call sm_apf_saved() */
+    SM_APF_NO_NAME,  /* a passphrase with no name to go with it: closed, nothing is written */
+} sm_apf_out_t;
+
+void sm_apf_begin(sm_apf_t *f, sm_apf_step_t step, bool start_after_save);
+
+/* `text` is what the person submitted at f->step. `saved` is what the configuration holds
+ * for the other half ("" when none): its passphrase at the name step, its name at the
+ * passphrase step. On SM_APF_SAVE, ssid_out (SM_AP_SSID_MAX + 1) and psk_out (psk_cap) hold
+ * what to write. */
+sm_apf_out_t sm_apf_submit(sm_apf_t *f, const char *text, const char *saved, char *ssid_out,
+                           char *psk_out, size_t psk_cap);
+
+/* The entry was cancelled: back to idle, no start pending. */
+void sm_apf_cancel(sm_apf_t *f);
+
+/* The write ended with `rc`. True when the access point is to start now. */
+bool sm_apf_saved(sm_apf_t *f, int rc);
 
 /* 0, or -EINVAL: 1-32 printable bytes / 8-63 printable ASCII bytes. Checked before any write. */
 int sm_ap_check_ssid(const char *ssid);

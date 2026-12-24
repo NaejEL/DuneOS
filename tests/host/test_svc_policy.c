@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include "duneos/supervisor_policy.h"
+#include "duneos/abi.h"
 #include "tassert.h"
 
 /* supervisor.c before SVC-01, verbatim in substance: the reference a run
@@ -349,8 +350,144 @@ static void test_stop_code_preserved(void)
     CHECK_INT(duneos_supervisor_stop_code(true), 130);
 }
 
+/* The supervisor's loop with the launch result injected: `res` holds the result of
+ * each successive attempt (0 = it loaded). Returns the steps run, in order. */
+#define MAXSTEPS 8
+typedef struct {
+    duneos_recover_step_t steps[MAXSTEPS];
+    int                   n;
+    bool                  loaded;
+} ladder_t;
+
+static ladder_t run_ladder(bool have_home, bool caller_is_home, const int *res, int nres)
+{
+    ladder_t l = { .n = 0, .loaded = false };
+    duneos_recover_t r;
+    duneos_recover_start(&r, have_home, caller_is_home);
+    while (r.step != DUNEOS_RECOVER_GIVE_UP && l.n < MAXSTEPS) {
+        int err = l.n < nres ? res[l.n] : -EIO;
+        l.steps[l.n++] = r.step;
+        if (err == 0) { l.loaded = true; return l; }
+        duneos_recover_after(&r, err);
+    }
+    return l;
+}
+
+#define S_CALLER DUNEOS_RECOVER_CALLER
+#define S_AGAIN  DUNEOS_RECOVER_CALLER_AGAIN
+#define S_HOME   DUNEOS_RECOVER_HOME
+#define S_FALL   DUNEOS_RECOVER_FALLBACK
+
+static void test_recover_caller_returns(void)
+{
+    const int res[] = { 0 };
+    ladder_t l = run_ladder(true, false, res, 1);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 1);
+    CHECK_INT(l.steps[0], S_CALLER);
+}
+
+static void test_recover_enomem_then_success(void)
+{
+    const int res[] = { -ENOMEM, 0 };
+    ladder_t l = run_ladder(true, false, res, 2);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 2);
+    CHECK_INT(l.steps[1], S_AGAIN);
+}
+
+static void test_recover_caller_fails_twice_then_home(void)
+{
+    const int res[] = { -ENOMEM, -ENOMEM, 0 };
+    ladder_t l = run_ladder(true, false, res, 3);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 3);
+    CHECK_INT(l.steps[2], S_HOME);
+}
+
+static void test_recover_other_error_skips_the_second_try(void)
+{
+    const int res[] = { -ENOENT, 0 };
+    ladder_t l = run_ladder(true, false, res, 2);
+    CHECK(l.loaded);
+    CHECK_INT(l.steps[1], S_HOME);
+}
+
+static void test_recover_home_fails_then_fallback(void)
+{
+    const int res[] = { -ENOENT, -ENOENT, 0 };
+    ladder_t l = run_ladder(true, false, res, 3);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 3);
+    CHECK_INT(l.steps[2], S_FALL);
+}
+
+static void test_recover_all_fail_gives_up(void)
+{
+    const int res[] = { -ENOMEM, -ENOMEM, -ENOENT, -ENOENT };
+    ladder_t l = run_ladder(true, false, res, 4);
+    CHECK(!l.loaded);
+    CHECK_INT(l.n, 4);
+    CHECK_INT(l.steps[0], S_CALLER);
+    CHECK_INT(l.steps[1], S_AGAIN);
+    CHECK_INT(l.steps[2], S_HOME);
+    CHECK_INT(l.steps[3], S_FALL);
+}
+
+static void test_recover_the_caller_is_home_is_not_tried_twice(void)
+{
+    const int res[] = { -ENOENT, 0 };
+    ladder_t l = run_ladder(true, true, res, 2);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 2);
+    CHECK_INT(l.steps[0], S_CALLER);
+    CHECK_INT(l.steps[1], S_FALL);
+}
+
+static void test_recover_no_home_goes_to_the_fallback(void)
+{
+    const int res[] = { -ENOENT, 0 };
+    ladder_t l = run_ladder(false, false, res, 2);
+    CHECK(l.loaded);
+    CHECK_INT(l.steps[1], S_FALL);
+}
+
+static void test_recover_limbo_restarts_after_ten_seconds(void)
+{
+    CHECK(!duneos_recover_limbo_expired(1000, 10999, false));
+    CHECK(duneos_recover_limbo_expired(1000, 11000, false));
+    CHECK(!duneos_recover_limbo_expired(1000, 60000, true));
+    CHECK(duneos_recover_limbo_expired(0xFFFFFF00u, 0x00002800u, false));
+}
+
+static void test_recover_a_daemon_is_not_a_foreground_app(void)
+{
+    CHECK(duneos_recover_slot_is_foreground(true, DUNEOS_PERM_FB | DUNEOS_PERM_INPUT));
+    CHECK(!duneos_recover_slot_is_foreground(true, DUNEOS_PERM_NET | DUNEOS_PERM_NET_ADMIN));
+    CHECK(!duneos_recover_slot_is_foreground(false, DUNEOS_PERM_FB));
+}
+
+static void test_recover_a_stop_still_cancels_the_handoff(void)
+{
+    CHECK_INT(duneos_supervisor_exit_action(DUNEOS_RESTART_ALWAYS, 0, true, false, true),
+              DUNEOS_EXIT_ACTION_STOPPED);
+    CHECK_INT(duneos_supervisor_exit_action(DUNEOS_RESTART_ALWAYS, 0, false, false, true),
+              DUNEOS_EXIT_ACTION_HANDOFF);
+}
+
 int main(void)
 {
+    test_recover_caller_returns();
+    test_recover_enomem_then_success();
+    test_recover_caller_fails_twice_then_home();
+    test_recover_other_error_skips_the_second_try();
+    test_recover_home_fails_then_fallback();
+    test_recover_all_fail_gives_up();
+    test_recover_the_caller_is_home_is_not_tried_twice();
+    test_recover_no_home_goes_to_the_fallback();
+    test_recover_limbo_restarts_after_ten_seconds();
+    test_recover_a_daemon_is_not_a_foreground_app();
+    test_recover_a_stop_still_cancels_the_handoff();
     test_exit_log_level();
     test_fd_reclaim_log_level();
     test_matrix();

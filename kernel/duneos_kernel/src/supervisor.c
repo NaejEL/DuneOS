@@ -60,6 +60,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <setjmp.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <string.h>
 #include <stdlib.h>
@@ -580,6 +581,108 @@ static duneos_exit_observer_fn s_exit_observer = NULL;
 static char s_chain_watch_name[DUNEOS_APP_NAME_MAX];
 static char s_chain_launch_path[DUNEOS_PATH_MAX];
 
+/* BENCH-FIX-01: the first app of this boot that handed off and that init started
+ * with restart: always; what the board falls back to when the caller cannot return.
+ * Written and read by supervisor_task only. */
+static char     s_home_path[DUNEOS_PATH_MAX];
+/* The app the ladder last relaunched: its restart policy is ALWAYS, but init did not
+ * start it, so it is never taken for the home app. */
+static char     s_ladder_name[DUNEOS_APP_NAME_MAX];
+/* Entered when not even the fallback screen loads; read by the WDT timer too. */
+static volatile bool     s_limbo;
+static volatile uint32_t s_limbo_since_ms;
+
+/* What the fallback screen shows: the app that could not start and why. */
+static void recover_note(const char *app, int err)
+{
+    char text[DUNEOS_PATH_MAX + 32];
+    int n = snprintf(text, sizeof(text), "app=%s\nerror=%d\n", app, -err);
+    mkdir("/tmp/state", 0755);
+    int fd = open("/tmp/state/recover", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return;
+    if (n > 0) (void)write(fd, text, (size_t)n);
+    close(fd);
+}
+
+static app_slot_t *slot_by_name(const char *name);
+
+static const char *recover_step_name(duneos_recover_step_t s, bool have_home)
+{
+    switch (s) {
+    case DUNEOS_RECOVER_CALLER:
+    case DUNEOS_RECOVER_CALLER_AGAIN: return "the caller again";
+    case DUNEOS_RECOVER_HOME:         return "the home app";
+    case DUNEOS_RECOVER_FALLBACK:     return "the fallback screen";
+    default:
+        return have_home ? "a restart in 10 s unless another app starts"
+                         : "nothing: no home app is known, the board is left as it is";
+    }
+}
+
+static void app_name_of(const char *path, char *out, size_t cap)
+{
+    const char *base = strrchr(path, '/');
+    strlcpy(out, base ? base + 1 : path, cap);
+    char *dot = strchr(out, '.');
+    if (dot) *dot = '\0';
+}
+
+/* Puts a foreground app back on screen after a handoff that did not return. The
+ * ladder is the pure rule in supervisor_policy.c; this runs it with the loader. */
+static void recover_foreground(const char *caller, const char *why)
+{
+    duneos_recover_t r;
+    const bool have_home = s_home_path[0] != '\0';
+    duneos_recover_start(&r, have_home, have_home && strcmp(caller, s_home_path) == 0);
+    klog_d(TAG, "handoff: %s — bringing back '%s'", why, caller);
+    int first_err = 0;
+
+    for (;;) {
+        const char *path = caller;
+        duneos_restart_policy_t policy = DUNEOS_RESTART_ALWAYS;
+        switch (r.step) {
+        case DUNEOS_RECOVER_CALLER_AGAIN:
+            osal_delay_ms(DUNEOS_RECOVER_ENOMEM_WAIT_MS);
+            break;
+        case DUNEOS_RECOVER_HOME: {
+            char home[DUNEOS_APP_NAME_MAX];
+            app_name_of(s_home_path, home, sizeof(home));
+            if (slot_by_name(home)) {
+                s_limbo = false;
+                return;
+            }
+            path = s_home_path;
+            break;
+        }
+        case DUNEOS_RECOVER_FALLBACK:
+            path   = DUNEOS_RECOVER_APP_PATH;
+            policy = DUNEOS_RESTART_NO;
+            recover_note(caller, first_err);
+            break;
+        case DUNEOS_RECOVER_GIVE_UP:
+            if (!have_home) {
+                klog_e(TAG, "handoff: nothing could be brought back and no home app is known — leaving the board as it is");
+            } else if (!s_limbo) {
+                s_limbo_since_ms = osal_uptime_ms();
+                s_limbo          = true;
+            }
+            return;
+        default:
+            break;
+        }
+        int err = duneos_supervisor_launch_policy(path, policy);
+        if (err == 0) {
+            s_limbo = false;
+            if (policy == DUNEOS_RESTART_ALWAYS) app_name_of(path, s_ladder_name, sizeof(s_ladder_name));
+            return;
+        }
+        if (!first_err) first_err = err;
+        duneos_recover_step_t next = duneos_recover_after(&r, err);
+        klog_e(TAG, "handoff: '%s' did not start (err %d) — next: %s",
+               path, err, recover_step_name(next, have_home));
+    }
+}
+
 /* Minimum pool size accepted by multi_heap_register (internal requirement) */
 #define MULTI_HEAP_MIN_SIZE  64u
 
@@ -974,6 +1077,18 @@ static void wdt_timer_cb(void *arg)
 {
     (void)arg;
     uint32_t now = osal_uptime_ms();
+    if (s_limbo) {
+        bool foreground = false;
+        for (const app_slot_t *s = s_slot_head; s; s = s->next)
+            if (duneos_recover_slot_is_foreground(s->active, s->perms)) foreground = true;
+        if (foreground) {
+            s_limbo_since_ms = now;
+            s_limbo          = false;
+        } else if (duneos_recover_limbo_expired(s_limbo_since_ms, now, false)) {
+            osal_panic_print("[KERN] handoff: no app could be brought back — restarting\n");
+            esp_restart();
+        }
+    }
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         /* Decided and marked against one generation: a relaunch into this
          * slot cannot bump it in between, so the message names the instance
@@ -1481,9 +1596,12 @@ static void supervisor_task(void *arg)
             int rerr = launch_policy_keeping(rpath, policy, &kept_stack, NULL);
             void *unused = duneos_stack_stash_drain(&kept_stack);
             if (unused) duneos_supervisor_arena_free(unused);
-            if (rerr != 0)
+            if (rerr != 0) {
                 klog_e(TAG, "'%s' relaunch FAILED (err %d) — service will not restart",
                        name, rerr);
+                if (s_home_path[0] && strcmp(rpath, s_home_path) == 0)
+                    recover_foreground(rpath, "the home app could not restart");
+            }
             osal_mutex_lock(s_lock);
             s_want_restart--;
             osal_mutex_unlock(s_lock);
@@ -1501,12 +1619,17 @@ static void supervisor_task(void *arg)
             char *dot = strchr(s_chain_watch_name, '.');
             if (dot) *dot = '\0';
             strlcpy(s_chain_launch_path, rpath, sizeof(s_chain_launch_path));
+            if (!s_home_path[0] && policy == DUNEOS_RESTART_ALWAYS &&
+                strcmp(name, s_ladder_name) != 0)
+                strlcpy(s_home_path, rpath, sizeof(s_home_path));
             klog_i(TAG, "handoff: '%s' exited → launching '%s'", name, chain_child);
-            if (duneos_supervisor_launch_policy(chain_child, DUNEOS_RESTART_NO) != 0) {
-                klog_e(TAG, "handoff: child launch failed — relaunching '%s'", name);
+            int cerr = duneos_supervisor_launch_policy(chain_child, DUNEOS_RESTART_NO);
+            if (cerr != 0) {
+                klog_e(TAG, "handoff: child '%s' did not start (err %d) — next: bringing '%s' back",
+                       chain_child, cerr, rpath);
                 s_chain_watch_name[0]  = '\0';
                 s_chain_launch_path[0] = '\0';
-                duneos_supervisor_launch_policy(rpath, DUNEOS_RESTART_ALWAYS);
+                recover_foreground(rpath, "child launch failed");
             }
         } else if (s_chain_watch_name[0] && strcmp(name, s_chain_watch_name) == 0) {
             char parent[DUNEOS_PATH_MAX];
@@ -1514,7 +1637,13 @@ static void supervisor_task(void *arg)
             s_chain_watch_name[0]  = '\0';
             s_chain_launch_path[0] = '\0';
             klog_i(TAG, "handoff: '%s' exited → relaunching '%s'", name, parent);
-            duneos_supervisor_launch_policy(parent, DUNEOS_RESTART_ALWAYS);
+            recover_foreground(parent, "the parent could not return");
+        } else if (s_home_path[0] && strcmp(rpath, DUNEOS_RECOVER_APP_PATH) == 0) {
+            klog_i(TAG, "handoff: the fallback screen left — opening the home app");
+            recover_foreground(s_home_path, "the fallback screen was dismissed");
+        } else if (s_limbo && s_home_path[0]) {
+            klog_i(TAG, "handoff: '%s' exited — retrying the home app", name);
+            recover_foreground(s_home_path, "retry after another exit");
         }
 
         /* Phase 25.4: notify registered observers (init.c uses this for the

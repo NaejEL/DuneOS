@@ -12,6 +12,7 @@ apps_flash:
 - usb_shell
 - splash
 - launcher
+- recover
 - iconcache
 - logd
 - battery_daemon

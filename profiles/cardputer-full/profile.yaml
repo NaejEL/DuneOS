@@ -12,6 +12,7 @@ apps_flash:
 - kb_iomatrix
 - usb_shell
 - launcher
+- recover
 - iconcache
 - logd
 # settings and the wifi app it hands off to stay in flash: the launcher lists
@@ -35,15 +36,17 @@ apps_flash:
 # ~40-50 KiB of DRAM, and on the no-PSRAM CardPuter that DRAM is the scarce
 # resource (contiguous app arena). The .dap stays staged in /bin so a future
 # "WiFi on demand" path can launch it when a network app actually needs it.
+# The boot services that stay load before splash and networking, which leave: a hole they
+# leave between two residents is a hole no daemon fits (exec pool placement, ADR 008).
 init_flash:
-- path: /bin/splash.dap
-  restart: no
 - path: /bin/kb_iomatrix.dap
   restart: always
 - path: /bin/usb_shell.dap
   restart: always
 - path: /bin/logd.dap
   restart: always
+- path: /bin/splash.dap
+  restart: no
 - path: /bin/networking.dap
   restart: no
 - path: /bin/launcher.dap

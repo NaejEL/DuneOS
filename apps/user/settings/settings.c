@@ -37,10 +37,12 @@
 #include "duneos/ambient.h"
 #include "duneos/battery_ioctl.h"
 #include "duneos/known_yaml.h"
+#include "duneos/net_exclusive.h"
 #include "duneos/meminfo.h"
 #include "duneos/sd_ioctl.h"
 #include "duneos/libdune.h"
 
+#include "settings_menu.h"
 #include "settings_model.h"
 
 extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
@@ -64,7 +66,8 @@ extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 enum { MODE_LIST, MODE_PANEL, MODE_MENU, MODE_THEME, MODE_WALL, MODE_BRIGHTNESS, MODE_INPUT,
        MODE_LEDRING, MODE_TEXT };
 enum { ACT_OPEN_WIFI, ACT_RESTART, ACT_SD_EJECT, ACT_SD_REMOUNT, ACT_SD_FORMAT,
-       ACT_SD_FORMAT_GO, ACT_AP_SSID, ACT_AP_PSK, ACT_AP_TOGGLE };
+       ACT_SD_FORMAT_GO, ACT_AP_SSID, ACT_AP_PSK, ACT_AP_TOGGLE,
+       ACT_AP_CONFIRM };
 enum { TEXT_AP_SSID, TEXT_AP_PSK };
 
 #define AP_SLOTS_MAX 16
@@ -123,7 +126,8 @@ typedef struct {
     ui_text_entry_t  te;
     char             te_buf[AP_TEXT_CAP];
     char             te_render[AP_TEXT_CAP];
-    char             ap_ssid[SM_AP_SSID_MAX + 1];  /* the SSID of a save waiting on the passphrase */
+    sm_apf_t         apf;                          /* the access point's name and passphrase entries */
+    uint32_t         ap_started_s;                 /* uptime of the start still being waited on */
 } app_t;
 
 /* Scan order of the loader (loader.c s_scan_dirs). */
@@ -288,27 +292,89 @@ static int ap_save(app_t *a, const char *ssid, const char *psk)
     return rc;
 }
 
-static void ap_toggle(app_t *a)
+static void wipe(void *p, size_t n);
+static void open_text(app_t *a, int kind, const char *prefill);
+
+static void netx_status(const char *msg, void *ctx)
+{
+    app_t *a = ctx;
+    snprintf(a->status, STATUS_LEN, "%s", msg);
+    ui_statusbar(a->ui, a->status);
+    ui_flush(a->ui);
+}
+
+static bool ap_name_saved(void)
+{
+    char *data = malloc(SM_AP_CONF_CAP);
+    char *etc  = malloc(SM_AP_CONF_CAP);
+    bool saved = false;
+    if (data && etc) {
+        bool d = read_text(SM_AP_CONF_PATH, data, SM_AP_CONF_CAP) >= 0;
+        bool e = read_text(SM_AP_CONF_ETC_PATH, etc, SM_AP_CONF_CAP) >= 0;
+        saved = sm_ap_has_name(d ? data : NULL, e ? etc : NULL);
+    }
+    if (data) { wipe(data, SM_AP_CONF_CAP); free(data); }
+    if (etc)  { wipe(etc, SM_AP_CONF_CAP);  free(etc); }
+    return saved;
+}
+
+static void ap_start(app_t *a)
+{
+    netx_ops_t ops;
+    netx_sys_ops(&ops, netx_status, a);
+    int rc = netx_start(&ops, NETX_ACCESS_POINT);
+    if (rc == 0) {
+        a->ap_started_s = uptime_s() ? uptime_s() : 1;
+        snprintf(a->status, STATUS_LEN, "Access point starting");
+    } else if (rc != -ETIMEDOUT) {
+        snprintf(a->status, STATUS_LEN, "Cannot start hostapd");
+    }
+}
+
+static void open_menu(app_t *a, int id, const char *title, const char *label);
+
+/* Asks first when starting would stop the station: the person may be on that link.
+ * True when the confirmation opened (it draws itself). */
+static bool ap_start_or_confirm(app_t *a)
+{
+    netx_ops_t ops;
+    netx_sys_ops(&ops, netx_status, a);
+    if (netx_would_stop(&ops, NETX_ACCESS_POINT)) {
+        open_menu(a, ACT_AP_CONFIRM, "Stops Wi-Fi", "Turn on the AP");
+        return true;
+    }
+    ap_start(a);
+    return false;
+}
+
+/* True when it opened the name entry instead: the caller must not draw the panel over it. */
+static bool ap_toggle(app_t *a)
 {
     ap_reload(a, false);
-    switch (sm_ap_toggle(&a->ap)) {
+    a->status[0] = '\0';
+    switch (sm_ap_toggle_named(&a->ap, ap_name_saved())) {
+    case SM_AP_ASK_NAME:
+        sm_apf_begin(&a->apf, SM_APF_SSID, true);
+        open_text(a, TEXT_AP_SSID, NULL);
+        return true;
     case SM_AP_START:
-    {
-        char path[PATH_LEN];
-        snprintf(a->status, STATUS_LEN, "%s",
-                 find_app("hostapd", path, PATH_LEN) == 0 && duneos_supervisor_launch(path) >= 0
-                 ? "Access point starting" : "Cannot start hostapd");
-        break;
-    }
+        return ap_start_or_confirm(a);
     case SM_AP_ENABLE:
         snprintf(a->status, STATUS_LEN, "%s",
                  ap_send("ENABLE") == 0 ? "Access point on" : "hostapd not reachable");
         break;
-    default:
+    default: {
+        int sent = ap_send("DISABLE");
+        netx_ops_t ops;
+        netx_sys_ops(&ops, netx_status, a);
+        int stopped = netx_release_access_point(&ops);
         snprintf(a->status, STATUS_LEN, "%s",
-                 ap_send("DISABLE") == 0 ? "Access point off" : "hostapd not reachable");
+                 stopped != 0 ? "hostapd did not stop"
+                 : sent == 0  ? "Access point off" : "hostapd not reachable");
         break;
     }
+    }
+    return false;
 }
 
 /* ----- panel contents ------------------------------------------------------- */
@@ -1281,53 +1347,44 @@ static void text_close(app_t *a, const char *status)
 static void text_save(app_t *a, const char *ssid, const char *psk)
 {
     int rc = ap_save(a, ssid, psk);
+    const bool start = sm_apf_saved(&a->apf, rc);
     char msg[STATUS_LEN];
     if (rc == 0) snprintf(msg, sizeof(msg), "Saved");
     else         snprintf(msg, sizeof(msg), "Not saved (%d)", -rc);
     text_close(a, msg);
+    if (start && !ap_start_or_confirm(a)) {
+        a->nrows = fill(a, SM_NETWORK, a->rows);
+        draw_all(a);
+    }
 }
 
 static void text_submit(app_t *a)
 {
-    if (a->text_kind == TEXT_AP_SSID) {
-        if (sm_ap_check_ssid(a->te_buf) != 0) {
-            snprintf(a->status, STATUS_LEN, "SSID: 1 to %d characters", SM_AP_SSID_MAX);
-            draw_all(a);
-            return;
-        }
-        snprintf(a->ap_ssid, sizeof(a->ap_ssid), "%s", a->te_buf);
-        char psk[AP_TEXT_CAP];
-        bool have = ap_conf_value("wpa_passphrase", psk, sizeof(psk)) && sm_ap_check_psk(psk) == 0;
-        if (have) {
-            text_close(a, "");
-            text_save(a, a->ap_ssid, psk);
-        } else {
-            wipe(a->te_buf, sizeof(a->te_buf));
-            open_text(a, TEXT_AP_PSK, NULL);
-        }
-        wipe(psk, sizeof(psk));
-        return;
-    }
-
-    if (sm_ap_check_psk(a->te_buf) != 0) {
-        snprintf(a->status, STATUS_LEN, "Passphrase: %d to %d characters", SM_AP_PSK_MIN,
-                 SM_AP_PSK_MAX);
+    char saved[AP_TEXT_CAP], ssid[SM_AP_SSID_MAX + 1], psk[AP_TEXT_CAP];
+    const bool was_ssid = a->apf.step == SM_APF_SSID;
+    ap_conf_value(was_ssid ? "wpa_passphrase" : "ssid", saved, sizeof(saved));
+    sm_apf_out_t out = sm_apf_submit(&a->apf, a->te_buf, saved, ssid, psk, sizeof(psk));
+    switch (out) {
+    case SM_APF_REJECT:
+        if (was_ssid) snprintf(a->status, STATUS_LEN, "SSID: 1 to %d characters", SM_AP_SSID_MAX);
+        else snprintf(a->status, STATUS_LEN, "Passphrase: %d to %d characters", SM_AP_PSK_MIN,
+                      SM_AP_PSK_MAX);
         draw_all(a);
-        return;
-    }
-    char psk[AP_TEXT_CAP];
-    snprintf(psk, sizeof(psk), "%s", a->te_buf);
-    char ssid[SM_AP_SSID_MAX + 1];
-    if (a->ap_ssid[0]) snprintf(ssid, sizeof(ssid), "%s", a->ap_ssid);
-    else               ap_conf_value("ssid", ssid, sizeof(ssid));
-    if (sm_ap_check_ssid(ssid) != 0) {
+        break;
+    case SM_APF_NEXT:
+        wipe(a->te_buf, sizeof(a->te_buf));
+        open_text(a, TEXT_AP_PSK, NULL);
+        break;
+    case SM_APF_NO_NAME:
         text_close(a, "Set the SSID first");
-    } else {
+        break;
+    default:
         text_close(a, "");
         text_save(a, ssid, psk);
+        break;
     }
     wipe(psk, sizeof(psk));
-    a->ap_ssid[0] = '\0';
+    wipe(saved, sizeof(saved));
 }
 
 static void draw_text(app_t *a)
@@ -1359,7 +1416,7 @@ static void text_intent(app_t *a, const duneos_intent_t *it)
         text_submit(a);
         break;
     case UI_TEXT_ENTRY_CANCEL:
-        a->ap_ssid[0] = '\0';
+        sm_apf_cancel(&a->apf);
         text_close(a, "");
         break;
     default:
@@ -1369,7 +1426,9 @@ static void text_intent(app_t *a, const duneos_intent_t *it)
 
 static void menu_intent(app_t *a, const duneos_intent_t *it)
 {
-    int r = ui_action_menu_intent(&a->menu, it);
+    bool redraw;
+    int r = sm_menu_feed(&a->menu, it, &redraw);
+    if (redraw) { draw_all(a); return; }
     if (r == ACT_SD_EJECT)    { sd_run(a, SDCTL_EJECT, "Eject");     return; }
     if (r == ACT_SD_REMOUNT)  { sd_run(a, SDCTL_REMOUNT, "Remount"); return; }
     if (r == ACT_SD_FORMAT)   { open_format_menu(a);                 return; }
@@ -1383,17 +1442,18 @@ static void menu_intent(app_t *a, const duneos_intent_t *it)
     if (r == ACT_AP_SSID) {
         char ssid[SM_AP_SSID_MAX + 1];
         ap_conf_value("ssid", ssid, sizeof(ssid));
-        a->ap_ssid[0] = '\0';
+        sm_apf_begin(&a->apf, SM_APF_SSID, false);
         open_text(a, TEXT_AP_SSID, ssid[0] ? ssid : NULL);
         return;
     }
     if (r == ACT_AP_PSK) {
-        a->ap_ssid[0] = '\0';
+        sm_apf_begin(&a->apf, SM_APF_PSK, false);
         open_text(a, TEXT_AP_PSK, NULL);
         return;
     }
-    if (r == ACT_AP_TOGGLE) {
-        ap_toggle(a);
+    if (r == ACT_AP_CONFIRM || r == ACT_AP_TOGGLE) {
+        if (r == ACT_AP_CONFIRM) ap_start(a);
+        else if (ap_toggle(a)) return;
         a->mode = MODE_PANEL;
         a->nrows = fill(a, SM_NETWORK, a->rows);
         draw_all(a);
@@ -1413,8 +1473,16 @@ static void refresh(app_t *a)
     if (a->mode != MODE_PANEL || a->panel == SM_STORAGE || a->panel == SM_SDCARD) return;
     row_t now[ROWS_MAX];
     if (a->panel == SM_NETWORK) ap_reload(a, false);
+    bool status_moved = false;
+    if (a->panel == SM_NETWORK && a->ap_started_s) {
+        char line[STATUS_LEN];
+        bool pending = sm_ap_start_status(&a->ap, uptime_s() - a->ap_started_s, line, sizeof(line));
+        status_moved = strcmp(line, a->status) != 0;
+        memcpy(a->status, line, STATUS_LEN);
+        if (!pending) a->ap_started_s = 0;
+    }
     int n = fill(a, a->panel, now);
-    if (n == a->nrows && memcmp(now, a->rows, sizeof(now)) == 0) return;
+    if (!status_moved && n == a->nrows && memcmp(now, a->rows, sizeof(now)) == 0) return;
     memcpy(a->rows, now, sizeof(now));
     a->nrows = n;
     if (a->scroll + panel_rows(a) > n)
