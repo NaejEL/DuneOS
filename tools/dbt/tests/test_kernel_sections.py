@@ -299,8 +299,7 @@ def test_an_export_that_loads_an_app_is_classed_by_the_section_around_the_load(t
 def test_a_launch_without_a_section_around_the_load_is_found(tree):
     files = dict(tree)
     files[SUPERVISOR] = tree[SUPERVISOR].replace(
-        "    duneos_supervisor_io_enter();\n    int err = s_loader_ops.load(path, &app);",
-        "    int err = s_loader_ops.load(path, &app);")
+        "duneos_supervisor_io_enter(", "duneos_supervisor_io_nothing(")
     assert files[SUPERVISOR] != tree[SUPERVISOR]
     assert any("launch_policy_keeping" in p for p in section_problems(files))
 

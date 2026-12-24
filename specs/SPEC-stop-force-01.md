@@ -169,3 +169,9 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 - `sizeof(app_slot_t)`: 608 B (read from DWARF), unchanged, so the `ram_budget.yaml` rows quoting 608 stay correct.
 - Thread record (`duneos_thread_reg_node_t`): 24 B, 4 B more than the 20 B of the base (one `uint32_t depth`), within the 8 B bound.
 - `dns_req_t`: under 256 B (128 B name + semaphore, state, flag, type, address), kernel heap per lookup in flight, freed when lwIP drops the request; 0 B resident.
+
+## Fix round 2 (builder, 2026-12-24)
+
+- m5stack-cardputer kernel after round 2: text 984584, data 209349, bss 2118668 (dec 3312601), no new compiler warning. `.data` and `.bss` are unchanged from round 1 (the new code adds no static). `sizeof(app_slot_t)` stays 608 B.
+- `duneos_thread_reg_t` gained one `uint32_t activity` (4 B, one registry in the kernel): within the 64 B static budget.
+- AC1 and AC11 for lilygo-t-embed-cc1101, m5stack-core, guition-jc4880p443c and kincony-A16, the T-Embed `objdump` of AC10, the "before" size of all five boards and the M5 Core per-slot and static bytes are not measured by this cycle: `python3 tools/dbt.py flash kernel` has no board option (it reads `.duneos_board`, which this cycle must not edit), and the base kernel needs a second worktree. They stay with the orchestrator.
