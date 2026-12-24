@@ -18,6 +18,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- Files to the SD card over the serial shell, for a board with no USB file transfer (the M5Stack Core): the commands `rx` (XMODEM), `rb` (YMODEM batch), `stty` and `sha256sum`, a serial shell that reads for Ctrl-C only while `ISIG` is set, and a third `dbt` target (`--serial`, `--port`, `--baud`) chosen for such a board by itself: one `rb` session at 460800, every file checked by `sha256sum`, an interrupted deploy resumes. ABI unchanged.
 - A profile can name a group of apps once: `{ group: cli-core, exclude: [shot] }` in `apps_flash` or `apps_sd` splices the members of `profiles/groups/cli-core.yaml` in place. Every `dbt system` verb, `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists; a group that does not fit is refused, never trimmed. The `cli-core` group holds the shell's command-line bins, and a test fails when a new bin is neither in it nor excluded with a reason. The M5Stack Core profiles now ship `cp`, `mkdir`, `wc`, `rm` and the other file tools (ABI unchanged).
 - The CardPuter's Grove port is `/dev/uart1` or `/dev/i2c-0`, one at a time, with no reflash: a `pin_groups:` entry in `board.yaml` makes each function take the pins when an app opens it and give them back at the last close, the other function answers `EBUSY` with one log line, `/dev/logic0` may observe beside I2C, and radar shows "busy" and retries instead of falling into demo mode.
 

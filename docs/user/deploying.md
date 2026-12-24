@@ -7,6 +7,7 @@
 | --- | --- |
 | The board plugged in over USB (MTP, the default) | `python3 tools/dbt.py system deploy` or `... system deploy --mtp` |
 | The board as a USB drive (the `usb.msc` build) | `python3 tools/dbt.py system deploy` (the drive is found) |
+| A board with a UART console and no USB file transfer (M5Stack Core) | `python3 tools/dbt.py system deploy --serial` |
 | A card in a card reader | `python3 tools/dbt.py system deploy /path/to/card` |
 
 ## Over MTP (the board's USB cable)
@@ -79,6 +80,24 @@ non-zero when any did. Replacing a file deletes the old one and then sends the n
 send that fails leaves that file missing until the next run, which sends it again.
 
 The board refuses a name longer than 63 bytes and a folder holding more than 255 files.
+
+## Over the serial cable
+
+A board whose console is its UART (the M5Stack Core) has no USB file transfer, so `dbt` sends
+the files through the shell's serial port, with `rb` on the board:
+
+```sh
+python3 tools/dbt.py system deploy --serial            # the one USB-serial bridge found
+python3 tools/dbt.py system deploy --serial PORT --baud 460800
+```
+
+This is the target chosen on its own for such a board, after an explicit path, a mounted card
+and `.duneos_sd`; it is never sent to MTP. The board must run a profile that carries `rb`,
+`stty` and `sha256sum`, and its SD card must be mounted. `dbt` runs one `rb` session at 460800
+baud (115200 when nothing answers there) and puts the line back at 115200 at the end. It then
+asks the board for the SHA-256 of every file: a file that differs is removed and sent once
+more, then reported as failed. An interrupted deploy resumes: the files the board already
+holds with the right checksum are not sent again. Do not type on the board while it runs.
 
 ## Windows
 

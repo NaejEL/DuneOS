@@ -51,3 +51,13 @@ gvfs-mtp accepts only whole-file pushes and `cp` needs open-for-write and set-at
 - **The skip manifest lives on the card** (`/.dbt-deploy.json`: size and SHA-256 per file), not on the PC: every board has the serial `000001`, so a PC-side cache cannot tell two boards apart. A matching entry is trusted only when the object exists on the card with the same size; `--force` ignores it. `init.yaml` is always rewritten. The manifest is never part of the staged tree, so `sd.zip` does not contain it.
 
 Target resolution with no argument is board first, then a DuneOS MSC volume, then a mounted volume holding the manifest, then `.duneos_sd`; two matches of one kind are refused.
+
+## Addendum 2026-12-24 (SERIAL-RX-01): a board with no USB device controller
+
+The plain ESP32 behind a CP2104 (M5Stack Core) has neither MTP nor MSC, so its card cannot appear on the PC. This ADR's decision is unchanged for every board with USB file transfer; the Core gets a third target in `dbt`, which writes the card through the serial shell.
+
+- **`rb` and `rx` on the board.** The shell exports `TTY`; the two commands put that device in raw mode, receive YMODEM (`rb`, exact length, folders) or XMODEM (`rx`), write `<name>.part` and rename it after the last block, so a stop leaves no half-written file. A serial shell watches for Ctrl-C only while `ISIG` is set, so a transfer is not read by the shell.
+- **One session per run, at 460800.** XMODEM alone costs about 1.5 s per file; a YMODEM batch about 0.1 s. The line goes back to 115200 in the same typed command. If nothing answers at 460800 the board is cancelled there and the batch is asked again at 115200.
+- **Checked by `sha256sum`.** A mismatch is removed and sent once more, then reported failed; the deploy manifest and removal behave as for MTP. `dbt` names only paths it writes or records and never lists a card folder.
+- **Chosen by the board, never by what is plugged in.** A board with `console: uart` and no `usb.mtp` or `usb.msc` goes to the serial shell, so a CardPuter on the bus is never written with the Core's tree.
+

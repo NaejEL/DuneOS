@@ -55,6 +55,10 @@ pool and the app arena, and `cat /proc/<pid>/status` has one process's memory (`
 | `ping` | BusyBox `ping` | `-c COUNT`, `-W SECONDS`, `-q`, `HOST` | Without `-c` it runs until Ctrl-C. A lost request prints no line. `ping HOST 3` is refused: the count is `-c 3`. |
 | `iw` | `iw` | `iw dev`, `iw dev wlan0 scan\|link\|disconnect\|connect SSID` | The radio gives no access point address: a scan shows `00:00:00:00:00:00`. `connect` joins an open network for the session. |
 | `wpa_cli` | `wpa_cli` | `-i wlan0`, `scan`, `scan_results`, `status`, `list_networks`, `add_network`, `set_network ID ssid\|psk\|key_mgmt VALUE`, `get_network ID ssid\|key_mgmt`, `select_network ID`, `enable_network ID`, `remove_network ID`, `save_config`, `disconnect`, `reconnect` | The saved networks are `known.yaml`; `set_network` writes at once, so `save_config` has nothing to do. A key is never printed: `get_network ID psk` answers `FAIL`. |
+| `rx` | BusyBox `rx` | `rx FILE` | Receives one file with XMODEM on the serial console; three or more trailing `0x1A` bytes are removed. Serial shells only (the M5Stack Core images). |
+| `rb` | lrzsz `rb` | `rb [-y]` | Receives a YMODEM batch into the current folder, folders created, exact lengths. An existing file is refused without `-y`; absolute names and `..` always. Serial shells only. |
+| `stty` | `stty` | `-F DEVICE`, `SPEED`, `raw`, `sane`, `-a` | A change prints nothing. Any other option is refused by name. |
+| `sha256sum` | GNU `sha256sum` | `FILE...` | Prints `HASH  NAME`. |
 | `fwupdmgr` | `fwupdmgr` | `get-devices`, `get-updates`, `update [ID]` | Companion chips only ([Companion firmware](companion-firmware.md)). |
 | `reboot` | `reboot` | `-d SECONDS`, `-f`, `download` | `download` has no Linux counterpart: it restarts the board in the ROM download mode, so a native-USB board can be flashed with no button. |
 

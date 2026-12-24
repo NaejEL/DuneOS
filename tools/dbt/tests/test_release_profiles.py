@@ -21,8 +21,10 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
 # start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
-FLASH_EXEMPT = {"cardputer-release": {"shot", "nano", "sh", "start-stop-daemon"},
-                "t-embed-release": {"nano", "start-stop-daemon"}}
+# rx, rb, stty, sha256sum: serial deploy tools, carried only by a board with a UART console and no USB file transfer.
+SERIAL_DEPLOY = {"rx", "rb", "stty", "sha256sum"}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "nano", "sh", "start-stop-daemon"} | SERIAL_DEPLOY,
+                "t-embed-release": {"nano", "start-stop-daemon"} | SERIAL_DEPLOY}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 

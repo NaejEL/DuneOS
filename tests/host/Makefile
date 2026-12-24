@@ -2041,3 +2041,32 @@ test_shell_blocking: test_shell_blocking.c $(SHELL_STUB_SRC) \
 # MAIN-FIX-02 E2: the CDC TX policy, from the SHIPPED cdc_tx.c.
 test_cdc_tx: test_cdc_tx.c $(USB_DIR)/cdc_tx.c $(USB_DIR)/cdc_tx.h tassert.h
 	$(CC) $(CFLAGS) -I$(USB_DIR) test_cdc_tx.c $(USB_DIR)/cdc_tx.c -o $@
+
+# SERIAL-RX-01: files to the SD card over the serial shell. The receiver (lib/xymodem), the
+# digest (lib/sha256), the `stty` operands and the shell's Ctrl-C rule, from the SHIPPED sources.
+XYM_DIR  := $(ROOT)/lib/xymodem
+XYM_SRC  := $(XYM_DIR)/xymodem.c $(XYM_DIR)/xym_posix.c
+XYM_HDR  := $(wildcard $(XYM_DIR)/include/duneos/*.h)
+SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty
+TESTS += $(SERIALRX_TESTS)
+all: $(SERIALRX_TESTS)
+
+test_xymodem: test_xymodem.c $(XYM_SRC) $(XYM_HDR) tassert.h
+	$(CC) $(CFLAGS) -I$(XYM_DIR)/include test_xymodem.c $(XYM_SRC) -o $@
+
+test_sha256: test_sha256.c $(ROOT)/lib/sha256/sha256.c $(ROOT)/lib/sha256/include/duneos/sha256.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/lib/sha256/include test_sha256.c $(ROOT)/lib/sha256/sha256.c -o $@
+
+test_stty_cli: test_stty_cli.c $(L2)/stty/stty_cli.c $(L2)/stty/stty_cli.h tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -I$(L2)/stty test_stty_cli.c $(L2)/stty/stty_cli.c -o $@
+
+test_shell_tty: test_shell_tty.c $(SHELL_STUB_SRC) \
+                $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_tty.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+# The receiver as a host process on a pseudo-terminal (tools/dbt/tests/test_xymodem_pty.py): the
+# shipped rb.c and the shipped console code, the terminal being the pty slave named by $TTY.
+bin_rb: bin_host_main.c $(BINSRC)/rb/rb.c $(XYM_SRC) $(XYM_DIR)/xym_tty.c $(XYM_HDR) $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(BINFLAGS) -I$(XYM_DIR)/include bin_host_main.c $(BINSRC)/rb/rb.c \
+	    $(XYM_SRC) $(XYM_DIR)/xym_tty.c -o $@

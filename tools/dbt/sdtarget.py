@@ -430,6 +430,7 @@ class Inputs:
     msc_volumes: list = field(default_factory=list)
     marker_volumes: list = field(default_factory=list)
     sd_hint: str | None = None
+    serial_board: bool = False   # UART console, no USB file transfer: only the serial shell reaches the card
 
 
 @dataclass(frozen=True)
@@ -487,13 +488,36 @@ def _listing(devices) -> str:
     return "".join(f"\n    {d.label}" for d in devices)
 
 
+def _directory_choice(inputs: Inputs, notes, is_dir) -> Choice | None:
+    for kind, vols in (("DuneOS MSC volume", inputs.msc_volumes),
+                       ("volume holding " + MANIFEST_NAME, inputs.marker_volumes)):
+        if len(vols) == 1:
+            return Choice("dir", path=vols[0], notes=tuple(notes))
+        if len(vols) > 1:
+            return Choice(refusal=f"several mounted {kind}s; name one with --to <path>"
+                          + "".join(f"\n    {v}" for v in vols))
+    if inputs.sd_hint and is_dir(inputs.sd_hint):
+        return Choice("dir", path=inputs.sd_hint, notes=tuple(notes))
+    return None
+
+
 def resolve_target(to: str | None, mtp: str | None, inputs: Inputs,
-                   is_dir: Callable[[str], bool] = lambda p: Path(p).is_dir()) -> Choice:
+                   is_dir: Callable[[str], bool] = lambda p: Path(p).is_dir(),
+                   serial: str | None = None) -> Choice:
     """Which SD root a command writes. `to` (a positional path or --to) always wins and
-    nothing is probed; `mtp` is None (not asked), "" (--mtp) or a selector."""
+    nothing is probed; `mtp` is None (not asked), "" (--mtp) or a selector; `serial` is None
+    (not asked), "" (--serial) or a port. A board with no USB file transfer is never sent to
+    an MTP device: after a mounted card and `.duneos_sd`, it is the serial shell."""
     if to:
         return Choice("dir", path=to)
+    if serial is not None:
+        return Choice("serial", path=serial or None)
     notes: list[str] = []
+    if inputs.serial_board:
+        if mtp is not None:
+            return Choice(refusal="this board has no MTP: its card is reached through the "
+                          "serial shell (--serial), or by a path to a mounted card")
+        return _directory_choice(inputs, notes, is_dir) or Choice("serial")
     if mtp is not None:
         if inputs.mtp_error:
             return Choice(refusal=inputs.mtp_error)
@@ -509,16 +533,9 @@ def resolve_target(to: str | None, mtp: str | None, inputs: Inputs,
         if any(d.is_duneos for d in inputs.mtp_devices):
             return Choice(refusal=why)
 
-    for kind, vols in (("DuneOS MSC volume", inputs.msc_volumes),
-                       ("volume holding " + MANIFEST_NAME, inputs.marker_volumes)):
-        if len(vols) == 1:
-            return Choice("dir", path=vols[0], notes=tuple(notes))
-        if len(vols) > 1:
-            return Choice(refusal=f"several mounted {kind}s; name one with --to <path>"
-                          + "".join(f"\n    {v}" for v in vols))
-
-    if inputs.sd_hint and is_dir(inputs.sd_hint):
-        return Choice("dir", path=inputs.sd_hint, notes=tuple(notes))
+    found = _directory_choice(inputs, notes, is_dir)
+    if found:
+        return found
     looked = ["a DuneOS MTP device (303a:4dae)", "a mounted DuneOS MSC volume",
               f"a mounted volume holding {MANIFEST_NAME}",
               ".duneos_sd" + (f" (names {inputs.sd_hint}, which is not a directory)"
@@ -619,8 +636,10 @@ def gather_directories() -> Inputs:
     return inputs
 
 
-def gather(directories: bool) -> Inputs:
+def gather(directories: bool, mtp: bool = True) -> Inputs:
     inputs = gather_directories() if directories else Inputs()
+    if not mtp:
+        return inputs
     try:
         inputs.mtp_devices = list(get_provider().detect())
     except DeployError as exc:
@@ -641,13 +660,31 @@ BUSY_HINT = ("another program (gvfs or a file manager) may hold the device. Unmo
              "manager) and retry.")
 
 
-def open_target(args, *, auto: bool, must_exist: bool = True) -> Target | None:
+def default_board() -> str | None:
+    """The board a command works for when it names none: the developer's selected one."""
+    from . import requires
+    return requires.active_board(DUNEOS_ROOT)
+
+
+def _serial_board(board: str | None) -> bool:
+    if not board:
+        return False
+    from . import requires
+    from .serialtarget import serial_capable
+    cfg = requires.load_board_cfg(board, DUNEOS_ROOT)
+    return bool(cfg) and serial_capable(cfg)
+
+
+def open_target(args, *, auto: bool, must_exist: bool = True,
+                board: str | None = None) -> Target | None:
     """The target the command line asks for, printed before anything is written.
     None when no target was named and `auto` is False (buildall). With
-    `must_exist` False a missing explicit directory is created (a staging tree)."""
+    `must_exist` False a missing explicit directory is created (a staging tree).
+    `board` is the board the files are for (a profile's), else the active one."""
     force = bool(getattr(args, "force", False))
     to = explicit_path(args)
     mtp = getattr(args, "mtp", None)
+    serial = getattr(args, "serial", None)
     if to:
         root = Path(to)
         if not root.exists():
@@ -659,9 +696,17 @@ def open_target(args, *, auto: bool, must_exist: bool = True) -> Target | None:
                 sys.exit(f"ERROR: cannot create {root}: {exc.strerror or exc}")
         print(f"Target: directory {root}")
         return DirTarget(root, force)
-    if mtp is None and not auto:
+    if mtp is None and serial is None and not auto:
         return None
-    choice = resolve_target(None, mtp, gather(directories=mtp is None))
+    if board is None:
+        board = default_board()
+    serial_board = _serial_board(board)
+    if serial is not None or serial_board:
+        inputs = gather(directories=serial is None, mtp=False) if serial is None else Inputs()
+        inputs.serial_board = serial_board
+        choice = resolve_target(None, mtp, inputs, serial=serial)
+    else:
+        choice = resolve_target(None, mtp, gather(directories=mtp is None))
     for note in choice.notes:
         print(f"  {note}")
     if choice.refusal:
@@ -669,6 +714,9 @@ def open_target(args, *, auto: bool, must_exist: bool = True) -> Target | None:
     if choice.kind == "dir":
         print(f"Target: directory {choice.path}")
         return DirTarget(Path(choice.path), force)
+    if choice.kind == "serial":
+        from .serialtarget import open_serial
+        return open_serial(args, board, force)
     try:
         backend = get_provider().open(choice.device)
     except DeviceBusy as exc:
@@ -697,5 +745,12 @@ def add_target_args(parser, positional: str, help_text: str) -> None:
                        metavar="BUS:DEVNUM|SERIAL",
                        help="Write the board over MTP (libmtp); the selector is "
                             "needed only when several boards are connected")
+    group.add_argument("--serial", nargs="?", const="", default=None, metavar="PORT",
+                       help="Write the board's card over its serial shell (rb); chosen by "
+                            "itself for a board with a UART console and no USB file transfer")
+    parser.add_argument("--port", default=None,
+                        help="Serial port of the board for a serial deploy (overrides .duneos_port)")
+    parser.add_argument("--baud", type=int, default=None, metavar="N",
+                        help="Rate of a serial deploy (default 460800; 115200 never changes the line)")
     parser.add_argument("--force", action="store_true",
                         help="Send every file, ignoring the deploy manifest on the card")

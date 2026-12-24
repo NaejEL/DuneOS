@@ -1,0 +1,49 @@
+# SERIAL-RX-01 board run, M5Stack Core (m5stack-core-netram), one serial session:
+#   python3 tools/dbt.py shell script tests/board/serial-rx-01.yaml --usb <port> --log serial-rx-01.log
+# The image carries rx, rb, stty and sha256sum; the SD card is mounted.
+# The transfers themselves are driven from the PC by `python3 tools/dbt.py system deploy --serial`
+# (AC9-AC12); this script checks the board side that needs no sender.
+description: stty and sha256sum on the serial console, rx and rb refuse a bad call, the line stays at 115200.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'speed 115200 baud'
+
+  - kind: run
+    command: echo $TTY
+    status: 0
+    expect:
+      - '/dev/uart0'
+
+  - kind: run
+    command: echo abc > /tmp/sum.txt
+    status: 0
+
+  - kind: run
+    command: sha256sum /tmp/sum.txt
+    status: 0
+    expect:
+      - '/tmp/sum.txt'
+
+  - kind: run
+    command: stty -x
+    status: 1
+
+  - kind: run
+    command: rb -z
+    status: 1
+
+  - kind: run
+    command: rx
+    status: 1
+
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'speed 115200 baud'

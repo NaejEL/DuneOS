@@ -16,6 +16,10 @@ description: "M5Stack Core network measurement image — m5stack-core-default pl
 apps_flash:
   - uart_shell
   - {group: cli-core}
+  - rx
+  - rb
+  - stty
+  - sha256sum
   - btn_gpio
   - battery_daemon
   - launcher

@@ -50,6 +50,10 @@ EXCLUDED = {
     "jtag_shell": "alternative console shell: needs a usb_jtag board",
     "poll_smoke": "board check for poll(), side-loaded with `dbt deploy` and deleted after the run",
     "ap_smoke": "board check for the soft-AP, side-loaded with `dbt deploy` and deleted after the run",
+    "rx": "serial deploy tool: only a board with a UART console and no USB file transfer carries it",
+    "rb": "serial deploy tool: only a board with a UART console and no USB file transfer carries it",
+    "stty": "serial deploy tool: only a board with a UART console and no USB file transfer carries it",
+    "sha256sum": "serial deploy tool: only a board with a UART console and no USB file transfer carries it",
 }
 # Producers of /dev/input/event0 for one board topology: the marker capability
 # `input` has no board key, so dbt cannot tell a keyboard board from a button one.
