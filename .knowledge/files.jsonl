@@ -591,7 +591,7 @@
 {"lang": "yaml", "lines": 138, "path": "boards/m5stack-cardputer/ram_budget.yaml", "sha256": "93484dfaa06aa79d6a1488c95f96e70ba22489571bfa75a42acac50965569e54", "size": 15878}
 {"lang": "yaml", "lines": 170, "path": "boards/m5stack-core/board.yaml", "sha256": "e88cd9e5363367fbf179bcffe69298f9a11a4c4c85f6ad94483e1e4f95aca2c6", "size": 6260}
 {"lang": "yaml", "lines": 9, "path": "boards/m5stack-core/init.yaml", "sha256": "17594c41d5b3b964c1ac5c8bc13ce5fb7823fca6864e9093eb80b03b8e6a0fd3", "size": 255}
-{"lang": "yaml", "lines": 297, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "99a69f00ccf009d8ccff0c68962249c1788d303c4c64e70f83a03afce5fd140a", "size": 35525}
+{"lang": "yaml", "lines": 297, "path": "boards/m5stack-core/ram_budget.yaml", "sha256": "e8659969c99703d9d01c939310ec679398327f8dadc7de3f234d8bd112ebce78", "size": 35629}
 {"lang": "markdown", "lines": 14, "path": "brand/README.md", "sha256": "319cd9e7308bad57e866abfee7292062cac8aa83318285c30d530b0a37894eb7", "size": 765}
 {"lang": "other", "lines": 177, "path": "brand/duneos-lockup.svg", "sha256": "d57f1adaa4f7de70154442c3da88897a4ce76123d53ad551e502d797ca1f5666", "size": 13726}
 {"lang": "other", "lines": 125, "path": "brand/duneos-mark-pcb.svg", "sha256": "9496360d809da5f990328a72afe1e3255c47ec4f1085ac2993395b0accc4e2bd", "size": 9852}
@@ -1150,7 +1150,7 @@
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 70, "path": "project/idf-6.1.1-trial.md", "sha256": "0ffe565681159066b395a7b47e0683a55b30785f311d83e8cebd620c176258cb", "size": 5163}
 {"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "0bb8deb540516f12531eb90c7c2096531f75619cec032bd5f48e77532b909967", "size": 33785}
-{"lang": "markdown", "lines": 456, "path": "project/net-ram-ledger.md", "sha256": "0a310f844778a1778bbbfb36a4b03d2fc72e86d0a2a02b1c9c14058cb19ae6b6", "size": 50389}
+{"lang": "markdown", "lines": 456, "path": "project/net-ram-ledger.md", "sha256": "b94233e740a6e9bf11baa226e184498e25de4b3a97cb7b16ec0510b66221ab02", "size": 50382}
 {"lang": "markdown", "lines": 256, "path": "project/port-inventory.md", "sha256": "a793e79ee45786e48efa06bf7a1d2d3fd86c76bb336d3c79a26759c4ce38abf9", "size": 24855}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "4b87b4dda756d354ad67578a641381130635f5503a2258106a2bb43e99ee1983", "size": 22335}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
