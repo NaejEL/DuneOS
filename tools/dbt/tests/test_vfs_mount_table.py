@@ -37,3 +37,11 @@ def test_the_count_sees_a_mount_added():
     sources = {"a.c": 'int rc = duneos_vfs_mount_native("/x", &b, NULL);\n if (rc) rc = duneos_vfs_mount_native("/y", &b, 0);\n',
                "c.c": 'static const char *const s_console_points[] = {\n "/dev/a", "/dev/b",\n};'}
     assert _mounts(sources) == 4
+
+
+def test_df_reads_as_many_mounts_as_the_kernel_holds():
+    """`df` calls a full table truncated and fails: eight entries, eight file systems, exit 1."""
+    df = _tracked("apps/system/bin/df/df.c")["apps/system/bin/df/df.c"]
+    header = "".join(_tracked("kernel/duneos_kernel/include/duneos/vfs_mount.h").values())
+    kernel = int(re.search(r"#define DUNEOS_VFS_MOUNT_MAX\s+(\d+)", header)[1])
+    assert int(re.search(r"#define DF_MAX_MOUNTS\s+(\d+)", df)[1]) >= kernel
