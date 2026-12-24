@@ -87,7 +87,7 @@ def test_rtc_slow_has_the_same_users_on_every_plain_esp32_board():
                  "kernel/duneos_kernel/src", "arch", "platform").splitlines()
     files = sorted({line.split(":")[0] for line in users})
     assert files == ["kernel/duneos_kernel/src/klog.c", "kernel/duneos_kernel/src/liveness_guard.c",
-                     "kernel/duneos_kernel/src/osal_freertos.c"]
+                     "kernel/duneos_kernel/src/osal_freertos_esp.c"]
     kincony = _show("boards/kincony-A16/board.yaml")
     assert not re.search(r"ulp|deep_sleep|bluetooth|ble", kincony, re.IGNORECASE)
     assert "kincony-A16" in _board(M5)["reclaim"]["rtc_memory"]["reason"]

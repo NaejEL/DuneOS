@@ -128,8 +128,14 @@ return `int`/`-errno`; see [The ABI](abi.md).
 ## Portability layers
 
 `duneos/osal.h` is the seam between the kernel core and the scheduler and
-allocator. It has two backends: `osal_freertos.c` (the backend every ESP32 board uses)
-and `osal_pthread.c` (the host build used by the C test suites). The core
+allocator. It includes no RTOS or SDK header: what a backend decides (the critical-section
+type, the static TCB, the core count and the inline wrappers of the hot paths) comes from
+`duneos/osal_backend.h`, which the build resolves from the include path. The ESP-IDF kernel
+component puts `include/duneos/backend/esp_idf/` ahead of `include/`, so a board build gets
+FreeRTOS's types and inlines, and everything else gets plain prototypes. The backends are
+`osal_freertos.c` with `osal_freertos_esp.c` (the one every ESP32 board uses: the first calls
+only what upstream FreeRTOS-Kernel has, the second adds ESP-IDF's core pinning, heap,
+timers and watchdog record) and `osal_pthread.c` (the host build used by the C test suites). The core
 (`supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c`) includes neither
 `freertos/*.h` nor `esp_heap_caps.h`. The WiFi driver (`drv_wifi.c`,
 `wifi_netif.c`, `drv_raw80211.c`) includes no ESP-IDF header either: it reaches the
@@ -147,7 +153,10 @@ beyond the target's falls back to "any core", and so on. `osal.h` cites the clau
 `tests/host/osal_conformance_suite.c` holds the tests, one or more per clause. It includes only `duneos/osal.h` and a
 small runner header, so the same file can run against any backend; each test is tagged `portable` (every backend runs
 it) or `scheduler` (priority preemption, time slicing, a second core: a backend may skip these, and the runner prints
-each skipped test by name). `make -C tests/host test` runs it on the host backend as `test_osal_conformance`. When you
+each skipped test by name). `make -C tests/host test` runs it on the host backend as `test_osal_conformance`, and again,
+`scheduler` tests included and nothing skipped, on the standard FreeRTOS part over upstream FreeRTOS-Kernel's GCC/Posix
+port (the pinned `third_party/freertos-kernel` submodule, built for this run only) as `test_osal_conformance_freertos`;
+a checkout without the submodule fails that test and names it. When you
 add a clause, add a test that names it; `tools/dbt/tests/test_osal_contract_coverage.py` fails on a clause with no test
 and on a test that names no clause. A backend that deviates says so in the ADR, clause by clause.
 

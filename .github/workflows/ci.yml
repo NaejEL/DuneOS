@@ -24,14 +24,22 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
           exit 1
+      # The OSAL conformance suite runs on upstream FreeRTOS-Kernel's GCC/Posix port
+      # (test_osal_conformance_freertos): a checkout without the submodule is a red job
+      # that names it, never a skipped test.
+      - name: Check the FreeRTOS-Kernel submodule
+        run: |
+          test -f third_party/freertos-kernel/tasks.c || {
+            echo "::error::third_party/freertos-kernel is not checked out"; exit 1; }
       - name: Run host unit tests
         run: make -C tests/host test
 
@@ -346,10 +354,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -418,10 +427,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -478,10 +488,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -533,10 +544,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -582,10 +594,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -628,10 +641,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done

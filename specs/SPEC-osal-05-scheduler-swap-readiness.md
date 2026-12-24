@@ -286,3 +286,7 @@ Five stages, each merged on its own, risk rising last.
 - Pin the `third_party/freertos-kernel` submodule to a released tag, unpatched, and check its licence in the checkout itself: the licence list of Context comes from memory. The new submodule must not enter any target image.
 - The host FreeRTOS run must not be flaky on a loaded CI machine: lower bounds, generous upper bounds, and repeat the suite at least 50 times before handing over.
 - `docs/` is product documentation (no ticket ID, phase or board run); ADRs may carry them. Restore a file with `git show <rev>:<path> > <path>`; `git checkout -- <path>`, `git restore`, `git reset` and `git stash` stop the cycle. No worktree or build in /tmp.
+
+## If this cycle starts again
+
+It may be cut by a time limit; its work is then in the tree. When `.harness/runs/` already holds `builder-*.md` or `verifier-*.md` at the start, read them first and close every finding still open instead of starting over.
