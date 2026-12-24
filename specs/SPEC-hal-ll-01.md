@@ -4,6 +4,7 @@ Priority: 3
 Files scope: specs/SPEC-hal-ll-01.md, arch/xtensa_esp32s3/hal/hal_pwm*.c, arch/xtensa_esp32s3/hal/ll_*.h, arch/xtensa_esp32s3/hal/ll_*.c, arch/xtensa_esp32s3/arch.cmake, arch/riscv32/arch.cmake, tools/dbt/deps.py, tools/dbt/port_inventory.py, tools/dbt/tests/test_hal_ll_*.py, tools/dbt/tests/test_deps_*.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_hal_ll_*.c, tests/board/hal-ll-*.yaml, project/hal-ll-ledger.md, project/port-inventory.md, project/roadmap/**, docs/adr/085-*.md, docs/adr/README.md, docs/dev/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md, .github/workflows/ci.yml, .knowledge/**, tests/host/**, tests/board/**, tools/dbt/tests/**, project/**
 Depends on: nothing for LL-0 to LL-3. LL-4, LL-5 and LL-6 depend on OSAL-05 stage D merged. LL-7 and LL-8 come after LL-6. A stage that uses `osal.h` is rebased on OSAL-05 stage B first.
 Delivered when: THIS CYCLE delivers LL-0 and LL-1 only (AC1-AC15). Each later stage is a later cycle, delivered when the verifier approves AC16 and its own criterion and its headless board runs pass before merge (LEG-37). The building cycle touches no board; the orchestrator runs them.
+Verified: factory-run-20261224-104703
 
 Not in scope: boards/**, profiles/**, every bspgen-generated file, dependencies.lock, sdkconfig.defaults, apps/**, sdk/**, libdune/**, third_party/**, kernel/**, arch/*/hal/hal_wifi*, arch/*/hal/wifi_*, arch/*/hal/hal_lwip*, arch/*/hal/lwip_*.
 
