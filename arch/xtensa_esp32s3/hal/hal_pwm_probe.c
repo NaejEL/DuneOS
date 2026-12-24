@@ -1,5 +1,5 @@
 /*
- * Comparison probe of HAL-LL-01 (DUNEOS_HAL_PWM_PROBE=1 at configure time, arch.cmake): never in
+ * Comparison probe of HAL-LL-01 (chosen at configure time by the environment, arch.cmake): never in
  * a shipped image. After the backlight driver, it drives the HAL through 0, 1, 50 and 100 %,
  * reads the LEDC registers back with the LL getters, and samples the pad for 100 ms at 50 %.
  * The same file measures either backend, so the two transcripts differ only in the first line.

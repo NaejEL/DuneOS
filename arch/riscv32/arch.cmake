@@ -140,7 +140,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc.c
     esp_timer           # hal_time.c
-    esp_hal_ledc        # hal_pwm.c — hal/ledc_ll.h
+    esp_hal_ledc        # hal_pwm.c:15 (hal/ledc_ll.h)
     esp_driver_i2s      # hal_i2s.c
 )
 

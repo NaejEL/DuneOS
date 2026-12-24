@@ -1,6 +1,6 @@
 /*
  * PWM HAL backend on ESP-IDF's LEDC driver, kept for the comparison build of HAL-LL-01 only
- * (DUNEOS_HAL_PWM_BACKEND=idf at configure time, arch.cmake). A shipped image never carries
+ * (chosen at configure time by the environment, arch.cmake). A shipped image never carries
  * it; the stage that follows deletes it.
  */
 #include "duneos/hal_pwm.h"

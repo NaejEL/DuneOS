@@ -173,7 +173,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_i2s      # hal/hal_i2s.c:8
     esp_partition       # hal/hal_flash.c:8
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
-    esp_hal_ledc        # hal/hal_pwm.c — hal/ledc_ll.h
+    esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
     esp_driver_pcnt     # hal/hal_encoder.c:22
     esp_driver_rmt      # hal/hal_ir.c:12
     esp_adc             # hal/hal_adc.c:12

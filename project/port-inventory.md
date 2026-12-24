@@ -229,10 +229,13 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_ledstrip.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_logic.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_pwm_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_pwm_probe.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_random.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_spi.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_time.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_uart.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_idf.h`
 - [ ] `arch/xtensa_esp32s3/hal/hal_raw80211.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_companion_hosted.c`
