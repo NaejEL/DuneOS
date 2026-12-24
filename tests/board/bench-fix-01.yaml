@@ -18,6 +18,14 @@ steps:
   - kind: wait_prompt
     timeout: 60
 
+  # Settings and the launcher do not fit in the code memory of a board without PSRAM at the same time: the
+  # launcher leaves first, as it does when it starts an app itself.
+  - kind: run
+    command: stop launcher
+    status: any
+  - kind: sleep
+    seconds: 3
+
   # 1. The highlight moves: one NEXT inside the Network menu is drawn.
   - kind: run
     command: settings > /dev/null 2>&1 &
@@ -145,6 +153,12 @@ steps:
     command: killall wpa_supplicant
   - kind: sleep
     seconds: 2
+  # Leaving Settings above brought the home app back: it leaves again.
+  - kind: run
+    command: stop launcher
+    status: any
+  - kind: sleep
+    seconds: 3
   - kind: run
     command: settings > /dev/null 2>&1 &
     status: 0

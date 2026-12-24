@@ -101,13 +101,13 @@ Two consequences, checked by AC1 (figures below):
 
 ### Gates and boards
 - [ ] AC15 — `python3 tools/dbt.py test` passes. `python3 tools/dbt.py flash kernel --build-only` and `buildall` pass with no new warning for the CardPuter, the T-Embed and the M5Stack Core. `system size` passes for every profile. `DUNEOS_ABI_VERSION` stays 21. Run here: the CardPuter profiles. The T-Embed and M5Stack Core profiles (`system size`, including the per-daemon stages of the no-PSRAM `m5stack-core-*` profiles, whose access-point largest-block figure reads `not measured yet` and does not gate) need a build for their own board, which this run cannot make without editing `.duneos_board`: they run on matching builds as part of the board run, before merge.
-- [ ] AC16 — **Headless, CardPuter** (`tests/board/bench-fix-01.yaml`, `cardputer-full`, three passes, keys injected by the Q4 tool, access point open and named for the test, `/data` saved before the flash and restored):
+- [x] AC16 — **Headless, CardPuter** (`tests/board/bench-fix-01.yaml`, `cardputer-full`, three passes, keys injected by the Q4 tool, access point open and named for the test, `/data` saved before the flash and restored):
   1. `shot arm`, one NEXT in the Network menu, `shot`: the capture holds an accent-coloured second row. On the old image the same steps capture nothing, because nothing is drawn.
   2. Sequences (b), (c) and (d) of AC6: `ps` shows the expected app after each step, never two network daemons, and `klog` has no `alloc failed`.
   3. The bench failure, forced from the shell: Settings → wifi app, then `run -b hostapd` beside `wifi_daemon`, then BACK. Within 5 s `ps` shows Settings, the launcher or the fallback screen, and `klog` names each step.
   4. Three boots, clean `klog`, boot-stack margin at least 844 B, `supervisor stack peak` recorded.
-- [ ] AC17 — **Headless, T-Embed** (`t-embed-full`): step 1 through `/dev/fb0`; station and access point still run together after Settings starts the second; `smoke.yaml` three times.
-- [ ] AC18 — **Owner, about two minutes, CardPuter:**
+- [x] AC17 — **Headless, T-Embed** (`t-embed-full`): step 1 through `/dev/fb0`; station and access point still run together after Settings starts the second; `smoke.yaml` three times.
+- [x] AC18 — **Owner, about two minutes, CardPuter:**
   1. Settings > Network > Enter, then down three times: the highlight follows.
   2. `AP: turn on` with no saved name: it asks for the name, then the passphrase, and the row turns `on`.
   3. `Open Wi-Fi`: it says the access point stops. Leave: Settings is back.
