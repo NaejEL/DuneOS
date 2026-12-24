@@ -1704,6 +1704,7 @@ static void supervisor_task(void *arg)
 
         uint64_t fd_mask = slot->fd_mask;
         slot->fd_mask            = 0;
+        slot->display_fds        = 0;
         slot->force_restart      = false;
         slot->app                = NULL;
         slot->mailbox            = NULL;
@@ -2141,6 +2142,7 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
     slot->active = true;
     slot->chain_child[0] = '\0';   /* fresh slot: no pending handoff */
     slot->fd_mask = 0;             /* fresh slot: no tracked fds yet */
+    slot->display_fds = 0;
     char prev_name[DUNEOS_APP_NAME_MAX];
     strlcpy(prev_name, slot->name, sizeof(prev_name));
     {
@@ -2490,6 +2492,7 @@ static void captured_reclaim_fds(app_slot_t *slot, osal_task_t self)
     uint64_t leaked = duneos_captured_fd_leaked(&s_cap, self, mask);
     osal_critical_exit(&s_cap_mux);
     slot->fd_mask &= ~leaked;
+    slot->display_fds &= ~leaked;
     sv_unlock();
     if (!leaked) return;
 
@@ -2737,6 +2740,10 @@ void duneos_supervisor_set_display_node(const char *name)
 
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
 {
+    /* An open that failed after its permit leaves the mark: the next open starts clean. */
+    app_slot_t *slot = op == DUNEOS_FS_OP_OPEN ? slot_by_task(osal_task_current()) : NULL;
+    if (slot) slot->display_pending = false;
+
     uint32_t need = duneos_fs_perm_needed(op, path, flags);
     if (need == 0) return 0;
 
@@ -2745,13 +2752,10 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
     int owned = duneos_supervisor_current_owner(&perms, &name);
     uint32_t missing = need == DUNEOS_FS_PERM_UNMAPPED ? need : need & ~perms;
     if (missing == 0) {
-        if (op == DUNEOS_FS_OP_OPEN) {
-            app_slot_t *slot = slot_by_task(osal_task_current());
-            if (slot) {
-                const char *spidev = s_display_spidev[0] ? s_display_spidev : NULL;
-                slot->display_pending = (perms & DUNEOS_PERM_FB) &&
-                                        duneos_recover_is_display_node(path, spidev);
-            }
+        if (slot) {
+            const char *spidev = s_display_spidev[0] ? s_display_spidev : NULL;
+            slot->display_pending = (perms & DUNEOS_PERM_FB) &&
+                                    duneos_recover_is_display_node(path, spidev);
         }
         return 0;
     }

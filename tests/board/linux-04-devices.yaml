@@ -42,7 +42,7 @@ steps:
   # inside a loop (a board with PSRAM runs the loop in sh, which checks its parent), then put the old level
   # back. The old level is kept in /tmp/bl.save; the restore step never writes an empty value, and a failed
   # step does not stop the script, so it always runs. On a switch-only backlight (max_brightness 1) the
-  # level is 0 or 1.
+  # level is 0 or 1. (never run it with --fail-fast: a stop here leaves the brightness changed).
   - kind: run
     command: cat /sys/class/backlight/backlight0/brightness > /tmp/bl.save
     status: 0
