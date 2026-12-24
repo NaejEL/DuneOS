@@ -1,7 +1,7 @@
 # Same tag as the `container:` of every CI job in
 # .github/workflows/ci.yml — a bump in one without the other means the
 # devcontainer stops being the environment CI uses. A test asserts it.
-ARG DOCKER_TAG=v6.0.1
+ARG DOCKER_TAG=v6.1.1
 FROM espressif/idf:${DOCKER_TAG}
 
 ENV LC_ALL=C.UTF-8
