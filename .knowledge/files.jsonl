@@ -1601,7 +1601,7 @@
 {"lang": "yaml", "lines": 37, "path": "tests/board/net_ram_ap_get.yaml", "sha256": "af1566a9a52ccb816bfbad27dab4c34bffa8fb4def1c4fe5e86b91a45334c152", "size": 1295}
 {"lang": "yaml", "lines": 39, "path": "tests/board/net_ram_ap_m5.yaml", "sha256": "178c4c4f5dd59399afb30546d30a2e4611c10cc499c6b89615df27fb16c7bd44", "size": 1349}
 {"lang": "yaml", "lines": 143, "path": "tests/board/net_ram_baseline.yaml", "sha256": "69dba604ad70739bba091dc9ad5b646e3feb634073553fb5b5b77733fdc2b11e", "size": 4694}
-{"lang": "yaml", "lines": 118, "path": "tests/board/net_ram_down.yaml", "sha256": "f66ef5b7d256c66f497a2a940fd1d1e764b6227afc71c2dc92a2691a13febd37", "size": 4233}
+{"lang": "yaml", "lines": 118, "path": "tests/board/net_ram_down.yaml", "sha256": "ba5dfde0b35e37c6ecaef4c6d003901e8bfe9a27cb23d8574f82d442b18f06a6", "size": 4249}
 {"lang": "yaml", "lines": 26, "path": "tests/board/net_ram_idle.yaml", "sha256": "93317e983cb324b1a38ffc9d3a5e22c49af609b0037b719a0185e8cd5da6aa13", "size": 1278}
 {"lang": "yaml", "lines": 57, "path": "tests/board/net_ram_lwipstats.yaml", "sha256": "a585a495d6155dc2ad795dc7c921474bcd90f7c33b0d821fb14ba76341c75e09", "size": 2077}
 {"lang": "yaml", "lines": 97, "path": "tests/board/net_ram_m5.yaml", "sha256": "742b4367f6c63b60939339534a11f43e2de0294cefbaf55b6b06723a8f2f8729", "size": 2809}
