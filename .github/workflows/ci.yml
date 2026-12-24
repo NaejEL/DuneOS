@@ -212,8 +212,8 @@ jobs:
           # STOP-FORCE-01 fix round 2 added 5 (test_kernel_sections.py: the launching exports are wrapped, a launch with no section is found, the exports taking the supervisor lock are not pure, a section ends as a safe point only at depth 0, the load ends without one) and raised it by 5.
           # STOP-FORCE-01 verifier round 1 added 9 (test_kernel_sections.py: /dev reads run in a section unless the driver declares read_waits, a launch and a spawn are one section, the timer's refused post goes through the policy, a wrapper is compiled where its export is) and raised it by 9.
           # STOP-FORCE-01 verifier round 2 added 3 (test_kernel_sections.py: an ignored stop is ended at the outermost section end only, with its two planted cases) and raised it by 3.
-          # SERIAL-RX-01 added 72 collected tests net (4786 on the train, 4858 with this change: the serial target, the sender against the host rb and rx on a pseudo-terminal, the first-transfer script, the per-file cases of the four commands; the four lrzsz cases run here because this job installs lrzsz) and raised it by 72; its host suites (test_xymodem, test_sha256, test_stty_cli, test_shell_tty) are host C suites, which have no CI floor.
-          FLOOR=4771
+          # SERIAL-RX-01 added 107 collected tests net (the interruption table, the .part and manifest cases and the earlier ones: the serial target, the sender against the host rb and rx on a pseudo-terminal, the first-transfer script, the per-file cases of the four commands; the four lrzsz cases run here because this job installs lrzsz) and raised it by 107; its host suites (test_xymodem, test_sha256, test_stty_cli, test_shell_tty) are host C suites, which have no CI floor.
+          FLOOR=4806
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
