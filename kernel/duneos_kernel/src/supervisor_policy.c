@@ -143,6 +143,11 @@ bool duneos_recover_limbo_expired(uint32_t since_ms, uint32_t now_ms,
     return !foreground_running && (uint32_t)(now_ms - since_ms) >= DUNEOS_RECOVER_LIMBO_MS;
 }
 
+bool duneos_recover_screen_dismissed(int exit_code)
+{
+    return exit_code == 0;
+}
+
 bool duneos_recover_slot_is_foreground(bool active, uint32_t perms)
 {
     return active && (perms & DUNEOS_PERM_FB) != 0;

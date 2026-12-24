@@ -592,8 +592,9 @@ static char     s_ladder_name[DUNEOS_APP_NAME_MAX];
 static volatile bool     s_limbo;
 static volatile uint32_t s_limbo_since_ms;
 
-/* What the fallback screen shows: the app that could not start and why. */
-static void recover_note(const char *app, int err)
+/* What the fallback screen shows: the app that could not start and why. Kept out of line so
+ * its buffer is never part of the frame of recover_foreground(), which runs on the loader path. */
+__attribute__((noinline)) static void recover_note(const char *app, int err)
 {
     char text[DUNEOS_PATH_MAX + 32];
     int n = snprintf(text, sizeof(text), "app=%s\nerror=%d\n", app, -err);
@@ -605,6 +606,13 @@ static void recover_note(const char *app, int err)
 }
 
 static app_slot_t *slot_by_name(const char *name);
+
+static void recover_enter_limbo(void)
+{
+    if (s_limbo) return;
+    s_limbo_since_ms = osal_uptime_ms();
+    s_limbo          = true;
+}
 
 static const char *recover_step_name(duneos_recover_step_t s, bool have_home)
 {
@@ -662,9 +670,8 @@ static void recover_foreground(const char *caller, const char *why)
         case DUNEOS_RECOVER_GIVE_UP:
             if (!have_home) {
                 klog_e(TAG, "handoff: nothing could be brought back and no home app is known — leaving the board as it is");
-            } else if (!s_limbo) {
-                s_limbo_since_ms = osal_uptime_ms();
-                s_limbo          = true;
+            } else {
+                recover_enter_limbo();
             }
             return;
         default:
@@ -1639,8 +1646,14 @@ static void supervisor_task(void *arg)
             klog_i(TAG, "handoff: '%s' exited → relaunching '%s'", name, parent);
             recover_foreground(parent, "the parent could not return");
         } else if (s_home_path[0] && strcmp(rpath, DUNEOS_RECOVER_APP_PATH) == 0) {
-            klog_i(TAG, "handoff: the fallback screen left — opening the home app");
-            recover_foreground(s_home_path, "the fallback screen was dismissed");
+            if (duneos_recover_screen_dismissed(code)) {
+                klog_i(TAG, "handoff: the fallback screen left — opening the home app");
+                recover_foreground(s_home_path, "the fallback screen was dismissed");
+            } else {
+                klog_e(TAG, "handoff: the fallback screen failed (exit %d) — waiting for another app, restart in %u s",
+                       code, (unsigned)(DUNEOS_RECOVER_LIMBO_MS / 1000u));
+                recover_enter_limbo();
+            }
         } else if (s_limbo && s_home_path[0]) {
             klog_i(TAG, "handoff: '%s' exited — retrying the home app", name);
             recover_foreground(s_home_path, "retry after another exit");

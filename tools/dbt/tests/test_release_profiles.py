@@ -20,13 +20,13 @@ PROFILES = {
 USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov", "recover"}
 # A developer tool, not boot-critical: the CardPuter image has 24 free blocks
 # against a 26-block margin with it (flash minimal, assets on SD).
-# `evtest` (a diagnostic) leaves the CardPuter image for the block recover takes in flash.
+# `evtest` and `wpa_cli` (diagnostics) leave the CardPuter image for the blocks recover takes in flash.
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
 # The network commands ship on the SD card of the -full profiles; a release image carries no
 # network service and no configuration file, and keeps its flash margin.
 NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "sh"} | NET_COMMANDS,
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "wpa_cli", "sh"} | NET_COMMANDS,
                 "t-embed-release": {"edit"} | NET_COMMANDS}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 

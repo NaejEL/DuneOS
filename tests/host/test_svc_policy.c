@@ -467,6 +467,14 @@ static void test_recover_a_daemon_is_not_a_foreground_app(void)
     CHECK(!duneos_recover_slot_is_foreground(false, DUNEOS_PERM_FB));
 }
 
+static void test_recover_a_failing_fallback_screen_is_not_a_dismissal(void)
+{
+    CHECK(duneos_recover_screen_dismissed(0));
+    CHECK(!duneos_recover_screen_dismissed(10));
+    CHECK(!duneos_recover_screen_dismissed(127));
+    CHECK(!duneos_recover_screen_dismissed(143));
+}
+
 static void test_recover_a_stop_still_cancels_the_handoff(void)
 {
     CHECK_INT(duneos_supervisor_exit_action(DUNEOS_RESTART_ALWAYS, 0, true, false, true),
@@ -487,6 +495,7 @@ int main(void)
     test_recover_no_home_goes_to_the_fallback();
     test_recover_limbo_restarts_after_ten_seconds();
     test_recover_a_daemon_is_not_a_foreground_app();
+    test_recover_a_failing_fallback_screen_is_not_a_dismissal();
     test_recover_a_stop_still_cancels_the_handoff();
     test_exit_log_level();
     test_fd_reclaim_log_level();

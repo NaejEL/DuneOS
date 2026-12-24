@@ -241,6 +241,11 @@ duneos_recover_step_t duneos_recover_after(duneos_recover_t *r, int err);
 bool duneos_recover_limbo_expired(uint32_t since_ms, uint32_t now_ms,
                                   bool foreground_running);
 
+/* Whether the fallback screen left because a key was pressed (exit 0) and not because it
+ * could not open the panel or the keys (any other exit): only the first goes to the home
+ * app, the second would loop through home, fallback, home and never reach limbo. */
+bool duneos_recover_screen_dismissed(int exit_code);
+
 /* Whether a running slot counts as the app on screen for limbo: one that holds the
  * FB permission. A daemon an app started (wifi_daemon, hostapd) is RESTART_NO like a
  * foreground child, so the restart policy cannot tell them apart. */

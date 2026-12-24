@@ -3957,6 +3957,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_recover_screen_dismissed",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_recover_slot_is_foreground",
    "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
   },
@@ -6052,6 +6057,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_recover_screen_dismissed",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_recover_slot_is_foreground",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -6388,6 +6398,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_STOP_DEFER_MAX_MS",
+   "src": "kernel/duneos_kernel/src/supervisor_policy.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_recover_screen_dismissed",
    "src": "kernel/duneos_kernel/src/supervisor_policy.c"
   },
   {
@@ -10287,11 +10302,6 @@
   },
   {
    "count": 1,
-   "dst": "test_stop_code_preserved",
-   "src": "specs/SPEC-twdt-01-kill-watchdog.md"
-  },
-  {
-   "count": 1,
    "dst": "test_stop_forces_after_grace",
    "src": "specs/SPEC-twdt-01-kill-watchdog.md"
   },
@@ -13262,11 +13272,6 @@
   },
   {
    "count": 2,
-   "dst": "test_snake_keyboard_rows",
-   "src": "tests/host/test_game_intents.c"
-  },
-  {
-   "count": 2,
    "dst": "test_snake_tick_without_input_keeps_the_heading",
    "src": "tests/host/test_game_intents.c"
   },
@@ -14692,11 +14697,6 @@
   },
   {
    "count": 2,
-   "dst": "test_serializer_is_exact",
-   "src": "tests/host/test_ir_file.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_frame_without_a_pulse_is_refused",
    "src": "tests/host/test_ir_learn.c"
   },
@@ -15833,11 +15833,6 @@
   {
    "count": 2,
    "dst": "test_session_accessor_follows_the_session",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_session_is_required",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -18156,6 +18151,11 @@
    "src": "tests/host/test_svc_policy.c"
   },
   {
+   "count": 4,
+   "dst": "duneos_recover_screen_dismissed",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
    "count": 3,
    "dst": "duneos_recover_slot_is_foreground",
    "src": "tests/host/test_svc_policy.c"
@@ -18212,6 +18212,11 @@
   },
   {
    "count": 2,
+   "dst": "test_recover_a_failing_fallback_screen_is_not_a_dismissal",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
+   "count": 2,
    "dst": "test_recover_a_stop_still_cancels_the_handoff",
    "src": "tests/host/test_svc_policy.c"
   },
@@ -18263,11 +18268,6 @@
   {
    "count": 2,
    "dst": "test_stop_at_safe_point_exits",
-   "src": "tests/host/test_svc_policy.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_stop_code_preserved",
    "src": "tests/host/test_svc_policy.c"
   },
   {
@@ -20541,6 +20541,16 @@
    "src": "tools/dbt/tests/test_action_menu_redraw.py"
   },
   {
+   "count": 4,
+   "dst": "settings_repaints_the_menu",
+   "src": "tools/dbt/tests/test_action_menu_redraw.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_settings_that_stops_painting_the_menu_is_caught",
+   "src": "tools/dbt/tests/test_action_menu_redraw.py"
+  },
+  {
    "count": 1,
    "dst": "test_a_user_that_drops_moved_is_caught",
    "src": "tools/dbt/tests/test_action_menu_redraw.py"
@@ -20548,6 +20558,11 @@
   {
    "count": 1,
    "dst": "test_every_menu_user_repaints_on_moved",
+   "src": "tools/dbt/tests/test_action_menu_redraw.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_settings_draw_all_repaints_the_menu",
    "src": "tools/dbt/tests/test_action_menu_redraw.py"
   },
   {
@@ -21648,11 +21663,6 @@
   {
    "count": 1,
    "dst": "test_bin_args_app_declares_fs_read",
-   "src": "tools/dbt/tests/test_bin_args_need_fs_read.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_some_apps_read_args",
    "src": "tools/dbt/tests/test_bin_args_need_fs_read.py"
   },
   {
@@ -38808,6 +38818,7 @@
    "duneos_pthread_rwlock_unlock",
    "duneos_pthread_rwlock_wrlock",
    "duneos_reboot_arg_is_download",
+   "duneos_recover_screen_dismissed",
    "duneos_recover_slot_is_foreground",
    "duneos_shellpipe_set_child_reader",
    "duneos_shellpipe_set_child_router",
@@ -39001,6 +39012,7 @@
    "sd_admin_state_after_mount",
    "sdctl_csd_wp_flags_native",
    "send_a_frame_from_the_tcpip_thread",
+   "settings_repaints_the_menu",
    "sh_link_is_section_index",
    "shared_handler_unregister",
    "shell_func_name_reserved",
@@ -39651,6 +39663,7 @@
    "test_a_set_mixing_a_native_and_a_passthrough_fd_is_refused",
    "test_a_set_mixing_devfs_and_a_passthrough_fd_is_refused",
    "test_a_set_of_readers_and_writers_reports_each_bit",
+   "test_a_settings_that_stops_painting_the_menu_is_caught",
    "test_a_shell_that_never_answers_still_gets_the_command_and_the_transcript_says_so",
    "test_a_shell_without_sh_on_a_psram_board_is_refused",
    "test_a_short_buffer_reads_the_rest_next",
@@ -41750,6 +41763,7 @@
    "test_recording_stores_the_transcript_cases",
    "test_recording_twice_gives_identical_bytes",
    "test_recover_a_daemon_is_not_a_foreground_app",
+   "test_recover_a_failing_fallback_screen_is_not_a_dismissal",
    "test_recover_a_stop_still_cancels_the_handoff",
    "test_recover_all_fail_gives_up",
    "test_recover_caller_fails_twice_then_home",
@@ -42001,19 +42015,18 @@
    "test_sentinel_echo_and_spoof",
    "test_sequence_and_seek_end",
    "test_serial_shell_never_keeps_a_stdio_fd",
-   "test_serializer_is_exact",
    "test_serves_through_the_sdk_httpd_and_declares_net",
    "test_service_is_not_a_child",
    "test_service_stop_refuses_every_shell_above_the_caller",
    "test_services_are_the_resident_init_entries",
    "test_services_have_no_raw_select_timeout_test",
    "test_session_accessor_follows_the_session",
-   "test_session_is_required",
    "test_set_config_changes_the_direction",
    "test_set_failures_keep_the_original",
    "test_set_freq_keeps_phase",
    "test_set_replaces_in_place_and_appends",
    "test_setenv_overwrite_rules",
+   "test_settings_draw_all_repaints_the_menu",
    "test_settings_is_in_flash_where_the_launcher_needs_it",
    "test_settings_manifest_declares_fs_write",
    "test_settle_window_elapsing_reports_complete",
@@ -42081,7 +42094,6 @@
    "test_small_table_never_overflows",
    "test_smoke_script_has_the_required_steps",
    "test_snake_keyboard_refuses_a_reversal",
-   "test_snake_keyboard_rows",
    "test_snake_tick_without_input_keeps_the_heading",
    "test_snake_turns_queue_relative_to_the_last_queued",
    "test_snake_two_queued_turns_are_a_u_turn",
@@ -42096,7 +42108,6 @@
    "test_sole_cdc_shell_answers_flashes_the_rom_device_with_no_touch",
    "test_sole_cdc_silent_shell_is_touched_at_1200_then_the_rom_is_flashed",
    "test_sole_cdc_that_never_resets_stops_before_any_esptool",
-   "test_some_apps_read_args",
    "test_source_include_dir_is_none_without_a_sibling_include",
    "test_source_takes_a_sender_mode_after_the_chunk",
    "test_sources_come_from_the_index_not_the_working_tree",
@@ -42140,7 +42151,6 @@
    "test_stop_after_a_failed_select_leaves_too",
    "test_stop_and_start_bins_are_tracked_abi_1_with_fs_read_only",
    "test_stop_at_safe_point_exits",
-   "test_stop_code_preserved",
    "test_stop_defers_inside_io_section",
    "test_stop_during_calibration_samples",
    "test_stop_during_the_retry_pause",

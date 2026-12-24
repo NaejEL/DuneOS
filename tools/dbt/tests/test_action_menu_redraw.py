@@ -69,3 +69,42 @@ def test_a_user_that_drops_moved_is_caught(tmp_path):
              "apps/user/doc.h": comment_only,
              "apps/system/bin/edit/edit.c": bad}
     assert offenders(files) == ["apps/user/bad.c"]
+
+
+def _function_body(code: str, signature: str) -> str:
+    start = code.index(signature)
+    open_at = code.index("{", start)
+    depth = 0
+    for i in range(open_at, len(code)):
+        depth += code[i] == "{"
+        depth -= code[i] == "}"
+        if depth == 0:
+            return code[open_at:i + 1]
+    raise AssertionError(signature)
+
+
+def settings_repaints_the_menu(code: str) -> bool:
+    """draw_all() paints through draw_screen(), whose last branch (MODE_MENU) calls
+    draw_menu(), which paints the menu."""
+    code = _strip_comments(code)
+    draw_all = _function_body(code, "static void draw_all(")
+    screen = _function_body(code, "static void draw_screen(")
+    menu = _function_body(code, "static void draw_menu(")
+    tail = screen[screen.rindex("else {"):]
+    return ("draw_screen" in draw_all and "draw_menu(a)" in tail
+            and "ui_action_menu_draw(" in menu)
+
+
+def test_settings_draw_all_repaints_the_menu():
+    assert settings_repaints_the_menu(_git("show", ":apps/user/settings/settings.c"))
+
+
+def test_a_settings_that_stops_painting_the_menu_is_caught():
+    broken = """
+static void draw_menu(app_t *a) { hint(a, "ok", "cancel"); }
+static void draw_screen(gfx_ctx_t *g, void *user) { if (x) { f(); } else { draw_menu(a); } }
+static void draw_all(app_t *a) { gfx_frame(a->g, draw_screen, a); }
+"""
+    assert not settings_repaints_the_menu(broken)
+    assert settings_repaints_the_menu(broken.replace(
+        'hint(a, "ok", "cancel");', 'ui_action_menu_draw(a->ui, &a->menu);'))

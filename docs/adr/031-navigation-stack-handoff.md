@@ -95,7 +95,7 @@ The supervisor is the only code still resident when a handoff fails, so it decid
 
 1. The caller. On `-ENOMEM` one more try after 500 ms, because the radio teardown frees memory late.
 2. The home app: the first app of this boot that handed off and that `init` had started with `restart: always`. The kernel remembers its path, never its name.
-3. The fallback screen, `/bin/recover.dap`: text only, no wallpaper or icons. It reads `/tmp/state/recover` (the app that could not start, the error), says so, and on a key stops the network daemons that were not started by `init` (restart policy `no`). When it exits the supervisor opens the home app, and runs this ladder again if that fails too.
+3. The fallback screen, `/bin/recover.dap`: text only, no wallpaper or icons. It reads `/tmp/state/recover` (the app that could not start, the error), says so, and on a key stops the network daemons that were not started by `init` (restart policy `no`). When it exits with code 0 (a key) the supervisor opens the home app, and runs this ladder again if that fails too; any other exit (it could not open the panel or the keys) is not a dismissal: the board waits in the same state as when nothing loads, so another exit retries the home app and 10 s with no foreground app restart it.
 4. If even that does not load: a retry of the home app each time another app exits, and after 10 s with no foreground app a restart of the board, the reason in `klog` (`osal_panic_print`).
 
 A caller that is itself the home app is not tried twice. A stop by name still cancels a pending handoff (ADR 060). Every failed step logs one `klog_e` naming the app, the error and the next step. A restart is the last resort and applies only after a failed handoff on a board with a home app.

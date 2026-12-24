@@ -17,9 +17,9 @@ apps_flash:
 - settings
 - wifi
 - wifi_daemon
-# shot, edit, evtest and the network commands stay off the image: the sysbin margin is the limit (they ride
+# shot, edit, evtest, wpa_cli and the network commands stay off the image: the sysbin margin is the limit (they ride
 # on the SD of cardputer-full).
-- {group: cli-core, exclude: [shot, edit, evtest, hostapd_cli, ifup, ifdown, wget]}
+- {group: cli-core, exclude: [shot, edit, evtest, wpa_cli, hostapd_cli, ifup, ifdown, wget]}
 - networking
 
 # The boot services that stay load before splash and networking, which leave: a hole they
