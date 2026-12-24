@@ -1800,6 +1800,7 @@
 {"lang": "shell", "lines": 84, "path": "tests/board/script04.sh", "sha256": "b59a64f45f391399acb282c69330e2f41af498fac919a9cfc71b2936f3ef67e8", "size": 1691}
 {"lang": "yaml", "lines": 102, "path": "tests/board/sd-write-01.yaml", "sha256": "d2b5b85bd2edd33887778c8ddc91942eda48f6e03e874f4df7a395e53cb87ff9", "size": 3102}
 {"lang": "yaml", "lines": 49, "path": "tests/board/serial-rx-01.yaml", "sha256": "7e939ceda5e1ac98d39eac5aae7d5e3bbf2954072c08b12cfb197e3e01f2b08a", "size": 1150}
+{"lang": "python", "lines": 113, "path": "tests/board/serial_rx_first_transfer.py", "sha256": "a28f3c45e34188b300196fbe25c019a27812febf458d039b2dadfe409ddf1dae", "size": 4713}
 {"lang": "yaml", "lines": 153, "path": "tests/board/shell-run-01.yaml", "sha256": "ed3984315948447b6f9fc04e36a2d06d2128f9c35a96fc382f78e6a354ac7d87", "size": 3885}
 {"lang": "yaml", "lines": 31, "path": "tests/board/smoke.yaml", "sha256": "2bf9461a1168c87f45ae6837408d366301c7a510a8a257d20825e5888121ee38", "size": 736}
 {"lang": "yaml", "lines": 25, "path": "tests/board/stdout-bind-01.yaml", "sha256": "1e1086e6f0e97892ff5dab36fcec68fb18c4c16a1d243c40ef26e82847d8bf66", "size": 1055}
@@ -2140,7 +2141,7 @@
 {"lang": "cpp", "lines": 158, "path": "tests/host/test_shell_run_path.c", "sha256": "14c3b4be5574050be733d90aba6dfd63757ca76ee41016471e1cde33436e55ad", "size": 4577}
 {"lang": "cpp", "lines": 1277, "path": "tests/host/test_shell_script.c", "sha256": "c4c411a508fe43821ca7a52d028a3a0d3add1ee78bd0778f8bdaccf1bc6e0c38", "size": 45117}
 {"lang": "cpp", "lines": 122, "path": "tests/host/test_shell_session.c", "sha256": "d3780c9ffbe94003a69dda7bda1ba7268aa416ac791552843b3c58c41891e275", "size": 3246}
-{"lang": "cpp", "lines": 214, "path": "tests/host/test_shell_tty.c", "sha256": "42bf7cdbbc1c399abe5a672094d478056a9d0aaec4977d4f111c6b51b359dea0", "size": 5461}
+{"lang": "cpp", "lines": 215, "path": "tests/host/test_shell_tty.c", "sha256": "50ac5d0eb5ca97c081dba1f76cf48fb0d6ed3f68c8dae412b34dc9fdd7b4c758", "size": 5484}
 {"lang": "cpp", "lines": 93, "path": "tests/host/test_shell_wait.c", "sha256": "b49e07aa42739664de167867d96a296b9541bb30f536bf821244d598dd6e1d74", "size": 2937}
 {"lang": "cpp", "lines": 214, "path": "tests/host/test_shellpipe.c", "sha256": "7050c445ba590bfdefaae24829e08c26e7da66b0390b315736cedd5d9e6732e8", "size": 5863}
 {"lang": "cpp", "lines": 189, "path": "tests/host/test_shot.c", "sha256": "59566a7e7484bd9f35be51a144ab97f522d9e6ef6eab83fb68a919ad95a8d327", "size": 6915}
@@ -2532,6 +2533,7 @@
 {"lang": "python", "lines": 48, "path": "tools/dbt/tests/test_sdtarget_get_file.py", "sha256": "9467ad87477ba19bd9a904361d966089fa02184ec0b5d9cd3da36489e016218f", "size": 1555}
 {"lang": "python", "lines": 61, "path": "tools/dbt/tests/test_select_error_no_spin.py", "sha256": "249ab3256de609c5c70fe518996a2705d1bf0aca6a0f70300671ab752268c9f0", "size": 2150}
 {"lang": "python", "lines": 545, "path": "tools/dbt/tests/test_serial_ports.py", "sha256": "d73b9d6cc19352cd767893d4e95e0e7a58dc16fc327b9a195c3f77e632f35ff8", "size": 22209}
+{"lang": "python", "lines": 96, "path": "tools/dbt/tests/test_serial_rx_first_transfer.py", "sha256": "3bc4cfd4235b259d436e2f0eee13c622bf81ca7cca2baf7636dc836b961b159a", "size": 3577}
 {"lang": "python", "lines": 622, "path": "tools/dbt/tests/test_serialtarget.py", "sha256": "93016bb3bdb41cf81519fd1807ade7d3f64d48c9ea301782510d6cdf9ad41eb1", "size": 25455}
 {"lang": "python", "lines": 90, "path": "tools/dbt/tests/test_share_needs_fs_read.py", "sha256": "2b62be8892f2704c4331e4a4743bdb50e1b7d78cff1ab570c50d38b4b154ec89", "size": 3977}
 {"lang": "python", "lines": 126, "path": "tools/dbt/tests/test_shell_args_01.py", "sha256": "958c9c0bd18edb80feb94bde47f2a34e45c3b16732de1250fd88502b50b88951", "size": 4945}

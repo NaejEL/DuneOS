@@ -32,11 +32,6 @@
   },
   {
    "count": 1,
-   "dst": "pthread_condattr_setclock",
-   "src": "CHANGELOG.md"
-  },
-  {
-   "count": 1,
    "dst": "CONFIG_DUNEOS_CAPTURED_POOL_KB",
    "src": "CLAUDE.md"
   },
@@ -741,11 +736,6 @@
    "src": "apps/user/posix_suite/sync/sync.c"
   },
   {
-   "count": 2,
-   "dst": "pthread_condattr_setclock",
-   "src": "apps/user/posix_suite/sync/sync.c"
-  },
-  {
    "count": 3,
    "dst": "pthread_rwlock_timedrdlock",
    "src": "apps/user/posix_suite/sync/sync.c"
@@ -778,11 +768,6 @@
   {
    "count": 2,
    "dst": "pthread_attr_setstacksize",
-   "src": "apps/user/posix_suite/threads/threads.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutexattr_destroy",
    "src": "apps/user/posix_suite/threads/threads.c"
   },
   {
@@ -958,26 +943,6 @@
   {
    "count": 2,
    "dst": "pthread_condattr_getclock",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_condattr_setclock",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_destroy",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_gettype",
-   "src": "apps/user/test_posix_threads/test_posix_threads.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_settype",
    "src": "apps/user/test_posix_threads/test_posix_threads.c"
   },
   {
@@ -2007,16 +1972,6 @@
   },
   {
    "count": 1,
-   "dst": "pthread_condattr_setclock",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_destroy",
-   "src": "docs/dev/posix-conformance.md"
-  },
-  {
-   "count": 1,
    "dst": "pthread_rwlock_timedrdlock",
    "src": "docs/dev/posix-conformance.md"
   },
@@ -2083,16 +2038,6 @@
   {
    "count": 1,
    "dst": "pthread_attr_setstacksize",
-   "src": "docs/dev/the-sdk.md"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_condattr_setclock",
-   "src": "docs/dev/the-sdk.md"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_settype",
    "src": "docs/dev/the-sdk.md"
   },
   {
@@ -4897,21 +4842,6 @@
   },
   {
    "count": 1,
-   "dst": "pthread_condattr_setclock",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 3,
-   "dst": "pthread_mutexattr_destroy",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 3,
-   "dst": "pthread_mutexattr_settype",
-   "src": "kernel/duneos_kernel/src/osal_pthread.c"
-  },
-  {
-   "count": 1,
    "dst": "duneos_timespec_to_timeval",
    "src": "kernel/duneos_kernel/src/posix_time.c"
   },
@@ -6298,26 +6228,6 @@
   {
    "count": 1,
    "dst": "pthread_condattr_getclock",
-   "src": "libdune/src/libdune_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_condattr_setclock",
-   "src": "libdune/src/libdune_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_destroy",
-   "src": "libdune/src/libdune_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_gettype",
-   "src": "libdune/src/libdune_pthread.c"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_settype",
    "src": "libdune/src/libdune_pthread.c"
   },
   {
@@ -8003,11 +7913,6 @@
   {
    "count": 2,
    "dst": "pthread_condattr_getclock",
-   "src": "specs/SPEC-posix-03-threads-and-time.md"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_condattr_setclock",
    "src": "specs/SPEC-posix-03-threads-and-time.md"
   },
   {
@@ -18122,16 +18027,6 @@
   },
   {
    "count": 2,
-   "dst": "pthread_condattr_setclock",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutexattr_destroy",
-   "src": "tools/dbt/posix_probe.json"
-  },
-  {
-   "count": 2,
    "dst": "pthread_rwlock_timedrdlock",
    "src": "tools/dbt/posix_probe.json"
   },
@@ -18238,16 +18133,6 @@
   {
    "count": 1,
    "dst": "pthread_condattr_getclock",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_condattr_setclock",
-   "src": "tools/dbt/posix_profile.yaml"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_destroy",
    "src": "tools/dbt/posix_profile.yaml"
   },
   {
@@ -27321,26 +27206,6 @@
    "src": "tools/dbt/tests/test_posix_threads_time.py"
   },
   {
-   "count": 3,
-   "dst": "pthread_condattr_setclock",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
-   "count": 2,
-   "dst": "pthread_mutexattr_destroy",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_gettype",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
-   "count": 1,
-   "dst": "pthread_mutexattr_settype",
-   "src": "tools/dbt/tests/test_posix_threads_time.py"
-  },
-  {
    "count": 2,
    "dst": "pthread_rwlock_timedrdlock",
    "src": "tools/dbt/tests/test_posix_threads_time.py"
@@ -31672,6 +31537,31 @@
   },
   {
    "count": 1,
+   "dst": "test_a_clean_transfer_passes_and_leaves_the_card_as_it_was",
+   "src": "tools/dbt/tests/test_serial_rx_first_transfer.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_damaged_file_fails_the_run",
+   "src": "tools/dbt/tests/test_serial_rx_first_transfer.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_existing_test_folder_is_never_reused",
+   "src": "tools/dbt/tests/test_serial_rx_first_transfer.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_another_board_is_refused_before_anything_is_written",
+   "src": "tools/dbt/tests/test_serial_rx_first_transfer.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_payload_has_an_exact_length_case_with_trailing_0x1a",
+   "src": "tools/dbt/tests/test_serial_rx_first_transfer.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_board_left_at_460800_is_cancelled_there_then_asked_again_at_115200",
    "src": "tools/dbt/tests/test_serialtarget.py"
   },
@@ -35930,6 +35820,7 @@
    "tests/board/script04.sh",
    "tests/board/sd-write-01.yaml",
    "tests/board/serial-rx-01.yaml",
+   "tests/board/serial_rx_first_transfer.py",
    "tests/board/shell-run-01.yaml",
    "tests/board/smoke.yaml",
    "tests/board/stdout-bind-01.yaml",
@@ -36662,6 +36553,7 @@
    "tools/dbt/tests/test_sdtarget_get_file.py",
    "tools/dbt/tests/test_select_error_no_spin.py",
    "tools/dbt/tests/test_serial_ports.py",
+   "tools/dbt/tests/test_serial_rx_first_transfer.py",
    "tools/dbt/tests/test_serialtarget.py",
    "tools/dbt/tests/test_share_needs_fs_read.py",
    "tools/dbt/tests/test_shell_args_01.py",
@@ -37247,10 +37139,6 @@
    "pthread_attr_setdetachstate",
    "pthread_attr_setstacksize",
    "pthread_condattr_getclock",
-   "pthread_condattr_setclock",
-   "pthread_mutexattr_destroy",
-   "pthread_mutexattr_gettype",
-   "pthread_mutexattr_settype",
    "pthread_rwlock_timedrdlock",
    "pthread_rwlock_timedwrlock",
    "pthread_rwlockattr_destroy",
@@ -37392,6 +37280,7 @@
    "test_a_clean_build_directory_proceeds_silently",
    "test_a_clean_exit_code_is_not_read_as_an_app_failure",
    "test_a_clean_header_probe_is_provided_from_the_header",
+   "test_a_clean_transfer_passes_and_leaves_the_card_as_it_was",
    "test_a_close_in_flight_keeps_the_count_raised",
    "test_a_closed_connect_in_progress_leaves_its_handle_clean",
    "test_a_closed_peer_ends_the_jobs_of_its_session",
@@ -37419,6 +37308,7 @@
    "test_a_crash_at_any_step_loses_nothing",
    "test_a_custom_preset_writes_exactly_its_pairs_and_patable",
    "test_a_daemon_with_a_linux_counterpart_does_not_read_the_etc_app_config",
+   "test_a_damaged_file_fails_the_run",
    "test_a_data_declaration_dbt_refuses_stops_the_deploy_before_the_elf",
    "test_a_dead_gdb_port_is_a_config_error_not_five_missing_assertions",
    "test_a_dead_link_fails_and_names_the_page",
@@ -38233,6 +38123,7 @@
    "test_an_exec_need_inside_the_iram_only_part_spills_nothing",
    "test_an_existing_conf_is_never_touched",
    "test_an_existing_socket_row_keeps_its_name_function_and_bit",
+   "test_an_existing_test_folder_is_never_reused",
    "test_an_expander_pin_count_is_not_a_gpio",
    "test_an_explicit_app_the_board_cannot_run_keeps_the_hard_error",
    "test_an_explicit_path_wins_and_nothing_is_probed",
@@ -41134,6 +41025,7 @@
    "test_the_passthrough_reaches_esp_vfs_only_through_real_names",
    "test_the_pattern_catches_what_it_is_for",
    "test_the_pattern_matches_the_old_spelling",
+   "test_the_payload_has_an_exact_length_case_with_trailing_0x1a",
    "test_the_peak_is_held_and_replaced",
    "test_the_peak_is_read_from_proc_meminfo",
    "test_the_per_cycle_loss_is_a_hypothesis_naming_the_supplicant_block",
