@@ -6,7 +6,8 @@
 # grows by Settings' code while it runs and returns to its first value; MemFreeBytes after is within
 # the usual 63 B of before, and the free memory after the 20th cycle equals the one after the first (the
 # overflow is given back to the byte). The klog line "exec overflow: 'settings' takes N B of the internal
-# heap" names the range. WiFi stays up through every cycle (the scan starts the radio and its stack).
+# heap" names the range. MemLargest (kB) is read at the same points: after the 20th cycle it is within 1 kB of
+# the value before the first load, the script fails otherwise. WiFi stays up through every cycle (the scan starts the radio and its stack).
 description: Settings loads beside the launcher and wpa_supplicant through an exec overflow range, the range goes back at every stop, 20 load/unload cycles, WiFi kept up.
 steps:
   - kind: wait_prompt
@@ -27,6 +28,7 @@ steps:
       - '^ExecPoolSize:'
     capture:
       free_before: '^MemFreeBytes:\s+(\d+) B$'
+      largest_before: '^MemLargest:\s+(\d+) kB$'
   - kind: run
     command: settings > /dev/null 2>&1 &
     status: 0
@@ -39,6 +41,7 @@ steps:
       - '^ExecPoolSize:'
     capture:
       free_during: '^MemFreeBytes:\s+(\d+) B$'
+      largest_during: '^MemLargest:\s+(\d+) kB$'
   - kind: run
     command: ps
     status: 0
@@ -57,6 +60,7 @@ steps:
       - '^ExecPoolSize:'
     capture:
       free_after_1: '^MemFreeBytes:\s+(\d+) B$'
+      largest_after_1: '^MemLargest:\s+(\d+) kB$'
   - kind: run
     command: settings > /dev/null 2>&1 &
     status: 0
@@ -254,6 +258,7 @@ steps:
       - '^ExecPoolSize:'
     capture:
       free_after_20: '^MemFreeBytes:\s+(\d+) B$'
+      largest_after_20: '^MemLargest:\s+(\d+) kB$'
   - kind: loss
     from: free_before
     to: free_after_1
@@ -262,6 +267,10 @@ steps:
     from: free_after_1
     to: free_after_20
     max: 0
+  - kind: loss
+    from: largest_before
+    to: largest_after_20
+    max: 1
   - kind: run
     command: wpa_cli ping
     status: 0

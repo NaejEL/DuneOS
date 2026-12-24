@@ -652,9 +652,10 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     have_free = None if free0 is None else free0 - cost
     need_free = sum(v for _, v in items) + floor_free
     exec_rows: list = []
+    overflowed: list = []
     spill = 0
     if serving and not cap.get("exec_in_data_pool"):
-        exec_rows, spill, _held = _exec_rows(cap, apps)
+        exec_rows, spill, _held, overflowed = _exec_place(cap, apps)
         need_free += spill
 
     named = sorted(items, key=lambda kv: -kv[1])
@@ -681,6 +682,12 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
         who_largest = f"modes {'+'.join(modes)}"
     rows.append((f"Network floor: internal largest{tag}", floor_largest, have_largest,
                  who_largest))
+    if overflowed and not cap.get("exec_keep") and isinstance(have_largest, int):
+        # One range of the heap is one contiguous block: the biggest app beside the network must
+        # find it in the largest block the stack leaves, and takes most of it while it runs.
+        block = max(_round4(a.exec) for a in overflowed)
+        rows.append((f"Network floor: exec overflow block{tag}", block, have_largest,
+                     f"{max(overflowed, key=lambda a: a.exec).name} in one block of the internal heap"))
     if serving:
         rows += _remote_target_rows(cap, have_free, items, spill, have_largest, tag)
     return rows
@@ -719,6 +726,11 @@ def exec_in_data_pool(board_yaml: Path) -> bool:
 
 
 def _exec_rows(cap: dict, apps: list[AppRam]):
+    """The three figures of `_exec_place`; see there."""
+    return _exec_place(cap, apps)[:3]
+
+
+def _exec_place(cap: dict, apps: list[AppRam]):
     """(rows, 8-bit bytes the scenario may hold, 8-bit bytes its apps hold resident) of the exec
     pool check. With one pool the apps' code is summed against it less its margin. With the
     plain ESP32's IRAM-only range plus overflow ranges, each app is placed whole, in the order
@@ -735,10 +747,10 @@ def _exec_rows(cap: dict, apps: list[AppRam]):
     top = _top(apps, lambda a: a.exec)
     margin = cap["margins"]["exec"]
     if cap["exec_pool"] is None:
-        return [("exec pool", need, None, top)], 0, 0
+        return [("exec pool", need, None, top)], 0, 0, []
     bound = cap.get("exec_overflow_max") or 0
     if not bound:
-        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0, 0
+        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0, 0, []
 
     keep = cap.get("exec_keep") or 0
     iram_have = cap["exec_pool"] - (0 if keep else margin)
@@ -770,7 +782,7 @@ def _exec_rows(cap: dict, apps: list[AppRam]):
         rows.append((f"exec pool placement of {a.name}", a.exec, max(free1, bound - ov),
                      f"{a.name} fits no range whole (IRAM-only extent {free1} B, overflow bound "
                      f"{bound} B with {ov} B taken)"))
-    return rows, (charge if over or keep else 0), ov
+    return rows, (charge if over or keep else 0), ov, over
 
 
 def _top(apps: list[AppRam], pick) -> str:
