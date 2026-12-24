@@ -2,6 +2,7 @@
 #include "duneos/abi.h"
 
 #include <errno.h>
+#include <string.h>
 
 duneos_exit_action_t duneos_supervisor_exit_action(duneos_restart_policy_t policy,
                                                    int code, bool stopped,
@@ -228,7 +229,15 @@ bool duneos_recover_screen_dismissed(int exit_code)
     return exit_code == 0;
 }
 
-bool duneos_recover_slot_is_foreground(bool active, uint32_t perms, bool fb_opened)
+bool duneos_recover_slot_is_foreground(bool active, uint32_t perms, bool display_held)
 {
-    return active && (perms & DUNEOS_PERM_FB) != 0 && fb_opened;
+    return active && (perms & DUNEOS_PERM_FB) != 0 && display_held;
+}
+
+bool duneos_recover_is_display_node(const char *path, const char *spidev)
+{
+    if (!path || strncmp(path, "/dev/", 5) != 0) return false;
+    const char *n = path + 5;
+    if (n[0] == 'f' && n[1] == 'b' && n[2] >= '0' && n[2] <= '9') return true;
+    return spidev && strcmp(n, spidev) == 0;
 }

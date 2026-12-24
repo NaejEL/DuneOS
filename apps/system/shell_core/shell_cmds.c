@@ -2126,10 +2126,8 @@ static int open_target(const char *path, int append)
 /* The refusal names the target and the reason, as BusyBox does. */
 static __attribute__((noinline)) void redir_refused(const char *path)
 {
-    int  e = errno;
-    char m[160];
-    snprintf(m, sizeof(m), "shell: %.100s: %s", path, e ? strerror(e) : "I/O error");
-    sh_outln(m);
+    int e = errno;
+    sh_outf("shell: %.100s: %s", path, e ? strerror(e) : "I/O error");
 }
 
 extern int ioctl(int fd, unsigned long request, ...);
@@ -2891,6 +2889,20 @@ static size_t text_cap(const char *path)
 #define STATE_IN_FMT  "/tmp/.sh_in.%d"
 #define STATE_OUT_FMT "/tmp/.sh_out.%d"
 
+#ifdef SHELL_SH
+/* `sh -p IN OUT` names the hand-off's own files and nothing else: `PREFIX<digits>`, the
+ * whole of it, so a typed `sh -p /dev/dsp x` is refused before anything is opened or
+ * unlinked. */
+static int state_name_ok(const char *p, const char *prefix)
+{
+    size_t n = strlen(prefix);
+    if (strncmp(p, prefix, n) != 0 || !p[n] || strlen(p) >= 24) return 0;
+    for (const char *c = p + n; *c; c++)
+        if (*c < '0' || *c > '9') return 0;
+    return 1;
+}
+#endif
+
 static int state_put(int fd, const char *s)
 {
     size_t n = strlen(s);
@@ -2900,6 +2912,7 @@ static int state_put(int fd, const char *s)
 
 static __attribute__((noinline)) int state_write(const char *path, const char *text)
 {
+    if (SH_OPEN_REFUSED(path, O_WRONLY | O_CREAT | O_TRUNC)) return -EACCES;
     int fd = shell_open_above_stdio(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return -(errno ? errno : EIO);
     char num[12];
@@ -2930,6 +2943,7 @@ static __attribute__((noinline)) int state_write(const char *path, const char *t
  * never a heap block. */
 static __attribute__((noinline)) int state_read(const char *path, char *text, int cap)
 {
+    if (SH_OPEN_REFUSED(path, O_RDONLY)) return -EACCES;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -errno;
     char chunk[128], line[SH_VARVAL], name[SH_VARNAME];
@@ -3560,6 +3574,10 @@ static int sh_main(int argc, char **argv)
         int line = argc == 4 && strcmp(argv[1], "-p") == 0;
         int cmd  = argc >= 3 && strcmp(argv[1], "-c") == 0;
         if (!line && !cmd) { sh_outln("usage: sh FILE [ARGS] | sh -c TEXT"); return 2; }
+        if (line && !(state_name_ok(argv[2], "/tmp/.sh_in.") && state_name_ok(argv[3], "/tmp/.sh_out."))) {
+            sh_outln("sh: -p takes the files of the shell's hand-off");
+            return 2;
+        }
         size_t cap = cmd ? strlen(argv[2]) + 1 : TEXT_CAP(argv[2]);
         char *text = malloc(cap);
         if (!text) { sh_outln("sh: out of memory"); return 1; }

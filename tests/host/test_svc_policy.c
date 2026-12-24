@@ -599,6 +599,25 @@ static void test_recover_a_daemon_is_not_a_foreground_app(void)
     CHECK(!duneos_recover_slot_is_foreground(true, DUNEOS_PERM_NET | DUNEOS_PERM_NET_ADMIN, true));
     CHECK(!duneos_recover_slot_is_foreground(false, DUNEOS_PERM_FB, true));
     CHECK(!duneos_recover_slot_is_foreground(true, 0x3fff, false));
+    CHECK(!duneos_recover_slot_is_foreground(true, DUNEOS_PERM_NET, true));
+}
+
+static void test_recover_display_node_of_each_kind_of_board(void)
+{
+    /* PSRAM board: the kernel's panel; no spidev display node. */
+    CHECK(duneos_recover_is_display_node("/dev/fb0", NULL));
+    CHECK(!duneos_recover_is_display_node("/dev/spidev1.0", NULL));
+    CHECK(!duneos_recover_is_display_node("/sys/class/backlight/backlight0/brightness", NULL));
+    CHECK(!duneos_recover_is_display_node("/dev/fb", NULL));
+    CHECK(!duneos_recover_is_display_node("/dev/fbx", NULL));
+    CHECK(!duneos_recover_is_display_node("/dev/shot0", NULL));
+    CHECK(!duneos_recover_is_display_node(NULL, NULL));
+    /* No-PSRAM board: libdisp over its own spidev node, named by the board. */
+    CHECK(duneos_recover_is_display_node("/dev/spidev1.0", "spidev1.0"));
+    CHECK(!duneos_recover_is_display_node("/dev/spidev1.1", "spidev1.0"));
+    CHECK(!duneos_recover_is_display_node("/dev/spidev1.00", "spidev1.0"));
+    CHECK(!duneos_recover_is_display_node("/dev/gpiochip0", "spidev1.0"));
+    CHECK(!duneos_recover_is_display_node("/tmp/x", "spidev1.0"));
 }
 
 static void test_recover_a_failing_fallback_screen_is_not_a_dismissal(void)
@@ -629,6 +648,7 @@ int main(void)
     test_recover_no_home_goes_to_the_fallback();
     test_recover_limbo_restarts_after_ten_seconds();
     test_recover_a_daemon_is_not_a_foreground_app();
+    test_recover_display_node_of_each_kind_of_board();
     test_recover_a_failing_fallback_screen_is_not_a_dismissal();
     test_recover_a_stop_still_cancels_the_handoff();
     test_exit_log_level();

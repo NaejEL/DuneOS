@@ -762,6 +762,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_track_fd",
+   "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
+  },
+  {
+   "count": 1,
    "dst": "WIFI_INIT_MIN_LARGEST_BLOCK",
    "src": "docs/adr/048-ble-board-scope.md"
   },
@@ -2328,6 +2333,11 @@
   {
    "count": 1,
    "dst": "DUNEOS_THREAD_REAP_WAIT_MS",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_recover_is_display_node",
    "src": "kernel/duneos_kernel/include/duneos/supervisor_policy.h"
   },
   {
@@ -3957,6 +3967,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_recover_is_display_node",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
    "dst": "duneos_recover_screen_dismissed",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
@@ -4294,6 +4309,11 @@
    "count": 3,
    "dst": "osal_task_stack_high_water",
    "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_recover_is_display_node",
+   "src": "kernel/duneos_kernel/src/supervisor_policy.c"
   },
   {
    "count": 1,
@@ -14182,16 +14202,6 @@
   },
   {
    "count": 2,
-   "dst": "test_shell_codes_unchanged",
-   "src": "tests/host/test_spawn_status.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_stage_errno_is_eagain",
-   "src": "tests/host/test_spawn_status.c"
-  },
-  {
-   "count": 2,
    "dst": "check_gradient_fills_the_screen",
    "src": "tests/host/test_splash_geom.c"
   },
@@ -14486,12 +14496,17 @@
    "src": "tests/host/test_supervisor_perm.c"
   },
   {
+   "count": 12,
+   "dst": "duneos_recover_is_display_node",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
    "count": 4,
    "dst": "duneos_recover_screen_dismissed",
    "src": "tests/host/test_svc_policy.c"
   },
   {
-   "count": 4,
+   "count": 5,
    "dst": "duneos_recover_slot_is_foreground",
    "src": "tests/host/test_svc_policy.c"
   },
@@ -14593,6 +14608,11 @@
   {
    "count": 2,
    "dst": "test_recover_caller_returns",
+   "src": "tests/host/test_svc_policy.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_recover_display_node_of_each_kind_of_board",
    "src": "tests/host/test_svc_policy.c"
   },
   {
@@ -34910,6 +34930,7 @@
    "tests/host/test_settime.c",
    "tests/host/test_settings_menu.c",
    "tests/host/test_settings_model.c",
+   "tests/host/test_sh_restricted.c",
    "tests/host/test_sh_rights.c",
    "tests/host/test_share_path.c",
    "tests/host/test_shell_bg.c",
@@ -35688,6 +35709,7 @@
    "duneos_pthread_rwlock_unlock",
    "duneos_pthread_rwlock_wrlock",
    "duneos_reboot_arg_is_download",
+   "duneos_recover_is_display_node",
    "duneos_recover_screen_dismissed",
    "duneos_recover_slot_is_foreground",
    "duneos_sem_take_stop_in_section",
@@ -38693,6 +38715,7 @@
    "test_recover_all_fail_gives_up",
    "test_recover_caller_fails_twice_then_home",
    "test_recover_caller_returns",
+   "test_recover_display_node_of_each_kind_of_board",
    "test_recover_enomem_then_success",
    "test_recover_home_fails_then_fallback",
    "test_recover_limbo_restarts_after_ten_seconds",
@@ -38975,7 +38998,6 @@
    "test_shared_up_down_up_starts_and_stops_each_service_once_per_cycle",
    "test_shell_allocation_outside_a_run_is_unaffected",
    "test_shell_cmds_never_takes_sizeof_a_char_pointer",
-   "test_shell_codes_unchanged",
    "test_shell_command_gets_through_a_shell_that_discards_its_first_two_seconds",
    "test_shell_command_prints_what_was_sent_and_what_came_back",
    "test_shell_command_uses_a_non_trigger_rate_and_ends_in_the_command",
@@ -39044,7 +39066,6 @@
    "test_stage_assets_names_the_board_whose_file_is_missing",
    "test_stage_assets_renames_each_board_to_the_flat_names",
    "test_stage_diagnostics_follow_its_stderr",
-   "test_stage_errno_is_eagain",
    "test_stage_profile_has_no_default",
    "test_stage_puts_no_image_in_flash_but_the_generic_icons",
    "test_stage_rejects_none_profile",
