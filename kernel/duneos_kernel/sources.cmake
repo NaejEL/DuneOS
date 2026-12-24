@@ -310,7 +310,7 @@ if(CONFIG_DUNEOS_DRV_USB_MSC)
 endif()
 
 if(CONFIG_DUNEOS_DRV_USB_CDC)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb_cdc.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb_cdc.c" "src/drivers/usb/drv_usb_cdc_sync.c")
     # SPEC-usb-01: pure download-bit / USB-mode-flag logic (host-testable).
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/usb_boot_mode.c")
     # RESET-01: pure 1200/2400-baud touch trigger (host-testable).

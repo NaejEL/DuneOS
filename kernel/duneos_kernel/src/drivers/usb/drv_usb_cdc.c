@@ -24,7 +24,7 @@
 #include "tinyusb_cdc_acm.h"
 #include "duneos/hal_time.h"
 #include "esp_log.h"
-#include "duneos/osal.h"
+#include "drv_usb_cdc_sync.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -47,13 +47,12 @@ static const char *TAG = "duneos/usb_cdc";
  * TX — single mutex shared by cdc_write and s_cdc_log_vprintf.
  * ---------------------------------------------------------------------- */
 
-static osal_mutex_t      s_write_mutex = NULL;
 
 /* -------------------------------------------------------------------------
  * RX — plain circular byte buffer + counting semaphore.
  *
- * s_rx_sem: one token per byte in the buffer.  s_rx_head/tail protected by
- * s_rx_mux (an OSAL spin lock, safe to take inside and outside ISR context).
+ * the RX semaphore: one token per byte in the buffer.  s_rx_head/tail protected by
+ * the RX lock (an OSAL spin lock, safe to take inside and outside ISR context).
  *
  * Invariant: semaphore count == (s_rx_head - s_rx_tail) % CDC_RX_BUF_SIZE
  * ---------------------------------------------------------------------- */
@@ -61,8 +60,6 @@ static osal_mutex_t      s_write_mutex = NULL;
 static uint8_t           s_rx_buf[CDC_RX_BUF_SIZE];
 static volatile uint16_t s_rx_head   = 0;   /* write index (RX callback) */
 static volatile uint16_t s_rx_tail   = 0;   /* read  index (cdc_read)   */
-static osal_sem_t        s_rx_sem    = NULL;
-static osal_spinlock_t   s_rx_mux    = OSAL_SPINLOCK_INIT;
 static bool              s_connected = false;
 static duneos_usb_touch_t s_touch;
 
@@ -85,7 +82,7 @@ void drv_usb_cdc_rx_cb(int itf, cdcacm_event_t *event)
      * Give exactly one semaphore token per byte actually stored so the
      * semaphore count stays equal to (s_rx_head - s_rx_tail) % BUF_SIZE. */
     size_t stored = 0;
-    osal_critical_enter(&s_rx_mux);
+    cdc_rx_enter();
     for (size_t i = 0; i < rx_size; i++) {
         uint16_t next = (s_rx_head + 1u) % CDC_RX_BUF_SIZE;
         if (next == s_rx_tail) break;   /* full — drop remaining bytes */
@@ -93,10 +90,10 @@ void drv_usb_cdc_rx_cb(int itf, cdcacm_event_t *event)
         s_rx_head = next;
         stored++;
     }
-    osal_critical_exit(&s_rx_mux);
+    cdc_rx_exit();
 
     /* Give tokens AFTER the critical section to avoid priority inversion. */
-    for (size_t i = 0; i < stored; i++) osal_sem_give(s_rx_sem);
+    for (size_t i = 0; i < stored; i++) cdc_rx_give();
 }
 
 void drv_usb_cdc_line_state_cb(int itf, cdcacm_event_t *event)
@@ -125,7 +122,7 @@ static int cdc_open(duneos_devfd_t *fd, int flags)
     (void)fd; (void)flags;
 #ifdef DUNEOS_USB_OTG_PHY
     /* Mode B never brings the CDC buffers up: the port exists but has nothing behind it. */
-    if (!s_write_mutex) return -ENODEV;
+    if (!cdc_sync_ready()) return -ENODEV;
 #endif
     return 0;
 }
@@ -139,28 +136,28 @@ static int cdc_close(duneos_devfd_t *fd)
 static ssize_t cdc_read(duneos_devfd_t *fd, void *dst, size_t size)
 {
     (void)fd;
-    if (!s_rx_sem) { errno = EIO; return -1; }
+    if (!cdc_sync_ready()) { errno = EIO; return -1; }
     if (size == 0) return 0;
 
     uint8_t *out   = (uint8_t *)dst;
     size_t   total = 0;
 
     /* Block until the first byte arrives (or 100 ms timeout). */
-    if (osal_sem_take(s_rx_sem, CDC_READ_TIMEOUT_MS) != 0)
+    if (!cdc_rx_take(CDC_READ_TIMEOUT_MS))
         return 0;  /* timeout — shell_core treats 0 as idle */
 
-    osal_critical_enter(&s_rx_mux);
+    cdc_rx_enter();
     out[total++] = s_rx_buf[s_rx_tail];
     s_rx_tail = (s_rx_tail + 1u) % CDC_RX_BUF_SIZE;
-    osal_critical_exit(&s_rx_mux);
+    cdc_rx_exit();
 
     /* Greedily drain any additional bytes the caller requested. */
     while (total < size) {
-        if (osal_sem_take(s_rx_sem, 0) != 0) break;  /* non-blocking */
-        osal_critical_enter(&s_rx_mux);
+        if (!cdc_rx_take(0)) break;  /* non-blocking */
+        cdc_rx_enter();
         out[total++] = s_rx_buf[s_rx_tail];
         s_rx_tail = (s_rx_tail + 1u) % CDC_RX_BUF_SIZE;
-        osal_critical_exit(&s_rx_mux);
+        cdc_rx_exit();
     }
 
     return (ssize_t)total;
@@ -184,14 +181,13 @@ static int cdc_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 static bool tx_lock(void *ctx, uint32_t timeout_ms)
 {
     (void)ctx;
-    return osal_mutex_lock_timeout(s_write_mutex,
-               timeout_ms == CDC_SEND_LOCK_FOREVER ? OSAL_WAIT_FOREVER : timeout_ms) == 0;
+    return cdc_tx_lock(timeout_ms, timeout_ms == CDC_SEND_LOCK_FOREVER);
 }
 
 static void tx_unlock(void *ctx)
 {
     (void)ctx;
-    osal_mutex_unlock(s_write_mutex);
+    cdc_tx_unlock();
 }
 
 static size_t tx_queue(void *ctx, const uint8_t *p, size_t n)
@@ -227,7 +223,7 @@ static uint32_t tx_now_ms(void *ctx)
 static void tx_yield(void *ctx)
 {
     (void)ctx;
-    osal_delay_ms(1);
+    cdc_sync_yield();
 }
 
 static int tx_section_enter(void *ctx)
@@ -265,7 +261,7 @@ static const duneos_cdc_tx_ops_t s_tx_ops = {
 static ssize_t cdc_write(duneos_devfd_t *fd, const void *src, size_t size)
 {
     (void)fd;
-    if (!s_write_mutex) return (ssize_t)size;
+    if (!cdc_sync_ready()) return (ssize_t)size;
     duneos_cdc_tx_write(&s_tx_ops, NULL, src, size);
     return (ssize_t)size;
 }
@@ -279,7 +275,7 @@ static int s_cdc_log_vprintf(const char *fmt, va_list ap)
     char buf[256];
     int n = vsnprintf(buf, sizeof(buf), fmt, ap);
     int len = (n > 0 && n < (int)sizeof(buf)) ? n : (int)sizeof(buf) - 1;
-    if (!s_write_mutex) return n;
+    if (!cdc_sync_ready()) return n;
     duneos_cdc_tx_log(&s_tx_ops, NULL, buf, (size_t)len);
     return n;
 }
@@ -295,10 +291,7 @@ void drv_usb_cdc_attach_log(void)
 
 void drv_usb_cdc_preinit(void)
 {
-    s_write_mutex = osal_mutex_create();
-    s_rx_sem      = osal_sem_create_counting(CDC_RX_BUF_SIZE, 0);
-
-    if (!s_write_mutex || !s_rx_sem) {
+    if (cdc_sync_init(CDC_RX_BUF_SIZE) != 0) {
         klog_e(TAG, "mutex / semaphore alloc failed");
         return;
     }
@@ -308,9 +301,7 @@ void drv_usb_cdc_preinit(void)
 #ifdef DUNEOS_USB_OTG_PHY
 void drv_usb_cdc_disable(void)
 {
-    osal_mutex_t m = s_write_mutex;
-    s_write_mutex = NULL;
-    if (m) osal_mutex_destroy(m);
+    cdc_tx_destroy();
 }
 #endif
 

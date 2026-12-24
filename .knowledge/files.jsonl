@@ -988,7 +988,7 @@
 {"lang": "cpp", "lines": 3, "path": "kernel/duneos_kernel/include/poll.h", "sha256": "d9236318bd1f96a795bd67d7eb472ea2d6f2b4f45a9b0e60b735cb5a2074ba52", "size": 39}
 {"lang": "cpp", "lines": 30, "path": "kernel/duneos_kernel/include/semaphore.h", "sha256": "afff39b4f96475f36d5bdac9db45b78c59c243f01464e54af38aee4fb4f81a2e", "size": 737}
 {"lang": "cpp", "lines": 30, "path": "kernel/duneos_kernel/include/sys/termios.h", "sha256": "c1d313e65e13c98c8558ad12fa6dc06315b67093ba5226ab2591fe27f30fdc9c", "size": 892}
-{"lang": "other", "lines": 323, "path": "kernel/duneos_kernel/sources.cmake", "sha256": "281e5d3c1e34815a590e1d13c8a0f75f121c4bf6170722df23e2295aad91a067", "size": 13840}
+{"lang": "other", "lines": 323, "path": "kernel/duneos_kernel/sources.cmake", "sha256": "793c1018d391ce311d51af964fc015c636dcdc28c50a80eef80d4b0da8a4f3e9", "size": 13877}
 {"lang": "cpp", "lines": 100, "path": "kernel/duneos_kernel/src/abort_report.c", "sha256": "ffc4c0ebf763b2f58a608cc595e08c28027908b1dcb03131d9865c9f361cae7e", "size": 2515}
 {"lang": "cpp", "lines": 509, "path": "kernel/duneos_kernel/src/api.c", "sha256": "1517146ecaa641480bf95eb5ad264f424ceceb7aeee23d86ec9d4f62e0e83a90", "size": 17272}
 {"lang": "cpp", "lines": 55, "path": "kernel/duneos_kernel/src/app_arena.c", "sha256": "5322f9cbea3ba1bba5d22e2a6401398a9559d511ecd6503e0f239858b715c6fc", "size": 1236}
@@ -1094,8 +1094,10 @@
 {"lang": "cpp", "lines": 64, "path": "kernel/duneos_kernel/src/drivers/usb/cdc_tx.c", "sha256": "18acbf7ad42e36ee92153afbf1f4ed0d5a14b60560cd851e0ab3f685a2d6fb76", "size": 2248}
 {"lang": "cpp", "lines": 53, "path": "kernel/duneos_kernel/src/drivers/usb/cdc_tx.h", "sha256": "e1fa87d5c3c2d15c15b4dbadb8f35357d30c7a53bcc49b6843b145b0594ccc8c", "size": 2210}
 {"lang": "cpp", "lines": 704, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb.c", "sha256": "3bdd456fc7111a0e54607ec7a913443ed9c5bb9e609340fd01a54804ad409f7e", "size": 25209}
-{"lang": "cpp", "lines": 336, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c", "sha256": "f86ef507ec79dfb0d66f7a9e857767bab1bf00f5529e7ab27f341b127b15c434", "size": 10169}
+{"lang": "cpp", "lines": 327, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c", "sha256": "38be49f63fc7b97b3ed65606f435abaa1599457b715ee11e9cc01cff8d4c54a5", "size": 9654}
 {"lang": "cpp", "lines": 24, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h", "sha256": "7bdfff8a4d83091d5c3542926e8ce64ed80bbafe5de09568ec503286f709fbb6", "size": 869}
+{"lang": "cpp", "lines": 46, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_sync.c", "sha256": "96046e484895d56b3d2d87e9ebbbeba8660d4b6ad2f79921b9d632b090cd51e7", "size": 1123}
+{"lang": "cpp", "lines": 24, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_sync.h", "sha256": "179f6a92ad040b029981286a64d1dbd8432ed4aa78162f22cc7108aa7860be13", "size": 660}
 {"lang": "cpp", "lines": 103, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c", "sha256": "cad08cb29eb881752d367b4b13c848127e9956f915413e859fa41321a3059e3f", "size": 3213}
 {"lang": "cpp", "lines": 20, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_priv.h", "sha256": "1eb3cfe64fcd2863c08f0319b816f37280e750c3cef95a1da8d6fb7212ab00ba", "size": 797}
 {"lang": "cpp", "lines": 608, "path": "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c", "sha256": "f2b03b34d1e6956e9d3e870e3b75a36da7a6aee373ce036498f0e884bd9bd702", "size": 18467}

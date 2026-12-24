@@ -33986,6 +33986,8 @@
    "kernel/duneos_kernel/src/drivers/usb/drv_usb.c",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h",
+   "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_sync.c",
+   "kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_sync.h",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_priv.h",
    "kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c",
