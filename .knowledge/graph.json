@@ -37388,6 +37388,7 @@
    "specs/SPEC-flash-boot-01.md",
    "specs/SPEC-flash-lookup-01.md",
    "specs/SPEC-gfx-auto-01-banded-draw.md",
+   "specs/SPEC-hal-ll-01.md",
    "specs/SPEC-icons-02-svg-icon-cache.md",
    "specs/SPEC-icons-03-svg-render-prototype.md",
    "specs/SPEC-icons-04-app-glyphs.md",
