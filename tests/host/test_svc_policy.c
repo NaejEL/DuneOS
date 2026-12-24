@@ -369,6 +369,40 @@ static void test_the_watchdog_obeys_the_same_rule(void)
     CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
 }
 
+static void test_a_nested_section_end_is_not_a_safe_point(void)
+{
+    duneos_stop_state_t st = { .pending = true };
+    duneos_stop_state_enter(&st, 10);
+    duneos_stop_state_enter(&st, 11);
+    CHECK(!duneos_stop_state_leave(&st, 12));
+    CHECK_INT(st.depth, 1);
+    CHECK(duneos_stop_state_leave(&st, 13));
+    CHECK_INT(st.depth, 0);
+    CHECK(duneos_stop_state_leave(&st, 14));
+}
+
+static void test_the_bound_never_predates_the_request(void)
+{
+    duneos_stop_state_t st = { .pending = true, .req_ms = 100000, .depth = 1, .progress_ms = 1000 };
+    uint32_t t = 100000 + DUNEOS_STOP_GRACE_MS;
+    CHECK_INT(duneos_stop_state_tick(&st, t), DUNEOS_FORCE_TICK_NONE);
+    CHECK_INT(duneos_stop_state_tick(&st, 100000 + DUNEOS_STOP_DEFER_MAX_MS - 1),
+              DUNEOS_FORCE_TICK_NONE);
+    CHECK_INT(duneos_stop_state_tick(&st, 100000 + DUNEOS_STOP_DEFER_MAX_MS),
+              DUNEOS_FORCE_TICK_LIVENESS);
+}
+
+static void test_the_watchdog_verdict_obeys_the_section_rule(void)
+{
+    CHECK_INT(duneos_supervisor_wdt_verdict(true, false, 0), DUNEOS_FORCE_DELETE);
+    CHECK_INT(duneos_supervisor_wdt_verdict(true, true, 0), DUNEOS_FORCE_REFUSE);
+    CHECK_INT(duneos_supervisor_wdt_verdict(true, true, DUNEOS_STOP_DEFER_MAX_MS - 1),
+              DUNEOS_FORCE_REFUSE);
+    CHECK_INT(duneos_supervisor_wdt_verdict(true, true, DUNEOS_STOP_DEFER_MAX_MS),
+              DUNEOS_FORCE_LIVENESS);
+    CHECK_INT(duneos_supervisor_wdt_verdict(false, true, UINT32_MAX), DUNEOS_FORCE_REFUSE);
+}
+
 static void test_a_section_entered_after_the_decision_is_not_deleted(void)
 {
     duneos_stop_state_t st = { .pending = true, .req_ms = 0 };
@@ -439,6 +473,9 @@ int main(void)
     test_the_watchdog_obeys_the_same_rule();
     test_a_section_entered_after_the_decision_is_not_deleted();
     test_a_refused_post_is_retried_on_the_next_tick();
+    test_a_nested_section_end_is_not_a_safe_point();
+    test_the_bound_never_predates_the_request();
+    test_the_watchdog_verdict_obeys_the_section_rule();
     test_fault_exits_stay_immediate();
     test_stop_code_preserved();
     return t_report("test_svc_policy");

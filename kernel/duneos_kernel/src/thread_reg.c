@@ -70,9 +70,17 @@ bool duneos_thread_reg_section(duneos_thread_reg_t *r, const void *task, int del
         if (!n->task || n->task != task) continue;
         if (delta > 0) n->depth++;
         else if (n->depth) n->depth--;
+        r->activity++;
         return true;
     }
     return false;
+}
+
+uint32_t duneos_thread_reg_depth(const duneos_thread_reg_t *r, const void *task)
+{
+    for (const duneos_thread_reg_node_t *n = r->head; n; n = n->next)
+        if (n->task && n->task == task) return n->depth;
+    return 0;
 }
 
 unsigned duneos_thread_reg_in_section(const duneos_thread_reg_t *r, const void *slot, uint32_t gen)

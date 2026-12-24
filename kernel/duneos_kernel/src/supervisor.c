@@ -472,7 +472,7 @@ static osal_mutex_t      s_lock;
  * section for as long as it holds it, or waits for it. The section opens before the
  * lock is taken and closes after it is given; it is not a safe point, since the
  * caller is half-way through an API call. */
-static void io_depth_add(int delta);
+static bool io_depth_add(int delta);
 
 static inline void sv_lock(void)
 {
@@ -1038,11 +1038,17 @@ static void wdt_timer_cb(void *arg)
         osal_task_t task  = s->task;
         uint32_t     gen   = s->gen;
         const bool   in_section = s->io_depth > 0;
-        bool         fires = !in_section &&
-                             duneos_supervisor_wdt_fires(s->active, task != NULL,
-                                                         s->crashed,
-                                                         s->wdt_timeout_ms,
-                                                         s->wdt_last_kick_ms, now);
+        const bool   wdt_due = duneos_supervisor_wdt_fires(s->active, task != NULL,
+                                                           s->crashed,
+                                                           s->wdt_timeout_ms,
+                                                           s->wdt_last_kick_ms, now);
+        const uint32_t wdt_deadline = s->wdt_last_kick_ms + s->wdt_timeout_ms;
+        const uint32_t wdt_from = (int32_t)(s->io_prog_ms - wdt_deadline) > 0
+                                      ? s->io_prog_ms : wdt_deadline;
+        const duneos_force_verdict_t wv =
+            duneos_supervisor_wdt_verdict(wdt_due, in_section, (uint32_t)(now - wdt_from));
+        bool         fires = wdt_due && wv == DUNEOS_FORCE_DELETE;
+        const bool   wdt_stuck = wdt_due && wv == DUNEOS_FORCE_LIVENESS;
         if (fires) s->crashed = true;
         /* A stop that reached no safe point inside the grace period is forced,
          * unless the task is inside a kernel section: then it is looked at again
@@ -1062,6 +1068,10 @@ static void wdt_timer_cb(void *arg)
                 if (s->gen == gen) s->stop_forced = false;
                 osal_critical_exit(&s_gen_mux);
             }
+            continue;
+        }
+        if (wdt_stuck) {
+            duneos_liveness_guard_expire(s->name);
             continue;
         }
         if (tick == DUNEOS_FORCE_TICK_LIVENESS) {
@@ -1162,28 +1172,32 @@ void duneos_supervisor_stop_point(void)
 static duneos_thread_reg_t s_thr_reg;
 static osal_spinlock_t     s_thr_mux = OSAL_SPINLOCK_INIT;
 
-static void io_depth_add(int delta)
+/* True when the task is now outside every section (or has none). */
+static bool io_depth_add(int delta)
 {
     osal_task_t self = osal_task_current();
     const uint32_t now = osal_uptime_ms();
     bool found = false;
+    bool outer = true;
     osal_critical_enter(&s_gen_mux);
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         if (s->task != self) continue;
         duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
                                    s->io_depth, s->io_prog_ms };
         if (delta > 0) duneos_stop_state_enter(&st, now);
-        else duneos_stop_state_leave(&st, now);
+        else outer = duneos_stop_state_leave(&st, now);
         s->io_depth   = st.depth;
         s->io_prog_ms = st.progress_ms;
         found = true;
         break;
     }
     osal_critical_exit(&s_gen_mux);
-    if (found) return;
+    if (found) return outer;
     osal_critical_enter(&s_thr_mux);
     duneos_thread_reg_section(&s_thr_reg, (const void *)self, delta);
+    outer = duneos_thread_reg_depth(&s_thr_reg, (const void *)self) == 0;
     osal_critical_exit(&s_thr_mux);
+    return outer;
 }
 
 void duneos_supervisor_io_enter(void)
@@ -1193,8 +1207,12 @@ void duneos_supervisor_io_enter(void)
 
 void duneos_supervisor_io_leave(void)
 {
-    io_depth_add(-1);
-    duneos_supervisor_stop_point();
+    if (io_depth_add(-1)) duneos_supervisor_stop_point();
+}
+
+void duneos_supervisor_io_leave_nostop(void)
+{
+    (void)io_depth_add(-1);
 }
 
 void duneos_supervisor_io_progress(void)
@@ -1219,9 +1237,29 @@ bool duneos_supervisor_stop_pending(void)
     for (app_slot_t *s = s_slot_head; s; s = s->next) {
         if (s->task == self) {
             pending = s->stop_pending && !s->stop_delivered;
-            break;
+            osal_critical_exit(&s_gen_mux);
+            return pending;
         }
     }
+    osal_critical_exit(&s_gen_mux);
+
+    /* A thread: its app's stop, or the reap that follows it, ends its waits. */
+    const void *slot = NULL;
+    uint32_t    gen  = 0;
+    osal_critical_enter(&s_thr_mux);
+    for (duneos_thread_reg_node_t *n = s_thr_reg.head; n; n = n->next) {
+        if (n->task != (void *)self) continue;
+        pending = __atomic_load_n(&n->exit_req, __ATOMIC_ACQUIRE);
+        slot = n->slot;
+        gen  = n->gen;
+        break;
+    }
+    osal_critical_exit(&s_thr_mux);
+    if (pending || !slot) return pending;
+
+    osal_critical_enter(&s_gen_mux);
+    const app_slot_t *owner = slot;
+    pending = owner->gen == gen && owner->stop_pending;
     osal_critical_exit(&s_gen_mux);
     return pending;
 }
@@ -1285,9 +1323,12 @@ static void supervisor_task(void *arg)
             continue;
         }
 
-        /* The decision to delete and the delete are one step under the lock a
-         * section's entry takes: a task that entered a section after the timer
-         * looked is not deleted, and its stop completes where the section ends. */
+        /* The check runs under the lock a section's entry takes, just before the
+         * delete: a task that entered a section after the timer looked is not
+         * deleted, and its stop completes where the section ends. The delete is
+         * not under that lock: it holds because every app task is pinned to core 0
+         * below this task's priority, so it cannot run, and enter a section, between
+         * the check and the delete. */
         if (msg.forced && duneos_supervisor_force_is_gated(msg.code)) {
             osal_critical_enter(&s_gen_mux);
             duneos_stop_state_t st = { slot->stop_pending, slot->stop_forced,
@@ -1834,7 +1875,13 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
 
     duneos_app_t *app = NULL;
     size_t largest_before = duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP);
+    /* The loader holds its own lock for the whole load: a task deleted here would
+     * leave every later launch blocked on it. The end of the section is not a safe
+     * point: the stop completes where this call's caller waits, once the slot
+     * below is committed or released. */
+    duneos_supervisor_io_enter();
     int err = s_loader_ops.load(path, &app);
+    duneos_supervisor_io_leave_nostop();
     if (err != 0) {
         slot->active = false;
         return err;
@@ -1847,7 +1894,9 @@ static int launch_policy_keeping(const char *path, duneos_restart_policy_t polic
     if (child && child->ext) {
         int srv = child_stdio_open(child->ext, m->permissions);
         if (srv != 0) {
+            duneos_supervisor_io_enter();
             s_loader_ops.unload(app);
+            duneos_supervisor_io_leave_nostop();
             slot->active = false;
             return srv;
         }
@@ -2581,6 +2630,8 @@ static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
         if (!left) break;
         osal_delay_ms(1);
     }
+    uint32_t stuck_from = osal_uptime_ms();
+    uint32_t seen_activity = 0;
     for (int waited = 0; waited < DUNEOS_THREAD_REAP_WAIT_MS;) {
         osal_critical_enter(&s_thr_mux);
         duneos_thread_reg_node_t *v =
@@ -2596,7 +2647,18 @@ static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name)
         if (!pending) break;
         osal_critical_enter(&s_thr_mux);
         const unsigned inside = duneos_thread_reg_in_section(&s_thr_reg, slot, gen);
+        const uint32_t activity = s_thr_reg.activity;
         osal_critical_exit(&s_thr_mux);
+        /* A thread stays in its section until the call returns, and the exit of
+         * every other app waits for it: a section that shows no entry or exit for
+         * the bound is a stuck kernel path, and reboots the board by name. */
+        const uint32_t now = osal_uptime_ms();
+        if (!inside || activity != seen_activity) {
+            seen_activity = activity;
+            stuck_from    = now;
+        } else if ((uint32_t)(now - stuck_from) >= DUNEOS_STOP_DEFER_MAX_MS) {
+            duneos_liveness_guard_expire(name);
+        }
         osal_delay_ms(1);
         if (!inside) waited++;
     }

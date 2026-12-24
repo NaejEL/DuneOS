@@ -35,9 +35,9 @@ int duneos_vfs_open(duneos_vfs_t *v, const char *path, int flags, int mode)
 
     bool sec = duneos_vfs_section_begin(be, false);
     int handle = be->open(ctx, m.rest, flags, mode);
+    if (handle >= 0) handle = duneos_vfs_adopt(v, be, ctx, handle);
     duneos_vfs_section_end(sec);
-    if (handle < 0) return handle;
-    return duneos_vfs_adopt(v, be, ctx, handle);
+    return handle;
 }
 
 int duneos_vfs_adopt(duneos_vfs_t *v, const duneos_vfs_backend_t *backend,

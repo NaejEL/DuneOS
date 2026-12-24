@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include <pthread.h>
+#include <time.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -690,6 +691,86 @@ static void test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_
     g.survey_n = 0;
 }
 
+static void *connect_thread(void *arg)
+{
+    *(int *)arg = duneos_wifi_sta_connect("lab", "pw", 30000);
+    return NULL;
+}
+
+static long ms_since(const struct timespec *t0)
+{
+    struct timespec t1;
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    return (t1.tv_sec - t0->tv_sec) * 1000 + (t1.tv_nsec - t0->tv_nsec) / 1000000;
+}
+
+/* A stop during the association wait: the call returns inside 100 ms, the attempt is
+ * cancelled (hal_wifi_disconnect) and no call is left inside the radio, so the release
+ * that follows runs at once instead of draining for seconds. */
+static void test_a_stop_during_the_association_wait_cancels_the_attempt(void)
+{
+    quiesce();
+    g.pid = 11;
+    CHECK_INT(duneos_wifi_init(), 0);
+    g.conn = CONN_TIMEOUT;
+    int deinits = g.deinit_calls;
+    int d = g.disconnect_calls;
+
+    int rc = -99;
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, connect_thread, &rc), 0);
+    for (int i = 0; i < 500 && g.connect_calls == 0; i++) usleep(2000);
+    usleep(120 * 1000);
+    CHECK_INT(rc, -99);
+
+    struct timespec t0;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    s_stop_pending = true;
+    pthread_join(th, NULL);
+    long took = ms_since(&t0);
+    s_stop_pending = false;
+    CHECK(took < 100);
+    CHECK_INT(rc, -1);
+    CHECK(g.disconnect_calls > d);
+
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    duneos_wifi_raw_release();
+    CHECK_INT(g.deinit_calls, deinits + 1);
+    CHECK(ms_since(&t0) < 200);
+    CHECK_INT(s_io_depth, 0);
+    quiesce();
+}
+
+/* A stop during a survey deletes nothing: the survey returns by itself, and the
+ * call ends with its result. */
+static void test_a_stop_during_a_survey_lets_it_finish(void)
+{
+    quiesce();
+    g.survey_n = 2;
+    g.survey_delay_ms = 300;
+    set_ap(&g.survey_recs[0], "home", -40, 1, HAL_WIFI_AUTH_WPA2_PSK);
+    set_ap(&g.survey_recs[1], "lab", -50, 6, HAL_WIFI_AUTH_WPA2_PSK);
+    CHECK_INT(duneos_wifi_init(), 0);
+    int deinits = g.deinit_calls;
+
+    int rc = -99;
+    pthread_t th;
+    CHECK_INT(pthread_create(&th, NULL, survey_thread, &rc), 0);
+    for (int i = 0; i < 500 && !g.survey_in_flight; i++) usleep(2000);
+    CHECK(g.survey_in_flight);
+    s_stop_pending = true;
+    pthread_join(th, NULL);
+    s_stop_pending = false;
+    CHECK_INT(rc, 2);
+    CHECK_INT(g.deinit_calls, deinits);
+    CHECK_INT(s_io_depth, 0);
+
+    duneos_wifi_raw_release();
+    g.survey_delay_ms = 0;
+    g.survey_n = 0;
+    quiesce();
+}
+
 static void test_every_radio_call_of_an_app_runs_in_a_kernel_section(void)
 {
     quiesce();
@@ -1183,6 +1264,8 @@ int main(void)
     test_a_frame_handed_down_while_or_after_the_radio_is_released_never_reaches_the_driver();
     test_the_transmit_path_reopens_with_the_next_association();
     test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_it();
+    test_a_stop_during_the_association_wait_cancels_the_attempt();
+    test_a_stop_during_a_survey_lets_it_finish();
     test_every_radio_call_of_an_app_runs_in_a_kernel_section();
     test_the_stop_deferral_covers_the_radio_release();
     test_the_registry_after_teardown_lists_the_station_down_and_back_up();

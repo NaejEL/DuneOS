@@ -32,6 +32,7 @@ typedef struct duneos_thread_reg_node {
 
 typedef struct {
     duneos_thread_reg_node_t *head;
+    uint32_t                  activity; /* section entries and exits so far: the reap's progress mark */
 } duneos_thread_reg_t;
 
 void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,
@@ -56,6 +57,9 @@ unsigned duneos_thread_reg_count(const duneos_thread_reg_t *r, const void *slot,
  * itself, once the section closes.
  */
 bool duneos_thread_reg_section(duneos_thread_reg_t *r, const void *task, int delta);
+
+/* Sections the thread whose task is `task` is inside; 0 for an unknown task. */
+uint32_t duneos_thread_reg_depth(const duneos_thread_reg_t *r, const void *task);
 
 /* Threads of (slot, gen) currently inside a section. */
 unsigned duneos_thread_reg_in_section(const duneos_thread_reg_t *r, const void *slot, uint32_t gen);

@@ -184,8 +184,29 @@ static void test_a_thread_leaves_by_itself_after_its_section(void)
     CHECK(duneos_thread_reg_count(&r, &s_a, 4) == 0);
 }
 
+static void test_the_depth_and_the_activity_mark_follow_sections(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    int t, other;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 5);
+    n.task = &t;
+    CHECK(duneos_thread_reg_depth(&r, &t) == 0);
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(duneos_thread_reg_depth(&r, &t) == 2);
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(duneos_thread_reg_depth(&r, &t) == 1);
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(duneos_thread_reg_depth(&r, &t) == 0);
+    CHECK(r.activity == 4);
+    CHECK(duneos_thread_reg_depth(&r, &other) == 0);
+}
+
 int main(void)
 {
+    test_the_depth_and_the_activity_mark_follow_sections();
     test_a_thread_inside_a_section_is_never_a_victim();
     test_a_thread_leaves_by_itself_after_its_section();
     test_a_leaving_thread_is_waited_for_not_deleted();

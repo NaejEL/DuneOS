@@ -114,7 +114,8 @@ duneos_force_tick_t duneos_stop_state_tick(duneos_stop_state_t *st, uint32_t now
     if (duneos_supervisor_stop_decide(true, false, (uint32_t)(now_ms - st->req_ms),
                                       DUNEOS_STOP_GRACE_MS) != DUNEOS_STOP_FORCE)
         return DUNEOS_FORCE_TICK_NONE;
-    uint32_t since = (uint32_t)(now_ms - (st->progress_ms ? st->progress_ms : st->req_ms));
+    uint32_t from  = st->progress_ms - st->req_ms < 0x80000000u ? st->progress_ms : st->req_ms;
+    uint32_t since = (uint32_t)(now_ms - from);
     switch (duneos_supervisor_force_verdict(st->depth > 0, since)) {
     case DUNEOS_FORCE_DELETE:
         st->forced = true;
@@ -144,10 +145,18 @@ void duneos_stop_state_enter(duneos_stop_state_t *st, uint32_t now_ms)
     st->progress_ms = now_ms;
 }
 
-void duneos_stop_state_leave(duneos_stop_state_t *st, uint32_t now_ms)
+bool duneos_stop_state_leave(duneos_stop_state_t *st, uint32_t now_ms)
 {
     if (st->depth) st->depth--;
     st->progress_ms = now_ms;
+    return st->depth == 0;
+}
+
+duneos_force_verdict_t duneos_supervisor_wdt_verdict(bool fires, bool in_section,
+                                                     uint32_t since_ms)
+{
+    if (!fires) return DUNEOS_FORCE_REFUSE;
+    return duneos_supervisor_force_verdict(in_section, since_ms);
 }
 
 void duneos_stop_state_progress(duneos_stop_state_t *st, uint32_t now_ms)

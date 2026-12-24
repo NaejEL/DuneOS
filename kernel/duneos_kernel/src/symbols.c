@@ -742,23 +742,27 @@ static int duneos_open(const char *path, int flags, ...)
     }
     char child_args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
     path = duneos_supervisor_child_args_open(path, flags, child_args, sizeof(child_args));
+    /* One section around the hold, the open and the bookkeeping: the open's own
+     * section ends inside it, so no exit point falls between the open and the
+     * binding of the fd. */
+    duneos_supervisor_io_enter();
     int held = sd_admin_hold(path);
     if (held < 0) {
+        duneos_supervisor_io_leave();
         errno = -held;
         return -1;
     }
-    if (held > 0) duneos_supervisor_io_enter();
     int fd = open(path, flags, mode);
     int oe = errno;
     int rc = sd_admin_fd_bind(held, fd);
     if (rc < 0) {
         close(fd);
-        if (held > 0) duneos_supervisor_io_leave();
+        duneos_supervisor_io_leave();
         errno = -rc;
         return -1;
     }
     if (fd >= 0) duneos_supervisor_track_fd(fd);
-    if (held > 0) duneos_supervisor_io_leave();
+    duneos_supervisor_io_leave();
     errno = oe;
     return fd;
 }
@@ -781,25 +785,35 @@ static DIR *duneos_opendir(const char *path)
         errno = EACCES;
         return NULL;
     }
+    duneos_supervisor_io_enter();
     int held = sd_admin_hold(path);
     if (held < 0) {
+        duneos_supervisor_io_leave();
         errno = -held;
         return NULL;
     }
     DIR *d = opendir(path);
     if (sd_admin_dir_bind(held, d) < 0) {
         closedir(d);
+        duneos_supervisor_io_leave();
         errno = EMFILE;
         return NULL;
     }
+    int oe = errno;
+    duneos_supervisor_io_leave();
+    errno = oe;
     return d;
 }
 
 static int duneos_closedir(DIR *d)
 {
+    duneos_supervisor_io_enter();
     int counted = sd_admin_dir_unbind(d);
     int r = closedir(d);
+    int e = errno;
     sd_admin_release(counted);
+    duneos_supervisor_io_leave();
+    errno = e;
     return r;
 }
 
@@ -855,12 +869,12 @@ static int duneos_close(int fd)
 {
     duneos_idle_guard_point();
     duneos_supervisor_untrack_fd(fd);
+    duneos_supervisor_io_enter();
     int counted = sd_admin_fd_unbind(fd);
-    if (counted) duneos_supervisor_io_enter();
     int r = close(fd);
     int e = errno;
     sd_admin_release(counted);
-    if (counted) duneos_supervisor_io_leave();
+    duneos_supervisor_io_leave();
     errno = e;
     return r;
 }
@@ -871,15 +885,20 @@ static int duneos_close(int fd)
  * not asked; dup2 closes its target, which flushes a file, so it is. */
 static int duneos_dup(int fd)
 {
+    duneos_supervisor_io_enter();
     int nfd = fcntl(fd, F_DUPFD, 0);
+    int e = errno;
     if (nfd >= 0) {
         if (sd_admin_fd_dup(fd, nfd) < 0) {
             close(nfd);
+            duneos_supervisor_io_leave();
             errno = EMFILE;
             return -1;
         }
         duneos_supervisor_track_fd(nfd);
     }
+    duneos_supervisor_io_leave();
+    errno = e;
     return nfd;
 }
 static int duneos_dup2(int fd, int newfd)
@@ -891,22 +910,26 @@ static int duneos_dup2(int fd, int newfd)
         return -1;
     }
     if (fd == newfd) return newfd;
+    duneos_supervisor_io_enter();
     duneos_supervisor_untrack_fd(newfd);
     int counted = sd_admin_fd_unbind(newfd);
     int rc = duneos_vfs_dup2(duneos_vfs_get(), fd, newfd);
     if (rc < 0) {
         if (counted) sd_admin_fd_bind(counted, newfd);
         if (fcntl(newfd, F_GETFD) >= 0) duneos_supervisor_track_fd(newfd);
+        duneos_supervisor_io_leave();
         errno = -rc;
         return -1;
     }
     sd_admin_release(counted);
     if (sd_admin_fd_dup(fd, newfd) < 0) {
         close(newfd);
+        duneos_supervisor_io_leave();
         errno = EMFILE;
         return -1;
     }
     duneos_supervisor_track_fd(newfd);
+    duneos_supervisor_io_leave();
     return newfd;
 }
 
@@ -970,15 +993,23 @@ static void sec_usb_set_boot_mode(int mode)
  * through duneos_close) untracks them. */
 static int duneos_socket(int domain, int type, int protocol)
 {
+    duneos_supervisor_io_enter();
     int fd = duneos_sock_socket(domain, type, protocol);
+    int e = errno;
     if (fd >= 0) duneos_supervisor_track_fd(fd);
+    duneos_supervisor_io_leave();
+    errno = e;
     return fd;
 }
 
 static int duneos_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 {
+    duneos_supervisor_io_enter();
     int fd = duneos_sock_accept(s, addr, addrlen);
+    int e = errno;
     if (fd >= 0) duneos_supervisor_track_fd(fd);
+    duneos_supervisor_io_leave();
+    errno = e;
     return fd;
 }
 #else

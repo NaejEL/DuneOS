@@ -280,3 +280,47 @@ def test_a_raw_supervisor_lock_is_found(tree):
 def test_a_delete_without_the_check_is_found(tree):
     text = tree[SUPERVISOR] + "\nstatic void kill_it(osal_task_t t)\n{\n    osal_task_delete(t);\n}\n"
     assert any("without the section check" in p for p in delete_problems(text))
+
+
+LAUNCHING = ("duneos_run", "duneos_supervisor_launch", "duneos_supervisor_start_by_name",
+             "duneos_child_spawn", "duneos_child_spawn_piped", "duneos_spawn",
+             "api:supervisor_launch")
+TAKES_SV_LOCK = ("duneos_service_ready", "duneos_signal_register", "api:service_ready")
+
+
+def test_an_export_that_loads_an_app_is_classed_by_the_section_around_the_load(tree):
+    # the loader's lock is taken after the supervisor's lock is given back
+    table, _ = parse_classes(tree[CLASSES])
+    for name in LAUNCHING:
+        cls, via = table[name]
+        assert cls == "section" and via == ["wrap", "supervisor.c:launch_policy_keeping"], name
+
+
+def test_a_launch_without_a_section_around_the_load_is_found(tree):
+    files = dict(tree)
+    files[SUPERVISOR] = tree[SUPERVISOR].replace(
+        "    duneos_supervisor_io_enter();\n    int err = s_loader_ops.load(path, &app);",
+        "    int err = s_loader_ops.load(path, &app);")
+    assert files[SUPERVISOR] != tree[SUPERVISOR]
+    assert any("launch_policy_keeping" in p for p in section_problems(files))
+
+
+def test_an_export_that_takes_the_supervisor_lock_is_not_classed_pure(tree):
+    table, _ = parse_classes(tree[CLASSES])
+    for name in TAKES_SV_LOCK:
+        assert table[name][0] == "section", name
+
+
+def test_a_section_end_is_a_safe_point_only_at_depth_zero(tree):
+    text = _strip_c(tree[SUPERVISOR])
+    body = function_body(tree[SUPERVISOR], "duneos_supervisor_io_leave")
+    assert "if (io_depth_add(-1)) duneos_supervisor_stop_point();" in body
+    assert "duneos_supervisor_stop_point" not in function_body(
+        tree[SUPERVISOR], "duneos_supervisor_io_leave_nostop")
+    assert "io_leave_nostop" in text
+
+
+def test_a_loader_load_in_the_launch_ends_its_section_without_a_safe_point(tree):
+    text = _strip_c(tree[SUPERVISOR])
+    assert re.search(r"io_enter\(\);\s*int err = s_loader_ops\.load\(path, &app\);\s*"
+                     r"duneos_supervisor_io_leave_nostop\(\);", text)

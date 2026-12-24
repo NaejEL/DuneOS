@@ -216,8 +216,10 @@ bool duneos_supervisor_stop_force_allowed(bool in_io_section, uint32_t pending_m
 bool duneos_supervisor_force_is_gated(int code);
 
 /*
- * The forced stop's state across the timer's decision and the delete, shared
- * under one lock by the timer, section entry and the supervisor (pure, so
+ * The forced stop's state across the timer's decision and the delete, read and
+ * written under one lock by the timer, section entry and the supervisor's check
+ * (the delete itself follows at once in the supervisor task, which no app task
+ * can preempt: they run below it on the same core) (pure, so
  * tests/host/test_stop_force.c compiles the shipped source).
  */
 typedef struct {
@@ -244,7 +246,18 @@ void duneos_stop_state_posted(duneos_stop_state_t *st, bool ok);
 bool duneos_stop_state_commit(duneos_stop_state_t *st);
 
 void duneos_stop_state_enter(duneos_stop_state_t *st, uint32_t now_ms);
-void duneos_stop_state_leave(duneos_stop_state_t *st, uint32_t now_ms);
+/* True when the section that ended was the outermost one (depth 0): only then is
+ * the end a safe point. A nested section's end runs inside kernel work that still
+ * holds a lock or a half-made object, and its caller finishes first. */
+bool duneos_stop_state_leave(duneos_stop_state_t *st, uint32_t now_ms);
+
+/* A wdt tick (ADR 060 addendum): the app watchdog obeys the same rule as a stop.
+ * `fires`: the watchdog's own test (duneos_supervisor_wdt_fires) passed. Outside a
+ * section the verdict is DELETE; inside one it is REFUSE, and LIVENESS once the
+ * section made no progress for DUNEOS_STOP_DEFER_MAX_MS. `since_ms` is measured from
+ * the later of the section's last progress and the watchdog's deadline. */
+duneos_force_verdict_t duneos_supervisor_wdt_verdict(bool fires, bool in_section,
+                                                     uint32_t since_ms);
 void duneos_stop_state_progress(duneos_stop_state_t *st, uint32_t now_ms);
 
 /* Crash (127), stack overflow (126) and app WDT (125) never wait for a safe

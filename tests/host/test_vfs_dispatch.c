@@ -839,8 +839,50 @@ static void test_every_call_but_a_waiting_read_runs_in_a_kernel_section(void)
     CHECK_INT(sec_depth, 0);
 }
 
+static int open_fds_now(void)
+{
+    int n = 0;
+    for (int fd = 0; fd < DUNEOS_VFS_FD_MAX; fd++) {
+        duneos_vfs_target_t t;
+        if (duneos_vfs_fd_get(&v.fds, fd, &t) == 0) n++;
+    }
+    return n;
+}
+
+static int fds_at_last_leave = -1;
+
+static void sec_leave_probe(void)
+{
+    sec_depth--;
+    fds_at_last_leave = open_fds_now();
+}
+
+/* The end of a section is a safe point: the descriptor of an open must already be
+ * in the table when it comes, or a stop there leaks the backend's handle. */
+static void test_an_open_ends_its_section_after_the_descriptor_is_adopted(void)
+{
+    duneos_vfs_backend_t plain = { .name = "plain", .open = sk_open, .read = sk_read,
+                                   .close = sk_close };
+    duneos_vfs_section_enter_hook = sec_enter;
+    duneos_vfs_section_leave_hook = sec_leave_probe;
+    sec_depth = 0;
+    duneos_vfs_core_init(&v);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/", &plain, &a_ctx), 0);
+    CHECK_INT(open_fds_now(), 0);
+
+    int fd = duneos_vfs_open(&v, "/f", O_RDWR, 0);
+    CHECK(fd >= 0);
+    CHECK_INT(fds_at_last_leave, 1);
+    CHECK_INT(sec_depth, 0);
+    CHECK_INT(duneos_vfs_close(&v, fd), 0);
+
+    duneos_vfs_section_enter_hook = NULL;
+    duneos_vfs_section_leave_hook = NULL;
+}
+
 int main(void)
 {
+    test_an_open_ends_its_section_after_the_descriptor_is_adopted();
     test_every_call_but_a_waiting_read_runs_in_a_kernel_section();
     test_a_native_select_blocks_until_notified();
     test_a_native_select_times_out_and_polls();

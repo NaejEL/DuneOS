@@ -535,6 +535,11 @@ void duneos_supervisor_stop_point(void);
 void duneos_supervisor_io_enter(void);
 void duneos_supervisor_io_leave(void);
 
+/* The same end of a section, without the safe point: for a caller that still has
+ * bookkeeping to finish (a slot to commit, a handle to record) and takes the stop
+ * itself once it is done. */
+void duneos_supervisor_io_leave_nostop(void);
+
 /* The calling task's section advanced (an SD command or a flash operation
  * completed): the bound without progress restarts. */
 void duneos_supervisor_io_progress(void);
