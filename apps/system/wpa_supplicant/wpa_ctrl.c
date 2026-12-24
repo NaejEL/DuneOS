@@ -13,7 +13,7 @@ int wpa_parse_args(int argc, char **argv, wpa_args_t *a)
     for (int i = 1; i < argc; i++) {
         const char *o = argv[i];
         char f = o[0] == '-' && o[1] && !o[2] ? o[1] : 0;
-        if (f == 'B') continue;
+        if (f == 'B') { a->bad = 'B'; return -EINVAL; }
         char *dst = f == 'i' ? a->ifname : f == 'c' ? a->conf : NULL;
         size_t cap = f == 'i' ? sizeof a->ifname : sizeof a->conf;
         if (!dst || i + 1 >= argc || strlen(argv[i + 1]) >= cap) {

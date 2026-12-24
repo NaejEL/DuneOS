@@ -101,3 +101,9 @@ Every image carries `/etc/os-release` (`NAME`, `ID=duneos`, `VERSION_ID`, `PRETT
 | `usbmode` | Chooses what the USB plug is at the next start; Linux has no command for it. |
 | `reboot download` | The only software way into the flashing mode on a native-USB board. |
 | `KEY_*` values | A key event carries the character itself (`KEY_ENTER` is 13); Linux sends a key number and needs a keyboard layout. Moving to key numbers changes every keyboard app and driver. |
+
+## Addendum - `wpa_supplicant -B` is refused, a second copy refuses to run (FIT-01)
+
+`-B` was accepted and ignored, which breaks rule 1: a Linux flag that means something else here, or nothing, must not be accepted. DuneOS has no `fork` and no way for a running program to leave its parent, so a daemon cannot detach. `wpa_supplicant -B` now answers `wpa_supplicant: -B is not supported, use 'wpa_supplicant &'` with status 1 before it touches a file or the radio, and the usage line no longer names it. `wpa_supplicant &` is a job of the shell that read the line; `start-stop-daemon -S -b -x wpa_supplicant` is the launch that outlives it (a telnet session's jobs end with the session). A real detach is a kernel call like `daemon(3)` that would also serve `hostapd -B`; it changes the ABI and the supervisor, and it is a roadmap row, not part of this change.
+
+A second `wpa_supplicant` refuses to run: when another live program of that name exists it prints `wpa_supplicant: already running` on fd 2 and to the kernel ring and exits 1 before writing any state file. A stopped service record does not count. The shell does not refuse two instances of a program; the daemon refuses, because the control mailbox and the radio have one owner. The other daemons and the process id in the message follow with MULTI-RUN-01.

@@ -29,6 +29,8 @@ void runner_reset(void)
         jobs_trim();
     }
     s_last_bg = 0;
+    free(s_vars);
+    s_vars = NULL;
     s_nvars = 0;
     s_status = 0;
     snprintf(s_cwd, sizeof(s_cwd), "/");

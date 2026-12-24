@@ -83,6 +83,8 @@ static void reset(void)
     s_cmds_run = s_funcs_def = 0;
     s_state_out[0] = '\0';
 #endif
+    free(s_vars);
+    s_vars = NULL;
     s_nvars = 0;
     s_status = 0;
     unsetenv("LX_EXPORTED");

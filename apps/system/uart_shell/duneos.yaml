@@ -8,3 +8,5 @@ permissions: 98           # UART | FS_READ | FS_WRITE
 stack_size: 11264
 sources:
   - $SDK/re/glob.c
+data:
+  - { src: $ROOT/apps/system/shell_core/help.txt }

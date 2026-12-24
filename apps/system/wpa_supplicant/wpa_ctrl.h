@@ -31,7 +31,11 @@
 #define WPA_ETC_CONF        "/etc/wpa_supplicant/wpa_supplicant.conf"
 #define WPA_EXIT_USAGE      1
 
-#define WPA_USAGE "usage: wpa_supplicant [-B] [-i wlan0] [-c FILE]"
+#define WPA_USAGE "usage: wpa_supplicant [-i wlan0] [-c FILE]"
+
+/* -B is refused by name: DuneOS has no fork and no way for a running program to leave its
+ * parent (ADR 083), so accepting and ignoring it would lie. */
+#define WPA_NO_DETACH "-B is not supported, use 'wpa_supplicant &'"
 
 typedef struct {
     char ifname[16];
@@ -39,7 +43,7 @@ typedef struct {
     int  bad;
 } wpa_args_t;
 
-/* argv[0] is "wpa_supplicant". 0, or -EINVAL with a->bad set. */
+/* argv[0] is "wpa_supplicant". 0, or -EINVAL with a->bad set ('B' for -B). */
 int wpa_parse_args(int argc, char **argv, wpa_args_t *a);
 
 #define WPA_STATE_DOWN       0
