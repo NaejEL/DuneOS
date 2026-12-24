@@ -6,24 +6,35 @@
  * sequence runs against a fake card on the host.
  *
  * Error convention (ADR 001): 0 when the card answered CMD0 with R1 idle, -ENODEV
- * when MISO never left 0xFF (no card), -EIO when something answered and the card
- * never went idle, -ETIMEDOUT when the byte budget ran out, or the transport's
- * own -errno.
+ * when MISO never left 0xFF (no card), -EBUSY when the line stayed busy (0x00) for
+ * the whole busy budget, so no CMD0 was sent into it, -EIO when something answered
+ * and the card never went idle, -ETIMEDOUT when the byte budget ran out, or the
+ * transport's own -errno.
+ *
+ * Limits. The 0xFF filler that completes a cut write block is rejected by the
+ * card's CRC16 (the mount sets CMD59 on, sdmmc_card_init), so the old sector stays;
+ * with CRC off the card would store the filler. A card that already answered CMD24
+ * and waits for its token is given a block it rejects the same way. CMD12 is sent
+ * once, whatever the line says, because a multi-block read over zero sectors looks
+ * like busy; a card in programming ignores it.
  */
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-/* 0.8 s at the 400 kHz init clock (20 us a byte). */
-#define SD_WAKE_MAX_BYTES 40000u
+/* 1.2 s at the 400 kHz init clock (20 us a byte); the busy budget below is 1.02 s of it. */
+#define SD_WAKE_MAX_BYTES  60000u
+#define SD_WAKE_BUSY_CHUNK 64u
+#define SD_WAKE_BUSY_CHUNKS 800u
 
 typedef struct {
     void *ctx;
     /* n bytes of 0xFF clocked with CS high; MISO is not read. */
     int (*clocks_cs_high)(void *ctx, size_t n);
-    /* One CS-low transaction of n bytes. tx NULL clocks 0xFF; rx may be NULL. */
-    int (*xfer)(void *ctx, const uint8_t *tx, uint8_t *rx, size_t n);
+    /* One CS-low transaction of n bytes. Byte i leaves as tx[i] while i < tx_len and
+     * as 0xFF after; rx may be NULL. */
+    int (*xfer)(void *ctx, const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t n);
 } sd_wake_io_t;
 
 typedef struct {

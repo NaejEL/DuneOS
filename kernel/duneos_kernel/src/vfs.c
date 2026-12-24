@@ -735,11 +735,15 @@ typedef struct {
     uint8_t            *rx;
 } sd_wake_hw_t;
 
-static int sd_wake_chunks(sd_wake_hw_t *h, const uint8_t *tx, uint8_t *rx, size_t n)
+static int sd_wake_chunks(sd_wake_hw_t *h, const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t n)
 {
     for (size_t off = 0; off < n; off += SD_WAKE_CHUNK) {
         size_t c = n - off < SD_WAKE_CHUNK ? n - off : SD_WAKE_CHUNK;
-        if (tx) memcpy(h->tx, tx + off, c); else memset(h->tx, 0xFF, c);
+        memset(h->tx, 0xFF, c);
+        if (tx && off < tx_len) {
+            size_t k = tx_len - off < c ? tx_len - off : c;
+            memcpy(h->tx, tx + off, k);
+        }
         spi_transaction_t t = {
             .length    = c * 8,
             .tx_buffer = h->tx,
@@ -754,24 +758,28 @@ static int sd_wake_chunks(sd_wake_hw_t *h, const uint8_t *tx, uint8_t *rx, size_
     return 0;
 }
 
-static int sd_wake_step(sd_wake_hw_t *h, bool select, const uint8_t *tx, uint8_t *rx, size_t n)
+/* The card lets go of MISO eight clocks after its select rises: one 0xFF byte before the
+ * bus goes back, or it would hold the line against the next device (the T-Embed's CC1101). */
+static int sd_wake_step(sd_wake_hw_t *h, bool select, const uint8_t *tx, size_t tx_len,
+                        uint8_t *rx, size_t n)
 {
     if (spi_device_acquire_bus(h->dev, OSAL_WAIT_FOREVER) != ESP_OK) return -EIO;
     if (select) gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 0);
-    int rc = sd_wake_chunks(h, tx, rx, n);
+    int rc = sd_wake_chunks(h, tx, tx_len, rx, n);
     gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 1);
+    if (select && rc == 0) rc = sd_wake_chunks(h, NULL, 0, NULL, 1);
     spi_device_release_bus(h->dev);
     return rc;
 }
 
 static int sd_wake_io_clocks(void *ctx, size_t n)
 {
-    return sd_wake_step(ctx, false, NULL, NULL, n);
+    return sd_wake_step(ctx, false, NULL, 0, NULL, n);
 }
 
-static int sd_wake_io_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t n)
+static int sd_wake_io_xfer(void *ctx, const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t n)
 {
-    return sd_wake_step(ctx, true, tx, rx, n);
+    return sd_wake_step(ctx, true, tx, tx_len, rx, n);
 }
 
 static int sd_wake_card(bool force_full)
@@ -791,16 +799,19 @@ static int sd_wake_card(bool force_full)
         };
         rc = -EIO;
         if (spi_bus_add_device(DUNEOS_SD_SPI_HOST, &dc, &h.dev) == ESP_OK) {
-            gpio_set_direction((gpio_num_t)DUNEOS_SD_CS_PIN, GPIO_MODE_OUTPUT);
             gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 1);
+            gpio_set_direction((gpio_num_t)DUNEOS_SD_CS_PIN, GPIO_MODE_OUTPUT);
             sd_wake_io_t io = { &h, sd_wake_io_clocks, sd_wake_io_xfer };
             sd_wake_result_t r;
             rc = sd_wake_run(&io, force_full, &r);
             if (r.full && rc == 0)
-                klog_w(TAG, "SD card was left in a transfer; woken (%u bytes at 400 kHz)",
+                klog_w(TAG, "SD card drained and idle (%u bytes at 400 kHz)", (unsigned)r.bytes);
+            else if (rc == -EIO || rc == -EBUSY)
+                klog_w(TAG, "SD card %s (%u bytes)",
+                       rc == -EBUSY ? "stays busy, no command sent" : "answers but does not go idle",
                        (unsigned)r.bytes);
-            else if (rc == -EIO)
-                klog_w(TAG, "SD card answers but does not go idle (%u bytes)", (unsigned)r.bytes);
+            else if (force_full)
+                klog_w(TAG, "SD wake after a failed bring-up: %d (%u bytes)", rc, (unsigned)r.bytes);
             spi_bus_remove_device(h.dev);
         }
         osal_mem_free(h.tx);
@@ -811,10 +822,12 @@ static int sd_wake_card(bool force_full)
 #endif
 
 static bool s_quiesce_registered;
+static bool s_quiesced;
 
 void duneos_vfs_sd_quiesce(void)
 {
-    if (!s_sd_bus || duneos_liveness_guard_rebooting()) return;
+    if (!s_sd_bus || s_quiesced || duneos_liveness_guard_rebooting()) return;
+    s_quiesced = true;
     (void)osal_sem_take(s_sd_bus, DUNEOS_SD_QUIESCE_MS);
 }
 

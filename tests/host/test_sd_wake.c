@@ -1,7 +1,9 @@
 /*
  * SD-WAKE-01: the recovery sequence of kernel/duneos_kernel/src/sd_wake.c, from the
  * shipped source, against a fake SPI-mode card that is stuck in each state a reset
- * can leave it in.
+ * can leave it in. The fake checks the block CRC16 (CMD59 on, as sdmmc_card_init
+ * leaves every card DuneOS mounts) and keeps a sector, so a block completed with
+ * filler is seen to be rejected and the old content to stay.
  */
 #include <errno.h>
 #include <stdint.h>
@@ -10,32 +12,77 @@
 #include "duneos/sd_wake.h"
 #include "tassert.h"
 
-typedef enum { S_IDLE, S_READ, S_MREAD, S_WDATA, S_MWAIT, S_BUSY, S_ABSENT, S_DEAD } st_t;
+typedef enum { S_IDLE, S_READ, S_MREAD, S_WTOKEN, S_WDATA, S_MWAIT, S_BUSY, S_ABSENT, S_DEAD } st_t;
+
+#define OLD 0x5A
 
 typedef struct {
     st_t     st;
     unsigned rem;        /* S_READ: bytes left; S_WDATA: bytes still wanted; S_BUSY: busy bytes left */
     bool     multi;      /* S_WDATA: a CMD25 block */
-    st_t     after;      /* S_BUSY: where it goes */
+    bool     crc_on;
+    bool     miss_first_cmd0;
+    st_t     after;
     uint8_t  q[4];
     int      qn;
     uint8_t  cmd[6];
     int      cmdn;
-    bool     reset_seen; /* CMD0 answered 0x01 */
-    unsigned data_bytes_taken;
-    unsigned cs_low_bytes;
-    unsigned cs_high_bytes;
+    uint8_t  sector[512];
+    uint8_t  buf[514];
+    unsigned bufn;
+    bool     reset_seen;
+    unsigned stored, rejected, cmd0_in_busy, data_bytes_taken, cs_low_bytes, cs_high_bytes;
 } card_t;
 
+static uint16_t crc16(const uint8_t *d, size_t n)
+{
+    uint16_t c = 0;
+    for (size_t i = 0; i < n; i++) {
+        c ^= (uint16_t)(d[i] << 8);
+        for (int b = 0; b < 8; b++) c = (c & 0x8000) ? (uint16_t)((c << 1) ^ 0x1021) : (uint16_t)(c << 1);
+    }
+    return c;
+}
+
+static card_t mk(st_t st)
+{
+    card_t c = { .st = st, .crc_on = true };
+    memset(c.sector, OLD, sizeof c.sector);
+    return c;
+}
+
+static card_t cs(st_t st, unsigned rem, st_t after)
+{
+    card_t c = mk(st);
+    c.rem = rem;
+    c.after = after;
+    return c;
+}
+
+static card_t cut_write(unsigned got, bool multi, bool crc_on)
+{
+    card_t c = mk(S_WDATA);
+    c.multi = multi;
+    c.crc_on = crc_on;
+    c.bufn = got;
+    memset(c.buf, 0xA1, got);
+    c.rem = 514 - got;
+    return c;
+}
+
 static void push(card_t *c, uint8_t b) { c->q[c->qn++] = b; }
+static uint8_t pop(card_t *c) { uint8_t b = c->q[0]; memmove(c->q, c->q + 1, --c->qn); return b; }
 
 static void cmd_done(card_t *c)
 {
     unsigned idx = c->cmd[0] & 0x3Fu;
     if (c->st == S_IDLE) {
         push(c, 0xFF);
-        if (idx == 0) { c->reset_seen = true; push(c, 0x01); }
-        else push(c, 0x05);
+        if (idx == 0) {
+            if (c->miss_first_cmd0) { c->miss_first_cmd0 = false; c->qn = 0; return; }
+            c->reset_seen = true;
+            push(c, 0x01);
+        } else push(c, 0x05);
     } else if (c->st == S_MREAD && idx == 12) {
         c->st = S_IDLE;
         push(c, 0xFF);
@@ -58,28 +105,35 @@ static uint8_t card_byte(card_t *c, uint8_t in)
 
     switch (c->st) {
     case S_IDLE:
-        if (c->qn) { uint8_t b = c->q[0]; memmove(c->q, c->q + 1, --c->qn); return b; }
-        return 0xFF;
+        return c->qn ? pop(c) : 0xFF;
     case S_READ:
         if (c->rem == 0) { c->st = S_IDLE; return 0xFF; }
-        c->rem--;
-        if (c->rem == 0) c->st = S_IDLE;
+        if (--c->rem == 0) c->st = S_IDLE;
         return 0xA5;
     case S_MREAD:
-        if (c->qn) { uint8_t b = c->q[0]; memmove(c->q, c->q + 1, --c->qn); return b; }
-        return 0xA5;
+        return c->qn ? pop(c) : 0xA5;
+    case S_WTOKEN:
+        if (in == 0xFE) { c->st = S_WDATA; c->rem = 514; c->bufn = 0; c->multi = false; }
+        return 0xFF;
     case S_WDATA:
         c->data_bytes_taken++;
-        if (--c->rem == 0) {
-            c->st = S_BUSY; c->rem = 100; c->after = c->multi ? S_MWAIT : S_IDLE;
-            return 0xE5;
+        if (c->bufn < sizeof c->buf) c->buf[c->bufn++] = in;
+        if (--c->rem) return 0xFF;
+        if (c->crc_on && crc16(c->buf, 512) != (uint16_t)(c->buf[512] << 8 | c->buf[513])) {
+            c->rejected++;
+            c->st = c->multi ? S_MWAIT : S_IDLE;
+            return 0xEB;
         }
-        return 0xFF;
+        memcpy(c->sector, c->buf, 512);
+        c->stored++;
+        c->st = S_BUSY; c->rem = 100; c->after = c->multi ? S_MWAIT : S_IDLE;
+        return 0xE5;
     case S_MWAIT:
         if (in == 0xFD) { c->st = S_BUSY; c->rem = 50; c->after = S_IDLE; }
-        else if (in == 0xFC) { c->st = S_WDATA; c->rem = 514; c->multi = true; }
+        else if (in == 0xFC) { c->st = S_WDATA; c->rem = 514; c->bufn = 0; c->multi = true; }
         return 0xFF;
     case S_BUSY:
+        if (in == 0x40) c->cmd0_in_busy++;
         if (c->rem == 0) { c->st = c->after; return 0xFF; }
         if (--c->rem == 0) c->st = c->after;
         return 0x00;
@@ -90,12 +144,12 @@ static uint8_t card_byte(card_t *c, uint8_t in)
 
 static int f_clocks(void *ctx, size_t n) { ((card_t *)ctx)->cs_high_bytes += (unsigned)n; return 0; }
 
-static int f_xfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t n)
+static int f_xfer(void *ctx, const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t n)
 {
     card_t *c = ctx;
     c->cs_low_bytes += (unsigned)n;
     for (size_t i = 0; i < n; i++) {
-        uint8_t o = card_byte(c, tx ? tx[i] : 0xFF);
+        uint8_t o = card_byte(c, tx && i < tx_len ? tx[i] : 0xFF);
         if (rx) rx[i] = o;
     }
     return 0;
@@ -112,80 +166,136 @@ static void expect_woken(card_t c, const char *what)
     CHECK_INT(rc, 0);
     CHECK(c.st == S_IDLE);
     CHECK(c.reset_seen);
+    CHECK_INT(c.cmd0_in_busy, 0);
     CHECK(r.bytes <= SD_WAKE_MAX_BYTES);
     CHECK(r.bytes == c.cs_low_bytes + c.cs_high_bytes);
-    CHECK(r.full);
+    CHECK(c.sector[0] == OLD && c.stored == 0);
 }
 
 static void test_each_stuck_state_comes_back(void)
 {
-    expect_woken((card_t){ .st = S_READ, .rem = 515 }, "read block, nothing read yet");
-    expect_woken((card_t){ .st = S_READ, .rem = 300 }, "mid read block");
-    expect_woken((card_t){ .st = S_MREAD }, "multi-block read");
-    expect_woken((card_t){ .st = S_WDATA, .rem = 400 }, "mid write block");
-    expect_woken((card_t){ .st = S_WDATA, .rem = 514, .multi = true }, "start of a multi-block write block");
-    expect_woken((card_t){ .st = S_WDATA, .rem = 20, .multi = true }, "end of a multi-block write block");
-    expect_woken((card_t){ .st = S_MWAIT }, "multi-block write waiting for a token");
-    expect_woken((card_t){ .st = S_BUSY, .rem = 12000, .after = S_IDLE }, "busy for 240 ms");
-    expect_woken((card_t){ .st = S_BUSY, .rem = 3000, .after = S_MWAIT }, "busy, then a multi write wait");
+    expect_woken(cs(S_READ, 515, S_IDLE), "read block, nothing read yet");
+    expect_woken(cs(S_READ, 300, S_IDLE), "mid read block");
+    expect_woken(cs(S_MREAD, 0, S_IDLE), "multi-block read");
+    expect_woken(cs(S_WTOKEN, 0, S_IDLE), "CMD24 answered, token not sent");
+    expect_woken(cut_write(114, false, true), "mid write block");
+    expect_woken(cut_write(0, true, true), "start of a multi-block write block");
+    expect_woken(cut_write(494, true, true), "end of a multi-block write block");
+    expect_woken(cs(S_MWAIT, 0, S_IDLE), "multi-block write waiting for a token");
+    expect_woken(cs(S_BUSY, 12000, S_IDLE), "busy for 240 ms");
+    expect_woken(cs(S_BUSY, 3000, S_MWAIT), "busy, then a multi write wait");
+    expect_woken(cs(S_BUSY, 30000, S_IDLE), "busy for 600 ms");
+}
+
+static void test_a_cut_write_block_is_rejected_by_the_crc_and_the_old_sector_stays(void)
+{
+    card_t s = cut_write(114, false, true);
+    card_t m = cut_write(114, true, true);
+    sd_wake_io_t io = io_of(&s);
+    CHECK_INT(sd_wake_run(&io, false, NULL), 0);
+    CHECK_INT(s.rejected, 1);
+    CHECK_INT(s.stored, 0);
+    CHECK(s.sector[0] == OLD && s.sector[511] == OLD);
+    io = io_of(&m);
+    CHECK_INT(sd_wake_run(&io, false, NULL), 0);
+    CHECK_INT(m.rejected, 1);
+    CHECK_INT(m.stored, 0);
+    CHECK(m.sector[0] == OLD);
+}
+
+static void test_a_card_with_crc_off_stores_the_filler(void)
+{
+    card_t c = cut_write(114, false, false);
+    sd_wake_io_t io = io_of(&c);
+    CHECK_INT(sd_wake_run(&io, false, NULL), 0);
+    CHECK_INT(c.rejected, 0);
+    CHECK_INT(c.stored, 1);
+    CHECK(c.sector[0] != OLD);
 }
 
 static void test_a_healthy_card_costs_a_fast_path(void)
 {
-    card_t c = { .st = S_IDLE };
+    card_t c = mk(S_IDLE);
     sd_wake_io_t io = io_of(&c);
     sd_wake_result_t r;
     CHECK_INT(sd_wake_run(&io, false, &r), 0);
     CHECK(!r.full);
-    CHECK(r.bytes <= 64);
+    CHECK(r.bytes <= 80);
     CHECK_INT(c.data_bytes_taken, 0);
     CHECK(c.st == S_IDLE);
     CHECK(r.bytes * 20u <= 2000u);
 }
 
+static void test_a_healthy_card_that_misses_the_first_cmd0_is_not_woken(void)
+{
+    card_t c = mk(S_IDLE);
+    c.miss_first_cmd0 = true;
+    sd_wake_io_t io = io_of(&c);
+    sd_wake_result_t r;
+    CHECK_INT(sd_wake_run(&io, false, &r), 0);
+    CHECK(!r.full);
+    CHECK(c.reset_seen);
+}
+
 static void test_forced_full_on_a_healthy_card_changes_nothing(void)
 {
-    card_t c = { .st = S_IDLE };
+    card_t c = mk(S_IDLE);
     sd_wake_io_t io = io_of(&c);
     sd_wake_result_t r;
     CHECK_INT(sd_wake_run(&io, true, &r), 0);
     CHECK(r.full);
     CHECK_INT(c.data_bytes_taken, 0);
     CHECK(c.st == S_IDLE);
-    CHECK(r.bytes <= 1000);
+    CHECK(c.sector[0] == OLD);
+    CHECK(r.bytes <= 1700);
 }
 
 static void test_an_absent_card_is_no_device_and_cheap(void)
 {
-    card_t c = { .st = S_ABSENT };
+    card_t c = mk(S_ABSENT);
     sd_wake_io_t io = io_of(&c);
     sd_wake_result_t r;
     CHECK_INT(sd_wake_run(&io, false, &r), -ENODEV);
     CHECK(!r.heard);
-    CHECK(r.bytes <= 1200);
+    CHECK(r.bytes <= 1700);
     CHECK_INT(c.data_bytes_taken, 0);
 }
 
-static void test_a_card_busy_forever_stays_inside_the_budget(void)
+static void test_a_card_busy_longer_than_the_budget_gets_no_cmd0(void)
 {
-    card_t c = { .st = S_DEAD };
+    card_t c = mk(S_BUSY);
+    c.rem = 60000;
+    c.after = S_IDLE;
     sd_wake_io_t io = io_of(&c);
     sd_wake_result_t r;
-    CHECK_INT(sd_wake_run(&io, false, &r), -EIO);
-    CHECK(r.heard);
+    CHECK_INT(sd_wake_run(&io, false, &r), -EBUSY);
+    CHECK_INT(c.cmd0_in_busy, 0);
     CHECK(r.bytes <= SD_WAKE_MAX_BYTES);
-    CHECK(r.bytes * 20u <= 800000u);
+    CHECK(r.bytes * 20u <= 1200000u);
 }
 
-static int f_xfer_fail(void *ctx, const uint8_t *tx, uint8_t *rx, size_t n)
+static void test_a_line_held_low_ends_inside_the_budget_with_no_command(void)
 {
-    (void)ctx; (void)tx; (void)rx; (void)n;
+    card_t c = mk(S_DEAD);
+    sd_wake_io_t io = io_of(&c);
+    sd_wake_result_t r;
+    CHECK_INT(sd_wake_run(&io, false, &r), -EBUSY);
+    CHECK(r.bytes <= SD_WAKE_MAX_BYTES);
+    CHECK(r.bytes * 20u <= 1100000u);
+    io = io_of(&c);
+    CHECK_INT(sd_wake_run(&io, true, &r), -EBUSY);
+    CHECK(r.bytes <= SD_WAKE_MAX_BYTES);
+}
+
+static int f_xfer_fail(void *ctx, const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t n)
+{
+    (void)ctx; (void)tx; (void)tx_len; (void)rx; (void)n;
     return -EIO;
 }
 
 static void test_a_transport_error_is_returned_as_is(void)
 {
-    card_t c = { .st = S_IDLE };
+    card_t c = mk(S_IDLE);
     sd_wake_io_t io = { &c, f_clocks, f_xfer_fail };
     CHECK_INT(sd_wake_run(&io, false, NULL), -EIO);
 }
@@ -193,10 +303,14 @@ static void test_a_transport_error_is_returned_as_is(void)
 int main(void)
 {
     test_each_stuck_state_comes_back();
+    test_a_cut_write_block_is_rejected_by_the_crc_and_the_old_sector_stays();
+    test_a_card_with_crc_off_stores_the_filler();
     test_a_healthy_card_costs_a_fast_path();
+    test_a_healthy_card_that_misses_the_first_cmd0_is_not_woken();
     test_forced_full_on_a_healthy_card_changes_nothing();
     test_an_absent_card_is_no_device_and_cheap();
-    test_a_card_busy_forever_stays_inside_the_budget();
+    test_a_card_busy_longer_than_the_budget_gets_no_cmd0();
+    test_a_line_held_low_ends_inside_the_budget_with_no_command();
     test_a_transport_error_is_returned_as_is();
     return t_report("test_sd_wake");
 }

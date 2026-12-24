@@ -1,3 +1,4 @@
+# Needs a spare or backed-up card: a reset under a write can lose the block being written.
 # SD-WAKE-01 on the CardPuter: the card stays mountable when the board is reset while it writes.
 #   python3 tools/dbt.py shell script tests/board/sd-wake-01.yaml --usb 3-2 --log run.log
 # Each round starts a long write to the card as a job and reboots under it. The kernel waits for the
