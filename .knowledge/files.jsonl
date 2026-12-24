@@ -553,7 +553,7 @@
 {"lang": "cpp", "lines": 526, "path": "arch/xtensa_esp32s3/hal/hal_wifi.c", "sha256": "8b45b4d9c31e170ef2d429972d3133853b1a94895a91376177e7a170be890096", "size": 15739}
 {"lang": "cpp", "lines": 520, "path": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c", "sha256": "8a91cd440a4f5e83bf626e05ae8c9fae7b685aeeb54516c0c677c0d16ef59dbe", "size": 16574}
 {"lang": "cpp", "lines": 8, "path": "arch/xtensa_esp32s3/hal/hal_wifi_hosted.h", "sha256": "fd966cfb37db5d83be09cbb0e7488cb9825955e1f45b0042bf772539bb65121a", "size": 394}
-{"lang": "cpp", "lines": 61, "path": "arch/xtensa_esp32s3/hal/ll_idf.h", "sha256": "74393322fd59653cdaa1c9008c75348a073c3ff74207685d1c6aaff0f375ac00", "size": 2816}
+{"lang": "cpp", "lines": 63, "path": "arch/xtensa_esp32s3/hal/ll_idf.h", "sha256": "876f1bd54c9666888fa6eee3c800996a8e9b143d0569278935d1de29d8fcd10d", "size": 2943}
 {"lang": "cpp", "lines": 40, "path": "arch/xtensa_esp32s3/hal/ll_pwm_div.h", "sha256": "a6dba91485fbdf7bcd4f4157c6ce9129bb3640a632b51ea1f721581a0468bfa8", "size": 1388}
 {"lang": "cpp", "lines": 78, "path": "arch/xtensa_esp32s3/hal/lwip_start_idf.c", "sha256": "fe736264c5e17140f9af53ddb899d6831137d8e5e6063a47b45de71320239ed5", "size": 2213}
 {"lang": "cpp", "lines": 128, "path": "arch/xtensa_esp32s3/hal/wifi_blob_trace.c", "sha256": "6ec151420cecf3924ae6a7d8138ce947c937ab03332286628125addb77d9230e", "size": 4886}
@@ -1148,7 +1148,7 @@
 {"lang": "yaml", "lines": 87, "path": "profiles/t-embed-gfx/profile.yaml", "sha256": "b3ba94a5455307eca3b9158b4f1a8fff21fd50c7a6407b0e287a649372e25bb7", "size": 3575}
 {"lang": "yaml", "lines": 35, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "8e27508d8ed4166a9ab57530f8a289b932cc4374a8471c1ef4ef58d9d981f1b0", "size": 1162}
 {"lang": "yaml", "lines": 44, "path": "profiles/t-embed-release/profile.yaml", "sha256": "5c3d68317676cf0f7b11fa9e158205861f653a40e1a589a38fe773db2f55df4a", "size": 1308}
-{"lang": "markdown", "lines": 263, "path": "project/hal-ll-ledger.md", "sha256": "f455d0ede33aef1aabf87913a8ded9ced19dc6b4dd61b637ffc66ba9326cbbe8", "size": 21478}
+{"lang": "markdown", "lines": 280, "path": "project/hal-ll-ledger.md", "sha256": "aeff22c9cc3214c030d6367c9470187d4b16eb660620e3829b197cf290c509fe", "size": 23744}
 {"lang": "yaml", "lines": 45, "path": "project/hal-ll-surface.yaml", "sha256": "0074170cda055bcc0a5f43d25b53d953c3c21f726c77a69049c0bf53660c0d28", "size": 2413}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 308, "path": "project/idf-6.1.1-kconfig.md", "sha256": "e39fd7c53862537c015e6bf5a43567ea4f648c70a46ab4c618f37b25e612ed69", "size": 42022}
@@ -1592,7 +1592,7 @@
 {"lang": "yaml", "lines": 17, "path": "tests/board/free-output-arena.yaml", "sha256": "ba6049c23bcc36337cbf790b1bc49dcd29f07d22b30d5c80bfa0c640272179f8", "size": 598}
 {"lang": "yaml", "lines": 29, "path": "tests/board/free-output.yaml", "sha256": "2b1ec1af78128b4d3bec2150c0c4d0be90facfaf40effc84b2edc3758ebf4535", "size": 966}
 {"lang": "yaml", "lines": 111, "path": "tests/board/guition-audio.yaml", "sha256": "2f3a8e767b7eac8d58bac545cd621056c4147e45029fc23f0fa0050ad73582c8", "size": 2679}
-{"lang": "yaml", "lines": 28, "path": "tests/board/hal-ll-pwm-probe.yaml", "sha256": "866797b75faf6030fc54fef36a6b5c81e5f9413f9177de3bed30e2597b44d0f7", "size": 1574}
+{"lang": "yaml", "lines": 28, "path": "tests/board/hal-ll-pwm-probe.yaml", "sha256": "28d73d40e93ad4c5fa40af3066b6792d7411fc9fdc1af1b43dc5f50d62b685b2", "size": 1643}
 {"lang": "yaml", "lines": 70, "path": "tests/board/hal-ll-pwm.yaml", "sha256": "2bb9ba903c0f167adcf1667a9afcc8532ddea075d52604c9d95b7302590cc423", "size": 1967}
 {"lang": "yaml", "lines": 50, "path": "tests/board/idf-611-console-log.yaml", "sha256": "d5a33bd28f04e05253b9c389a29fc9084f43402a250a2aaf5bcd07dd9eb04e5c", "size": 1299}
 {"lang": "yaml", "lines": 24, "path": "tests/board/idf-611-ram.yaml", "sha256": "a7734661277302fbd5ac1d21e398db2bd057c97d0ca07ecdc9c66820474bddb2", "size": 750}

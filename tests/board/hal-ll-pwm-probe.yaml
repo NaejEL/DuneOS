@@ -19,10 +19,10 @@ steps:
     alerts: none
     save: hal-ll-pwm-probe-klog.txt
     expect:
-      - 'pwm_probe: backend=(ll|idf), esp-idf 6\.1\.1'
-      - 'pwm_probe: init: slow_clk=\d+ timer_clk=\d+ div=\d+ res=10 timer=0 hpoint=0 duty=0 sig_out=(\d+) expect_sig=\1'
-      - 'pwm_probe: 0%: .* duty=0 '
-      - 'pwm_probe: 1%: '
-      - 'pwm_probe: 50%: '
-      - 'pwm_probe: 100%: .* duty=1023 '
-      - 'pwm_probe: sample 50% over 100 ms: periods=\d+ .* ok$'
+      - '\[duneos/pwm_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
+      - '\[duneos/pwm_probe\] init: slow_clk=\d+ timer_clk=\d+ div=\d+ res=10 timer=0 hpoint=0 duty=0 sig_out=(\d+) expect_sig=\1'
+      - '\[duneos/pwm_probe\] 0%: .* duty=0 '
+      - '\[duneos/pwm_probe\] 1%: '
+      - '\[duneos/pwm_probe\] 50%: '
+      - '\[duneos/pwm_probe\] 100%: .* duty=1023 '
+      - '\[duneos/pwm_probe\] sample 50% over 100 ms: periods=\d+ .* ok'

@@ -250,6 +250,23 @@ Not built in this cycle: the kernel of this board, and its map, are the orchestr
 | `hal_uart` | not measured | not measured | not measured | - | - | - |
 | `hal_wifi` | not measured | not measured | not measured | - | - | - |
 
+## Run-time heap of each ESP-IDF driver, per board
+
+The orchestrator's note asks for the heap each driver takes at run time on each bench board. None of it is measured in this cycle (no board access). Every slot is `not measured` unless the cell says `estimate`, reasoned from the ESP-IDF 6.1.1 code and to be replaced by the figure of the procedure.
+
+Procedure, the same for every slot: with two images of the same tree (the driver in, then the stage that removes it), boot, wait 8 s, run `cat /proc/meminfo` and read `MemFreeBytes` (INTERNAL heap) over three boots; the heap a driver takes at boot is the median difference. For a driver initialised only when a node is opened, read `MemFreeBytes` before the open, with the node open, and after the close (open it from an app that declares the node's permission bit). `tests/board/hal-ll-pwm.yaml` takes the three boot readings.
+
+| Driver | Opened by | CardPuter | T-Embed | M5Stack Core | Guition | Basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| LEDC (PWM) | `duneos_hal_pwm_init`, at the backlight driver's init | none after LL-1; before, one per-speed-mode context, not measured | not initialised (pulse backlight) | not initialised (switch backlight) | none after LL-1; before, same context, not measured | `ledc.c:420`, `hal_pwm.c` |
+| UART | `duneos_hal_uart_open` | not measured | not measured | estimate: about 1 KiB per port (256 B ring buffer, 5 semaphores, context) | not measured | `uart.c:1953-1978`, `hal_uart.c:18` |
+| I2C | `duneos_hal_i2c_*`, at the bus init | not measured | not measured | estimate: about 0.5 KiB per bus | not measured | `i2c_master.c:1086-1093` |
+| RMT | `hal_ledstrip.c`, first open of `/dev/ledstrip<N>` | not measured | not measured | estimate: 0.5 to 1 KiB where a strip is declared | not measured | `hal_ledstrip.c` |
+| SPI and SDSPI | `hal_spi.c`, `drv_sdctl` | not measured | not measured | not measured | not measured | no estimate: bus and DMA descriptors scale with the transfer size |
+| I2S | `hal_i2s.c`, `/dev/dsp` | not measured | no I2S user | no I2S user | not measured | contexts only |
+| ADC | `hal_adc.c` | not measured | not measured | not used | not measured | none |
+| PCNT | rotary encoder | not used | not measured | not used | not used | none |
+
 ## What the orchestrator fills in
 
 The kernels of the other boards, and the "before" image, are not built by the building cycle (no board, a shared build queue). Each command below is run once from the branch; the figures go into the tables above with `map`, the date and the commit.

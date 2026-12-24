@@ -23,6 +23,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "duneos/klog.h"
 #include "esp_clk_tree.h"
 #include "esp_private/esp_clk_tree_common.h"
 #include "esp_private/esp_gpio_reserve.h"
@@ -56,6 +57,7 @@ static inline bool ll_clk_src_enable(int src)
  * output path the way ESP-IDF's drivers do, so a second user is warned about. */
 static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)
 {
-    esp_gpio_reserve(BIT64(gpio));
+    if (esp_gpio_reserve(BIT64(gpio)) & BIT64(gpio))
+        klog_w("duneos/ll", "GPIO%d was already reserved by another driver", gpio);
     gpio_matrix_output((gpio_num_t)gpio, signal_idx, false, false);
 }
