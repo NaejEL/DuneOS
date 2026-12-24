@@ -1592,7 +1592,7 @@
 {"lang": "yaml", "lines": 168, "path": "tests/board/bala-headless.yaml", "sha256": "a0eadfbf93262ec6d44e8cd2817cd182adbd9609f3237e71d31821bec73b7d01", "size": 4870}
 {"lang": "yaml", "lines": 171, "path": "tests/board/bala-remote-headless.yaml", "sha256": "ca8cb8e0198327d12771f9d5a6aa98f74d2a5603b4163d420a143ef41f4284fc", "size": 4751}
 {"lang": "yaml", "lines": 78, "path": "tests/board/bala-remote-peer.yaml", "sha256": "85e942b8306a67f60580843654fd1b8494640f25c068e49977ba4337d3dd6516", "size": 3126}
-{"lang": "yaml", "lines": 206, "path": "tests/board/bench-fix-01.yaml", "sha256": "d42ace254857ad306a58fc0f1f502a2dae18df4d2faadfb01d7c70757b72e930", "size": 5977}
+{"lang": "yaml", "lines": 231, "path": "tests/board/bench-fix-01.yaml", "sha256": "25ba7b4ddbe0aaa07eb8bcb883c521ce90031d244c4e1258f2345b992a9e3def", "size": 6685}
 {"lang": "yaml", "lines": 61, "path": "tests/board/cdc-burst.yaml", "sha256": "dfaffe27d6cb17768bcb63d052cd990338a76115d8293c6b3335b6308904266b", "size": 3367}
 {"lang": "yaml", "lines": 33, "path": "tests/board/flash-boot-01.yaml", "sha256": "107109255dd16d9abc26dd7c8d91d5543dca685ba2a6b9ee36ee4de28cc6d407", "size": 859}
 {"lang": "yaml", "lines": 43, "path": "tests/board/flash-lookup-01.yaml", "sha256": "dc15222fc892bb8180b1195cf3f9420b7afc3df9c8accc96e411a095caaaf959", "size": 1114}

@@ -11,6 +11,7 @@
 # 3 PREV reach Network (Restart, Time, Input, Network); VALIDATE opens the panel, VALIDATE again its
 # menu: Open Wi-Fi, AP: SSID, AP: passphrase, AP: turn on / off. On the T-Embed (a LED ring row)
 # use 4 PREV. With the access point already on, AP: turn on is AP: turn off.
+# At most 12 keys per command: the shell takes 22 words and test_input 15.
 # Every app here is started with `run -b`, so the launcher is not the parent: the kernel's handoff
 # (Settings -> wifi -> back) is the one under test, the launcher's own return is the owner's (AC18).
 description: Settings menu redraw, no two network daemons, a failed handoff that still lands on a screen, three clean boots.
@@ -18,13 +19,23 @@ steps:
   - kind: wait_prompt
     timeout: 60
 
+  # Settings and the launcher do not fit in the code memory of a board without PSRAM at the same time: the
+  # launcher leaves first, as it does when it starts an app itself.
+  - kind: run
+    command: stop launcher
+    status: any
+  - kind: sleep
+    seconds: 3
+
   # 1. The highlight moves: one NEXT inside the Network menu is drawn.
   - kind: run
     command: run -b settings
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_input next next next next next next next next next next next next next next next next prev prev prev validate validate
+    command: run test_input next next next next next next next next next next next next
+  - kind: run
+    command: run test_input next next next next prev prev prev validate validate
   - kind: sleep
     seconds: 2
   - kind: run
@@ -71,7 +82,11 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_input next next next next next next next next next next next next next next next next prev prev prev validate validate next next next validate
+    command: run test_input next next next next next next next next next next next next
+  - kind: run
+    command: run test_input next next next next prev prev prev validate validate next next next
+  - kind: run
+    command: run test_input validate
   - kind: sleep
     seconds: 2
   - kind: run
@@ -105,7 +120,9 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_input next next next next next next next next next next next next next next next next prev prev prev validate validate validate
+    command: run test_input next next next next next next next next next next next next
+  - kind: run
+    command: run test_input next next next next prev prev prev validate validate validate
   - kind: sleep
     seconds: 8
   - kind: run
@@ -141,12 +158,20 @@ steps:
     command: killall wifi_daemon
   - kind: sleep
     seconds: 2
+  # Leaving Settings above brought the home app back: it leaves again.
+  - kind: run
+    command: stop launcher
+    status: any
+  - kind: sleep
+    seconds: 3
   - kind: run
     command: run -b settings
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_input next next next next next next next next next next next next next next next next prev prev prev validate validate validate
+    command: run test_input next next next next next next next next next next next next
+  - kind: run
+    command: run test_input next next next next prev prev prev validate validate validate
   - kind: sleep
     seconds: 6
   - kind: run
