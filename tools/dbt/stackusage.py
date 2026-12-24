@@ -93,11 +93,16 @@ def _object_tables(path):
             if where.startswith(_DATA_PREFIXES) and target.startswith(".text."):
                 table = next(where[len(p):] for p in _DATA_PREFIXES if where.startswith(p))
                 tables.setdefault(table, set()).add(target[len(".text."):])
-            elif where.startswith((".text.", ".literal.")) and target.startswith(_DATA_PREFIXES):
+            elif where.startswith((".text.", ".literal.")):
                 func = where.split(".", 2)[2] if where.count(".") > 1 else ""
                 if not func:
                     continue
-                table = next(target[len(p):] for p in _DATA_PREFIXES if target.startswith(p))
+                if target.startswith(_DATA_PREFIXES):
+                    table = next(target[len(p):] for p in _DATA_PREFIXES if target.startswith(p))
+                elif st_info & 0xF != STT_SECTION:
+                    table = target      # a table another object defines, named by its symbol
+                else:
+                    continue
                 refs.setdefault(func, set()).add(table)
     return tables, refs
 
@@ -120,9 +125,11 @@ def analyze(build_dir, root="app_main", follow_tables=True):
         "ok": bool,                 # False if root not found
         "worst": int,               # bytes, deepest static path from root
         "path": [(func, frame), …], # the deepest path
-        "recursive": [func, …],     # functions on a cycle (unbounded)
+        "recursive": [func, …],     # functions on a cycle, also through a followed table (unbounded)
         "dynamic": [func, …],       # VLA/alloca frames on the worst path
       }
+    With follow_tables, a call through a function pointer takes the deepest entry of a const
+    table that a function on the path names, found in any object of the app by symbol name.
     """
     build_dir = Path(build_dir)
     frames, edges, dynamic = {}, {}, set()
@@ -141,42 +148,46 @@ def analyze(build_dir, root="app_main", follow_tables=True):
         return refs.get(node.rsplit(":", 1)[-1], ())
 
     recursive = set()
-    # DFS with an explicit visiting set for cycle detection; memoise acyclic
-    # results so SDK fan-in (every widget → gfx_rect) doesn't blow up. A call
-    # through a function pointer (the `__indirect_call` placeholder) may land on
-    # any function of a const table that a function on the current path names, so
-    # the memo key carries those tables.
+    # DFS with an explicit visiting set for cycle detection. A result is memoised only when no
+    # cycle was met under it: one cut short by the path above it would be stored smaller than the
+    # node's own and served to a later caller. A call through a function pointer (the
+    # `__indirect_call` placeholder) may land on any function of a const table that a function on
+    # the path names, one hop deep: what a table function calls is not taken for another dispatch
+    # of the same table. A cycle through such an edge is recursion like any other: unbounded.
     memo = {}
+    visits = [0]
 
     def walk(node, stack, active):
         active = active | frozenset(own_tables(node))
         if node in stack:
-            if not tables:
-                recursive.add(node)   # a cycle through a modelled pointer call is the model's, not the program's
+            recursive.add(node)
             return 0, []
         key = (node, active)
         if key in memo:
             return memo[key]
+        visits[0] += 1
+        if visits[0] > 2_000_000:
+            recursive.add(node)
+            return 0, []
+        cycles_before = len(recursive)
         frame = frames.get(node, 0)
         best_sub, best_path = 0, []
-        callees = set(edges.get(node, ()))
-        if "__indirect_call" in callees:
+        direct = set(edges.get(node, ()))
+        hops = set()
+        if "__indirect_call" in direct:
             for t in active:
                 for fn in tables.get(t, ()):
-                    callees.update(by_name.get(fn, ()))
-        for callee in sorted(callees):
-            sub, path = walk(callee, stack | {node}, active)
+                    hops.update(by_name.get(fn, ()))
+        for callee in sorted(direct | hops):
+            sub, path = walk(callee, stack | {node}, frozenset() if callee in hops else active)
             if sub > best_sub:
                 best_sub, best_path = sub, path
-        total = frame + best_sub
-        result = (total, [(node, frame)] + best_path)
-        if node not in stack:        # only memoise when not inside a cycle
+        result = (frame + best_sub, [(node, frame)] + best_path)
+        if len(recursive) == cycles_before:
             memo[key] = result
         return result
 
     worst, path = walk(root, frozenset(), frozenset())
-    if tables:
-        recursive = set(analyze(build_dir, root, follow_tables=False)["recursive"])
     dyn_on_path = [f for f, _ in path if f in dynamic]
     return {
         "ok": True,

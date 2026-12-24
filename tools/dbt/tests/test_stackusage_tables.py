@@ -5,7 +5,7 @@ import struct
 from dbt import stackusage
 
 
-def _elf(sections, relas, syms):
+def _elf(sections, relas, syms, externs=()):
     """A little-endian ELF32 relocatable: sections {name: bytes}, relas {target section:
     [(offset, symbol name)]}, syms [section names that get a section symbol]."""
     names = [""] + list(sections) + [f".rela{t}" for t in relas] + [".symtab", ".strtab", ".shstrtab"]
@@ -17,11 +17,16 @@ def _elf(sections, relas, syms):
     for n in syms:
         symidx[n] = len(symtab) // 16
         symtab += struct.pack("<IIIBBH", 0, 0, 0, 3, 0, secidx[n])
+    strtab = b"\0"
+    for n in externs:
+        symidx[n] = len(symtab) // 16
+        symtab += struct.pack("<IIIBBH", len(strtab), 0, 0, 0x10, 0, 0)
+        strtab += n.encode() + b"\0"
     bodies = {n: sections[n] for n in sections}
     for t, rows in relas.items():
         bodies[f".rela{t}"] = b"".join(struct.pack("<III", off, (symidx[sym] << 8) | 1, 0)
                                        for off, sym in rows)
-    bodies[".symtab"], bodies[".strtab"], bodies[".shstrtab"] = symtab, b"\0", shstr
+    bodies[".symtab"], bodies[".strtab"], bodies[".shstrtab"] = symtab, strtab, shstr
     out = bytearray(b"\0" * 52)
     hdrs = [struct.pack("<10I", *([0] * 10))]
     for n in names[1:]:
@@ -83,3 +88,43 @@ def test_a_table_no_function_on_the_path_names_adds_nothing(tmp_path):
 def test_the_old_walk_is_still_available(tmp_path):
     _build(tmp_path)
     assert stackusage.analyze(tmp_path, follow_tables=False)["worst"] == 150
+
+
+def _cycle_build(tmp_path, edges, frames):
+    tmp_path.joinpath("m.ci").write_text(_ci(frames, edges))
+
+
+def test_recursion_through_a_followed_pointer_reads_unbounded(tmp_path):
+    _cycle_build(tmp_path, [("app_main", "caller"), ("caller", "*"), ("op_a", "caller")],
+                 {"app_main": 100, "caller": 50, "op_a": 300, "op_b": 200})
+    secs = {".text.app_main": b"\0" * 8, ".text.caller": b"\0" * 8, ".text.op_a": b"\0" * 8,
+            ".text.op_b": b"\0" * 8, ".rodata.OPS": b"\0" * 8}
+    relas = {".rodata.OPS": [(0, ".text.op_a"), (4, ".text.op_b")], ".text.caller": [(0, ".rodata.OPS")]}
+    tmp_path.joinpath("m.o").write_bytes(_elf(secs, relas, list(secs)))
+    a = stackusage.analyze(tmp_path)
+    assert a["recursive"] != []
+
+
+def test_a_result_cut_inside_a_cycle_is_never_stored(tmp_path):
+    # app_main -> a -> b -> a (cycle), and app_main -> b: b alone is 4 deep, 1+... the cut walk
+    # from a must not be served to the direct call of b.
+    _cycle_build(tmp_path, [("app_main", "a"), ("a", "b"), ("b", "a"), ("app_main", "b"), ("b", "c")],
+                 {"app_main": 10, "a": 50, "b": 40, "c": 4000})
+    secs = {".text.app_main": b"\0" * 8}
+    tmp_path.joinpath("m.o").write_bytes(_elf(secs, {}, list(secs)))
+    a = stackusage.analyze(tmp_path)
+    assert a["worst"] >= 10 + 50 + 40 + 4000
+
+
+def test_a_table_another_object_defines_is_followed_by_its_symbol_name(tmp_path):
+    tmp_path.joinpath("m.ci").write_text(_ci(
+        {"app_main": 100, "caller": 50, "op_a": 300, "op_b": 200},
+        [("app_main", "caller"), ("caller", "*")]))
+    secs = {".text.app_main": b"\0" * 8, ".text.caller": b"\0" * 8, ".text.op_a": b"\0" * 8,
+            ".text.op_b": b"\0" * 8}
+    tmp_path.joinpath("m.o").write_bytes(_elf(
+        secs, {".text.caller": [(0, "OPS")]}, list(secs), externs=["OPS"]))
+    secs2 = {".text.op_a": b"\0" * 8, ".text.op_b": b"\0" * 8, ".rodata.OPS": b"\0" * 8}
+    tmp_path.joinpath("n.o").write_bytes(_elf(
+        secs2, {".rodata.OPS": [(0, ".text.op_a"), (4, ".text.op_b")]}, list(secs2)))
+    assert stackusage.analyze(tmp_path)["worst"] == 100 + 50 + 300
