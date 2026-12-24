@@ -11,7 +11,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_svc_policy test_captured_state test_app_heap \
+           test_fs_perm test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
@@ -448,6 +448,14 @@ test_posix_signal: test_posix_signal.c $(ROOT)/libdune/src/libdune_signal.c \
 # POSIX-03: duneos_api_t keeps the layout of ABI 9 (new members only appended).
 test_api_layout: test_api_layout.c $(KINC)/duneos/api.h $(KINC)/duneos/slot_row.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_api_layout.c -o $@
+
+# STOP-FORCE-01: the wait of duneos_recv, from the SHIPPED source.
+test_recv_wait: test_recv_wait.c $(KSRC)/recv_wait.c $(KINC)/duneos/recv_wait.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_recv_wait.c $(KSRC)/recv_wait.c -o $@
+
+# STOP-FORCE-01: the report a kernel abort leaves in the klog ring, from the SHIPPED source.
+test_abort_report: test_abort_report.c $(KSRC)/abort_report.c $(KINC)/duneos/abort_report.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_abort_report.c $(KSRC)/abort_report.c -o $@
 
 # SVC-01: the supervisor's restart-after-exit decision, from the SHIPPED source.
 # -Werror here is what keeps supervisor_policy.c free of ESP-IDF and FreeRTOS.
@@ -1735,6 +1743,19 @@ test_vfs_socket: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispat
                  $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h $(NETDEV_DEPS) \
                  $(KSRC)/drivers/net/netdev_ioctl.c $(NETDEV_SOCK_OBJ) tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
+	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
+	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@
+
+# STOP-FORCE-01: the same suite under AddressSanitizer: an answer that reaches a freed stack,
+# a freed semaphore or a freed request is a report, and a request that is never freed is a leak.
+test_vfs_socket_asan: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
+                 $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
+                 $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) $(KINC)/duneos/vfs_socket.h \
+                 stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/netdb.h stubs/lwip/priv/sockets_priv.h \
+                 $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h $(NETDEV_DEPS) \
+                 $(KSRC)/drivers/net/netdev_ioctl.c $(NETDEV_SOCK_OBJ) tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
 	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
 	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@

@@ -146,3 +146,19 @@ Delivered when: the verifier approves AC1-AC13 AND, before merge, the orchestrat
 - **No board**: never flash, never open a serial or MTP port, never call esptool. Board criteria become rows of `project/roadmap/board-runs-pending.md`, run later by the orchestrator; the Verifier judges the rest, and that the board scripts exist.
 - Tests read the git index: commit, then run the gates. Restore a file with `git show <rev>:<path> > <path>`; `git checkout -- <path>`, `git restore`, `git reset` and `git stash` stop the cycle. Leave no background test run behind.
 - `docs/` is product documentation in English: no ticket ID, phase or board run in it. The repository is public: no SSID, password or real MAC address anywhere.
+
+## If this cycle starts again
+
+It may be cut by a time limit; its work is then in the tree. When `.harness/runs/` already holds `builder-*.md` or `verifier-*.md` at the start, read them first and close every finding still open instead of starting over.
+
+## Orchestrator note, 2026-12-24 04:55
+
+- The toolchain is on PATH now: call `xtensa-esp32s3-elf-size` and `xtensa-esp32s3-elf-objdump` by their bare names, never by a path.
+- Remaining before the Verifier: AC10 and AC11, and one full `python3 tools/dbt.py test` on the committed tree. `test_dap_section_gc.py` and `test_posix_inventory.py` fail in a worktree that never built an app, because the app-libc cache is missing: run `python3 tools/dbt.py buildall` first.
+- Kernels of the other boards (T-Embed, M5 Core, Guition, kincony-A16) are built by the orchestrator after approval, not by this cycle.
+
+## Earlier run
+
+This cycle was cut by a time limit, its work is in the tree. Before anything else read the reports named here and close every finding still open; do not start over.
+
+- .harness/runs/cut-1224-0454/ (builder-1.md )

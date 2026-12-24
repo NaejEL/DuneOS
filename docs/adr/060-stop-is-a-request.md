@@ -108,3 +108,23 @@ A mutex an app holds at any other safe point (a sleep, a `select`, a `poll`) is 
 Every DuneOS task runs on core 0 above IDLE0, and a chain of commands (a shell `for` loop of spawned bins, or one child that reads and writes without ever waiting) can stay ready for the whole 5 s of the task watchdog, which then resets the board. The file and device calls of the kernel now guard against it: `read`, `write`, `open`, `close`, `stat`, `fstat`, `lseek`, `ioctl`, `opendir`, `readdir`, `mkdir`, `rmdir`, `unlink`, `rename`, `dup2` and `dprintf`, in the API table and in the export table, call `duneos_idle_guard_point()` before they take any lock. `dup`, `fcntl` and `closedir` are not guarded: they only copy or flag an fd-table entry or free a handle, and reach no file or device. If the idle hook cannot be registered the guard stays off, so no call ever blocks for it. An idle hook on core 0 stamps the clock each time IDLE0 runs. When it has not run for `DUNEOS_IDLE_GUARD_BOUND_MS` (1000 ms) every caller blocks for `DUNEOS_IDLE_GUARD_BLOCK_MS` (two ticks) until the hook stamps again: not throttled, so two busy tasks both block and IDLE0 gets a window. The wrappers are reached only from apps, never with a kernel lock held. The decision is the pure `idle_guard.c`, built by the host test `test_idle_guard`; the hook and the delay go through the OSAL (`osal_idle_hook_register`), allocate nothing and hold no lock.
 
 Nothing feeds the task watchdog: IDLE0 has to run, and the 5 s timeout, the panic and the priorities are unchanged. `sched_yield` and `duneos_task_yield` still only yield to equal priority. What stays a fault is a spin with no system call: such an app is killed by its `wdt_timeout_ms` (code 125) or resets the board on the task watchdog. ABI unchanged.
+
+## Addendum - STOP-FORCE-01: the kernel never deletes a task inside a kernel section
+
+**Rule.** The kernel never force-deletes a task or a thread that is inside a kernel section, and the decision to delete and the delete itself happen under the same lock, so a section entered after the decision is not deleted. A section is a call into the kernel that owns something a delete would strand: a driver lock, a socket, a file system, the radio, the supervisor's own mutex.
+
+**Correction.** Earlier text on this page says `duneos_recv` is a safe point reached at a wake of the wait. It was one unsliced queue wait that a stop did not wake, so an idle daemon in `duneos_recv(..., 5000)` always missed the grace. A stop now posts an empty wake message into the slot's mailbox: `duneos_recv` discards it, reaches its safe point and leaves; an idle daemon is not woken periodically. The statement about `duneos_recv` in the Decision section stands as corrected here.
+
+**Bound.** `DUNEOS_STOP_DEFER_MAX_MS` is 15000 ms without progress. A section that makes no progress for that long (an SD command, a flash write, a radio call returning counts) reboots the board through the liveness guard and names the app (`stop/<app>`), instead of deleting a task and corrupting what it held. A passive survey takes about 5 s and a network call may wait 5 s, so a shorter bound would reboot healthy boards.
+
+**Classes.** Every export and every `duneos_api_t` function has one class in `kernel/duneos_kernel/src/section_classes.txt`, checked by `tools/dbt/tests/test_kernel_sections.py`:
+
+| Class | Meaning |
+| --- | --- |
+| `section` | The call runs inside a kernel section: through the VFS dispatcher (`vfs`), the socket wrappers (`sock`), the supervisor lock (`svlock`) or a `DUNEOS_SECTION(...)` wrapper (`wrap`). |
+| `wait` | A wait that owns nothing: a stop ends it at its safe point (`select`, sleeps, `duneos_recv`, cond and sem waits, `pthread_join`, child waits). |
+| `pure` | Touches no kernel state. Never a file system, `/dev` or socket call. |
+
+**Waits that were not safe points.** `getaddrinfo` keeps its request in kernel-owned memory (a heap record that the lwIP callback or the caller frees, whichever comes second) and waits in slices; a stop abandons it and returns `EAI_AGAIN`. The station association wait, the wait for an address and the child wait end at a stop.
+
+**Abort report.** The kernel's exception handler prints one report on first entry (text, cause, pc, address, task, core, an 8-frame backtrace) to the ring, then resets as a panic. A nested exception still halts.

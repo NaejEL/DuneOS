@@ -333,6 +333,7 @@ static int devfs_closedir(void *ctx, void *pdir)
 
 static const duneos_vfs_backend_t s_devfs_backend = {
     .name     = "devfs",
+    .waits    = true,
     .open     = devfs_open,
     .close    = devfs_close,
     .read     = devfs_read,

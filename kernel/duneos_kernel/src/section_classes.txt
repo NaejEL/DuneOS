@@ -1,0 +1,307 @@
+# STOP-FORCE-01: how every export of symbols.c and every function of duneos_api_t meets a stop.
+#
+# One line per name: `<class> <name> [<via>]`. An export is named as in the SYM(...) rows of
+# symbols.c, an api.h function as `api:<field>`.
+#
+#   section  the call can take a kernel, file system, lwIP, radio or driver lock, or hand its
+#            memory to another task. It runs in a kernel section (duneos_supervisor_io_enter /
+#            _leave): a task or thread inside one is never deleted, whatever the time elapsed.
+#            <via> says where the section is, and tools/dbt/tests/test_kernel_sections.py
+#            checks it there:
+#              vfs                  the VFS dispatch (vfs_dispatch.h, vfs_fdtable.c, vfs_dispatch.c)
+#              sock                 every lwip_* call of vfs_socket.c, or an explicit section
+#              svlock               supervisor.c: its lock is taken through sv_lock()
+#              wrap <file>:<fn>     the named function, under kernel/duneos_kernel/src, has one
+#   wait     the call blocks and owns nothing another task will use, or takes the stop at its
+#            own safe points (select, sleeps, duneos_recv, joins, condition variables).
+#   pure     no lock, no request handed to another task, no file system or socket.
+
+section open vfs
+section close vfs
+section read vfs
+section write vfs
+section lseek vfs
+section fstat vfs
+section stat vfs
+wait select
+wait poll
+section unlink vfs
+section rename vfs
+section dup vfs
+section dup2 vfs
+section fcntl vfs
+section dprintf vfs
+section ioctl vfs
+section opendir vfs
+section readdir vfs
+section closedir vfs
+section mkdir vfs
+section rmdir vfs
+pure malloc
+pure free
+pure realloc
+pure calloc
+section pthread_create wrap supervisor.c:duneos_supervisor_pthread_create
+wait pthread_join
+pure pthread_exit
+pure pthread_self
+section pthread_detach wrap supervisor.c:duneos_supervisor_pthread_detach
+pure pthread_once
+wait pthread_mutex_timedlock
+pure sched_yield
+pure pthread_cond_init
+pure pthread_cond_destroy
+pure pthread_cond_signal
+pure pthread_cond_broadcast
+wait pthread_cond_wait
+wait pthread_cond_timedwait
+pure pthread_rwlock_init
+pure pthread_rwlock_destroy
+wait pthread_rwlock_rdlock
+pure pthread_rwlock_tryrdlock
+wait pthread_rwlock_timedrdlock
+wait pthread_rwlock_wrlock
+pure pthread_rwlock_trywrlock
+wait pthread_rwlock_timedwrlock
+pure pthread_rwlock_unlock
+pure pthread_mutex_init
+pure pthread_mutex_destroy
+wait pthread_mutex_lock
+pure pthread_mutex_trylock
+pure pthread_mutex_unlock
+pure sem_init
+pure sem_destroy
+wait sem_wait
+wait sem_timedwait
+pure sem_getvalue
+pure sem_trywait
+pure sem_post
+pure clock_gettime
+pure clock_getres
+wait clock_nanosleep
+section clock_settime wrap symbols.c:duneos_clock_settime
+pure gettimeofday
+wait usleep
+wait sleep
+wait nanosleep
+section settimeofday wrap symbols.c:duneos_settimeofday
+pure memcpy
+pure memmove
+pure memset
+pure memcmp
+pure strlen
+pure strnlen
+pure strcpy
+pure strncpy
+pure strlcpy
+pure strcat
+pure strncat
+pure strcmp
+pure strncmp
+pure strchr
+pure strrchr
+pure strstr
+pure strtol
+pure strtoul
+pure atoi
+pure sprintf
+pure snprintf
+pure vsnprintf
+pure vsprintf
+pure sscanf
+pure strerror
+pure __errno
+pure __divdi3
+pure __moddi3
+pure __udivdi3
+pure __umoddi3
+pure __atomic_exchange_1
+pure __atomic_compare_exchange_1
+pure __atomic_fetch_add_1
+pure __atomic_add_fetch_1
+pure __atomic_fetch_sub_1
+pure __atomic_sub_fetch_1
+pure __atomic_fetch_and_1
+pure __atomic_and_fetch_1
+pure __atomic_fetch_or_1
+pure __atomic_or_fetch_1
+pure __atomic_fetch_xor_1
+pure __atomic_xor_fetch_1
+pure __atomic_fetch_nand_1
+pure __atomic_nand_fetch_1
+pure __atomic_exchange_2
+pure __atomic_compare_exchange_2
+pure __atomic_fetch_add_2
+pure __atomic_add_fetch_2
+pure __atomic_fetch_sub_2
+pure __atomic_sub_fetch_2
+pure __atomic_fetch_and_2
+pure __atomic_and_fetch_2
+pure __atomic_fetch_or_2
+pure __atomic_or_fetch_2
+pure __atomic_fetch_xor_2
+pure __atomic_xor_fetch_2
+pure __atomic_fetch_nand_2
+pure __atomic_nand_fetch_2
+pure __atomic_exchange_4
+pure __atomic_compare_exchange_4
+pure __atomic_fetch_add_4
+pure __atomic_add_fetch_4
+pure __atomic_fetch_sub_4
+pure __atomic_sub_fetch_4
+pure __atomic_fetch_and_4
+pure __atomic_and_fetch_4
+pure __atomic_fetch_or_4
+pure __atomic_or_fetch_4
+pure __atomic_fetch_xor_4
+pure __atomic_xor_fetch_4
+pure __atomic_fetch_nand_4
+pure __atomic_nand_fetch_4
+pure __atomic_test_and_set
+pure esp_restart
+pure esp_get_free_heap_size
+pure duneos_meminfo
+pure duneos_meminfo_exec_split
+pure duneos_reboot_download
+section duneos_usb_set_boot_mode wrap symbols.c:sec_usb_set_boot_mode
+pure duneos_exit
+section duneos_run svlock
+section duneos_supervisor_launch svlock
+section duneos_supervisor_running_count svlock
+wait duneos_supervisor_wait_for_completion
+section duneos_send svlock
+wait duneos_recv
+pure duneos_service_ready
+section duneos_supervisor_list_slots svlock
+section duneos_supervisor_list_mem svlock
+section duneos_supervisor_chain svlock
+section duneos_vfs_list_mounts wrap symbols.c:sec_vfs_list_mounts
+section duneos_fs_info wrap symbols.c:sec_fs_info
+section duneos_vfs_flash_available wrap symbols.c:sec_vfs_flash_available
+section duneos_vfs_sd_available wrap symbols.c:sec_vfs_sd_available
+section duneos_supervisor_restart_by_name svlock
+section duneos_supervisor_stop_by_name svlock
+section duneos_supervisor_signal_pid svlock
+section duneos_supervisor_start_by_name svlock
+pure duneos_wdt_reset
+section duneos_child_spawn svlock
+section duneos_child_spawn_piped svlock
+wait duneos_child_wait
+wait duneos_child_wait_err
+section duneos_child_stop svlock
+pure duneos_signal_register
+section kill svlock
+pure getpid
+pure getppid
+pure getentropy
+wait waitpid
+section duneos_spawn svlock
+wait pause
+section duneos_loader_load wrap symbols.c:sec_loader_load
+wait duneos_loader_run
+wait duneos_loader_run_captured
+wait duneos_loader_run_captured_streamed
+pure duneos_loader_get_captured_exit_code
+section duneos_loader_unload wrap symbols.c:sec_loader_unload
+pure duneos_loader_get_manifest
+section duneos_wifi_init wrap drivers/net/drv_wifi.c:duneos_wifi_init
+section duneos_wifi_sta_connect wrap drivers/net/drv_wifi.c:duneos_wifi_sta_connect
+section duneos_wifi_sta_disconnect wrap drivers/net/drv_wifi.c:duneos_wifi_sta_disconnect
+section duneos_wifi_scan wrap drivers/net/drv_wifi.c:duneos_wifi_scan
+section duneos_wifi_survey wrap drivers/net/drv_wifi.c:duneos_wifi_survey
+section duneos_wifi_ap_start wrap drivers/net/drv_wifi.c:duneos_wifi_ap_start
+section duneos_wifi_ap_stop wrap drivers/net/drv_wifi.c:duneos_wifi_ap_stop
+section duneos_wifi_ap_status wrap drivers/net/drv_wifi.c:duneos_wifi_ap_status
+section duneos_wifi_ap_clients wrap drivers/net/drv_wifi.c:duneos_wifi_ap_clients
+wait duneos_netif_wait_ip
+section bind sock
+section listen sock
+section accept sock
+section connect sock
+section send sock
+section recv sock
+section sendto sock
+section recvfrom sock
+section setsockopt sock
+section getsockopt sock
+section shutdown sock
+section getaddrinfo sock
+section freeaddrinfo sock
+section getsockname sock
+section getpeername sock
+section sendmsg sock
+section recvmsg sock
+pure inet_addr
+pure inet_ntoa_r
+pure inet_ntop
+pure inet_pton
+section duneos_wifi_get_info wrap drivers/net/drv_wifi.c:duneos_wifi_get_info
+pure duneos_eth_get_info
+section socket sock
+wait getifaddrs
+wait freeifaddrs
+wait if_nametoindex
+wait if_indextoname
+
+section api:open vfs
+section api:close vfs
+section api:read vfs
+section api:write vfs
+section api:lseek vfs
+section api:fstat vfs
+section api:stat vfs
+section api:unlink vfs
+section api:rename vfs
+section api:dup vfs
+section api:dup2 vfs
+section api:fcntl vfs
+section api:ioctl vfs
+section api:dprintf vfs
+section api:opendir vfs
+section api:readdir vfs
+section api:closedir vfs
+section api:mkdir vfs
+section api:rmdir vfs
+pure api:malloc
+pure api:free
+pure api:realloc
+pure api:calloc
+section api:pthread_create wrap supervisor.c:duneos_supervisor_pthread_create
+wait api:pthread_join
+pure api:pthread_exit
+pure api:pthread_self
+pure api:pthread_mutex_init
+pure api:pthread_mutex_destroy
+wait api:pthread_mutex_lock
+pure api:pthread_mutex_trylock
+pure api:pthread_mutex_unlock
+pure api:sem_init
+pure api:sem_destroy
+wait api:sem_wait
+pure api:sem_trywait
+pure api:sem_post
+pure api:clock_gettime
+pure api:gettimeofday
+wait api:usleep
+wait api:sleep
+wait api:nanosleep
+pure api:exit
+pure api:service_ready
+pure api:wdt_reset
+section api:send svlock
+wait api:recv
+section api:supervisor_launch svlock
+section api:supervisor_running_count svlock
+section api:supervisor_list_slots svlock
+section api:supervisor_restart_by_name svlock
+section api:vfs_list_mounts wrap api.c:api_vfs_list_mounts
+section api:vfs_flash_available wrap api.c:api_vfs_flash_available
+section api:vfs_sd_available wrap api.c:api_vfs_sd_available
+section api:loader_load wrap api.c:api_loader_load
+wait api:loader_run
+wait api:loader_run_captured
+section api:loader_unload wrap api.c:api_loader_unload
+pure api:loader_get_manifest
+pure api:esp_restart
+pure api:esp_get_free_heap_size
+pure api:errno_fn

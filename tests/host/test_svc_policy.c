@@ -321,16 +321,84 @@ static void test_stop_forces_after_grace(void)
     CHECK(DUNEOS_STOP_GRACE_MS > 150 && DUNEOS_STOP_GRACE_MS < 5000);
 }
 
-static void test_stop_defers_inside_io_section(void)
+static void test_stop_never_forced_inside_a_section(void)
 {
     CHECK(duneos_supervisor_stop_force_allowed(false, 0));
     CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_GRACE_MS));
     CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS - 1));
-    CHECK(duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
-    /* the deferral must outlast the grace period and stay under the SD liveness
-     * budget (5000 ms), or a stuck write would reboot the board first */
-    CHECK(DUNEOS_STOP_DEFER_MAX_MS > DUNEOS_STOP_GRACE_MS);
-    CHECK(DUNEOS_STOP_DEFER_MAX_MS < 5000);
+    CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
+    CHECK(!duneos_supervisor_stop_force_allowed(true, UINT32_MAX));
+
+    CHECK_INT(duneos_supervisor_force_verdict(false, 0), DUNEOS_FORCE_DELETE);
+    CHECK_INT(duneos_supervisor_force_verdict(false, UINT32_MAX), DUNEOS_FORCE_DELETE);
+    CHECK_INT(duneos_supervisor_force_verdict(true, 0), DUNEOS_FORCE_REFUSE);
+    CHECK_INT(duneos_supervisor_force_verdict(true, DUNEOS_STOP_DEFER_MAX_MS - 1),
+              DUNEOS_FORCE_REFUSE);
+    CHECK_INT(duneos_supervisor_force_verdict(true, DUNEOS_STOP_DEFER_MAX_MS),
+              DUNEOS_FORCE_LIVENESS);
+    CHECK_INT(duneos_supervisor_force_verdict(true, UINT32_MAX), DUNEOS_FORCE_LIVENESS);
+    /* above a passive survey and a netdev_call (5 s each) */
+    CHECK(DUNEOS_STOP_DEFER_MAX_MS > 5000);
+}
+
+static void test_the_bound_counts_from_the_last_progress(void)
+{
+    duneos_stop_state_t st = { .pending = true, .req_ms = 0, .depth = 1, .progress_ms = 0 };
+    uint32_t t = DUNEOS_STOP_GRACE_MS;
+    CHECK_INT(duneos_stop_state_tick(&st, t), DUNEOS_FORCE_TICK_NONE);
+    CHECK(!st.forced);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_DEFER_MAX_MS), DUNEOS_FORCE_TICK_LIVENESS);
+
+    duneos_stop_state_progress(&st, DUNEOS_STOP_DEFER_MAX_MS - 10);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_DEFER_MAX_MS), DUNEOS_FORCE_TICK_NONE);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_DEFER_MAX_MS - 10 + DUNEOS_STOP_DEFER_MAX_MS),
+              DUNEOS_FORCE_TICK_LIVENESS);
+
+    duneos_stop_state_leave(&st, 40000);
+    CHECK(st.depth == 0);
+    CHECK_INT(duneos_stop_state_tick(&st, 40001), DUNEOS_FORCE_TICK_POST);
+    CHECK(st.forced);
+}
+
+static void test_the_watchdog_obeys_the_same_rule(void)
+{
+    CHECK(duneos_supervisor_force_is_gated(0));
+    CHECK(duneos_supervisor_force_is_gated(125));
+    CHECK(!duneos_supervisor_force_is_gated(126));
+    CHECK(!duneos_supervisor_force_is_gated(127));
+    CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
+}
+
+static void test_a_section_entered_after_the_decision_is_not_deleted(void)
+{
+    duneos_stop_state_t st = { .pending = true, .req_ms = 0 };
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS), DUNEOS_FORCE_TICK_POST);
+    CHECK(st.forced);
+    duneos_stop_state_posted(&st, true);
+
+    duneos_stop_state_enter(&st, DUNEOS_STOP_GRACE_MS + 1);
+    CHECK(!duneos_stop_state_commit(&st));
+    CHECK(!st.forced);
+    CHECK(st.pending);
+
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS + 100), DUNEOS_FORCE_TICK_NONE);
+
+    duneos_stop_state_leave(&st, DUNEOS_STOP_GRACE_MS + 200);
+    /* the section's end is a safe point: the task completes the stop itself */
+    CHECK_INT(duneos_supervisor_stop_decide(st.pending, true, DUNEOS_STOP_GRACE_MS + 200,
+                                            DUNEOS_STOP_GRACE_MS), DUNEOS_STOP_EXIT);
+}
+
+static void test_a_refused_post_is_retried_on_the_next_tick(void)
+{
+    duneos_stop_state_t st = { .pending = true, .req_ms = 0 };
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS), DUNEOS_FORCE_TICK_POST);
+    duneos_stop_state_posted(&st, false);
+    CHECK(!st.forced);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS + 50), DUNEOS_FORCE_TICK_POST);
+    duneos_stop_state_posted(&st, true);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS + 100), DUNEOS_FORCE_TICK_NONE);
+    CHECK(duneos_stop_state_commit(&st));
 }
 
 static void test_fault_exits_stay_immediate(void)
@@ -366,7 +434,11 @@ int main(void)
     test_breaker_clock_wrap();
     test_stop_at_safe_point_exits();
     test_stop_forces_after_grace();
-    test_stop_defers_inside_io_section();
+    test_stop_never_forced_inside_a_section();
+    test_the_bound_counts_from_the_last_progress();
+    test_the_watchdog_obeys_the_same_rule();
+    test_a_section_entered_after_the_decision_is_not_deleted();
+    test_a_refused_post_is_retried_on_the_next_tick();
     test_fault_exits_stay_immediate();
     test_stop_code_preserved();
     return t_report("test_svc_policy");

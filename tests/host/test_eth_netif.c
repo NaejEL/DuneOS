@@ -27,6 +27,11 @@
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
 #define MASK24 IP4(255, 255, 255, 0)
 
+bool duneos_supervisor_stop_pending(void) { return false; }
+bool duneos_supervisor_signal_point(void) { return false; }
+void duneos_supervisor_io_enter(void) {}
+void duneos_supervisor_io_leave(void) {}
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     (void)level; (void)tag; (void)fmt;

@@ -93,9 +93,14 @@ static struct {
 
 enum { SEQ_STOP_AP = 1, SEQ_DEINIT };
 
+static int s_io_depth;
+static bool s_watch_sections;
+static int s_hal_outside_section;
+
 static void touch(void)
 {
     g.hal_touch++;
+    if (s_watch_sections && s_io_depth == 0) s_hal_outside_section++;
     if (g.deinitialised) g.after_deinit++;
 }
 
@@ -167,11 +172,11 @@ int hal_lwip_start(void)
 int duneos_getpid(void) { return g.pid ? g.pid : 2; }
 
 /* The kernel I/O section of the supervisor: a stop is not forced while one is open. */
-static int  s_io_depth;
 static int  s_io_depth_in_deinit = -1;
 static bool s_io_left_after_deinit;
 static bool s_deinit_seen;
 static bool s_stop_pending;
+bool duneos_supervisor_signal_point(void) { return false; }
 bool duneos_supervisor_stop_pending(void) { return s_stop_pending; }
 void duneos_supervisor_io_enter(void) { s_io_depth++; }
 void duneos_supervisor_io_leave(void)
@@ -675,7 +680,7 @@ static void test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_
     duneos_wifi_ap_reap(11);
     s_stop_pending = false;
     CHECK_INT(g.deinit_calls, deinits);
-    CHECK_INT(s_io_depth, 0);
+    CHECK_INT(s_io_depth, 1);
     pthread_join(th, NULL);
 
     duneos_wifi_raw_release();
@@ -685,10 +690,31 @@ static void test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_
     g.survey_n = 0;
 }
 
+static void test_every_radio_call_of_an_app_runs_in_a_kernel_section(void)
+{
+    quiesce();
+    set_ap(&g.scan_recs[0], "home", -40, 1, HAL_WIFI_AUTH_WPA2_PSK);
+    g.scan_n = 1;
+    s_hal_outside_section = 0;
+    s_watch_sections = true;
+    duneos_wifi_ap_t out[4];
+    duneos_net_info_t info;
+    CHECK_INT(duneos_wifi_init(), 0);
+    CHECK_INT(duneos_wifi_scan(out, 4), 1);
+    CHECK_INT(duneos_wifi_sta_connect("lab", "pw", 500), 0);
+    CHECK_INT(duneos_wifi_get_info(&info), 0);
+    CHECK_INT(duneos_wifi_sta_disconnect(), 0);
+    s_watch_sections = false;
+    CHECK_INT(s_hal_outside_section, 0);
+    CHECK_INT(s_io_depth, 0);
+    g.scan_n = 0;
+    quiesce();
+}
+
 static void test_the_stop_deferral_covers_the_radio_release(void)
 {
     CHECK(DUNEOS_STOP_DEFER_MAX_MS >= 1500u + 2u * DUNEOS_STOP_GRACE_MS);
-    CHECK(DUNEOS_STOP_DEFER_MAX_MS < 5000u);
+    CHECK(DUNEOS_STOP_DEFER_MAX_MS == 15000u);
 }
 
 static void test_the_registry_after_teardown_lists_the_station_down_and_back_up(void)
@@ -1157,6 +1183,7 @@ int main(void)
     test_a_frame_handed_down_while_or_after_the_radio_is_released_never_reaches_the_driver();
     test_the_transmit_path_reopens_with_the_next_association();
     test_a_stop_during_the_drain_ends_the_teardown_and_the_reap_retries_it();
+    test_every_radio_call_of_an_app_runs_in_a_kernel_section();
     test_the_stop_deferral_covers_the_radio_release();
     test_the_registry_after_teardown_lists_the_station_down_and_back_up();
     test_a_station_user_keeps_the_radio_while_the_ap_owner_leaves_and_the_reverse();

@@ -20,6 +20,11 @@
 #include "lwip/lwip_sim.h"
 #include "tassert.h"
 
+bool duneos_supervisor_stop_pending(void) { return false; }
+bool duneos_supervisor_signal_point(void) { return false; }
+void duneos_supervisor_io_enter(void) {}
+void duneos_supervisor_io_leave(void) {}
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     (void)level; (void)tag; (void)fmt;

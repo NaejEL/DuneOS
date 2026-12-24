@@ -29,6 +29,7 @@
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
 #include "duneos/sd_admin.h"
+#include "duneos/section.h"
 
 #include "esp_system.h"
 
@@ -318,7 +319,7 @@ static int api_rename(const char *from, const char *to)
 
 static int api_loader_load(const char *path, void **out)
 {
-    return duneos_loader_load(path, (duneos_app_t **)out);
+    return DUNEOS_SECTION(duneos_loader_load(path, (duneos_app_t **)out));
 }
 
 static int api_loader_run(void *app)
@@ -333,7 +334,24 @@ static int api_loader_run_captured(void *app, char **buf, size_t *len)
 
 static void api_loader_unload(void *app)
 {
+    duneos_supervisor_io_enter();
     duneos_loader_unload((duneos_app_t *)app);
+    duneos_supervisor_io_leave();
+}
+
+static int api_vfs_list_mounts(char (*out)[32], int max)
+{
+    return DUNEOS_SECTION(duneos_vfs_list_mounts(out, max));
+}
+
+static bool api_vfs_flash_available(void)
+{
+    return DUNEOS_SECTION(duneos_vfs_flash_available());
+}
+
+static bool api_vfs_sd_available(void)
+{
+    return DUNEOS_SECTION(duneos_vfs_sd_available());
 }
 
 static const void *api_loader_get_manifest(const void *app)
@@ -458,9 +476,9 @@ static const duneos_api_t s_api = {
         .supervisor_running_count   = duneos_supervisor_running_count,
         .supervisor_list_slots      = api_supervisor_list_slots,
         .supervisor_restart_by_name = duneos_supervisor_restart_by_name,
-        .vfs_list_mounts            = duneos_vfs_list_mounts,
-        .vfs_flash_available        = duneos_vfs_flash_available,
-        .vfs_sd_available           = duneos_vfs_sd_available,
+        .vfs_list_mounts            = api_vfs_list_mounts,
+        .vfs_flash_available        = api_vfs_flash_available,
+        .vfs_sd_available           = api_vfs_sd_available,
         .loader_load                = api_loader_load,
         .loader_run                 = api_loader_run,
         .loader_run_captured        = api_loader_run_captured,

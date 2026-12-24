@@ -9,6 +9,7 @@ void duneos_thread_reg_add(duneos_thread_reg_t *r, duneos_thread_reg_node_t *n,
     n->reaping = false;
     n->exit_req = false;
     n->leaving = false;
+    n->depth   = 0;
     n->next   = r->head;
     r->head    = n;
 }
@@ -52,7 +53,7 @@ duneos_thread_reg_node_t *duneos_thread_reg_next_victim(duneos_thread_reg_t *r,
     unsigned left = 0;
     for (duneos_thread_reg_node_t *n = r->head; n; n = n->next) {
         if (n->slot != slot || n->gen != gen) continue;
-        if (!victim && n->task && !n->reaping && !n->leaving) {
+        if (!victim && n->task && !n->reaping && !n->leaving && n->depth == 0) {
             victim = n;
             n->reaping = true;
             continue;
@@ -61,4 +62,23 @@ duneos_thread_reg_node_t *duneos_thread_reg_next_victim(duneos_thread_reg_t *r,
     }
     if (pending) *pending = left;
     return victim;
+}
+
+bool duneos_thread_reg_section(duneos_thread_reg_t *r, const void *task, int delta)
+{
+    for (duneos_thread_reg_node_t *n = r->head; n; n = n->next) {
+        if (!n->task || n->task != task) continue;
+        if (delta > 0) n->depth++;
+        else if (n->depth) n->depth--;
+        return true;
+    }
+    return false;
+}
+
+unsigned duneos_thread_reg_in_section(const duneos_thread_reg_t *r, const void *slot, uint32_t gen)
+{
+    unsigned count = 0;
+    for (const duneos_thread_reg_node_t *n = r->head; n; n = n->next)
+        if (n->slot == slot && n->gen == gen && n->depth > 0) count++;
+    return count;
 }
