@@ -11,7 +11,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_svc_policy test_captured_state test_app_heap \
+           test_fs_perm test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
@@ -31,6 +31,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
            test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
+
+# BENCH-FIX-01
+TESTS += test_settings_menu test_net_exclusive test_exec_replay
 
 # NET-RAM-01
 TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
@@ -449,6 +452,14 @@ test_posix_signal: test_posix_signal.c $(ROOT)/libdune/src/libdune_signal.c \
 # POSIX-03: duneos_api_t keeps the layout of ABI 9 (new members only appended).
 test_api_layout: test_api_layout.c $(KINC)/duneos/api.h $(KINC)/duneos/slot_row.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_api_layout.c -o $@
+
+# STOP-FORCE-01: the wait of duneos_recv, from the SHIPPED source.
+test_recv_wait: test_recv_wait.c $(KSRC)/recv_wait.c $(KINC)/duneos/recv_wait.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_recv_wait.c $(KSRC)/recv_wait.c -o $@
+
+# STOP-FORCE-01: the report a kernel abort leaves in the klog ring, from the SHIPPED source.
+test_abort_report: test_abort_report.c $(KSRC)/abort_report.c $(KINC)/duneos/abort_report.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_abort_report.c $(KSRC)/abort_report.c -o $@
 
 # SVC-01: the supervisor's restart-after-exit decision, from the SHIPPED source.
 # -Werror here is what keeps supervisor_policy.c free of ESP-IDF and FreeRTOS.
@@ -971,6 +982,21 @@ test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_termios.c \
 	    $(DRV_DIR)/termios_dev.c $(ROOT)/libdune/src/libdune_termios.c -o $@
 
+# STOP-FORCE-01: the write of /dev/uart0 in pieces, from the shipped drv_uart.c.
+TESTS += test_drv_uart
+
+# STOP-FORCE-01: the transmit wait of hal_ir.c, from the SHIPPED source over a model of the RMT driver.
+test_hal_ir_tx: test_hal_ir_tx.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_ir.c \
+                $(KSRC)/drivers/ir/rf_tx_pack.c tassert.h
+	$(CC) $(CFLAGS) -Istubs_rmt -I$(KSRC)/drivers/ir -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_hal_ir_tx.c $(KSRC)/drivers/ir/rf_tx_pack.c -o $@
+TESTS += test_hal_ir_tx
+all: test_drv_uart test_hal_ir_tx
+
+test_drv_uart: test_drv_uart.c $(KSRC)/drivers/drv_uart.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
+               $(KINC)/duneos/hal_uart.h $(KINC)/duneos/dev_driver.h stubs_uart/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_uart -I$(KINC) -I$(DRV_DIR) test_drv_uart.c $(DRV_DIR)/termios_dev.c -o $@
+
 # SUBGHZ-02: the pure ".sub" reader/writer. sub_file.c itself touches no fd and
 # no ESP-IDF; AC4 requires its frequency-band check to reach the shipped
 # cc1101_freq_word, so libcc1101.c is linked alongside it (nothing else). The
@@ -1231,6 +1257,25 @@ test_settings_model: test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
 	    $(LED_INC) -DSETTINGS_MANIFEST='"$(abspath $(SETTINGS_DIR))/duneos.yaml"' \
 	    test_settings_model.c $(SETTINGS_DIR)/settings_model.c \
 	    theme_model.c $(LED_SRC) -lm -Wl,--wrap=ioctl -o $@
+
+# BENCH-FIX-01: the Settings menu repaints when its highlight moves.
+test_settings_menu: test_settings_menu.c $(SETTINGS_DIR)/settings_menu.c \
+                    $(SETTINGS_DIR)/settings_menu.h $(ROOT)/sdk/ui/ui_action_menu.c tassert.h
+	$(CC) $(CFLAGS) -I$(SETTINGS_DIR) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include -I$(KINC) \
+	    test_settings_menu.c $(SETTINGS_DIR)/settings_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
+	    $(ROOT)/sdk/ui/ui_action_menu_draw.c -o $@
+
+test_exec_replay: test_exec_replay.c $(ROOT)/kernel/duneos_loader/src/exec_pool.c \
+                  $(ROOT)/kernel/duneos_loader/include/duneos/exec_pool.h \
+                  fixtures/exec_replay.txt tassert.h
+	$(CC) $(CFLAGS) $(LOADER_INC) -DDUNEOS_EXEC_POOL_MAX_OVERFLOW=0 \
+	    -DEXEC_TRACE='"$(abspath fixtures/exec_replay.txt)"' test_exec_replay.c \
+	    $(ROOT)/kernel/duneos_loader/src/exec_pool.c -o $@
+
+test_net_exclusive: test_net_exclusive.c $(ROOT)/sdk/net/net_exclusive.c \
+                    $(ROOT)/sdk/net/include/duneos/net_exclusive.h tassert.h
+	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_net_exclusive.c \
+	    $(ROOT)/sdk/net/net_exclusive.c -o $@
 
 # WIFISCAN-01: the wifiscan app's pure half, compiled from the shipped app
 # source. wifi.h is the only kernel piece used: the record layout of the blob.
@@ -1793,7 +1838,20 @@ test_vfs_socket: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispat
                  stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/netdb.h stubs/lwip/priv/sockets_priv.h \
                  $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h $(NETDEV_DEPS) \
                  $(KSRC)/drivers/net/netdev_ioctl.c $(NETDEV_SOCK_OBJ) tassert.h
-	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=osal_sem_give,--wrap=osal_sem_destroy \
+	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
+	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
+	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@
+
+# STOP-FORCE-01: the same suite under AddressSanitizer: an answer that reaches a freed stack,
+# a freed semaphore or a freed request is a report, and a request that is never freed is a leak.
+test_vfs_socket_asan: test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
+                 $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
+                 $(OSAL_SRC) $(OSAL_HDR) $(VFS_HDR) $(KINC)/duneos/vfs_socket.h \
+                 stubs/lwip/sockets.h stubs/lwip/api.h stubs/lwip/netdb.h stubs/lwip/priv/sockets_priv.h \
+                 $(KINC)/duneos/net_stack.h $(KINC)/duneos/supervisor_policy.h $(NETDEV_DEPS) \
+                 $(KSRC)/drivers/net/netdev_ioctl.c $(NETDEV_SOCK_OBJ) tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -pthread -Istubs -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=osal_sem_give,--wrap=osal_sem_destroy \
 	    test_vfs_socket.c $(VFS_DIR)/vfs_socket.c $(VFS_DIR)/vfs_dispatch.c \
 	    $(VFS_DIR)/vfs_mount.c $(VFS_DIR)/vfs_fdtable.c $(VFS_DIR)/vfs_wait.c \
 	    $(NETDEV_SOCK_OBJ) $(KSRC)/drivers/net/netdev_ioctl.c $(LWIP_SIM) $(OSAL_SRC) $(NETMEM_OBJ) -o $@

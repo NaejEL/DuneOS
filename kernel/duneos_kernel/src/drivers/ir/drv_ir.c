@@ -19,6 +19,8 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_ir.h"
 #include "duneos/lirc_ioctl.h"
+#include "duneos/stop_wait.h"
+#include "duneos/supervisor.h"
 #include "board_config.h"
 #include "ir_mode2.h"
 
@@ -191,7 +193,10 @@ static ssize_t ir_write(duneos_devfd_t *fd, const void *buf, size_t len)
     if (!acc_wants_tx(fd->oflags)) { errno = EBADF; return -1; }
     size_t n = len / sizeof(uint32_t);
     if (n == 0 || n > IR_TX_MAX_WORDS) { errno = EINVAL; return -1; }
-    int rc = duneos_hal_ir_tx_send(s_carrier_hz, s_duty_pct, buf, n);
+    /* Started once, as written, and waited for in slices: a long list can outlast the 15 s
+     * a section may run without progress, and a stop must be able to end it. */
+    static const duneos_hal_tx_wait_t wait = { DUNEOS_STOP_SLICE_MS, duneos_tx_go_on, NULL };
+    int rc = duneos_hal_ir_tx_send(s_carrier_hz, s_duty_pct, buf, n, &wait);
     if (rc < 0) { errno = -rc; return -1; }
     return (ssize_t)(n * sizeof(uint32_t));
 #else
@@ -250,7 +255,9 @@ static ssize_t ir_read(duneos_devfd_t *fd, void *buf, size_t len)
         }
         if (got > 0) return (ssize_t)(got * sizeof(uint32_t));
         if (fd->oflags & O_NONBLOCK) { errno = EAGAIN; return -1; }
-        xSemaphoreTake(s_sem, portMAX_DELAY);
+        /* Inside a kernel section: sliced, so a stop request ends it. */
+        xSemaphoreTake(s_sem, pdMS_TO_TICKS(100));
+        if (duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue()) { errno = EINTR; return -1; }
     }
 #endif
 }

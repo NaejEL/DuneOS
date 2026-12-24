@@ -15,9 +15,12 @@ PROFILES = {
     "cardputer-release": ("m5stack-cardputer", "cardputer-full"),
     "t-embed-release": ("lilygo-t-embed-cc1101", "t-embed-gfx"),
 }
-USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
+# `recover` is the screen the supervisor shows when the app that should be there cannot be
+# restarted (ADR 031 addendum): it must be in flash, since the SD may be what failed.
+USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov", "recover"}
 # A developer tool, not boot-critical: the CardPuter image has 24 free blocks
 # against a 26-block margin with it (flash minimal, assets on SD).
+# `evtest` and `wpa_cli` (diagnostics) leave the CardPuter image for the blocks recover takes in flash.
 # `edit` (EDIT-01) ships on the SD card of the -full profiles; a release image
 # leaves it out until the owner decides to spend flash on it.
 # The network commands ship on the SD card of the -full profiles; a release image carries no
@@ -26,7 +29,7 @@ NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
 # start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
 # rx, rb, stty, sha256sum: serial deploy tools, carried only by a board with a UART console and no USB file transfer.
 SERIAL_DEPLOY = {"rx", "rb", "stty", "sha256sum"}
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "sh", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY,
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "wpa_cli", "sh", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY,
                 "t-embed-release": {"edit", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 

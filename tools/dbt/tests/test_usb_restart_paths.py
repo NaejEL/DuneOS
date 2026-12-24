@@ -120,6 +120,10 @@ def test_a_fault_reboot_keeps_the_crash_guard_armed(driver):
     cb = _body(driver, "static void usb_shutdown_cb(void)")
     assert "duneos_hal_usb_restart_is_fault" in cb
     assert "duneos_hal_usb_restart_is_fault" in _blob(HAL)
+    # A stop stuck in a kernel section reboots from the timer's or the app's own task, whose name says nothing.
+    assert "!duneos_liveness_guard_rebooting()" in cb
+    guard = _blob("kernel/duneos_kernel/src/liveness_guard.c")
+    assert len(re.findall(r"s_rebooting = true;\s*esp_restart\(\);", guard)) == guard.count("esp_restart();") == 2
     assert "\"duneos_live\"" in _git("show", f":{HAL}") and "\"duneos_live\"" in _git(
         "show", ":kernel/duneos_kernel/src/liveness_guard.c")
 

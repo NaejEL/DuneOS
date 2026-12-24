@@ -1,0 +1,9 @@
+name: test_input
+version: "0.1.0"
+required_abi_version: 21
+# FS_READ (32) for duneos_bin_args, INPUT (256) to open /dev/input/event0 and inject.
+permissions: 288
+# Test only: injects key presses for the headless board runs; it never enters a release image.
+launchable: false
+category: system
+description: "Test tool: injects intents (next, prev, validate, back, menu) as key presses."

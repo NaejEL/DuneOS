@@ -232,9 +232,12 @@ def _acknowledgement(cap: dict, profile: str, label: str, resource: str) -> dict
     """The `known_shortfalls` entry covering a failing row: `row` is the resource's
     name (e.g. `WiFi floor: internal free`) or the start of the scenario's label
     (e.g. `S3 WiFi up`)."""
+    # A daemon stage re-checks the network floor its `NET network` scenario already
+    # measures, so that scenario's acknowledgement covers the same figure there.
+    covers = [label] + (["NET network"] if label.startswith(DAEMON_LABEL) else [])
     for entry in cap.get("known_shortfalls") or []:
         if entry["profile"] == profile and (entry["row"] == resource
-                                            or label.startswith(entry["row"])):
+                                            or any(c.startswith(entry["row"]) for c in covers)):
             return entry
     return None
 
@@ -278,7 +281,7 @@ NETWORK_LABEL = "NET network up"
 # station stack: `network.with` names it and the figures of its `services` entry are charged.
 SERVICE_LABEL = "NET bala remote"
 SERVICE_APPS = {"bala": "bala_remote"}
-AP_APPS = ("ap_daemon", "ap_smoke")
+AP_APPS = ("ap_daemon", "ap_smoke", "hostapd")
 
 
 def network_decl(profile: dict) -> dict:
@@ -373,11 +376,45 @@ def s4_candidates(profile: dict, is_bin=None) -> list[str]:
             if n != "sh" and n not in s1 and is_bin(n)]
 
 
+DAEMON_LABEL = "NET daemon"
+# One radio, one network daemon at a time on a board without PSRAM (BENCH-FIX-01): the
+# daemon and the mode whose cost it brings. hostapd counts as an access-point app.
+NETWORK_DAEMONS = {"wpa_supplicant": "sta", "hostapd": "ap"}
+# What can be on screen beside a resident daemon; `recover` is the fallback screen.
+FOREGROUND_APPS = ("launcher", "settings", "wifi", "recover")
+
+
+def daemon_stages(profile: dict, sizes: dict[str, int] | None = None) -> list[tuple[str, list[str], bool]]:
+    """One gating stage per network daemon: the boot services (syslogd included), the daemon,
+    and the largest of the foreground apps the profile ships. hostapd is staged for every
+    profile with a launcher: the documentation has the person copy it to the card (it is
+    optional there: a tree that has not built it skips it). Without `sizes` every foreground
+    app is listed, so the caller builds them all."""
+    s1 = services(profile)
+    if "launcher" not in s1:
+        return []
+    shipped = [a for a in FOREGROUND_APPS if a != "launcher"
+               and _ships(profile, (a,))]
+    boot = [n for n in s1 if n != "launcher"]
+    daemons = [d for d in NETWORK_DAEMONS if _ships(profile, (d,)) or d == "hostapd"]
+    out = []
+    for daemon in daemons:
+        if sizes is None:
+            fg = ["launcher"] + shipped
+        else:
+            known = [a for a in ["launcher"] + shipped if a in sizes]
+            fg = [max(known, key=lambda a: (sizes[a], a))] if known else []
+        names = boot + ([daemon] if daemon not in boot else []) + [a for a in fg if a not in boot]
+        out.append((f"{DAEMON_LABEL} {daemon} ({NETWORK_DAEMONS[daemon]})", names, True))
+    return out
+
+
 def scenarios(profile: dict, sizes: dict[str, int] | None = None,
-              is_bin=None) -> list[tuple[str, list[str], bool]]:
+              is_bin=None, exclusive: bool = False) -> list[tuple[str, list[str], bool]]:
     """(label, resident apps, gating). `sizes` maps an app to its exec bytes: with it
     the S4 scenario adds the flash bin of the largest exec (ties go to the name
-    that sorts first); without it S4 lists `sh` alone."""
+    that sorts first); without it S4 lists `sh` alone. `exclusive`: the board has no PSRAM,
+    so one network daemon runs at a time and each has a stage of its own."""
     s1 = services(profile)
     out = [("S1 boot", s1, True)]
     if "iconcache" in profile_groups.apps_flash(profile):
@@ -419,6 +456,8 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
         if known:
             names.append(sorted(known, key=lambda n: (-sizes[n], n))[0])
         out.append((S4_LABEL, names, True))
+    if exclusive:
+        out += daemon_stages(profile, sizes)
     return out
 
 
@@ -516,6 +555,7 @@ def _target_rows(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, i
 
 
 COST_UNKNOWN = object()
+NOT_MEASURED_YET = object()
 CODE_IN_DATA_POOL = object()
 
 # The per-unit figures and the profile counts they multiply.
@@ -533,12 +573,21 @@ def _unit_cost(cap: dict, count_key: str, decl: dict):
     return unit, _figure(cap, "per_unit", unit)
 
 
+def _ap_is_hostapd_only(profile: dict) -> bool:
+    """The access point comes only from the hostapd the profile ships: no AP app and no
+    declared mode adds it, so its largest-block figure may still be unmeasured."""
+    return (_ships(profile, ("hostapd",)) and not _ships(profile, ("ap_daemon", "ap_smoke"))
+            and not network_decl(profile)["modes"])
+
+
 def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = False,
-                  built_apps: dict[str, AppRam] | None = None):
+                  built_apps: dict[str, AppRam] | None = None, modes: list[str] | None = None,
+                  unmeasured_ok: bool = False):
     """The NET scenario: what the declared modes and units hold, against what is left of
     the measured boot, and the largest block each mode leaves. A figure that is only an
     estimate is charged and labelled; a mode or unit with none is `cost unknown`."""
-    modes = network_modes(profile)
+    modes = network_modes(profile) if modes is None else modes
+    unmeasured_ok = unmeasured_ok or _ap_is_hostapd_only(profile)
     decl = network_decl(profile)
     built_apps = built_apps or {}
     margin = cap["margins"]["internal"]
@@ -621,7 +670,10 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
         rows.append(("Network cost", 0, COST_UNKNOWN, "cost unknown: " + ", ".join(unknown)))
     rows.append((f"Network floor: internal free{tag}", need_free, have_free, who))
     no_largest = [m for m, v in zip(modes, largest) if v is None and "ap" in m]
-    if no_largest:
+    if no_largest and unmeasured_ok:
+        have_largest = NOT_MEASURED_YET
+        who_largest = "largest block left by mode " + ", ".join(no_largest)
+    elif no_largest:
         have_largest = COST_UNKNOWN
         who_largest = "cost unknown: largest block left by mode " + ", ".join(no_largest)
     else:
@@ -647,7 +699,7 @@ def _remote_target_rows(cap, have_free, items, spill, have_largest, tag):
         left = None if have_free is None else have_free - steady - spill
         rows.append((f"Target: remote internal free{tag}", free_min["value"], left,
                      "what the network, the remote and the exec overflow leave; the in-flight worst case is the floor row above"))
-    if largest_min and have_largest is not COST_UNKNOWN:
+    if largest_min and have_largest is not COST_UNKNOWN and have_largest is not NOT_MEASURED_YET:
         rows.append((f"Target: remote internal largest{tag}", largest_min["value"],
                      have_largest, "the largest block the station leaves"))
     return rows
@@ -806,11 +858,17 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             f"(dbt system build --profile {profile['name']})")
         failures += 1
 
-    for label, names, gating in scenarios(profile, sizes, is_bin):
+    for label, names, gating in scenarios(profile, sizes, is_bin, exclusive=not cap.get("psram")):
         apps = [built[n] for n in names if n in built]
+        if label.startswith(DAEMON_LABEL) and not any(a.name in NETWORK_DAEMONS for a in apps):
+            out(f"  RAM budget — {label}: the daemon is not built in this tree, not checked")
+            continue
         out(f"  RAM budget — {label}: {len(apps)} app(s)")
         scenario_failed = False
-        if label.startswith(NETWORK_LABEL) or label.startswith(SERVICE_LABEL):
+        if label.startswith(DAEMON_LABEL):
+            rows = _daemon_rows(profile, cap, apps, label, sizes or {}, built,
+                                [a for a in FOREGROUND_APPS if a in (sizes or {})])
+        elif label.startswith(NETWORK_LABEL) or label.startswith(SERVICE_LABEL):
             rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL),
                                  built_apps=built)
         else:
@@ -835,6 +893,9 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
                 continue
             if have is CODE_IN_DATA_POOL:
                 out(f"    {resource:<40} need {need:>7} B   none on this cpu: code is in the data pool (PSRAM)")
+                continue
+            if have is NOT_MEASURED_YET:
+                out(f"    {resource:<40} need {need:>7} B   not measured yet — the board run records it")
                 continue
             if have is None:
                 out(f"    {resource:<40} need {need:>7} B   not measured")
@@ -871,6 +932,271 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
     return failures
 
 
+EXEC_POOL_H = "kernel/duneos_loader/include/duneos/exec_pool.h"
+EXEC_ALIGN = 4
+EXEC_MAX_EXTENTS = 32
+
+
+def exec_pool_constant(name: str, root: Path | None = None) -> int:
+    """A constant of exec_pool.h, read from the header the C allocator is built from."""
+    text = (Path(root or DUNEOS_ROOT) / EXEC_POOL_H).read_text(encoding="utf-8")
+    match = re.search(rf"#define\s+{name}\s+(\d+)u?\b", text)
+    if match is None:
+        raise ValueError(f"{EXEC_POOL_H}: no {name}")
+    return int(match.group(1))
+
+
+class ExecPool:
+    """kernel/duneos_loader/src/exec_pool.c for a pool of one range, rule for rule. Where
+    an app lands decides whether a bigger one can load later, and the sum of the apps' code
+    cannot see that: BENCH-FIX-01 found a CardPuter with exec to spare that refused Settings
+    because two daemons cut the free space in two. `zoned` is the loader's rule (an app of
+    DUNEOS_EXEC_POOL_TOP_MAX bytes or less goes to the high end); off, it is the best fit
+    from the low end the loader used before. tests/host/test_exec_replay.c runs the shipped
+    C on the same trace and test_rambudget.py checks both give the same offsets."""
+
+    def __init__(self, size: int, zoned: bool = True, top: int | None = None):
+        self.size = size & ~(EXEC_ALIGN - 1)
+        self.zoned = zoned
+        self.top = exec_pool_constant("DUNEOS_EXEC_POOL_TOP_MAX") if top is None else top
+        self.free_list = [[0, self.size]] if self.size else []
+        self.live = 0
+
+    @staticmethod
+    def _round(n: int) -> int:
+        return (n + EXEC_ALIGN - 1) & ~(EXEC_ALIGN - 1)
+
+    def _alloc_low(self, length: int) -> int | None:
+        if length > self.size or self.live + 1 >= EXEC_MAX_EXTENTS:
+            return None
+        best = None
+        for i, (_off, n) in enumerate(self.free_list):
+            if n >= length and (best is None or n < self.free_list[best][1]):
+                best = i
+        if best is None:
+            return None
+        off = self.free_list[best][0]
+        self.free_list[best][0] += length
+        self.free_list[best][1] -= length
+        if self.free_list[best][1] == 0:
+            del self.free_list[best]
+        self.live += 1
+        return off
+
+    def _alloc_top(self, length: int) -> int | None:
+        if self.live + 1 >= EXEC_MAX_EXTENTS:
+            return None
+        at = None
+        for i, (_off, n) in enumerate(self.free_list):
+            if n >= length:
+                at = i
+        if at is None:
+            return None
+        off = self.free_list[at][0] + self.free_list[at][1] - length
+        self.free_list[at][1] -= length
+        if self.free_list[at][1] == 0:
+            del self.free_list[at]
+        self.live += 1
+        return off
+
+    def alloc(self, length: int) -> int | None:
+        length = self._round(length)
+        if self.zoned and length <= self.top:
+            off = self._alloc_top(length)
+            if off is not None:
+                return off
+        return self._alloc_low(length)
+
+    def release(self, off: int, length: int) -> None:
+        length = self._round(length)
+        at = 0
+        while at < len(self.free_list) and self.free_list[at][0] < off:
+            at += 1
+        prev = self.free_list[at - 1] if at > 0 else None
+        nxt = self.free_list[at] if at < len(self.free_list) else None
+        joins_prev = prev is not None and prev[0] + prev[1] == off
+        joins_next = nxt is not None and off + length == nxt[0]
+        if joins_prev and joins_next:
+            prev[1] += length + nxt[1]
+            del self.free_list[at]
+        elif joins_prev:
+            prev[1] += length
+        elif joins_next:
+            nxt[0] = off
+            nxt[1] += length
+        else:
+            self.free_list.insert(at, [off, length])
+        if self.live > 0:
+            self.live -= 1
+
+    def largest(self) -> int:
+        return max((n for _o, n in self.free_list), default=0)
+
+
+EXEC_BOOT = [("load", n) for n in ("kb_iomatrix", "usb_shell", "syslogd", "splash", "networking")] + [
+    ("unload", "splash"), ("unload", "networking"), ("load", "launcher")]
+
+# Settings starts hostapd and the wifi app starts wpa_supplicant; the app that started a daemon
+# leaves it resident. Going to another app is: the one on screen leaves, the next loads.
+_TO_SETTINGS = [("unload", "launcher"), ("load", "settings")]
+_SETTINGS_HOME = [("unload", "settings"), ("load", "launcher")]
+_TO_WIFI = [("unload", "launcher"), ("load", "wifi")]
+_WIFI_HOME = [("unload", "wifi"), ("load", "launcher")]
+
+_SEQ_A = _TO_SETTINGS + [("load", "hostapd")] + _SETTINGS_HOME + _TO_SETTINGS
+_SEQ_B = _TO_WIFI + [("load", "wpa_supplicant")] + _WIFI_HOME + _TO_SETTINGS + _SETTINGS_HOME
+
+EXEC_SEQUENCES = {
+    "a": _SEQ_A,
+    "b": _SEQ_B,
+    "c": _SEQ_A + [("unload", "settings"), ("load", "wifi"), ("unload", "hostapd"),
+                   ("load", "wpa_supplicant"), ("unload", "wifi"), ("load", "settings"),
+                   ("unload", "settings"), ("load", "launcher")],
+    "d": _SEQ_B + _TO_SETTINGS + [("unload", "wpa_supplicant"), ("load", "hostapd")]
+         + _SETTINGS_HOME + _TO_WIFI + _WIFI_HOME,
+}
+
+# What the bench did: both daemons resident, Settings asked back.
+EXEC_BENCH = (_TO_SETTINGS + [("load", "hostapd"), ("unload", "settings"), ("load", "wifi"),
+                              ("load", "wpa_supplicant"), ("unload", "wifi"), ("load", "settings")])
+
+
+def init_sequence(profile: dict) -> list[tuple[str, bool]]:
+    """The init_flash apps in boot order, with whether each stays resident."""
+    out = []
+    for entry in profile.get("init_flash", []):
+        stem = Path(entry.get("path", "")).name
+        stem = stem[:-4] if stem.endswith(".dap") else stem
+        out.append((stem, entry.get("restart", "no") not in ("no", False)))
+    return out
+
+
+def profile_boot(profile: dict, sizes: dict[str, int]) -> list[tuple[str, str]]:
+    """The loads and unloads of the profile's own boot, in its init order: every service,
+    then the ones that leave (splash, networking), then the launcher that waited for them."""
+    boot = [("load", n) for n, _stays in init_sequence(profile)
+            if n != "launcher" and n in sizes]
+    boot += [("unload", n) for n, stays in init_sequence(profile) if not stays and n in sizes]
+    boot.append(("load", "launcher"))
+    return boot
+
+
+def daemon_placement(profile: dict, cap: dict, sizes: dict[str, int], daemon: str,
+                     foreground: list[str]):
+    """The exec placement row of a daemon stage: boot as the profile boots, then for each
+    foreground app that is not the launcher: the launcher leaves, the app loads, starts the
+    daemon, leaves, the launcher returns, then asks for the app again. The row is the
+    largest extent that load finds against the app's code, or the app that finds none."""
+    pool_size = cap.get("exec_pool")
+    if pool_size is None or daemon not in sizes:
+        return None
+    boot = profile_boot(profile, sizes)
+    worst = None
+    for fg in foreground:
+        if fg == "launcher" or fg not in sizes:
+            continue
+        ops = boot + [("unload", "launcher"), ("load", fg), ("load", daemon), ("unload", fg),
+                      ("load", "launcher"), ("unload", "launcher")]
+        pool = ExecPool(pool_size)
+        refused = exec_replay(pool, sizes, ops)
+        if refused is None:
+            largest = pool.largest()
+            if largest < sizes[fg]:
+                refused = ("load", fg)
+        if refused is not None:
+            lost = refused[1]
+            return (f"exec placement of {lost} beside {daemon}", sizes[lost], pool.largest(),
+                    f"{lost} finds no extent whole while {fg} is asked back with {daemon} "
+                    f"resident: largest {pool.largest()} B")
+        if worst is None or pool.largest() - sizes[fg] < worst[2] - worst[1]:
+            worst = (f"exec placement of {fg} beside {daemon}", sizes[fg], pool.largest(),
+                     f"the largest extent when {fg} is asked back")
+    return worst
+
+
+def _daemon_rows(profile: dict, cap: dict, apps: list[AppRam], label: str,
+                 sizes: dict[str, int], built: dict[str, AppRam], foreground: list[str]):
+    daemon = next(d for d in NETWORK_DAEMONS if f" {d} " in label)
+    rows = list(_scenario_checks(cap, apps))
+    placement = daemon_placement(profile, cap, sizes, daemon, foreground)
+    if placement is not None and not cap.get("exec_in_data_pool"):
+        rows.append(placement)
+    if daemon == "hostapd" and not cap.get("exec_in_data_pool"):
+        rows += sequence_rows(profile, cap, sizes)
+    rows += _network_rows(profile, cap, apps, modes=[NETWORK_DAEMONS[daemon]],
+                          unmeasured_ok=True)
+    return rows
+
+
+def sequence_rows(profile: dict, cap: dict, sizes: dict[str, int]):
+    """The access-point and Wi-Fi sequences (a) to (d) of the spec, the profile's own boot
+    included, replayed through the pool. A load that finds no extent is a row of its own; when every sequence
+    passes, one row names the tightest load. A sequence needing an app that is not built is
+    left out."""
+    pool_size = cap.get("exec_pool")
+    if pool_size is None:
+        return []
+    rows, tightest = [], None
+    for key, ops in EXEC_SEQUENCES.items():
+        steps = profile_boot(profile, sizes) + ops
+        if not all(n in sizes for _op, n in steps):
+            continue
+        pool = ExecPool(pool_size)
+        placed: dict[str, int] = {}
+        for op, name in steps:
+            if op == "unload":
+                pool.release(placed.pop(name), sizes[name])
+                continue
+            before = pool.largest()
+            off = pool.alloc(sizes[name])
+            if off is None:
+                rows.append((f"exec placement, sequence {key}", sizes[name], before,
+                             f"{name} finds no extent whole: largest {before} B"))
+                break
+            placed[name] = off
+            if tightest is None or before - sizes[name] < tightest[2] - tightest[1]:
+                tightest = (f"exec placement, sequences a-d (tightest: {name})", sizes[name],
+                            before, "the largest extent when it loads")
+    if not rows and tightest is not None:
+        rows.append(tightest)
+    return rows
+
+
+def exec_replay(pool: ExecPool, sizes: dict[str, int], ops: list[tuple[str, str]],
+                trace: list | None = None) -> tuple[str, str] | None:
+    """Runs `ops` against `pool`: the first load that finds no extent, as (op, app), or
+    None. Each step is appended to `trace` as (op, app, size, offset)."""
+    placed: dict[str, int] = {}
+    for op, name in ops:
+        size = sizes[name]
+        if op == "load":
+            off = pool.alloc(size)
+            if off is None:
+                return (op, name)
+            placed[name] = off
+        else:
+            off = placed.pop(name)
+            pool.release(off, size)
+        if trace is not None:
+            trace.append((op, name, size, off))
+    return None
+
+
+def exec_placement_refusals(size: int, sizes: dict[str, int], names: list[str] | None = None,
+                            zoned: bool = True) -> list[str]:
+    """The sequences of the access-point and Wi-Fi paths that find no extent, as a line
+    each, boot order included. A sequence that needs an app not in `sizes` is skipped."""
+    out = []
+    for key, ops in list(EXEC_SEQUENCES.items()) + [("bench", EXEC_BENCH)]:
+        steps = EXEC_BOOT + ops
+        if not all(n in sizes for _op, n in steps):
+            continue
+        refused = exec_replay(ExecPool(size, zoned), sizes, steps)
+        if refused is not None:
+            out.append(f"sequence {key}: {refused[1]} finds no extent")
+    return out
+
+
 def locate_elf(name: str) -> Path | None:
     from .system import _app_entry
     entry = _app_entry(name)
@@ -902,15 +1228,24 @@ def check_profile(profile: dict, *, root: Path | None = None, locate=None,
         return 1
 
     needed = []
-    for _, names, _ in scenarios(profile):
+    exclusive = not cap.get("psram")
+    for _, names, _ in scenarios(profile, exclusive=exclusive):
         needed += [n for n in names if n not in needed]
     built, unbuilt = {}, []
     for name in needed:
         elf = locate(name)
         if elf is None:
+            if name not in services(profile) and not _ships(profile, (name,)) and name == "hostapd":
+                continue
             unbuilt.append(name)
             continue
         built[name] = read_app(name, Path(elf).read_bytes(), rela_buffer)
+    if exclusive:
+        replayed = {n for _op, n in EXEC_BOOT + [o for ops in EXEC_SEQUENCES.values() for o in ops]}
+        for name in sorted(replayed - set(built)):
+            elf = locate(name)
+            if elf:
+                built[name] = read_app(name, Path(elf).read_bytes(), rela_buffer)
     if ships_sh(profile):
         for name in s4_candidates(profile, is_bin):
             elf = name not in built and locate(name)

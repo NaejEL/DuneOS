@@ -82,6 +82,18 @@ size_t duneos_exec_pool_overflow_need(const duneos_exec_pool_t *p, size_t len, s
  * is large enough (or the bookkeeping is full). */
 int duneos_exec_pool_alloc(duneos_exec_pool_t *p, size_t len, size_t *off);
 
+/* An app of at most this many bytes is resident or short-lived (a service, a
+ * command): it goes to the high end of the pool, so the big foreground apps keep
+ * one run of free space between the first of them and the services. */
+#define DUNEOS_EXEC_POOL_TOP_MAX 10240u
+
+/* Takes `len` from the high end of the highest extent that holds it. -ENOMEM when none does. */
+int duneos_exec_pool_alloc_top(duneos_exec_pool_t *p, size_t len, size_t *off);
+
+/* The loader's rule on a pool with one range: alloc_top for a load of at most
+ * DUNEOS_EXEC_POOL_TOP_MAX, else (or when that fails) alloc. */
+int duneos_exec_pool_alloc_zoned(duneos_exec_pool_t *p, size_t len, size_t *off);
+
 #if DUNEOS_EXEC_POOL_MAX_OVERFLOW > 0
 /* Same, from the overflow ranges only. -ENOMEM when there is none or nothing in them fits. */
 int duneos_exec_pool_alloc_overflow(duneos_exec_pool_t *p, size_t len, size_t *off);

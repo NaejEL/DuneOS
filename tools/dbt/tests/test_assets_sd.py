@@ -37,7 +37,8 @@ OWNER_FLASH_PROFILES = ("cardputer-default", "cardputer-full", "cardputer-net",
                         "t-embed-default", "t-embed-gfx")
 # test_share: the board-run probe of `data:` in the sysbin (APP-DATA-01 AC18/AC19); a card-less
 # board has nowhere else to hold its data, and the owner may drop it after the run.
-NON_SYSTEM_FLASH_APPS = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov"}
+# recover: the supervisor's fallback screen (ADR 031 addendum); the SD may be what failed.
+NON_SYSTEM_FLASH_APPS = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov", "recover"}
 FLASH_APP_EXEMPTIONS = {"cardputer-full": {"test_share"}}
 
 

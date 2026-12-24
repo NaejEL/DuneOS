@@ -21,6 +21,7 @@ apps_flash:
   - sha256sum
   - battery_daemon
   - launcher
+  - recover
   - settings
   - splash
   - gfx_demo

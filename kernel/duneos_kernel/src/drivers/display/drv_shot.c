@@ -301,7 +301,7 @@ static int shot_ioctl(duneos_devfd_t *fd, int cmd, void *arg)
 static int mirror_rows(shot_priv_t *p, const uint8_t *src, size_t len)
 {
     while (len) {
-        if (duneos_supervisor_stop_pending()) return -EINTR;
+        if (duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue()) return -EINTR;
         uint32_t at, n;
         shot_mirror_run(DUNEOS_DISPLAY_WIDTH, p->area.x, p->area.y, p->area.w,
                         p->done, (uint32_t)len, &at, &n);

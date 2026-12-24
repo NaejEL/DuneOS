@@ -1,6 +1,6 @@
 # wifi
 
-Scans for WiFi networks, joins one, and forgets the ones you no longer want. It needs a board with a screen and WiFi, and it is opened from the launcher; it starts the WiFi service ([wpa_supplicant](../../system/wpa_supplicant/README.md)) itself when it is not running.
+Scans for WiFi networks, joins one, and forgets the ones you no longer want. It needs a board with a screen and WiFi, and it is opened from the launcher; it starts the WiFi service ([wpa_supplicant](../../system/wpa_supplicant/README.md)) itself when it is not running. On a board without PSRAM it first stops [your own WiFi network](../../../docs/user/access-point.md) if that is on, and says so.
 
 ## Example
 

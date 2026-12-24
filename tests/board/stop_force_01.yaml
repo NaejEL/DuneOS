@@ -1,0 +1,1398 @@
+# Stop never deletes a task inside a kernel section (headless), one serial session per board:
+#   python3 tools/dbt.py shell script tests/board/stop_force_01.yaml --usb 3-2    # CardPuter
+#   python3 tools/dbt.py shell script tests/board/stop_force_01.yaml --usb 3-4    # T-Embed
+# The peer board runs tests/board/stop_force_01_peer.yaml first and offers the open network `net-ram-peer`,
+# whose DNS never answers: the lookup that `ping pool.ntp.org` starts stays pending across the stop.
+# A marker file in /tmp is written first (a reset erases it): every cycle reads it back, so a reboot
+# fails the script at that cycle, and the `klog` step inside the cycle (the ring holds about three)
+# fails on any forced stop, kernel exception or abort line.
+# Cycles 1-30: connect, wait 3, 5 or 8 s (ten each), disconnect, stop, wait 12 s (longer than a lookup).
+# Cycles 31-40: stop during `iw dev wlan0 scan` run in the background. Cycles 41-45: interrupt `ping pool.ntp.org` after 1 s.
+# `cat /proc/meminfo` points: 1 before cycle 1, 2 after cycle 5, 3 after cycle 30; points 2 and 3 must be
+# within 1 KiB. `cardputer-default` starts `wpa_supplicant` at boot, so the script stops it first.
+description: Thirty connect/stop cycles with a pending lookup, ten stops during a scan, five interrupted pings; the board must never reset.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: stop wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: echo stop-force-marker > /tmp/stop-force.marker
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle01-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle02-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle03-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle04-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle05-klog.txt
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle06-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle07-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle08-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle09-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle10-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle11-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle12-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle13-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle14-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle15-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle16-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle17-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle18-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle19-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle20-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle21-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle22-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle23-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle24-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle25-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle26-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle27-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle28-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle29-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: run
+    command: ping pool.ntp.org > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: any
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-cycle30-klog.txt
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan01-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan02-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan03-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan04-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan05-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan06-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan07-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan08-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan09-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-scan10-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ping pool.ntp.org
+    status: any
+    timeout: 30
+    interrupt_after: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-ping01-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ping pool.ntp.org
+    status: any
+    timeout: 30
+    interrupt_after: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-ping02-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ping pool.ntp.org
+    status: any
+    timeout: 30
+    interrupt_after: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-ping03-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ping pool.ntp.org
+    status: any
+    timeout: 30
+    interrupt_after: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-ping04-klog.txt
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ping pool.ntp.org
+    status: any
+    timeout: 30
+    interrupt_after: 1
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: sleep
+    seconds: 12
+  - kind: run
+    command: cat /tmp/stop-force.marker
+    status: 0
+    expect:
+      - 'stop-force-marker'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'forced after|kernel exception|kernel abort|nested exc|assert|abort|panic|backtrace|liveness|watchdog|corrupt|alloc failed'
+    save: stop-force-01-ping05-klog.txt

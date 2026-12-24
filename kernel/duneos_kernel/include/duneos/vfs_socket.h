@@ -27,6 +27,11 @@ extern const duneos_vfs_backend_t duneos_vfs_socket_backend;
 
 int duneos_sock_socket(int domain, int type, int protocol);
 int duneos_sock_accept(int s, struct sockaddr *addr, socklen_t *addrlen);
+/* accept() that calls `adopted(fd)` for the new fd inside the same kernel section as the
+ * accept itself, so a stop cannot fall between them. The wait for a connection is outside
+ * every section. */
+int duneos_sock_accept_adopt(int s, struct sockaddr *addr, socklen_t *addrlen,
+                             void (*adopted)(int fd));
 int duneos_sock_bind(int s, const struct sockaddr *name, socklen_t namelen);
 int duneos_sock_listen(int s, int backlog);
 int duneos_sock_connect(int s, const struct sockaddr *name, socklen_t namelen);

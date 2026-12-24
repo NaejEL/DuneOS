@@ -247,11 +247,11 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
   so a caller of `esp_restart()` (the `reboot` command, the companion update) is routed to it
   after the handlers registered later have run, and ESP-IDF's own CPU-only reset is never
   reached. It does not return, so the handlers registered before it (the timer service's
-  timekeeping sync) are skipped. The one
-  exception is the liveness checker's reboot of a stuck kernel path: it keeps the crash guard
-  armed, so a reboot loop inside the window still reaches mode B. A restart nothing asked for
-  (panic, watchdog) is repaired at the next boot, which gives PHY 0 back before any other USB
-  action.
+  timekeeping sync) are skipped. The one exception is a liveness reboot (a stuck kernel path, or a
+  stop that waits on a kernel section with no progress for 15 s,
+  `duneos_liveness_guard_rebooting()`): it keeps the crash guard armed, so a reboot loop inside
+  the window still reaches mode B. A restart nothing asked for (panic, watchdog) is repaired at
+  the next boot, which gives PHY 0 back before any other USB action.
 - **Mode B.** `usbmode jtag`, `reboot download` and the guards restart without TinyUSB: the
   connector is USB-Serial/JTAG again and the kernel installs its driver. `jtag_shell` opens the
   secondary console (`/dev/secondary`, already registered by ESP-IDF, so no `esp_vfs` slot is

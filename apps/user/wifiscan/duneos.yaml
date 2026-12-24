@@ -24,5 +24,8 @@ sources:
   - $SDK/ui/ui_action_menu_draw.c
   - $SDK/net/wpa_client.c
   - $SDK/net/wpa_scan.c
+  # The one-network-daemon-at-a-time rule of a board without PSRAM.
+  - $SDK/net/net_exclusive.c
+  - $SDK/net/net_exclusive_sys.c
 category: wifi
 description: "Read-only WiFi scanner and channel analyser."

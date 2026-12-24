@@ -28,6 +28,7 @@
  */
 
 #include "duneos/klog.h"
+#include "duneos/liveness_guard.h"
 #include "duneos/mtp_identity.h"
 #include "duneos/vfs.h"
 #include "board_config.h"
@@ -326,7 +327,7 @@ static void drv_usb_restart(void)
  * return, so the handlers registered before it (esp_timer's timekeeping sync) are skipped. */
 static void usb_shutdown_cb(void)
 {
-    usb_restart(!duneos_hal_usb_restart_is_fault());
+    usb_restart(!duneos_hal_usb_restart_is_fault() && !duneos_liveness_guard_rebooting());
 }
 
 static void restart_in_mode_b(int reason)
