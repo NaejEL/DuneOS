@@ -18,6 +18,7 @@
 # status 130. An app that does not load answers `cannot start`, with another status. A command that would act on the
 # board or the card gets an option it refuses (`-Z`): its own diagnostic proves that it was loaded and ran. Nothing
 # sleeps, formats, unmounts, restarts the board or makes a sound.
+# profile: cardputer-release
 description: Launcher and WiFi up, then every program of the release image starts, the icon cache included.
 steps:
   - kind: wait_prompt

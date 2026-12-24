@@ -19446,7 +19446,7 @@
 {"id": "tools/dbt/magic.py::constant::RULE_INCLUDE", "kind": "constant", "lang": "python", "line": 274, "name": "RULE_INCLUDE", "path": "tools/dbt/magic.py", "signature": "RULE_INCLUDE = \"board-config-not-included\""}
 {"id": "tools/dbt/magic.py::class::Waiver", "kind": "class", "lang": "python", "line": 278, "name": "Waiver", "path": "tools/dbt/magic.py", "signature": "class Waiver:"}
 {"id": "tools/dbt/magic.py::constant::WAIVERS", "kind": "constant", "lang": "python", "line": 289, "name": "WAIVERS", "path": "tools/dbt/magic.py", "signature": "WAIVERS = ("}
-{"id": "tools/dbt/magic.py::constant::WAIVER_COUNT", "kind": "constant", "lang": "python", "line": 436, "name": "WAIVER_COUNT", "path": "tools/dbt/magic.py", "signature": "WAIVER_COUNT = 19"}
+{"id": "tools/dbt/magic.py::constant::WAIVER_COUNT", "kind": "constant", "lang": "python", "line": 436, "name": "WAIVER_COUNT", "path": "tools/dbt/magic.py", "signature": "WAIVER_COUNT = 20"}
 {"id": "tools/dbt/magic.py::class::Finding", "kind": "class", "lang": "python", "line": 440, "name": "Finding", "path": "tools/dbt/magic.py", "signature": "class Finding:"}
 {"id": "tools/dbt/magic.py::function::key", "kind": "function", "lang": "python", "line": 449, "name": "key", "path": "tools/dbt/magic.py", "signature": "def key(self) -> tuple[str, str, str]:"}
 {"id": "tools/dbt/magic.py::function::render", "kind": "function", "lang": "python", "line": 452, "name": "render", "path": "tools/dbt/magic.py", "signature": "def render(self) -> str:"}

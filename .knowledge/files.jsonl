@@ -1691,7 +1691,7 @@
 {"lang": "yaml", "lines": 13, "path": "tests/board/profile-groups-02-sh-psram.yaml", "sha256": "5d3fab73102ccf7e268b8ac27e0b0102b99c9d386b7a36d10176f4d666dcb4a6", "size": 377}
 {"lang": "yaml", "lines": 48, "path": "tests/board/profile-groups-02.yaml", "sha256": "ae59ac3cbc076b8d7db53b3f7d3fd277e44311d5ff3b2f67103e2092aa736449", "size": 1678}
 {"lang": "yaml", "lines": 44, "path": "tests/board/profile-groups-m5.yaml", "sha256": "7568d3b9646d55bbf05b56ec47eb28433c16ea55b6c1140617cc73fde0f8c738", "size": 1516}
-{"lang": "yaml", "lines": 415, "path": "tests/board/pwr-03-ram.yaml", "sha256": "e152103a7dc6692381d703870624c9b52594feb6f2ddaa72c25e1b581c98612e", "size": 9604}
+{"lang": "yaml", "lines": 416, "path": "tests/board/pwr-03-ram.yaml", "sha256": "84bcc9ace67cec1cd18cfaf526d7db296b1f6a342d025af32493169d33636bea", "size": 9633}
 {"lang": "yaml", "lines": 65, "path": "tests/board/ram04_baseline.yaml", "sha256": "1135fc4398ea5b821f340650b74000476c3632804b4e44f8fb9243d4a725e021", "size": 1843}
 {"lang": "yaml", "lines": 315, "path": "tests/board/ram05_flash_load.yaml", "sha256": "0c9f671fe77af83ca55fa101623f1d9bd32758d2d3d5137ae76833dcc70c869e", "size": 10933}
 {"lang": "yaml", "lines": 223, "path": "tests/board/ram05_heap_map.yaml", "sha256": "645566d5a827c54422f9da83584336ac4ad7fb437a78f8eeccf76a7ece1938ca", "size": 6881}
@@ -2134,7 +2134,7 @@
 {"lang": "other", "lines": 828, "path": "tools/dbt/libc_layout.json", "sha256": "cbcbd95418bd513c9c3991014ad828fc5f2dad3fc91dbf7c4d8078bbc06fe499", "size": 17177}
 {"lang": "yaml", "lines": 204, "path": "tools/dbt/libc_pure.yaml", "sha256": "022cd15fcbe42e4fe7815fdfc5e96f45f25b80fcaf898a55a2ee14138fa093f2", "size": 3850}
 {"lang": "python", "lines": 271, "path": "tools/dbt/libclayout.py", "sha256": "e79b9af0e79f61e99a552523b576f7bfdc1e33d05370aa449065c6f6fea3ca33", "size": 11259}
-{"lang": "python", "lines": 908, "path": "tools/dbt/magic.py", "sha256": "63691348ee484c63c813e68ec0426bd2fc76aa7dd779e6a2354a6d65da543edb", "size": 43875}
+{"lang": "python", "lines": 908, "path": "tools/dbt/magic.py", "sha256": "7da51a2ce0693011ae52e9ce5ce86e3c2974b67bdb1e3671c347e6e123ba54ff", "size": 43875}
 {"lang": "python", "lines": 376, "path": "tools/dbt/manifest.py", "sha256": "ee3a16fcb45329be6bfcb2ba17727878660818a550b4658df7dc5c7093c9b975", "size": 14948}
 {"lang": "python", "lines": 246, "path": "tools/dbt/mtp_libmtp.py", "sha256": "2cbce46fcd407cdf62f264d264188764453663699e08cad72d26445e6d9d1788", "size": 9315}
 {"lang": "yaml", "lines": 93, "path": "tools/dbt/net_ram_components.yaml", "sha256": "ef726d17b302afd2885ca8c9a909b9318e94847d08679076c524d001adf4d451", "size": 3554}
