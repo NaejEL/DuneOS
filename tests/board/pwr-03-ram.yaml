@@ -150,6 +150,15 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
+    command: recover
+    status: 130
+    timeout: 40
+    interrupt_after: 8
+    expect_not:
+      - 'cannot start'
+  - kind: sleep
+    seconds: 3
+  - kind: run
     command: start launcher
     status: 0
   - kind: sleep

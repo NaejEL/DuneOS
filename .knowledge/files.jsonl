@@ -1358,7 +1358,7 @@
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "e1ed0549e8775df1d214a40970241050fd54d58e98ba2d06295ba8349b7d95fe", "size": 48173}
 {"lang": "markdown", "lines": 501, "path": "project/roadmap/apps.md", "sha256": "7a795a63c32ada22f631a79d55f5d35700867c069d15e10089439ffffe6faca8", "size": 44201}
 {"lang": "markdown", "lines": 41, "path": "project/roadmap/board-runs-passed.md", "sha256": "925a79987b92ab61ac921588ecf9ff01303c978934d0a19e59be046f47f694ed", "size": 27448}
-{"lang": "markdown", "lines": 128, "path": "project/roadmap/board-runs-pending.md", "sha256": "b0cc3ed9509d8d3a818e375b2ae137eb35cc0a694fdd5dff3fe168bc22cd6dcc", "size": 97502}
+{"lang": "markdown", "lines": 128, "path": "project/roadmap/board-runs-pending.md", "sha256": "a90ba27ffd78088c54f630dffeba2470dd9ee7de6f82a144d5914f8cdc46811d", "size": 98336}
 {"lang": "markdown", "lines": 840, "path": "project/roadmap/delivered.md", "sha256": "7c27ef5492be2927c47162f70e1d14027d3a240f61cd0e37556382f662f2cdbf", "size": 98786}
 {"lang": "markdown", "lines": 208, "path": "project/roadmap/milestone-xtensa.md", "sha256": "2970aef672be57cda9239c01971001ccc60eac3b00b92a3d686c6f0856ae80f6", "size": 24421}
 {"lang": "markdown", "lines": 363, "path": "project/roadmap/platform.md", "sha256": "20b794efdb79a9274ec101b3d2cee7b50bc44548e5aed3c08ea6b4451b46d396", "size": 51242}
@@ -1901,7 +1901,7 @@
 {"lang": "yaml", "lines": 13, "path": "tests/board/profile-groups-02-sh-psram.yaml", "sha256": "5d3fab73102ccf7e268b8ac27e0b0102b99c9d386b7a36d10176f4d666dcb4a6", "size": 377}
 {"lang": "yaml", "lines": 48, "path": "tests/board/profile-groups-02.yaml", "sha256": "ae59ac3cbc076b8d7db53b3f7d3fd277e44311d5ff3b2f67103e2092aa736449", "size": 1678}
 {"lang": "yaml", "lines": 44, "path": "tests/board/profile-groups-m5.yaml", "sha256": "7568d3b9646d55bbf05b56ec47eb28433c16ea55b6c1140617cc73fde0f8c738", "size": 1516}
-{"lang": "yaml", "lines": 426, "path": "tests/board/pwr-03-ram.yaml", "sha256": "b6e15af00af2974fc4bd9b78cbf4468fe12ee5e41414f1e47b8ba69451dfbcc7", "size": 9849}
+{"lang": "yaml", "lines": 435, "path": "tests/board/pwr-03-ram.yaml", "sha256": "69a1aef4534154a87f6b91380d8801654dfb9e175961b0d08b95df41d013d499", "size": 10009}
 {"lang": "yaml", "lines": 65, "path": "tests/board/ram04_baseline.yaml", "sha256": "1135fc4398ea5b821f340650b74000476c3632804b4e44f8fb9243d4a725e021", "size": 1843}
 {"lang": "yaml", "lines": 315, "path": "tests/board/ram05_flash_load.yaml", "sha256": "0c9f671fe77af83ca55fa101623f1d9bd32758d2d3d5137ae76833dcc70c869e", "size": 10933}
 {"lang": "yaml", "lines": 223, "path": "tests/board/ram05_heap_map.yaml", "sha256": "645566d5a827c54422f9da83584336ac4ad7fb437a78f8eeccf76a7ece1938ca", "size": 6881}
