@@ -5,26 +5,29 @@ Checks that another machine on the network answers, and how fast.
 ## Example
 
 ```text
-$ ping 192.168.1.1 2
+$ ping -c 4 example.org
+PING example.org (93.184.216.34): 56 data bytes
+64 bytes from 93.184.216.34: seq=0 ttl=57 time=12.345 ms
 ```
 
-It sends two requests to that address. Each answer prints a line with its size,
-its sequence number and the time it took, and a short summary of packets sent
-and received ends the run. The board must be on a network first: see [`iw`](../iw/README.md) and
-[`ifconfig`](../ifconfig/README.md).
+It sends four requests, one line per answer, then prints how many came back and the shortest, average
+and longest time. A request with no answer prints no line. The board must be on a network first: see
+[`wpa_cli`](../wpa_cli/README.md) or the [wifi](../../../user/wifi/README.md) app.
 
 ## Usage
 
 ```text
-ping [-v] <host> [count]
+ping [-c COUNT] [-W SECONDS] [-q] [-v] HOST
 ```
 
-| Argument | Meaning |
+| Option | What it does |
 | --- | --- |
-| `host` | An IPv4 address or a name to resolve. |
-| `count` | How many requests to send. Default 4. |
-| `-v` | Also print the other ICMP packets that arrive while waiting. |
+| `-c COUNT` | Stop after this many requests. Without it, `ping` runs until you press Ctrl-C |
+| `-W SECONDS` | How long to wait for each answer: 1 to 60, 1 by default |
+| `-q` | Only the summary |
+| `-v` | Also show the other network control messages that arrive meanwhile |
 
-Each request waits 1 second for its answer and prints
-`Request timeout for icmp_seq N` if none comes. `ping` returns status 1 when
-no reply arrived, when the name cannot be resolved, or on bad usage.
+`HOST` is a name or an address. `ping: bad address 'NAME'` means the name is unknown, or the board has
+no network.
+
+The status is 0 when at least one answer came, and 1 otherwise.

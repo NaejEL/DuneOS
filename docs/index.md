@@ -47,11 +47,9 @@ With it you can scan the radio waves around you, copy a remote control, read an 
 
 ## At a glance
 
-- **Target:** Espressif ESP32-S3 (Xtensa) today — the M5Stack CardPuter and the
-  LilyGo T-Embed CC1101. Next up is **ESP32-P4 (RISC-V)** on the Guition
-  JC4880P443C touchscreen board; the architecture seams (OSAL, HAL,
-  `arch.cmake`) aim further still — the Cortex-M family (STM32, RP2040,
-  nRF52, …) and eventually x86_64.
+- **Boards:** the M5Stack CardPuter and the LilyGo T-Embed CC1101 (ESP32-S3), the
+  M5Stack Core and the KinCony A16 (ESP32), and the Guition JC4880P443C
+  (ESP32-P4, RISC-V).
 - **Toolchain:** ESP-IDF v6.0.1, CMake, `xtensa-esp32s3-elf-gcc`, and the `dbt`
   Python tool for apps and system images.
 - **How it works inside:** see [Architecture](dev/architecture.md).

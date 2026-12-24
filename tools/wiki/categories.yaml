@@ -4,7 +4,7 @@
 # a folder under apps/system/bin/ is a command, and an app with no category is in `other`.
 commands:
   title: Commands
-  sentence: Everything you can type in the shell, from ls to i2c.
+  sentence: Everything you can type in the shell, from ls to wget.
   noun: command
   plural: commands
 radio:
@@ -44,6 +44,6 @@ system:
   plural: apps
 other:
   title: Other
-  sentence: Apps that belong to no other group.
+  sentence: The services that work in the background, the shells, the boot programs, and small examples.
   noun: app
   plural: apps

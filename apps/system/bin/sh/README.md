@@ -34,3 +34,6 @@ status 2. Otherwise the status is that of the last command in the script.
 You rarely need to type `sh` yourself: the shell calls it for you when a
 line needs loops, conditions, functions or `$(...)`. The language is
 described in [Shell scripting](../../../../docs/user/shell-scripting.md).
+
+Boards without external memory (PSRAM), such as the CardPuter, have no `sh`: their
+shell runs scripts itself. Type the name of the script there.

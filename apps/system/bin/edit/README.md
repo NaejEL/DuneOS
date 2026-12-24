@@ -22,8 +22,10 @@ file in `files`, then press the select key (Enter on a keyboard, a press of the
 knob on the T-Embed). When you leave the editor you are back in the explorer, in
 the same folder with the file selected.
 
-`edit` is on the SD card, in `/sd/bin`, so a shell finds it by name once the card
-is in. It does not show up in the launcher, because it always needs a file.
+The full CardPuter and T-Embed images keep `edit` on the SD card, so the card must be in.
+It does not show up in the launcher, because it always needs a file.
+
+If you come from `nano`: there are no Ctrl shortcuts here. Esc opens the menu.
 
 ## On a board with a keyboard
 

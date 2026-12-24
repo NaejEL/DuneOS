@@ -1,6 +1,6 @@
 # wifi
 
-Scans for WiFi networks, joins one, and forgets the ones you no longer want. It needs a board with a screen and WiFi, and it is opened from the launcher; it starts the WiFi service (`wifi_daemon`) itself when it is not running.
+Scans for WiFi networks, joins one, and forgets the ones you no longer want. It needs a board with a screen and WiFi, and it is opened from the launcher; it starts the WiFi service ([wpa_supplicant](../../system/wpa_supplicant/README.md)) itself when it is not running.
 
 ## Example
 
@@ -19,10 +19,11 @@ On a board with a keyboard the letters work as shortcuts: `r` rescans, `d` disco
 
 ## Where the passwords go
 
-Passwords are saved in `/data/wifi/known.yaml`, one entry per network. If `/data` is not available the join still goes ahead, but the bottom bar says `Not saved: ...` and the network will be forgotten after a restart.
+Networks and passwords are saved in `/data/wpa_supplicant/wpa_supplicant.conf`, the
+[configuration file](../../system/wpa_supplicant/README.md#the-configuration-file) of the WiFi service. If `/data` is not available the join still goes ahead, but the bottom bar says `Not saved: ...` and the network will be forgotten after a restart.
 
-If the scan finds nothing within 8 seconds the screen says `Scan failed`; press `r` or open the menu and pick **Rescan**. If the service cannot be found the screen says `wifi_daemon not found`.
+If the scan finds nothing within 8 seconds the screen says `Scan failed`; press `r` or open the menu and pick **Rescan**. If the service cannot be found the screen says `wpa_supplicant not found`.
 
 ## From the shell
 
-The same joins can be made without a screen with [iw](../../system/bin/iw/README.md), and [ifconfig](../../system/bin/ifconfig/README.md) shows the address. To look at the air around you without joining, use [wifiscan](../wifiscan/README.md).
+The same joins can be made without a screen with [wpa_cli](../../system/bin/wpa_cli/README.md), and [ifconfig](../../system/bin/ifconfig/README.md) shows the address. To look at the air around you without joining, use [wifiscan](../wifiscan/README.md).

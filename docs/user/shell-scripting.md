@@ -60,7 +60,8 @@ name() {
 - Up to 16 functions can exist at once, and their bodies share about 3 KB. Past
   either limit the shell prints `NAME: function table full` and keeps the earlier
   definitions.
-- Functions defined at the prompt, or by `source`, stay until you reboot. A
+- Functions defined at the prompt, or by `source`, stay until you reboot on a board
+  without PSRAM, and last for one line on [the others](#the-two-kinds-of-boards). A
   script run by name leaves none behind.
 
 ## case
@@ -110,7 +111,7 @@ The shell looks in the directories of `$PATH` (by default `/bin`, `/sd/bin`, `/s
 `.sh`. A script can be at most 3071 bytes. Inside it, `$1` and the others are the
 arguments you gave, `exit N` ends it with status `N`, and `return` does the same.
 The script's status is the status of its last command (or the number it exited
-with), so `$?` tells you how it went. Variables a script sets stay set afterwards.
+with), so `$?` tells you how it went.
 
 `source FILE [ARGUMENTS]` (or `. FILE`) runs a file the same way, from any path.
 
@@ -119,7 +120,7 @@ and `$(...)` together can be three levels deep. `source` and scripts by name do
 not nest inside each other, and `$(...)` nests twice. One level deeper, the shell
 prints `shell: nested too deep` and stops that command with status 1.
 
-## Subshells and background jobs
+## Subshells
 
 `( list )` runs the list in a subshell: the variables, functions, working directory and `exit`
 it makes are its own, and `$?` afterwards is the list's status.
@@ -131,37 +132,33 @@ $ x=1; (x=2; cd /tmp; echo $x); echo $x; pwd
 /sd
 ```
 
-A subshell is not concurrent: it runs to its end before the next statement, in the same `sh`,
-and counts as one of the three nesting levels. In a pipeline it can only be the first stage.
-`cmd &` starts an external command or pipeline as a job, `$!` is its pid, `jobs` lists the jobs and
-`wait [%N|PID]` waits for them. The next section has the rules.
+A subshell is not concurrent: it runs to its end before the next statement, and counts as one of
+the three nesting levels. In a pipeline it can only be the first stage. The CardPuter and the
+M5Stack Core have no subshells, see [the two kinds of boards](#the-two-kinds-of-boards).
 
-## Jobs in full
+## Background jobs
 
-A line with `&` anywhere but at the end of one plain command (a pipeline, a redirect,
-`a & b`, a `wait` after it) is run by `/bin/sh`, which starts the command or the pipeline
-of up to four commands as a **job**, returns at once and prints `[1] <pid>`. `$!` holds
-the pid of the last job. At most three jobs run at a time; a fourth prints
-`shell: too many jobs`.
-
-A job lives as long as the line that started it: `sh` waits for the jobs of a line before
-it ends. So `wait` has to be on the same line, and `wait %1` typed on the next line finds
-no job.
+[The shell](shell.md#run-something-in-the-background) explains `&`, `jobs` and `wait`. In a script:
 
 ```text
-$ ls /sd/photos | wc -l > /tmp/count & wait %1; cat /tmp/count
+sleep 5 &
+first=$!
+sleep 8 &
+wait $first
+echo "the first one ended with $?"
+wait
 ```
 
-- A job's output appears on the console while the line is waiting. Redirect it (`> file`)
-  to keep it quiet. When a job ends, `[1] Done ...` (or `[1] Exit N ...`) is printed.
-- `wait` waits for every job; `wait %1` or `wait PID` for one, and sets `$?` to its
-  status (127 for an unknown job). Ctrl-C stops the whole line, jobs included, and `$?` is 130.
-- Jobs are children of `sh`, so they stop with it. A job cannot be a shell word, a
-  function, a script or a `( ... )` group: those print
-  `shell: only an external command or pipeline can run in the background` (status 1).
-
-A single plain `cmd &` is different: it starts the app in the background and returns at once
-with `[bg] cmd`, and `ps` lists it. See [The shell](shell.md#run-something-in-the-background).
+- `$!` is the process number of the last job. `wait` waits for every job; `wait %1` or `wait PID` for
+  one, and sets `$?` to its status, or to 127 when there is no such job.
+- Only an app can be a job. `script.sh &`, `f &`, `( ... ) &`, a word of the shell with `&` and
+  `a && b &` print a message and start nothing.
+- `ls | wc -l > /tmp/count &` makes a job of a whole pipeline, on a board with PSRAM only.
+- In a script on such a board, a job cannot have a `2>`.
+- On a board with PSRAM, a script, or a line that the interpreter runs, waits for its jobs before it
+  ends. So the prompt does not come back until they are done. Start a long-lived program from a script
+  with [`start-stop-daemon`](../../apps/system/bin/start-stop-daemon/README.md).
+- There is no `fg`, `bg`, Ctrl-Z, `kill %1` nor `trap`.
 
 ## Pipes and redirections into /tmp
 
@@ -205,8 +202,7 @@ off again (the default). Anything that is not made only of `n`, `e` and `E` afte
 Any other file descriptor number (`3>`, `4<`, `2>&3`) is refused with
 `shell: unsupported redirection '3>'`, status 2, and nothing runs. Error messages of the `/bin`
 commands go to the error output, so `ls /nonexistent > /tmp/o` still prints the error on the console
-and leaves `/tmp/o` empty. The messages of a built-in (`cd:`, `test:`) stay on the console, and `2>`
-within a line that `/bin/sh` runs is refused for a background job.
+and leaves `/tmp/o` empty. The messages of a built-in (`cd:`, `test:`) stay on the console.
 
 ## Environment
 
@@ -241,41 +237,24 @@ Nothing is cut silently: a command line of more words than the shell holds, a `f
 fit, a glob with too many matches, or an app given more arguments than it can take, stops with
 `shell: too many words (max N)` (status 2) or `<command>: too many arguments` (status 1).
 
+## The two kinds of boards
+
+- **With PSRAM** (the T-Embed, the Guition board), the shell runs simple lines itself and gives the others
+  (`if`, `for`, `$(...)`, `( ... )`, a `.sh` file) to a separate program,
+  [`sh`](../../apps/system/bin/sh/README.md). The variables and the `cd` of such a line stay for the next one,
+  but its functions do not: put functions in a script. A script run by its name keeps everything to itself:
+  the variables it sets and the folder it goes to are gone when it ends. `source FILE` keeps them. When `sh` is not
+  installed, such a line prints `sh: command not found` (127).
+- **Without PSRAM** (the CardPuter, the M5Stack Core), the shell runs scripts itself. Functions you define at the prompt
+  stay, and so do the variables a script sets. There is no `sh` command, no `( ... )`, and a pipeline cannot be a job.
+
 ## What is different from a desktop shell
 
-- On a board with PSRAM (the T-Embed) the shell is a line runner: a line you type that needs the
-  interpreter (`if`, `for`, `$(...)`, `( ... )`, a `.sh` file, `&` in a list) is run by `/bin/sh`.
-  Its variables and `cd` stay for the next line; its functions last for that line only, so put
-  functions in a script, and a script run by name is a subshell: the variables it sets, the
-  functions it defines and the directory it changes to are gone when it ends. `source FILE` keeps
-  them. A board without PSRAM (the CardPuter) has no `/bin/sh`: its shell
-  runs scripts itself, functions and a script's variables persist, and `( ... )` and a `&` after a
-  pipeline are not available there. `cmd &`, `jobs`, `wait` and `$!` work on both kinds of board.
-- `sh FILE [ARGS]` and `sh -c TEXT` run a file or text directly. Without `sh` installed a line that
-  needs it prints `sh: command not found` (127).
-- A command word with a `/` runs an app by path: `./tool`, `../y/tool`, `/sd/apps/tool`
-  (`.dap` is added), on every board. A path that does not exist prints `NAME: not found` (127).
 - Word splitting happens only for `"$@"` and the words of `for`; `$VAR` is a single
   word.
 - Command lines and statements are limited to about 255 characters.
-- Only an external command or pipeline runs in the background: `script.sh &`, `f &`, `( ... ) &`,
-  a builtin with `&` and `a && b &` are refused with a message. There is no `fg`, `bg`,
-  Ctrl-Z or `kill %N`: a task cannot be suspended at an arbitrary point.
-- A subshell runs in the same task, so it is not concurrent and `trap` does not exist.
-
-Where jobs differ from BusyBox `ash`:
-
-- `exit` ends the jobs of the shell, where `ash` leaves them running: the shell reads a job's
-  output, and the system stops the children of an app that ends. Use
-  `start-stop-daemon -S -b -x PATH [-- ARGS]` for a program that must outlive the shell.
-- At most three jobs per shell: the system holds eight child records in all.
-- `sh` waits for the jobs of its text before it ends, so a script or a list on a board with PSRAM
-  holds the prompt until they finish. Start a long-lived program from a script with
-  `start-stop-daemon`.
-- `cmd &; next` is accepted, where Linux reports a syntax error: `dbt shell` types its commands
-  that way.
-- `nohup` and `setsid` do not exist: DuneOS has no `exec`, so the pid they would report would be
-  that of a program that has already ended.
+- At most three jobs, and `exit` ends them. `nohup` and `setsid` do not exist: use `start-stop-daemon`.
+- `cmd &; next` is accepted, where Linux reports a syntax error.
 
 A runnable example is `boards/m5stack-cardputer/etc/script01.sh`: copy it to
-`/sd/bin` and run `script01.sh a 'b c'`; every line it prints starts with `PASS`.
+`/sd/bin` and type `script01.sh a 'b c'`; every line it prints starts with `PASS`.

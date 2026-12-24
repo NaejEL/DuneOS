@@ -1,40 +1,43 @@
 # iw
 
-Scans for WiFi networks, joins one, and shows or drops the WiFi link.
+Shows the WiFi networks around you and the one you are connected to.
 
 ## Example
 
 ```text
-$ iw scan
-$ iw join HomeNet mysecret
-$ iw status
+$ iw dev wlan0 scan
+BSS 00:00:00:00:00:00(on wlan0)
+	freq: 2437
+	signal: -45.00 dBm
+	SSID: cafe
+	capability: ESS Privacy
+$ iw dev wlan0 link
+Connected to 00:00:00:00:00:00 (on wlan0)
+	SSID: cafe
+	signal: -50 dBm
 ```
 
-`scan` prints one row per network, with its name, its signal, its channel and
-whether it is secured. `status` prints the state, the network, the signal and the
-IP address.
+`Privacy` means the network asks for a password. A signal closer to 0 is stronger.
 
-`iw` talks to the WiFi service, so `wifi_daemon` must be running (see
-[`services`](../services/README.md)).
+`iw` asks the WiFi service, [wpa_supplicant](../../wpa_supplicant/README.md), which must be running: start
+it with `wpa_supplicant > /dev/null 2>&1 &`.
 
 ## Usage
 
-```text
-iw scan | status | join [--temp] <ssid> [psk] | disconnect | reconnect
-```
-
 | Command | What it does |
 | --- | --- |
-| `scan` | Lists the networks in range. Gives up after about 8 seconds. |
-| `status` | Prints the state (`up`, `connecting` or `down`), the network, the signal and the IP address. |
-| `join <ssid> [psk]` | Connects to the network. With a `psk` (the password) it is saved in `known.yaml`, and the board joins it again on its own later. |
-| `join --temp <ssid>` | Connects to an open network for this session only, nothing is saved. |
-| `disconnect` | Drops the link. The board does not reconnect by itself. |
-| `reconnect` | Allows automatic connection to the best known network again. |
+| `iw dev` | Names the WiFi interface: `wlan0` |
+| `iw dev wlan0 scan` | Lists up to 16 networks |
+| `iw dev wlan0 scan passive` | The same, but the board only listens and sends nothing |
+| `iw dev wlan0 link` | Shows the current connection, or `Not connected.` |
+| `iw dev wlan0 connect NAME` | Joins an open network, for this time only |
+| `iw dev wlan0 disconnect` | Leaves the network. The board does not join again by itself |
 
-`join --temp` refuses a secured network, and if the attempt fails it does not
-retry. An SSID is at most 32 characters.
+To join a network that has a password, or to save one, use [`wpa_cli`](../wpa_cli/README.md).
 
-`iw` returns status 2 for bad usage and 1 when a command fails.
+A network joined with `connect` is not saved: it is forgotten when the link is lost, and a failed attempt
+is not tried again.
 
-To turn the radio side off and on, see [`ifconfig`](../ifconfig/README.md).
+The address of the access point is always shown as `00:00:00:00:00:00`: the radio does not give it.
+
+A failure prints the reason and ends with status 1.

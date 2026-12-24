@@ -5,19 +5,27 @@ Restarts the board, or restarts it ready to be flashed from a computer.
 ## Example
 
 ```text
+$ reboot
 $ reboot download
 ```
 
-The board restarts into the chip's serial download mode, and your computer can
+The second form restarts the board in the chip's serial download mode, and your computer can
 flash it with no buttons held. This is what `dbt` sends itself when you flash
 (see [Flash from your PC](../../../../docs/user/flashing.md)).
 
 ## Usage
 
-| Command | What it does |
+```text
+reboot [-d SECONDS] [-f] [download]
+```
+
+| Option | What it does |
 | --- | --- |
-| `reboot` | Restart the board now |
-| `reboot download` | Restart into download mode |
+| `-d SECONDS` | Wait this long first, up to 3600 |
+| `-f` | Accepted, changes nothing: a restart here never waits for the services |
+| `download` | Restart into download mode |
+
+Close your files first: nothing is saved for you.
 
 `reboot download` only exists on boards whose USB port is the chip's own (the
 CardPuter and the T-Embed). On a board that does not have it, the command prints

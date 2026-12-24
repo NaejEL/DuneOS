@@ -32,7 +32,7 @@ A panel only appears if the board has the hardware for it. A board without a dim
 | **Brightness** | Up and Down change the level in steps of 10 percent, from 10 to 100. Enter keeps it across reboots. |
 | **Input** | See below. Only the choices the board can use are shown. |
 | **SD card** | Shows the card state, name, size, free space, type, label, open files and whether USB is using it. Enter opens a menu: **Eject** and **Format...** when the card is mounted, **Remount** when it is not (**Format...** also when the card cannot be mounted). Formatting asks for a second confirmation and **erases everything**. |
-| **Network** | Shows the WiFi state, the network name and the signal. If the WiFi app is installed, Enter offers **Open Wi-Fi**. |
+| **Network** | Shows the WiFi state, the network name and the signal, and the board's own network (**AP**). Enter offers **Open Wi-Fi** when the WiFi app is installed, and the name, the passphrase and the on/off switch of the AP when [hostapd](../../system/hostapd/README.md) is. See [Your own WiFi network](../../../docs/user/access-point.md). |
 | **LED ring** | On a board with a LED ring: light on or off, mode, palette, level and, in ambient mode, the effect. Enter steps a row to its next value. |
 | **Restart** | Asks for confirmation, then restarts the board. |
 

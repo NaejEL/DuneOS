@@ -31,9 +31,9 @@ makes DuneOS feel like a device you *use* rather than one you *program*.
 
 Out of the box, a DuneOS device gives you:
 
-- **A shell** — a text command line (over USB, or on-screen) with around thirty
-  built-in commands: list files, read files, check free memory, read the kernel
-  log, poke GPIO pins, configure WiFi, `ping`, and more.
+- **A shell** — a text command line (over USB, or on-screen) with the
+  commands you may know from Linux: list files, read files, check free memory, read the kernel
+  log, poke GPIO pins, configure WiFi, `ping`, and more. See [The shell](shell.md).
 - **A launcher** *(boards with a display)* — an on-screen, scrollable menu of
   your apps, grouped into categories, that you drive with the keyboard or the
   rotary wheel. See [The launcher](the-launcher.md).

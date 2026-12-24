@@ -5,24 +5,31 @@ Shows how much space a folder and everything in it takes.
 ## Example
 
 ```text
-$ du -h /sd/apps
+$ du a
+2	a/b
+1	a/c
+5	a
+$ du -sh /sd/apps
 ```
 
-It prints one line: the total, then the name you gave. Without a name, it measures
-the current folder.
+Each folder has its line, with its size in KiB, and the last line is the total. `-s` keeps only the
+total.
 
 ## Usage
 
 ```text
-du [-h] [PATH]
+du [-s] [-h] [-k] [PATH...]
 ```
 
 | Option | What it does |
 | --- | --- |
-| `-h` | Show the total as 1.0K, 4M... instead of bytes |
+| `-s` | Only the total of each path |
+| `-h` | Sizes as 1.0K, 4.0M |
+| `-k` | Sizes in KiB, the default |
 
-The total is the sum of the file sizes, not the room used on the card, which is
-always a bit larger. There is no line per sub-folder. Folders more than 16 levels
-down are not counted. A path that does not exist ends with status 1.
+Without a path, it measures the current folder.
+
+Each file counts for its size, rounded up to 1 KiB. The room really used on the card is a bit larger. A
+path that does not exist prints an error and ends with status 1.
 
 See also: [df](../df/README.md), [ls](../ls/README.md).

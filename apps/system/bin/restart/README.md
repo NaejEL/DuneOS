@@ -1,30 +1,32 @@
 # restart
 
-Stops a running app or service and starts it again.
+Stops a running service and starts it again, for example after you changed its configuration.
 
 ## Example
 
 ```text
-$ restart wifi_daemon
-restart: 'wifi_daemon' queued
+$ edit /data/syslogd/syslog.conf
+$ restart syslogd
+restart: 'syslogd' queued
 ```
 
-`queued` means the restart is scheduled. The app goes down, then comes back
-a moment later. Check it with [`services`](../services/README.md).
+`queued` means the restart is on its way. The service goes down, then comes back a moment later. Check it
+with [`services`](../services/README.md).
 
 ## Usage
 
 ```text
-restart <name>
+restart NAME
 ```
 
-Take the name from [`ps`](../ps/README.md). Exactly one name is accepted.
-Errors exit with status 1:
+It works on what the board started by itself. A program you started from the shell, with `&`, is refused
+with `failed (-16)`: stop it with [`killall`](../killall/README.md) and type its command again.
+
+Exactly one name is accepted. Errors end with status 1:
 
 | Message | Meaning |
 | --- | --- |
-| `'name' not found` | No app has that name. |
-| `'name' is still starting, try again` | The app is not fully up yet. |
+| `'NAME' not found` | Nothing with this name is running |
+| `'NAME' is still starting, try again` | It is not fully up yet |
 
-To keep a service down, use [`stop`](../stop/README.md); it stays stopped
-until [`start`](../start/README.md) or a reboot.
+To keep a service down, use [`stop`](../stop/README.md).

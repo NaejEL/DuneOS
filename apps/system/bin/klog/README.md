@@ -44,4 +44,4 @@ Because the old lines survive a crash, `klog` right after a reboot often shows
 why the board restarted, including the error text of a failed assertion.
 
 Logs written by apps and services are a different thing: see
-[`logs`](../logs/README.md).
+[`logread`](../logread/README.md).

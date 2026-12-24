@@ -25,12 +25,12 @@ int rc = httpd_listen_on(&srv, listen, port);   /* listen: NULL, "*", "192.168.4
 - A port already in use gives `-EADDRINUSE`, as on Linux: two servers cannot share
   `0.0.0.0:80`. Nothing in DuneOS owns port 80; the first server to ask gets it.
 - `httpd_parse_port_arg()` parses `-p [<addr>|<ifname>:]<port>`, the form BusyBox `httpd`
-  takes. The `web_hello` example app uses it and names no WiFi function, interface or
+  takes. The [`web_hello`](../../apps/user/web_hello/README.md) example app uses it and names no WiFi function, interface or
   address in its code, so the same binary serves on a station, an access point or both.
 
 ## Getting a page
 
-`wget [-q] [-O <file>|-O -] [-T <sec>] <url>` is the command. An app uses
+[`wget`](../../apps/system/bin/wget/README.md) is the command. An app uses
 `<duneos/httpc.h>`: `httpc_get(url, timeout_ms, body_fn, ctx, &status)` for an
 `http://host[:port]/path` URL (no TLS, no redirect).
 
@@ -40,7 +40,7 @@ An app can still open a WiFi network of its own with `duneos_wifi_ap_start()`; i
 `ap_smoke` works and what the services use underneath. One app owns the access point at a
 time: `-EBUSY` goes to the next caller, whether that is another app or `hostapd`, and the
 kernel stops the network when its owner ends. If you only need a network to exist, write a
-[hostapd.conf](reference/hostapd-conf.md) instead and let your app listen.
+[hostapd.conf](../../apps/system/hostapd/README.md) instead and let your app listen.
 
 Declare `NET` and `requires: {wifi: true}`, include `<duneos/wifi.h>`, and use four calls:
 

@@ -1,4 +1,4 @@
-# fwupd
+# companion
 
 Shows and updates the firmware of the second chip some boards carry beside the main one.
 
@@ -8,35 +8,30 @@ The Guition JC4880P443C's WiFi radio is an ESP32-C6 that runs its own firmware.
 DuneOS knows which version it should run:
 
 ```text
-$ fwupd list
-c6 chip=esp32c6 running=<version> pinned=<version> image=<state> recovery=<kind> verdict=<verdict>
+$ companion list
+c6 chip=esp32c6 running=2.3.2 pinned=2.11.7 image=present recovery=physical verdict=update-available
 ```
 
-It prints one line like this for each companion chip.
-
-Nothing updates by itself. The board only reports what it finds at boot, and an
-update is something you start and confirm.
+It prints one line like this for each companion chip. Nothing updates by itself: the board
+only reports what it finds at boot, and an update is something you start and confirm.
 
 - `running` is what the chip answers, `pinned` is the version this DuneOS build is made for.
 - `image` says whether the matching image is on the board: `present`, `absent` (not
-  staged) or `hash-bad` (a file that is not the catalogue's).
+  there) or `hash-bad` (a damaged or different file).
 - `verdict` is `match`, `update-available`, `newer-than-pinned` or `unreadable`.
 
-From your PC, with the board on USB: `python3 tools/dbt.py companion list --usb <port>`.
+A board with no companion chip answers `no companion on this board`.
 
 ## Usage
 
 | Command | What it does |
 | --- | --- |
-| `fwupd list` | One line per companion chip, as above |
-| `fwupd check` | Like `list`, and also says whether the last update took |
-| `fwupd apply ID [--dry-run] [--yes] [--force --reason "WHY"]` | Updates the chip named `ID` |
+| `companion list` | One line per companion chip, as above |
+| `companion check` | Like `list`, and also says whether the last update took |
+| `companion update [ID] [--dry-run] [--yes] [--force --reason "WHY"]` | Updates the chip named `ID`, or the first one |
 
-`fwupd apply` shows the plan, and asks you to type `yes`. `--dry-run` stops after the
-plan and sends nothing. `--yes` skips the question, which is for scripts. While it
-runs the board's WiFi stops, and the board restarts at the end.
-
-A board with no companion chip answers `no companion on this board`.
+`companion update` shows the plan, then asks you to type `yes`. `--dry-run` stops after the
+plan and sends nothing. `--yes` skips the question, which is for scripts.
 
 ## Update
 
@@ -56,9 +51,10 @@ A board with no companion chip answers `no companion on this board`.
    for the board to restart and checks the chip now runs the pinned version.
    `--dry-run` stops after the plan.
 
-`fwupd apply c6` does the same on the board's own shell.
+`companion update c6` does the same on the board's own shell. While it runs the board's WiFi
+stops, and the board restarts at the end.
 
-## What `fwupd` refuses
+## What it refuses
 
 Each refusal has its own message and exit status, and sends nothing to the chip.
 
@@ -74,8 +70,8 @@ Each refusal has its own message and exit status, and sends nothing to the chip.
 | not confirmed | no `yes` and no `--yes` |
 
 `--force --reason "WHY"` lifts the downgrade and no-recovery refusals only, and the
-reason is logged (`klog` and `/sd/var/log/fwupd.log`). It never lifts a wrong chip,
-hash or version.
+reason is logged ([`klog`](../klog/README.md) and `/sd/var/log/companion.log`). It never lifts a
+wrong chip, hash or version.
 
 The exit status is `0` when done, `1` when the update failed, `2` for bad usage, and
 10 or more for each refusal, so a script can tell them apart.
@@ -83,7 +79,7 @@ The exit status is `0` when done, `1` when the update failed, `2` for bad usage,
 ## If an update goes wrong
 
 The update writes the chip's spare slot and switches to it at the end, so an
-interrupted transfer leaves the running firmware untouched: run it again. A firmware
+interrupted transfer leaves the running firmware untouched: start it again. A firmware
 that boots but no longer answers on the radio link is not rolled back by itself.
 Restoring the C6 needs its serial bootloader and `esptool` on a PC. Which pin puts
 the C6 in that bootloader is documented differently by the two sources we have and

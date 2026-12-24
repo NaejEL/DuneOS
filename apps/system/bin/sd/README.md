@@ -1,6 +1,6 @@
 # sd
 
-Looks after the memory card from the shell: shows its state, takes it out safely, mounts it again, checks it and formats it.
+Shows the state of the SD card, and checks that it can be read.
 
 ## Example
 
@@ -17,42 +17,28 @@ protect:  none
 writes:   no error since mount
 usb:      none
 open:     0
-$ sd eject
-SD card ejected
 ```
-
-After `sd eject` the card can be pulled out. `sd remount` mounts it again once you
-put it back. These are the same operations as in Settings, and the way out when
-Settings does not start. The
-[SD card guide](../../../../docs/user/sd-card.md) explains when to use them.
 
 ## Usage
 
 | Command | What it does |
 | --- | --- |
 | `sd info` | Shows the state of the card |
-| `sd eject` | Unmounts the card so it can be pulled out |
-| `sd remount` | Mounts it again |
 | `sd check` | Is `/sd` mounted, and can its root folder be listed? |
-| `sd format [--label NAME] [--yes]` | Erases the card and formats it as FAT |
 
-`sd check` only reads. It prints `ok: /sd is mounted, N entries in its root`, and
-does not check that the filesystem is consistent.
+`sd check` only reads. It prints `ok: /sd is mounted, N entries in its root`, and does not check that the
+filesystem is consistent.
 
-## Formatting
+To take the card out, put it back or erase it, use the commands you know from Linux:
 
-`sd format` without `--yes` erases nothing. It shows what would be lost and
-returns 2:
+| To do this | Use |
+| --- | --- |
+| Take the card out safely | [`umount /sd`](../umount/README.md) |
+| Use it again | [`mount /sd`](../mount/README.md) |
+| Erase it | [`mkfs.vfat /dev/mmcblk0p1`](../mkfs.vfat/README.md) |
 
-```text
-$ sd format --label MYCARD
-```
-
-It prints the card, the used space and the new label, then `All data on the card will be erased; add --yes to proceed.` Run it again with `--yes` to erase and format; it prints `SD card formatted`.
-
-The label is 1 to 11 characters from `A-Z a-z 0-9`, space, `_` and `-`, and does not
-end with a space. `sd format` also works on a card that is not mounted or has been
-ejected.
+`sd eject`, `sd remount` and `sd format [--label NAME] [--yes]` do the same three things. They print a
+reminder of the command above, and will be removed.
 
 ## What `sd info` shows
 
@@ -65,19 +51,7 @@ ejected.
 | `usb` | What holds the card over USB: `MSC owns the card`, `usb.msc built in`, `MTP session open`, or `none` |
 | `open` | Number of files and folders open on the card |
 
-## When it refuses
+[The SD card](../../../../docs/user/sd-card.md) explains what to do with a card that fails.
 
-`eject`, `remount` and `format` refuse with `busy:` and the reason when something
-holds the card: a computer using it over USB, an open file or folder, or another
-SD operation. `sd remount` on a card it cannot read says the card is present but
-unreadable, and points to `sd format --yes`. With no card, it says so.
-
-## Exit status
-
-| Status | Meaning |
-| --- | --- |
-| `0` | Done |
-| `1` | Refused or failed. The message names the reason |
-| `2` | Bad usage, including `format` without `--yes` |
-
-In a script, `$?` tells "refused" apart from "not confirmed".
+The status is 0 when the command worked. A refusal, a failure or a wrong command prints its reason and
+ends with status 1.

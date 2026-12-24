@@ -1,40 +1,37 @@
 # ps
 
-Shows the apps that are running and how much memory each one reserves and really uses.
+Lists the apps and services that are running.
 
 ## Example
 
 ```text
 $ ps
-NAME             DATA   STACK use/rsv     HEAP use/rsv
-launcher          7148     3312/5552        164/6144
-ps                 292     2992/6528          0/8192
-battery_daemon     328     1536/4192          0/0
-btn_gpio            60     1152/3744          0/0
-uart_shell       11116     4720/11264         0/0
-----
-total            18944    13712/31280       164/14336
+  PID USER       TIME COMMAND
+    2 root       0:00 usb_shell
+   11 root       0:00 snake
 ```
 
-This is an M5Stack Core. Each line is one running app, `ps` itself included. All numbers are bytes.
+`PID` is the number [`kill`](../kill/README.md) takes, and `COMMAND` the name
+[`killall`](../killall/README.md) takes. The command you are typing is listed too.
 
 ## Usage
 
 ```text
-ps
+ps [-o COLUMN,COLUMN...]
 ```
 
-`ps` takes no options or arguments. It lists at most 16 apps.
+`-o` chooses the columns: `pid`, `ppid`, `user`, `time`, `comm` and `args`. For example,
+`ps -o pid,comm`.
 
-| Column | Meaning |
-| --- | --- |
-| `NAME` | The app's name. Give this name to [`kill`](../kill/README.md), [`stop`](../stop/README.md) or [`restart`](../restart/README.md). |
-| `DATA` | Memory the app holds for its variables. |
-| `STACK use/rsv` | Stack in use now, and the stack reserved for the app. |
-| `HEAP use/rsv` | Memory the app has allocated, and the memory reserved for it. |
+Some columns are there so that scripts written for Linux work, and always say the same thing: `USER` is
+`root`, `TIME` is `0:00` and `PPID` is `1`, because the board has no users and does not count the
+processor time of each app. `ps aux` is refused.
 
-The last line adds up each column. A large gap between used and reserved
-is memory the app could give back with smaller values in its manifest.
+## The memory of one app
 
-See also [`free`](../free/README.md) for the memory of the whole board and
-[`services`](../services/README.md) for the restart policy of each app.
+```text
+$ cat /proc/11/status
+```
+
+`VmData`, `VmStk` and `VmHeap` are what the app reserved, `StkUsed` and `HeapUsed` what it used of it.
+[`free`](../free/README.md) shows the memory of the whole board.

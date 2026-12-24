@@ -1,6 +1,6 @@
 # services
 
-Lists the background services and whether each one is running or stopped.
+Lists the services and apps of the board, running or stopped, and what happens when they end.
 
 ## Example
 
@@ -8,11 +8,14 @@ Lists the background services and whether each one is running or stopped.
 $ services
 ```
 
-It prints one row per service, under the headings `NAME`, `STATE`, `POLICY` and
-`RESTARTS`. A service you stop with [`stop`](../stop/README.md)
-shows as `stopped`. It
-stays stopped until you run [`start`](../start/README.md) or reboot the board,
-even if its policy says `always`.
+It prints a table with one line per service:
+
+| Column | Meaning |
+| --- | --- |
+| `NAME` | The name to give to [`stop`](../stop/README.md), [`start`](../start/README.md) and [`restart`](../restart/README.md) |
+| `STATE` | `active`, or `stopped` when you stopped it with `stop` |
+| `POLICY` | What the system does when it ends: `always` starts it again, `on-failure` only after an error, `no` leaves it |
+| `RESTARTS` | How many times it was started again since the board started |
 
 ## Usage
 
@@ -20,14 +23,8 @@ even if its policy says `always`.
 services
 ```
 
-No options or arguments. When nothing is running it prints `(no running services)`.
-It lists at most 16 entries.
+It takes no argument and shows at most 16 lines.
 
-| Column | Meaning |
-| --- | --- |
-| `STATE` | `active` if it is running, `stopped` if not. |
-| `POLICY` | What happens when it exits: `always` restarts it, `on-failure` restarts it only after an error, `no` leaves it down. |
-| `RESTARTS` | How many times the system has restarted it. |
-
-To change a service, use [`stop`](../stop/README.md), [`start`](../start/README.md)
-or [`restart`](../restart/README.md). For memory use, see [`ps`](../ps/README.md).
+The services started with the board are listed in its `init.yaml`, see
+[System images and profiles](../../../../docs/dev/dbt/system-images.md). To see only what is running, use
+[`ps`](../ps/README.md).

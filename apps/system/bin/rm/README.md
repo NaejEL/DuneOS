@@ -26,6 +26,7 @@ rm [-rf] FILE...
 
 A name that does not exist is an error (status 1) unless you gave `-f`. `rm`
 with no name prints its usage; `rm -f` with no name does nothing. There is no
-confirmation question, and no wildcard: each file is named.
+confirmation question. The shell turns `*.txt` into the names that match before `rm`
+starts, so list them with [ls](../ls/README.md) first if you are not sure.
 
 See also: [cp](../cp/README.md), [mv](../mv/README.md).

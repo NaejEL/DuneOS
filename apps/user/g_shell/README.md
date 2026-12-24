@@ -23,6 +23,6 @@ A board with a keyboard, such as the CardPuter. A board with only a wheel and bu
 
 ## Notes
 
-* There is no Ctrl-C. To stop a command that hangs, run [`kill`](../../system/bin/kill/README.md) with its name from another shell.
+* There is no Ctrl-C. To stop a command that hangs, use [`killall`](../../system/bin/killall/README.md) with its name from another shell.
 * The line is at most 64 characters.
 * Do not start it from `init.yaml` next to other apps that draw on the screen: they share one display.

@@ -25,6 +25,7 @@ exclude_docs: |
   nfc-usb-relay.md
   /qemu-test-bench.md
   /testing.md
+  user/commands.md
   user/companion-firmware.md
   user/infrared.md
   user/nfc.md

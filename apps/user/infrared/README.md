@@ -56,8 +56,6 @@ python tools/dbt.py ir library fetch --with-flipper-universal  # and the univers
 
 Add `--sd <folder>` to name the card's folder, or `--mtp` to write through the board's USB connection. Without a library, you can also unpack the Flipper-IRDB download by hand into `/sd/infrared/`.
 
-Files from the earlier `/sd/ir` folder are not read any more: move them into `/sd/infrared`.
-
 ## From the shell
 
 | Command | What it does |

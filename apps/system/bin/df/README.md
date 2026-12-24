@@ -8,22 +8,24 @@ Shows how much room each storage has: total, used and free.
 $ df -h
 ```
 
-It prints one row per storage, with the columns `Mounted`, `Size`, `Used` and
-`Avail`. Sizes are in bytes unless you give `-h`. The flash storage is `/` and the SD card
-is `/sd`; they only show when the card is in.
+It prints one row per storage, with the columns `Filesystem`, `Size`, `Used`, `Available`, `Use%` and
+`Mounted on`. The board's own flash is `/`, and the SD card is `/sd`: it only shows when the card is
+in.
 
 ## Usage
 
 ```text
-df [-h] [PATH...]
+df [-a] [-h] [-k] [PATH...]
 ```
 
 | Option | What it does |
 | --- | --- |
-| `-h` | Sizes as 1.2K, 4M, 14G |
+| `-h` | Sizes as 1.2K, 4.0M, 14G |
+| `-k` | Sizes in blocks of 1 KiB, the default |
+| `-a` | Also list the places that have no size, such as `/tmp` |
 
-With a path, only that one is reported; give the storage's own name, such as
-`/sd`. A place with no size, such as `/tmp`, is left out of the full list, and
-named on its own it is an error (status 1).
+With a path, only the storage that holds it is shown: `df /sd/music` shows the card. The first column
+is the kind of storage (`littlefs`, `vfat`). A path that does not exist prints an error and ends with
+status 1.
 
-See also: [du](../du/README.md), [sd](../sd/README.md).
+See also: [du](../du/README.md), [mount](../mount/README.md).

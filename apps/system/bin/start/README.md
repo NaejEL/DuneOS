@@ -1,33 +1,30 @@
 # start
 
-Starts an app or service that you stopped earlier.
+Starts again a service that you stopped with `stop`.
 
 ## Example
 
 ```text
-$ stop wifi_daemon
-stop: 'wifi_daemon' stopped
-$ start wifi_daemon
-start: 'wifi_daemon' started
+$ stop syslogd
+stop: 'syslogd' stopped
+$ start syslogd
+start: 'syslogd' started
 ```
-
-A service stopped with [`stop`](../stop/README.md) or [`kill`](../kill/README.md)
-stays stopped until you run `start` or reboot the board.
 
 ## Usage
 
 ```text
-start <name>
+start NAME
 ```
 
-Exactly one name is accepted. Errors exit with status 1:
+It only knows the services that [`stop`](../stop/README.md) stopped since the board started; they are the
+`stopped` ones in the list of [`services`](../services/README.md). To start any other program, type its
+name, with `&` to keep the prompt ([The shell](../../../../docs/user/shell.md)).
+
+Exactly one name is accepted. Errors end with status 1:
 
 | Message | Meaning |
 | --- | --- |
-| `'name' not found or not stopped` | No stopped app has that name. `start` only brings back what was stopped. |
-| `'name' is already running` | Nothing to do. If you just stopped it, the stop may not have finished: wait a moment. |
-| `'name' out of memory` | There is not enough free RAM to launch it. |
-
-To launch an app that was never running, type its name in the shell, as
-described in [Running apps](../../../../docs/user/running-apps.md).
-[`services`](../services/README.md) lists what is running and what is stopped.
+| `'NAME' not found or not stopped` | `stop` did not stop it |
+| `'NAME' is already running` | Nothing to do. Just after a `stop`, wait a second and try again |
+| `'NAME' out of memory` | Stop another app first |

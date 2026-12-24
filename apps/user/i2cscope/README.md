@@ -56,4 +56,4 @@ Blank lines and lines starting with `#` are ignored. After `name` (free text) an
 
 On a board without a keyboard, the hexadecimal prompts use an on-screen keyboard, and the actions that have a letter on a keyboard are in the action menu.
 
-The same bus can be explored from the shell with [i2c](../../system/bin/i2c/README.md).
+From the shell, [i2cdetect](../../system/bin/i2cdetect/README.md) lists the devices on the same bus.

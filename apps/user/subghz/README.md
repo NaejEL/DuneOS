@@ -76,4 +76,4 @@ Princeton, CAME, Nice FLO, Linear, GateTX and Holtek.
 
 ## Checks without the screen
 
-`subghz selftest`, `subghz noisetest` and `subghz txtest` run the radio tests that print to the console, when `subghz` is in `/bin` or `/sd/bin`. They need the board's radio.
+`subghz selftest`, `subghz noisetest` and `subghz txtest` run the radio tests that print to the console. They need the board's radio.

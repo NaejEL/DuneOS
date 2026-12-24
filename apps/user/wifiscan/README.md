@@ -1,6 +1,6 @@
 # wifiscan
 
-Lists the WiFi access points around you with their signal strength, channel and security, and shows how busy each 2.4 GHz channel is, without ever joining a network. It needs a board with WiFi and a screen, and it is opened from the launcher. It never touches your connection: the WiFi service (`wifi_daemon`) does the scanning and the app only reads the result, starting the service itself if it is not running.
+Lists the WiFi access points around you with their signal strength, channel and security, and shows how busy each 2.4 GHz channel is, without ever joining a network. It needs a board with WiFi and a screen, and it is opened from the launcher. It never touches your connection: the WiFi service ([wpa_supplicant](../../system/wpa_supplicant/README.md)) does the scanning and the app only reads the result, starting the service itself if it is not running.
 
 ## Example
 

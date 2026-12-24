@@ -52,7 +52,7 @@ when they restart; reboot the board to get everything back.
 
 If a format fails the card is left ejected and **Remount** is offered. A card that could not be
 mounted (a card formatted exFAT, or a blank one) shows as `unmountable` and can be formatted here,
-and from the shell with `sd format --yes`.
+and from the shell with [`mkfs.vfat`](../../apps/system/bin/mkfs.vfat/README.md).
 
 ## App data on the card
 
@@ -71,8 +71,6 @@ name, and deleting it brings the shipped one back.
 - Keep file names lowercase: the card ignores case and the flash does not.
 - `icons`, `wallpapers` and `themes.bin` under `/sd/share/` belong to the system, which looks them up
   the same way: the card first, then flash.
-- `i2cscope` scenarios moved from `/sd/i2cscope/` to `/sd/share/i2cscope/`. The old folder is not
-  read any more: move your own `.scn` files once.
 
 ## When a write to the card fails
 
@@ -81,12 +79,12 @@ when the file is closed. A command whose write to the card fails, at that point 
 which file it was and exits non-zero: `echo hi > /sd/file`, `cp` and `touch` all do. On a board that
 talks to the card over SPI (the M5Stack Core), a write the card answers with an error status is
 failed in the kernel too, so it reaches the command as an I/O error. A command that ends with
-status 0 has handed its data to the card; `sd eject` then `sd remount` and a read prove it.
+status 0 has handed its data to the card; `umount /sd` then `mount /sd` and a read prove it.
 
-To check that data really reached the card, run `sd eject` then `sd remount` and read the file
+To check that data really reached the card, run `umount /sd` then `mount /sd` and read the file
 again: the card is unmounted and mounted again, so the read comes from the card and not from memory.
 
-`sd info` helps to name a bad card:
+[`sd info`](../../apps/system/bin/sd/README.md) helps to name a bad card:
 
 - `protect` says `permanent write protect (CSD)` or `temporary write protect (CSD)` when the card
   itself refuses writes, and `none` otherwise. `none set (write protect groups are enabled)` means
@@ -108,4 +106,11 @@ a remount has silently dropped its writes: replace it.
 ## From the shell
 
 The same operations are available from any shell, which is the way out when the launcher
-or Settings does not start. See the [`sd` command](../../apps/system/bin/sd/README.md).
+or Settings does not start.
+
+| Command | What it does |
+| --- | --- |
+| [`umount /sd`](../../apps/system/bin/umount/README.md) | Eject: release the card so it can be pulled out |
+| [`mount /sd`](../../apps/system/bin/mount/README.md) | Remount: use it again |
+| [`mkfs.vfat /dev/mmcblk0p1`](../../apps/system/bin/mkfs.vfat/README.md) | Format: erase everything |
+| [`sd info`](../../apps/system/bin/sd/README.md) | Show the state of the card |

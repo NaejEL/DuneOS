@@ -1,28 +1,36 @@
-# input
+# evtest
 
-Shows the key presses and wheel turns the board receives, to check that the keys work.
+Shows every key press and wheel turn the board receives, to check that the controls work.
 
 ## Example
 
 ```text
-$ input
+$ evtest
 ```
 
-It says `[reading events -- press ESC to stop]`, then prints one line per event.
-Press a key and its name appears, with `press`, `release` or `repeat`. A letter
-or digit is shown between quotes; the special keys by name (`ENTER`, `ESC`, `TAB`,
-`BACKSPACE`, `DELETE`, `CTRL`, `SHIFT`, `ALT`, `OPT`, `FN` and the four arrows).
-Any other key is shown as a hexadecimal code, like `0x81`. A turn of a wheel or
-knob prints `REL  wheel` with `+` or `-` and the number of steps.
+It prints a few lines about the input device, then `Testing ... (interrupt to exit)`. Press a key, and
+each event is one line:
+
+```text
+Event: time 1.234000, type 1 (EV_KEY), code 13 (KEY_ENTER), value 1
+Event: time 61.005000, type 1 (EV_KEY), code 97 (KEY_A), value 0
+Event: time 2.000000, type 2 (EV_REL), code 8 (REL_WHEEL), value -1
+```
+
+- For a key, `value` is `1` when it goes down, `0` when it comes up and `2` while it repeats.
+- For a wheel or a knob (`EV_REL`), `value` is the number of steps, negative the other way.
+- A key with no name here is shown as `?` with its code.
+
+Ctrl-C stops it.
 
 ## Usage
 
 ```text
-input
+evtest [DEVICE]
 ```
 
-`input` takes no argument. Press **ESC** to stop. If the board has no input device
-it says `/dev/input/event0 not available` and returns 1.
+Without a device it reads `/dev/input/event0`, where all the keys, buttons and wheels of a board
+arrive. If the board has no input device, it prints the reason and ends with status 1.
 
-It shows the keys and wheel turns of the first input device
-(`/dev/input/event0`), not the actions apps receive such as select or back.
+It shows the raw events. Apps receive actions such as select or back, worked out from these events and
+the controls of the board. The key names are those of Linux, the code numbers are not.
