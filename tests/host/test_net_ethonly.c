@@ -54,6 +54,21 @@ err_t dns_gethostbyname_addrtype(const char *n, ip_addr_t *a, dns_found_callback
     return ERR_VAL;
 }
 
+#include <stdlib.h>
+#include "lwip/memp.h"
+
+void *memp_malloc(memp_t type)
+{
+    (void)type;
+    return calloc(1, NETDB_ELEM_SIZE);
+}
+
+void memp_free(memp_t type, void *mem)
+{
+    (void)type;
+    free(mem);
+}
+
 char *ipaddr_ntoa_r(const ip_addr_t *a, char *buf, int len)
 {
     return ip4addr_ntoa_r(ip_2_ip4(a), buf, len);
