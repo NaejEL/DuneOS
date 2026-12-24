@@ -17,7 +17,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GUITION = "guition-jc4880p443c"
-BASE = "97a5b0d6f9e9330c05fd938978055480626b5ad7"
+BASE = "a032657dff4d2403882c3789ba7d0e6927dacf6c"  # ESP-IDF 6.1.1, before the OTG port
 GENERATED = ("board_config.h", "sdkconfig.board", "partitions.csv", "idf_target.txt")
 
 
