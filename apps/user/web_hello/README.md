@@ -23,7 +23,7 @@ web_hello [-p [ADDRESS|INTERFACE:]PORT]
 | `web_hello` | Every network the board is on, port 80 |
 | `web_hello -p 8080` | Port 8080 |
 | `web_hello -p ap0:80` | Only the board's own network |
-| `web_hello -p 192.168.4.1:80` | Only that address |
+| `web_hello -p 10.0.0.5:80` | Only that address of the board |
 
 With the name of an interface that has no address yet, it says `(waiting for an address)` and starts answering when it
 gets one.

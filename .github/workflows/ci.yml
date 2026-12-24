@@ -194,8 +194,8 @@ jobs:
           # FLASH-LOOKUP-01 added 2 (test_readdir_no_stat.py: no listing calls stat() before it reads d_type, with its planted case) and raised it by 2; test_flash_lookup is a host C suite, which has no CI floor.
           # Train 2026-12-24 added 5 (test_app_data_deploy.py: the deploy sweep removes only recorded programs, on a directory and over MTP, never a path outside bin and apps, nothing after a failed deploy) and set the floor to what runs here: 4567 collected, less the 27 this job skips (16 with nothing to check, 11 for want of a cross compiler).
           # LINUX-03 and SHELL-RUN-01, merged, added 53 net (the retired service names, no log on flash, the ring-only daemons, ntpd out of the WiFi daemon; the no-`run` guard, the one search order, the board script's bins; the per-file cases of the new bins) and raised it by 53: 4620 collected, 4604 ran where the cross compilers are, less the 11 this job skips for want of one.
-          # WIKI-01 added 27 (the generator's first sentence, group, letter groups, link rewriting and error rules, on fake trees, one pass over the real tree, the excluded-guide link and the page title) and raised it by 29.
-          FLOOR=4622
+          # WIKI-01 added 27 (the generator's first sentence, group, letter groups, link rewriting and error rules, on fake trees, one pass over the real tree, the excluded-guide link and the page title) and raised it by 27: 4647 collected, 4631 ran where the cross compilers are, less the 11 this job skips for want of one.
+          FLOOR=4620
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

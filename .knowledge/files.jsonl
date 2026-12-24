@@ -618,7 +618,7 @@
 {"lang": "yaml", "lines": 19, "path": "apps/user/waves/duneos.yaml", "sha256": "14008a8acf2f22364a211127b0680635110cb915b99e086e307fb1c3dcc75cbd", "size": 499}
 {"lang": "other", "lines": 0, "path": "apps/user/waves/icon.svg", "sha256": "849ce3920db75df75b1c699c8fc4a1bebf9bef06c6afe1068a81c7d69f7e2453", "size": 314}
 {"lang": "cpp", "lines": 317, "path": "apps/user/waves/waves.c", "sha256": "9ea0c6f2c3bda34067a2ffc4a31121aa794ae311b363577ec2418e7c7996768e", "size": 9912}
-{"lang": "markdown", "lines": 35, "path": "apps/user/web_hello/README.md", "sha256": "52cf42608fb31b7c0a3f85271482e4bd8a734a2b9f25216db4ccb4f065eb4e13", "size": 1109}
+{"lang": "markdown", "lines": 35, "path": "apps/user/web_hello/README.md", "sha256": "54e259c7d142ad4562c2d63442e60e4de28c29171b4716409e1b40288627bd09", "size": 1119}
 {"lang": "yaml", "lines": 12, "path": "apps/user/web_hello/duneos.yaml", "sha256": "1c3ef8acc00980e32e99cc1d9bcef129db4a355a4e5e12f5e5edb377c2125fc4", "size": 358}
 {"lang": "cpp", "lines": 93, "path": "apps/user/web_hello/web_hello.c", "sha256": "d253f62a745484317d0ffca7080e37f5e17c41e89007a46acea77f18f1d73980", "size": 2897}
 {"lang": "markdown", "lines": 29, "path": "apps/user/wifi/README.md", "sha256": "23748a750234cee4d274b60a9ae216b66cb6cfbcdc6be310d5b6c4912b9422ca", "size": 2490}
