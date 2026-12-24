@@ -162,3 +162,10 @@ It may be cut by a time limit; its work is then in the tree. When `.harness/runs
 This cycle was cut by a time limit, its work is in the tree. Before anything else read the reports named here and close every finding still open; do not start over.
 
 - .harness/runs/cut-1224-0454/ (builder-1.md )
+
+## AC11 measurements (m5stack-cardputer kernel, builder, 2026-12-24)
+
+- `xtensa-esp32s3-elf-size` after: text 983896, data 209349, bss 2118668 (dec 3311913). The `before` image was not rebuilt in this cycle (no base build available); the other four boards are built by the orchestrator.
+- `sizeof(app_slot_t)`: 608 B (read from DWARF), unchanged, so the `ram_budget.yaml` rows quoting 608 stay correct.
+- Thread record (`duneos_thread_reg_node_t`): 24 B, 4 B more than the 20 B of the base (one `uint32_t depth`), within the 8 B bound.
+- `dns_req_t`: under 256 B (128 B name + semaphore, state, flag, type, address), kernel heap per lookup in flight, freed when lwIP drops the request; 0 B resident.
