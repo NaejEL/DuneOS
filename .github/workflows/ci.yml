@@ -195,7 +195,8 @@ jobs:
           # Train 2026-12-24 added 5 (test_app_data_deploy.py: the deploy sweep removes only recorded programs, on a directory and over MTP, never a path outside bin and apps, nothing after a failed deploy) and set the floor to what runs here: 4567 collected, less the 27 this job skips (16 with nothing to check, 11 for want of a cross compiler).
           # STOP-FORCE-01 added 14 (test_kernel_sections.py: every export has a class, each class goes through its section, no task is deleted without the check, each defect proven on a copy in memory) and raised it by 14; its other suites are host C suites, which have no CI floor.
           # STOP-FORCE-01 fix round 2 added 5 (test_kernel_sections.py: the launching exports are wrapped, a launch with no section is found, the exports taking the supervisor lock are not pure, a section ends as a safe point only at depth 0, the load ends without one) and raised it by 5.
-          FLOOR=4559
+          # STOP-FORCE-01 verifier round 1 added 9 (test_kernel_sections.py: /dev reads run in a section unless the driver declares read_waits, a launch and a spawn are one section, the timer's refused post goes through the policy, a wrapper is compiled where its export is) and raised it by 9.
+          FLOOR=4568
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
