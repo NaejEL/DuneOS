@@ -60,7 +60,7 @@ static uint32_t now_ms(void)
 
 /* /bin/login on the connection: its input, output and errors are the socket. Its exit status
  * is the verdict; a client that stays silent is killed after AUTH_LOGIN_KILL_MS. -1 when the
- * program could not run or did not end. */
+ * program could not run (-2) or did not end (-1). */
 static int run_login(int c)
 {
     char *argv[] = { (char *)"login", NULL };
@@ -75,7 +75,7 @@ static int run_login(int c)
     }
     duneos_spawn_req_t req = { .argv = argv, .actions = act, .n_actions = 3 };
     int pid = 0;
-    if (duneos_spawn(&pid, TELNETD_LOGIN_FILE, &req) != 0) return -1;
+    if (duneos_spawn(&pid, TELNETD_LOGIN_FILE, &req) != 0) return -2;
 
     uint32_t start = now_ms();
     int st = 0;
@@ -158,6 +158,7 @@ void app_main(void)
         while (read(c, drain, sizeof(drain)) > 0) { /* discard negotiation */ }
 
         int status = run_login(c);
+        if (status == -2) write(c, "login unavailable\r\n", 19);
         auth_gate_report(&gate, now_ms(), auth_exit_wrong(status), status == AUTH_EXIT_OK);
         if (status == AUTH_EXIT_OK) shell_run(c, c);
         close(c);

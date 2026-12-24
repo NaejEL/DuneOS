@@ -298,7 +298,7 @@
 {"lang": "cpp", "lines": 93, "path": "apps/system/syslogd/syslogd_cli.h", "sha256": "1ab9946efb45bf15ede13134ffc862b24806aedffe378bf0ba68c2c3127bc7ab", "size": 3644}
 {"lang": "markdown", "lines": 78, "path": "apps/system/telnetd/README.md", "sha256": "bbd2df65992eae0b0275d0c4f1e78d4ccfde92dd45c7fb59aa6759e2a4979183", "size": 3185}
 {"lang": "yaml", "lines": 15, "path": "apps/system/telnetd/duneos.yaml", "sha256": "9a03983d238d5d6289d9ba4d23b97e589622f02c9ac18f3e6e28b9b632d4df41", "size": 644}
-{"lang": "cpp", "lines": 169, "path": "apps/system/telnetd/telnetd.c", "sha256": "616c9449b8e25943d6d7692e1c2bc4d428edfc30dd1cb18f15c317bdf175de7b", "size": 5911}
+{"lang": "cpp", "lines": 170, "path": "apps/system/telnetd/telnetd.c", "sha256": "b48500c3b31715abef374b7342c0218d3a54645444f4b6160e135e32b99821d6", "size": 5986}
 {"lang": "cpp", "lines": 51, "path": "apps/system/telnetd/telnetd_args.c", "sha256": "0834c19b73a17c1ede0eadc2116e6ad274c0b13a2e3cf169e77b74915fcf1361", "size": 1468}
 {"lang": "cpp", "lines": 32, "path": "apps/system/telnetd/telnetd_args.h", "sha256": "b8e3f0e3a12975868340bc5059f03bd5006877e5b24867252f14424a8fe618b0", "size": 1179}
 {"lang": "markdown", "lines": 19, "path": "apps/system/uart_shell/README.md", "sha256": "a70b65a32edcbc25475a0f6efc9942d3fd9ddc5c3c8c4a4882c402bd64f75602", "size": 710}
