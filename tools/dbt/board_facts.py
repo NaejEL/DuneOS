@@ -435,6 +435,16 @@ def display_bl_pin(disp: dict) -> int:
     return int(disp.get("bl_pin", DEFAULT_DISPLAY_BL_PIN))
 
 
+# `power.wake_pin` (ADR 067): a deep-sleep wake pin must sit on an RTC GPIO, which is
+# chip data. Xtensa chips only: the HAL that arms it is arch/xtensa_esp32s3's.
+WAKE_PIN_KEYS = ("pin", "active_low")
+RTC_WAKE_PINS = {
+    "esp32s3": frozenset(range(0, 22)),
+    "esp32s2": frozenset(range(0, 22)),
+    "esp32": frozenset({0, 2, 4, 12, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39}),
+}
+
+
 BACKLIGHT_MODES = ("pwm", "pulse", "switch")
 BACKLIGHT_KEYS = ("mode", "active_low", "pwm_freq_hz")
 DEFAULT_BACKLIGHT_MODE = "switch"

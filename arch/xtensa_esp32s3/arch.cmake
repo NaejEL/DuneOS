@@ -27,6 +27,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap_map.c"  # the S3's idle RAM; empty on every other chip
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep (ADR 067); the neutral power code reaches ESP-IDF's sleep API only here
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_glue.c"  # VFS-NATIVE-01 S3 — lwIP's esp_vfs registration made empty (the --wrap below)
@@ -165,9 +166,10 @@ endif()
 # already covered by a named esp_driver_* component.
 list(APPEND DUNEOS_KERNEL_REQUIRES
     xtensa              # kernel/duneos_kernel/src/supervisor.c:55
-    esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq
+    esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq; hal/hal_sleep.c — esp_sleep.h
     esp_driver_uart     # hal/hal_uart.c:9
     esp_driver_gpio     # hal/hal_gpio.c:9
+    esp_hal_gpio        # hal/hal_sleep.c (hal/rtc_io_ll.h, hal/rtc_io_periph.h)
     esp_driver_i2c      # hal/hal_i2c.c:9
     esp_driver_spi      # hal/hal_spi.c:9
     esp_driver_i2s      # hal/hal_i2s.c:8

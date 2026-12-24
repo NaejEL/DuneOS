@@ -877,6 +877,50 @@ static void test_session_accessor_follows_the_session(void)
     CHECK(!mtp_session_open(&g_m));
 }
 
+static int g_hook_open;
+static int g_hook_close;
+
+static void fake_session_hook(void *ctx, bool open)
+{
+    (void)ctx;
+    if (open) g_hook_open++;
+    else g_hook_close++;
+}
+
+/* ADR 067: the kernel holds a CPU wake lock for exactly the length of a session. */
+static void test_session_hook_tells_the_lock_holder_each_edge_once(void)
+{
+    setup(16);
+    mtp_set_session_hook(&g_m, fake_session_hook, NULL);
+    g_hook_open = g_hook_close = 0;
+
+    open_session();
+    CHECK_INT(g_hook_open, 1);
+    CHECK_INT(g_hook_close, 0);
+    CHECK_INT(cmd(MTP_OP_OPEN_SESSION, 1, 0, 0, 1), MTP_PHASE_RESPONSE);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_SESSION_ALREADY_OPEN);
+    CHECK_INT(g_hook_open, 1);
+
+    CHECK_INT(cmd(MTP_OP_CLOSE_SESSION, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+    CHECK_INT(g_hook_close, 1);
+    CHECK_INT(cmd(MTP_OP_CLOSE_SESSION, 0, 0, 0, 0), MTP_PHASE_RESPONSE);
+    CHECK_INT(g_hook_close, 1);
+
+    open_session();
+    CHECK_INT(g_hook_open, 2);
+    mtp_reset(&g_m);
+    CHECK_INT(g_hook_close, 2);
+    mtp_reset(&g_m);
+    CHECK_INT(g_hook_close, 2);
+
+    g_admin_busy = true;
+    mtp_set_admin_busy(&g_m, fake_admin_busy, NULL);
+    CHECK_INT(cmd(MTP_OP_OPEN_SESSION, 1, 0, 0, 1), MTP_PHASE_RESPONSE);
+    CHECK_INT(mtp_resp_code(&g_m), MTP_RC_DEVICE_BUSY);
+    CHECK_INT(g_hook_open, 2);
+    g_admin_busy = false;
+}
+
 static void test_open_session_is_busy_while_the_card_is_administered(void)
 {
     setup(16);
@@ -1595,6 +1639,7 @@ int main(void)
     test_small_table_never_overflows();
     test_close_session_and_reset_forget_handles();
     test_session_accessor_follows_the_session();
+    test_session_hook_tells_the_lock_holder_each_edge_once();
     test_open_session_is_busy_while_the_card_is_administered();
     test_handles_stable_after_full_enumeration();
     test_board_delete_create_between_refreshes();

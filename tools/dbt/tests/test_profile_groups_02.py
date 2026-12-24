@@ -183,7 +183,7 @@ NEEDS = {
     "usbmode": {"usb_cdc"}, "evtest": {"input_events"},
     "iw": {"wifi"}, "wpa_cli": {"wifi"}, "ping": {"net"}, "i2cget": {"i2c"},
     "i2cset": {"i2c"}, "i2ctransfer": {"i2c"}, "i2c_watch": {"i2c"}, "i2cdetect": {"i2c"}, "shot": {"screen"}, "sd": {"sd_card"}, "umount": {"sd_card"},
-    "mkfs.vfat": {"sd_card"},
+    "mkfs.vfat": {"sd_card"}, "power": {"wake_pin"},
 }
 
 
@@ -217,6 +217,9 @@ def test_the_group_holds_the_four_bins_that_were_left_out_for_a_capability():
     ("sd_card", {}, True),
     ("sd_card", {"has_sd": True}, True),
     ("sd_card", {"has_sd": False}, False),
+    ("wake_pin", {"power": {"wake_pin": {"pin": 0}}}, True),
+    ("wake_pin", {"power": {"screen_off_s": 60}}, False),
+    ("wake_pin", {}, False),
 ])
 def test_the_new_capabilities_follow_the_board_fact(cap, board, expected):
     cfg = {"board": {"name": "t", **board}}

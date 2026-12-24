@@ -210,6 +210,7 @@ static void test_dev_nodes(void)
         { "dsp",          DUNEOS_PERM_AUDIO },
         { "logic0",       0 },
         { "sdctl",        DUNEOS_PERM_FS_READ },
+        { "power",        DUNEOS_PERM_POWER },
         { "companion0",   DUNEOS_PERM_FIRMWARE },
         { "companion3",   DUNEOS_PERM_FIRMWARE },
     };
@@ -273,6 +274,7 @@ static void test_dev_nodes(void)
         "/dev/dspx", "/dev/pcm", "/dev/audio",
         "/dev/lirc", "/dev/lircx", "/dev/ledstrip", "/dev/ledstripx","/dev/sdctl0", "/dev/sdctlx", "/dev/sdctl-1",
         "/dev/shot", "/dev/shotx", "/dev/shot-1",
+        "/dev/power0", "/dev/powerx", "/dev/pwr",
         "/dev/companion", "/dev/companionx", "/dev/companion-1", "/dev/companion0.1",
     };
     for (size_t i = 0; i < sizeof(unmatched) / sizeof(unmatched[0]); i++) {
@@ -453,6 +455,7 @@ static void test_names(void)
         { DUNEOS_PERM_NET_RAW,             "NET_RAW" },
         { DUNEOS_PERM_AUDIO,               "AUDIO" },
         { DUNEOS_PERM_TIME,                "TIME" },
+        { DUNEOS_PERM_POWER,               "POWER" },
         { R | W,                           "FS_READ|FS_WRITE" },
         { (1u << 20) | DUNEOS_PERM_GPIO,   "GPIO|?" },
         { (1u << 20) | (1u << 21),         "?" },

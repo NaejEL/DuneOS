@@ -29,8 +29,14 @@ bool screen_power_kick(bool from_isr);
 int  screen_power_get_timeout(uint32_t *seconds);
 int  screen_power_set_timeout(uint32_t seconds);
 
+/* ADR 067: the display wake lock and the panel switch the deep-sleep path uses
+ * (it does not touch the idle state). */
+void screen_power_set_display_lock(bool held);
+void screen_power_panel_off(void);
 /* The panel is off. Call with drv_input's ring lock held, like decide. */
 bool screen_power_is_off(void);
+/* Same answer, taking the ring lock itself, for a caller that does not hold it. */
+bool screen_power_query_off(void);
 
 #else
 
@@ -42,6 +48,9 @@ static inline bool screen_power_decide(const input_event_t *ev, bool *wake)
 static inline bool screen_power_kick(bool from_isr) { (void)from_isr; return false; }
 static inline int  screen_power_get_timeout(uint32_t *seconds) { (void)seconds; return -1; }
 static inline int  screen_power_set_timeout(uint32_t seconds) { (void)seconds; return -1; }
+static inline void screen_power_set_display_lock(bool held) { (void)held; }
 static inline bool screen_power_is_off(void) { return false; }
+static inline bool screen_power_query_off(void) { return false; }
+static inline void screen_power_panel_off(void) {}
 
 #endif

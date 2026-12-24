@@ -41,3 +41,7 @@ PWR-01 turns the screen off after a period without input and lights it on the ne
 ## Addendum — SETTINGS-04 (2026-12-15)
 
 Wake restores the backlight **level**, not "on": the BL line now belongs to the backlight driver ([056](056-backlight-brightness.md)), `panel_off()`/`panel_on()` go through `backlight_screen_off/on`, and `screen_power_bl_write_allowed()` is gone. `GPIOCHIP_SET_DIR` on the BL line is intercepted as well as `SET_VALUE`, and a `BACKLIGHT_SET` while the screen is off is recorded and does not wake it.
+
+## Addendum — wake locks (2026-12-17)
+
+"Hold the screen on" is the display wake lock of [067](067-wake-locks-and-deep-sleep.md): `/dev/power` with `PM_LOCK_DISPLAY`, released on close or on any app exit. While it is held `screen_idle_tick()` never turns the screen off and input is decided as before; the last release restarts the countdown from the release time, so the screen goes dark one timeout later. Taking the lock while the screen is off does not light it, because an app is not activity. No kernel path takes it by default.

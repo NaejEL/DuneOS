@@ -50,6 +50,7 @@ A command takes a Linux name only when someone who knows the Linux tool succeeds
 | --- | --- | --- |
 | `edit` | `nano` | `nano` is driven by Ctrl chords (Ctrl-X, Ctrl-O), which the keyboard layer does not deliver: `Esc` opens a menu instead. |
 | `companion` | `fwupdmgr` | `fwupdmgr` talks to the fwupd service and its online catalogue for every device of the PC. `companion` updates only the board's second chip, from a file already on the device, and is named after `/dev/companion<N>`. |
+| `power` | `systemctl suspend`, `rtcwake`, `systemd-inhibit` | `systemctl` and `systemd-inhibit` belong to systemd, which is not here. `rtcwake` always takes a wake time and comes back to the running system, where a sleep here is ended by a key and by a restart. `power` is named after `/dev/power` ([ADR 067](067-wake-locks-and-deep-sleep.md)). |
 
 `klog` (Linux: `dmesg`) is the next rename.
 
