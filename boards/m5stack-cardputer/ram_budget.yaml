@@ -9,6 +9,10 @@ exec_pool:
   value: 65536
   source: "CONFIG_DUNEOS_EXEC_POOL_KB=64 (kernel/duneos_loader/Kconfig); boot log 'exec pool ... (64 KB)'"
   date: 2026-12-15
+exec_overflow_max:
+  value: 32768
+  source: "computed: CONFIG_DUNEOS_EXEC_OVERFLOW_KB=32 (kernel/duneos_loader/Kconfig), the most one or two overflow ranges of the 8-bit heap hold together; a load that no extent of the 64 KB pool serves takes a range sized to that app and gives it back with its last block, and is refused when the internal heap would fall under wifi_min_free_internal. Pending the board run (tests/board/exec-overflow-s3.yaml)"
+  date: 2026-12-24
 arena:
   value: 65536
   source: "CONFIG_DUNEOS_APP_ARENA_KB=64 (sdkconfig.defaults:123); free: 'app arena' size 65536"
