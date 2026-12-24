@@ -44,7 +44,7 @@ def find_toolchain_root() -> Path | None:
 
 def stale_build_problem(build_dir: Path, sdkconfig: Path | None = None) -> str:
     """The refusal for a build directory configured by another ESP-IDF, or ""."""
-    root = _env.find_idf_root()
+    root = find_toolchain_root()
     return _env.stale_build_problem(build_dir, root, sdkconfig) if root else ""
 
 
