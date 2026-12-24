@@ -1021,7 +1021,7 @@ static int var_set(const char *name, const char *val)
     SUB_NOTE(name);
     int i = var_find(name);
     if (i < 0) {
-        if (s_nvars >= SH_MAXVARS) return 0;
+        if (s_nvars >= SH_MAXVARS) return -ENOSPC;
         if (!s_vars && !(s_vars = SH_VARS_ALLOC(sizeof(sh_var_t) * SH_MAXVARS))) return -ENOMEM;
         i = s_nvars++;
         sh_strlcpy(s_vars[i].name, name, SH_VARNAME);
@@ -1029,6 +1029,11 @@ static int var_set(const char *name, const char *val)
     sh_strlcpy(s_vars[i].val, val, SH_VARVAL);
     if (getenv(name)) setenv(name, val, 1);   /* an exported variable stays exported */
     return 0;
+}
+
+static void var_fail(int rc)
+{
+    sh_outln(rc == -ENOSPC ? "shell: too many variables" : "shell: out of memory");
 }
 
 /* PATH and HOME are variables the shell has from the start, exported to its children. */
@@ -1729,7 +1734,8 @@ static __attribute__((noinline)) int cmd_export(int argc, char **argv)
         memcpy(name, argv[i], nl);
         name[nl] = '\0';
         const char *val = eq ? eq + 1 : var_get(name);
-        if (eq && var_set(name, val) < 0) { sh_outln("shell: out of memory"); return 1; }
+        int vrc = eq ? var_set(name, val) : 0;
+        if (vrc < 0) { var_fail(vrc); return 1; }
         if (setenv(name, val, 1) != 0) { sh_outln("export: out of memory"); return 1; }
     }
     return 0;
@@ -1831,9 +1837,10 @@ static __attribute__((noinline)) int cmd_local(int argc, char **argv)
         v->existed = i >= 0;
         sh_strlcpy(v->name, name, SH_VARNAME);
         sh_strlcpy(v->val, i >= 0 ? s_vars[i].val : "", SH_VARVAL);
-        if (var_set(name, eq ? eq + 1 : "") < 0) {
+        int vrc = var_set(name, eq ? eq + 1 : "");
+        if (vrc < 0) {
             free(v);
-            sh_outln("shell: out of memory");
+            var_fail(vrc);
             s_loop_ctl = LOOP_RETURN;
             return 1;
         }
@@ -2747,7 +2754,7 @@ static __attribute__((noinline)) void run_assign(const char *name, char *val)
     expand_value(val, v, SH_VARVAL);
     int rc = var_set(name, v);
     free(v);
-    if (rc < 0) sh_outln("shell: out of memory");
+    if (rc < 0) var_fail(rc);
     s_status = rc < 0 ? 1 : 0;
 }
 
@@ -2977,11 +2984,12 @@ static __attribute__((noinline)) int state_read(const char *path, char *text, in
             else if (st == 1) { sh_strlcpy(s_cwd, line, CWD_MAX); st = 2; }
             else if (st == 2) { nv = atoi(line); s_nvars = 0; st = nv > 0 ? 3 : 5; }
             else if (st == 3) { sh_strlcpy(name, line, sizeof(name)); st = 4; }
-            else { if (var_set(name, line) < 0) rc = -ENOMEM; st = ++got >= nv ? 5 : 3; }
+            else { int vrc = var_set(name, line); if (vrc < 0 && !rc) rc = vrc; st = ++got >= nv ? 5 : 3; }
         }
     }
     close(fd);
     if (text) text[tl] = '\0';
+    var_table_trim();
     return rc ? rc : st == 5 ? 0 : -EIO;
 }
 
@@ -3120,7 +3128,8 @@ static __attribute__((noinline)) void ctrl_for(stmts_t *S, const char *var, cons
     int    wc = expand_tokenize(words, wbuf, FOR_WORDS_BYTES, wv, FOR_WORDS_MAX);
     if (expand_refused(FOR_WORDS_MAX)) { free(wbuf); s_status = 2; return; }
     for (int w = 0; w < wc; w++) {
-        if (var_set(var, wv[w]) < 0) { sh_outln("shell: out of memory"); s_status = 1; break; }
+        int vrc = var_set(var, wv[w]);
+        if (vrc < 0) { var_fail(vrc); s_status = 1; break; }
         ctrl_run_range(S, body, end, 1);
         if (loop_stops()) break;
     }

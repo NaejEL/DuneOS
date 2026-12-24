@@ -107,6 +107,39 @@ static void test_a_for_loop_that_cannot_set_its_variable_never_runs_the_body(voi
     CHECK(strstr(g_out, "ran a\nran b\n") != NULL);
 }
 
+static void test_a_full_table_fails_the_loop_and_local_like_a_failed_allocation(void)
+{
+    reset();
+    for (int i = 0; i < SH_MAXVARS; i++) {
+        char n[16];
+        snprintf(n, sizeof(n), "v%d=1", i);
+        run(n);
+    }
+    CHECK_INT(s_nvars, SH_MAXVARS);
+    run("for f in a; do echo ran $f; done");
+    CHECK(strstr(g_out, "ran") == NULL);
+    CHECK(strstr(g_out, "shell: too many variables\n") != NULL);
+    CHECK_INT(s_status, 1);
+    run("export extra=1");
+    CHECK(strstr(g_out, "shell: too many variables\n") != NULL);
+    run("v0=2");
+    CHECK_INT(s_status, 0);
+    CHECK_STR(var_get("v0"), "2");
+}
+
+#ifdef SHELL_SH
+static void test_state_read_gives_the_table_back_when_no_variable_is_left(void)
+{
+    reset();
+    run("x=1");
+    CHECK(s_vars != NULL);
+    put_file("/tmp/st.empty", "0\n0\n/\n0\n");
+    CHECK_INT(state_read("/tmp/st.empty", NULL, 0), 0);
+    CHECK_INT(s_nvars, 0);
+    CHECK(s_vars == NULL);
+}
+#endif
+
 static void test_local_that_cannot_set_its_variable_ends_the_function(void)
 {
     reset();
@@ -193,6 +226,7 @@ int main(void)
     put_file("/dev/null", "");
 
     test_a_for_loop_that_cannot_set_its_variable_never_runs_the_body();
+    test_a_full_table_fails_the_loop_and_local_like_a_failed_allocation();
     test_local_that_cannot_set_its_variable_ends_the_function();
     test_export_and_assignment_that_cannot_set_stop();
     test_a_restore_never_needs_memory();
@@ -200,6 +234,7 @@ int main(void)
     test_a_subshell_restore_never_needs_memory();
 #endif
 #ifdef SHELL_SH
+    test_state_read_gives_the_table_back_when_no_variable_is_left();
     test_the_state_a_hand_off_brings_back_fails_with_enomem();
     (void)sh_main;
 #else
