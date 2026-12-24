@@ -100,7 +100,12 @@ duneos_thread_reg_node_t *duneos_thread_reg_next_victim(duneos_thread_reg_t *r,
  *   caller still reads). It waits, and the caller stops it, or drops the claim.
  *   A thread deleted by force unlinks from outside its own context and is not
  *   asked.
+ * - A refused _may_unlink marks the node leaving: ESP-IDF has already taken the
+ *   thread's key off its list before it calls the destructor, so a delete from here
+ *   would never run it and the node would stay linked for good. _commit_victim then
+ *   refuses the node and drops the claim; the caller resumes the thread, which
+ *   unlinks itself, and _next_victim counts it as pending until it has.
  */
 bool duneos_thread_reg_commit_victim(duneos_thread_reg_node_t *n);
 bool duneos_thread_reg_begin_leave(duneos_thread_reg_node_t *n);
-bool duneos_thread_reg_may_unlink(const duneos_thread_reg_node_t *n);
+bool duneos_thread_reg_may_unlink(duneos_thread_reg_node_t *n);

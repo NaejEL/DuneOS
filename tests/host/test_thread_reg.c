@@ -291,8 +291,33 @@ static void test_a_claimed_thread_neither_leaves_nor_unlinks_by_itself(void)
     CHECK(duneos_thread_reg_next_victim(&r, &s_a, 3, &pending) == NULL);
 }
 
+static void test_a_thread_ending_by_itself_under_a_claim_is_never_deleted(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+    int t;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 4);
+    n.task = &t;
+
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == &n);
+    /* the thread's key destructor runs now and asks to unlink: refused while claimed */
+    CHECK(!duneos_thread_reg_may_unlink(&n));
+    /* the reaper stopped it afterwards: the commit must not delete a thread whose
+     * destructor is already running */
+    CHECK(!duneos_thread_reg_commit_victim(&n));
+    CHECK(!n.reaping);
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == NULL);
+    CHECK(pending == 1);
+    CHECK(duneos_thread_reg_may_unlink(&n));
+    CHECK(duneos_thread_reg_remove(&r, &n));
+    CHECK(duneos_thread_reg_count(&r, &s_a, 4) == 0);
+}
+
 int main(void)
 {
+    test_a_thread_ending_by_itself_under_a_claim_is_never_deleted();
     test_a_claimed_thread_that_entered_a_section_is_not_committed();
     test_a_claimed_thread_neither_leaves_nor_unlinks_by_itself();
     test_a_completed_operation_is_progress_of_its_thread();

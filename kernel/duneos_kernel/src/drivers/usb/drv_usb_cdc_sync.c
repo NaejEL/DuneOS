@@ -17,6 +17,11 @@ bool cdc_sync_ready(void)
     return s_write_mutex != NULL;
 }
 
+bool cdc_rx_ready(void)
+{
+    return s_rx_sem != NULL;
+}
+
 bool cdc_tx_lock(uint32_t timeout_ms, bool forever)
 {
     return osal_mutex_lock_timeout(s_write_mutex, forever ? OSAL_WAIT_FOREVER : timeout_ms) == 0;

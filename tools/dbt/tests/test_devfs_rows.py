@@ -17,6 +17,8 @@ FS_PERM = "kernel/duneos_kernel/src/fs_perm.c"
 TEST_FS_PERM = "tests/host/test_fs_perm.c"
 
 LITERAL_NAME = re.compile(r'\.name\s*=\s*"([^"]+)"')
+# A task made through the OSAL names the task, not a node: `.name = "enc_fallback"`.
+TASK_CONFIG = re.compile(r"osal_task_config_t\s+\w+\s*=\s*\{.*?\};", re.S)
 COMPUTED_NAME = re.compile(r'\bname\s*=(?!\s*")\s*([^;,]+)[;,]')
 SNPRINTF_NAME = re.compile(r'snprintf\(\s*[\w.>-]*name_buf\s*,[^,]+,\s*"([^"]+)"')
 ROW = re.compile(r'\b(named|numbered)\(\s*node\s*,\s*len\s*,\s*"([^"]+)"\s*\)'
@@ -49,6 +51,7 @@ def registered_names(sources):
     ("spi-%d"); a computed name with no readable format is a problem."""
     names, problems = set(), []
     for path, text in sources.items():
+        text = TASK_CONFIG.sub("", text)
         names |= set(LITERAL_NAME.findall(text))
         formats = SNPRINTF_NAME.findall(text)
         names |= set(formats)

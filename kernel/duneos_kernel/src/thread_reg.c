@@ -112,7 +112,7 @@ unsigned duneos_thread_reg_in_section(const duneos_thread_reg_t *r, const void *
 
 bool duneos_thread_reg_commit_victim(duneos_thread_reg_node_t *n)
 {
-    if (n->depth == 0) return true;
+    if (n->depth == 0 && !n->leaving) return true;
     n->reaping = false;
     return false;
 }
@@ -124,7 +124,9 @@ bool duneos_thread_reg_begin_leave(duneos_thread_reg_node_t *n)
     return true;
 }
 
-bool duneos_thread_reg_may_unlink(const duneos_thread_reg_node_t *n)
+bool duneos_thread_reg_may_unlink(duneos_thread_reg_node_t *n)
 {
-    return !n->reaping;
+    if (!n->reaping) return true;
+    n->leaving = true;
+    return false;
 }

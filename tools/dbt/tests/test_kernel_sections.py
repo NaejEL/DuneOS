@@ -215,14 +215,20 @@ def delete_problems(supervisor_text: str) -> list[str]:
         start = text.rfind("\n{\n", 0, m.start())
         before = text[start:m.start()]
         line = text.count("\n", 0, m.start()) + 1
-        # The task is stopped (OSAL C20), then checked against its sections, then deleted.
-        stopped = "osal_task_suspend(" in before
-        checked = ("forced_exit_commit(" in before or "duneos_stop_state_commit(" in before
-                   or "duneos_thread_reg_commit_victim(" in before)
-        if not checked:
-            bad.append(f"supervisor.c: a task is deleted without the section check (line {line})")
-        elif not stopped:
+        # Stop (OSAL C20), check against the sections, resume on a refusal, delete: in that
+        # order, on the stretch after the last stop.
+        stop_at = before.rfind("osal_task_suspend(")
+        if stop_at < 0:
             bad.append(f"supervisor.c: a task is deleted without being stopped first (line {line})")
+            continue
+        after_stop = before[stop_at:]
+        check = re.search(r"forced_exit_commit\(|duneos_stop_state_commit\(|"
+                          r"duneos_thread_reg_commit_victim\(", after_stop)
+        if not check:
+            bad.append(f"supervisor.c: a task is deleted without the section check after the stop "
+                       f"(line {line})")
+        elif "osal_task_resume(" not in after_stop[check.end():]:
+            bad.append(f"supervisor.c: a refused stop does not resume the task (line {line})")
     return bad
 
 
@@ -310,7 +316,12 @@ def test_a_raw_supervisor_lock_is_found(tree):
 
 def test_a_delete_without_the_check_is_found(tree):
     text = tree[SUPERVISOR] + "\nstatic void kill_it(osal_task_t t)\n{\n    osal_task_delete(t);\n}\n"
-    assert any("without the section check" in p for p in delete_problems(text))
+    assert any("without being stopped first" in p for p in delete_problems(text))
+    stopped = text.replace("osal_task_delete(t);", "osal_task_suspend(t);\n    osal_task_delete(t);")
+    assert any("without the section check after the stop" in p for p in delete_problems(stopped))
+    unresumed = ("\nstatic void kill_it(osal_task_t t, app_slot_t *s)\n{\n    osal_task_suspend(t);\n"
+                 "    forced_exit_commit(s, 0);\n    osal_task_delete(t);\n}\n")
+    assert any("does not resume" in p for p in delete_problems(tree[SUPERVISOR] + unresumed))
 
 
 def test_a_delete_without_the_stop_is_found(tree):

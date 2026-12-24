@@ -136,7 +136,7 @@ static int cdc_close(duneos_devfd_t *fd)
 static ssize_t cdc_read(duneos_devfd_t *fd, void *dst, size_t size)
 {
     (void)fd;
-    if (!cdc_sync_ready()) { errno = EIO; return -1; }
+    if (!cdc_rx_ready()) { errno = EIO; return -1; }
     if (size == 0) return 0;
 
     uint8_t *out   = (uint8_t *)dst;

@@ -17,6 +17,7 @@
 #include "freertos/timers.h"
 #include "freertos/event_groups.h"
 #include "esp_system.h"
+#include "duneos/klog.h"
 
 /* Stack depth argument of the create calls: IDF v6 counts BYTES, upstream counts
  * StackType_t words. */
@@ -49,7 +50,25 @@ static inline bool osal_port_task_runs_elsewhere(TaskHandle_t h)
     }
     return false;
 }
-#define OSAL_PORT_TASK_RUNS_ELSEWHERE(h) osal_port_task_runs_elsewhere(h)
+
+/* C20 on two cores: vTaskSuspend of a task another core runs only asks that core to switch
+ * away, and a victim spinning for the kernel lock inside vTaskDelay or a queue wait puts
+ * itself back on a delayed list after the suspend (prvAddCurrentTaskToDelayedList guards
+ * only the termination list). So the settle loop waits for the task to leave every core,
+ * then suspends again until it reads eSuspended, bounded: a task that keeps escaping is
+ * reported, never waited on for good. */
+#define OSAL_PORT_SETTLE_ROUNDS 1000
+static inline void osal_port_task_settle_suspended(TaskHandle_t h)
+{
+    for (int round = 0; round < OSAL_PORT_SETTLE_ROUNDS; round++) {
+        while (osal_port_task_runs_elsewhere(h)) taskYIELD();
+        if (eTaskGetState(h) == eSuspended) return;
+        vTaskSuspend(h);
+    }
+    klog_w("duneos/osal", "task '%s' is not suspended after %d rounds", pcTaskGetName(h),
+           OSAL_PORT_SETTLE_ROUNDS);
+}
+#define OSAL_PORT_TASK_SETTLE_SUSPENDED(h) osal_port_task_settle_suspended(h)
 
 /* Create a task pinned to `cfg->core_id` (valid, not OSAL_CORE_ANY). NULL on failure.
  * Forced inline (-Os would not): task creation gains no call frame. */

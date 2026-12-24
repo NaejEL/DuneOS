@@ -8,7 +8,8 @@
  * osal_mutex_t and friends: this file includes duneos/osal.h, drv_usb_cdc.c includes TinyUSB. */
 
 int      cdc_sync_init(unsigned rx_capacity);
-bool     cdc_sync_ready(void);
+bool     cdc_sync_ready(void);   /* the write mutex exists */
+bool     cdc_rx_ready(void);     /* the RX semaphore exists */
 
 bool     cdc_tx_lock(uint32_t timeout_ms, bool forever);
 void     cdc_tx_unlock(void);

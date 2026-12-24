@@ -24,5 +24,5 @@ def test_no_i2c_master_call_waits_for_ever():
     assert len(calls) == 3
     for call in calls:
         assert not re.search(r",\s*-1\s*\)", call), call
-    assert "portMAX_DELAY" in src            # the bus mutex stays: only transfers are bounded
+    assert "osal_mutex_lock(h->lock)" in src   # the bus mutex stays: only transfers are bounded
     assert "i2c_master_bus_reset" in src

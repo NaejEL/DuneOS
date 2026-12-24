@@ -115,9 +115,14 @@ SUPERVISOR = "kernel/duneos_kernel/src/supervisor.c"
 LOADER = "kernel/duneos_loader/src/loader.c"
 BACKEND_ASSUMPTION = re.compile(r"xTasksWaitingTermination|portCLEAN_UP_TCB|\bIDLE\b|pinned to [Cc]ore 0")
 FREERTOS_NAME = re.compile(
-    r"\b(?:x|v|ux|pc|ul)(?:Task|Queue|Semaphore|Timer|EventGroup|StreamBuffer|Port)[A-Za-z]*\b"
-    r"|\bport[A-Z_]+\b|\bpd(?:TRUE|FALSE|PASS|FAIL)\b|\bconfig[A-Z][A-Z_]+\b"
-    r"|\b(?:TaskHandle|QueueHandle|SemaphoreHandle|TimerHandle|EventGroupHandle|TickType|BaseType|StackType)_t\b")
+    r"\b(?:x|v|ux|pc|pv|ul)(?:Task|Queue|Semaphore|Timer|EventGroup|StreamBuffer|MessageBuffer"
+    r"|Ringbuffer|Port)[A-Za-z]*\b"
+    r"|\bport[A-Z_]+\b|\bpd[A-Z_]+\b|\bconfig[A-Z][A-Z_]+\b|\btask[A-Z_]+\b|\btsk[A-Z_]+\b"
+    r"|\b(?:Ringbuf|StreamBuffer|MessageBuffer|eTask)[A-Za-z_]*\b"
+    r"|\be(?:Running|Ready|Blocked|Suspended|Deleted|Invalid)\b"
+    r"|\b(?:TaskHandle|QueueHandle|SemaphoreHandle|TimerHandle|EventGroupHandle|RingbufHandle"
+    r"|StreamBufferHandle|MessageBufferHandle|TickType|BaseType|UBaseType|StackType)_t\b"
+    r"|\bStatic[A-Za-z]+_t\b")
 
 
 def delete_assumption_problems(text):
@@ -229,3 +234,36 @@ def test_comments_and_the_allowlist_do_not_count():
         "tests/host/x.c": "vTaskDelay(1);\n",
     }
     assert rtos_offenders(files, files.__getitem__) == []
+
+
+FAMILIES = {
+    "pdMS_TO_TICKS": "int t = pdMS_TO_TICKS(5);",
+    "pd constants": "if (r == pdTRUE) {}",
+    "port macros": "portENTER_CRITICAL(&m);",
+    "port type": "static portMUX_TYPE m;",
+    "task macros": "taskYIELD();",
+    "tsk macros": "int p = tskIDLE_PRIORITY;",
+    "UBaseType_t": "UBaseType_t n;",
+    "BaseType_t": "BaseType_t n;",
+    "Static types": "static StaticSemaphore_t s;",
+    "ring buffers": "RingbufHandle_t rb; xRingbufferSend(rb, 0, 0, 0);",
+    "stream buffers": "StreamBufferHandle_t sb = xStreamBufferCreate(8, 1);",
+    "message buffers": "MessageBufferHandle_t mb;",
+    "eTask": "eTaskState st = eTaskGetState(h);",
+    "e states": "if (st == eSuspended) {}",
+    "pvTask": "void *p = pvTaskGetThreadLocalStoragePointer(h, 0);",
+    "pcTask": "const char *n = pcTaskGetName(h);",
+    "xTask": "xTaskCreate(f, \"n\", 1, 0, 1, 0);",
+    "queue": "xQueueSend(q, &m, 0);",
+    "timers": "xTimerStart(t, 0);",
+}
+
+
+def test_every_family_of_freertos_name_is_caught():
+    for family, line in FAMILIES.items():
+        path = "kernel/duneos_kernel/src/drivers/x.c"
+        assert rtos_offenders([path], lambda _p, line=line: f"void f(void) {{ {line} }}\n") == [path], family
+
+
+def test_ordinary_names_are_not_taken_for_freertos():
+    assert not names_freertos("int taskName = 1; const char *portal; int pdf; osal_task_t t;")
