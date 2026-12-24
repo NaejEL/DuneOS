@@ -2117,7 +2117,7 @@
 {"lang": "other", "lines": 1271, "path": "tools/dbt/tests/applibc_readelf.txt", "sha256": "9ef7e43da199481677a612054e99501a1a47f29b6c079fce59c23ec2f5ec49c5", "size": 38253}
 {"lang": "python", "lines": 90, "path": "tools/dbt/tests/bala_led_back.py", "sha256": "f77d9adb6330b59fd78f435dc62014bb431863993fa6b77e3a9bc9151f8f2cd3", "size": 2966}
 {"lang": "python", "lines": 38, "path": "tools/dbt/tests/bspgen_stamp.py", "sha256": "f2dc4bb3ccdc6653afe6b64097a875b927646367f8bccf200b37a37d528c9812", "size": 1782}
-{"lang": "python", "lines": 54, "path": "tools/dbt/tests/conftest.py", "sha256": "0e38c38ee8dae778a4d5fcee51a9ede1b5cef95578a3e2fac0c3c35a737b86ab", "size": 2040}
+{"lang": "python", "lines": 68, "path": "tools/dbt/tests/conftest.py", "sha256": "d2a9583c9c023c70147a275a5fb8337e4c19d3b097b1935937787d07d85aaec9", "size": 2603}
 {"lang": "other", "lines": 47, "path": "tools/dbt/tests/fixtures/st7701_guition_init.txt", "sha256": "c5f06d68a744e0a7871aece434ab982170e722b06686d5bf8d04f1f034525b80", "size": 1298}
 {"lang": "python", "lines": 30, "path": "tools/dbt/tests/icon_tree.py", "sha256": "e3b581238a4ca181c2a521b0b8a8b892792be4939867b34f3daedf8c4191e1f5", "size": 1205}
 {"lang": "python", "lines": 369, "path": "tools/dbt/tests/kernel_macros.py", "sha256": "8454602f6c080e99dd7929af0bf241d457f2eef62ff334d7c395c3f64b377bf5", "size": 15806}
