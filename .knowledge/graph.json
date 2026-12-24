@@ -10551,6 +10551,16 @@
    "src": "specs/SPEC-stdout-bind-01.md"
   },
   {
+   "count": 2,
+   "dst": "DUNEOS_STOP_DEFER_MAX_MS",
+   "src": "specs/SPEC-stop-force-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_stop_force_allowed",
+   "src": "specs/SPEC-stop-force-01.md"
+  },
+  {
    "count": 1,
    "dst": "DUNEOS_APP_DEFAULT_STACK",
    "src": "specs/SPEC-subghz-03-raw-capture.md"
@@ -37993,6 +38003,7 @@
    "specs/SPEC-st7789-01-warnings.md",
    "specs/SPEC-stack-01-main-task-stack.md",
    "specs/SPEC-stdout-bind-01.md",
+   "specs/SPEC-stop-force-01.md",
    "specs/SPEC-subghz-02-transmit-and-sub-files.md",
    "specs/SPEC-subghz-03-raw-capture.md",
    "specs/SPEC-subghz-04-flipper-parity.md",
