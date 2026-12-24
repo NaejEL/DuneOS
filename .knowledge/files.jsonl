@@ -1148,6 +1148,7 @@
 {"lang": "yaml", "lines": 87, "path": "profiles/t-embed-gfx/profile.yaml", "sha256": "b3ba94a5455307eca3b9158b4f1a8fff21fd50c7a6407b0e287a649372e25bb7", "size": 3575}
 {"lang": "yaml", "lines": 35, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "8e27508d8ed4166a9ab57530f8a289b932cc4374a8471c1ef4ef58d9d981f1b0", "size": 1162}
 {"lang": "yaml", "lines": 44, "path": "profiles/t-embed-release/profile.yaml", "sha256": "5c3d68317676cf0f7b11fa9e158205861f653a40e1a589a38fe773db2f55df4a", "size": 1308}
+{"lang": "markdown", "lines": 263, "path": "project/hal-ll-ledger.md", "sha256": "f455d0ede33aef1aabf87913a8ded9ced19dc6b4dd61b637ffc66ba9326cbbe8", "size": 21478}
 {"lang": "yaml", "lines": 45, "path": "project/hal-ll-surface.yaml", "sha256": "0074170cda055bcc0a5f43d25b53d953c3c21f726c77a69049c0bf53660c0d28", "size": 2413}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 308, "path": "project/idf-6.1.1-kconfig.md", "sha256": "e39fd7c53862537c015e6bf5a43567ea4f648c70a46ab4c618f37b25e612ed69", "size": 42022}

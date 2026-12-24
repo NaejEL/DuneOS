@@ -7692,6 +7692,11 @@
   },
   {
    "count": 2,
+   "dst": "CONFIG_DUNEOS_DRV_BACKLIGHT",
+   "src": "project/hal-ll-ledger.md"
+  },
+  {
+   "count": 2,
    "dst": "duneos_supervisor_arena_alloc",
    "src": "project/legacy-audit.md"
   },
@@ -37028,6 +37033,7 @@
    "profiles/t-embed-gfx/profile.yaml",
    "profiles/t-embed-recovery/profile.yaml",
    "profiles/t-embed-release/profile.yaml",
+   "project/hal-ll-ledger.md",
    "project/hal-ll-surface.yaml",
    "project/icon-renderer-prototype.md",
    "project/idf-6.1.1-kconfig.md",
