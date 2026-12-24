@@ -72,7 +72,10 @@ static inline ssize_t duneos_vfs_read(duneos_vfs_t *v, int fd, void *buf, size_t
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->read) return -ENOSYS;
-    return t.backend->read(t.ctx, t.handle, buf, n);
+    bool sec = duneos_vfs_section_begin(t.backend, true);
+    __typeof__(t.backend->read(t.ctx, t.handle, buf, n)) r = t.backend->read(t.ctx, t.handle, buf, n);
+    duneos_vfs_section_end(sec);
+    return r;
 }
 
 static inline ssize_t duneos_vfs_write(duneos_vfs_t *v, int fd, const void *buf, size_t n)
@@ -81,7 +84,12 @@ static inline ssize_t duneos_vfs_write(duneos_vfs_t *v, int fd, const void *buf,
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->write) return -ENOSYS;
-    return t.backend->write(t.ctx, t.handle, buf, n);
+    /* The console passthrough's write runs in a section, as every other call does: the SDK
+     * holds its own locks across it. Its read stays outside, exactly as the SDK serves it. */
+    bool sec = duneos_vfs_section_begin(t.backend, !t.backend->whole_path);
+    __typeof__(t.backend->write(t.ctx, t.handle, buf, n)) r = t.backend->write(t.ctx, t.handle, buf, n);
+    duneos_vfs_section_end(sec);
+    return r;
 }
 
 static inline off_t duneos_vfs_lseek(duneos_vfs_t *v, int fd, off_t off, int whence)
@@ -90,7 +98,10 @@ static inline off_t duneos_vfs_lseek(duneos_vfs_t *v, int fd, off_t off, int whe
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->lseek) return -ENOSYS;
-    return t.backend->lseek(t.ctx, t.handle, off, whence);
+    bool sec = duneos_vfs_section_begin(t.backend, false);
+    __typeof__(t.backend->lseek(t.ctx, t.handle, off, whence)) r = t.backend->lseek(t.ctx, t.handle, off, whence);
+    duneos_vfs_section_end(sec);
+    return r;
 }
 
 static inline int duneos_vfs_fstat(duneos_vfs_t *v, int fd, struct stat *st)
@@ -99,7 +110,10 @@ static inline int duneos_vfs_fstat(duneos_vfs_t *v, int fd, struct stat *st)
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->fstat) return -ENOSYS;
-    return t.backend->fstat(t.ctx, t.handle, st);
+    bool sec = duneos_vfs_section_begin(t.backend, false);
+    __typeof__(t.backend->fstat(t.ctx, t.handle, st)) r = t.backend->fstat(t.ctx, t.handle, st);
+    duneos_vfs_section_end(sec);
+    return r;
 }
 
 static inline int duneos_vfs_fcntl(duneos_vfs_t *v, int fd, int cmd, int arg)
@@ -124,7 +138,10 @@ static inline int duneos_vfs_fcntl(duneos_vfs_t *v, int fd, int cmd, int arg)
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->fcntl) return -ENOSYS;
-    return t.backend->fcntl(t.ctx, t.handle, cmd, arg);
+    bool sec = duneos_vfs_section_begin(t.backend, false);
+    __typeof__(t.backend->fcntl(t.ctx, t.handle, cmd, arg)) r = t.backend->fcntl(t.ctx, t.handle, cmd, arg);
+    duneos_vfs_section_end(sec);
+    return r;
 }
 
 static inline int duneos_vfs_ioctl(duneos_vfs_t *v, int fd, int cmd, void *arg)
@@ -133,7 +150,10 @@ static inline int duneos_vfs_ioctl(duneos_vfs_t *v, int fd, int cmd, void *arg)
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->ioctl) return -ENOSYS;
-    return t.backend->ioctl(t.ctx, t.handle, cmd, arg);
+    bool sec = duneos_vfs_section_begin(t.backend, false);
+    __typeof__(t.backend->ioctl(t.ctx, t.handle, cmd, arg)) r = t.backend->ioctl(t.ctx, t.handle, cmd, arg);
+    duneos_vfs_section_end(sec);
+    return r;
 }
 
 static inline int duneos_vfs_fsync(duneos_vfs_t *v, int fd)
@@ -142,7 +162,10 @@ static inline int duneos_vfs_fsync(duneos_vfs_t *v, int fd)
     int rc = duneos_vfs_fd_get(&v->fds, fd, &t);
     if (rc < 0) return rc;
     if (!t.backend->fsync) return -ENOSYS;
-    return t.backend->fsync(t.ctx, t.handle);
+    bool sec = duneos_vfs_section_begin(t.backend, false);
+    __typeof__(t.backend->fsync(t.ctx, t.handle)) r = t.backend->fsync(t.ctx, t.handle);
+    duneos_vfs_section_end(sec);
+    return r;
 }
 
 int duneos_vfs_stat(duneos_vfs_t *v, const char *path, struct stat *st);

@@ -122,7 +122,7 @@ date and commit.
 | m5stack-cardputer | ap | 54324 | - | 43792 | 10532 | measured | 2026-12-20 | 5937e080 |
 | m5stack-cardputer | apsta | 54400 | - | 43868 | 10532 | measured | 2026-12-20 | 5937e080 |
 | m5stack-core | sta | 57544 | 16384 | 46644 | 10900 | measured | 2026-12-21 | 6d6dd330 |
-| m5stack-core | ap | 73532 | 3712 | 62632 | 10900 | measured | 2026-12-21 | 6d6dd330 |
+| m5stack-core | ap | 52704 | 21504 | 41804 | 10900 | measured | 2026-12-21 | 6d6dd330 |
 | m5stack-core | apsta | 50176 | 21504 | 39276 | 10900 | estimate | 2026-12-20 | the caller's reading: ~67.5 KB idle minus ~18.5 KB with the soft-AP up = ~49 KB; the board run of 2026-12-21 could not measure it: with the soft-AP up and wifi_daemon resident 5436 B were left and `iw join` could not load (alloc failed: relocation chunk 1020 B, heap largest 608 B), so no station joined beside the AP |
 
 #### Permanent: what stopping WiFi does not return, bytes
@@ -298,7 +298,7 @@ minus free in the mode.
 | m5stack-cardputer | sta | 41304 (wifi_daemon included; first bring-up of the boot: 38232 in the netmem rows) | 39668 | 31744 | 278528 | 111380 after stop (12628 below a fresh boot of 132216 with the /tmp files removed, 2026-12-21) | 28588 of 39668 (deinit leaves 11080 below boot) |
 | m5stack-cardputer | ap | 54324 (wifi_daemon and ap_smoke included) | 41216 | 31744 | 278528 | as sta | 30084 of 41216 (deinit leaves 11132 below boot) |
 | m5stack-core | sta | 57544 (wifi_daemon included; first bring-up 37132 in the netmem rows: driver init 30268, lwIP start 4036, attach 544, associated 2284) | 38112 | 16384 | 110592 | 58512 after stop with the /tmp files (66720 with them removed: 12248 below a fresh boot of 78968); after a stop that followed a soft-AP the largest block is 14336 B and the driver does not start again in that boot | 26500 of 38112 (deinit leaves 11612 below boot) |
-| m5stack-core | ap | 73532 (wifi_daemon and ap_smoke included; 52704 with ap_smoke alone) | 39596 | 3712 (21504 with ap_smoke alone) | 110592 | as sta | 27956 of 39596 (deinit leaves 11640 below boot) |
+| m5stack-core | ap | 52704 with ap_smoke alone (73532 with wifi_daemon beside it) | 39596 | 3712 (21504 with ap_smoke alone) | 110592 | as sta | 27956 of 39596 (deinit leaves 11640 below boot) |
 
 Board run of 2026-12-21, `origin/main` 6d6dd330 (stock: `tools/netref` with the same lwIP, WiFi and netif
 Kconfig lines; DuneOS: `cardputer-full`, `m5stack-core-default` and `m5stack-core-netram`). Stock internal

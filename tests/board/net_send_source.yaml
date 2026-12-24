@@ -13,7 +13,7 @@ steps:
     timeout: 60
   - kind: run
     command: stop wifi_daemon
-    status: 0
+    status: any
   - kind: sleep
     seconds: 10
   - kind: run

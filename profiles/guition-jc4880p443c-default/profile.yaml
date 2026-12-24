@@ -23,6 +23,7 @@ apps_flash:
   - gfx_demo
   - splash
   - launcher
+  - recover
   - settings
   - snake
   - tetris

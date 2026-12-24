@@ -118,6 +118,8 @@ static const duneos_dev_driver_t s_drv_shellpipe = {
     .read  = shellpipe_read,
     .write = shellpipe_write,
     .ioctl = shellpipe_ioctl,
+    .write_waits = true,
+    .read_waits  = true,
 };
 
 void drv_shellpipe_register(void)

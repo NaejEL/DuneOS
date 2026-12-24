@@ -23,6 +23,8 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_ir.h"
 #include "duneos/lirc_ioctl.h"
+#include "duneos/stop_wait.h"
+#include "duneos/supervisor.h"
 #include "duneos/osal.h"
 #include "board_config.h"
 #include "ir_mode2.h"
@@ -209,7 +211,10 @@ static ssize_t sg_write(duneos_devfd_t *fd, const void *buf, size_t len)
     if (words == 0 || len % sizeof(uint32_t) != 0) { errno = EINVAL; return -1; }
     if (words > TX_MAX_WORDS) { errno = E2BIG; return -1; }
 
-    int rc = duneos_hal_rf_tx_send(buf, words);
+    /* The frame is started once and waited for in slices that mark progress; a stop cancels it
+     * at the hardware, which leaves the data line low (carrier off). */
+    static const duneos_hal_tx_wait_t wait = { DUNEOS_STOP_SLICE_MS, duneos_tx_go_on, NULL };
+    int rc = duneos_hal_rf_tx_send(buf, words, &wait);
     if (rc < 0) { errno = -rc; return -1; }
     return (ssize_t)len;
 }
@@ -248,7 +253,9 @@ static ssize_t sg_read(duneos_devfd_t *fd, void *buf, size_t len)
         }
         if (got > 0) return (ssize_t)(got * sizeof(uint32_t));
         if (fd->oflags & O_NONBLOCK) { errno = EAGAIN; return -1; }
-        xSemaphoreTake(s_sem, portMAX_DELAY);
+        /* Inside a kernel section: sliced, so a stop request ends it. */
+        xSemaphoreTake(s_sem, pdMS_TO_TICKS(100));
+        if (duneos_supervisor_stop_pending() || duneos_supervisor_stop_overdue()) { errno = EINTR; return -1; }
     }
 }
 

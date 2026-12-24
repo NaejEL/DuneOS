@@ -604,7 +604,7 @@ static int exec_pool_take(const char *who, size_t len, size_t *off)
     return rc;
 #else
     (void)who;
-    return duneos_exec_pool_alloc(&s_exec_extents, len, off);
+    return duneos_exec_pool_alloc_zoned(&s_exec_extents, len, off);
 #endif
 }
 #endif

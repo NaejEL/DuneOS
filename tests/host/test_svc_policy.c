@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include "duneos/supervisor_policy.h"
+#include "duneos/abi.h"
 #include "tassert.h"
 
 /* supervisor.c before SVC-01, verbatim in substance: the reference a run
@@ -321,16 +322,149 @@ static void test_stop_forces_after_grace(void)
     CHECK(DUNEOS_STOP_GRACE_MS > 150 && DUNEOS_STOP_GRACE_MS < 5000);
 }
 
-static void test_stop_defers_inside_io_section(void)
+static void test_stop_never_forced_inside_a_section(void)
 {
     CHECK(duneos_supervisor_stop_force_allowed(false, 0));
     CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_GRACE_MS));
     CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS - 1));
-    CHECK(duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
-    /* the deferral must outlast the grace period and stay under the SD liveness
-     * budget (5000 ms), or a stuck write would reboot the board first */
-    CHECK(DUNEOS_STOP_DEFER_MAX_MS > DUNEOS_STOP_GRACE_MS);
-    CHECK(DUNEOS_STOP_DEFER_MAX_MS < 5000);
+    CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
+    CHECK(!duneos_supervisor_stop_force_allowed(true, UINT32_MAX));
+
+    CHECK_INT(duneos_supervisor_force_verdict(false, 0), DUNEOS_FORCE_DELETE);
+    CHECK_INT(duneos_supervisor_force_verdict(false, UINT32_MAX), DUNEOS_FORCE_DELETE);
+    CHECK_INT(duneos_supervisor_force_verdict(true, 0), DUNEOS_FORCE_REFUSE);
+    CHECK_INT(duneos_supervisor_force_verdict(true, DUNEOS_STOP_DEFER_MAX_MS - 1),
+              DUNEOS_FORCE_REFUSE);
+    CHECK_INT(duneos_supervisor_force_verdict(true, DUNEOS_STOP_DEFER_MAX_MS),
+              DUNEOS_FORCE_LIVENESS);
+    CHECK_INT(duneos_supervisor_force_verdict(true, UINT32_MAX), DUNEOS_FORCE_LIVENESS);
+    /* above a passive survey and a netdev_call (5 s each) */
+    CHECK(DUNEOS_STOP_DEFER_MAX_MS > 5000);
+}
+
+static void test_the_bound_counts_from_the_last_progress(void)
+{
+    duneos_stop_state_t st = { .pending = true, .req_ms = 0, .depth = 1, .progress_ms = 0 };
+    uint32_t t = DUNEOS_STOP_GRACE_MS;
+    CHECK_INT(duneos_stop_state_tick(&st, t), DUNEOS_FORCE_TICK_NONE);
+    CHECK(!st.forced);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_DEFER_MAX_MS), DUNEOS_FORCE_TICK_LIVENESS);
+
+    duneos_stop_state_progress(&st, DUNEOS_STOP_DEFER_MAX_MS - 10);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_DEFER_MAX_MS), DUNEOS_FORCE_TICK_NONE);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_DEFER_MAX_MS - 10 + DUNEOS_STOP_DEFER_MAX_MS),
+              DUNEOS_FORCE_TICK_LIVENESS);
+
+    duneos_stop_state_leave(&st, 40000);
+    CHECK(st.depth == 0);
+    CHECK_INT(duneos_stop_state_tick(&st, 40001), DUNEOS_FORCE_TICK_POST);
+    CHECK(st.forced);
+}
+
+static void test_the_watchdog_obeys_the_same_rule(void)
+{
+    CHECK(duneos_supervisor_force_is_gated(0));
+    CHECK(duneos_supervisor_force_is_gated(125));
+    CHECK(!duneos_supervisor_force_is_gated(126));
+    CHECK(!duneos_supervisor_force_is_gated(127));
+    CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
+}
+
+static void test_a_nested_section_end_is_not_a_safe_point(void)
+{
+    duneos_stop_state_t st = { .pending = true };
+    duneos_stop_state_enter(&st, 10);
+    duneos_stop_state_enter(&st, 11);
+    CHECK(!duneos_stop_state_leave(&st, 12));
+    CHECK_INT(st.depth, 1);
+    CHECK(duneos_stop_state_leave(&st, 13));
+    CHECK_INT(st.depth, 0);
+    CHECK(duneos_stop_state_leave(&st, 14));
+}
+
+static void test_the_bound_never_predates_the_request(void)
+{
+    duneos_stop_state_t st = { .pending = true, .req_ms = 100000, .depth = 1, .progress_ms = 1000 };
+    uint32_t t = 100000 + DUNEOS_STOP_GRACE_MS;
+    CHECK_INT(duneos_stop_state_tick(&st, t), DUNEOS_FORCE_TICK_NONE);
+    CHECK_INT(duneos_stop_state_tick(&st, 100000 + DUNEOS_STOP_DEFER_MAX_MS - 1),
+              DUNEOS_FORCE_TICK_NONE);
+    CHECK_INT(duneos_stop_state_tick(&st, 100000 + DUNEOS_STOP_DEFER_MAX_MS),
+              DUNEOS_FORCE_TICK_LIVENESS);
+}
+
+static void test_the_watchdog_verdict_obeys_the_section_rule(void)
+{
+    CHECK_INT(duneos_supervisor_wdt_verdict(true, false, 0), DUNEOS_FORCE_DELETE);
+    CHECK_INT(duneos_supervisor_wdt_verdict(true, true, 0), DUNEOS_FORCE_REFUSE);
+    CHECK_INT(duneos_supervisor_wdt_verdict(true, true, DUNEOS_STOP_DEFER_MAX_MS - 1),
+              DUNEOS_FORCE_REFUSE);
+    CHECK_INT(duneos_supervisor_wdt_verdict(true, true, DUNEOS_STOP_DEFER_MAX_MS),
+              DUNEOS_FORCE_LIVENESS);
+    CHECK_INT(duneos_supervisor_wdt_verdict(false, true, UINT32_MAX), DUNEOS_FORCE_REFUSE);
+}
+
+static void test_a_section_entered_after_the_decision_is_not_deleted(void)
+{
+    duneos_stop_state_t st = { .pending = true, .req_ms = 0 };
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS), DUNEOS_FORCE_TICK_POST);
+    CHECK(st.forced);
+    duneos_stop_state_posted(&st, true);
+
+    duneos_stop_state_enter(&st, DUNEOS_STOP_GRACE_MS + 1);
+    CHECK(!duneos_stop_state_commit(&st));
+    CHECK(!st.forced);
+    CHECK(st.pending);
+
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS + 100), DUNEOS_FORCE_TICK_NONE);
+
+    duneos_stop_state_leave(&st, DUNEOS_STOP_GRACE_MS + 200);
+    /* the section's end is a safe point: the task completes the stop itself */
+    CHECK_INT(duneos_supervisor_stop_decide(st.pending, true, DUNEOS_STOP_GRACE_MS + 200,
+                                            DUNEOS_STOP_GRACE_MS), DUNEOS_STOP_EXIT);
+}
+
+static void test_a_refused_post_is_retried_on_the_next_tick(void)
+{
+    duneos_stop_state_t st = { .pending = true, .req_ms = 0 };
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS), DUNEOS_FORCE_TICK_POST);
+    duneos_stop_state_posted(&st, false);
+    CHECK(!st.forced);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS + 50), DUNEOS_FORCE_TICK_POST);
+    duneos_stop_state_posted(&st, true);
+    CHECK_INT(duneos_stop_state_tick(&st, DUNEOS_STOP_GRACE_MS + 100), DUNEOS_FORCE_TICK_NONE);
+    CHECK(duneos_stop_state_commit(&st));
+}
+
+/* A watchdog post the full queue refused takes the slot out of `crashed`, so the next check
+ * fires the watchdog again: a slot left marked with its code 125 lost is never killed. */
+static void test_a_refused_watchdog_post_is_retried(void)
+{
+    bool crashed = false;
+    CHECK(duneos_supervisor_wdt_fires(true, true, crashed, 100, 0, 150));
+    crashed = true;                              /* marked at the decision, as the timer does */
+    CHECK(!duneos_supervisor_wdt_fires(true, true, crashed, 100, 0, 200));
+    duneos_wdt_posted(&crashed, false);
+    CHECK(!crashed);
+    CHECK(duneos_supervisor_wdt_fires(true, true, crashed, 100, 0, 250));
+    crashed = true;
+    duneos_wdt_posted(&crashed, true);
+    CHECK(crashed);
+}
+
+/* A wait inside a section ends once the grace of a stop is over, delivered or not, and
+ * never before the request or without one. */
+static void test_a_wait_in_a_section_ends_when_the_grace_is_over(void)
+{
+    duneos_stop_state_t st = { .pending = false, .req_ms = 0 };
+    CHECK(!duneos_stop_state_overdue(&st, 5 * DUNEOS_STOP_GRACE_MS));
+    st.pending = true;
+    st.req_ms = 1000;
+    CHECK(!duneos_stop_state_overdue(&st, 1000 + DUNEOS_STOP_GRACE_MS - 1));
+    CHECK(duneos_stop_state_overdue(&st, 1000 + DUNEOS_STOP_GRACE_MS));
+    st.req_ms = UINT32_MAX - 10;                 /* the clock wraps inside the grace */
+    CHECK(!duneos_stop_state_overdue(&st, 100));
+    CHECK(duneos_stop_state_overdue(&st, DUNEOS_STOP_GRACE_MS));
 }
 
 static void test_fault_exits_stay_immediate(void)
@@ -349,8 +483,153 @@ static void test_stop_code_preserved(void)
     CHECK_INT(duneos_supervisor_stop_code(true), 130);
 }
 
+/* The supervisor's loop with the launch result injected: `res` holds the result of
+ * each successive attempt (0 = it loaded). Returns the steps run, in order. */
+#define MAXSTEPS 8
+typedef struct {
+    duneos_recover_step_t steps[MAXSTEPS];
+    int                   n;
+    bool                  loaded;
+} ladder_t;
+
+static ladder_t run_ladder(bool have_home, bool caller_is_home, const int *res, int nres)
+{
+    ladder_t l = { .n = 0, .loaded = false };
+    duneos_recover_t r;
+    duneos_recover_start(&r, have_home, caller_is_home);
+    while (r.step != DUNEOS_RECOVER_GIVE_UP && l.n < MAXSTEPS) {
+        int err = l.n < nres ? res[l.n] : -EIO;
+        l.steps[l.n++] = r.step;
+        if (err == 0) { l.loaded = true; return l; }
+        duneos_recover_after(&r, err);
+    }
+    return l;
+}
+
+#define S_CALLER DUNEOS_RECOVER_CALLER
+#define S_AGAIN  DUNEOS_RECOVER_CALLER_AGAIN
+#define S_HOME   DUNEOS_RECOVER_HOME
+#define S_FALL   DUNEOS_RECOVER_FALLBACK
+
+static void test_recover_caller_returns(void)
+{
+    const int res[] = { 0 };
+    ladder_t l = run_ladder(true, false, res, 1);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 1);
+    CHECK_INT(l.steps[0], S_CALLER);
+}
+
+static void test_recover_enomem_then_success(void)
+{
+    const int res[] = { -ENOMEM, 0 };
+    ladder_t l = run_ladder(true, false, res, 2);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 2);
+    CHECK_INT(l.steps[1], S_AGAIN);
+}
+
+static void test_recover_caller_fails_twice_then_home(void)
+{
+    const int res[] = { -ENOMEM, -ENOMEM, 0 };
+    ladder_t l = run_ladder(true, false, res, 3);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 3);
+    CHECK_INT(l.steps[2], S_HOME);
+}
+
+static void test_recover_other_error_skips_the_second_try(void)
+{
+    const int res[] = { -ENOENT, 0 };
+    ladder_t l = run_ladder(true, false, res, 2);
+    CHECK(l.loaded);
+    CHECK_INT(l.steps[1], S_HOME);
+}
+
+static void test_recover_home_fails_then_fallback(void)
+{
+    const int res[] = { -ENOENT, -ENOENT, 0 };
+    ladder_t l = run_ladder(true, false, res, 3);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 3);
+    CHECK_INT(l.steps[2], S_FALL);
+}
+
+static void test_recover_all_fail_gives_up(void)
+{
+    const int res[] = { -ENOMEM, -ENOMEM, -ENOENT, -ENOENT };
+    ladder_t l = run_ladder(true, false, res, 4);
+    CHECK(!l.loaded);
+    CHECK_INT(l.n, 4);
+    CHECK_INT(l.steps[0], S_CALLER);
+    CHECK_INT(l.steps[1], S_AGAIN);
+    CHECK_INT(l.steps[2], S_HOME);
+    CHECK_INT(l.steps[3], S_FALL);
+}
+
+static void test_recover_the_caller_is_home_is_not_tried_twice(void)
+{
+    const int res[] = { -ENOENT, 0 };
+    ladder_t l = run_ladder(true, true, res, 2);
+    CHECK(l.loaded);
+    CHECK_INT(l.n, 2);
+    CHECK_INT(l.steps[0], S_CALLER);
+    CHECK_INT(l.steps[1], S_FALL);
+}
+
+static void test_recover_no_home_goes_to_the_fallback(void)
+{
+    const int res[] = { -ENOENT, 0 };
+    ladder_t l = run_ladder(false, false, res, 2);
+    CHECK(l.loaded);
+    CHECK_INT(l.steps[1], S_FALL);
+}
+
+static void test_recover_limbo_restarts_after_ten_seconds(void)
+{
+    CHECK(!duneos_recover_limbo_expired(1000, 10999, false));
+    CHECK(duneos_recover_limbo_expired(1000, 11000, false));
+    CHECK(!duneos_recover_limbo_expired(1000, 60000, true));
+    CHECK(duneos_recover_limbo_expired(0xFFFFFF00u, 0x00002800u, false));
+}
+
+static void test_recover_a_daemon_is_not_a_foreground_app(void)
+{
+    CHECK(duneos_recover_slot_is_foreground(true, DUNEOS_PERM_FB | DUNEOS_PERM_INPUT));
+    CHECK(!duneos_recover_slot_is_foreground(true, DUNEOS_PERM_NET | DUNEOS_PERM_NET_ADMIN));
+    CHECK(!duneos_recover_slot_is_foreground(false, DUNEOS_PERM_FB));
+}
+
+static void test_recover_a_failing_fallback_screen_is_not_a_dismissal(void)
+{
+    CHECK(duneos_recover_screen_dismissed(0));
+    CHECK(!duneos_recover_screen_dismissed(10));
+    CHECK(!duneos_recover_screen_dismissed(127));
+    CHECK(!duneos_recover_screen_dismissed(143));
+}
+
+static void test_recover_a_stop_still_cancels_the_handoff(void)
+{
+    CHECK_INT(duneos_supervisor_exit_action(DUNEOS_RESTART_ALWAYS, 0, true, false, true),
+              DUNEOS_EXIT_ACTION_STOPPED);
+    CHECK_INT(duneos_supervisor_exit_action(DUNEOS_RESTART_ALWAYS, 0, false, false, true),
+              DUNEOS_EXIT_ACTION_HANDOFF);
+}
+
 int main(void)
 {
+    test_recover_caller_returns();
+    test_recover_enomem_then_success();
+    test_recover_caller_fails_twice_then_home();
+    test_recover_other_error_skips_the_second_try();
+    test_recover_home_fails_then_fallback();
+    test_recover_all_fail_gives_up();
+    test_recover_the_caller_is_home_is_not_tried_twice();
+    test_recover_no_home_goes_to_the_fallback();
+    test_recover_limbo_restarts_after_ten_seconds();
+    test_recover_a_daemon_is_not_a_foreground_app();
+    test_recover_a_failing_fallback_screen_is_not_a_dismissal();
+    test_recover_a_stop_still_cancels_the_handoff();
     test_exit_log_level();
     test_fd_reclaim_log_level();
     test_matrix();
@@ -366,7 +645,16 @@ int main(void)
     test_breaker_clock_wrap();
     test_stop_at_safe_point_exits();
     test_stop_forces_after_grace();
-    test_stop_defers_inside_io_section();
+    test_stop_never_forced_inside_a_section();
+    test_the_bound_counts_from_the_last_progress();
+    test_the_watchdog_obeys_the_same_rule();
+    test_a_section_entered_after_the_decision_is_not_deleted();
+    test_a_refused_post_is_retried_on_the_next_tick();
+    test_a_refused_watchdog_post_is_retried();
+    test_a_wait_in_a_section_ends_when_the_grace_is_over();
+    test_a_nested_section_end_is_not_a_safe_point();
+    test_the_bound_never_predates_the_request();
+    test_the_watchdog_verdict_obeys_the_section_rule();
     test_fault_exits_stay_immediate();
     test_stop_code_preserved();
     return t_report("test_svc_policy");

@@ -96,6 +96,18 @@ driver is not compiled, so it contributes nothing to the registry.
     mounts, from `vfs.c`) and stay manually wired in `vfs_dev.c`. Don't convert
     them to the macro.
 
+## Kernel sections: what a stop never interrupts
+
+A call into the kernel that holds something a task delete would strand (a lock, a file descriptor, a socket, the radio, a buffer a callback still writes) runs in a kernel section. While an app is inside one, a stop waits for the call to return and the app leaves at the next safe point; the kernel never deletes it in the middle. A section that makes no progress for 15 s reboots the board and names the app.
+
+Rules for a driver:
+
+- Every function an app can reach through the export table or the API table is in a section. Wrap the call with `DUNEOS_SECTION(call)` from `duneos/section.h`, or go through the VFS dispatcher, which opens one around each backend call.
+- A call that waits for a long time (a read that blocks, a lookup, an association) does not hold its section for the whole wait: wait in slices, or end the wait with `duneos_supervisor_stop_pending()` or `duneos_supervisor_stop_overdue()` (the grace of a stop whose signal a handler took is over), and return `EINTR`. A wait inside a section that looks at only the first leaves a healthy app to the 15 s reboot after a handled signal. A backend whose read and write wait sets `.waits = true`, and the dispatcher then opens no section around them; `/dev` is such a backend. It opens a section around every driver read and write; the wait for readiness of a blocking read comes first and is outside any, so it holds nothing. Every driver read and write is bounded: a call that can last longer than a few seconds goes out in pieces (a serial write), reporting `duneos_supervisor_io_progress()` after each and looking at the stop between two. A transmission the hardware runs on its own (an infrared or sub-GHz frame) is never cut: it is started once and waited for in short slices whose `go_on` is `duneos_tx_go_on` from `duneos/stop_wait.h`, which marks progress and cancels the frame at the hardware when a stop is pending or overdue. A driver whose `read` or `write` waits for a peer, owns nothing meanwhile and cannot end that wait at a stop (the shell pipe) sets `read_waits` or `write_waits` in `duneos_dev_driver_t`, and `/dev` opens no section around that call. Nothing else does: a driver that takes its own lock or writes into the caller's buffer in `read` runs in a section.
+- The end of a section is a safe point only for the outermost one. A wrapper that still has bookkeeping after the call (recording a file descriptor, binding a handle) opens its own section around both, so a stop never lands between them.
+- Memory a late callback may write belongs to the kernel, not to the caller's stack or heap: the caller can be gone when it fires.
+- A new export gets a class in `kernel/duneos_kernel/src/section_classes.txt`; the test fails until it has one.
+
 ## Per-fd state: the `priv[]` convention
 
 The devfs never heap-allocates per-open state. Each open file descriptor carries

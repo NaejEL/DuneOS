@@ -125,7 +125,9 @@ void osal_mem_info(uint32_t flags, osal_mem_info_t *out)
 int duneos_getpid(void) { return g.pid; }
 
 static int s_io_depth;
+bool duneos_supervisor_signal_point(void) { return false; }
 bool duneos_supervisor_stop_pending(void) { return false; }
+bool duneos_supervisor_stop_overdue(void) { return false; }
 void duneos_supervisor_io_enter(void) { s_io_depth++; }
 void duneos_supervisor_io_leave(void) { s_io_depth--; }
 
