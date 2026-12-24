@@ -93,6 +93,7 @@ DuneOS/
 ├── arch/
 │   ├── xtensa_esp32s3/
 │   │   ├── hal/hal_*.c             # ESP-IDF HAL impl for uart/gpio/i2c/spi/adc/time
+│   │   │                          #   hal_pwm.c is on ledc_ll.h through ll_idf.h (ADR 085), the others still on driver/*
 │   │   └── reloc/loader_reloc_xtensa.c  # STUB — Phase 28 extraction target
 │   ├── xtensa_esp32/               # plain ESP32 (kincony-A16, m5stack-core): hal_eth.c + hal_phy.c (RMII/MDIO)
 │   └── riscv32/                    # arch.cmake (three-signal guard) + reloc/loader_reloc_riscv.c, the
@@ -236,7 +237,7 @@ Two tiers: `third_party/` git submodules for pure-C libs (cJSON, LittleFS — no
 
 ## Implementation Status
 
-**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in [`project/roadmap/delivered.md`](project/roadmap/delivered.md) (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **82** today, 000 to 066, 068, 069, 071, 072 and 074 to 084).
+**DONE:** Phases 1–14, 16–19, 21–23, and Phase 24's HAL scope. Phase 24 itself still carries open driver items in [`project/roadmap/delivered.md`](project/roadmap/delivered.md) (BQ27220 #1 and GPIO expanders #3 awaiting hardware, uinput #5 disputed), and 24.12 is in progress (spec: `specs/SPEC-24-12-spidev-termios.md`); `vfs.h` is `int`/-errno since N4. Phase 15 superseded by 18. Phase 24.5 (13 ADRs closed in that phase — ADR 000-012; `docs/adr/` holds **83** today, 000 to 066, 068, 069, 071, 072 and 074 to 085).
 
 **PARTIAL:** Phase 20 — Memory hardening: heap caps, WDT, exception handler, pointer validation and the
 **stack canary** (`sdkconfig.defaults:30` `CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y` +
@@ -284,6 +285,7 @@ phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROAD
 - **Permissions**: `duneos_symbol_t.required_perm` bitmask checked against `manifest.permissions` at symbol resolution — and FS_WRITE, FS_READ and the device bits **also at call time**, because libdune defines `open`/`stat`/`opendir`/`unlink`/`rename`/`mkdir`/`rmdir` inside the app, so the load-time check never sees them (ADR 046). The kernel wrappers (`api.c`, `duneos_open` in `symbols.c`) refuse a write-mode open (any of `O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND`; a `/dev/*` open is decided by its node's bit instead) or a mutation with `-1`/`EACCES` plus one `klog_w`. A captured app is judged by its **own** manifest, never the shell's; a thread made through the API table inherits its creator's; an unattributed task holds no permission. FS_READ and the device-node bits are call-time too (ADR 047): a reading `open`, `stat` and `opendir` need FS_READ (`O_RDWR` needs both FS bits), and `open` of a `/dev` node needs only the bit its name maps to (`gpiochip*` GPIO, `spi-*` SPI, `fb*` FB, `input/*` INPUT, …; `null`/`zero`/`kmsg`/`shellpipe`/`logic0` exempt; the ESP-IDF console paths `console`, `uart/…`, `secondary`, `cdcacm` need UART; any other name is refused to every app, fail-closed, PERM-03). A display app therefore declares GPIO|SPI|FB, and a bin that reads `/tmp/.exec_args` declares FS_READ. Launching lends no authority: each callee runs under its own manifest, and the caller is not checked.
 - **`dup`/`dup2`**: cannot safely take their address in the kernel libc (PicoLibc) — wrapped as `duneos_dup`/`duneos_dup2`.
 - **Circular dependency (duneos_kernel ↔ duneos_loader)**: broken via registered function pointers. The kernel never includes `duneos/loader.h`.
+- **HAL files move from `driver/*` to ESP-IDF's `hal/<x>_ll.h`, through one thin layer** ([ADR 085](docs/adr/085-hardware-layer-on-ll-headers.md)): `arch/xtensa_esp32s3/hal/ll_idf.h` refuses any ESP-IDF version but 6.1.1 and is the only file that takes the clock-gate lock (`PERIPH_RCC_ATOMIC`), the clock tree and the pad reservation; a HAL file calls `<x>_ll_*` directly, never the lock, `esp_intr_alloc` or `gdma_*` (`test_hal_ll_confinement.py`). The LL functions in use are the tracked list `project/hal-ll-surface.yaml` (`test_hal_ll_surface.py`), the headers are not a stable interface. Converted so far: `hal_pwm.c` (the previous backend is `hal_pwm_idf.c`, built only with `DUNEOS_HAL_PWM_BACKEND=idf`, never shipped). A stage that costs RAM is not merged; the costs and the order of the stages are in `project/hal-ll-ledger.md`.
 - **FreeRTOS stays until Phase 26** (OSAL). Phase 24 (DHI) only removes hardware-peripheral IDF includes from drivers.
 - **Kernel error convention**: `int`, return 0 on success, -errno on failure. No `duneos_status_t` enum (ADR 001).
 
@@ -356,7 +358,7 @@ phase status, the ones below plus every closed one, lives in [`ROADMAP.md`](ROAD
 
 ## References
 
-- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**82** ADRs, 000 to 066, 068, 069, 071, 072 and 074 to 084, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
+- **Architecture Decision Records** — [`docs/adr/`](docs/adr/) (**83** ADRs, 000 to 066, 068, 069, 071, 072 and 074 to 085, as of 2026-12). Authoritative for design intent. Note ADRs 025-038 describe delivered work that no roadmap phase accounts for; the gap is recorded in `ROADMAP.md`, not resolved.
 - **Unscheduled ideas** — [`docs/backlog.md`](docs/backlog.md)
 - **Roadmap** — [`ROADMAP.md`](ROADMAP.md) plus [`project/roadmap/`](project/roadmap/). Phases (delivered and next) plus the open rows of the 2026-09 legacy-audit debt; the full record (LEG-01…LEG-41) is [`project/legacy-audit.md`](project/legacy-audit.md). `ROADMAP.md` is a front page (what runs where, Now, Next, Later, Waiting on the owner); the detail lives in `project/roadmap/` (`delivered.md`, `apps.md`, `platform.md`, `milestone-xtensa.md`, `workstreams.md`, `board-runs-pending.md`, `board-runs-passed.md`). The orchestrator updates Now, Next and Waiting on the owner at each merge; no test enforces it.
 - Flipper Zero FAP loader: [flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware)

@@ -85,8 +85,36 @@ if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
 endif()
 
 # The backlight driver's PWM output (LEDC is the same on every Espressif chip).
+# HAL-LL-01 comparison builds, never a shipped image: DUNEOS_HAL_PWM_BACKEND=idf in the environment
+# of the configure builds the previous LEDC-driver backend (hal_pwm_idf.c) instead of hal_pwm.c,
+# DUNEOS_HAL_PWM_PROBE=1 adds the register read-back probe (hal_pwm_probe.c). The environment is
+# re-read on every configure and recorded in the cache, as DUNEOS_WIFI_BLOB_TRACE is.
+if("$ENV{DUNEOS_HAL_PWM_BACKEND}" STREQUAL "idf")
+    set(_hal_pwm_idf ON)
+else()
+    set(_hal_pwm_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_PWM_PROBE} AND NOT "$ENV{DUNEOS_HAL_PWM_PROBE}" STREQUAL "0")
+    set(_hal_pwm_probe ON)
+else()
+    set(_hal_pwm_probe OFF)
+endif()
+if(NOT "${_hal_pwm_idf}/${_hal_pwm_probe}" STREQUAL "${DUNEOS_HAL_PWM_BUILT}")
+    message(STATUS "DUNEOS_HAL_PWM idf/probe: ${DUNEOS_HAL_PWM_BUILT} -> ${_hal_pwm_idf}/${_hal_pwm_probe}")
+endif()
+set(DUNEOS_HAL_PWM_BUILT "${_hal_pwm_idf}/${_hal_pwm_probe}" CACHE INTERNAL "PWM backend and probe of the last configure")
+if(_hal_pwm_idf OR _hal_pwm_probe)
+    message(WARNING "DUNEOS_HAL_PWM: this is a comparison build, not a shipped image")
+endif()
 if(CONFIG_DUNEOS_DRV_BACKLIGHT)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm.c")
+    if(_hal_pwm_idf)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm_idf.c")
+    else()
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm.c")
+    endif()
+    if(_hal_pwm_probe)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm_probe.c")
+    endif()
 endif()
 
 # A MIPI-DSI panel behind /dev/fb0. DSI, the DPI scan-out and the PPA exist only on the P4, so
@@ -112,9 +140,14 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc.c
     esp_timer           # hal_time.c
-    esp_driver_ledc     # hal_pwm.c
+    esp_hal_ledc        # hal_pwm.c — hal/ledc_ll.h
     esp_driver_i2s      # hal_i2s.c
 )
+
+# hal_pwm.c is written on hal/ledc_ll.h (esp_hal_ledc); the LEDC driver is only the comparison backend.
+if(_hal_pwm_idf)
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_ledc)
+endif()
 
 if(IDF_TARGET STREQUAL "esp32p4")
     list(APPEND DUNEOS_KERNEL_REQUIRES

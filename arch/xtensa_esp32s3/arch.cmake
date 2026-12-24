@@ -76,8 +76,37 @@ if(CONFIG_DUNEOS_DRV_LEDSTRIP)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ledstrip.c")
 endif()
 
+# HAL-LL-01 comparison builds, never a shipped image: DUNEOS_HAL_PWM_BACKEND=idf in the environment
+# of the configure builds the previous LEDC-driver backend (hal_pwm_idf.c) instead of hal_pwm.c,
+# DUNEOS_HAL_PWM_PROBE=1 adds the register read-back probe (hal_pwm_probe.c). The environment is
+# re-read on every configure and recorded in the cache, as DUNEOS_WIFI_BLOB_TRACE is.
+if("$ENV{DUNEOS_HAL_PWM_BACKEND}" STREQUAL "idf")
+    set(_hal_pwm_idf ON)
+else()
+    set(_hal_pwm_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_PWM_PROBE} AND NOT "$ENV{DUNEOS_HAL_PWM_PROBE}" STREQUAL "0")
+    set(_hal_pwm_probe ON)
+else()
+    set(_hal_pwm_probe OFF)
+endif()
+if(NOT "${_hal_pwm_idf}/${_hal_pwm_probe}" STREQUAL "${DUNEOS_HAL_PWM_BUILT}")
+    message(STATUS "DUNEOS_HAL_PWM idf/probe: ${DUNEOS_HAL_PWM_BUILT} -> ${_hal_pwm_idf}/${_hal_pwm_probe}")
+endif()
+set(DUNEOS_HAL_PWM_BUILT "${_hal_pwm_idf}/${_hal_pwm_probe}" CACHE INTERNAL "PWM backend and probe of the last configure")
+if(_hal_pwm_idf OR _hal_pwm_probe)
+    message(WARNING "DUNEOS_HAL_PWM: this is a comparison build, not a shipped image")
+endif()
+
 if(CONFIG_DUNEOS_DRV_BACKLIGHT)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_pwm.c")
+    if(_hal_pwm_idf)
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_pwm_idf.c")
+    else()
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_pwm.c")
+    endif()
+    if(_hal_pwm_probe)
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_pwm_probe.c")
+    endif()
 endif()
 
 # OSAL-04: the portable WiFi driver reaches IDF's lwIP start and the raw 802.11
@@ -144,13 +173,18 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_i2s      # hal/hal_i2s.c:8
     esp_partition       # hal/hal_flash.c:8
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
-    esp_driver_ledc     # hal/hal_pwm.c:7
+    esp_hal_ledc        # hal/hal_pwm.c — hal/ledc_ll.h
     esp_driver_pcnt     # hal/hal_encoder.c:22
     esp_driver_rmt      # hal/hal_ir.c:12
     esp_adc             # hal/hal_adc.c:12
     esp_timer           # hal/hal_time.c:10
     esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
 )                       # targets; the RMII impl is plain-ESP32 only
+
+# hal_pwm.c is written on hal/ledc_ll.h (esp_hal_ledc); the LEDC driver is only the comparison backend.
+if(_hal_pwm_idf)
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_ledc)
+endif()
 
 # esp_netif is off the WiFi path (Phase 27 N3); only the plain-ESP32 Ethernet HAL
 # still uses it, so the ESP32-S3 WiFi boards no longer pull it. IDF_TARGET is

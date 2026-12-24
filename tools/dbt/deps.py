@@ -228,6 +228,8 @@ BLOB_DIRS = ("esp_wifi/lib/", "esp_phy/lib/", "esp_coex/lib/")
 WRAPPER_OBJECTS = ("wifi_init", "esp_adapter", "wifi_default", "wifi_netif")
 IMPORT_GROUPS = ("libc/libgcc", "ROM-resolved", "adapter-table", "SDK-source")
 ADAPTER_SYMBOLS = frozenset({"g_wifi_osi_funcs", "g_osi_funcs_p"})
+DRIVER_ARCHIVE = re.compile(r"^libesp_(?:driver_\w+|hal_\w+|adc)\.a$")
+KERNEL_ARCHIVE = "libduneos_kernel.a"
 
 _INPUT = re.compile(r"^\s+(\.\S+)?\s*(0x[0-9a-f]+)\s+(0x[0-9a-f]+)\s+(.+?)\s*$")
 _OUTPUT = re.compile(r"^(\.\S+)")
@@ -301,6 +303,29 @@ def member_bytes(rows, archive: str, stems) -> dict[str, dict[str, int]]:
         if stem in stems:
             out.setdefault(stem, dict.fromkeys(REGIONS, 0))[region] += size
     return out
+
+
+def driver_archives(merged: dict[str, dict[str, int]]) -> list[str]:
+    """The esp_driver_*, esp_hal_* and esp_adc archives that put bytes in the image (HAL-LL-01)."""
+    return sorted(name for name in merged if DRIVER_ARCHIVE.match(name))
+
+
+def hal_objects(rows) -> dict[str, dict[str, int]]:
+    """{hal_<x> stem: {region: bytes}} for the hal_*.c objects of the kernel archive."""
+    out: dict[str, dict[str, int]] = {}
+    for path, member, region, size in rows:
+        stem = Path(member).name.split(".")[0]
+        if Path(path).name == KERNEL_ARCHIVE and stem.startswith("hal_"):
+            out.setdefault(stem, dict.fromkeys(REGIONS, 0))[region] += size
+    return out
+
+
+def format_driver_rows(rows, merged: dict[str, dict[str, int]]) -> list[str]:
+    hal = hal_objects(rows)
+    return (["", "esp_driver_*, esp_hal_* and esp_adc archives (bytes):"]
+            + format_sizes(merged, driver_archives(merged))
+            + ["", f"hal_*.c objects of {KERNEL_ARCHIVE} (bytes):"]
+            + format_sizes(hal, sorted(hal)))
 
 
 def classify_imports(undefined, *, libc, rom, adapter=ADAPTER_SYMBOLS) -> dict[str, list[str]]:
@@ -433,6 +458,7 @@ def run_report(duneos_root: Path, board_name: str, idf: str | None) -> int:
     print(f"# dbt deps report --board {board_name} ({maps[0].name})\n")
     print("Static size of each archive in the image (bytes):")
     print("\n".join(format_sizes(merged, list(REPORT_ARCHIVES) + blobs)))
+    print("\n".join(format_driver_rows(rows, merged)))
     wrapper = member_bytes(rows, "libesp_wifi.a", WRAPPER_OBJECTS)
     print("\nlibesp_wifi.a wrapper objects:")
     print("\n".join(format_sizes(wrapper, list(WRAPPER_OBJECTS))))

@@ -1,0 +1,28 @@
+# HAL-LL-01 LL-1, the COMPARISON builds (AC10, AC11), never a shipped image. Build twice from the
+# same tree, on the CardPuter and on the Guition, in a build directory of its own each time:
+#   DUNEOS_HAL_PWM_PROBE=1 python3 tools/dbt.py flash kernel --build-only              (the LL backend)
+#   DUNEOS_HAL_PWM_PROBE=1 DUNEOS_HAL_PWM_BACKEND=idf python3 tools/dbt.py flash kernel --build-only
+# then, for each kernel flashed by the orchestrator:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-pwm-probe.yaml --usb <path> --log probe-<backend>.log
+# The probe runs after the backlight driver and logs, to klog, the clock source, divider,
+# resolution, timer, high point, duty and routed output signal read back from the registers after
+# init and at 0, 1, 50 and 100 %, then samples the pad for 100 ms at 50 % (periods 100 +- 2,
+# high share 50 +- 2 points). The two saved klogs must differ only in the `backend=` line.
+description: The probe's register read-back and pad sample, saved to a file for the comparison.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-pwm-probe-klog.txt
+    expect:
+      - 'pwm_probe: backend=(ll|idf), esp-idf 6\.1\.1'
+      - 'pwm_probe: init: slow_clk=\d+ timer_clk=\d+ div=\d+ res=10 timer=0 hpoint=0 duty=0 sig_out=(\d+) expect_sig=\1'
+      - 'pwm_probe: 0%: .* duty=0 '
+      - 'pwm_probe: 1%: '
+      - 'pwm_probe: 50%: '
+      - 'pwm_probe: 100%: .* duty=1023 '
+      - 'pwm_probe: sample 50% over 100 ms: periods=\d+ .* ok$'

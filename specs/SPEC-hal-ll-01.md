@@ -1,7 +1,7 @@
 Status: APPROVED
-Blocking questions: none (Q1 to Q5 are structural choices; the owner confirms them before APPROVED)
+Blocking questions: none
 Priority: 3
-Files scope: specs/SPEC-hal-ll-01.md, arch/xtensa_esp32s3/hal/hal_pwm*.c, arch/xtensa_esp32s3/hal/ll_*.h, arch/xtensa_esp32s3/hal/ll_*.c, arch/xtensa_esp32s3/arch.cmake, arch/riscv32/arch.cmake, tools/dbt/deps.py, tools/dbt/port_inventory.py, tools/dbt/tests/test_hal_ll_*.py, tools/dbt/tests/test_deps_*.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_hal_ll_*.c, tests/board/hal-ll-*.yaml, project/hal-ll-ledger.md, project/port-inventory.md, project/roadmap/**, docs/adr/085-*.md, docs/adr/README.md, docs/dev/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md, .github/workflows/ci.yml, .knowledge/**. Each later stage adds its own `hal_<x>.c` and the tests named in its row., .knowledge/**, tests/host/**, tests/board/**, tools/dbt/tests/**, project/**
+Files scope: specs/SPEC-hal-ll-01.md, arch/xtensa_esp32s3/hal/hal_pwm*.c, arch/xtensa_esp32s3/hal/ll_*.h, arch/xtensa_esp32s3/hal/ll_*.c, arch/xtensa_esp32s3/arch.cmake, arch/riscv32/arch.cmake, tools/dbt/deps.py, tools/dbt/port_inventory.py, tools/dbt/tests/test_hal_ll_*.py, tools/dbt/tests/test_deps_*.py, tests/host/Makefile, tests/host/.gitignore, tests/host/test_hal_ll_*.c, tests/board/hal-ll-*.yaml, project/hal-ll-ledger.md, project/port-inventory.md, project/roadmap/**, docs/adr/085-*.md, docs/adr/README.md, docs/dev/**, ROADMAP.md, CHANGELOG.md, CLAUDE.md, .github/workflows/ci.yml, .knowledge/**, tests/host/**, tests/board/**, tools/dbt/tests/**, project/**
 Depends on: nothing for LL-0 to LL-3. LL-4, LL-5 and LL-6 depend on OSAL-05 stage D merged. LL-7 and LL-8 come after LL-6. A stage that uses `osal.h` is rebased on OSAL-05 stage B first.
 Delivered when: THIS CYCLE delivers LL-0 and LL-1 only (AC1-AC15). Each later stage is a later cycle, delivered when the verifier approves AC16 and its own criterion and its headless board runs pass before merge (LEG-37). The building cycle touches no board; the orchestrator runs them.
 
@@ -239,3 +239,31 @@ LL-0 measures these before any code changes.
 - **No board**: never flash, never open a serial or MTP port, never call esptool. Board criteria become rows of `project/roadmap/board-runs-pending.md`, run later by the orchestrator; the Verifier judges the rest, and that the board scripts exist.
 - Tests read the git index: commit, then run the gates. Restore a file with `git show <rev>:<path> > <path>`; `git checkout -- <path>`, `git restore`, `git reset` and `git stash` stop the cycle. Leave no background test run behind.
 - `docs/` is product documentation in English: no ticket ID, phase or board run in it. The repository is public: no SSID, password or real MAC address anywhere.
+
+## ESP-IDF 6.1.1 re-check (builder, 2026-12-24)
+
+The citations of "Context" were checked against `/home/naej/esp/esp-idf-v6.1.1`. What changed, for the LL-1 stage; the files of the other stages are re-read when their stage starts.
+
+| Cited | In 6.0.1 (spec) | In 6.1.1 |
+| --- | --- | --- |
+| LEDC heap context | `ledc.c:426-428` | `esp_driver_ledc/src/ledc.c:420` (`heap_caps_calloc` of `ledc_obj_t` in `ledc_speed_mode_ctx_create`, :406-465) |
+| divider formula | `ledc.c:470` | `ledc_calculate_divisor`, `ledc.c:467-496`, the expression at :494-495 |
+| invalid divider | `ledc.c:115` | `LEDC_IS_DIV_INVALID` at `ledc.c:104`, `LEDC_TIMER_DIV_NUM_MAX` at :100 |
+| LL clock and reset | `ledc_ll_enable_bus_clock`, `_enable_clock`, `_enable_reset_reg`, `_enable_mem_power` | `ledc_ll_enable_bus_clock`, `ledc_ll_reset_register` (both now macros that need `__DECLARE_RCC_ATOMIC_ENV`, so a `PERIPH_RCC_ATOMIC()` section), `ledc_ll_enable_clock` (a macro on the P4, a no-op on the S3 and ESP32), `ledc_ll_mem_power_by_pmu` and `ledc_ll_mem_set_low_power_mode` (no-ops on all three) |
+| global clock selection | direct register write | `ledc_ll_set_slow_clk_sel` is a macro needing the RCC section on the P4 only; the source must first be enabled by `esp_clk_tree_enable_src` (`esp_private/esp_clk_tree_common.h:96`) |
+| fade parameters | one call | `ledc_ll_set_fade_param` on the S3 and ESP32, `ledc_ll_set_fade_param_range` plus `ledc_ll_set_range_number` and 15 cleared ranges on the P4 (gamma curves) |
+| waiting for the last duty update | not named | needed on the ESP32 only (`SOC_LEDC_SUPPORT_FADE_STOP` is set on the S3 and P4; `ledc_ll_is_duty_update_done` exists on the ESP32 only); the driver waits with `vTaskDelay(1)` and no bound, `hal_pwm.c` polls for at most 10 ms |
+| clock gate lock | `periph_ctrl.c:20-23` | `periph_ctrl.c:22` (`periph_spinlock`), macros in `esp_private/periph_ctrl.h:28-62` |
+| the PHY takes the same lock | `phy_init.c:113` | `phy_init.c:115` (`RTC_CNTL_ATOMIC()` is `PERIPH_RCC_ATOMIC()`) |
+| ADC sharing with the PHY | `phy_override.c:44` | still `phy_override.c:44` (`sar_periph_ctrl_pwdet_power_acquire`) |
+| stability quotes | `hardware-abstraction.rst:16`, `:108`; `hal/README.md:3`; `esp_hal_ledc/README.md:4` | the same text on the same lines |
+| LEDC auto clock order | APB 80 MHz first (S3) | S3: APB, XTAL, RC_FAST. P4: `SOC_LEDC_CLKS` is XTAL (40 MHz), PLL_F80M, RC_FAST, so the P4 timer divides 40 MHz and the S3 80 MHz: the two clocks of AC9. ESP32: REF_TICK (timer-specific), then APB, RC_FAST |
+
+The version guard of `ll_idf.h` pins 6.1.1. The base of this cycle is the 6.1.1 branch, so the "before" figures of AC12 are the same tree built with the previous backend.
+
+## Builder notes (2026-12-24)
+
+- **What LL-1 does not reproduce from the driver**, by decision: the sleep paths (`esp_sleep_pd_config` of the TOP domain on chips with no sleep retention, the retention link, the keep-alive modes), because `CONFIG_PM_ENABLE` is off and no light sleep runs; the fade service; the `portENTER_CRITICAL` around the register writes (the one caller holds a mutex, ADR 085); the unbounded wait of the ESP32 for the previous duty update (bounded to 10 ms).
+- **Chips.** `hal_pwm.c` compiles for the S3 (CardPuter, T-Embed), the P4 (Guition, through `arch/riscv32/arch.cmake`) and the ESP32 (Core, its backlight is a `switch` so the file is compiled and never called). Only the S3 image was built by the builder; the P4 and ESP32 builds are the orchestrator's (AC13).
+- **Comparison variables.** `DUNEOS_HAL_PWM_BACKEND=idf` and `DUNEOS_HAL_PWM_PROBE=1` are read by `arch.cmake` at configure time and recorded in the cache (`DUNEOS_HAL_PWM_BUILT`); no `dbt` option.
+
