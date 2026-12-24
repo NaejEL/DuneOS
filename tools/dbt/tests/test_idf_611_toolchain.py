@@ -200,6 +200,19 @@ def test_kconfig_defaults_for_6_1():
     assert "CONFIG_ESP_SYSTEM_MEMPROT_FEATURE" not in bspgen
 
 
+def test_the_owe_soft_ap_is_off_on_a_hosted_radio_too(regenerated_root):
+    """With a companion chip CONFIG_ESP_WIFI_* derives from CONFIG_WIFI_RMT_*, so the value
+    of sdkconfig.defaults never reaches the build and the host would announce the feature."""
+    line = "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set"
+    hosted = []
+    for fragment in sorted((regenerated_root / "boards").glob("*/sdkconfig.board")):
+        lines = fragment.read_text().splitlines()
+        is_hosted = "CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y" in lines
+        assert (line in lines) == is_hosted, fragment.parent.name
+        hosted += [fragment.parent.name] * is_hosted
+    assert hosted == ["guition-jc4880p443c"]
+
+
 def test_the_lock_file_is_on_6_1_1_and_keeps_its_target():
     lock = _tracked("dependencies.lock")
     assert "    version: 6.1.1\n" in lock and "version: 6.0.1" not in lock

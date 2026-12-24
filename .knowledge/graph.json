@@ -20101,11 +20101,6 @@
    "src": "tools/dbt/board_facts.py"
   },
   {
-   "count": 2,
-   "dst": "DEFAULT_DISPLAY_FREQ_HZ",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
    "count": 1,
    "dst": "WIFI_HOSTED_RESERVED_PINS",
    "src": "tools/dbt/board_facts.py"
@@ -25503,6 +25498,11 @@
   {
    "count": 1,
    "dst": "test_the_log_writer_is_installed_at_boot",
+   "src": "tools/dbt/tests/test_idf_611_toolchain.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_owe_soft_ap_is_off_on_a_hosted_radio_too",
    "src": "tools/dbt/tests/test_idf_611_toolchain.py"
   },
   {
@@ -38535,7 +38535,6 @@
    "CONFIG_FAILURE_PATTERNS",
    "CapabilityNotApplicable",
    "DEFAULT_BACKLIGHT_PWM_FREQ_HZ",
-   "DEFAULT_DISPLAY_FREQ_HZ",
    "DRIVE_REMOTE_LOCK_WINDOW_MS",
    "DRIVE_REMOTE_TOKEN_BYTES",
    "DUNEOS_APP_DEFAULT_STACK",
@@ -42846,6 +42845,7 @@
    "test_the_overflow_never_holds_more_than_its_bound",
    "test_the_overlay_variables_are_cleared_around_a_default_build",
    "test_the_overview_documents_the_posix_flags",
+   "test_the_owe_soft_ap_is_off_on_a_hosted_radio_too",
    "test_the_p4_app_libc_float_math_needs_no_software_double",
    "test_the_p4_defaults_to_hex_psram_without_the_s3_keys",
    "test_the_p4_is_built_ilp32f",

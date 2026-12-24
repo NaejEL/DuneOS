@@ -2672,6 +2672,7 @@ def generate_sdkconfig_board(board: dict) -> str:
             "# CONFIG_WIFI_RMT_AMPDU_RX_ENABLED is not set",
             "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
             "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
+            "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set",
             "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set",
             "# CONFIG_ESP_HOSTED_WIFI_AUTO_CONNECT_ON_STA_START is not set",
             f"CONFIG_ESP_HOSTED_SDIO_SLOT_{hosted['slot']}=y",
