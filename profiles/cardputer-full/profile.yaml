@@ -14,6 +14,7 @@ apps_flash:
 - kb_iomatrix
 - usb_shell
 - launcher
+- recover
 - iconcache
 - syslogd
 # settings and the wifi app it hands off to stay in flash: the launcher lists
@@ -25,8 +26,8 @@ apps_flash:
 # CLI coreutils — land in /bin so the shell is useful with no SD card.
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
 # Flash minimal, assets on SD: the diagnostics, the display tools and edit ride on the SD
-# (the group entry of apps_sd below); the sysbin margin is the limit.
-- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot, edit]}
+# (the group entry of apps_sd below), and so do the network commands; the sysbin margin is the limit.
+- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot, edit, hostapd_cli, ifup, ifdown, wget]}
 # A program that must outlive its shell (a `&` job ends with it).
 - start-stop-daemon
 
@@ -39,15 +40,17 @@ apps_flash:
 # ~40-50 KiB of DRAM, and on the no-PSRAM CardPuter that DRAM is the scarce
 # resource (contiguous app arena). The .dap stays staged in /bin so a future
 # "WiFi on demand" path can launch it when a network app actually needs it.
+# The boot services that stay load before splash and networking, which leave: a hole they
+# leave between two residents is a hole no daemon fits (exec pool placement, ADR 008).
 init_flash:
-- path: /bin/splash.dap
-  restart: no
 - path: /bin/kb_iomatrix.dap
   restart: always
 - path: /bin/usb_shell.dap
   restart: always
 - path: /bin/syslogd.dap
   restart: always
+- path: /bin/splash.dap
+  restart: no
 - path: /bin/networking.dap
   restart: no
 - path: /bin/launcher.dap

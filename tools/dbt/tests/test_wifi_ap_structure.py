@@ -96,7 +96,7 @@ def reap_violations(text):
     call = code.find("duneos_wifi_ap_reap", guarded.start())
     if call < kill or _enclosing_function(code, call) != _enclosing_function(code, kill):
         return ["duneos_wifi_ap_reap is not in the slot-reap function, after the task delete"]
-    if "osal_mutex_unlock(s_lock)" not in code[kill:call]:
+    if "osal_mutex_unlock(s_lock)" not in code[kill:call] and "sv_unlock()" not in code[kill:call]:
         return ["duneos_wifi_ap_reap runs with the supervisor lock held"]
     return []
 

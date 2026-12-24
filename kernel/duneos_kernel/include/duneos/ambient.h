@@ -26,6 +26,7 @@
 #define AMBIENT_WIFI_PATH     "/run/wifi"         /* ambient_wifi_t  */
 #define AMBIENT_KBD_PATH      "/run/kbd"          /* ambient_kbd_t   */
 #define AMBIENT_STACK_PATH    "/run/stack"        /* ambient_stack_t */
+#define AMBIENT_RECOVER_PATH  "/run/recover"      /* text app=/error=, the kernel's, for recover.dap */
 #define AMBIENT_NETMEM_PATH   "/run/netmem"       /* netmem_record_t (<duneos/netmem.h>) */
 #define AMBIENT_LWIPSTATS_PATH "/run/lwipstats"   /* text, calibration build only (probe build) */
 #define AMBIENT_NET_STATUS_PATH  "/run/net_status"  /* text ip=/gw=/netmask=/ssid=/rssi= */

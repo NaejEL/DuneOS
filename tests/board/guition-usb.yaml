@@ -20,9 +20,12 @@ steps:
       - 'TinyUSB device stack started'
       - 'USB-Serial-JTAG pad enabled=0'
   # R3: the board uses its card while the PC copies.
+  # `df` proves the card is mounted without listing the owner's files.
   - kind: run
-    command: ls /sd
+    command: df /sd
     status: 0
+    expect:
+      - '% +/sd$'
   - kind: run
     command: echo guition-usb-ok > /sd/guition-usb.txt
     status: 0

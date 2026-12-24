@@ -38,10 +38,29 @@ static bool detach(duneos_vfs_fdtable_t *t, int fd, duneos_vfs_target_t *last)
     return true;
 }
 
+void (*duneos_vfs_section_enter_hook)(void);
+void (*duneos_vfs_section_leave_hook)(void);
+
+bool duneos_vfs_section_begin(const duneos_vfs_backend_t *be, bool wait_op)
+{
+    void (*enter)(void) = duneos_vfs_section_enter_hook;
+    if (!enter || (wait_op && (be->waits || be->whole_path))) return false;
+    enter();
+    return true;
+}
+
+void duneos_vfs_section_end(bool opened)
+{
+    if (opened) duneos_vfs_section_leave_hook();
+}
+
 static inline __attribute__((always_inline)) int close_target(const duneos_vfs_target_t *target)
 {
     if (!target->backend->close) return 0;
-    return target->backend->close(target->ctx, target->handle);
+    bool sec = duneos_vfs_section_begin(target->backend, false);
+    int rc = target->backend->close(target->ctx, target->handle);
+    duneos_vfs_section_end(sec);
+    return rc;
 }
 
 void duneos_vfs_fdtable_init(duneos_vfs_fdtable_t *t)
