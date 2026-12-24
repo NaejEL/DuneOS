@@ -725,7 +725,7 @@ static int sd_fs_mount_errno(int rc)
  * display and the radio on a shared SPI2 cannot slip a transaction in while the
  * card's select is low, and their selects are never touched. */
 #if DUNEOS_SD_SDMMC == 0
-#define DUNEOS_SD_WAKE_HZ        400000
+static const int s_sd_wake_clock = 400000;  /* the init clock: 400 kHz or below, SD spec */
 #define DUNEOS_SD_WAKE_LOCK_MS   1000u
 #define SD_WAKE_CHUNK            64u
 
@@ -756,7 +756,7 @@ static int sd_wake_chunks(sd_wake_hw_t *h, const uint8_t *tx, uint8_t *rx, size_
 
 static int sd_wake_step(sd_wake_hw_t *h, bool select, const uint8_t *tx, uint8_t *rx, size_t n)
 {
-    if (spi_device_acquire_bus(h->dev, portMAX_DELAY) != ESP_OK) return -EIO;
+    if (spi_device_acquire_bus(h->dev, OSAL_WAIT_FOREVER) != ESP_OK) return -EIO;
     if (select) gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 0);
     int rc = sd_wake_chunks(h, tx, rx, n);
     gpio_set_level((gpio_num_t)DUNEOS_SD_CS_PIN, 1);
@@ -784,7 +784,7 @@ static int sd_wake_card(bool force_full)
     if (h.tx) {
         h.rx = h.tx + SD_WAKE_CHUNK;
         spi_device_interface_config_t dc = {
-            .clock_speed_hz = DUNEOS_SD_WAKE_HZ,
+            .clock_speed_hz = s_sd_wake_clock,
             .mode           = 0,
             .spics_io_num   = -1,
             .queue_size     = 1,
