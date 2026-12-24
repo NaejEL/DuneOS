@@ -348,12 +348,8 @@ class SerialTarget(Target):
         if why:
             self.failed.append((rel, why))
             return "failed"
-        self._queue_item(rel, data, None, ask_card=False)
+        self._queue_item(rel, data, None, ask_card=True)
         return "written"
-
-    def sweep_app(self, app: str, keep) -> list[str]:
-        self.flush()
-        return super().sweep_app(app, keep)
 
     # ----- the transfer ------------------------------------------------------------
 
@@ -388,8 +384,9 @@ class SerialTarget(Target):
         todo = []
         for it in items:
             if it.ask_card and on_card.get(it.rel) == it.digest:
-                self.skipped.append(it.rel)
-                entries[it.rel] = it.want
+                if it.want is not None:
+                    self.skipped.append(it.rel)
+                    entries[it.rel] = it.want
             else:
                 todo.append(it)
 

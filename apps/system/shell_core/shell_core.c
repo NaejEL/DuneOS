@@ -59,14 +59,18 @@ static int s_console_blocks;
 /* A shell that defines SHELL_TTY watches its console for Ctrl-C only while ISIG is set,
  * as on Linux: a receiver puts the line in raw mode and owns every byte. */
 #ifdef SHELL_TTY
-static int      s_tty;
-static tcflag_t s_tty_iflag, s_tty_oflag, s_tty_cflag, s_tty_lflag;
-static speed_t  s_tty_speed;
+static int            s_tty;
+static struct termios s_tty_saved;
+
+static int sh_tty_get(struct termios *t)
+{
+    return tcgetattr(s_fd_r, t) == 0;
+}
 
 static void sh_tty_claim(void)
 {
     struct termios t;
-    s_tty = tcgetattr(s_fd_r, &t) == 0;
+    s_tty = sh_tty_get(&t);
     if (!s_tty) return;
     t.c_lflag |= ISIG;
     tcsetattr(s_fd_r, TCSANOW, &t);
@@ -74,25 +78,18 @@ static void sh_tty_claim(void)
 
 static void sh_tty_save(void)
 {
-    struct termios t;
-    if (!s_tty || tcgetattr(s_fd_r, &t) != 0) return;
-    s_tty_iflag = t.c_iflag; s_tty_oflag = t.c_oflag; s_tty_cflag = t.c_cflag;
-    s_tty_lflag = t.c_lflag; s_tty_speed = t.c_ospeed;
+    if (s_tty) s_tty = sh_tty_get(&s_tty_saved);
 }
 
 static void sh_tty_restore(void)
 {
-    struct termios t;
-    if (!s_tty || tcgetattr(s_fd_r, &t) != 0) return;
-    t.c_iflag = s_tty_iflag; t.c_oflag = s_tty_oflag; t.c_cflag = s_tty_cflag;
-    t.c_lflag = s_tty_lflag; t.c_ispeed = t.c_ospeed = s_tty_speed;
-    tcsetattr(s_fd_r, TCSANOW, &t);
+    if (s_tty) tcsetattr(s_fd_r, TCSANOW, &s_tty_saved);
 }
 
 static int sh_isig(void)
 {
     struct termios t;
-    return !s_tty || tcgetattr(s_fd_r, &t) != 0 || (t.c_lflag & ISIG);
+    return !s_tty || !sh_tty_get(&t) || (t.c_lflag & ISIG);
 }
 #else
 static inline int sh_isig(void) { return 1; }

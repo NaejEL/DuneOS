@@ -381,6 +381,49 @@ def test_dbt_never_lists_the_card_nor_names_a_file_it_did_not_write(tmp_path):
         assert not command.startswith("rm") or command == "rm /sd/share/app/old.bin"
 
 
+def test_a_system_deploy_flow_opens_one_rb_session(tmp_path, monkeypatch):
+    """copy_tree_to_card, sweep_stale_data, the init.yaml and finish_target, as cmd_system_deploy
+    runs them: the sweep must not send what is queued, nor init.yaml and the manifest a second batch."""
+    from dbt import system
+    monkeypatch.setattr(system.profile_groups, "apps_flash", lambda p: ["app"])
+    monkeypatch.setattr(system.profile_groups, "apps_sd", lambda p: [])
+    old = {"version": 1, "files": {"share/app/old.bin": {
+        "size": 1, "sha256": hashlib.sha256(b"o").hexdigest(), "app": "app"}}}
+    link = FakeLink(card={"share/app/old.bin": b"o",
+                          sdtarget.MANIFEST_NAME: json.dumps(old).encode()})
+    target = ST.SerialTarget(link, say=lambda *_: None)
+    stage = tree(tmp_path, {"share/app/new.bin": b"new", "etc/a.txt": b"a"})
+    assert system.copy_tree_to_card(stage, target) is None
+    assert system.sweep_stale_data(stage, target, {}) == ["share/app/old.bin"]
+    assert target.put_bytes("init.yaml", b"services: []\n") == "written"
+    assert sdtarget.finish_target(target) is False
+    assert len(link.batches) == 1
+    assert sorted(link.batches[0]) == sorted(
+        ["share/app/new.bin", "etc/a.txt", "init.yaml", sdtarget.MANIFEST_NAME])
+    assert "share/app/old.bin" not in link.card
+    assert link.card["init.yaml"] == b"services: []\n"
+
+
+def test_an_unchanged_system_deploy_opens_no_rb_session(tmp_path, monkeypatch):
+    from dbt import system
+    monkeypatch.setattr(system.profile_groups, "apps_flash", lambda p: ["app"])
+    monkeypatch.setattr(system.profile_groups, "apps_sd", lambda p: [])
+    stage = tree(tmp_path, {"share/app/new.bin": b"new"})
+
+    def run(link):
+        target = ST.SerialTarget(link, say=lambda *_: None)
+        system.copy_tree_to_card(stage, target)
+        system.sweep_stale_data(stage, target, {})
+        target.put_bytes("init.yaml", b"services: []\n")
+        sdtarget.finish_target(target)
+
+    first = FakeLink()
+    run(first)
+    second = FakeLink(card=first.card)
+    run(second)
+    assert len(first.batches) == 1 and second.batches == []
+
+
 def test_an_unrecorded_file_the_deploy_overwrites_is_asked_for_by_name_only(tmp_path):
     link = FakeLink(card={"bin/a.dap": b"unknown"})
     target = ST.SerialTarget(link, say=lambda *_: None)

@@ -14,7 +14,20 @@
 #include <duneos/xym_posix.h>
 #include <duneos/xym_tty.h>
 
+#define CMD "rb"
 #define USAGE "usage: rb [-y]"
+
+static void put2(const char *s)
+{
+    if (write(STDERR_FILENO, s, strlen(s)) < 0) duneos_exit(1);
+}
+
+static void fail(const char *msg)
+{
+    put2(CMD ": ");
+    put2(msg);
+    put2("\r\n");
+}
 
 void app_main(void)
 {
@@ -22,25 +35,25 @@ void app_main(void)
         char ab[DUNEOS_EXEC_ARGS_BUF_SIZE]; char m[160]; xym_posix_t px;
         char *argv[8]; duneos_opts_t o; xym_tty_t tty; xym_line_t line; xym_file_t file;
     } *w = malloc(sizeof(*w));
-    if (!w) { duneos_bin_err("rb", "out of memory"); duneos_exit(1); }
+    if (!w) { fail("out of memory"); duneos_exit(1); }
     char *cwd;
-    int argc = duneos_bin_args(w->ab, sizeof(w->ab), &cwd, w->argv, 8);
-    if (argc == 0) {
-        duneos_bin_err("rb", "no arguments received \xe2\x80\x94 command not run");
+    int argc = duneos_bin_args_raw(w->ab, sizeof(w->ab), &cwd, w->argv, 8);
+    if (argc <= 0) {
+        fail("no arguments received \xe2\x80\x94 command not run");
         duneos_exit(1);
     }
 
-    if (duneos_bin_getopts(argc, w->argv, "y", &w->o) != 0) { duneos_bin_badopt("rb", w->o.bad, USAGE); duneos_exit(1); }
-    if (argc - w->o.argi != 0) { duneos_bin_err("rb", USAGE); duneos_exit(1); }
+    if (duneos_bin_getopts(argc, w->argv, "y", &w->o) != 0) { snprintf(w->m, sizeof(w->m), "invalid option -- '%c'", w->o.bad); fail(w->m); put2(USAGE "\r\n"); duneos_exit(1); }
+    if (argc - w->o.argi != 0) { fail(USAGE); duneos_exit(1); }
 
     int rc = xym_tty_open(&w->tty, getenv("TTY"));
     if (rc == -ENOTTY) {
-        duneos_bin_err("rb", "this shell has no serial console to receive on (telnet?)");
+        fail("this shell has no serial console to receive on (telnet?)");
         duneos_exit(1);
     }
     if (rc != 0) {
         snprintf(w->m, sizeof(w->m), "console: %s", strerror(-rc));
-        duneos_bin_err("rb", w->m);
+        fail(w->m);
         duneos_exit(1);
     }
 
@@ -56,10 +69,10 @@ void app_main(void)
             snprintf(w->m, sizeof(w->m), "%.80s: %s%s", w->px.final_path, strerror(-w->px.last_error),
                      w->px.last_error == -EEXIST ? " (-y replaces it)" : "");
         else snprintf(w->m, sizeof(w->m), "%s after %d file(s)", xym_status_text(st), files);
-        duneos_bin_err("rb", w->m);
+        fail(w->m);
         duneos_exit(1);
     }
     snprintf(w->m, sizeof(w->m), "%d file(s) received", files);
-    duneos_bin_err("rb", w->m);
+    fail(w->m);
     free(w);
 }

@@ -14002,11 +14002,6 @@
   },
   {
    "count": 2,
-   "dst": "test_last_state_failure",
-   "src": "tests/host/test_ble_probe_model.c"
-  },
-  {
-   "count": 2,
    "dst": "test_names_are_truncated_not_overflowed",
    "src": "tests/host/test_ble_probe_model.c"
   },
@@ -20793,11 +20788,6 @@
   {
    "count": 2,
    "dst": "test_hint_fits_both_panels",
-   "src": "tests/host/test_tone_ui.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_keyboard_up_raises",
    "src": "tests/host/test_tone_ui.c"
   },
   {
@@ -35927,7 +35917,17 @@
   },
   {
    "count": 1,
+   "dst": "test_a_system_deploy_flow_opens_one_rb_session",
+   "src": "tools/dbt/tests/test_serialtarget.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_tree_goes_in_one_session_and_every_file_is_checked",
+   "src": "tools/dbt/tests/test_serialtarget.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_an_unchanged_system_deploy_opens_no_rb_session",
    "src": "tools/dbt/tests/test_serialtarget.py"
   },
   {
@@ -42041,6 +42041,7 @@
    "test_a_symbol_absent_from_the_build_is_not_a_conflict",
    "test_a_synthetic_export_of_a_pure_name_is_caught",
    "test_a_sys_or_proc_reader_declares_fs_read",
+   "test_a_system_deploy_flow_opens_one_rb_session",
    "test_a_system_that_idles_within_the_bound_is_never_asked",
    "test_a_table_with_no_app_row_yields_none",
    "test_a_table_without_userdata_is_refused",
@@ -42259,6 +42260,7 @@
    "test_an_unbuilt_safe_shell_is_refused_by_name",
    "test_an_unbuilt_service_fails_the_gate",
    "test_an_unchanged_data_file_is_skipped_on_the_second_deploy",
+   "test_an_unchanged_system_deploy_opens_no_rb_session",
    "test_an_unchanged_tree_sends_no_file",
    "test_an_unconfigured_build_directory_passes",
    "test_an_undeclared_but_linkable_interface_shows_its_source",
@@ -43362,7 +43364,6 @@
    "test_keyboard_maps_the_vocabulary",
    "test_keyboard_not_bool_fails",
    "test_keyboard_not_required_is_never_flagged",
-   "test_keyboard_up_raises",
    "test_keyboard_verdict_has_a_single_derivation",
    "test_keys_back_is_the_stop",
    "test_keys_confirm_needs_validate_and_nothing_else",
@@ -43383,7 +43384,6 @@
    "test_labels_ignore_the_prefs",
    "test_last_bg_crosses_the_hand_off",
    "test_last_close_deinits_once_and_releases_every_pin_idle_pulled",
-   "test_last_state_failure",
    "test_latch_and_frame_time",
    "test_latch_opt_out_on_a_plain_validate_key",
    "test_launch_autoboot_allocates_logs_and_frees",
