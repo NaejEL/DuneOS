@@ -487,11 +487,11 @@ static bool                 s_sd_no_card;
 static sd_pwr_ctrl_handle_t s_sd_pwr;
 
 /* The LDO is created once and kept (ADR 055 addendum): the card's VDD is the
- * on-chip LDO channel itself. The controller is not remembered here: ESP-IDF 6.1
- * answers a second sdmmc_host_init() with the controller it holds and recreates one
- * it deleted, so an eject that released the slot (while the WiFi companion's slot
- * keeps the controller alive, or not) is followed by a mount that asks again. Only
- * the slot is tracked, through s_sdmmc_up. */
+ * on-chip LDO channel itself. An eject releases nothing but the card; the slot goes at
+ * the next bring-up (sd_card_bring_up), and the driver then deletes the controller
+ * unless the WiFi companion's slot holds it. So the controller is not remembered here:
+ * ESP-IDF 6.1 answers a second sdmmc_host_init() with the one it holds, or makes a new
+ * one. Only the slot is tracked, through s_sdmmc_up. */
 static esp_err_t sd_sdmmc_host_ensure(void)
 {
     if (s_sdmmc_up) return ESP_OK;

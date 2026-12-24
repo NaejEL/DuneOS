@@ -100,7 +100,8 @@ values and dbt refused every build of the board after the first.
 | `ETH_CLOCK_ADJTIME_PERIOD_MS` | - | 1000 | Gui, P4 | no effect: the feature is not used, or the option only names its default |
 | `ETH_CLOCK_ADJTIME_SLEWLIMIT_PPB` | - | 500000 | Gui, P4 | no effect: the feature is not used, or the option only names its default |
 | `ETH_EMAC_PHY_REF_CLK_SRC_AUTO` | - | y | Gui, P4 | no effect: the feature is not used, or the option only names its default |
-| `FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS` | - | n | all | set by DuneOS (`sdkconfig.defaults`) |
+| `FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS` | - | n | CP, Core, A16, C3, Q | set by DuneOS so FatFs buffers stay where 6.0.1 put them: `y` with PSRAM (bspgen), `n` without (`sdkconfig.defaults`) |
+| `FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS` | - | y | TE, Gui, P4, S3, QP | set by DuneOS so FatFs buffers stay where 6.0.1 put them: `y` with PSRAM (bspgen), `n` without (`sdkconfig.defaults`) |
 | `FREERTOS_SMP` | n | - | CP, TE, C3, S3, Q, QP | no effect: was off; offered on the plain ESP32 only (ADR 078) |
 | `HTTPD_ENABLE_EVENTS` | - | y | all | no effect: the feature is not used, or the option only names its default |
 | `IDF_INIT_VERSION` | "6.0.1" | "6.1.1" | all | accepted: the version itself |

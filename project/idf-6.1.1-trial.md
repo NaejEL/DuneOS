@@ -77,16 +77,15 @@ new name exists in both versions.
 
 ## SDMMC controller sequences (AC8)
 
-DuneOS keeps no "controller created" flag since the `sdmmc_host_init` wrap went; `sd_sdmmc_host_ensure()` in `kernel/duneos_kernel/src/vfs.c` asks the driver each time and tracks only its own slot (`s_sdmmc_up`). Read from `esp_driver_sdmmc/legacy/src/sdmmc_host.c` (6.1.1) and the code, not run on a board (AC22 and AC21 run it):
+DuneOS keeps no "controller created" flag since the `sdmmc_host_init` wrap went; `sd_sdmmc_host_ensure()` in `kernel/duneos_kernel/src/vfs.c` asks the driver each time and tracks only its own slot (`s_sdmmc_up`). An eject (`sd_card_release()`) only forgets the card: the slot, the controller and the LDO stay up, and `s_sdmmc_up` stays true. The slot is released at the **next bring-up**, by `sd_card_bring_up()`, because a slot that ran a card is rebuilt and not reset; the driver then tries to delete the controller too. Read from `esp_driver_sdmmc/legacy/src/sdmmc_host.c` (6.1.1) and the code, not run on a board (AC22 and AC21 run it):
 
 | Step | SD first | WiFi first |
 | --- | --- | --- |
 | 1 | mount: `sdmmc_host_init()` creates the controller, `init_slot(0)` | `esp_hosted` `sdmmc_host_init()` creates the controller, slot 1 |
 | 2 | WiFi up: `sdmmc_host_init()` answers with the controller it holds, slot 1 added | mount: `sdmmc_host_init()` returns the existing controller (`ESP_ERR_INVALID_STATE` is accepted), `init_slot(0)` |
-| 3 | eject: `deinit_slot(0)`; slot 1 still holds the controller, which stays | eject: `deinit_slot(0)`; the controller is kept by slot 1 |
-| 4 | mount: `sdmmc_host_init()` existing controller, `init_slot(0)` | mount: same as step 2 |
-| no WiFi, eject | `deinit_slot(0)` deletes the controller; the driver forgets it | - |
-| no WiFi, mount | `sdmmc_host_init()` creates a new controller (a flag kept for ever would have skipped this and found none) | - |
+| 3 | eject: the card is forgotten, nothing is released | the same |
+| 4 | mount: `deinit_slot(0)`, and slot 1 keeps the controller; `sdmmc_host_init()` answers with it, `init_slot(0)` | the same |
+| 4, WiFi never started | mount: `deinit_slot(0)` deletes the controller and the driver forgets it; `sdmmc_host_init()` creates a new one (a flag kept for ever would have skipped this and found none), `init_slot(0)` | - |
 
 ## One `esp_wifi_remote` on the Guition (AC9)
 
@@ -123,4 +122,3 @@ The managed component contributes no object. ESP-IDF's `esp_wifi_remote_weak.c` 
 | `kernel/duneos_kernel/src/osal_freertos.c:660`, `tools/dbt/tests/test_select_error_no_spin.py`, `tools/dbt/tests/test_riscv_float_abi.py`, `tools/dbt/constants.py` | a source reading that names the version it was made on; `task_wdt.c` is unchanged in 6.1.1 |
 | `tools/dbt/tests/test_qemu.py` | captured boot logs used as test input |
 | `sdkconfig.defaults`, `tests/host/test_console_log.c`, `platform/esp_idf/duneos_hosted/idf_component.yml`, `tests/board/idf-611-*.yaml` | say what changed from 6.0 |
-| `.devcontainer/Dockerfile`, `.claude/agents/factory-{builder,planner,verifier}.md` | **open**: present-tense, to be changed by hand to 6.1.1 (the building sessions may not edit them) |
