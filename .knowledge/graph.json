@@ -762,6 +762,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_set_display_node",
+   "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_track_fd",
    "src": "docs/adr/047-fs-read-and-device-bits-at-call-time.md"
   },
@@ -2252,6 +2257,11 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_set_display_node",
+   "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
+  },
+  {
+   "count": 1,
    "dst": "duneos_supervisor_set_exit_observer",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
@@ -2968,6 +2978,11 @@
   {
    "count": 3,
    "dst": "duneos_supervisor_io_leave",
+   "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_set_display_node",
    "src": "kernel/duneos_kernel/src/drivers/drv_spi.c"
   },
   {
@@ -4208,6 +4223,11 @@
   {
    "count": 3,
    "dst": "duneos_supervisor_running_count",
+   "src": "kernel/duneos_kernel/src/supervisor.c"
+  },
+  {
+   "count": 1,
+   "dst": "duneos_supervisor_set_display_node",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -11568,11 +11588,6 @@
   {
    "count": 2,
    "dst": "test_escape_ending_at_the_end_of_the_buffer",
-   "src": "tests/host/test_kmsg.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_sequence_and_seek_end",
    "src": "tests/host/test_kmsg.c"
   },
   {
@@ -35764,6 +35779,7 @@
    "duneos_supervisor_register_loader",
    "duneos_supervisor_restart_by_name",
    "duneos_supervisor_running_count",
+   "duneos_supervisor_set_display_node",
    "duneos_supervisor_set_exit_observer",
    "duneos_supervisor_signal_pid",
    "duneos_supervisor_signal_point",
@@ -38955,7 +38971,6 @@
    "test_send_object_enomem_answers_error",
    "test_send_object_writes_are_coalesced",
    "test_sentinel_echo_and_spoof",
-   "test_sequence_and_seek_end",
    "test_serial_shell_never_keeps_a_stdio_fd",
    "test_serialize_round_trips_byte_for_byte",
    "test_server_lines_give_the_hosts",

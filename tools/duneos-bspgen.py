@@ -1795,13 +1795,6 @@ def generate(board: dict) -> str:
             ]
             lines[-1] = lines[-1].rstrip(" \\")
             lines.append("")
-            disp = next((n for n in nodes if n["key"] == "display"), None)
-            if disp:
-                lines += [
-                    "/* The node libdisp draws through: the supervisor counts a slot holding it as the app on screen. */",
-                    f'#define DUNEOS_DISPLAY_SPIDEV                    "spidev{disp["bus"]}.{disp["rank"]}"',
-                    "",
-                ]
 
     # ----- I2C -----
     i2c_buses = board.get("i2c", [])

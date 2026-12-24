@@ -2672,6 +2672,13 @@ fs_deny_log(const char *name, bool owned, duneos_fs_op_t op, const char *path,
            duneos_fs_op_name(op), path ? path : "(null)", bits);
 }
 
+static char s_display_spidev[16];
+
+void duneos_supervisor_set_display_node(const char *name)
+{
+    strlcpy(s_display_spidev, name ? name : "", sizeof(s_display_spidev));
+}
+
 int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
 {
     uint32_t need = duneos_fs_perm_needed(op, path, flags);
@@ -2685,11 +2692,7 @@ int duneos_supervisor_fs_permit(duneos_fs_op_t op, const char *path, int flags)
         if (op == DUNEOS_FS_OP_OPEN) {
             app_slot_t *slot = slot_by_task(osal_task_current());
             if (slot) {
-#ifdef DUNEOS_DISPLAY_SPIDEV
-                const char *spidev = DUNEOS_DISPLAY_SPIDEV;
-#else
-                const char *spidev = NULL;
-#endif
+                const char *spidev = s_display_spidev[0] ? s_display_spidev : NULL;
                 slot->display_pending = (perms & DUNEOS_PERM_FB) &&
                                         duneos_recover_is_display_node(path, spidev);
             }
