@@ -458,7 +458,8 @@ INTERNAL free on the CardPuter drops by up to 16384 B (the 16 KB half of the dat
 ## ESP-IDF 6.1.1 move (IDF-611-01)
 
 Static figures of the four bench boards, built on 2026-12-24 with `dbt flash kernel --build-only`:
-"6.0.1" is the base commit cded498b in its own worktree on ESP-IDF 6.0.1, "6.1.1" is this branch.
+"6.0.1" is the base commit cded498b in its own worktree on ESP-IDF 6.0.1, "6.1.1" is this branch
+as moved, before any RAM lever (7ce34e3d); the levers follow the table.
 Read from `build-<board>/duneos.map` (each input section, its archive and its object; the sums equal
 the linker's section totals to the byte). No budget value was changed.
 
@@ -476,7 +477,23 @@ plain ESP32 IRAM does not touch the heap: it shortens the exec pool instead. `_i
 (`[_iram_end rounded up to 16, 0x400A0000)` less the loader's 512 B guard; the first figure is the one
 the board reported).
 
-**The S3 and Core losses are over 1 KB: the owner decides before the merge.**
+### After the lever that costs no function
+
+The CardPuter and the T-Embed have quad flash and now leave ESP-IDF's octal flash driver out
+(`flash_mode: quad`, ADR 040). The other lever tried, the console log's line buffer, stays: see
+"What could win it back".
+
+| Board | DRAM | IRAM | Heap lost at boot, before the lever | after it | `duneos.bin` |
+| --- | --- | --- | ---: | ---: | --- |
+| m5stack-cardputer | 60880 (+1200 on 6.0.1) | 56315 (-1136) | 3040 B | **176 B** | 1206016, 76.7 % |
+| lilygo-t-embed-cc1101 | 68512 (+1184) | 63991 (-972) | 3296 B | **416 B** | 1236848, 78.6 % |
+| m5stack-core | 54608 (+2576) | 57599 (+1372) | 2576 B | **2576 B** | 1110464, 70.6 % |
+| guition-jc4880p443c | 55432 (-12) | 64876 (+2382) | 2288 B | **2288 B** | 1029856, 65.5 % |
+
+The driver exists on the ESP32-S3 only, so the Core and the Guition gain nothing. The Core's exec pool
+stays at 72960 B, with **156 B** left beside `bala`.
+
+**The Core's loss stays over 1 KB: the owner decides before the merge.**
 
 ### Where it comes from
 
@@ -560,13 +577,26 @@ Priced in this order. "Measured" is a build of this branch with only that option
 | The separate `stderr` buffer and stream | 204 B of heap, every board | no option: ESP-IDF's `picolibc_init.c` would have to be replaced at link time |
 | The WiFi task stack, now a field of `wifi_init_config_t` (6656 B by default) | what a measured high-water mark allows, while WiFi is up | needs the high-water mark first, on each board, with a WPA3 join |
 | WiFi-Aware tables linked and unused, Core only | up to 1852 B of heap | no option: about 30 `nan_*` entry points of the blob would be defined by DuneOS and override the library |
-| **`CONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP=n`, S3 boards** | **CardPuter 2864 B of heap, measured** (IRAM -2304, DRAM -560); the T-Embed links the same objects | the driver of octal Macronix flash. Both S3 boards run their flash in DIO mode, so nothing uses it. It existed in 6.0.1 and needs a board run |
-| Flash drivers of other makers, Core (ISSI, MXIC, Winbond off) | 280 B of heap and 288 B of exec pool, measured | the bench Core has a GigaDevice chip; a Core with another one falls back to the generic driver. The Winbond code stays linked |
-| The console log's line buffer (DuneOS) | 265 B of heap, every board | write the log through stdout's own stream, pointed at the console handle; not built |
+| **Octal flash driver off on quad S3 boards: adopted** | **2864 B of heap on the CardPuter, 2880 B on the T-Embed, measured** (IRAM -2304 each, DRAM -560 and -576) | none on these boards: both carry a GigaDevice quad chip (IDs read on 2026-12-22), and the driver accepts octal Macronix chips only. Needs the board run |
+| Flash drivers of other makers, Core (ISSI, MXIC, Winbond off): refused | 280 B of heap and 288 B of exec pool, measured | other units of that board ship other chips |
+| The console log's line buffer (DuneOS): kept | 265 B of heap, every board | writing through stdout's own stream needs 128 B more stack on the calling task (below) |
 
-With the octal driver out, the CardPuter's loss falls from 3040 B to 176 B. On the Core nothing of
-that size exists without overriding the blob: the console buffer and the flash drivers together
-leave about 2 KB of the 2576 B lost, and 1072 B of the 1360 B lost by the exec pool.
+On the Core nothing of that size exists without overriding the blob.
+
+**Why the console buffer stays.** The candidate was ESP-IDF's stdout stream with its write function
+pointed at the console handle, which needs no buffer of ours. Three conditions, checked in
+picolibc 1.8.10 and in the linked images:
+
+- *A 255 B line comes out whole:* yes. `vfprintf` takes the stream's lock for the whole call. The
+  stream's own buffer is 128 B, so the line leaves in two writes.
+- *No more stack on the caller:* **no.** Today the text is formatted first and written after
+  `vsnprintf` has returned: 128 B of frames, then the write. Through the stream the write runs
+  inside the formatter (`vprintf` 48, `vfprintf` 128, `__bufio_put` 32, `__bufio_flush_locked` 48):
+  256 B of frames, then the same write. On the Core the deepest chain goes from 656 to 784 B. The
+  boot task and every task that logs would pay it.
+- *Safe from several tasks:* lines stay whole, but the lock would be held while the text is formatted
+  as well as while it is written. A task deleted there by a crash or a watchdog stop would leave it
+  taken, and every later log line would wait for ever. The buffer's flag degrades to short lines instead.
 
 PHY on the plain ESP32: the WiFi PHY library is ESP-IDF's own (`components/esp_phy/lib`, commit
 `20f1db05` in `DEPENDENCIES.yaml`). The Ethernet PHY components, which `dependencies.lock` does not
