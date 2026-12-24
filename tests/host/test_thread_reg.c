@@ -243,8 +243,58 @@ static void test_a_completed_operation_is_progress_of_its_thread(void)
     CHECK(duneos_thread_reg_depth(&r, &t_mine) == 1);
 }
 
+static void test_a_claimed_thread_that_entered_a_section_is_not_committed(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+    int t;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 2);
+    n.task = &t;
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 2, &pending) == &n);
+    CHECK(n.reaping);
+
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(!duneos_thread_reg_commit_victim(&n));
+    CHECK(!n.reaping);
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 2, &pending) == NULL);
+
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 2, &pending) == &n);
+    CHECK(duneos_thread_reg_commit_victim(&n));
+    CHECK(n.reaping);
+}
+
+static void test_a_claimed_thread_neither_leaves_nor_unlinks_by_itself(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+    int t;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 3);
+    n.task = &t;
+    CHECK(duneos_thread_reg_may_unlink(&n));
+
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 3, &pending) == &n);
+    CHECK(!duneos_thread_reg_begin_leave(&n));
+    CHECK(!n.leaving);
+    CHECK(!duneos_thread_reg_may_unlink(&n));
+
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(!duneos_thread_reg_commit_victim(&n));
+    CHECK(duneos_thread_reg_may_unlink(&n));
+    CHECK(duneos_thread_reg_begin_leave(&n));
+    CHECK(n.leaving);
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 3, &pending) == NULL);
+}
+
 int main(void)
 {
+    test_a_claimed_thread_that_entered_a_section_is_not_committed();
+    test_a_claimed_thread_neither_leaves_nor_unlinks_by_itself();
     test_a_completed_operation_is_progress_of_its_thread();
     test_the_depth_and_the_activity_mark_follow_sections();
     test_activity_is_counted_per_instance();

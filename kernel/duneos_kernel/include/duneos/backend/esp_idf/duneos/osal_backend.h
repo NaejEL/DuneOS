@@ -51,6 +51,16 @@ static inline uint32_t osal_task_stack_high_water(osal_task_t handle)
            (uint32_t)sizeof(StackType_t);
 }
 
+/* Lowest address of the task's stack (NULL = the calling task), and which way the
+ * stack grows: a caller that measures the room left below its stack pointer
+ * needs both, and must still read the start on every board (a guard behind a
+ * config macro once compiled to nothing). */
+static inline uintptr_t osal_task_stack_start(osal_task_t handle)
+{
+    return (uintptr_t)xTaskGetStackStart((TaskHandle_t)handle);
+}
+#define OSAL_STACK_GROWTH portSTACK_GROWTH
+
 static inline int osal_core_id(void) { return (int)xPortGetCoreID(); }
 
 static inline void osal_yield_from_isr(bool woken) { portYIELD_FROM_ISR(woken); }

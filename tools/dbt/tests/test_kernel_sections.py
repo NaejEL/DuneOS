@@ -214,9 +214,15 @@ def delete_problems(supervisor_text: str) -> list[str]:
             continue
         start = text.rfind("\n{\n", 0, m.start())
         before = text[start:m.start()]
-        if "duneos_stop_state_commit(" not in before and "duneos_thread_reg_next_victim(" not in before:
-            line = text.count("\n", 0, m.start()) + 1
+        line = text.count("\n", 0, m.start()) + 1
+        # The task is stopped (OSAL C20), then checked against its sections, then deleted.
+        stopped = "osal_task_suspend(" in before
+        checked = ("forced_exit_commit(" in before or "duneos_stop_state_commit(" in before
+                   or "duneos_thread_reg_commit_victim(" in before)
+        if not checked:
             bad.append(f"supervisor.c: a task is deleted without the section check (line {line})")
+        elif not stopped:
+            bad.append(f"supervisor.c: a task is deleted without being stopped first (line {line})")
     return bad
 
 
@@ -305,6 +311,11 @@ def test_a_raw_supervisor_lock_is_found(tree):
 def test_a_delete_without_the_check_is_found(tree):
     text = tree[SUPERVISOR] + "\nstatic void kill_it(osal_task_t t)\n{\n    osal_task_delete(t);\n}\n"
     assert any("without the section check" in p for p in delete_problems(text))
+
+
+def test_a_delete_without_the_stop_is_found(tree):
+    text = tree[SUPERVISOR].replace("        osal_task_suspend(msg.task);\n", "", 1)
+    assert any("without being stopped first" in p for p in delete_problems(text))
 
 
 LAUNCHING = ("duneos_run", "duneos_supervisor_launch", "duneos_supervisor_start_by_name",

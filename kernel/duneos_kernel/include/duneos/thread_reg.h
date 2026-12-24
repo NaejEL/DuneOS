@@ -84,3 +84,23 @@ bool duneos_thread_reg_remove(duneos_thread_reg_t *r, duneos_thread_reg_node_t *
 duneos_thread_reg_node_t *duneos_thread_reg_next_victim(duneos_thread_reg_t *r,
                                                         const void *slot, uint32_t gen,
                                                         unsigned *pending);
+
+/*
+ * A victim is handed out (reaping), stopped by the caller outside the lock (OSAL
+ * clause C20, which a critical section forbids) and only then deleted. Between the
+ * hand-out and the stop the thread keeps running, so two things can still happen
+ * under the caller's lock, and each is closed here:
+ *
+ * - _commit_victim, called once the thread is stopped: false when it entered a
+ *   section meanwhile. The claim is dropped, and the caller resumes the thread; it
+ *   is a victim again once the section closes.
+ * - _begin_leave and _may_unlink, asked by the thread itself on its own exit path:
+ *   a claimed thread must not start leaving (it would stop holding the pthread
+ *   layer's list lock) nor unlink its node (the delete then frees a record the
+ *   caller still reads). It waits, and the caller stops it, or drops the claim.
+ *   A thread deleted by force unlinks from outside its own context and is not
+ *   asked.
+ */
+bool duneos_thread_reg_commit_victim(duneos_thread_reg_node_t *n);
+bool duneos_thread_reg_begin_leave(duneos_thread_reg_node_t *n);
+bool duneos_thread_reg_may_unlink(const duneos_thread_reg_node_t *n);

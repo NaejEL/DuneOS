@@ -109,3 +109,22 @@ unsigned duneos_thread_reg_in_section(const duneos_thread_reg_t *r, const void *
         if (n->slot == slot && n->gen == gen && n->depth > 0) count++;
     return count;
 }
+
+bool duneos_thread_reg_commit_victim(duneos_thread_reg_node_t *n)
+{
+    if (n->depth == 0) return true;
+    n->reaping = false;
+    return false;
+}
+
+bool duneos_thread_reg_begin_leave(duneos_thread_reg_node_t *n)
+{
+    if (n->reaping) return false;
+    n->leaving = true;
+    return true;
+}
+
+bool duneos_thread_reg_may_unlink(const duneos_thread_reg_node_t *n)
+{
+    return !n->reaping;
+}

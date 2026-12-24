@@ -287,3 +287,23 @@ Five stages, each merged on its own, risk rising last.
 - Pin the `third_party/freertos-kernel` submodule to a released tag, unpatched, and check its licence in the checkout itself: the licence list of Context comes from memory. The new submodule must not enter any target image.
 - The host FreeRTOS run must not be flaky on a loaded CI machine: lower bounds, generous upper bounds, and repeat the suite at least 50 times before handing over.
 - `docs/` is product documentation (no ticket ID, phase or board run); ADRs may carry them. Restore a file with `git show <rev>:<path> > <path>`; `git checkout -- <path>`, `git restore`, `git reset` and `git stash` stop the cycle. No worktree or build in /tmp.
+
+## Stages C and D brought up to the code of 2026-12-24 (OSAL-05CD)
+
+The spec above was written before STOP-FORCE-01 (kernel sections, `slot_watch`, `sv_lock`, one section around launch and spawn, ADR 060) and before the study of two cores (`_tmp/study-smp-2026-12-24.md`). Where the two disagree, STOP-FORCE-01's guarantees win. What changed, stage by stage:
+
+**A first series, before stage C** (defects of files this spec edits, found by the study and each checked in the code):
+- S1 holds: the arena heap had no lock (TLSF-ARENA). `app_arena.c` now takes every arena call under one spin lock; a spin lock, because the reap must never wait on a lock a killed task held. `tests/host/test_app_arena.c`.
+- S2 holds, with a correction: `app_task_entry` already installs the handlers on its own core, but the app main tasks are pinned to core 0, so no task ever ran the install on another core. A one-shot task pinned to each other core installs them at start; nothing on a one-core chip (`OSAL_NUM_CORES` is 1, the loop is empty), and RISC-V has no per-core table (the whole block is Xtensa's).
+- S5 holds: `duneos_send` read the mailbox after the lock. The send now stays inside the lock the exit path clears the mailbox under.
+- `s_slot_head`: release store, acquire load.
+- S3, S4 (priorities), S6 (app atomics) and affinity are the owner's and are not touched.
+
+**Stage C**
+- AC12 changes. "No IDLE-task or pinning assumption" is not met by citing a clause next to the old rule: the forced stop relied on "pinned to core 0, below the supervisor" so that the victim could not run between the check and the delete (`supervisor.c`), and `threads_reap` deleted inside a critical section (C2, C9). A new clause **C20** (stop another task: `osal_task_suspend` returns once the task runs on no core) replaces the rule. The forced stop is now suspend, check against the kernel sections, then delete or resume, with the check under the lock a section's entry takes, run before the stop (an early refusal, no stop for nothing) and again after it. `threads_reap` claims a victim under `s_thr_mux`, stops it outside the lock and checks it against its sections again; a claimed thread's own exit path waits instead of leaving or unlinking. The three guarantees of STOP-FORCE-01 are kept as they were: a task inside a section is never deleted, a stop is requested and completed at a safe point, and the supervisor never waits on a lock a deleted task held.
+- A clause **C21** (memory order of give, send, unlock, leave) is written, because the supervisor's lock-free walkers rely on it. The other clauses of the study are listed in ADR 050 and written when a stage relies on them.
+- AC14 (task-local storage as an OSAL primitive, the supervisor's owner key on it) is not done in this stage. The owner key is an ESP-IDF pthread key because its destructor order against the app's own pthread key destructors is what makes a thread's allocations resolve to a live owner until the last one ran (`thread_owner_release`, ADR 050's POSIX-03 addendum); it moves with the pthread surface (stage E) or not at all. `osal_task_sem` keeps its ESP-IDF pthread key behind the backend (C16), as in stage B.
+- AC15 (an on-target conformance build) is a board criterion: it is a row of `project/roadmap/board-runs-pending.md`, together with the boot run, a forced stop of an app that runs on core 1 once priorities allow it, and the restart loop of AC16.
+- `loader.c`: the stack start and the growth direction come from the OSAL (`osal_task_stack_start`, `OSAL_STACK_GROWTH`, inline on target: the same code as before).
+
+**Stage D**: see the table of files in the delivery notes below the list of gaps it adds to the OSAL. The ratchet's allowlist and the list of what still names FreeRTOS or ESP-IDF in the common code are recorded where the ratchet lives, `tools/dbt/tests/test_osal_confinement.py`.

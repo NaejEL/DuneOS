@@ -23,6 +23,8 @@ void        osal_task_yield(void);
 osal_task_t osal_task_current(void);
 const char *osal_task_name(osal_task_t handle);
 uint32_t    osal_task_stack_high_water(osal_task_t handle);
+uintptr_t   osal_task_stack_start(osal_task_t handle);
+#define OSAL_STACK_GROWTH (-1)
 int         osal_core_id(void);
 void        osal_yield_from_isr(bool woken);
 void        osal_delay_ms(uint32_t ms);

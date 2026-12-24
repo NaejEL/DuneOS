@@ -39,6 +39,18 @@
 #define OSAL_PORT_HAS_TASK_SEM   1   /* osal_task_sem on the pthread key list */
 
 #if OSAL_PORT_MULTICORE
+/* True while `h` is the task another core is running (C20). The caller's own core is
+ * not asked: the caller is the task that runs on it. */
+static inline bool osal_port_task_runs_elsewhere(TaskHandle_t h)
+{
+    const BaseType_t me = xPortGetCoreID();
+    for (BaseType_t core = 0; core < (BaseType_t)OSAL_NUM_CORES; core++) {
+        if (core != me && xTaskGetCurrentTaskHandleForCore(core) == h) return true;
+    }
+    return false;
+}
+#define OSAL_PORT_TASK_RUNS_ELSEWHERE(h) osal_port_task_runs_elsewhere(h)
+
 /* Create a task pinned to `cfg->core_id` (valid, not OSAL_CORE_ANY). NULL on failure.
  * Forced inline (-Os would not): task creation gains no call frame. */
 static inline __attribute__((always_inline)) TaskHandle_t osal_port_task_create_pinned(const osal_task_config_t *cfg)

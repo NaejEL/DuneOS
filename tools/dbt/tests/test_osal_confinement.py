@@ -107,3 +107,40 @@ def test_the_esp_idf_backend_header_exists_for_the_shadow():
 ])
 def test_the_hermetic_check_catches_what_it_names(text, expected):
     assert hermetic_problems(text) == expected
+
+
+# --- OSAL-05C (AC12, AC13): the supervisor and the loader rest on the contract only ---------
+
+SUPERVISOR = "kernel/duneos_kernel/src/supervisor.c"
+LOADER = "kernel/duneos_loader/src/loader.c"
+BACKEND_ASSUMPTION = re.compile(r"xTasksWaitingTermination|portCLEAN_UP_TCB|\bIDLE\b|pinned to [Cc]ore 0")
+FREERTOS_NAME = re.compile(
+    r"\b(?:x|v|ux|pc|ul)(?:Task|Queue|Semaphore|Timer|EventGroup|StreamBuffer|Port)[A-Za-z]*\b"
+    r"|\bport[A-Z_]+\b|\bpd(?:TRUE|FALSE|PASS|FAIL)\b|\bconfig[A-Z][A-Z_]+\b"
+    r"|\b(?:TaskHandle|QueueHandle|SemaphoreHandle|TimerHandle|EventGroupHandle|TickType|BaseType|StackType)_t\b")
+
+
+def delete_assumption_problems(text):
+    """A comment or line that gives a backend's housekeeping as the reason a delete is complete."""
+    return sorted({m.group(0) for m in BACKEND_ASSUMPTION.finditer(text)})
+
+
+def test_the_supervisor_names_no_backend_housekeeping_as_a_reason():
+    assert delete_assumption_problems(blob(SUPERVISOR)) == []
+
+
+def test_a_pinning_or_idle_task_reason_is_found():
+    text = "/* the delete is complete: everything is pinned to Core 0 and IDLE ran */\n"
+    assert delete_assumption_problems(text) == ["IDLE", "pinned to Core 0"]
+
+
+def test_the_loader_has_no_freertos():
+    text = blob(LOADER)
+    assert "freertos/" not in text
+    assert not FREERTOS_NAME.search(code(text))
+
+
+def test_the_loader_reads_its_stack_start_from_the_osal():
+    text = code(blob(LOADER))
+    assert "osal_task_stack_start(NULL)" in text
+    assert "OSAL_STACK_GROWTH" in text

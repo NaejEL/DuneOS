@@ -89,8 +89,10 @@ typedef struct {
 /* --- Tasks -----------------------------------------------------------------
  * Equal priorities are time-sliced [C6]. A task function never returns: it ends with osal_task_delete(NULL) [C1, C3].
  * Delete of another task is complete when it returns [C2]; suspend does not
- * nest and osal_task_suspend(NULL) blocks until resumed [C4]. Neither is called
- * inside a critical section [C9]. */
+ * nest and osal_task_suspend(NULL) blocks until resumed [C4]. osal_task_suspend of
+ * another task returns once that task runs on no core: from then on it can be
+ * checked, resumed or deleted without a race against a core still running it [C20].
+ * None of the three is called inside a critical section [C9]. */
 int  osal_task_create_static(const osal_task_config_t *cfg, osal_task_t *out_handle);
 int  osal_task_create(const osal_task_config_t *cfg, osal_task_t *out_handle);
 void osal_task_delete(osal_task_t handle);
@@ -159,7 +161,7 @@ int  osal_mutex_unlock(osal_mutex_t mutex);
 void osal_mutex_destroy(osal_mutex_t mutex);
 
 /* --- Binary + counting semaphores: binary starts empty, give past the maximum
- *     is -EOVERFLOW [C11]. The _from_isr form is in the ISR-safe subset [C7]. */
+ *     is -EOVERFLOW [C11]. A give publishes the caller's earlier writes [C21]. The _from_isr form is in the ISR-safe subset [C7]. */
 osal_sem_t osal_sem_create_binary(void);
 osal_sem_t osal_sem_create_counting(uint32_t max_count, uint32_t initial_count);
 int  osal_sem_take(osal_sem_t sem, uint32_t timeout_ms);

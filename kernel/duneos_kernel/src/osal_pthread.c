@@ -38,7 +38,9 @@
  *     spinning with no OSAL call is never stopped. The task-local semaphore's
  *     destructor runs in the dying thread, before osal_task_delete returns.
  *     A task function that returns is tolerated (the handle then waits to be
- *     deleted), which the contract forbids. Clause by clause: ADR 050,
+ *     deleted), which the contract forbids. A suspend of another task returns
+ *     once that task is in an OSAL wait, a delay or the park (C20): one that
+ *     spins with no OSAL call is waited for, as a delete waits for it. Clause by clause: ADR 050,
  *     "OSAL-05: the backend contract".
  *   - osal_uptime_ms reads CLOCK_MONOTONIC directly (clock_gettime) rather than
  *     the arch HAL's duneos_hal_monotonic_us(), which has no host implementation.
@@ -96,6 +98,7 @@ typedef struct {
     pthread_cond_t   resumed;
     bool             suspended;
     bool             self_deleted;
+    int              off;          /* inside an OSAL wait, delay or park: runs nothing [C20] */
 } osal_host_task_t;
 
 static _Thread_local osal_host_task_t *g_self;
@@ -103,6 +106,16 @@ static _Thread_local osal_host_task_t *g_self;
 static void unlock_cleanup(void *m)
 {
     pthread_mutex_unlock((pthread_mutex_t *)m);
+}
+
+static void task_off_enter(void)
+{
+    if (g_self) __atomic_add_fetch(&g_self->off, 1, __ATOMIC_SEQ_CST);
+}
+
+static void task_off_leave(void)
+{
+    if (g_self) __atomic_sub_fetch(&g_self->off, 1, __ATOMIC_SEQ_CST);
 }
 
 /* A task is cancelled only while it sits in an OSAL blocking call: it starts
@@ -113,11 +126,13 @@ static int wait_cancellable(pthread_cond_t *cv, pthread_mutex_t *m, const struct
 {
     int cs;
     int rc;
+    task_off_enter();
     pthread_cleanup_push(unlock_cleanup, m);
     pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &cs);
     rc = deadline ? pthread_cond_timedwait(cv, m, deadline) : pthread_cond_wait(cv, m);
     pthread_setcancelstate(cs, NULL);
     pthread_cleanup_pop(0);
+    task_off_leave();
     return rc;
 }
 
@@ -229,6 +244,13 @@ void osal_task_suspend(osal_task_t handle)
     pthread_mutex_unlock(&t->m);
     if (t == g_self) {
         task_park(t);
+        return;
+    }
+    /* C20: return once the task runs nothing. A task in an OSAL wait or delay is off
+     * at once; one running reaches its next OSAL call and parks there. */
+    while (!__atomic_load_n(&t->off, __ATOMIC_SEQ_CST)) {
+        struct timespec nap = { 0, 50000 };
+        nanosleep(&nap, NULL);
     }
 }
 
@@ -256,6 +278,9 @@ const char *osal_task_name(osal_task_t handle) { (void)handle; return "host"; }
 
 /* No stack introspection on the host: report a task that never ran low. */
 uint32_t osal_task_stack_high_water(osal_task_t handle) { (void)handle; return UINT32_MAX; }
+
+/* 0: unknown. A caller measuring the room below its stack pointer then reads none. */
+uintptr_t osal_task_stack_start(osal_task_t handle) { (void)handle; return 0; }
 
 int osal_core_id(void) { return 0; }
 
@@ -378,11 +403,13 @@ void osal_delay_ms(uint32_t ms)
     };
     task_checkpoint();
     int cs;
+    task_off_enter();
     pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, &cs);
     while (nanosleep(&req, &req) != 0 && errno == EINTR) {
         /* resume the remaining interval */
     }
     pthread_setcancelstate(cs, NULL);
+    task_off_leave();
     task_checkpoint();
 }
 
