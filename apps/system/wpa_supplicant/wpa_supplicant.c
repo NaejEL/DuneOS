@@ -505,10 +505,10 @@ static int load_conf(const wpa_args_t *args) {
 
 /* Another running program of this name, looked for before this one writes anything. A
  * stopped record (active false) is not one; this program's own slot is one of the rows. */
-static bool other_instance_running(void) {
+static int other_instance_running(void) {
   int cap = duneos_supervisor_running_count() + 4;
   duneos_slot_info_t *slots = malloc((size_t)cap * sizeof(*slots));
-  if (!slots) return false;
+  if (!slots) return -1;
   int n = duneos_supervisor_list_slots(slots, cap);
   int live = 0;
   for (int i = 0; i < n && i < cap; i++)
@@ -528,9 +528,11 @@ void app_main(void) {
     duneos_bin_err("wpa_supplicant", args.bad == 'B' ? WPA_NO_DETACH : WPA_USAGE);
     duneos_exit(WPA_EXIT_USAGE);
   }
-  if (other_instance_running()) {
-    duneos_bin_err("wpa_supplicant", "already running");
-    DLOGE("already running");
+  int other = other_instance_running();
+  if (other) {
+    const char *why = other < 0 ? "out of memory" : "already running";
+    duneos_bin_err("wpa_supplicant", why);
+    DLOGE("%s", why);
     duneos_exit(1);
   }
 

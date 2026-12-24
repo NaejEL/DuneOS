@@ -3377,11 +3377,6 @@
   },
   {
    "count": 1,
-   "dst": "duneos_stack_stash_drain",
-   "src": "kernel/duneos_kernel/include/duneos/stack_stash.h"
-  },
-  {
-   "count": 1,
    "dst": "DUNEOS_APP_DEFAULT_STACK",
    "src": "kernel/duneos_kernel/include/duneos/supervisor.h"
   },
@@ -5491,11 +5486,6 @@
    "src": "kernel/duneos_kernel/src/spawn_core.c"
   },
   {
-   "count": 1,
-   "dst": "duneos_stack_stash_drain",
-   "src": "kernel/duneos_kernel/src/stack_stash.c"
-  },
-  {
    "count": 4,
    "dst": "CONFIG_DUNEOS_APP_ARENA_KB",
    "src": "kernel/duneos_kernel/src/supervisor.c"
@@ -5623,11 +5613,6 @@
   {
    "count": 1,
    "dst": "duneos_spawn_stage_errno",
-   "src": "kernel/duneos_kernel/src/supervisor.c"
-  },
-  {
-   "count": 1,
-   "dst": "duneos_stack_stash_drain",
    "src": "kernel/duneos_kernel/src/supervisor.c"
   },
   {
@@ -16931,11 +16916,6 @@
    "src": "tests/host/test_st7789_seq.c"
   },
   {
-   "count": 4,
-   "dst": "duneos_stack_stash_drain",
-   "src": "tests/host/test_stack_stash.c"
-  },
-  {
    "count": 2,
    "dst": "test_put_null_keeps_nothing",
    "src": "tests/host/test_stack_stash.c"
@@ -19168,6 +19148,11 @@
   {
    "count": 2,
    "dst": "test_it_starts_alone_or_beside_a_stopped_record",
+   "src": "tests/host/test_wpa_daemon.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_no_memory_to_look_refuses_to_start",
    "src": "tests/host/test_wpa_daemon.c"
   },
   {
@@ -37924,7 +37909,6 @@
    "duneos_sock_freeaddrinfo",
    "duneos_spawn_action_check",
    "duneos_spawn_stage_errno",
-   "duneos_stack_stash_drain",
    "duneos_stdio_plan_is_default",
    "duneos_supervisor_app_calloc",
    "duneos_supervisor_app_exited",
@@ -40426,6 +40410,7 @@
    "test_no_match_is_status_1",
    "test_no_meminfo_is_an_error",
    "test_no_memory_for_the_recorder_refuses_to_start",
+   "test_no_memory_to_look_refuses_to_start",
    "test_no_module_reads_a_profiles_app_lists_raw",
    "test_no_mount_ever_formats_by_itself",
    "test_no_navigation_path_pushes_the_whole_frame",

@@ -276,6 +276,18 @@ static void test_a_second_instance_refuses_before_its_first_write(void)
     CHECK_INT(g_nopened, 0);
 }
 
+static void test_no_memory_to_look_refuses_to_start(void)
+{
+    char *plain[] = { "wpa_supplicant" };
+    reset();
+    g_malloc_fail = 1;
+    start(1, plain);
+    g_malloc_fail = 0;
+    CHECK_INT(g_exit_code, 1);
+    CHECK_STR(g_err, "wpa_supplicant: out of memory\r\n");
+    CHECK_INT(g_nopened, 0);
+}
+
 static void test_it_starts_alone_or_beside_a_stopped_record(void)
 {
     char *plain[] = { "wpa_supplicant" };
@@ -326,6 +338,7 @@ int main(void)
     test_dash_b_is_refused_by_name();
     test_the_usage_line_has_no_dash_b();
     test_a_second_instance_refuses_before_its_first_write();
+    test_no_memory_to_look_refuses_to_start();
     test_it_starts_alone_or_beside_a_stopped_record();
     test_a_request_with_no_memory_answers_fail();
     test_the_reply_buffer_is_wiped_before_it_is_freed();

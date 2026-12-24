@@ -1035,6 +1035,8 @@ static __attribute__((unused)) void shell_env_init(void)
     setenv("HOME", "/", 0);
 }
 
+static int s_keep_table;   /* a subshell's restore does not hand the table back: the next assignment would take it again */
+
 static void var_unset(const char *name)
 {
     SUB_NOTE(name);
@@ -1042,7 +1044,7 @@ static void var_unset(const char *name)
     if (i < 0) return;
     s_nvars--;
     memmove(&s_vars[i], &s_vars[i + 1], (size_t)(s_nvars - i) * sizeof(s_vars[0]));
-    if (s_nvars == 0) { free(s_vars); s_vars = NULL; }
+    if (s_nvars == 0 && !s_keep_table) { free(s_vars); s_vars = NULL; }
 }
 
 /* The text of `v`, cut where the expansion buffer ends. */
@@ -1228,7 +1230,9 @@ static __attribute__((noinline)) void sub_pop(sh_frame_t *f)
     sh_strlcpy(s_cwd, f->pool, CWD_MAX);
     sh_frame_t *up = f->up;
     s_sub = NULL;           /* the restore below is not a change of the enclosing subshell */
+    s_keep_table = 1;
     frame_pop();
+    s_keep_table = 0;
     s_sub = up;
 }
 

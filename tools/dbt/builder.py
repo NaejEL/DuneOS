@@ -326,8 +326,10 @@ def strip_cmd(objcopy, elf: Path) -> list[str]:
 
 def strip_app_elf(elf: Path, objcopy) -> bool:
     # Before objcopy: a symbol only a dropped entry named is then "unneeded".
-    pruned, _ = prune_noop_relocs(elf.read_bytes())
+    pruned, dropped = prune_noop_relocs(elf.read_bytes())
     elf.write_bytes(pruned)
+    if dropped:
+        print(f"  [relocs] {dropped} entries dropped (proved unchanged)")
     try:
         run(strip_cmd(objcopy, elf))
     except SystemExit:
