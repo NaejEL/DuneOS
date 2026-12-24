@@ -174,6 +174,12 @@ def cmd_flash_kernel(args) -> None:
     if notice:
         print(notice)
 
+    # 3a. Before the Kconfig comparison: a directory of another ESP-IDF differs in many
+    # symbols, and that list would hide the one cause.
+    stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+    if stale:
+        sys.exit(f"ERROR: {stale}")
+
     # 3b. A cached sdkconfig outranks the freshly generated fragment, silently.
     # Checked before the flash path too, not just the build: --flash-only reuses
     # a binary whose Kconfig may already be the stale one.
@@ -186,10 +192,6 @@ def cmd_flash_kernel(args) -> None:
         enforce_sdkconfig(board, sdkconfig, extra_sources=extra)
     else:
         enforce_sdkconfig(board, sdkconfig)
-
-    stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
-    if stale:
-        sys.exit(f"ERROR: {stale}")
 
     # 4. Build
     if not flash_only:

@@ -48,7 +48,7 @@ def test_version_label_is_6_1_x():
 
 
 def test_git_clone_with_tools_dir(isolated, tmp_path, monkeypatch):
-    root = _tree(tmp_path / "esp-idf-v6.1.1", "6.1.1")
+    root = _tree(tmp_path / "esp-idf-v6.0.1", "6.1.1")   # the name lies: the tree's own version counts
     tools = tmp_path / "tools-here"
     tools.mkdir()
     monkeypatch.setenv("IDF_PATH", str(root))
@@ -108,6 +108,20 @@ def test_build_dir_of_another_idf_is_refused_with_one_message(tmp_path):
     assert ENV.stale_build_problem(build, root) == ""
 
 
+def test_an_esp_idf_reached_through_a_symlink_is_the_same_one(tmp_path):
+    """CMake writes the real path into its cache; .duneos_idf or IDF_PATH may name the link."""
+    root = _tree(tmp_path / "esp-idf-v6.1.1", "6.1.1")
+    link = tmp_path / "esp-idf"
+    link.symlink_to(root, target_is_directory=True)
+    build = tmp_path / "build-x"
+    build.mkdir()
+    (build / "CMakeCache.txt").write_text(f"esp-idf_SOURCE_DIR:STATIC={root}\n")
+    assert ENV.stale_build_problem(build, link) == ""
+    link.unlink()
+    link.symlink_to(_tree(tmp_path / "other", "6.1.1"), target_is_directory=True)
+    assert str(build) in ENV.stale_build_problem(build, link)
+
+
 def test_sdkconfig_of_6_0_is_refused(tmp_path):
     build = tmp_path / "build-x"
     build.mkdir()
@@ -126,7 +140,8 @@ def test_apps_are_built_with_the_compiler_of_the_selected_esp_idf(isolated, monk
         return bin_dir / "xtensa-esp32s3-elf-gcc"
 
     monkeypatch.setattr(ESP_IDF.shutil, "which", lambda _name: None)
-    monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: isolated / "esp-idf-v6.1.1")
+    root = _tree(isolated / "esp-idf", "6.1.1")
+    monkeypatch.setattr(ESP_IDF, "find_toolchain_root", lambda: root)
     other = compiler(isolated / ".espressif", "esp-15.9.0_20990101")
     own = compiler(isolated / ".espressif-6.1.1", "esp-15.2.0_20251204")
     assert ESP_IDF.find_compiler("xtensa-esp32s3", "esp32s3")["cc"] == own
@@ -207,9 +222,21 @@ def test_no_sdmmc_host_init_wrap_remains():
         "sdmmc_host_init()", "")
 
 
+def test_fatfs_buffers_stay_where_6_0_put_them(regenerated_root):
+    """6.1's ff_memalloc() reads CONFIG_FATFS_ALLOC_PREFER_EXTRAM only with the aligned option
+    on, so a PSRAM board needs it; off, the call is 6.0's plain malloc()."""
+    from dbt.sdkconfig_check import declared_config
+    seen = set()
+    for fragment in sorted((regenerated_root / "boards").glob("*/sdkconfig.board")):
+        got = declared_config([regenerated_root / "sdkconfig.defaults", fragment])
+        psram = got["CONFIG_SPIRAM"]
+        assert got["CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS"] == psram, fragment.parent.name
+        seen.add(psram)
+    assert seen == {"y", "n"}
+
+
 def test_kconfig_defaults_for_6_1():
     text = _tracked("sdkconfig.defaults")
-    assert "CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=n" in text
     assert "CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n" in text
     bspgen = _tracked("tools/duneos-bspgen.py")
     assert '"CONFIG_ESP_SYSTEM_MEMPROT=n"' in bspgen

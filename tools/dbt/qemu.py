@@ -1028,6 +1028,9 @@ def cmd_qemu(args) -> None:
     # bench configuration problem, so it must reach CI as EXIT_CONFIG.
     from .sdkconfig_check import enforce as enforce_sdkconfig
     with _as_config_error("stale cached sdkconfig"):
+        stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+        if stale:
+            sys.exit(f"ERROR: {stale}")
         enforce_sdkconfig(board, sdkconfig)
 
     if not getattr(args, "no_build", False):

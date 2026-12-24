@@ -146,11 +146,24 @@ def test_a_quad_flash_drops_the_octal_driver(tmp_path):
 def test_an_octal_flash_keeps_its_driver(tmp_path):
     """Declared with the typed key, declared raw, or not declared at all: only `quad` may
     drop the driver, since ESP-IDF aborts at start-up on an octal flash without it."""
-    lines = fragment(tmp_path, board(flash_mode="octal")).splitlines()
-    assert f"{OCTAL_DRIVER}=y" in lines and f"{OCTAL_FLASH}=y" in lines
-    for b in (board(), board(kconfig=[f"{OCTAL_FLASH}=y"])):
-        assert OCTAL_DRIVER not in fragment(tmp_path, b)
+    assert f"{OCTAL_FLASH}=y" in fragment(tmp_path, board(flash_mode="octal")).splitlines()
+    for b in (board(flash_mode="octal"), board(), board(kconfig=[f"{OCTAL_FLASH}=y"])):
+        assert f"{OCTAL_DRIVER}=y" in fragment(tmp_path, b).splitlines()
     assert OCTAL_DRIVER not in (REPO_ROOT / "sdkconfig.defaults").read_text(encoding="utf-8")
+    assert OCTAL_DRIVER not in fragment(tmp_path, board(cpu="esp32c3"))
+
+
+def test_removing_quad_makes_the_old_build_directory_refused(tmp_path):
+    """The directory caches "is not set", which no longer matches anything unless the
+    fragment says the driver is on."""
+    fragment(tmp_path, board(flash_mode="quad"))
+    cached = tmp_path / "sdkconfig"
+    cached.write_text((tmp_path / "sdkconfig.board").read_text(encoding="utf-8"), encoding="utf-8")
+    fragment(tmp_path, board())
+    conflicts = sdkconfig_check.find_conflicts(
+        sdkconfig_check.declared_config([tmp_path / "sdkconfig.board"]),
+        sdkconfig_check.parse_sdkconfig(cached.read_text(encoding="utf-8")))
+    assert OCTAL_DRIVER in [c[0] for c in conflicts]
 
 
 @pytest.mark.parametrize("extra, named", [

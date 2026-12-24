@@ -141,11 +141,6 @@
    "src": "apps/system/bin/companion/fwupd_core.c"
   },
   {
-   "count": 3,
-   "dst": "COMPANION_RECOVERY_NONE",
-   "src": "apps/system/bin/companion/fwupd_core.c"
-  },
-  {
    "count": 2,
    "dst": "COMPANION_RECOVERY_PHYSICAL",
    "src": "apps/system/bin/companion/fwupd_core.c"
@@ -2847,22 +2842,12 @@
   },
   {
    "count": 1,
-   "dst": "COMPANION_RECOVERY_NONE",
-   "src": "kernel/duneos_kernel/include/duneos/companion.h"
-  },
-  {
-   "count": 1,
    "dst": "COMPANION_RECOVERY_PHYSICAL",
    "src": "kernel/duneos_kernel/include/duneos/companion.h"
   },
   {
    "count": 1,
    "dst": "COMPANION_STATE_ACTIVATED",
-   "src": "kernel/duneos_kernel/include/duneos/companion.h"
-  },
-  {
-   "count": 1,
-   "dst": "COMPANION_STATE_WRITING",
    "src": "kernel/duneos_kernel/include/duneos/companion.h"
   },
   {
@@ -4562,11 +4547,6 @@
   },
   {
    "count": 1,
-   "dst": "COMPANION_BUDGET_END_MS",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
-  },
-  {
-   "count": 1,
    "dst": "COMPANION_BUDGET_INFO_MS",
    "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
   },
@@ -4583,11 +4563,6 @@
   {
    "count": 1,
    "dst": "COMPANION_STATE_ACTIVATED",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
-  },
-  {
-   "count": 5,
-   "dst": "COMPANION_STATE_WRITING",
    "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.c"
   },
   {
@@ -4643,11 +4618,6 @@
   {
    "count": 1,
    "dst": "COMPANION_BUDGET_BEGIN_MS",
-   "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.h"
-  },
-  {
-   "count": 1,
-   "dst": "COMPANION_BUDGET_END_MS",
    "src": "kernel/duneos_kernel/src/drivers/companion/companion_core.h"
   },
   {
@@ -12372,11 +12342,6 @@
   },
   {
    "count": 1,
-   "dst": "COMPANION_BUDGET_END_MS",
-   "src": "tests/host/test_companion.c"
-  },
-  {
-   "count": 1,
    "dst": "COMPANION_BUDGET_INFO_MS",
    "src": "tests/host/test_companion.c"
   },
@@ -12398,11 +12363,6 @@
   {
    "count": 1,
    "dst": "COMPANION_STATE_ACTIVATED",
-   "src": "tests/host/test_companion.c"
-  },
-  {
-   "count": 1,
-   "dst": "COMPANION_STATE_WRITING",
    "src": "tests/host/test_companion.c"
   },
   {
@@ -13319,11 +13279,6 @@
    "count": 2,
    "dst": "test_the_external_ram_in_bytes_stays_whole",
    "src": "tests/host/test_free_output.c"
-  },
-  {
-   "count": 3,
-   "dst": "COMPANION_RECOVERY_NONE",
-   "src": "tests/host/test_fwupd.c"
   },
   {
    "count": 3,
@@ -20051,11 +20006,6 @@
    "src": "tools/dbt/board_facts.py"
   },
   {
-   "count": 1,
-   "dst": "COMPANION_REQUIRED_KEYS",
-   "src": "tools/dbt/board_facts.py"
-  },
-  {
    "count": 2,
    "dst": "COMPANION_TRANSPORT_WIFI",
    "src": "tools/dbt/board_facts.py"
@@ -25372,6 +25322,11 @@
   },
   {
    "count": 1,
+   "dst": "test_an_esp_idf_reached_through_a_symlink_is_the_same_one",
+   "src": "tools/dbt/tests/test_idf_611_toolchain.py"
+  },
+  {
+   "count": 1,
    "dst": "test_apps_are_built_with_the_compiler_of_the_selected_esp_idf",
    "src": "tools/dbt/tests/test_idf_611_toolchain.py"
   },
@@ -25408,6 +25363,11 @@
   {
    "count": 1,
    "dst": "test_every_container_and_the_qemu_pin_name_6_1_1",
+   "src": "tools/dbt/tests/test_idf_611_toolchain.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_fatfs_buffers_stay_where_6_0_put_them",
    "src": "tools/dbt/tests/test_idf_611_toolchain.py"
   },
   {
@@ -26049,6 +26009,11 @@
    "count": 1,
    "dst": "test_kernel_sdkconfig_lives_in_the_build_directory",
    "src": "tools/dbt/tests/test_kernel_build_dir.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_directory_of_another_esp_idf_gets_the_one_message_that_says_so",
+   "src": "tools/dbt/tests/test_kernel_build_dir_flow.py"
   },
   {
    "count": 1,
@@ -30982,6 +30947,11 @@
   },
   {
    "count": 1,
+   "dst": "test_removing_quad_makes_the_old_build_directory_refused",
+   "src": "tools/dbt/tests/test_ram04_bspgen.py"
+  },
+  {
+   "count": 1,
    "dst": "test_rom_driver_emits_the_option",
    "src": "tools/dbt/tests/test_ram04_bspgen.py"
   },
@@ -35826,11 +35796,6 @@
    "src": "tools/duneos-bspgen.py"
   },
   {
-   "count": 1,
-   "dst": "COMPANION_REQUIRED_KEYS",
-   "src": "tools/duneos-bspgen.py"
-  },
-  {
    "count": 2,
    "dst": "COMPANION_TRANSPORT_WIFI",
    "src": "tools/duneos-bspgen.py"
@@ -38470,16 +38435,12 @@
    "COMPANION_ACTIVATE_MIN_MINOR",
    "COMPANION_BUDGET_ACTIVATE_MS",
    "COMPANION_BUDGET_BEGIN_MS",
-   "COMPANION_BUDGET_END_MS",
    "COMPANION_BUDGET_INFO_MS",
    "COMPANION_BUDGET_RESET_MS",
    "COMPANION_BUDGET_WRITE_MS",
    "COMPANION_RECOVERY_AUTOMATIC",
-   "COMPANION_RECOVERY_NONE",
    "COMPANION_RECOVERY_PHYSICAL",
-   "COMPANION_REQUIRED_KEYS",
    "COMPANION_STATE_ACTIVATED",
-   "COMPANION_STATE_WRITING",
    "COMPANION_TRANSPORT_WIFI",
    "COMPANION_UPDATE_ACTIVATE",
    "COMPANION_VERDICT_NEWER_THAN_PINNED",
@@ -39203,6 +39164,7 @@
    "test_a_different_app_does_not_satisfy_the_scan_assertion",
    "test_a_direct_prefs_access_is_caught",
    "test_a_directory_keeps_its_nested_layout",
+   "test_a_directory_of_another_esp_idf_gets_the_one_message_that_says_so",
    "test_a_directory_target_skips_unchanged_files_too",
    "test_a_dirty_describe_survives_intact",
    "test_a_disabled_guard_never_asks_and_init_rearms_it",
@@ -39934,6 +39896,7 @@
    "test_an_enosys_call_fails_with_enosys",
    "test_an_entry_carries_every_field_and_the_file_it_describes",
    "test_an_entry_without_an_equal_sign_is_refused",
+   "test_an_esp_idf_reached_through_a_symlink_is_the_same_one",
    "test_an_estimate_is_not_compared_with_a_map",
    "test_an_ethernet_only_board_generates_eth_and_no_wifi",
    "test_an_exclusion_leaves_the_member_out",
@@ -40812,6 +40775,7 @@
    "test_fallen_is_amber_and_blinks_at_one_hertz",
    "test_falls_back_to_the_other_live_source",
    "test_fat_unlinks_then_renames_littlefs_does_not",
+   "test_fatfs_buffers_stay_where_6_0_put_them",
    "test_fault_exits_stay_immediate",
    "test_fault_is_red_and_blinks_at_two_hertz",
    "test_fd_beyond_the_set_is_pollnval",
@@ -41821,6 +41785,7 @@
    "test_remount_does_not_redo_the_sibling_chip_selects",
    "test_remount_keeps_the_others",
    "test_removal_failure_stays_silent",
+   "test_removing_quad_makes_the_old_build_directory_refused",
    "test_removing_the_guard_is_caught",
    "test_removing_the_stop_point_is_caught",
    "test_render_is_deterministic_and_the_arena_reusable",

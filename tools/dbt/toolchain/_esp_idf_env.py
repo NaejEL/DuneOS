@@ -136,16 +136,16 @@ def find_idf_activate_script(idf_root: Path) -> Path | None:
 
 def idf_tools_path(idf_root: Path | None = None) -> Path:
     """The tools directory of a git-clone install: IDF_TOOLS_PATH, then a
-    ~/.espressif-<x.y.z> directory named after the tree's version (a second ESP-IDF
+    ~/.espressif-<x.y.z> directory of the version the tree says it is (a second ESP-IDF
     next to the first, each with its own tools), then ~/.espressif (the installer's
     default)."""
     env = os.environ.get("IDF_TOOLS_PATH")
     if env:
         return Path(env)
     if idf_root is not None:
-        found = re.search(r"(\d+\.\d+\.\d+)", idf_root.name)
-        if found:
-            versioned = Path.home() / f".espressif-{found.group(1)}"
+        version = idf_version(idf_root)
+        if version:
+            versioned = Path.home() / (".espressif-%d.%d.%d" % version)
             if versioned.is_dir():
                 return versioned
     return Path.home() / ".espressif"
@@ -318,7 +318,8 @@ def stale_build_problem(build_dir: Path, idf_root: Path, sdkconfig: Path | None 
     cache = build_dir / "CMakeCache.txt"
     if cache.exists():
         m = _CACHE_IDF_PATH.search(cache.read_text(errors="replace"))
-        if m and m[1].strip() and Path(m[1].strip()) != idf_root:
+        # CMake stores the real path; the marker file or IDF_PATH may name a symlink to it.
+        if m and m[1].strip() and Path(m[1].strip()).resolve() != idf_root.resolve():
             return (f"{build_dir} was configured with ESP-IDF at {m[1].strip()}, not {idf_root}. "
                     f"Remove it and build again: rm -rf {build_dir}")
     cfg = sdkconfig if sdkconfig is not None else build_dir / "sdkconfig"
