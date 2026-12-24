@@ -1,4 +1,4 @@
-{"lang": "markdown", "lines": 683, "path": "CHANGELOG.md", "sha256": "3c455cf99504ae97012cc57cc0a5e181e35785d1305bc1398d8d7c8c6e6837af", "size": 106593}
+{"lang": "markdown", "lines": 683, "path": "CHANGELOG.md", "sha256": "e6714faed752e606c8aef0adbf3de8e5221909339208f581179b8c829d6b31e3", "size": 106682}
 {"lang": "markdown", "lines": 368, "path": "CLAUDE.md", "sha256": "6ef987e96525557346c0e718f7f7a1695a18e0ae1204b5d04d662bfeef0412af", "size": 70005}
 {"lang": "other", "lines": 71, "path": "CMakeLists.txt", "sha256": "03c882dbb6fe5a590f06a6340177daa8ed1d74141dc460da2355d575bd2654d9", "size": 3042}
 {"lang": "markdown", "lines": 104, "path": "CONTRIBUTING.md", "sha256": "259094204f39f5c884e9692f42cda0fbba6f636409bf015944b1739d2116aaee", "size": 4806}
