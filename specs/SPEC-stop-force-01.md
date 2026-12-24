@@ -183,3 +183,9 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 - AC11, CardPuter "before" size: not recorded. The orchestrator measures it, with the "before" sizes of the other boards, by building the base commit before merge.
 - Cost per call (Risks): not measured. A host micro-benchmark would time the host's spinlock and a short list, not the ESP32-S3's, so it would say nothing about the board. The 10000 small `/dev/null` writes, before and after, are left to the board run.
 - .harness/runs/cut-1224-0854/ (builder-1.md builder-2.md verifier-1.md verifier-2.md )
+
+## Fix round 4 (builder, 2026-12-24)
+
+- `/dev/shellpipe` writes no longer run in a section: `duneos_dev_driver_t.write_waits` (set by the shell pipe, whose relay wait cannot end at a stop) makes `devfs_write` open none, so a stop of a pipeline producer whose consumer is idle is deleted after the grace as before, not refused until a liveness reboot. Host case `test_a_write_that_waits_for_a_peer_runs_outside_a_section`.
+- `input_read`, `ir_read` and `sg_read` wait on their semaphore in 100 ms slices and return `EINTR` at `duneos_supervisor_stop_pending()`; the other readable drivers (`kmsg`, gpio v2) never block in `read`.
+- AC11, m5stack-cardputer kernel after round 4: text 984700, data 209413, bss 2118668 (dec 3312781); data +64 B is the new `write_waits` field in the const driver structs. The "before" size is NOT recorded: a second worktree of cded498b was created under `_tmp/wt/sf01-base`, but copying `.duneos_board` and `.duneos_idf` into it was denied (outside this cycle's working directory), so the base kernel could not be built. Deferred to the orchestrator before merge, with the 8 B static estimate; the empty worktree `_tmp/wt/sf01-base` is left for the orchestrator to remove (`git worktree remove` was refused by the guard).

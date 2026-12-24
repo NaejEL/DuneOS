@@ -10337,7 +10337,17 @@
   },
   {
    "count": 1,
+   "dst": "duneos_supervisor_stop_pending",
+   "src": "specs/SPEC-stop-force-01.md"
+  },
+  {
+   "count": 1,
    "dst": "duneos_thread_reg_activity",
+   "src": "specs/SPEC-stop-force-01.md"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_write_that_waits_for_a_peer_runs_outside_a_section",
    "src": "specs/SPEC-stop-force-01.md"
   },
   {
