@@ -761,25 +761,20 @@ static __attribute__((noinline)) int child_start(const char *cmd, const char *pa
 #define SHELL_TTY_REMOTE 0
 #endif
 
-static void tty_publish(void)
+/* Lends the terminal to the command that reads it itself (publish) or takes it back. */
+static __attribute__((noinline)) void tty_lend(int publish)
 {
     char name[32], line[24];
     if (shell_tty_name(name, sizeof(name), getpid()) != 0) return;
+    if (!publish) { unlink(name); return; }
     int n = shell_tty_format(line, sizeof(line), s_fd_r, s_fd_w, SHELL_TTY_REMOTE);
     int fd = n > 0 ? open(name, O_WRONLY | O_CREAT | O_TRUNC, 0600) : -1;
     if (fd < 0) return;
     if (write(fd, line, (size_t)n) != n) unlink(name);
     close(fd);
 }
-
-static void tty_withdraw(void)
-{
-    char name[32];
-    if (shell_tty_name(name, sizeof(name), getpid()) == 0) unlink(name);
-}
 #else
-static inline void tty_publish(void) {}
-static inline void tty_withdraw(void) {}
+static inline void tty_lend(int publish) { (void)publish; }
 #endif
 
 static int run_app_wait(const char *cmd, const char *path, int argc, char **argv,
@@ -789,9 +784,9 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
                         duneos_shell_sink_fn sink, void *ctx)
 {
     int owns_tty = shell_tty_claims(path);
-    if (owns_tty) tty_publish();
+    if (owns_tty) tty_lend(1);
     int rc = run_app_wait(cmd, path, argc, argv, sink, ctx, owns_tty);
-    if (owns_tty) tty_withdraw();
+    if (owns_tty) tty_lend(0);
     return rc;
 }
 
@@ -2090,8 +2085,8 @@ static int parse_redirs(const char *in, char *cmd_out, int cmdsz,
             } else {
                 flags |= RD_BAD;
                 if (er && !er->bad[0]) {
-                    if (dup >= 0) snprintf(er->bad, sizeof(er->bad), "%d>&%d", fd % 100, dup % 100);
-                    else snprintf(er->bad, sizeof(er->bad), "%d%s", fd % 100, which == '<' ? "<" : app ? ">>" : ">");
+                    snprintf(er->bad, sizeof(er->bad), dup >= 0 ? "%d>&%d" : which == '<' ? "%d<" : app ? "%d>>" : "%d>",
+                             fd % 100, dup % 100);
                 }
             }
         } else {
@@ -3006,11 +3001,13 @@ static size_t text_cap(const char *path)
  * unlinked. */
 static int state_name_ok(const char *p, const char *prefix)
 {
-    size_t n = strlen(prefix);
-    if (strncmp(p, prefix, n) != 0 || !p[n] || strlen(p) >= 24) return 0;
-    for (const char *c = p + n; *c; c++)
-        if (*c < '0' || *c > '9') return 0;
-    return 1;
+    const char *start = p;
+    while (*prefix)
+        if (*p++ != *prefix++) return 0;
+    const char *d = p;
+    for (; *p; p++)
+        if (*p < '0' || *p > '9') return 0;
+    return p != d && p - start < 24;
 }
 #endif
 
