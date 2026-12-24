@@ -128,3 +128,28 @@ def test_a_table_another_object_defines_is_followed_by_its_symbol_name(tmp_path)
     tmp_path.joinpath("n.o").write_bytes(_elf(
         secs2, {".rodata.OPS": [(0, ".text.op_a"), (4, ".text.op_b")]}, list(secs2)))
     assert stackusage.analyze(tmp_path)["worst"] == 100 + 50 + 300
+
+
+def test_a_result_cut_by_a_cycle_already_known_is_still_not_stored(tmp_path):
+    # app_main -> a -> b -> a; a -> c; app_main -> k -> a; app_main -> z -> b. The deepest path
+    # is app_main, z, b, a, c: a cut walk of a (from b, with a on the path) must not be served
+    # to the later callers of a or b.
+    frames = {"app_main": 10, "a": 100, "b": 200, "c": 4000, "k": 50, "z": 3000}
+    edges = [("app_main", "a"), ("a", "b"), ("b", "a"), ("a", "c"), ("app_main", "k"),
+             ("k", "a"), ("app_main", "z"), ("z", "b")]
+    _cycle_build(tmp_path, edges, frames)
+    tmp_path.joinpath("m.o").write_bytes(_elf({".text.app_main": b"\0" * 8}, {}, [".text.app_main"]))
+    out = {}
+    for s, d in edges:
+        out.setdefault(s, []).append(d)
+
+    def brute(n, path):
+        best = 0
+        for d in out.get(n, []):
+            if d not in path:
+                best = max(best, brute(d, path | {d}))
+        return frames[n] + best
+
+    a = stackusage.analyze(tmp_path)
+    assert a["worst"] == brute("app_main", {"app_main"}) == 10 + 3000 + 200 + 100 + 4000
+    assert set(a["recursive"]) >= {"a", "b"} or a["recursive"] != []

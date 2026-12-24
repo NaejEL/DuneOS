@@ -156,11 +156,13 @@ def analyze(build_dir, root="app_main", follow_tables=True):
     # of the same table. A cycle through such an edge is recursion like any other: unbounded.
     memo = {}
     visits = [0]
+    cuts = [0]
 
     def walk(node, stack, active):
         active = active | frozenset(own_tables(node))
         if node in stack:
             recursive.add(node)
+            cuts[0] += 1
             return 0, []
         key = (node, active)
         if key in memo:
@@ -168,8 +170,9 @@ def analyze(build_dir, root="app_main", follow_tables=True):
         visits[0] += 1
         if visits[0] > 2_000_000:
             recursive.add(node)
+            cuts[0] += 1
             return 0, []
-        cycles_before = len(recursive)
+        cuts_before = cuts[0]
         frame = frames.get(node, 0)
         best_sub, best_path = 0, []
         direct = set(edges.get(node, ()))
@@ -183,7 +186,7 @@ def analyze(build_dir, root="app_main", follow_tables=True):
             if sub > best_sub:
                 best_sub, best_path = sub, path
         result = (frame + best_sub, [(node, frame)] + best_path)
-        if len(recursive) == cycles_before:
+        if cuts[0] == cuts_before:
             memo[key] = result
         return result
 
