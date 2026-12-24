@@ -3,10 +3,12 @@
  * of the bus. The messages and the texts are i2c-tools': "Error: Read failed" ends i2cget with
  * status 2, a failed write ends i2cset with 1, and a refused line sends nothing.
  *
- * Upstream: the texts and statuses target i2c-tools 4.3 (tools/i2cget.c, i2cset.c, i2ctransfer.c,
- * i2cbusses.c). Those sources were NOT read: the build host has no network and no i2c-tools
- * source, so no version was quoted from them; the texts are 4.3's as recalled from its sources and
- * man pages, not checked.
+ * Upstream: the texts and statuses are those read from i2c-tools 4.4 (Debian 4.4-2, tools/i2cget.c,
+ * i2cset.c, i2ctransfer.c, i2cbusses.c): i2cget prints "0x%02x" (or "0x%04x" for a word) and the
+ * bytes of a block as "0x.. 0x..", mode i without a length reads 32 bytes, "Error: Read failed"
+ * ends i2cget with 2, "Error: Write failed" ends i2cset with 1, "Error: Sending messages failed"
+ * ends i2ctransfer with 1. The refusal texts are shorter than upstream's (no usage block, no
+ * "faulty argument" line); the README of each command names it.
  */
 #include <errno.h>
 #include <stdio.h>
@@ -84,6 +86,9 @@ static void test_get_table(void)
     CHECK_INT(g_seen[0].data[0], 0x3b);
     CHECK_INT(g_seen[1].len, 6);
     CHECK_STR(g_out, "0x01 0x02 0x03 0x04 0x05 0x06\n");
+
+    CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0", "0x68", "0", "i"), 0);
+    CHECK_INT(g_seen[1].len, 32);
 }
 
 static void test_get_word_and_flags(void)
@@ -132,7 +137,6 @@ static void test_get_refused(void)
     CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0", "0x78"), 1); NOTHING_SENT();
     CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "9", "0x68"), 1);
     CHECK(strstr(g_err, "Invalid bus") != NULL); NOTHING_SENT();
-    CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0", "0x68", "0", "i"), 1); NOTHING_SENT();
     CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0", "0x68", "0", "i", "33"), 1); NOTHING_SENT();
     CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0", "0x68", "0", "b", "2"), 1); NOTHING_SENT();
     CHECK_INT(RUN(i2cget_main, "i2cget", "-y", "0"), 1);

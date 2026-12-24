@@ -5,11 +5,14 @@
  * the line name to 16 columns and, for lines asked by offset, starts the row with the chip name
  * and the offset; gpioset without -t0 holds the lines).
  *
- * Upstream: the formats target libgpiod v2.1 (tools/gpioget.c, gpioset.c, gpioinfo.c,
- * tools-common.c). Those sources were NOT read: the build host has no network and no libgpiod
- * source, so no version was quoted from them. What is assumed is the output and option behaviour
- * of v2.1 as recalled, not checked against the sources. The one DuneOS difference is that the
- * kernel cannot name the program using a line, so a used line prints consumer="unknown".
+ * Upstream: the formats are those read from libgpiod v2.2.4 (tools/gpioget.c, gpioset.c, gpioinfo.c,
+ * tools-common.c): gpioget prints `"4"=active "5"=inactive` on one line, --numeric prints `1 0`;
+ * a gpioinfo row is `\tline %3u:\t%-16s\t` then input or output, active-low, bias=..., and
+ * consumer="..." when the line is used; asked by offset a row starts `chip offset`; gpioset -t0
+ * returns at once and without it holds the lines. A failure prints `prog: message` and ends with 1.
+ * Differences DuneOS names in each README: the kernel cannot name the program using a line, so a
+ * used line prints consumer="unknown" (libgpiod prints the real name, or "kernel"), `-b as-is`
+ * is accepted, `true` and `false` are not values, options may also follow the lines.
  */
 #include <errno.h>
 #include <string.h>

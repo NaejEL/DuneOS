@@ -38,7 +38,7 @@ typedef struct { int yes, all, argi; } flags_t;
  * and no pointer, and a command carries no message of another. Each main sets s_tab. */
 enum { M_FLAG, M_USAGE, M_BUS, M_ADDR_NAN, M_ADDR_RANGE, M_DATA, M_YES, M_OPEN, M_COMMON_N };
 enum { M_PEC = M_COMMON_N, M_MODE_S, M_MODE, M_MODE_N };
-enum { M_LEN_I = M_MODE_N, M_BLOCK, M_NEED_LEN, M_NEED_REG, M_READ };
+enum { M_LEN_I = M_MODE_N, M_BLOCK, M_NEED_REG, M_READ };
 enum { M_MANY_ARGS = M_MODE_N, M_C_VALUE, M_NEED_VALUE, M_WRITE };
 enum { M_SUFFIX = M_COMMON_N, M_DESC, M_MANY_MSGS, M_LEN_MAX, M_NO_ADDR, M_MANY_DATA,
        M_FEW_DATA, M_READ_DATA, M_SEND };
@@ -60,7 +60,6 @@ enum { M_SUFFIX = M_COMMON_N, M_DESC, M_MANY_MSGS, M_LEN_MAX, M_NO_ADDR, M_MANY_
 static const char TAB_GET[] = MSGS_COMMON MSGS_MODE
     "Error: LENGTH is only for mode i\n" "\0"
     "Error: Block length invalid (1-%d)!\n" "\0"
-    "Error: mode i needs a LENGTH (1-%d)\n" "\0"
     "Error: mode %c needs a DATA-ADDRESS\n" "\0"
     "Error: Read failed\n" "\0";
 static const char TAB_SET[] = MSGS_COMMON MSGS_MODE
@@ -223,8 +222,7 @@ int i2cget_main(int argc, char **argv, const i2ct_io_t *io)
             return 1;
         }
     } else if (mode == 'i') {
-        errm(io, M_NEED_LEN, I2CT_MAX_BYTES);
-        return 1;
+        len = I2CT_MAX_BYTES;
     }
     if (n < 3 && mode != 'b') { errm(io, M_NEED_REG, mode); return 1; }
     if (confirm("i2cget", &f, io) != 0 || open_bus(bus, io) != 0) return 1;
