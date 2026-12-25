@@ -140,7 +140,8 @@ static void run_case(kind_t k, act_t act, uint32_t seed)
     }
     G.victim = sim_spawn("victim", victim_main, NULL, vlevel, DSCHED_FIFO, vcore);
     CHECK(G.victim != NULL);
-    sim_spawn("ctl", controller, NULL, 50, DSCHED_FIFO, 0);
+    dsched_task_t *ctl = sim_spawn("ctl", controller, NULL, 31, DSCHED_FIFO, 0);
+    CHECK(ctl != NULL);
     sim_finish(60000);
     if (!G.done) {
         fprintf(stderr, "  case %s/%s seed %u did not finish\n", kname[k], act == A_SUSPEND ? "suspend" : "delete", seed);

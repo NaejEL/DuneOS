@@ -216,11 +216,12 @@ static void test_waiters_by_level_then_arrival_and_timeouts(void)
             b[i] = (blk_t){ .wq = &wq, .s = &s, .id = i, .deadline = DSCHED_FOREVER };
         }
         b[4].deadline = 500;
+        b[3].deadline = 40000;
         for (int i = 0; i < 5; i++) {
             CHECK(sim_spawn("b", blocker, &b[i], lv[i], DSCHED_FIFO, 0) != NULL);
         }
         sim_spawn("w", waker, &wq, 5, DSCHED_FIFO, 0);
-        sim_finish(10000);
+        sim_finish(60000);
         static const int want[5] = { 4, 1, 3, 0, 2 };
         CHECK_INT(s.n, 5);
         for (unsigned i = 0; i < s.n && i < 5; i++) {
