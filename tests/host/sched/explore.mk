@@ -27,7 +27,7 @@ all: $(SCHED_EXPLORE_BINS)
 
 # The long runs. `full` runs the scenarios AC17 names on 2 cores to completion up to 2 preemptions (then 3 within 30 minutes);
 # on 3 cores every scenario runs with at most 2 preemptions, then 100000 random schedules each.
-.PHONY: sched-explore sched-explore-fast sched-guard sched-mutants
+.PHONY: sched-explore sched-explore-fast sched-guard sched-mutants sched-fuzz
 # What CI runs: the bounded pass on 2 and 3 cores, a few minutes. The long pass and the mutants run on demand.
 sched-explore-fast: test_dsched_explore_2 test_dsched_explore_3
 	./test_dsched_explore_2 fast
@@ -43,6 +43,13 @@ sched-guard: test_dsched_guard_1 test_dsched_guard_2 test_dsched_guard_3
 	./test_dsched_guard_1 fast
 	./test_dsched_guard_2 fast
 	./test_dsched_guard_3 fast
+
+# Thousands of seeds on 1, 2 and 4 cores, on demand: make -C tests/host sched-fuzz SEEDS=5000
+SEEDS ?= 2000
+sched-fuzz: test_dsched_fuzz_1 test_dsched_fuzz_2 test_dsched_fuzz_4
+	./test_dsched_fuzz_1 $(SEEDS)
+	./test_dsched_fuzz_2 $(SEEDS)
+	./test_dsched_fuzz_4 $(SEEDS)
 
 sched-mutants:
 	python3 sched/mutants/mutants.py --jobs 4
