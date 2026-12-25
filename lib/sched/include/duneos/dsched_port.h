@@ -56,7 +56,13 @@ typedef uint32_t dsched_irq_t;
 
 /* Masks every interrupt that may call the core, on this core only. Returns the state to restore. Nests
  * through the returned state. Restoring to "on" lets a pending switch, timer or directed interrupt
- * happen, inside the call. Callable from a task and from an interrupt handler. */
+ * happen, inside the call. Callable from a task and from an interrupt handler.
+ *
+ * irq_off and irq_restore are compiler barriers (on GCC and Clang an asm volatile with a "memory"
+ * clobber, or a call the compiler cannot see through). With one core they are the only lock: the core
+ * keeps every field in memory across them, and a port whose irq_off is an inline mask write without a
+ * barrier lets the compiler move a read of a scheduler field out of the section it is in.
+ * On several cores dsched_port_lock() and dsched_port_unlock() are barriers and acquire/release as well. */
 #ifndef dsched_port_irq_off
 dsched_irq_t dsched_port_irq_off(void);
 #endif

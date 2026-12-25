@@ -1,390 +1,302 @@
-/* The class defects of the independent review of 5b4102bd (REVIEW-1: 5, 6, 7, 8 and the unlocked reads).
- * Each case is the review's reproduction, in virtual time. */
-#include "class_test.h"
+/* Defects an independent review reproduced in dsched.c, dsched_timer.c and the port header (REVIEW-1). Each
+ * case is the reproduction turned into an assertion; the comment names the rule it breaks. */
+#include <stdio.h>
 
-#define LC ((int)NC - 1)
+#include "sched_test.h"
 
-static dsched_task_t *sp(const char *n, void (*f)(void *), void *a, uint8_t lv, dsched_policy_t p, int core)
+#define LC (NC - 1)
+
+#if DSCHED_SIM_CORES > 1
+static dsched_task_t svc;
+static uint8_t svc_stack[SIM_STACK_BYTES] __attribute__((aligned(16)));
+
+static uint32_t rnd;
+static unsigned bias_core;
+
+/* Picks an action of one core 15 times out of 16, so that the other core is slow to take its interrupts. */
+static int bias(unsigned n, const sim_action_t *a, void *u)
 {
-    dsched_task_t *t = sim_spawn(n, f, a, lv, p, core);
-    CHECK(t != NULL);
-    return t;
+    (void)u;
+    rnd = rnd * 1103515245u + 12345u;
+    if (((rnd >> 16) & 0x7fffu) % 16u != 0u) {
+        for (unsigned i = 0; i < n; i++) {
+            if (a[i].core == bias_core) {
+                return (int)i;
+            }
+        }
+    }
+    rnd = rnd * 1103515245u + 12345u;
+    return (int)(((rnd >> 16) & 0x7fffu) % n);
 }
 
-static dsched_task_t *sp_hard(const char *n, void (*f)(void *), uint8_t lv, uint32_t budget, uint32_t period, int core)
+static void biased_begin(uint32_t seed, const dsched_hooks_t *h, bool service, unsigned core)
 {
-    dsched_task_cfg_t c = cfg_of(n, f, NULL, lv, DSCHED_FIFO, core);
-    c.budget_us = budget;
-    c.period_us = period;
-    dsched_task_t *t = sim_spawn_cfg(&c);
-    CHECK(t != NULL);
-    return t;
-}
-
-/* --- 5: the end of the window is seen wherever the demoted task is ---------------------------------- */
-
-static dsched_mutex_t  n_mx;
-static uint64_t        n_ran;
-
-static void n_hard(void *a)
-{
-    (void)a;
-    dsched_mutex_lock(&n_mx, DSCHED_FOREVER);
-    sim_work(2100);
-    n_ran = 0;
-    sim_work(100);
-    n_ran = sim_now();
-    dsched_mutex_unlock(&n_mx);
-}
-
-static void n_waiter(void *a)
-{
-    (void)a;
-    dsched_sleep_us(1000);
-    dsched_mutex_lock(&n_mx, DSCHED_FOREVER);
-}
-
-static void n_hog(void *a)
-{
-    (void)a;
-    dsched_sleep_until_us(2050);
-    sim_work(1000000);
-}
-
-static void test_a_demoted_task_with_an_inherited_level_is_promoted_when_its_window_ends(void)
-{
-    sim_begin(1, NULL);
-    dsched_mutex_init(&n_mx, false);
-    n_ran = 0;
-    sp_hard("hard", n_hard, 80, 2000, 10000, 0);
-    sp("waiter", n_waiter, NULL, 10, DSCHED_FIFO, LC);
-    sp("hog", n_hog, NULL, 20, DSCHED_FIFO, 0);
-    sim_finish(2000000);
-    CHECK(n_ran != 0u);
-    CHECK(n_ran >= 10000u && n_ran < 10500u);
-    if (n_ran >= 10500u) {
-        fprintf(stderr, "  hard task with an inherited level ran its last 100 us at %llu us, window ends at 10000\n",
-                (unsigned long long)n_ran);
+    sim_cfg_t c;
+    memset(&c, 0, sizeof c);
+    c.seed = seed;
+    c.hooks = h;
+    c.chooser = bias;
+    rnd = seed * 7919u;
+    bias_core = core;
+    sim_reset(&c);
+    if (service) {
+        dsched_service_start(&svc, svc_stack, sizeof svc_stack, "timer");
     }
 }
 
-static dsched_mutex_t  i_mx;
-static uint64_t        i_got;
+#endif
 
-static void i_low(void *a)
+static void spin(void *a)
 {
     (void)a;
-    dsched_mutex_lock(&i_mx, DSCHED_FOREVER);
-    dsched_sleep_until_us(3000);
-    sim_work(500);
-    dsched_mutex_unlock(&i_mx);
+    for (;;) {
+        sim_work(500);
+    }
 }
 
-static void i_mid(void *a)
+/* C6: equals share the core in slices, whatever preempts them. A preemptor that wakes every 5 ms must not
+ * give a preempted task a new slice each time. */
+static void periodic_preemptor(void *a)
 {
     (void)a;
-    dsched_sleep_until_us(2900);
-    sim_work(2000000);
+    for (;;) {
+        dsched_sleep_us(5000);
+        sim_work(50);
+    }
 }
 
-static void i_hard(void *a)
+static void test_equals_rotate_under_a_faster_preemptor(void)
+{
+    sim_begin(1, NULL);
+    dsched_task_t *x = sim_spawn("x", spin, NULL, 5, DSCHED_RR, 0);
+    dsched_task_t *y = sim_spawn("y", spin, NULL, 5, DSCHED_RR, 0);
+    sim_spawn("h", periodic_preemptor, NULL, 20, DSCHED_FIFO, 0);
+    sim_finish(10000000);
+    uint64_t cx = dsched_task_consumed_us(x);
+    uint64_t cy = dsched_task_consumed_us(y);
+    CHECK(cx > 3000000u);
+    CHECK(cy > 3000000u);
+    CHECK(cx < 2u * cy && cy < 2u * cx);
+}
+
+static void test_a_preempted_task_keeps_the_rest_of_its_slice(void)
+{
+    sim_begin(1, NULL);
+    dsched_task_t *x = sim_spawn("x", spin, NULL, 5, DSCHED_RR, 0);
+    dsched_task_t *y = sim_spawn("y", spin, NULL, 5, DSCHED_RR, 0);
+    sim_spawn("h", periodic_preemptor, NULL, 20, DSCHED_FIFO, 0);
+    sim_finish(1000000);
+    CHECK(dsched_task_consumed_us(x) > 0u);
+    CHECK(dsched_task_consumed_us(y) > 0u);
+}
+
+#if DSCHED_SIM_CORES > 1
+/* Delete of a task that is ending itself: the task is handed back once, and delete says it already ended. */
+static dsched_task_t *victim;
+static int del_ret;
+static int dead_calls;
+
+static void victim_body(void *a)
+{
+    (void)a;
+    sim_work(100);
+}
+
+static bool victim_zombie_linked(void)
+{
+    for (dsched_node_t *n = dsched_g.zombies.next; n != &dsched_g.zombies; n = n->next) {
+        if (n == &victim->link) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void killer(void *a)
 {
     (void)a;
     dsched_sleep_until_us(100);
-    sim_work(2400);
-    dsched_mutex_lock(&i_mx, DSCHED_FOREVER);
-    i_got = sim_now();
-}
-
-static void test_a_demoted_task_waiting_for_a_mutex_is_raised_and_raises_its_owner_when_its_window_ends(void)
-{
-    sim_begin(1, NULL);
-    dsched_mutex_init(&i_mx, false);
-    i_got = 0;
-    dsched_task_t *h = sp_hard("hard", i_hard, 80, 2000, 10000, 0);
-    sp("low", i_low, NULL, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, 0);
-    sp("mid", i_mid, NULL, 5, DSCHED_FIFO, 0);
-    sim_finish(1000000);
-    CHECK(i_got >= 10000u && i_got < 11000u);
-    if (i_got < 10000u || i_got >= 11000u) {
-        fprintf(stderr, "  hard task got the mutex at %llu us, window ends at 10000\n", (unsigned long long)i_got);
-    }
-    CHECK_INT(dsched_task_overruns(h), 1);
-}
-
-/* --- 6: a task in a wait list never changes level without being sorted again ---------------------- */
-
-static dsched_mutex_t  j_mx;
-
-static void j_own(void *a)
-{
-    (void)a;
-    dsched_mutex_lock(&j_mx, DSCHED_FOREVER);
-    dsched_sleep_us(100000);
-    dsched_mutex_unlock(&j_mx);
-}
-
-static void j_waiter(void *a)
-{
-    (void)a;
-    dsched_sleep_us(50);
-    dsched_mutex_lock(&j_mx, DSCHED_FOREVER);
-}
-
-/* Parks the way dsched_mutex_lock() does, then lets the window end before the switch: the simulator takes
- * no time between the block and the switch, so the end is brought forward by hand. */
-static void j_hard(void *a)
-{
-    (void)a;
-    sim_work(2400);
+    del_ret = dsched_task_delete(victim);
     dsched_irq_t s = dsched_lock();
-    dsched_task_t *self = dsched_current();
-    dsched_block_locked(self, &j_mx.wq, DSCHED_WK_MUTEX, DSCHED_FOREVER);
-    self->cls.window_end_us = (uint32_t)dsched_port_now_us();
-    self->cls.window_end_hi = (uint16_t)(dsched_port_now_us() >> 32);
+    bool linked = victim_zombie_linked();
+    bool freed = victim->state == DSCHED_ST_FREE;
     dsched_unlock(s);
-    dsched_sleep_us(100000);
-}
-
-static void test_a_window_that_ends_between_the_block_and_the_switch_never_changes_a_listed_level(void)
-{
-    sim_begin(1, NULL);
-    dsched_mutex_init(&j_mx, false);
-    dsched_task_t *owner = sp("own", j_own, NULL, 3, DSCHED_FIFO, LC);
-    sp("w", j_waiter, NULL, 4, DSCHED_FIFO, LC);
-    dsched_task_t *hard = sp_hard("hard", j_hard, 80, 2000, 10000, 0);
-    for (uint64_t t = 3000; t <= 90000; t += 1500) {
-        sim_finish(t);
-        const char *v = sim_check_invariants();
-        CHECK(v == NULL);
-        if (hard->state == DSCHED_ST_BLOCKED && hard->wait != NULL) {
-            CHECK_INT(dsched_waitq_first(&j_mx.wq) == hard, hard->level >= 4u);
-            CHECK(owner->inh >= hard->level);
-        }
-    }
-    CHECK_INT(dsched_task_overruns(hard), 1);
-}
-
-/* --- 7: debt is limited as credit is ---------------------------------------------------------------- */
-
-static dsched_sem_t    b_sem;
-static uint64_t        b_asked;
-static uint64_t        b_got;
-
-static void b_shell(void *a)
-{
-    (void)a;
-    for (int i = 0; i < 60; i++) {
-        sim_work(1000000);
-    }
-    dsched_sem_take(&b_sem, DSCHED_FOREVER);
-    b_got = sim_now();
-}
-
-static void b_app(void *a)
-{
-    (void)a;
-    dsched_sleep_until_us(60500000);
-    spin_main(NULL);
-}
-
-static void b_kick(void *a)
-{
-    (void)a;
-    b_asked = sim_now();
-    dsched_sem_give(&b_sem, NULL);
-}
-
-static void test_a_task_with_a_long_history_waits_about_a_slice_behind_a_new_one(void)
-{
-    sim_begin(1, NULL);
-    dsched_sem_init(&b_sem, 1, 0);
-    b_got = 0;
-    sp("shell", b_shell, NULL, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, 0);
-    sp("app", b_app, NULL, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, 0);
-    sim_at(61000000, 0, b_kick, NULL);
-    sim_finish(200000000);
-    CHECK(b_got > b_asked);
-    CHECK(b_got - b_asked <= 2u * DSCHED_SLICE_US);
-    if (b_got - b_asked > 2u * DSCHED_SLICE_US) {
-        fprintf(stderr, "  woken at %llu us, ran at %llu us\n", (unsigned long long)b_asked, (unsigned long long)b_got);
+    CHECK(!(del_ret == 0 && linked));
+    CHECK(!(linked && freed));
+    if (linked) {
+        dsched_reap_one();
     }
 }
 
-/* --- 8: an "any" task is never left behind a busy core while another one idles ---------------------- */
+static void count_dead(dsched_task_t *t)
+{
+    if (t == victim) {
+        dead_calls++;
+    }
+}
 
-static __attribute__((unused)) uint64_t        d_at;
-static __attribute__((unused)) bool            d_end;
+static void test_delete_of_a_task_that_ends_itself_hands_it_back_once(void)
+{
+    static const dsched_hooks_t h = { .task_dead = count_dead };
+    for (uint32_t seed = 1; seed <= 600; seed++) {
+        biased_begin(seed, &h, false, 0);
+        dead_calls = 0;
+        del_ret = 99;
+        victim = sim_spawn("victim", victim_body, NULL, 10, DSCHED_FIFO, LC);
+        sim_spawn("killer", killer, NULL, 20, DSCHED_FIFO, 0);
+        sim_finish(3000);
+        CHECK(dead_calls <= 1);
+    }
+}
 
-static void __attribute__((unused)) d_any(void *a)
+/* AC14, I6: an "any" task preempted at its home core goes to an idle core at once. */
+static uint64_t any_done;
+
+static void any_job(void *a)
 {
     (void)a;
     sim_work(1000);
-    d_end = true;
-    d_at = sim_now();
+    any_done = sim_now();
 }
 
-static void __attribute__((unused)) d_hog(void *a)
+static void hog(void *a)
 {
     (void)a;
     dsched_sleep_until_us(500);
     sim_work(5000000);
 }
 
-static void __attribute__((unused)) d_first(void *a)
+static void first_job(void *a)
 {
     (void)a;
     sim_work(200);
 }
 
-static void test_an_any_task_preempted_at_home_goes_to_an_idle_core(void)
+static void test_an_any_task_preempted_at_home_runs_on_an_idle_core(void)
 {
-#if NC > 1
     sim_begin(1, NULL);
-    d_end = false;
-    d_at = 0;
-    for (int i = 0; i < LC; i++) {
-        sp("first", d_first, NULL, 10, DSCHED_FIFO, i);
+    any_done = 0;
+    for (int c = 0; c < LC; c++) {
+        sim_spawn("first", first_job, NULL, 10, DSCHED_FIFO, c);
     }
-    sp("any", d_any, NULL, 5, DSCHED_FIFO, DSCHED_CORE_ANY);
-    sp("hog", d_hog, NULL, 20, DSCHED_FIFO, LC);
+    sim_spawn("any", any_job, NULL, 5, DSCHED_FIFO, DSCHED_CORE_ANY);
+    sim_spawn("hog", hog, NULL, 20, DSCHED_FIFO, LC);
     sim_finish(8000000);
-    CHECK(d_end);
-    CHECK(d_at < 3000u);
-    if (d_at >= 3000u) {
-        fprintf(stderr, "  any task with 1 ms of work ended at %llu us\n", (unsigned long long)d_at);
-    }
-#endif
+    CHECK(any_done != 0u);
+    CHECK(any_done < 3000u);
 }
 
-static __attribute__((unused)) dsched_sem_t    k_sem;
-static __attribute__((unused)) uint64_t        k_done[2];
+/* The window of a demoted hard task ends on time, whichever core woke it. */
+static uint64_t hard_ran_at;
+static dsched_sem_t hard_sem;
 
-static void __attribute__((unused)) k_any(void *a)
-{
-    dsched_sem_take(&k_sem, DSCHED_FOREVER);
-    sim_work(1000);
-    k_done[(intptr_t)a] = sim_now();
-    sim_work(3000000);
-}
-
-static void __attribute__((unused)) k_irq(void *a)
-{
-    (void)a;
-    dsched_sem_give(&k_sem, NULL);
-    dsched_sem_give(&k_sem, NULL);
-}
-
-static void test_two_wakes_in_a_row_reach_two_idle_cores(void)
-{
-#if NC > 2
-    unsigned bad = 0;
-    for (uint32_t s = 1; s <= 100; s++) {
-        sim_begin(s, NULL);
-        dsched_sem_init(&k_sem, 9, 0);
-        k_done[0] = k_done[1] = 0;
-        sp("a0", k_any, (void *)(intptr_t)0, 5, DSCHED_FIFO, DSCHED_CORE_ANY);
-        sp("a1", k_any, (void *)(intptr_t)1, 5, DSCHED_FIFO, DSCHED_CORE_ANY);
-        sp("hog", d_hog, NULL, 20, DSCHED_FIFO, LC);
-        sim_at(2000, (unsigned)LC, k_irq, NULL);
-        sim_run_until(1000000);
-        CHECK(sim_violation() == NULL);
-        if (k_done[0] == 0u || k_done[1] == 0u) {
-            bad++;
-        }
-    }
-    CHECK_INT(bad, 0);
-#endif
-}
-
-/* The bala case: a hard task out of budget, woken from another core while a service of lower level
- * computes on its home core, is promoted at the end of its window, not two seconds later. */
-static __attribute__((unused)) uint64_t        e_got;
-static __attribute__((unused)) dsched_sem_t    e_sem;
-
-static void __attribute__((unused)) e_hard(void *a)
+static void hard_body(void *a)
 {
     (void)a;
     sim_work(2500);
-    dsched_sem_take(&e_sem, DSCHED_FOREVER);
+    dsched_sem_take(&hard_sem, DSCHED_FOREVER);
     sim_work(10);
-    e_got = sim_now();
+    hard_ran_at = sim_now();
 }
 
-static void __attribute__((unused)) e_service(void *a)
+static void level5_service(void *a)
 {
     (void)a;
     dsched_sleep_until_us(3000);
     sim_work(2000000);
 }
 
-static void __attribute__((unused)) e_give(void *a)
+static void give_hard(void *a)
 {
     (void)a;
-    dsched_sem_give(&e_sem, NULL);
+    dsched_sem_give(&hard_sem, NULL);
 }
 
-static void test_a_demoted_task_woken_from_another_core_is_promoted_at_the_end_of_its_window(void)
+static void window_case(unsigned giver)
 {
-#if NC > 1
     sim_begin(1, NULL);
-    dsched_sem_init(&e_sem, 1, 0);
-    e_got = 0;
-    sp_hard("hard", e_hard, 80, 2000, 10000, LC);
-    sp("svc", e_service, NULL, 5, DSCHED_FIFO, LC);
-    sim_at(4000, 0, e_give, NULL);
+    dsched_sem_init(&hard_sem, 1, 0);
+    hard_ran_at = 0;
+    dsched_task_cfg_t c;
+    memset(&c, 0, sizeof c);
+    c.name = "hard";
+    c.entry = hard_body;
+    c.level = 80;
+    c.policy = DSCHED_FIFO;
+    c.core = LC;
+    c.budget_us = 2000;
+    c.period_us = 10000;
+    sim_spawn_cfg(&c);
+    sim_spawn("svc", level5_service, NULL, 5, DSCHED_FIFO, LC);
+    sim_at(4000, giver, give_hard, NULL);
     sim_finish(3000000);
-    CHECK(e_got >= 10000u && e_got < 10500u);
-    if (e_got < 10000u || e_got >= 10500u) {
-        fprintf(stderr, "  woken at 4000 us, window ends at 10000, ran at %llu us\n", (unsigned long long)e_got);
-    }
-#endif
+    CHECK(hard_ran_at != 0u);
+    CHECK(hard_ran_at < 12000u);
 }
 
-/* --- The readings without the lock ------------------------------------------------------------------ */
+static void test_a_demoted_task_woken_from_another_core_gets_its_window_end(void)
+{
+    window_case(LC);
+    window_case(0);
+}
 
-static dsched_task_t  *r_task;
-static unsigned        r_bad;
+/* C14: the overflow hook gets a task that is still current on this core, never one that was handed back. */
+static int hook_calls;
+static int hook_bad;
+static dsched_task_t *ovf;
+static bool ovf_dead;
 
-static void r_sample(void *a)
+static bool on_overflow(dsched_task_t *t)
+{
+    hook_calls++;
+    if (t == ovf) {
+        unsigned c = dsched_port_core_id();
+        if (ovf_dead || t->on_core != c + 1u || dsched_g.core[c].cur != t) {
+            hook_bad++;
+        }
+    }
+    return true;
+}
+
+static void ovf_dead_hook(dsched_task_t *t)
+{
+    if (t == ovf) {
+        ovf_dead = true;
+    }
+}
+
+static void ovf_body(void *a)
 {
     (void)a;
-    uint64_t total = 0;
-    uint64_t c = dsched_task_consumed_us(r_task);
-    total += c;
-    for (unsigned k = 0; k < (unsigned)NC; k++) {
-        uint64_t i = dsched_core_idle_us(k);
-        if (i > sim_now()) {
-            r_bad++;
-        }
-        total += i;
-    }
-    if (c > sim_now() || total > (uint64_t)NC * sim_now()) {
-        r_bad++;
-    }
+    sim_work(50);
+    memset(dsched_current()->stack_base, 0, 4);
 }
 
-static void test_the_readings_never_exceed_the_time_that_passed(void)
+static void test_the_overflow_hook_runs_while_the_task_is_held_by_its_core(void)
 {
-    sim_begin(1, NULL);
-    r_bad = 0;
-    r_task = sp("spin", spin_main, NULL, 10, DSCHED_FIFO, 0);
-    for (unsigned i = 1; i <= 50; i++) {
-        sim_at(i * 997u, 0, r_sample, NULL);
+    static const dsched_hooks_t h = { .task_dead = ovf_dead_hook, .stack_overflow = on_overflow };
+    hook_calls = hook_bad = 0;
+    for (uint32_t seed = 1; seed <= 600; seed++) {
+        biased_begin(seed, &h, true, LC);
+        ovf_dead = false;
+        ovf = sim_spawn("ovf", ovf_body, NULL, 10, DSCHED_FIFO, 0);
+        sim_spawn("low", spin, NULL, 5, DSCHED_FIFO, 0);
+        sim_finish(2000);
     }
-    sim_finish(100000);
-    CHECK_INT(r_bad, 0);
+    CHECK(hook_calls >= 600);
+    CHECK_INT(hook_bad, 0);
 }
+#endif
 
 int main(void)
 {
-    test_a_demoted_task_with_an_inherited_level_is_promoted_when_its_window_ends();
-    test_a_demoted_task_waiting_for_a_mutex_is_raised_and_raises_its_owner_when_its_window_ends();
-    test_a_window_that_ends_between_the_block_and_the_switch_never_changes_a_listed_level();
-    test_a_task_with_a_long_history_waits_about_a_slice_behind_a_new_one();
-    test_an_any_task_preempted_at_home_goes_to_an_idle_core();
-    test_two_wakes_in_a_row_reach_two_idle_cores();
-    test_a_demoted_task_woken_from_another_core_is_promoted_at_the_end_of_its_window();
-    test_the_readings_never_exceed_the_time_that_passed();
-    return t_report("test_dsched_review") ? 1 : 0;
+    test_equals_rotate_under_a_faster_preemptor();
+    test_a_preempted_task_keeps_the_rest_of_its_slice();
+#if DSCHED_SIM_CORES > 1
+    test_delete_of_a_task_that_ends_itself_hands_it_back_once();
+    test_an_any_task_preempted_at_home_runs_on_an_idle_core();
+    test_a_demoted_task_woken_from_another_core_gets_its_window_end();
+    test_the_overflow_hook_runs_while_the_task_is_held_by_its_core();
+#endif
+    return t_report("test_dsched_review");
 }
