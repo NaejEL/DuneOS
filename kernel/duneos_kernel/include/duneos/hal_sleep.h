@@ -29,6 +29,10 @@ int duneos_hal_sleep_arm_pin(int gpio_num, bool active_low);
 
 int duneos_hal_sleep_arm_timer(uint32_t seconds);
 
+/* Undoes duneos_hal_sleep_arm_pin and _arm_timer for a sleep that does not happen: the wake
+ * sources, the RTC pull and the RTC power domains kept on. Safe to call when nothing is armed. */
+void duneos_hal_sleep_disarm(void);
+
 /* Powers the chip down. Never returns: the next thing that runs is a boot. The key's
  * interrupt is masked first, because its digital input stops following it. */
 void duneos_hal_sleep_enter(void) __attribute__((noreturn));

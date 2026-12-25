@@ -256,6 +256,7 @@ int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
     rc = quiesce_sd(flags, &sd_unmounted);
     if (rc != 0)
         return rc;
+    duneos_supervisor_io_progress();
 #endif
 
     /* The pin wait and the unmount take time: a CPU lock taken meanwhile (audio
@@ -279,8 +280,14 @@ int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
     rc = duneos_hal_sleep_arm_pin(DUNEOS_POWER_WAKE_PIN, DUNEOS_POWER_WAKE_ACTIVE_LOW != 0);
     if (rc == 0 && timer_s > 0)
         rc = duneos_hal_sleep_arm_timer(timer_s);
-    if (rc != 0) {
+    if (rc != 0)
         klog_e(TAG, "sleep refused: cannot arm the wake source (%d)", rc);
+    /* The last place a sleep can still be refused: a stop sent to the caller during the
+     * unmount ends it here, with nothing armed and the card back. */
+    if (rc == 0 && duneos_supervisor_stop_pending())
+        rc = -EINTR;
+    if (rc != 0) {
+        duneos_hal_sleep_disarm();
 #if DUNEOS_HAS_SD
         if (sd_unmounted)
             restore_sd();
@@ -291,6 +298,12 @@ int duneos_pm_suspend(uint32_t flags, uint32_t timer_s)
     screen_power_panel_off();
     klog_i(TAG, "deep sleep: wake on GPIO%d%s", DUNEOS_POWER_WAKE_PIN,
            timer_s ? " or timer" : "");
+#if DUNEOS_HAS_SD
+    /* Deep sleep runs no shutdown handler: wait for the SD command in flight like a restart
+     * does (SD-WAKE-01). After an eject there is none; a forced sleep may have a card still
+     * mounted. The lock is kept, the board powers down. */
+    duneos_vfs_sd_quiesce();
+#endif
     duneos_hal_sleep_enter();
 #else
     return rc != 0 ? rc : -ENOTSUP;

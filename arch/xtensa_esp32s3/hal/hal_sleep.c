@@ -28,20 +28,37 @@ static int rtcio_of(int gpio_num)
     return rtc_io_num_map[gpio_num];
 }
 
+void duneos_hal_sleep_disarm(void)
+{
+    /* Only the two sources this file and the timer own: the light-sleep GPIO wake the input
+     * drivers armed must survive a sleep that is refused. */
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_EXT1);
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
+    if (s_armed_pin >= 0) {
+        const int rtcio = rtcio_of(s_armed_pin);
+        rtcio_ll_pullup_disable(rtcio);
+        rtcio_ll_pulldown_disable(rtcio);
+        s_armed_pin = -1;
+    }
+#if SOC_PM_SUPPORT_RTC_PERIPH_PD
+    esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_AUTO);
+#endif
+#if SOC_PM_SUPPORT_RTC_SLOW_MEM_PD
+    esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_SLOW_MEM, ESP_PD_OPTION_AUTO);
+#endif
+}
+
 int duneos_hal_sleep_arm_pin(int gpio_num, bool active_low)
 {
     const int rtcio = rtcio_of(gpio_num);
     if (rtcio < 0)
         return -EINVAL;
 
-    /* Only the two sources this call and the timer own: the light-sleep GPIO wake the input
-     * drivers armed must survive a sleep that is refused after this point. */
-    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_EXT1);
-    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
-    s_armed_pin = -1;
+    duneos_hal_sleep_disarm();
 
     /* The RTC pull acts once ESP-IDF routes the pad to the RTC mux, at the start of the sleep,
      * and only while the RTC peripherals stay powered. The digital pull of the pad is untouched. */
+    s_armed_pin = gpio_num;
     if (active_low) {
         rtcio_ll_pulldown_disable(rtcio);
         rtcio_ll_pullup_enable(rtcio);
@@ -64,9 +81,10 @@ int duneos_hal_sleep_arm_pin(int gpio_num, bool active_low)
     const esp_sleep_ext1_wakeup_mode_t mode =
         active_low ? ESP_EXT1_WAKEUP_ANY_LOW : ESP_EXT1_WAKEUP_ANY_HIGH;
 #endif
-    if (esp_sleep_enable_ext1_wakeup_io(1ULL << gpio_num, mode) != ESP_OK)
+    if (esp_sleep_enable_ext1_wakeup_io(1ULL << gpio_num, mode) != ESP_OK) {
+        duneos_hal_sleep_disarm();
         return -EINVAL;
-    s_armed_pin = gpio_num;
+    }
     return 0;
 }
 
@@ -74,7 +92,9 @@ int duneos_hal_sleep_arm_timer(uint32_t seconds)
 {
     if (seconds == 0)
         return -EINVAL;
-    return esp_sleep_enable_timer_wakeup((uint64_t)seconds * 1000000ULL) == ESP_OK ? 0 : -EINVAL;
+    if (esp_sleep_enable_timer_wakeup((uint64_t)seconds * 1000000ULL) != ESP_OK)
+        return -EINVAL;
+    return 0;
 }
 
 void duneos_hal_sleep_enter(void)

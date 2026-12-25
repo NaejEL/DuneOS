@@ -22,6 +22,10 @@ int duneos_hal_sleep_arm_timer(uint32_t seconds)
     return -ENOTSUP;
 }
 
+void duneos_hal_sleep_disarm(void)
+{
+}
+
 void duneos_hal_sleep_enter(void)
 {
     abort();
