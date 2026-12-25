@@ -1,0 +1,272 @@
+# DIR-LEAK-01, one serial session on a board with an SD card holding some files, a launcher in the profile:
+#   python3 tools/dbt.py shell script tests/board/dir-leak-01.yaml --usb <port> --log dir-leak-01.log
+# A directory an app leaves open (killed, stopped or exited between opendir and closedir) is closed when
+# the app ends. Thirty start/stop pairs of the launcher (its scan of /sd) and thirty find runs killed
+# while they walk /sd. Compare by eye the two MemFreeBytes lines printed before and after: they are
+# within a few hundred bytes of each other. Before the fix each lost directory was about 600 B.
+# Then `sd status` must not report the card busy, and the saved klog carries "reclaimed" lines for dirs.
+description: Open-then-kill loops over directory scans, then the memory and the SD ledger are checked.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: start launcher
+  - kind: run
+    command: stop launcher
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: run
+    command: find /sd > /dev/null &
+  - kind: run
+    command: killall find
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+  - kind: run
+    command: sd status
+  - kind: klog
+    alerts: any
+    save: dir-leak-01-klog.txt

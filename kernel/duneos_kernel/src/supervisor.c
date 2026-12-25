@@ -47,6 +47,8 @@
 #include "duneos/captured_state.h"
 #include "duneos/child_table.h"
 #include "duneos/vfs_posix.h"
+#include "duneos/sd_admin.h"
+#include "duneos/vfs_dispatch.h"
 #include "duneos/net_stack.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/stdout_relay.h"
@@ -504,6 +506,7 @@ static osal_spinlock_t            s_cap_mux = OSAL_SPINLOCK_INIT;
 
 static void captured_reap(osal_task_t task);
 static unsigned threads_reap(app_slot_t *slot, uint32_t gen, const char *name);
+static int dirs_reap(const app_slot_t *slot, bool captured_only);
 static void lazy_sync_reap(app_slot_t *slot, uint32_t gen, const char *name, unsigned stopped);
 
 /* SHELL-SPAWN-01: the parent's side of a child's life — its stdout relay and the
@@ -1836,6 +1839,17 @@ static void supervisor_task(void *arg)
                 klog_w(TAG, "'%s' leaked %d fd(s) — reclaimed", name, leaked);
         }
 
+        {
+            int dirs = dirs_reap(slot, false);
+            if (dirs) {
+                if (duneos_supervisor_fd_reclaim_log_level(was_pending, msg.forced)
+                    == DUNEOS_EXIT_LOG_DEBUG)
+                    klog_d(TAG, "'%s' stopped holding %d dir(s) — reclaimed", name, dirs);
+                else
+                    klog_w(TAG, "'%s' leaked %d dir(s) — reclaimed", name, dirs);
+            }
+        }
+
         /* Free the exiting app FIRST, so by the time the observer launches
          * dependent services (Phase 25.4 `after:`) the slot is fully free
          * and any kernel resources the app held (SPI handles, GPIO claims,
@@ -2509,6 +2523,8 @@ void duneos_supervisor_captured_leave(void)
     if (slot) {
         captured_pool_return(slot);
         captured_reclaim_fds(slot, self);
+        int dirs = dirs_reap(slot, true);
+        if (dirs) klog_w(TAG, "captured run leaked %d dir(s) — reclaimed", dirs);
     }
 
     osal_critical_enter(&s_cap_mux);
@@ -4311,6 +4327,35 @@ void duneos_supervisor_track_fd(int fd)
         slot->display_pending = false;
     }
     sv_unlock();
+}
+
+/* A directory stream belongs to the instance whose task or thread opened it; a stream
+ * opened during a captured run is marked so the run's end closes it and the shell's
+ * own survive. The slot is the key: a reap runs after its threads are gone. */
+#define DIR_OWNER_CAPTURED 1u
+
+void duneos_supervisor_track_dir(void *dir)
+{
+    heap_owner_t tmp;
+    const heap_owner_t *o = heap_owner(&tmp);
+    if (!o || !o->slot || !dir) return;
+    uintptr_t owner = (uintptr_t)o->slot;
+    if (duneos_captured_is(&s_cap, osal_task_current())) owner |= DIR_OWNER_CAPTURED;
+    (void)duneos_vfs_dir_set_owner(duneos_vfs_get(), dir, owner);
+}
+
+static void dir_reaped(void *dir)
+{
+    sd_admin_release(sd_admin_dir_unbind(dir));
+}
+
+static int dirs_reap(const app_slot_t *slot, bool captured_only)
+{
+    duneos_vfs_t *v = duneos_vfs_get();
+    uintptr_t base = (uintptr_t)slot;
+    int n = duneos_vfs_dir_reap(v, base | DIR_OWNER_CAPTURED, dir_reaped);
+    if (!captured_only) n += duneos_vfs_dir_reap(v, base, dir_reaped);
+    return n;
 }
 
 void duneos_supervisor_untrack_fd(int fd)

@@ -799,6 +799,7 @@ static DIR *duneos_opendir(const char *path)
         errno = EMFILE;
         return NULL;
     }
+    if (d) duneos_supervisor_track_dir(d);
     int oe = errno;
     duneos_supervisor_io_leave();
     errno = oe;
