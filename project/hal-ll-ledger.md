@@ -33,6 +33,20 @@ No board pays RAM. The boards with a PWM backlight also stop allocating the driv
 | median idle INTERNAL free over 3 boots | not measured | not measured | board run, `tests/board/hal-ll-pwm.yaml` |
 | flash growth at most 1 KiB | 5568 B less | 8346 B less | met |
 
+## LL-7 (GPIO), before and after, per board
+
+"Before" is the parent commit 2ef6277d, "after" the LL-7 branch, both built on ESP-IDF 6.1.1 from clean worktrees, 2026-12-25. Bytes of the ELF's loaded sections.
+
+| Board | IRAM before / after | DRAM data+bss before / after | Flash text+rodata before / after | Flash change |
+| --- | --- | --- | --- | --- |
+| CardPuter | 57303 / 57279 | 61535 / 61567 | 1150562 / 1152094 | +1532 |
+| T-Embed | 65483 / 65459 | 69275 / 69323 | 1176758 / 1178146 | +1388 |
+| M5Stack Core | 56683 / 56687 | 55079 / 55111 | 1050106 / 1052862 | +2756 |
+| kincony-A16 | 55891 / 55895 | 53827 / 53859 | 1003606 / 1004646 | +1040 |
+| Guition | 64742 / 64758 | 62022 / 62038 | 1014440 / 1016094 | +1654 |
+
+Static RAM goes up by 8 B on the S3 boards (IRAM -24, DRAM +32), by 36 B on the two ESP32 boards (IRAM +4, DRAM +32) and by 16 B on the Guition (DRAM +16): the lock, the table pointer, the interrupt handle, the core and the edge mask. The run-time heap is unchanged by construction: the handler table is `GPIO_NUM_MAX` entries of 8 B, 392 B on the S3, allocated on the first interrupt request exactly as ESP-IDF's service allocated it, and a board that requests none allocates none. The driver's `gpio_install_isr_service` is not linked on the three S3/ESP32 images; on the Guition the stub `__wrap_gpio_install_isr_service` is (esp_hosted and the TinyUSB VBUS monitor reference the driver's); `gpio_isr_handler_add` stays in every image for `sdspi_host`, and fails with `ESP_ERR_INVALID_STATE` if anything ever called it. The comparison backend and the probe are in no image. Flash grows by 1.0 to 2.8 KB, above the 1 KiB the ADR sends to the owner: the S3 and P4 images carry the whole `gpio_config` order once, the ESP32 images the RTC pad paths as well.
+
 ## What the stages can win back on the M5Stack Core
 
 ESP-IDF 6.1.1 costs the Core 2576 B of heap. LL-1 returns nothing there. **LL-5 (I2C), LL-6 (UART) and LL-4 (RMT) together return about 2616 B at idle, computed**, which is the whole cost with 40 B to spare, and about 3176 B while an app holds the LED bars. LL-5 and LL-6 alone return 2528 B. All three are needed to reach the figure, and the UART's part needs the console to leave ESP-IDF's driver (it can, see below).
