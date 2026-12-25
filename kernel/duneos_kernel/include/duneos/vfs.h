@@ -68,6 +68,11 @@ sdmmc_card_t *duneos_vfs_get_sd_card(void);
 int  duneos_vfs_sd_bus_lock(uint32_t timeout_ms);
 void duneos_vfs_sd_bus_unlock(void);
 
+/* SD-WAKE-01: before a restart, wait (300 ms at most) for the SD command in flight to
+ * end and keep the lock, so the reset never cuts a transfer. Idempotent; does nothing
+ * when the liveness guard is the one rebooting. Runs as a shutdown handler. */
+void duneos_vfs_sd_quiesce(void);
+
 /* The USB driver says whether the host owns the medium (Q3). Until one is set
  * the device owns it. */
 void duneos_vfs_sd_set_host_probe(bool (*host_owns_medium)(void));

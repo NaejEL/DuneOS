@@ -25,7 +25,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness test_idle_guard \
-           test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_wake test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single \
@@ -1604,6 +1604,10 @@ test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(USB_DIR)/mtp_index.c $(KINC)/duneos/mtp.
 test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
                $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_admin.c $(KSRC)/sd_admin.c -o $@
+
+# SD-WAKE-01: the recovery of a card cut in the middle of a block, against a fake card.
+test_sd_wake: test_sd_wake.c $(KSRC)/sd_wake.c $(KINC)/duneos/sd_wake.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_wake.c $(KSRC)/sd_wake.c -o $@
 
 # SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
 # SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.

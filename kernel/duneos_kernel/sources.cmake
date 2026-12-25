@@ -49,6 +49,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/entropy.c"
     "src/settime.c"
     "src/sd_admin.c"
+    "src/sd_wake.c"
     "src/drivers/storage/drv_sdctl.c"
     "src/drivers/display/drv_shot.c"
     "src/captured_state.c"

@@ -1,0 +1,88 @@
+# Needs a spare or backed-up card: a reset under a write can lose the block being written.
+# SD-WAKE-01 on the CardPuter: the card stays mountable when the board is reset while it writes.
+#   python3 tools/dbt.py shell script tests/board/sd-wake-01.yaml --usb 3-2 --log run.log
+# Each round starts a long write to the card as a job and reboots under it. The kernel waits for the
+# command in flight (shutdown handler) and, should the card still be cut, drains it at the next mount;
+# the card must mount at every boot and `klog` must carry no liveness report from `sd/wake`. A woken card
+# prints `SD card drained and idle (N bytes at 400 kHz)` (read, not required: a clean reboot does not cut the card).
+description: three reboots under a card write, the card mounts each time, no sd/wake liveness report, no mount failure.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: mkdir -p /sd/duneos-test
+    status: 0
+  - kind: run
+    command: cat /dev/zero > /sd/duneos-test/big &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 90
+  - kind: run
+    command: sd info
+    status: 0
+    expect:
+      - 'state:\s+mounted'
+  - kind: run
+    command: klog
+    status: 0
+    expect_not:
+      - 'SD mount failed'
+      - 'sd/wake'
+      - 'did not answer'
+  - kind: run
+    command: cat /dev/zero > /sd/duneos-test/big &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 90
+  - kind: run
+    command: sd info
+    status: 0
+    expect:
+      - 'state:\s+mounted'
+  - kind: run
+    command: klog
+    status: 0
+    expect_not:
+      - 'SD mount failed'
+      - 'sd/wake'
+      - 'did not answer'
+  - kind: run
+    command: cat /dev/zero > /sd/duneos-test/big &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 90
+  - kind: run
+    command: sd info
+    status: 0
+    expect:
+      - 'state:\s+mounted'
+  - kind: run
+    command: klog
+    status: 0
+    expect_not:
+      - 'SD mount failed'
+      - 'sd/wake'
+      - 'did not answer'
+  - kind: run
+    command: rm -f /sd/duneos-test/big
+    status: 0
+  - kind: run
+    command: rm -r /sd/duneos-test
+    status: 0
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'SD mounted at /sd'
