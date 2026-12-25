@@ -18,7 +18,7 @@ typedef struct {
     duneos_task_func_t func;
     void              *arg;
     uint32_t           stack_size;  /* bytes, allocated from DRAM by default */
-    uint8_t            priority;    /* 0 (idle) … configMAX_PRIORITIES-1 */
+    uint8_t            priority;    /* 0 (idle) … osal_max_priority() */
     bool               use_psram_stack; /* allocate stack from PSRAM instead */
 } duneos_task_config_t;
 

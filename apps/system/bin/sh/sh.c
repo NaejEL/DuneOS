@@ -21,6 +21,9 @@
 
 #include <duneos/bin_args.h>
 
+#include "sh_rights.h"
+#define SH_OPEN_REFUSED(path, flags) sh_open_refused(path, flags)
+
 static char s_cwd[256] = "/";
 
 static void sh_write(const char *data, int len)
@@ -53,5 +56,6 @@ void app_main(void)
         return;
     }
     if (cwd) sh_strlcpy(s_cwd, cwd, sizeof(s_cwd));
+    s_sh_local = sh_parent_is_local_shell();
     duneos_exit(sh_main(argc, argv));
 }

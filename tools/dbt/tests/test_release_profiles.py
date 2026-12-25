@@ -25,7 +25,7 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov", "r
 # leaves it out until the owner decides to spend flash on it.
 # The network commands ship on the SD card of the -full profiles; a release image carries no
 # network service and no configuration file, and keeps its flash margin.
-NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
+NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget", "login", "passwd"}   # login and passwd serve telnetd, which only cardputer-net ships
 # start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
 # rx, rb, stty, sha256sum: serial deploy tools, carried only by a board with a UART console and no USB file transfer.
 SERIAL_DEPLOY = {"rx", "rb", "stty", "sha256sum"}

@@ -20,7 +20,8 @@ From your computer, over the USB cable, with a terminal program: see
 [`jtag_shell`](../../apps/system/jtag_shell/README.md) for the Guition board.
 
 On the board itself, with the [`g_shell`](../../apps/user/g_shell/README.md) app, or over the network with
-[`telnetd`](../../apps/system/telnetd/README.md).
+[`telnetd`](../../apps/system/telnetd/README.md), which asks for the `root` password you set with
+[`passwd`](../../apps/system/bin/passwd/README.md).
 
 Type `help` for a reminder.
 
@@ -136,6 +137,23 @@ A service is an app that the board starts by itself and that keeps running, such
 You can chain up to four commands with `|`. Pipes and redirections into `/tmp` have
 limits, see [Shell scripting](shell-scripting.md#pipes-and-redirections-into-tmp).
 
+### Set the screen brightness
+
+The shells you use at the board or over a cable (`usb_shell`, `uart_shell`, `jtag_shell`,
+`g_shell`) can write the device files, as root does on Linux:
+
+```text
+$ cat /sys/class/backlight/backlight0/max_brightness
+100
+$ echo 60 > /sys/class/backlight/backlight0/brightness
+$ cat /sys/class/backlight/backlight0/actual_brightness
+60
+```
+
+A screen with a switch only reports `1` as its maximum: write `0` or `1`. The same
+redirection works inside a loop or a script. The telnet shell may read these files but cannot
+write them, and neither can a command that does not declare the right to.
+
 ## Know if a command worked
 
 `$?` holds the result of the last command. `0` means it worked.
@@ -162,6 +180,10 @@ $ echo $?
 
 **`cannot pass arguments (/tmp full, ...)`** - `/tmp` lives in memory, and there is not enough left. The
 command did not run. Delete files from `/tmp` or stop an app you do not need, then try again.
+
+**`shell: /path: Permission denied`** - the shell refused to open the target of a redirection:
+you are in the telnet shell, or the path is a device this shell may not write. The text after the
+path says why, as on Linux.
 
 **`command not found`** - check the spelling, and that the SD card is in. Apps you
 added yourself are on the card.

@@ -1,0 +1,15 @@
+name: passwd
+version: "0.1.0"
+required_abi_version: 15
+# FS_READ (32) + FS_WRITE (64): the argument file, the terminal file of the shell, shadow.
+permissions: 96
+sources:
+  - $ROOT/lib/auth/sha512.c
+  - $ROOT/lib/auth/shadow.c
+  - $ROOT/lib/auth/shadow_verify.c
+  - $ROOT/lib/auth/tn_line.c
+  - $ROOT/lib/auth/auth_gate.c
+  - $ROOT/lib/auth/auth_cli.c
+  - $ROOT/lib/auth/auth_files.c
+launchable: false
+description: "Sets the password of root: asks it twice without echo, writes shadow atomically."

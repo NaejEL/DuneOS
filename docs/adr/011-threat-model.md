@@ -58,3 +58,7 @@ This is the same posture as the Flipper Zero, the Playdate SDK, the original Peb
 - **Software memory protection (PMP / sanitizer-style)** — rejected. The performance hit on every memory access is unaffordable on a microcontroller. RISC-V PMP on capable cores may be revisited per-arch when relevant (ESP32-P4 LP-core, certain STM32H7 configurations).
 - **Forbid `FS_WRITE` to `/init.yaml` specifically** — rejected as primary defence. Workaroundable in five lines (write to a sibling path, rename). Useful as a klog tripwire, not as enforcement.
 - **Sandboxing via runtime relocation tables** — rejected. Would require re-architecting the loader and `libdune.a` to interpose every memory access. Wrong layer to enforce isolation.
+
+## Addendum 2026-12-24: the network shell asks for a password (TELNET-LOGIN-01)
+
+Someone on the network was the one threat a login really closes: port 23 gave a full shell. `telnetd` now runs `/bin/login` before the shell and does not start while no password is set. One user, `root`; the hash is sha512crypt (`$6$`, 5000 rounds) in `/data/etc/shadow`, the Linux format. This is a gate on the network door only: a hostile native app still bypasses every check (above), a person with the USB cable still reaches the flash, and a user model for processes and files is not part of it ([ROADMAP](../../ROADMAP.md), "Later"). Telnet sends the password in clear: only a trusted network suits it, and SSH on the PSRAM boards is the encrypted replacement.

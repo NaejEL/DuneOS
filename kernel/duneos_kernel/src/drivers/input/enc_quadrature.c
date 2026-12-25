@@ -23,8 +23,7 @@
 
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
 #include "enc_decode_trace.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
+#include "duneos/osal.h"
 #include <stdbool.h>
 #endif
 
@@ -56,7 +55,7 @@ static void enc_trace_task(void *arg)
     enc_trace_t base, prev, now;
     if (enc_trace_read(&base) != 0) {
         klog_w(TAG, "encoder trace: backend has no trace");
-        vTaskDelete(NULL);
+        osal_task_delete(NULL);
     }
     prev = base;
     uint32_t drops_base = drv_input_dropped_events();
@@ -64,7 +63,7 @@ static void enc_trace_task(void *arg)
     bool     moving     = false;
 
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(TRACE_POLL_MS));
+        osal_delay_ms(TRACE_POLL_MS);
         if (enc_trace_read(&now) != 0) continue;
         if (now.raw != prev.raw) {
             moving  = true;
@@ -103,8 +102,14 @@ void enc_quadrature_init(void)
     s_enc = enc;
     klog_i(TAG, "encoder A=%d B=%d ready", DUNEOS_ENCODER_A_PIN, DUNEOS_ENCODER_B_PIN);
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
-    if (xTaskCreate(enc_trace_task, "enc_trace", TRACE_STACK_BYTES, NULL,
-                    tskIDLE_PRIORITY + 1, NULL) != pdPASS)
+    const osal_task_config_t trace_cfg = {
+        .name       = "enc_trace",
+        .func       = enc_trace_task,
+        .stack_size = TRACE_STACK_BYTES,
+        .priority   = 1,
+        .core_id    = OSAL_CORE_ANY,
+    };
+    if (osal_task_create(&trace_cfg, NULL) != 0)
         klog_e(TAG, "encoder trace task not started");
 #endif
 }

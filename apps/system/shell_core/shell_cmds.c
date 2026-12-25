@@ -44,6 +44,7 @@
 #include "shell_complete.h"
 #include "shell_script.h"
 #include "shell_errline.h"
+#include "shell_tty.h"
 #ifndef SHELL_SH
 #define SHELL_JOBS_ONE_STAGE
 #endif
@@ -755,8 +756,42 @@ static __attribute__((noinline)) int child_start(const char *cmd, const char *pa
     return shell_spawn_status(rc);
 }
 
+#ifdef SHELL_LENDS_TTY
+#ifndef SHELL_TTY_REMOTE
+#define SHELL_TTY_REMOTE 0
+#endif
+
+/* Lends the terminal to the command that reads it itself (publish) or takes it back. */
+static __attribute__((noinline)) void tty_lend(int publish)
+{
+    char name[32], line[24];
+    if (shell_tty_name(name, sizeof(name), getpid()) != 0) return;
+    if (!publish) { unlink(name); return; }
+    int n = shell_tty_format(line, sizeof(line), s_fd_r, s_fd_w, SHELL_TTY_REMOTE);
+    int fd = n > 0 ? open(name, O_WRONLY | O_CREAT | O_TRUNC, 0600) : -1;
+    if (fd < 0) return;
+    if (write(fd, line, (size_t)n) != n) unlink(name);
+    close(fd);
+}
+#else
+static inline void tty_lend(int publish) { (void)publish; }
+#endif
+
+static int run_app_wait(const char *cmd, const char *path, int argc, char **argv,
+                        duneos_shell_sink_fn sink, void *ctx, int owns_tty);
+
 static int run_app_path(const char *cmd, const char *path, int argc, char **argv,
                         duneos_shell_sink_fn sink, void *ctx)
+{
+    int owns_tty = shell_tty_claims(path);
+    if (owns_tty) tty_lend(1);
+    int rc = run_app_wait(cmd, path, argc, argv, sink, ctx, owns_tty);
+    if (owns_tty) tty_lend(0);
+    return rc;
+}
+
+static int run_app_wait(const char *cmd, const char *path, int argc, char **argv,
+                        duneos_shell_sink_fn sink, void *ctx, int owns_tty)
 {
     int pid = 0;
     int up  = s_stream ? s_stream->up : 0;
@@ -787,7 +822,7 @@ static int run_app_path(const char *cmd, const char *path, int argc, char **argv
                 int up_code;
                 duneos_child_wait_err(s_stream->pids[i], &up_code, NULL, NULL, errcons_sink, NULL, 0);
             }
-        if (!stopped && sh_poll_ctrl_c()) {
+        if (!stopped && !owns_tty && sh_poll_ctrl_c()) {
             sh_outln("^C");
             duneos_child_stop(pid);
             if (s_stream) stream_stop_all(s_stream);
@@ -2050,8 +2085,8 @@ static int parse_redirs(const char *in, char *cmd_out, int cmdsz,
             } else {
                 flags |= RD_BAD;
                 if (er && !er->bad[0]) {
-                    if (dup >= 0) snprintf(er->bad, sizeof(er->bad), "%d>&%d", fd % 100, dup % 100);
-                    else snprintf(er->bad, sizeof(er->bad), "%d%s", fd % 100, which == '<' ? "<" : app ? ">>" : ">");
+                    snprintf(er->bad, sizeof(er->bad), dup >= 0 ? "%d>&%d" : which == '<' ? "%d<" : app ? "%d>>" : "%d>",
+                             fd % 100, dup % 100);
                 }
             }
         } else {
@@ -2180,10 +2215,24 @@ static int run_stage(char *stage, const char *in_file, int in_redir, int out_fd,
 
 /* Above fd 2: see shell_fd_guard.c — fd 1 is the children's stdout, and a
  * target there would be written back into shellpipe by file_sink. */
+#ifndef SH_OPEN_REFUSED
+#define SH_OPEN_REFUSED(path, flags) 0
+#endif
+
 static int open_target(const char *path, int append)
 {
     int fl = O_WRONLY | O_CREAT | (append ? O_APPEND : O_TRUNC);
+#ifdef SHELL_SH
+    if (SH_OPEN_REFUSED(path, fl)) { errno = EACCES; return -1; }
+#endif
     return shell_open_above_stdio(path, fl, 0644);
+}
+
+/* The refusal names the target and the reason, as BusyBox does. */
+static __attribute__((noinline)) void redir_refused(const char *path)
+{
+    int e = errno;
+    sh_outf("shell: %.100s: %s", path, e ? strerror(e) : "I/O error");
 }
 
 extern int ioctl(int fd, unsigned long request, ...);
@@ -2229,7 +2278,7 @@ static __attribute__((noinline)) int err_plan_begin(pipe_ws_t *ws, int last, int
         expand_in_place(ws->er.file, sizeof(ws->er.file));
         resolve_path(e->file, path, sizeof(path));
         int fd = open_target(path, e->app);
-        if (fd < 0) { sh_outln("shell: cannot open redirection target"); return 1; }
+        if (fd < 0) { redir_refused(path); return 1; }
         *owned = s_efd = fd;
         s_emode = ERR_FILE;
     } else if (mode == 2 || (mode == 3 && !ws->rout[0])) {
@@ -2264,7 +2313,7 @@ static __attribute__((noinline)) int job_open(pipe_ws_t *ws, const char *name, i
 {
     resolve_path(name, ws->cmd, sizeof(ws->cmd));
     int fd = open_target(ws->cmd, app);
-    if (fd < 0) sh_outln("shell: cannot open redirection target");
+    if (fd < 0) redir_refused(ws->cmd);
     return fd;
 }
 
@@ -2470,7 +2519,7 @@ static __attribute__((noinline)) int job_prepare(pipe_ws_t *ws, char **stages, i
     resolve_path(ws->rout, ws->out_path, sizeof(ws->out_path));
     *out_fd = open_target(ws->out_path, app);
     if (*out_fd >= 0) return 0;
-    sh_outln("shell: cannot open redirection target");
+    redir_refused(ws->out_path);
     jobs_trim();
     return 1;
 }
@@ -2572,7 +2621,7 @@ static void run_pipeline(char *stmt)
             struct stat pst;
             if (stat(ws->out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
             out_fd = open_target(ws->out_path, rout[0] ? app : 0);
-            if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; err_plan_end(efd, pm, pfd); break; }
+            if (out_fd < 0) { redir_refused(ws->out_path); status = 1; err_plan_end(efd, pm, pfd); break; }
         } else if (last && s_func_out >= 0) {
             out_fd = s_func_out;
             inherited = 1;
@@ -2710,7 +2759,7 @@ static void run_pipeline(char *stmt)
             struct stat pst;
             if (stat(ws->out_path, &pst) == 0) { existed = 1; pre_size = (size_t)pst.st_size; }
             out_fd = open_target(ws->out_path, rout[0] ? app : 0);
-            if (out_fd < 0) { sh_outln("shell: cannot open redirection target"); status = 1; err_plan_end(efd, pm, pfd); break; }
+            if (out_fd < 0) { redir_refused(ws->out_path); status = 1; err_plan_end(efd, pm, pfd); break; }
 #ifdef SHELL_FULL
         } else if (last && s_func_out >= 0) {
             out_fd = s_func_out;
@@ -2946,6 +2995,22 @@ static size_t text_cap(const char *path)
 #define STATE_IN_FMT  "/tmp/.sh_in.%d"
 #define STATE_OUT_FMT "/tmp/.sh_out.%d"
 
+#ifdef SHELL_SH
+/* `sh -p IN OUT` names the hand-off's own files and nothing else: `PREFIX<digits>`, the
+ * whole of it, so a typed `sh -p /dev/dsp x` is refused before anything is opened or
+ * unlinked. */
+static int state_name_ok(const char *p, const char *prefix)
+{
+    const char *start = p;
+    while (*prefix)
+        if (*p++ != *prefix++) return 0;
+    const char *d = p;
+    for (; *p; p++)
+        if (*p < '0' || *p > '9') return 0;
+    return p != d && p - start < 24;
+}
+#endif
+
 static int state_put(int fd, const char *s)
 {
     size_t n = strlen(s);
@@ -2955,6 +3020,7 @@ static int state_put(int fd, const char *s)
 
 static __attribute__((noinline)) int state_write(const char *path, const char *text)
 {
+    if (SH_OPEN_REFUSED(path, O_WRONLY | O_CREAT | O_TRUNC)) return -EACCES;
     int fd = shell_open_above_stdio(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) return -(errno ? errno : EIO);
     char num[12];
@@ -2985,6 +3051,7 @@ static __attribute__((noinline)) int state_write(const char *path, const char *t
  * never a heap block. */
 static __attribute__((noinline)) int state_read(const char *path, char *text, int cap)
 {
+    if (SH_OPEN_REFUSED(path, O_RDONLY)) return -EACCES;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -errno;
     char chunk[128], line[SH_VARVAL], name[SH_VARNAME];
@@ -3485,8 +3552,12 @@ static __attribute__((noinline)) char *script_load(int named, const char *arg, i
     shell_script_find_t f = SHELL_SCRIPT_PATH;
     if (named) f = shell_script_resolve(arg, var_get("PATH"), path, sizeof(path), run_path_exists, NULL);
     if (f == SHELL_SCRIPT_PATH) resolve_path(arg, path, sizeof(path));
-    int fd  = f == SHELL_SCRIPT_MISSING ? -1 : open(path, O_RDONLY);
-    int err = fd >= 0 ? 0 : f == SHELL_SCRIPT_MISSING ? ENOENT : errno;
+    int denied = 0;
+#ifdef SHELL_SH
+    denied = f != SHELL_SCRIPT_MISSING && SH_OPEN_REFUSED(path, O_RDONLY);
+#endif
+    int fd  = f == SHELL_SCRIPT_MISSING || denied ? -1 : open(path, O_RDONLY);
+    int err = fd >= 0 ? 0 : f == SHELL_SCRIPT_MISSING ? ENOENT : denied ? EACCES : errno;
     char *buf = fd >= 0 ? read_script(fd, over RS_ARG(TEXT_CAP(path))) : NULL;
     if (fd >= 0) close(fd);
     *rc = 1;
@@ -3614,6 +3685,10 @@ static int sh_main(int argc, char **argv)
         int line = argc == 4 && strcmp(argv[1], "-p") == 0;
         int cmd  = argc >= 3 && strcmp(argv[1], "-c") == 0;
         if (!line && !cmd) { sh_outln("usage: sh FILE [ARGS] | sh -c TEXT"); return 2; }
+        if (line && !(state_name_ok(argv[2], "/tmp/.sh_in.") && state_name_ok(argv[3], "/tmp/.sh_out."))) {
+            sh_outln("sh: -p takes the files of the shell's hand-off");
+            return 2;
+        }
         size_t cap = cmd ? strlen(argv[2]) + 1 : TEXT_CAP(argv[2]);
         char *text = malloc(cap);
         if (!text) { sh_outln("sh: out of memory"); return 1; }

@@ -23,8 +23,6 @@
 #include "driver/rmt_rx.h"
 #include "driver/rmt_tx.h"
 #include "esp_err.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 
 #include <errno.h>
 #include <stdatomic.h>
@@ -167,7 +165,7 @@ int duneos_hal_ir_rx_stop(duneos_hal_ir_rx_id_t id)
      * rmt_del_channel(), which needs a disabled channel, has the last word. */
     for (int tries = 0; tries < 10; tries++) {
         if (rmt_disable(r->chan) != ESP_ERR_INVALID_STATE) break;
-        vTaskDelay(1);
+        osal_delay_ms(1);
     }
     esp_err_t err = rmt_del_channel(r->chan);
     if (err != ESP_OK) return to_errno(err);

@@ -67,3 +67,5 @@ excluded:
   rb: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
   stty: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
   sha256sum: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)
+  login: run by telnetd on every connection; only the images that ship telnetd carry it
+  passwd: sets the password telnetd asks for; only the images that ship telnetd carry it, elsewhere copy it to the SD card

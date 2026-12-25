@@ -243,8 +243,108 @@ static void test_a_completed_operation_is_progress_of_its_thread(void)
     CHECK(duneos_thread_reg_depth(&r, &t_mine) == 1);
 }
 
+static void test_a_claimed_thread_that_entered_a_section_is_not_committed(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+    int t;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 2);
+    n.task = &t;
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 2, &pending) == &n);
+    CHECK(n.reaping);
+
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(!duneos_thread_reg_commit_victim(&n));
+    CHECK(!n.reaping);
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 2, &pending) == NULL);
+
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 2, &pending) == &n);
+    CHECK(duneos_thread_reg_commit_victim(&n));
+    CHECK(n.reaping);
+}
+
+static void test_a_claimed_thread_neither_leaves_nor_unlinks_by_itself(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+    int t;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 3);
+    n.task = &t;
+    CHECK(duneos_thread_reg_may_unlink(&n));
+
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 3, &pending) == &n);
+    CHECK(!duneos_thread_reg_begin_leave(&n));
+    CHECK(!n.leaving);
+    CHECK(!duneos_thread_reg_may_unlink(&n));
+
+    CHECK(duneos_thread_reg_section(&r, &t, 1));
+    CHECK(!duneos_thread_reg_commit_victim(&n));
+    CHECK(duneos_thread_reg_may_unlink(&n));
+    CHECK(duneos_thread_reg_begin_leave(&n));
+    CHECK(n.leaving);
+    CHECK(duneos_thread_reg_section(&r, &t, -1));
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 3, &pending) == NULL);
+}
+
+static void test_a_thread_ending_by_itself_under_a_claim_is_never_deleted(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n;
+    unsigned pending = 0;
+    int t;
+
+    duneos_thread_reg_add(&r, &n, &s_a, 4);
+    n.task = &t;
+
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == &n);
+    /* the thread's key destructor runs now and asks to unlink: refused while claimed */
+    CHECK(!duneos_thread_reg_may_unlink(&n));
+    /* the reaper stopped it afterwards: the commit must not delete a thread whose
+     * destructor is already running */
+    CHECK(!duneos_thread_reg_commit_victim(&n));
+    CHECK(!n.reaping);
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 4, &pending) == NULL);
+    CHECK(pending == 1);
+    CHECK(duneos_thread_reg_may_unlink(&n));
+    CHECK(duneos_thread_reg_remove(&r, &n));
+    CHECK(duneos_thread_reg_count(&r, &s_a, 4) == 0);
+}
+
+static void test_a_node_left_linked_after_the_delete_is_found_by_its_handle(void)
+{
+    duneos_thread_reg_t r = { 0 };
+    duneos_thread_reg_node_t n, other;
+    unsigned pending = 0;
+    int t, u;
+
+    duneos_thread_reg_add(&r, &other, &s_a, 5);
+    duneos_thread_reg_add(&r, &n, &s_a, 5);   /* the head of the list: the first victim */
+    n.task = &t;
+    other.task = &u;
+
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 5, &t) == NULL);   /* not claimed */
+    CHECK(duneos_thread_reg_next_victim(&r, &s_a, 5, &pending) == &n);
+    CHECK(duneos_thread_reg_commit_victim(&n));
+    /* the delete returned and nobody unlinked the node: the thread's key was gone already */
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 5, &u) == NULL);   /* another task */
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 6, &t) == NULL);   /* another instance */
+    CHECK(duneos_thread_reg_stranded(&r, &s_b, 5, &t) == NULL);   /* another app */
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 5, &t) == &n);
+    CHECK(duneos_thread_reg_remove(&r, &n));
+    CHECK(duneos_thread_reg_stranded(&r, &s_a, 5, &t) == NULL);   /* the destructor ran: nothing */
+}
+
 int main(void)
 {
+    test_a_node_left_linked_after_the_delete_is_found_by_its_handle();
+    test_a_thread_ending_by_itself_under_a_claim_is_never_deleted();
+    test_a_claimed_thread_that_entered_a_section_is_not_committed();
+    test_a_claimed_thread_neither_leaves_nor_unlinks_by_itself();
     test_a_completed_operation_is_progress_of_its_thread();
     test_the_depth_and_the_activity_mark_follow_sections();
     test_activity_is_counted_per_instance();
