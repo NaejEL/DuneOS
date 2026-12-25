@@ -9,6 +9,9 @@
 #include <stdint.h>
 #include <string.h>
 
+#if __has_include("sdkconfig.h")
+#include "sdkconfig.h"
+#endif
 #include "osal_conformance.h"
 
 #define PRIO_HELPER 2
@@ -1521,8 +1524,15 @@ static void boost_hog(void *raw)
  * other event on that core makes it choose again (a task of the system waking there, a tick that rotates
  * equals): whenever that is, the waiter still gets the mutex inside BOOST_WAIT_MS, so only the time it took
  * tells the two apart. A window of the whole wait would let any such event hide the fault; this one is as short
- * as a loaded board allows (the uptime has a millisecond grain). */
+ * as a loaded board allows (the uptime has a millisecond grain). The emulator shares its host with whatever
+ * else the machine runs: the longest correct wait measured there on a loaded PC was 9 ms (1 ms on the boards,
+ * six boots), so it takes 60 ms; the fault stays caught, since the seeded one is seen on every try that no
+ * other event rescues within 60 ms of the 500 ms wait. */
+#if defined(CONFIG_DUNEOS_TARGET_QEMU)
+#define BOOST_PROMPT_MS 60u
+#else
 #define BOOST_PROMPT_MS 20u
+#endif
 
 /* The longest wait of a correct run, for the target's report: the limit above is kept only while this stays far
  * below it. */
