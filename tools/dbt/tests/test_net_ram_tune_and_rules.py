@@ -59,7 +59,7 @@ def test_an_unknown_variant_is_refused_with_the_known_ones():
 
 def test_every_tracked_variant_is_listed_and_is_a_defaults_fragment():
     tracked = {Path(p).stem for p in _tracked("tests/board/net_tune") if p.endswith(".defaults")}
-    assert tracked and tracked <= set(kernel.net_tune_variants())
+    assert tracked and tracked - kernel.NET_TUNE_RETIRED <= set(kernel.net_tune_variants())
     for name in tracked:
         body = _show(f"tests/board/net_tune/{name}.defaults")
         assert all(ln.startswith("#") or ln.startswith("CONFIG_") or not ln.strip()

@@ -90,7 +90,7 @@ Verified: factory-run-20261224-084219
   - a 303a:1001 device on another USB port is never taken for it;
   - the S3 flow still waits for 303a:0009, and its existing tests pass unmodified.
 - [ ] AC10 — **Recovery rule.** `python3 tools/dbt.py system check` passes for the Guition profile. It fails when `usb_shell` loses `restart: always` or `reboot` leaves `apps_flash`. `safe_init_app` returns `usb_shell`.
-- [ ] AC11 — **SD target.** Pytests show that a 303a:4dae device with serial `021122334455` is selected with no argument when it is alone, and refused with a list when a second DuneOS board is attached. `sdtarget.py` and `mtp_libmtp.py` are unchanged, or the PR says why.
+- [ ] AC11 — **SD target.** Pytests show that a 303a:4dae device whose serial is the one built from its own MAC (the board reports it, there is no fixed serial) is selected with no argument when it is alone, and refused with a list when a second DuneOS board is attached. `sdtarget.py` and `mtp_libmtp.py` are unchanged, or the PR says why.
 - [ ] AC12 — **Documentation.**
   - `docs/user/usb-file-transfer.md`: lists the Guition and says which connector (the one used for flashing; the other carries no DuneOS function).
   - `docs/user/flashing.md`: flashing over the same cable, `usbmode jtag`, and the button gesture of Q2.
@@ -103,7 +103,7 @@ Verified: factory-run-20261224-084219
 - [ ] AC14 — **Commissioning on the Guition, in this order. A failed stage stops the run.** Find the board by its MAC and USB path, not by its tty name.
   - **B0, before any swap.** Record `free`, `BootStackPeak`, and the state of eFuse `USB_PHY_SEL`, printed once by the kernel (expected 0).
   - **B1, forced failure.** Commissioning build kept detached: 303a:1001 leaves the PC, then returns within 60 s with a shell prompt, and `klog` gives the reason. Repeat with the software timer off: the watchdog brings it back within 120 s. `dbt` can reflash after each.
-  - **B2, commissioning build.** The PC sees one device, 303a:4dae "DuneOS Storage", serial 021122334455, 12 Mb/s, with a CDC port. `usb_shell` answers.
+  - **B2, commissioning build.** The PC sees one device, 303a:4dae "DuneOS Storage", the serial built from the board's own MAC, 12 Mb/s, with a CDC port. `usb_shell` answers.
   - **B3, ways back.** `usbmode jtag` gives a shell on 303a:1001, and `reboot` then returns to 303a:4dae. `dbt reboot --download` works through the shell, then through the 1200 baud touch with `usb_shell` stopped. `dbt flash kernel` and `dbt system flash` each complete, and the board returns to 303a:4dae by itself.
   - **B4, shipped build.** Ten `reboot` in a row and one restart from a panic each re-enumerate and reach the prompt within 30 s. The boot-stack peak is recorded in `test_main_task_stack_floor.py`, with at least 844 B free.
 - [ ] AC15 — **Functional run on the Guition**, headless, transcript recorded. `tests/board/guition-usb.yaml` holds the shell side.
@@ -178,3 +178,12 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 
 The builds of the other boards, the three commissioning variants and the `.dap` comparison are done outside this cycle: read `.harness/runs/orchestrator-builds.md`. They are not to be repeated here. Nothing is known to be missing: the Builder only closes what is still open in the earlier reports, then the Verifier judges. The board runs AC14 to AC16 stay with the orchestrator and the owner.
 - .harness/runs/cut-1224-0842/ (builder-1.md builder-2.md builder-3.md verifier-1.md verifier-2.md )
+
+## Board run on the Guition, 2026-12-25 (the fix of the deaf device)
+
+Cause: ESP-IDF's pin functions (`gpio_ll_func_sel()`, `gpio_ll_pullup_dis()`) clear the pad bit of the USB controller their pin number belongs to by default; with the PHYs swapped, configuring UART1 on GPIO26/27 switched off the pad of the OTG controller, and even a microsecond of that is a bus reset. The first fix (write the bits back after the call) failed; the second (no ESP-IDF pin function on GPIO24-27 while the PHYs are swapped, `hal_usb_pin.c`) passed:
+
+- 31 shell commands answered out of 31 over two runs of 90 s (commissioning kernel);
+- on the shipped kernel: `usbmode jtag` and back; download mode by the shell and by the 1200 baud touch; `flash` and `system flash` from the running board; ten reboots (6 to 15 s each); a 20 MiB file equal both ways at 392 to 397 KB/s; three uploads cut in three ways; 508 files deployed with 0 failed; 0 alarm.
+
+The low-power watchdog fired at 131 s instead of 60 s because the hardware multiplies stage 0 by `2 << EFUSE_WDT_DELAY_SEL`; the arming now divides by it.

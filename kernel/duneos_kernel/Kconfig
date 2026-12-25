@@ -451,7 +451,7 @@ config DUNEOS_USB_COMMISSION_NO_TIMER
     help
         Proves the watchdog: nothing but the 60 s low-power watchdog can bring
         the connector back. Only with the device kept detached: with a host the
-        software timer is what disarms the watchdog.
+        software timer feeds the watchdog and ends the run at the hold limit.
 
 endmenu
 
@@ -578,6 +578,7 @@ config DUNEOS_LIVENESS_TEST_HOOK
 endmenu
 
 menu "DuneOS diagnostics"
+
 
 config DUNEOS_DIAG_BLE_PROBE
     bool "BLE-01 heap-cost probe (measurement build only)"

@@ -553,6 +553,19 @@ def trace_build_error(cache_text: str) -> str | None:
     return None
 
 
+def probe_build_error(cache_text: str, sdkconfig_text: str = "") -> str | None:
+    """A board-run probe or test hook in the kernel build: neither may ship."""
+    match = re.search(r"^DUNEOS_SD_PROBE_BUILT(?::\w+)?=(\S*)\s*$", cache_text, re.M)
+    if match and match.group(1).upper() in ("ON", "1", "TRUE", "YES", "Y"):
+        return ("the kernel build is configured with DUNEOS_SD_PROBE: it fails one SD write on "
+                "purpose and must not ship; reconfigure without the variable and release again")
+    if re.search(r"^CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y\s*$", sdkconfig_text, re.M):
+        return ("the kernel build has CONFIG_DUNEOS_LIVENESS_TEST_HOOK=y: it blocks boot when "
+                "/sd/.liveness_block exists and must not ship; turn it off in the build "
+                "directory's sdkconfig and release again")
+    return None
+
+
 def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
                 abi_text: str, changelog_text: str) -> Path:
     version = check_release(tag, abi_text, changelog_text)
@@ -567,6 +580,11 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
         error = trace_build_error(cache.read_text(errors="replace"))
         if error:
             raise ReleaseError(error)
+    sdkconfig = build_dir / "sdkconfig"
+    error = probe_build_error(cache.read_text(errors="replace") if cache.is_file() else "",
+                              sdkconfig.read_text(errors="replace") if sdkconfig.is_file() else "")
+    if error:
+        raise ReleaseError(error)
     built = steps.build_apps(profile)
     sysbin = steps.build_sysbin(profile)
 

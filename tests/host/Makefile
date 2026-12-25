@@ -20,12 +20,12 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_touch test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_pin_raw test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness test_idle_guard \
-           test_msc_guard test_mtp test_sd_admin test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_lostwrite test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single \
@@ -1558,6 +1558,11 @@ test_usb_boot_mode_s3: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                        $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
 
+# The connector's pads (GPIO24-27) written by hal_usb_pin.c, the shipped file, against a register model.
+test_usb_pin_raw: test_usb_pin_raw.c $(ROOT)/arch/riscv32/hal/hal_usb_pin.c $(KINC)/duneos/hal_usb_pin.h \
+                  fake_p4/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Ifake_p4 -I$(KINC) test_usb_pin_raw.c $(ROOT)/arch/riscv32/hal/hal_usb_pin.c -o $@
+
 # RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
 test_usb_touch: test_usb_touch.c $(USB_DIR)/usb_touch.c \
                 $(KINC)/duneos/usb_touch.h tassert.h
@@ -1582,6 +1587,10 @@ test_mtp: test_mtp.c $(USB_DIR)/mtp.c $(USB_DIR)/mtp_index.c $(KINC)/duneos/mtp.
 test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
                $(KINC)/duneos/sd_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_admin.c $(KSRC)/sd_admin.c -o $@
+
+# A failed CMD25 is not acknowledged: ESP-IDF's replayed sequence over the shipped header.
+test_sd_lostwrite: test_sd_lostwrite.c $(KINC)/duneos/sd_lostwrite.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_lostwrite.c -o $@
 
 # SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
 # SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.

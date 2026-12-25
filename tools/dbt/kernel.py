@@ -52,8 +52,14 @@ NET_TUNE_PROBE_OVERLAY = "sdkconfig.net-ram-probe"
 NET_TUNE_DIR = "tests/board/net_tune"
 
 
+# Overlays of USB experiments whose Kconfig options are gone: the files are still tracked, nothing
+# builds them, and --net-tune neither offers nor accepts their names.
+NET_TUNE_RETIRED = frozenset({"usb-fallback-fifo", "usb-fallback-ep0fix", "usb-fallback-cachefix"})
+
+
 def net_tune_variants(root=DUNEOS_ROOT) -> list[str]:
-    return sorted(p.stem for p in (root / NET_TUNE_DIR).glob("*.defaults"))
+    return sorted(p.stem for p in (root / NET_TUNE_DIR).glob("*.defaults")
+                  if p.stem not in NET_TUNE_RETIRED)
 
 
 def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
@@ -61,13 +67,18 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
     if name == NET_TUNE_PROBE:
         return NET_TUNE_PROBE_OVERLAY, {NET_TUNE_PROBE_ENV: "1"}
     rel = f"{NET_TUNE_DIR}/{name}.defaults"
-    if not (root / rel).is_file():
+    if name in NET_TUNE_RETIRED or not (root / rel).is_file():
         known = ", ".join([NET_TUNE_PROBE] + net_tune_variants(root))
         sys.exit(f"ERROR: no network tuning variant '{name}' ({rel} is missing). Known: {known}")
     return rel, {NET_TUNE_ENV: rel}
 
 
-_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV)
+# SD-LOST-WRITE-01: the probe kernel (a CMD25 refused on purpose) in its own build directory, so
+# the ordinary one never carries it. The environment is what the kernel's CMake reads at configure.
+SD_PROBE_ENV = "DUNEOS_SD_PROBE"
+SD_PROBE_VARIANT = "sd-probe"
+
+_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, SD_PROBE_ENV)
 
 
 def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
@@ -103,6 +114,8 @@ def _overlay_env(fn):
         tune = getattr(args, "net_tune", None)
         if tune:
             os.environ.update(net_tune_overlay(tune)[1])
+        if getattr(args, "sd_probe", False):
+            os.environ[SD_PROBE_ENV] = "1"
         try:
             return fn(args)
         finally:
@@ -163,7 +176,12 @@ def cmd_flash_kernel(args) -> None:
     net_tune = getattr(args, "net_tune", None)
     if net_tune and no_psram_exec:
         sys.exit("ERROR: --net-tune and --no-psram-exec are two different variants; pick one.")
-    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None)
+    sd_probe = getattr(args, "sd_probe", False)
+    if sd_probe and (net_tune or no_psram_exec):
+        sys.exit("ERROR: --sd-probe is its own variant; combine it with neither --net-tune "
+                 "nor --no-psram-exec.")
+    variant = (SD_PROBE_VARIANT if sd_probe else
+               NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None))
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
