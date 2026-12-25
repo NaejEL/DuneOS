@@ -355,9 +355,39 @@ WAIVERS = (
     ),
     Waiver(
         "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "RX_WAIT_MS", "100",
+        "False positive: the bound of a read with no input, ESP-IDF's own 100 ms, a software policy and not board wiring.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "TX_ROOM_POLL_MS", "20",
+        "False positive: the period of a writer's re-check, a software bound.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "RX_FULL_THRESH", "64",
+        "False positive: the receive interrupt threshold, half of the 128-byte FIFO of the chip, not board wiring.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "TX_EMPTY_THRESH", "64",
+        "False positive: the transmit interrupt threshold, half of the FIFO, not board wiring.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "RX_TOUT_BITS", "100",
+        "False positive: the receive time-out, ESP-IDF's 10 characters of 10 bits, not board wiring.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart_idf.c",
+        "DEFAULT_RX_BUF_SIZE", "256",
+        "False positive: the ESP-IDF ring length used when the caller passes rx_buf_size 0, a RAM capacity.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
         "DEFAULT_RX_BUF_SIZE", "256",
         "False positive: the ESP-IDF ring length used when the caller passes "
-        "rx_buf_size 0 (hal_uart.c:35) — a RAM capacity, not board wiring. No "
+        "rx_buf_size 0 (hal_uart.c) — a RAM capacity, not board wiring. No "
         "generator emits a receive-buffer length; the board's UART quantities "
         "are DUNEOS_UART{i}_{TX,RX}_PIN and _BAUD.",
     ),
@@ -433,7 +463,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 20
+WAIVER_COUNT = 26
 
 
 @dataclass(frozen=True)

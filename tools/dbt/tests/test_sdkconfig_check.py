@@ -185,14 +185,15 @@ def test_enforce_is_silent_when_the_build_agrees(tmp_path, regenerated_sources):
 
 
 def test_the_qemu_boards_are_not_caught_by_their_own_fragment(regenerated_sources):
-    """Neither QEMU board declares main_task_stack, so a build dir carrying
-    ESP-IDF's own default must stay clean (criterion 7)."""
+    """The QEMU boards declare main_task_stack (the shell session needs it), so a build dir
+    agreeing with the declaration stays clean and one carrying ESP-IDF's default is caught."""
     for board in ("esp32s3-qemu", "esp32s3-qemu-psram"):
         declared = sc.declared_config(sc.default_sources(board))
-        assert SYMBOL not in declared
+        assert declared[SYMBOL] == "5120"
+        assert sc.find_conflicts(declared, dict(declared)) == []
         effective = dict(declared)
         effective[SYMBOL] = "3584"
-        assert sc.find_conflicts(declared, effective) == []
+        assert [c for c in sc.find_conflicts(declared, effective)] != []
 
 
 # --- withdrawal: a driver the board no longer declares (LEG-32) --------------

@@ -1,0 +1,25 @@
+# HAL-LL-01 LL-6, the COMPARISON builds (AC16, AC21), never a shipped image. Build twice from the
+# same tree, on the M5Stack Core and on the Guition (each build reads the two variables again, so
+# the board's one build directory serves both; build the shipped image last):
+#   DUNEOS_HAL_UART_PROBE=1 python3 tools/dbt.py flash kernel --build-only                   (the LL backend)
+#   DUNEOS_HAL_UART_PROBE=1 DUNEOS_HAL_UART_BACKEND=idf python3 tools/dbt.py flash kernel --build-only
+# then, for each kernel flashed by the orchestrator:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-uart-probe.yaml --usb <path> --log probe-<backend>.log
+# The probe runs after the UART drivers and logs, to klog, the clock source, baud (read back from
+# the divider), data bits, parity, stop bits and receive time-out of every UART the board
+# declares, and on a board whose console is a UART it times a known 51-byte line sent straight into
+# the FIFO against the wire time of the baud rate (within 5 %). The two saved klogs must differ
+# only in the `backend=` line and in the timings.
+description: The probe's register read-back and line timing, saved to a file for the comparison.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-probe-klog.txt
+    expect:
+      - '\[duneos/uart_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
+      - '\[duneos/uart_probe\] uart\d: sclk=\d+ baud=\d+ want=\d+ data=3 parity=0 stop=1 tout=\d+ ok'

@@ -99,7 +99,7 @@ A DuneOS driver needs: one structure of about 48 B (port, speed, the two buffers
 
 The write lock of ESP-IDF's console file (88 B) is in neither column: the kernel's log takes it with or without the driver.
 
-A DuneOS driver needs: one structure of about 48 B, the 256 B receive ring filled by the interrupt straight from the FIFO, one mutex for writers, two semaphores (data received, FIFO has room), and the interrupt. That is 52 + 260 + 3 x 88 + 40 = 616 B. The ring keeps its size: what goes is the staging buffer, so a burst has 256 B and the 128 B FIFO, against 256 + 128 + 128 today.
+A DuneOS driver needs: one structure of about 48 B, the 256 B receive ring filled by the interrupt straight from the FIFO, one mutex for writers, two semaphores (data received, FIFO has room), and the interrupt. That is 52 + 260 + 3 x 88 + 40 = 616 B. The ring keeps its size: what goes is the staging buffer, so receive buffering goes from 512 B (256 ring, 128 staging, 128 FIFO) to 384 B (256 ring, 128 FIFO). That is enough because every transfer protocol on the line is stop-and-wait (one XMODEM block of 133 B or one YMODEM block of 1029 B in flight, the sender silent while the receiver writes to the SD card), the reader drains the ring continuously, and a ring that fills stalls the receive events and resets the FIFO on overflow rather than losing the prompt; the flood test (more input than the ring with no reader) and the 4000-byte flood of the QEMU shell session check it.
 
 **Can the console UART leave ESP-IDF's driver? Yes.** ESP-IDF's console file has two ways to reach the port. The default one writes the FIFO registers and needs no installed driver; only `hal_uart.c` switches it to the driver (`uart_vfs_dev_use_driver`). What LL-6 needs:
 
@@ -110,6 +110,20 @@ A DuneOS driver needs: one structure of about 48 B, the 256 B receive ring fille
 5. The panic text and the ROM's `printf` write the registers themselves and do not change.
 
 It does not remove the archive: ESP-IDF's console component links `uart_vfs.c`, whose `select` and terminal functions call `uart.c`. Most of the 361 B of statics and part of the 14810 B of flash stay. Only a kernel with `CONFIG_ESP_CONSOLE_NONE` drops them, and it loses the panic text on the port: not proposed.
+
+### LL-6 UART, result of the build (2026-12-25)
+
+Kernel image and static sections, `hal_uart.c` on `uart_ll` against the same tree built with `DUNEOS_HAL_UART_BACKEND=idf` (ESP-IDF 6.1.1, no warning in either build). Heap is not in this table: the computed 1116 B at idle on the Core waits for the board.
+
+| Board | image, bytes | `.dram0.data` + `.bss` | `.iram0.text` |
+| --- | --- | --- | --- |
+| M5Stack Core | -18784 | 0 | 0 |
+| KinCony A16 | -18688 | -8 | 0 |
+| CardPuter | -19648 | -336 | 0 |
+| T-Embed | -19600 | -320 | 0 |
+| Guition | -18384 | -600 | -264 |
+
+The static RAM of the Core does not move because ESP-IDF's console file still links `uart.c` (point above).
 
 ### LL-4 RMT, block by block (Core, one strip open)
 

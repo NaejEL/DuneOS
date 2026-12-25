@@ -1,0 +1,48 @@
+# HAL-LL-01 LL-6, the way in over the serial console, M5Stack Core (m5stack-core-netram) and the
+# QEMU bench (console on UART0, the only shell, log and file transfer). One session:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-uart-console.yaml --usb <port> --log hal-ll-uart-console.log
+# It checks what the shell sees; the transfers that change the baud rate and back are driven from
+# the PC by `PYTHONPATH=tools tools/.dbt-venv/bin/python tests/board/serial_rx_first_transfer.py --usb <port>`
+# (four files at 460800, hashes read back, the line back at 115200) and are part of the same run.
+# A reset in the middle of that transfer is made by the orchestrator (`dbt reboot` while the
+# sender is mid-block): the board must come back to a prompt with no byte of the old stream
+# in the first command's answer.
+description: stty, a long output through the console writer, a flood of input with no reader, the line still at 115200.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'speed 115200 baud'
+
+  - kind: run
+    command: echo $TTY
+    status: 0
+    expect:
+      - '/dev/uart0'
+
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+
+  - kind: run
+    command: ls /bin
+    status: 0
+
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'speed 115200 baud'
+
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-console-klog.txt
+    expect:
+      - 'UART0 ready TX=\d+ RX=\d+ baud=115200'

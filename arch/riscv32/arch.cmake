@@ -21,7 +21,6 @@ endif()
 set(_DUNEOS_PORTABLE_HAL "${CMAKE_CURRENT_LIST_DIR}/../xtensa_esp32s3/hal")
 
 list(APPEND DUNEOS_KERNEL_SRCS
-    "${_DUNEOS_PORTABLE_HAL}/hal_uart.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_heap_map.c"  # empty off the ESP32-S3
     "${_DUNEOS_PORTABLE_HAL}/hal_time.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep refused: no RISC-V board has a proven wake source (ADR 067)
@@ -80,6 +79,36 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_adc.c")
+endif()
+
+# HAL-LL-01 LL-6 comparison builds, never a shipped image: DUNEOS_HAL_UART_BACKEND=idf in the
+# environment of the configure builds the previous UART-driver backend (hal_uart_idf.c) instead of
+# hal_uart.c, DUNEOS_HAL_UART_PROBE=1 adds the register read-back probe (hal_uart_probe.c). The
+# environment is re-read on every configure and recorded in the cache, as the PWM one is.
+if("$ENV{DUNEOS_HAL_UART_BACKEND}" STREQUAL "idf")
+    set(_hal_uart_idf ON)
+else()
+    set(_hal_uart_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_UART_PROBE} AND NOT "$ENV{DUNEOS_HAL_UART_PROBE}" STREQUAL "0")
+    set(_hal_uart_probe ON)
+else()
+    set(_hal_uart_probe OFF)
+endif()
+if(NOT "${_hal_uart_idf}/${_hal_uart_probe}" STREQUAL "${DUNEOS_HAL_UART_BUILT}")
+    message(STATUS "DUNEOS_HAL_UART idf/probe: ${DUNEOS_HAL_UART_BUILT} -> ${_hal_uart_idf}/${_hal_uart_probe}")
+endif()
+set(DUNEOS_HAL_UART_BUILT "${_hal_uart_idf}/${_hal_uart_probe}" CACHE INTERNAL "UART backend and probe of the last configure")
+if(_hal_uart_idf OR _hal_uart_probe)
+    message(WARNING "DUNEOS_HAL_UART: this is a comparison build, not a shipped image")
+endif()
+if(_hal_uart_idf)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_uart_idf.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_uart.c")
+endif()
+if(_hal_uart_probe)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_uart_probe.c")
 endif()
 
 # HAL-LL-01 stage LL-7 comparison builds, never a shipped image: DUNEOS_HAL_GPIO_BACKEND=idf in the
@@ -184,7 +213,7 @@ endif()
 list(APPEND DUNEOS_KERNEL_REQUIRES
     riscv               # the RISC-V counterpart of the `xtensa` component
     esp_hw_support
-    esp_driver_uart     # hal_uart.c
+    esp_hal_uart        # hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal_gpio.c (hal/gpio_ll.h, hal/rtc_io_ll.h)
     esp_hal_i2c         # hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_driver_spi      # hal_spi.c
@@ -197,6 +226,11 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_ledc        # hal_pwm.c:15 (hal/ledc_ll.h)
     esp_driver_i2s      # hal_i2s.c
 )
+
+# hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.
+if(_hal_uart_idf)
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_uart)  # hal_uart_idf.c:10
+endif()
 
 # hal_gpio.c is written on hal/gpio_ll.h (esp_hal_gpio); the GPIO driver is only the comparison backend.
 if(_hal_gpio_idf)

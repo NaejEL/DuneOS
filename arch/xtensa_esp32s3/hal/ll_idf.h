@@ -89,6 +89,12 @@ static inline void ll_clk_src_disable(int src)
     (void)esp_clk_tree_enable_src((soc_module_clk_t)src, false);
 }
 
+/* Give back one reference taken with ll_clk_src_enable. */
+static inline void ll_clk_src_disable(int src)
+{
+    (void)esp_clk_tree_enable_src((soc_module_clk_t)src, false);
+}
+
 /* Route a peripheral output signal to a pad through the GPIO matrix, and reserve the pad's
  * output path the way ESP-IDF's drivers do, so a second user is warned about. */
 static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)

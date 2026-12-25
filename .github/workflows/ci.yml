@@ -221,7 +221,8 @@ jobs:
           # LINUX-05A added 34 net (the old-name gate, the os-release file, the seven new commands' per-file cases, the exit_shell step, the pending marker): 4760 collected on the merged tree (4726 on its parent), less the 27 this job skips (16 with nothing to check, 11 for want of a cross compiler).
           # PWR-03 merged on train 4 added 48 collected tests net (5073 on train 4 at f23149c9, 5121 with this change: its 30, the wake_pin capability 4, the two boards with no wake button 2, the wake key left to its driver 1, the RAM script 2, 9 per-file cases of the power bin and its script) and raised the floor by 48; its host suites (test_pm_lock, test_screen_idle, test_mtp, test_boot_core) are host C suites, which have no CI floor.
           # HAL-LL-01 LL-7 added 33 (test_hal_ll_gpio_mutations.py 31: the host GPIO test catches each changed register sequence; test_hal_ll_confinement.py 2: the GPIO driver include) and raised it by 33; test_hal_ll_gpio is a host C suite, which has no CI floor.
-          FLOOR=5130
+          # HAL-LL-01 LL-6 added 16 (test_hal_ll_uart_mutations.py: the baseline and 15 mutations).
+          FLOOR=5146
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
