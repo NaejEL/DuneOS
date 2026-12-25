@@ -614,7 +614,9 @@ const char *sim_check_invariants(void)
             if (k->tq.next != &k->tq && ((const dsched_tq_t *)k->tq.next)->deadline < next) {
                 next = ((const dsched_tq_t *)k->tq.next)->deadline;
             }
-            uint64_t cls = dsched_class_next_event_locked(c, S.now);
+            /* A current task that has left the run state is switched out before anything else runs, and the
+             * switch re-arms from the class: until then its events are not the one-shot's business. */
+            uint64_t cls = (k->cur != NULL && k->cur->state != DSCHED_ST_READY) ? UINT64_MAX : dsched_class_next_event_locked(c, S.now);
             if (cls < next) {
                 next = cls;
             }
