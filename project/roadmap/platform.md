@@ -360,6 +360,9 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 - GPIO on the LL layer is mandatory (LL-7): ESP-IDF's GPIO driver needs FreeRTOS.
 - The radio blobs stay closed. They, lwIP, TinyUSB and the ESP-IDF drivers not replaced yet run on DuneOS's scheduler through an adapter that answers FreeRTOS's calls ("shim"). So FreeRTOS can leave before the last ESP-IDF driver does. This adapter, for the WiFi above all, is the riskiest piece of the phase.
 
+- Use the silicon of each chip. The contracts (scheduler port, HAL, loader) leave a place for an optional hardware capability, declared per chip, with a software fallback: the stack limit and the memory-protection regions of the Cortex-M33 and M4 (MPU) and of the RISC-V chips (PMP), page tables if a chip with an MMU comes, FPU state, SHA and AES engines, DMA, 2D, PIO. The place is made now; each capability is built when a feature needs it. Unused, it costs nothing.
+- Vendor-neutral tools: only the Xtensa compiler comes from Espressif. The Arm and RISC-V compilers are neutral ones (xPack GCC), pinned and fetched by `dbt`. Building the ESP32-P4's and C6's apps with the neutral RISC-V compiler is a later ticket.
+
 **What is left before FreeRTOS can leave an ESP32** (state of 2026-12-25): the proof and the third review of the scheduler core; its port to a real chip (context switch, interrupts, timers, two cores); OSAL-05 stage E, the threads of the apps; the adapter; and its measures against FreeRTOS on RAM, latency and code size. In the kernel's own code FreeRTOS is named only by the OSAL backend and one measuring tool.
 
 **What DuneOS would install without ESP-IDF** (direction agreed 2026-12-25, nothing started; the form of the install is a structural choice, to be put to the owner again before it is fixed).
