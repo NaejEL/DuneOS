@@ -119,7 +119,7 @@ def test_the_target_run_prints_the_line_the_emulator_and_the_script_wait_for():
     assert '#define DONE_MARK "OSAL-CONFORMANCE-DONE"' in target
     assert 'DONE_MARK " cores=%d run=%d failed=%d skipped=%d verdict=%s"' in target
     done = "OSAL-CONFORMANCE-DONE cores=2 run=58 failed=0 skipped=0 verdict=PASS"
-    pattern = qemu.CONFORMANCE_ASSERTIONS[1][1]
+    pattern = qemu.CONFORMANCE_ASSERTIONS[0][1]
     assert re.search(pattern, done)
     for bad in (done.replace("failed=0", "failed=1"), done.replace("skipped=0", "skipped=1"),
                 done.replace("verdict=PASS", "verdict=FAIL")):
@@ -130,9 +130,8 @@ def test_the_target_run_prints_the_line_the_emulator_and_the_script_wait_for():
 
 
 def test_the_emulator_run_passes_on_a_good_log_and_not_on_a_failed_one():
-    boot = "[I][vfs] LittleFS mounted at / (root)\n"
-    good = boot + "PASS C1/x (portable)\nOSAL-CONFORMANCE-DONE cores=2 run=58 failed=0 skipped=0 verdict=PASS\n"
-    bad = boot + "FAIL C1/x (portable)\nOSAL-CONFORMANCE-DONE cores=2 run=58 failed=1 skipped=0 verdict=FAIL\n"
+    good = "OSAL-CONFORMANCE-BEGIN cores=2\n" + "PASS C1/x (portable)\nOSAL-CONFORMANCE-DONE cores=2 run=58 failed=0 skipped=0 verdict=PASS\n"
+    bad = "OSAL-CONFORMANCE-BEGIN cores=2\n" + "FAIL C1/x (portable)\nOSAL-CONFORMANCE-DONE cores=2 run=58 failed=1 skipped=0 verdict=FAIL\n"
     p = qemu.CONFORMANCE_PAYLOAD
     for text, ok in ((good, True), (bad, False)):
         m = qemu.SmokeMatcher(assertions=p.assertions, progress=p.progress,

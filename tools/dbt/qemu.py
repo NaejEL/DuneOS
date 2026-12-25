@@ -300,8 +300,9 @@ class Payload(NamedTuple):
     app_failures: tuple[tuple[str, str], ...]
 
 
+# The console carries the suite's own lines (printf), not the boot's klog lines: the one assertion is
+# the totals line, which the kernel prints only after the last test.
 CONFORMANCE_ASSERTIONS: tuple[tuple[str, str], ...] = (
-    ("flash root mounted", r"LittleFS mounted at / \(root\)"),
     ("the suite ran and every test passed on every core the board has",
      r"OSAL-CONFORMANCE-DONE cores=\d+ run=[1-9]\d* failed=0 skipped=0 verdict=PASS"),
 )
