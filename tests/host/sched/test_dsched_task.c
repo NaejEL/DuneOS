@@ -140,7 +140,8 @@ static void run_case(kind_t k, act_t act, uint32_t seed)
     }
     G.victim = sim_spawn("victim", victim_main, NULL, vlevel, DSCHED_FIFO, vcore);
     CHECK(G.victim != NULL);
-    sim_spawn("ctl", controller, NULL, 50, DSCHED_FIFO, 0);
+    dsched_task_t *ctl = sim_spawn("ctl", controller, NULL, 31, DSCHED_FIFO, 0);
+    CHECK(ctl != NULL);
     sim_finish(60000);
     if (!G.done) {
         fprintf(stderr, "  case %s/%s seed %u did not finish\n", kname[k], act == A_SUSPEND ? "suspend" : "delete", seed);
@@ -214,9 +215,45 @@ static void test_a_task_that_ends_hands_its_storage_back_once(void)
     }
 }
 
+static struct { dsched_task_t *v; int through; } W;
+
+static void window_victim(void *a)
+{
+    (void)a;
+    dsched_irq_t s = dsched_lock();
+    dsched_task_t *t = dsched_current();
+    t->state = DSCHED_ST_SUSPENDED;
+    dsched_block_locked(t, NULL, DSCHED_WK_NONE, DSCHED_FOREVER);
+    dsched_unlock(s);
+    W.through = 1;
+}
+
+static void window_resumer(void *a)
+{
+    (void)a;
+    dsched_sleep_us(500);
+    dsched_task_resume(W.v);
+}
+
+static void test_a_stop_that_lands_between_irq_off_and_lock_does_not_panic(void)
+{
+    for (uint32_t seed = 1; seed <= SEEDS; seed++) {
+        sim_cfg_t c;
+        memset(&c, 0, sizeof c);
+        c.seed = seed;
+        sim_reset(&c);
+        W.through = 0;
+        W.v = sim_spawn("v", window_victim, NULL, 10, DSCHED_FIFO, 0);
+        sim_spawn("r", window_resumer, NULL, 12, DSCHED_FIFO, 0);
+        sim_finish(10000);
+        CHECK_INT(W.through, 1);
+    }
+}
+
 int main(void)
 {
     test_suspend_resume_and_delete_in_every_state();
     test_a_task_that_ends_hands_its_storage_back_once();
+    test_a_stop_that_lands_between_irq_off_and_lock_does_not_panic();
     return t_report("test_dsched_task");
 }
