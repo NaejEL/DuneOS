@@ -13,7 +13,6 @@
 #include "driver/uart_vfs.h"
 #include "esp_err.h"
 
-#include "freertos/FreeRTOS.h"
 #include <stdlib.h>
 #include <stdint.h>
 #include <errno.h>
@@ -113,8 +112,8 @@ int duneos_hal_uart_loop_proof(duneos_hal_uart_t *h, size_t n)
     uart_flush_input(h->port);
     duneos_hal_usb_pin_raw_in_signal(h->raw_tx, rx_sig);
     uart_write_bytes(h->port, out, n);
-    uart_wait_tx_done(h->port, pdMS_TO_TICKS(500));
-    int got = uart_read_bytes(h->port, in, n, pdMS_TO_TICKS(500));
+    uart_wait_tx_done(h->port, osal_ms_to_ticks(500));
+    int got = uart_read_bytes(h->port, in, n, osal_ms_to_ticks(500));
     duneos_hal_usb_pin_raw_in_signal(h->raw_rx, rx_sig);
     uart_flush_input(h->port);
     if (got < 0) { errno = EIO; return -1; }
