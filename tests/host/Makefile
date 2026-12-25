@@ -65,7 +65,7 @@ TESTS += test_share_path
 TESTS += test_pinmux test_drv_i2c_ungrouped
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
-TESTS += test_hal_ll_pwm test_hal_ll_uart
+TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
 
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
@@ -792,6 +792,14 @@ test_hal_ll_uart: test_hal_ll_uart.c $(UARTLL_BUILD)/hal_uart_under_test.c $(KSR
                   $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/*.h) $(KINC)/duneos/hal_uart.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs_uart_ll -I$(UARTLL_BUILD) -I$(KINC) test_hal_ll_uart.c \
 	    $(KSRC)/osal_pthread.c -o $@
+
+# The console passthrough of the ESP-IDF platform entry, #included as shipped over fakes of the
+# libc originals and of the HAL's console calls (stubs_vfs_esp/ stands in for sdkconfig.h, reent.h).
+test_vfs_esp_console: test_vfs_esp_console.c $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.c \
+                      $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.h $(KINC)/duneos/hal_uart.h \
+                      $(wildcard stubs_vfs_esp/*.h) tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Istubs_vfs_esp -I$(ROOT)/platform/esp_idf/duneos_entry \
+	    -I$(KINC) test_vfs_esp_console.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the

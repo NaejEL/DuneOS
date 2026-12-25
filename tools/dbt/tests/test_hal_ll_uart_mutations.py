@@ -54,6 +54,19 @@ MUTATIONS = {
     'sclk_never_set': ('        uart_ll_set_sclk(hw, (soc_module_clk_t)src);', '        (void)hw;'),
     'partial_stage_lost': ('    if (used)\n        tx_put(h, stage, used);\n', ''),
     'long_line_stage': ('            tx_put(h, stage, used);\n            used = 0;', '            used = 0;'),
+    'cr_not_converted': ("b[out++] = c == '\\r' ? '\\n' : c;", 'b[out++] = c;'),
+    'nonblock_ignored': ('        if (nonblock) {\n', '        if (nonblock && len == 0) {\n'),
+    'block_returns_zero': ('        (void)osal_sem_take(h->rx_data, RX_WAIT_MS);\n        if (__atomic', '        if (osal_sem_take(h->rx_data, RX_WAIT_MS) != 0) return 0;\n        if (__atomic'),
+    'wait_eats_the_wake': ('            (void)osal_sem_give(h->rx_data);\n            return 1;', '            return 1;'),
+    'wait_never_times_out': ('        if (waited >= timeout_ms)\n            return 0;', '        if (waited >= timeout_ms && !start)\n            return 0;'),
+    'wait_lies': ('        if (have) {\n', '        if (have || timeout_ms) {\n'),
+    'console_read_ignores_close': ('        if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {\n', '        if (0) {\n'),
+    'failed_takeover_keeps_new_rate': ('(void)baud_apply(h->hw, ll_clk_src_hz(h->old_src, false), h->old_baud);', '(void)0;'),
+    'failed_takeover_keeps_new_clock': ('uart_ll_set_sclk(h->hw, (soc_module_clk_t)h->old_src);', '(void)0;'),
+    'restore_after_success_too': ('if (h->old_baud && !h->intr_up_ok)', 'if (h->old_baud)'),
+    'pads_before_interrupt': ('        pins_release(h);\n        LL_PERIPH', '        LL_PERIPH'),
+    'console_pads_released': ('    if (h->console) {\n        if (h->old_baud', '    if (h->console) {\n        pins_release(h);\n        if (h->old_baud'),
+    'zero_len_read_blocks': ('    if (len == 0)\n        return 0;\n    for (;;) {', '    for (;;) {'),
 }
 
 

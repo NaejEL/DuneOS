@@ -1,9 +1,13 @@
-# HAL-LL-01 LL-6, termios on every UART the board declares: run it on the LL image and on the
-# image built with DUNEOS_HAL_UART_BACKEND=idf, same --log name stem, and compare the two logs:
+# HAL-LL-01 LL-6, the console line's termios as the board reports it. Run it on the image with the
+# LL back end and on the one built with DUNEOS_HAL_UART_BACKEND=idf, same script, and compare the
+# two logs line by line:
 #   python3 tools/dbt.py shell script tests/board/hal-ll-uart-termios.yaml --usb <port> --log termios-<backend>.log
-# Every `stty` answer below must be identical between the two back ends (rate, data bits, parity,
-# stop bits, flow), and the line must answer after each change.
-description: stty on the console line through every rate, data size, parity and stop setting, answer compared between back ends.
+# What `stty` accepts and prints on the console at 115200 (the PC side keeps that rate): the rate
+# and the frame the line reports, a set of the rate it already has (this goes through
+# duneos_hal_uart_configure), and the line answering after each step. Every line here is parsed and
+# formatted by the shipped stty in tools/dbt/tests/test_hal_ll_uart_board_scripts.py. A rate or a
+# frame change needs the PC to follow it or a wire from TX to RX: see board-runs-pending.md.
+description: stty on the console line, the rate and the 8N1 frame reported before and after setting the same rate.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -11,39 +15,29 @@ steps:
     command: stty
     status: 0
     expect:
-      - 'speed 115200 baud'
+      - '^speed 115200 baud;'
   - kind: run
-    command: stty 57600
-    status: 0
-  - kind: run
-    command: stty
+    command: stty -a
     status: 0
     expect:
-      - 'speed 57600 baud'
+      - '^speed 115200 baud;'
+      - 'cs8'
+      - '-parenb'
+      - '-parodd'
+      - '-cstopb'
   - kind: run
     command: stty 115200
     status: 0
   - kind: run
-    command: stty cs7 parenb parodd
-    status: 0
-  - kind: run
-    command: stty
+    command: stty -a
     status: 0
     expect:
-      - 'cs7'
+      - '^speed 115200 baud;'
+      - 'cs8'
+      - '-parenb'
+      - '-cstopb'
   - kind: run
-    command: stty cs8 -parenb cstopb
-    status: 0
-  - kind: run
-    command: stty
-    status: 0
-    expect:
-      - 'cstopb'
-  - kind: run
-    command: stty -cstopb
-    status: 0
-  - kind: run
-    command: stty
+    command: echo uart-alive
     status: 0
     expect:
-      - 'speed 115200 baud'
+      - '^uart-alive$'

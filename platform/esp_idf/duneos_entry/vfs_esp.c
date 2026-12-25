@@ -80,8 +80,10 @@ static int pt_open(void *ctx, const char *path, int flags, int mode)
 {
     (void)ctx;
     int h = __real__open_r(__getreent(), path, flags, mode);
-    if (h >= 0 && is_console_path(path))
-        (void)console_track(h);
+    if (h >= 0 && is_console_path(path) && !console_track(h)) {
+        (void)__real__close_r(__getreent(), h);
+        return -EMFILE;
+    }
     return h < 0 ? fail() : h;
 }
 
@@ -171,22 +173,29 @@ static int pt_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
         for (int fd = 0; fd < nfds && !console; fd++)
             console = FD_ISSET(fd, r) && is_console_handle(fd);
         if (console) {
-            uint32_t ms = tv ? (uint32_t)(tv->tv_sec * 1000 + tv->tv_usec / 1000) : UINT32_MAX;
+            bool write_ready = false;
+            for (int fd = 0; w && fd < nfds && !write_ready; fd++)
+                write_ready = FD_ISSET(fd, w);
+            /* The console is always writable: a ready write end means the answer is due now. */
+            uint32_t ms = write_ready ? 0
+                        : tv ? (uint32_t)(tv->tv_sec * 1000 + tv->tv_usec / 1000) : UINT32_MAX;
             int up = duneos_hal_uart_console_wait(ms);
-            if (up < 0)
+            if (up < 0 && errno != ENODEV)
                 return fail();
-            int ready = 0;
-            for (int fd = 0; fd < nfds; fd++) {
-                if (FD_ISSET(fd, r) && !(up && is_console_handle(fd)))
-                    FD_CLR(fd, r);
-                else if (FD_ISSET(fd, r))
-                    ready++;
-                if (w && FD_ISSET(fd, w))
-                    ready++;
-                if (e)
-                    FD_CLR(fd, e);
+            if (up >= 0) {
+                int ready = 0;
+                for (int fd = 0; fd < nfds; fd++) {
+                    if (FD_ISSET(fd, r) && !(up && is_console_handle(fd)))
+                        FD_CLR(fd, r);
+                    else if (FD_ISSET(fd, r))
+                        ready++;
+                    if (w && FD_ISSET(fd, w))
+                        ready++;
+                    if (e)
+                        FD_CLR(fd, e);
+                }
+                return ready;
             }
-            return ready;
         }
     }
 #endif

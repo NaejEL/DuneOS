@@ -670,6 +670,14 @@ static void test_a_refused_interrupt_leaves_the_pads_and_the_clock(void)
     CHECK_INT(duneos_hal_uart_console_write("x", 1), -1);
 }
 
+static void *late_feeder_slow(void *arg)
+{
+    usleep(250000);
+    uint8_t b = 0x43;
+    uart_model_rx_feed((uart_dev_t *)arg, &b, 1);
+    return NULL;
+}
+
 static void *late_feeder(void *arg)
 {
     usleep(30000);
@@ -820,6 +828,109 @@ static void test_a_stale_wake_does_not_end_a_read_early(void)
     duneos_hal_uart_deinit(h);
 }
 
+static void *console_waiter(void *arg)
+{
+    (void)arg;
+    duneos_hal_uart_console_wait(300);
+    return NULL;
+}
+
+static uint32_t g_reader_ms;
+
+static void *console_reader(void *arg)
+{
+    (void)arg;
+    uint8_t b;
+    uint32_t t0 = now_ms();
+    if (duneos_hal_uart_read(g_lh, &b, 1) == 1)
+        g_reader_ms = now_ms() - t0;
+    else
+        g_reader_ms = 9999;
+    return NULL;
+}
+
+static void *blocked_console_reader(void *arg)
+{
+    uint8_t b;
+    errno = 0;
+    *(int *)arg = duneos_hal_uart_console_read(&b, 1, false);
+    *((int *)arg + 1) = errno;
+    return NULL;
+}
+
+static void test_console_read_edges(void)
+{
+    uart_dev_t *u = &g_uart[0];
+    model_reset(0);
+    duneos_hal_uart_t *h = open_port(0, 43, 44, true);
+    CHECK(h != NULL);
+    if (!h) return;
+    uint8_t out[4];
+
+    uint32_t t0 = now_ms();
+    CHECK_INT(duneos_hal_uart_console_read(out, 0, false), 0);
+    CHECK(now_ms() - t0 < 30);
+
+    pthread_t f;
+    pthread_create(&f, NULL, late_feeder_slow, u);
+    t0 = now_ms();
+    CHECK_INT(duneos_hal_uart_console_read(out, 1, false), 1);
+    CHECK(now_ms() - t0 >= 240);
+    pthread_join(f, NULL);
+
+    int res[2] = { 777, 0 };
+    pthread_t r;
+    pthread_create(&r, NULL, blocked_console_reader, res);
+    usleep(50000);
+    duneos_hal_uart_deinit(h);
+    t0 = now_ms();
+    pthread_join(r, NULL);
+    CHECK(now_ms() - t0 < 300);
+    CHECK_INT(res[0], -1);
+    CHECK_INT(res[1], ENODEV);
+}
+
+static void test_a_wait_leaves_the_wake_to_a_sleeping_reader(void)
+{
+    uart_dev_t *u = &g_uart[0];
+    unsigned slow = 0;
+    for (int trial = 0; trial < 8; trial++) {
+        model_reset(0);
+        g_lh = open_port(0, 43, 44, true);
+        CHECK(g_lh != NULL);
+        if (!g_lh) return;
+        pthread_t w, r;
+        pthread_create(&w, NULL, console_waiter, NULL);
+        usleep(20000);
+        pthread_create(&r, NULL, console_reader, NULL);
+        usleep(20000);
+        uint8_t b = 5;
+        uart_model_rx_feed(u, &b, 1);
+        pthread_join(r, NULL);
+        pthread_join(w, NULL);
+        slow += g_reader_ms > 60;
+        duneos_hal_uart_deinit(g_lh);
+    }
+    CHECK_INT(slow, 0);
+}
+
+static void test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads(void)
+{
+    uart_dev_t *u = &g_uart[0];
+    model_reset(0);
+    u->sclk = 2;
+    uart_ll_set_baudrate(u, 115200, 40000000u);
+    duneos_hal_uart_t *h = open_port(0, 43, 44, true);
+    CHECK(h != NULL);
+    if (!h) return;
+    unsigned rel = g_gpio_release, io = g_iomux_out + g_iomux_in + g_gpio_route_out;
+    duneos_hal_uart_deinit(h);
+    CHECK_INT(g_gpio_release, rel);
+    CHECK_INT(g_iomux_out + g_iomux_in + g_gpio_route_out, io);
+    CHECK(near_baud(uart_model_baud(u), 460800));
+    CHECK_INT(u->sclk, 1);
+}
+
 static void test_init_refusals(void)
 {
     model_reset(0);
@@ -872,6 +983,9 @@ int main(void)
     test_drain_counts_the_wait_for_the_lock_in_its_time();
     test_two_sleeping_readers_both_wake_on_two_bytes();
     test_a_stale_wake_does_not_end_a_read_early();
+    test_console_read_edges();
+    test_a_wait_leaves_the_wake_to_a_sleeping_reader();
+    test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads();
     test_init_refusals();
 
     g_hw_run = false;
