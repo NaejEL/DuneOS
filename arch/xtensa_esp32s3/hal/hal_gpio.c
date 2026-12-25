@@ -375,7 +375,10 @@ static int service_ensure(void)
     if (p == SVC_BUSY) {
         const uint32_t t0 = osal_uptime_ms();
         while (s_svc == SVC_BUSY) {
-            if (osal_uptime_ms() - t0 > SVC_WAIT_MS) return -ETIMEDOUT;
+            if (osal_uptime_ms() - t0 > SVC_WAIT_MS) {
+                klog_e(TAG, "GPIO interrupt: the service was not ready after %d ms", SVC_WAIT_MS);
+                return -ETIMEDOUT;
+            }
             osal_delay_ms(SVC_POLL_MS);
         }
         return s_svc ? 0 : -EIO;

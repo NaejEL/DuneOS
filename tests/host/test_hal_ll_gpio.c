@@ -90,8 +90,9 @@ static int delay_hook;
 static uint32_t fake_ms;
 uint32_t osal_uptime_ms(void) { return fake_ms; }
 void osal_delay_ms(uint32_t ms) { fake_ms += ms; if (delay_hook == 1) s_svc = (svc_t *)calloc(1, sizeof(svc_t)); else if (delay_hook == 2) s_svc = NULL; delay_hook = 0; }
-void *osal_mem_calloc(size_t n, size_t s, uint32_t f) { (void)f; return fail_alloc ? NULL : calloc(n, s); }
-void  osal_mem_free(void *p) { free(p); }
+static int mem_live;
+void *osal_mem_calloc(size_t n, size_t s, uint32_t f) { (void)f; if (fail_alloc) return NULL; mem_live++; return calloc(n, s); }
+void  osal_mem_free(void *p) { if (p) mem_live--; free(p); }
 
 static uint64_t reserved_mask;
 uint64_t esp_gpio_reserve(uint64_t m)     { EV("reserve %d", __builtin_ctzll(m)); uint64_t was = reserved_mask & m; reserved_mask |= m; return was; }
@@ -169,14 +170,15 @@ void gpio_ll_clear_intr_status_high(gpio_dev_t *h, uint32_t m)
     (void)h; EV("clrh %d", 32 + __builtin_ctz(m));
     for (int i = 0; i < 32 && 32 + i < PADS; i++) if (m & (1u << i)) SIM(32 + i).status = 0;
 }
+static uint32_t last_status_core = 99;
 void gpio_ll_get_intr_status(gpio_dev_t *h, uint32_t c, uint32_t *s)
 {
-    (void)h; (void)c; *s = 0;
+    (void)h; last_status_core = c; *s = 0;
     for (int i = 0; i < 32; i++) if (SIM(i).status) *s |= 1u << i;
 }
 void gpio_ll_get_intr_status_high(gpio_dev_t *h, uint32_t c, uint32_t *s)
 {
-    (void)h; (void)c; *s = 0;
+    (void)h; last_status_core = c; *s = 0;
     for (int i = 0; i < 32 && 32 + i < PADS; i++) if (SIM(32 + i).status) *s |= 1u << i;
 }
 void gpio_ll_wakeup_enable(gpio_dev_t *h, int g)  { (void)h; RMW(); EV("wake+ %d", g); }
@@ -231,7 +233,7 @@ static void fresh(void)
     s_svc = NULL; reserved_mask = 0; delay_hook = 0;
     memset(&fake_gpio_hw, 0, sizeof fake_gpio_hw);
     alloc_calls = free_calls = 0;
-    fail_alloc = fail_intr = 0; fire_pad = -1; reenter = 0;
+    fail_alloc = fail_intr = 0; fire_pad = -1; reenter = 0; mem_live = 0; last_status_core = 99;
 }
 
 static void expect(const char *const *want, int n, const char *what)
@@ -600,6 +602,7 @@ static void test_a_failed_interrupt_leaves_nothing_and_the_next_call_retries(voi
     CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_POSEDGE, handler, NULL), -1);
     CHECK(s_svc == NULL);
     CHECK_INT(fake_klog_errors, 1);
+    CHECK_INT(mem_live, 0);
     fail_intr = 0;
     CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_POSEDGE, handler, NULL), 0);
     CHECK_INT(alloc_calls, 2);
@@ -613,6 +616,11 @@ static void test_an_interrupt_between_the_allocation_and_the_publication_is_clea
     fire_pad = 5;
     CHECK_INT(service_ensure(), 0);
     CHECK_INT(pad[5].status, 0);
+#if defined(FAKE_ESP32)
+    CHECK_INT(last_status_core, 1);
+#else
+    CHECK_INT(last_status_core, 0);
+#endif
     CHECK(s_svc != NULL && s_svc != SVC_BUSY);
 }
 
@@ -632,6 +640,8 @@ static void test_a_builder_that_never_finishes_is_waited_for_a_bounded_time(void
     s_svc = SVC_BUSY;
     const uint32_t t0 = fake_ms;
     CHECK_INT(service_ensure(), -ETIMEDOUT);
+    CHECK(s_svc == SVC_BUSY);
+    CHECK_INT(fake_klog_errors, 1);
     CHECK(fake_ms - t0 >= 1000 && fake_ms - t0 < 2000);
 }
 

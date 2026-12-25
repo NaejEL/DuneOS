@@ -44,6 +44,14 @@ MUTATIONS = {
         "#define SVC_WAIT_MS 1000", "#define SVC_WAIT_MS 100000"),
     "revoke leaves the pad reserved": (
         "    (void)esp_gpio_revoke(PIN_BIT(gpio_num));\n    return 0;", "    return 0;"),
+    "the core is recorded once the line is live": ([
+        ("#if defined(CONFIG_IDF_TARGET_ESP32)\n        sv->core = (uint32_t)osal_core_id();\n#endif\n", ""),
+        ("        err = ll_intr_alloc(GPIO_LL_INTR_SOURCE0, 0, gpio_isr, sv, NULL);\n",
+         "        err = ll_intr_alloc(GPIO_LL_INTR_SOURCE0, 0, gpio_isr, sv, NULL);\n#if defined(CONFIG_IDF_TARGET_ESP32)\n        sv->core = (uint32_t)osal_core_id();\n#endif\n")]),
+    "the table is not freed after a failed allocation": (
+        "        osal_mem_free(sv);\n", "\n"),
+    "an expired wait clears the claim": (
+        "                return -ETIMEDOUT;\n", "                s_svc = NULL;\n                return -ETIMEDOUT;\n"),
     "release forgets to give the pad back": (
         "    (void)esp_gpio_revoke(PIN_BIT(g));\n", "\n"),
     "release leaves the output signal on the matrix": (
@@ -83,7 +91,7 @@ MUTATIONS = {
     "a status bit with no handler left set": (
         "        if (!edge)\n            status_clear(g);\n", "        (void)edge;\n"),
     "a caller that finds the service half-built does not wait": (
-        "        while (s_svc == SVC_BUSY) {\n            if (osal_uptime_ms() - t0 > SVC_WAIT_MS) return -ETIMEDOUT;\n            osal_delay_ms(SVC_POLL_MS);\n        }\n", "        (void)t0;\n"),
+        "        while (s_svc == SVC_BUSY) {\n            if (osal_uptime_ms() - t0 > SVC_WAIT_MS) {\n                klog_e(TAG, \"GPIO interrupt: the service was not ready after %d ms\", SVC_WAIT_MS);\n                return -ETIMEDOUT;\n            }\n            osal_delay_ms(SVC_POLL_MS);\n        }\n", "        (void)t0;\n"),
     "the table is published although its interrupt failed": (
         "s_svc = err == ESP_OK ? sv : NULL;", "s_svc = sv;"),
     "interrupt source not the GPIO one": (
