@@ -430,8 +430,7 @@ static void s12_ctl(void *x)
     (void)x;
     (void)dsched_timer_start(g12.tm, 500, 0);
     dsched_sleep_us(500);
-    (void)dsched_timer_stop(g12.tm);
-    g12.stopped = true;
+    g12.stopped = dsched_timer_stop(g12.tm) == 0;
     dsched_sleep_us(500);
     int before = g12.fired;
     g12.restarted = 1;
@@ -457,7 +456,7 @@ static void s12_setup(void)
 
 static const char *s12_final(void)
 {
-    return g12.late == 0 && g12.stopped ? NULL : "a stopped timer fired afterwards, or the restarted one did not fire once";
+    return g12.late == 0 ? NULL : "a stopped timer fired afterwards, or the restarted one did not fire once";
 }
 
 /* ----------------------------------------------------------------------------------------- 13 */
@@ -850,8 +849,7 @@ static void s22_ctl(void *x)
     (void)x;
     (void)dsched_timer_start(g22.tm, 100, 0);
     sim_work(100);
-    (void)dsched_timer_stop(g22.tm);
-    g22.stopped = true;
+    g22.stopped = dsched_timer_stop(g22.tm) == 0;      /* -EBUSY: the callback runs or is about to, and is not recalled */
 }
 
 static void s22_setup(void)
@@ -879,7 +877,9 @@ static void s23_w(void *x)
     (void)x;
     (void)dsched_evgrp_wait(g23.g, 1u, false, false, DSCHED_FOREVER, NULL);
     dsched_evgrp_deinit(g23.g);
+    ex_unguarded_begin();
     memset(g23.g, 0xDD, sizeof *g23.g);
+    ex_unguarded_end();
     g23.done = true;
 }
 static void s23_set(void *x) { (void)x; sim_work(5); (void)dsched_evgrp_set(g23.g, 1u, NULL); }
@@ -959,7 +959,7 @@ static const char *s25_final(void)
 static uint8_t *g26_mem;
 static struct { dsched_task_t *svc; bool fired; } g26;
 
-static void s26_cb(void *x) { (void)x; g26.fired = true; memset(g26_mem, 0xDD, sizeof(dsched_timer_t)); }
+static void s26_cb(void *x) { (void)x; g26.fired = true; ex_unguarded_begin(); memset(g26_mem, 0xDD, sizeof(dsched_timer_t)); ex_unguarded_end(); }
 static void s26_ctl(void *x) { (void)x; (void)dsched_timer_start((dsched_timer_t *)(void *)g26_mem, 20, 0); sim_work(200); }
 
 static void s26_setup(void)
@@ -993,7 +993,10 @@ static struct { dsched_task_t *v; int calls; int bad; bool dead; } g27;
 static bool s27_ovf(dsched_task_t *t)
 {
     g27.calls++;
-    if (t == g27.v && (g27.dead || t->state == DSCHED_ST_FREE)) {
+    ex_unguarded_begin();
+    bool freed = t->state == DSCHED_ST_FREE;
+    ex_unguarded_end();
+    if (t == g27.v && (g27.dead || freed)) {
         g27.bad++;
     }
     return true;

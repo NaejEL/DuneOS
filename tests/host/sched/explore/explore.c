@@ -143,6 +143,12 @@ static bool in_list(const dsched_node_t *head, const dsched_node_t *n)
     return false;
 }
 
+/* A task a waker handed its result keeps `wait` and is in no list (DSCHED_WK_HANDED). */
+static bool in_a_wait_list(const dsched_task_t *t)
+{
+    return t->wait != NULL && (t->wait_kind & DSCHED_WK_HANDED) == 0u;
+}
+
 static const char *check_places(dsched_task_t *t)
 {
     unsigned places = 0;
@@ -155,7 +161,7 @@ static const char *check_places(dsched_task_t *t)
         places++;
     }
     bool in_wait = false;
-    if (t->wait != NULL) {
+    if (in_a_wait_list(t)) {
         in_wait = in_list(&t->wait->head, &t->link);
         if (!in_wait) {
             return "a task names a wait list that does not hold it";
@@ -168,13 +174,13 @@ static const char *check_places(dsched_task_t *t)
     if (places == 0u && dsched_node_linked(&t->link)) {
         return "a task is linked in a list nobody knows";
     }
-    if (t->state == DSCHED_ST_ZOMBIE && t->wait != NULL) {
+    if (t->state == DSCHED_ST_ZOMBIE && in_a_wait_list(t)) {
         return "a zombie waits in a list";
     }
-    if (t->state == DSCHED_ST_SUSPENDED && (t->wait != NULL || t->tq.state == DSCHED_TQ_ARMED)) {
+    if (t->state == DSCHED_ST_SUSPENDED && (in_a_wait_list(t) || t->tq.state == DSCHED_TQ_ARMED)) {
         return "a suspended task waits or has a timeout";
     }
-    if (t->wait != NULL) {
+    if (in_a_wait_list(t)) {
         uint8_t last = 255;
         unsigned guard = 0;
         for (const dsched_node_t *p = t->wait->head.next; p != &t->wait->head; p = p->next) {
