@@ -375,6 +375,20 @@ static void test_connect_handshake(void)
     g.ev_cb(HAL_WIFI_EVENT_STA_DISCONNECTED, NULL);
     CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_FAIL);
 
+    /* Our own disconnect from the previous network, reported once the next attempt has begun,
+     * does not fail it; leaving after it associated does. */
+    wifi_netif_connect_begin();
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+    g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
+    bind_default();
+    CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_OK);
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+    CHECK(!wifi_netif_has_ip());
+    wifi_netif_connect_begin();
+    g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+    CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_FAIL);
+
     /* A disconnect left over from an aborted attempt must not fail the next. */
     g.ev_cb(HAL_WIFI_EVENT_STA_DISCONNECTED, NULL);
     wifi_netif_connect_begin();

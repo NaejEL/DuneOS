@@ -124,7 +124,12 @@ static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *da
     int ev;
     switch (id) {
     case WIFI_EVENT_STA_CONNECTED:      ev = HAL_WIFI_EVENT_STA_CONNECTED; break;
-    case WIFI_EVENT_STA_DISCONNECTED:   ev = HAL_WIFI_EVENT_STA_DISCONNECTED; break;
+    case WIFI_EVENT_STA_DISCONNECTED: {
+        const wifi_event_sta_disconnected_t *d = data;
+        ev = d && d->reason == WIFI_REASON_ASSOC_LEAVE ? HAL_WIFI_EVENT_STA_LEFT
+                                                       : HAL_WIFI_EVENT_STA_DISCONNECTED;
+        break;
+    }
     case WIFI_EVENT_AP_STACONNECTED:    ev = HAL_WIFI_EVENT_AP_STACONNECTED; break;
     case WIFI_EVENT_AP_STADISCONNECTED: ev = HAL_WIFI_EVENT_AP_STADISCONNECTED; break;
     default: return;
