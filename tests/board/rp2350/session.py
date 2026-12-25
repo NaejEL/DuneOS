@@ -55,10 +55,10 @@ def _wait_port(port: str, seconds: float):
 
 
 def audio_pins(board: str) -> tuple:
-    import yaml
-    data = yaml.safe_load((REPO_ROOT / "boards" / board / "board.yaml").read_text())
-    speaker = (data.get("audio") or {}).get("speaker") or {}
-    return tuple(speaker[k] for k in ("bclk_pin", "ws_pin", "dout_pin") if k in speaker)
+    import re
+    text = (REPO_ROOT / "boards" / board / "gpio_policy.h").read_text()
+    mask = re.search(r"^#define RP2350_GPIO_NEVER_DRIVEN_MASK\s+(.+)$", text, re.M).group(1)
+    return tuple(int(n) for n in re.findall(r"1u << (\d+)", mask))
 
 
 def load(image: str, board: str) -> int:

@@ -32,7 +32,8 @@ def test_arm_guard_bytes_are_the_cores_guard_words():
     if "DSCHED_STACK_GUARD_BYTES" in header:
         # The core publishes its guard: the port takes it, and this holds the two public names together.
         assert "#define DSCHED_ARM_GUARD_BYTES   DSCHED_STACK_GUARD_BYTES" in port
-        assert _define(header, "DSCHED_STACK_GUARD_BYTES") == _define(header, "DSCHED_STACK_GUARD_WORDS") * 4
+        assert re.search(r"^#define\s+DSCHED_STACK_GUARD_BYTES\s+\(DSCHED_STACK_GUARD_WORDS \* 4u\)", header, re.M)
+        assert _define(header, "DSCHED_STACK_GUARD_WORDS") > 0
         return
     core = _show("lib/sched/dsched.c")
     assert _define(port, "DSCHED_ARM_GUARD_BYTES") == _define(core, "GUARD_WORDS") * 4

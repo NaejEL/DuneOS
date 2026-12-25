@@ -84,7 +84,7 @@ finished), so a PC that connects late loses nothing.
 
 ## Pins left alone
 
-A board that declares an audio bus (the 2.8 inch board: GPIO2, GPIO3 and GPIO4, bit clock, word select, data) never has
-those pins driven: the amplifier is always on, and the HAL refuses them. The images read them back at start so a log can
-show their reset values. The 1.47 inch board has no audio: its pins are all free, GPIO16 being the screen's data/command
+Each board names, in `boards/<board>/gpio_policy.h`, the pins no image may drive. On the 2.8 inch board these are GPIO2,
+GPIO3 and GPIO4, the audio bus (bit clock, word select, data): the amplifier is always on, and the HAL refuses them. The images read them back at start so a log can
+show their reset values. The 1.47 inch board has no audio, so its list is empty and its pins are all free, GPIO16 being the screen's data/command
 line and GPIO21 its backlight.

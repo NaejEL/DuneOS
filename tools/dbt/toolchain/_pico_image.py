@@ -127,6 +127,10 @@ def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=Fal
             print(f"ERROR: --conformance={image}: no image of that name (one of {', '.join(IMAGE_NAMES)}); "
                   f"each is listed in platform/pico_sdk/images/<name>.txt.", file=sys.stderr)
             return 1
+    if not (board_dir / "gpio_policy.h").exists():
+        print(f"ERROR: {board_dir / 'gpio_policy.h'} is missing: it names the pins no image may drive "
+              "(hand-written, one per board).", file=sys.stderr)
+        return 1
     if not (board_dir / "board_config.h").exists():
         print(f"ERROR: {board_dir / 'board_config.h'} is missing: run bspgen first.", file=sys.stderr)
         return 1

@@ -64,7 +64,7 @@ def test_the_common_files_compile_with_the_pinned_riscv_compiler(neutral_tools, 
                               str(REPO_ROOT / "boards" / board / "board.yaml"), "--out",
                               str(header_dir / "board_config.h")], capture_output=True, text=True)
         assert gen.returncode == 0, gen.stderr
-        includes = [f"-I{d}" for d in (header_dir, REPO_ROOT / "arch/rp2350/hal", REPO_ROOT / "platform/pico_sdk",
+        includes = [f"-I{d}" for d in (header_dir, REPO_ROOT / "boards" / board, REPO_ROOT / "arch/rp2350/hal", REPO_ROOT / "platform/pico_sdk",
                                        REPO_ROOT / "lib/sched/include", REPO_ROOT / "lib/sched",
                                        REPO_ROOT / "arch/rp2350/sched", REPO_ROOT / "arch/rp2350/sched/include",
                                        REPO_ROOT / "tests/host/sched/riscv_compile")]
@@ -112,24 +112,31 @@ def test_no_source_writes_the_otp():
 RP2350_BOARDS = ("waveshare-rp2350-touch-lcd-28", "waveshare-rp2350-lcd-147")
 
 
+def _policy_mask(name):
+    text = _blob(f"boards/{name}/gpio_policy.h")
+    m = re.search(r"^#define RP2350_GPIO_NEVER_DRIVEN_MASK\s+(.+)$", text, re.M)
+    assert m, name
+    return sum(1 << int(n) for n in re.findall(r"1u << (\d+)", m.group(1)))
+
+
 def _board_pins(name):
     sys.path.insert(0, str(REPO_ROOT / "tools"))
     import yaml
     board = yaml.safe_load(_blob(f"boards/{name}/board.yaml"))
-    used, audio = set(), set()
+    used = set()
 
-    def walk(node, in_audio):
+    def walk(node):
         if isinstance(node, dict):
             for key, value in node.items():
                 if key.endswith("_pin") and isinstance(value, int):
-                    (audio if in_audio else used).add(value)
-                walk(value, in_audio or key == "audio")
+                    used.add(value)
+                walk(value)
         elif isinstance(node, list):
             for item in node:
-                walk(item, in_audio)
+                walk(item)
 
-    walk(board, False)
-    return used, audio
+    walk(board)
+    return used
 
 
 def test_no_source_names_a_pin_by_number_to_the_gpio_calls():
@@ -138,35 +145,29 @@ def test_no_source_names_a_pin_by_number_to_the_gpio_calls():
         assert not call.search(_blob(path)), path
 
 
-def test_the_pins_a_board_uses_are_not_the_audio_pins_it_declares():
+def test_the_pins_a_board_uses_are_not_the_pins_its_policy_never_drives():
     for name in RP2350_BOARDS:
-        used, audio = _board_pins(name)
+        used = _board_pins(name)
         assert used, name
-        assert not used & audio, name
+        assert not any(_policy_mask(name) & (1 << pin) for pin in used), name
 
 
-def test_the_touch_lcd_28_declares_the_audio_bus_and_the_lcd_147_has_none():
-    assert _board_pins("waveshare-rp2350-touch-lcd-28")[1] == {2, 3, 4}
-    assert _board_pins("waveshare-rp2350-lcd-147")[1] == set()
+def test_the_rule_of_the_audio_pins_belongs_to_the_touch_lcd_28_alone():
+    assert _policy_mask("waveshare-rp2350-touch-lcd-28") == 0x1c
+    assert _policy_mask("waveshare-rp2350-lcd-147") == 0
 
 
-@pytest.mark.parametrize("name,mask", [("waveshare-rp2350-touch-lcd-28", 0x1c), ("waveshare-rp2350-lcd-147", 0)])
-def test_the_hal_refuses_the_audio_pins_the_board_declares_and_no_others(tmp_path, name, mask):
-    header = tmp_path / "board_config.h"
-    proc = subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "duneos-bspgen.py"),
-                           str(REPO_ROOT / "boards" / name / "board.yaml"), "--out", str(header)],
-                          capture_output=True, text=True)
-    assert proc.returncode == 0, proc.stderr
-    hal = tmp_path / "hal"
-    hal.mkdir()
-    (hal / "rp2350_hal.h").write_text(_blob("arch/rp2350/hal/rp2350_hal.h"))
+@pytest.mark.parametrize("name", RP2350_BOARDS)
+def test_the_hal_takes_the_mask_of_the_board_it_is_built_for(tmp_path, name):
     prog = tmp_path / "m.c"
     prog.write_text('#include <stdio.h>\n#include "rp2350_hal.h"\n'
                     'int main(void){printf("%u", (unsigned)RP2350_GPIO_NEVER_DRIVEN_MASK);return 0;}\n')
     exe = tmp_path / "m"
-    subprocess.run(["gcc", "-I", str(tmp_path), "-I", str(hal), str(prog), "-o", str(exe)], check=True)
+    for rel in ("arch/rp2350/hal/rp2350_hal.h", f"boards/{name}/gpio_policy.h"):
+        (tmp_path / Path(rel).name).write_text(_blob(rel))
+    subprocess.run(["gcc", "-I", str(tmp_path), str(prog), "-o", str(exe)], check=True)
     out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout
-    assert int(out) == mask
+    assert int(out) == _policy_mask(name)
 
 
 def test_the_image_carries_a_valid_usb_device_descriptor(built_image):

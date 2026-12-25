@@ -1,36 +1,17 @@
 #include "rp2350_hal.h"
 
-/* The registers of PIO0 (RP2350 datasheet §11.7) and its reset bit (§7.5), written out here so that the host test
- * of this file needs no SDK; tools/dbt/tests/test_rp2350_ws2812.py compares each with the pico-sdk's headers. */
-#define PIO0_BASE 0x50200000u
-#define PIO_CTRL_OFFSET 0x000u
-#define PIO_FSTAT_OFFSET 0x004u
-#define PIO_TXF0_OFFSET 0x010u
-#define PIO_INSTR_MEM0_OFFSET 0x048u
-#define PIO_SM0_CLKDIV_OFFSET 0x0c8u
-#define PIO_SM0_EXECCTRL_OFFSET 0x0ccu
-#define PIO_SM0_SHIFTCTRL_OFFSET 0x0d0u
-#define PIO_SM0_INSTR_OFFSET 0x0d8u
-#define PIO_SM0_PINCTRL_OFFSET 0x0dcu
-#define PIO_FSTAT_TXFULL_LSB 16u
-#define PIO_SM0_EXECCTRL_WRAP_TOP_LSB 12u
-#define PIO_SM0_SHIFTCTRL_AUTOPULL_BITS 0x00020000u
-#define PIO_SM0_SHIFTCTRL_FJOIN_TX_BITS 0x40000000u
-#define PIO_SM0_SHIFTCTRL_PULL_THRESH_LSB 25u
-#define PIO_SM0_PINCTRL_SIDESET_COUNT_LSB 29u
-#define PIO_SM0_PINCTRL_SIDESET_BASE_LSB 10u
-#define PIO_SM0_PINCTRL_SET_COUNT_LSB 26u
-#define PIO_SM0_PINCTRL_SET_BASE_LSB 5u
-#define RESETS_RESET_PIO0_BITS 0x00000800u
+#include "hardware/regs/addressmap.h"
+#include "hardware/regs/pio.h"
+#include "hardware/regs/resets.h"
 
 #define FUNCSEL_PIO0 6u
 
 /* The pico-sdk's ws2812.pio, assembled: one bit takes T1 + T2 + T3 = 2 + 5 + 3 = 10 PIO cycles, and the
  * state machine runs at 8 MHz so a bit lasts 1.25 us. */
 static const uint16_t program[4] = { 0x6221u, 0x1123u, 0x1400u, 0xa442u };
-#define CYCLES_PER_BIT 10u
-#define BIT_RATE_HZ 800000u
-#define PUT_TRIES 100000u
+static const uint32_t CYCLES_PER_BIT = 10u;
+static const uint32_t BIT_RATE_HZ = 800000u;
+static const unsigned PUT_TRIES = 100000u;
 
 static uint32_t reg(uintptr_t off)
 {

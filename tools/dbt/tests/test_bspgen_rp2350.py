@@ -53,11 +53,10 @@ def test_no_espressif_file_is_written(generated):
     assert sorted(p.name for p in generated.iterdir()) == ["board_config.h"]
 
 
-def test_the_audio_pins_are_in_the_header_only_as_the_audio_bus(generated):
+def test_the_audio_pins_are_never_in_the_header(generated):
     text = (generated / "board_config.h").read_text()
     for pin in (2, 3, 4):
-        names = re.findall(rf"^#define\s+(\w+_PIN)\s+{pin}\s*$", text, re.M)
-        assert len(names) == 1 and names[0].startswith("DUNEOS_AUDIO_"), (pin, names)
+        assert not re.search(rf"^#define\s+\w+_PIN\s+{pin}\s*$", text, re.M), pin
 
 
 def test_dry_run_prints_the_header_only():

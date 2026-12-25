@@ -4,22 +4,14 @@
  * (BSD-3-Clause), which track the datasheet of 2026-11-19; each function names its section. */
 #include <stdint.h>
 
-#include "board_config.h"
+#include "gpio_policy.h"
 
 /* The host test of hal_ws2812.c replaces the accessor with a model of the registers. */
 #ifndef RP2350_REG
 #define RP2350_REG(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 #endif
 
-/* The pins of an audio bus the board declares (`audio:` in board.yaml) are never driven by an image: on the
- * boards that have one, the converter's amplifier has no control pin and is always on. A board with no
- * audio declares none and every pin is free. */
-#ifdef DUNEOS_AUDIO_BCLK_PIN
-#define RP2350_GPIO_NEVER_DRIVEN_MASK \
-    ((1u << DUNEOS_AUDIO_BCLK_PIN) | (1u << DUNEOS_AUDIO_WS_PIN) | (1u << DUNEOS_AUDIO_DOUT_PIN))
-#else
-#define RP2350_GPIO_NEVER_DRIVEN_MASK 0u
-#endif
+/* RP2350_GPIO_NEVER_DRIVEN_MASK: the pins no image drives, from the board's own gpio_policy.h. */
 #define RP2350_GPIO_COUNT 30u
 
 typedef struct {

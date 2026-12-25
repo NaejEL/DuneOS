@@ -61,21 +61,6 @@ board:
     # source: BSP bsp_st7789.h BSP_ST7789_ROTATION 0
     rotation: 0
 
-  # The audio bus: GPIO2 (I2S BCK), GPIO3 (I2S LRCK) and GPIO4 (I2S DIN) go to the PCM5101 converter,
-  # and the amplifier behind it has no control pin: it is always on (SCH-1 Codec, Power Amplifier).
-  # Declared so that the pins are known as audio: no image of this project drives them (the HAL
-  # refuses them by the mask it derives from this block, tools/dbt/tests/test_rp2350_sources.py).
-  audio:
-    speaker:
-      type: i2s
-      # source: SCH-1 table GPIO2 I2S BCK
-      bclk_pin: 2
-      # source: SCH-1 table GPIO3 I2S LRCK
-      ws_pin: 3
-      # source: SCH-1 table GPIO4 I2S DIN
-      dout_pin: 4
-      chip: PCM5101
-
   # Declared later, with the DuneOS kernel on this chip (all from the SCH-1 GPIO table):
   #   touch    CST3530 at 0x58 on I2C1, SDA 6, SCL 7, RST 17, INT 18   (BSP bsp_cst3530.h)
   #   imu      QMI8658 at 0x6B on I2C1 (SDA 6, SCL 7), INT1 8, INT2 9  (BSP bsp_qmi8658.h)
@@ -84,3 +69,8 @@ board:
   #            (the demo's SDIO example puts CLK at D0 minus 2)
   #   battery  ADC GPIO27 through a 200k / 100k divider; GPIO25 reads the power key
   #   header   J4 carries GPIO28 and GPIO29
+  #
+  # Audio is declared nowhere and NEVER DRIVEN: GPIO2 (I2S BCK), GPIO3 (I2S LRCK) and
+  # GPIO4 (I2S DIN) go to the PCM5101 converter, and the amplifier behind it has no control
+  # pin: it is always on (SCH-1 Codec, Power Amplifier). No image of this project sets
+  # those three pins as outputs.

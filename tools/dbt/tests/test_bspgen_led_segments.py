@@ -175,10 +175,10 @@ def test_the_declared_pin_is_accepted():
 
 # --- AC4 ---------------------------------------------------------------------
 
-def test_the_ledstrip_capability_is_true_for_exactly_three_boards():
+def test_the_ledstrip_capability_is_true_for_exactly_four_boards():
     have = sorted(p.parent.name for p in (REPO_ROOT / "boards").glob("*/board.yaml")
                   if capabilities.board_has_ledstrip(yaml.safe_load(p.read_text())))
-    assert have == ["lilygo-t-embed-cc1101", "m5stack-cardputer", "m5stack-core"]
+    assert have == ["lilygo-t-embed-cc1101", "m5stack-cardputer", "m5stack-core", "waveshare-rp2350-lcd-147"]
 
 
 def test_no_other_board_gets_a_segment_macro():

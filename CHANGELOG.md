@@ -9,7 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
-- A second RP2350 board, the Waveshare RP2350-LCD-1.47-A (`waveshare-rp2350-lcd-147`): the same bare images run on both boards, take their pins from the board (the never-driven audio pins come from the board's `audio:` block), and show running, passed and failed on its RGB light or, on the 2.8 inch board, the backlight. `dbt flash kernel --ram --conformance=bringup|contract|clauses` builds the test images of a board session.
+- A second RP2350 board, the Waveshare RP2350-LCD-1.47-A (`waveshare-rp2350-lcd-147`): the same bare images run on both boards, take their pins from the board (the pins no image may drive are listed in each board's `gpio_policy.h`), and show running, passed and failed on its RGB light or, on the 2.8 inch board, the backlight. `dbt flash kernel --ram --conformance=bringup|contract|clauses` builds the test images of a board session.
 - DuneOS's own scheduler core (`lib/sched`, ADR 086), run on the PC only: no image links it and `DUNEOS_ABI_VERSION` is unchanged. Its tests include an explorer of interleavings (`make -C tests/host sched-explore`), a page-protection build that reports an access without the scheduler lock (`sched-guard`), 20 recorded mutations that each must be caught (`sched-mutants`), and the measured sizes and locked-section costs in `project/sched-figures.md` (`sched-figures`). The explorer found one real race in the first version of the core (a task suspended between interrupt-off and the lock reached the block call), fixed before delivery.
 
 ### Changed
