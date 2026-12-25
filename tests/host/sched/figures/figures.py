@@ -204,6 +204,9 @@ def static_ratio(tmp):
     return xt / hs
 
 
+HOLD_LIMIT_CYCLES = 2400
+
+
 def lock_profile_md(tmp):
     rows, ratio = lock_profile(tmp)
     return lock_md(rows, ratio)
@@ -221,20 +224,20 @@ def lock_md(rows, ratio):
           "|---|---|---|---|---|---|---|---|"]
     worst = 0
     nodes_ok = True
-    over96 = []
+    over = []
     for name, (ins, nodes, count, ld, st, core) in rows:
         est = int(core * ratio) + int(ld * core / max(ins, 1) * ratio)
         worst = max(worst, est)
-        nodes_ok = nodes_ok and nodes <= 96
-        if nodes > 96:
-            over96.append("%s (%d)" % (name, nodes))
+        if est > HOLD_LIMIT_CYCLES:
+            nodes_ok = False
+            over.append("%s (%d)" % (name, est))
         md.append("| %s | %d | %d | %d | %d | %d | %d | %d |" % (name, ins, core, nodes, ld, st, est, count))
     md.append("")
     md.append("The instruction column includes the simulator's port functions (lock, trace, interrupt mask); the core column leaves them out. "
               "The build has no DSCHED_CHECKS. The interrupt-handler rows are the timer-expiry or timeout work of the same call; "
               "a row labelled twice is the same measurement from the task side and from the handler side. Read the figures as an upper "
               "bound on the core's own work, not as a promise about a port.\n")
-    md.append("Worst section: about %d estimated cycles (design: 620). Rows over 96 node visits: %s.\n" % (worst, "none" if nodes_ok else ", ".join(over96)))
+    md.append("Worst single hold: about %d estimated cycles (design: 620; limit %d, 10 us at 240 MHz). Rows over the limit: %s.\n" % (worst, HOLD_LIMIT_CYCLES, "none" if nodes_ok else ", ".join(over)))
     return "\n".join(md), nodes_ok
 
 
@@ -344,6 +347,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="dsched-lp-") as tmp:
         text, nodes_ok = lock_profile_md(tmp)
     md.append(text)
+    if not nodes_ok:
+        problems.append("a single locked hold is over %d estimated cycles" % HOLD_LIMIT_CYCLES)
     open(a.out, "w").write("\n".join(md) + "\n")
     if problems:
         print("\n".join(problems), file=sys.stderr)

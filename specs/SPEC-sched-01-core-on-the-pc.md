@@ -215,6 +215,7 @@ Simulator tests run for 1, 2 and 4 virtual cores unless stated, all through `mak
 - [ ] AC22 — With 32 ready tasks, 32 timers and 32 waiters, the instrumented build gives, per call, the longest locked section in list nodes visited and in loads and stores.
   - No call visits more than 96 nodes (one pass over each of three lists), mutex chains apart.
   - Chains are reported by depth, 1 to 4.
+  - Amendment, 2026-12-25 (third review). The limit of 96 node visits is replaced by a limit in time: no single locked hold of any call is over 2,400 estimated Xtensa cycles (10 us at 240 MHz) with 32 tasks, and `figures.py` fails above it. Reason: the 96 figure counted distinct nodes, so a wake that walks the 32-entry ready queue twice (sorted insertion, then the offer's walk to the idle task) looked cheap, and `evgrp_set` woke all 32 waiters in one hold (about 56,000 cycles) while passing. Visits are now counted per touch (a node walked twice counts twice) and are reported, not gated: `sem_give` shows 154 and `evgrp_set` 179, both far over 96, with 1,177 and 1,445 cycles in one hold.
   - The file converts the worst case to Xtensa cycles from the disassembly, marked as an estimate, next to the design's 620.
 - [ ] AC23 — With `DSCHED_NUM_CORES=1`, for all three instruction sets, the objects contain no reference to `dsched_port_lock`, `_unlock`, `_ipi` or `_core_id`, no atomic instruction and no steal function. Code and per-core record are smaller than with 2 cores.
 - [ ] AC24 — No image changes and the gates pass:

@@ -464,6 +464,9 @@ void dsched_sync_level_changed_locked(dsched_task_t *t);
 /* t is deleted or ended while holding mutexes: they stay held (C2), their owner pointer is cleared and the
  * waiters keep waiting; t->held is emptied. */
 void dsched_sync_task_gone_locked(dsched_task_t *t);
+/* dsched_init: what the files keep in statics (an abandoned section leaves a count or a running timer behind). */
+void dsched_sync_reset(void);
+void dsched_service_reset(void);
 /* Called by stop_locked() for any task about to become SUSPENDED (a task other than the caller: ready, running
  * on another core, or blocked), before its state changes. */
 void dsched_sync_task_stopped_locked(dsched_task_t *t);
