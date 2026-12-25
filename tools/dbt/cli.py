@@ -771,6 +771,11 @@ def main(argv=None) -> None:
         help="NET-RAM-01 variant build in build-<board>.net-<VARIANT>/: `probe` (lwIP and memp "
              "statistics) or a tests/board/net_tune/<VARIANT>.defaults knob set; the default "
              "build directory and sdkconfig are untouched")
+    p_flash_kernel.add_argument(
+        "--conformance", action="store_true",
+        help="OSAL conformance build in build-<board>.conformance/: the host's conformance suite "
+             "runs at boot on this board's cores and prints one line per test and a last line with "
+             "the totals; never a shipped configuration, the default build is untouched")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(
@@ -925,6 +930,11 @@ def main(argv=None) -> None:
                         help="Run a single payload instead of all of them. "
                              "Each payload is a separate boot: autoboot "
                              "launches the one app staged into /bin")
+    p_qemu.add_argument("--conformance", action="store_true",
+                        help="Run the OSAL conformance suite on the emulated cores instead of "
+                             "the payload apps: the kernel is the conformance build, in "
+                             "build-<board>.conformance/, and the run ends on its totals line "
+                             "(timeout 900 s unless --timeout is given)")
     p_qemu.add_argument("--quiet", action="store_true",
                         help="Do not echo the captured serial output")
     p_qemu.add_argument("--gdb-port", dest="gdb_port", type=int, default=None,

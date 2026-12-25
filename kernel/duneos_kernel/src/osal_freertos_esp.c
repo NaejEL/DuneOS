@@ -92,9 +92,22 @@ static pthread_key_t  s_task_sem_key;
 static pthread_once_t s_task_sem_once = PTHREAD_ONCE_INIT;
 static bool           s_task_sem_key_ok;
 
+#ifdef CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
+static volatile unsigned s_task_sem_released;
+
+/* The conformance runner's probe (src/diag/osal_conformance_target.c). */
+unsigned osal_freertos_task_sem_released(void)
+{
+    return s_task_sem_released;
+}
+#endif
+
 static void task_sem_free(void *sem)
 {
     osal_sem_destroy(sem);
+#ifdef CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
+    s_task_sem_released++;
+#endif
 }
 
 static void task_sem_key_init(void)

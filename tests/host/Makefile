@@ -58,6 +58,9 @@ TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
 # OSAL-05A, OSAL-05B
 TESTS += test_osal_conformance test_osal_conformance_runner test_osal_conformance_freertos
 
+# OSAL-05 AC15: the two-core tests of that suite against a backend with a fault seeded in
+TESTS += test_osal_conformance_faults test_osal_conformance_faults_freertos
+
 # APP-DATA-01
 TESTS += test_share_path
 
@@ -1577,6 +1580,26 @@ test_osal_conformance_freertos: test_osal_conformance_freertos.c osal_conformanc
 	    $(KSRC)/osal_freertos.c freertos_posix/osal_port_posix.c freertos_posix/malloc_guard.c $(FRT_OBJS) \
 	    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=free,--wrap=pthread_join -o $@
 
+# The two-core tests of the suite, each run clean and with one OSAL call broken by a link-time
+# wrapper: the clean run passes and the seeded run fails, or the test proves nothing on a target.
+FAULT_WRAPS := -Wl,--wrap=osal_sem_give,--wrap=osal_mutex_lock,--wrap=osal_queue_send,--wrap=osal_evgrp_set,--wrap=osal_task_delete,--wrap=osal_utimer_stop,--wrap=osal_mutex_lock_timeout
+
+test_osal_conformance_faults: test_osal_conformance_faults.c osal_conformance_runner.c \
+        osal_conformance_suite.c osal_conformance.h $(OSAL_SRC) $(OSAL_HDR)
+	$(CC) $(CFLAGS) -pthread -DFAULT_BACKEND_PTHREAD -I$(KINC) -I. test_osal_conformance_faults.c \
+	    osal_conformance_runner.c osal_conformance_suite.c $(OSAL_SRC) \
+	    $(FAULT_WRAPS),--wrap=osal_critical_enter,--wrap=osal_critical_exit -o $@
+
+test_osal_conformance_faults_freertos: test_osal_conformance_faults.c osal_conformance_runner.c \
+        osal_conformance_suite.c osal_conformance.h $(KSRC)/osal_freertos.c $(OSAL_HDR) \
+        freertos_posix/osal_port_posix.c freertos_posix/malloc_guard.c freertos_posix/FreeRTOSConfig.h \
+        freertos_posix/duneos/osal_backend.h freertos_posix/duneos/osal_freertos_port.h $(FRT_OBJS)
+	$(CC) $(CFLAGS) -pthread -DFAULT_BACKEND_FREERTOS -Ifreertos_posix -I$(KINC) -I. $(FRT_INC) \
+	    test_osal_conformance_faults.c osal_conformance_runner.c osal_conformance_suite.c \
+	    $(KSRC)/osal_freertos.c freertos_posix/osal_port_posix.c freertos_posix/malloc_guard.c $(FRT_OBJS) \
+	    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=free,--wrap=pthread_join \
+	    $(FAULT_WRAPS) -o $@
+
 # SPEC-usb-01: the pure download-bit / USB-mode-flag logic, compiled from the
 # SHIPPED kernel source. -Werror here keeps usb_boot_mode.c free of ESP-IDF,
 # FreeRTOS and any register access, so only drv_usb.c holds target-only code.
@@ -1984,7 +2007,7 @@ include bala.mk
 test: all
 	@rc=0; \
 	for t in $(TESTS); do \
-		if [ "$$t" = test_osal_conformance_freertos ]; then \
+		if [ "$$t" = test_osal_conformance_freertos ] || [ "$$t" = test_osal_conformance_faults_freertos ]; then \
 			timeout 300 ./$$t; st=$$?; \
 			[ $$st -eq 0 ] || rc=1; \
 			[ $$st -ne 124 ] || echo "$$t: hung, killed after 300 s"; \

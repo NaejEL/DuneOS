@@ -27,6 +27,11 @@ bool osal_conf_overflow_dispatch(osal_task_t task, const char *name)
     return osal_freertos_stack_overflow_dispatch(task, name);
 }
 
+bool osal_conf_mutex_inherits(void)
+{
+    return true;
+}
+
 /* Above every helper task of the suite (priority 1 to 3) and above the timer service
  * task, so the suite's own waits are the only thing that lets a helper run. */
 #define RUNNER_PRIORITY 5
