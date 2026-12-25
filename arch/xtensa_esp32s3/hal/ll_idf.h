@@ -84,11 +84,6 @@ static inline bool ll_clk_src_enable(int src)
     return esp_clk_tree_enable_src((soc_module_clk_t)src, true) == ESP_OK;
 }
 
-static inline void ll_clk_src_disable(int src)
-{
-    (void)esp_clk_tree_enable_src((soc_module_clk_t)src, false);
-}
-
 /* Give back one reference taken with ll_clk_src_enable. */
 static inline void ll_clk_src_disable(int src)
 {
