@@ -88,15 +88,6 @@ if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_U
     list(APPEND DUNEOS_KERNEL_REQUIRES espressif__esp_tinyusb) # src/drivers/usb/drv_usb.c:28
 endif()
 
-# ── BLE-01 measurement build only (docs/audit-ble-cost-2026-12.md) ─────────
-# Guarded on the same environment variable the root CMakeLists.txt reads to
-# apply sdkconfig.ble-probe, because the environment, unlike CONFIG_*, is
-# visible in the requirements phase too. Absent, the default build does not
-# even see the bt component's headers.
-if(NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "0")
-    list(APPEND DUNEOS_KERNEL_REQUIRES bt) # src/diag/ble_probe.c:24
-endif()
-
 # The SDK-neutral source list (ADR 065). It comes after the REQUIRES above because
 # the arch modules it includes append to DUNEOS_KERNEL_REQUIRES.
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")

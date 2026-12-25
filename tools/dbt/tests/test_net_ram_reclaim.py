@@ -241,7 +241,7 @@ def test_the_heap_dump_exists_only_in_the_probe_build():
     guard = arch[arch.index("hal_heap.c") - 300:arch.index("hal_heap.c")]
     assert "DUNEOS_NET_RAM_PROBE" in guard
     assert "hal_heap.c" not in _show("arch/riscv32/arch.cmake")
-    overlay = _show("sdkconfig.net-ram-probe")
+    overlay = _show("kconfig/sdkconfig.net-ram-probe")
     assert "CONFIG_DUNEOS_HEAP_REGION_DUMP=y" in overlay
     assert "CONFIG_DUNEOS_HEAP_REGION_DUMP" not in _show("sdkconfig.defaults")
     kconfig = _show("kernel/duneos_kernel/Kconfig")

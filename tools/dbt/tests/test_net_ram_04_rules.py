@@ -108,7 +108,7 @@ def test_the_bring_up_probe_is_built_only_with_the_probe_environment():
     cmake = _show("kernel/duneos_kernel/CMakeLists.txt")
     assert re.search(r"if\(DUNEOS_NET_BRINGUP_PROBE\)\s+target_compile_definitions\([^)]*NETMEM_BRINGUP_PROBE=1",
                      cmake)
-    overlay = _show("sdkconfig.net-ram-probe")
+    overlay = _show("kconfig/sdkconfig.net-ram-probe")
     assert "CONFIG_HEAP_USE_HOOKS=y" in overlay
     assert "HEAP_USE_HOOKS" not in _show("sdkconfig.defaults")
 

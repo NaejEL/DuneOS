@@ -8,6 +8,15 @@ to row 8 of the results table below.
 Nothing here ships. BT is compiled only into an opt-in measurement build; the
 default build of every board is unchanged (§4).
 
+**The measurement build has been removed from the tree.** The overlay
+`sdkconfig.ble-probe`, the probe (`kernel/duneos_kernel/src/diag/ble_probe.c`,
+`ble_probe_model.c`, `ble_probe_model.h`), its Kconfig options and the
+`DUNEOS_BLE_PROBE` environment variable are gone, and the figures below are the
+record. The last commit that holds the build is
+`61dfe079fbd4e4171ee22272d5febe2632c7ad6b`: check it out to measure again
+(`git show 61dfe079fbd4:sdkconfig.ble-probe`). Sections 1 and 2 describe that
+build as it was.
+
 ## 1. The measurement build
 
 The root `CMakeLists.txt` appends `sdkconfig.ble-probe` to `SDKCONFIG_DEFAULTS`,

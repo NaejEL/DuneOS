@@ -31,13 +31,13 @@ def _tracked(prefix: str) -> list[str]:
 
 def test_the_probe_overlay_is_selected_by_an_environment_variable_only():
     setup = _show("platform/esp_idf/setup.cmake")
-    assert "sdkconfig.net-ram-probe" in setup
+    assert "kconfig/sdkconfig.net-ram-probe" in setup
     assert re.search(r"DUNEOS_NET_RAM_PROBE", setup)
     assert re.search(r'NOT\s+"\$ENV\{DUNEOS_NET_TUNE\}"\s+STREQUAL\s+""', setup)
 
 
 def test_the_probe_overlay_only_turns_statistics_the_region_dump_and_the_alloc_hook_on():
-    lines = [ln for ln in _show("sdkconfig.net-ram-probe").splitlines()
+    lines = [ln for ln in _show("kconfig/sdkconfig.net-ram-probe").splitlines()
              if ln.strip() and not ln.lstrip().startswith("#")]
     assert lines == ["CONFIG_LWIP_STATS=y", "CONFIG_DUNEOS_HEAP_REGION_DUMP=y", "CONFIG_HEAP_USE_HOOKS=y"]
 
@@ -59,7 +59,7 @@ def test_an_unknown_variant_is_refused_with_the_known_ones():
 
 def test_every_tracked_variant_is_listed_and_is_a_defaults_fragment():
     tracked = {Path(p).stem for p in _tracked("tests/board/net_tune") if p.endswith(".defaults")}
-    assert tracked and tracked - kernel.NET_TUNE_RETIRED <= set(kernel.net_tune_variants())
+    assert tracked and tracked <= set(kernel.net_tune_variants())
     for name in tracked:
         body = _show(f"tests/board/net_tune/{name}.defaults")
         assert all(ln.startswith("#") or ln.startswith("CONFIG_") or not ln.strip()

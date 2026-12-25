@@ -97,7 +97,7 @@ def test_no_psram_exec_build_uses_its_own_dir_sdkconfig_overlay_and_env(harness)
     assert harness.plugin.flashes == []
     (args, kwargs), = harness.enforced
     assert args[1] == cfg
-    assert kwargs["extra_sources"] == [harness.root / "sdkconfig.no-psram-exec"]
+    assert kwargs["extra_sources"] == [harness.root / "kconfig" / "sdkconfig.no-psram-exec"]
     assert ENV not in os.environ
 
 
@@ -154,7 +154,8 @@ def test_enforcement_sees_the_overlay_against_a_stale_default_sdkconfig(
     (tmp_path / "boards" / "b").mkdir(parents=True)
     (tmp_path / "boards" / "b" / "sdkconfig.board").write_text(
         "CONFIG_SPIRAM=y\nCONFIG_DUNEOS_PSRAM_APP_EXEC=y\n")
-    overlay = tmp_path / "sdkconfig.no-psram-exec"
+    (tmp_path / "kconfig").mkdir()
+    overlay = tmp_path / "kconfig" / "sdkconfig.no-psram-exec"
     overlay.write_text("# CONFIG_DUNEOS_PSRAM_APP_EXEC is not set\n")
     cached = tmp_path / "sdkconfig"
     cached.write_text("CONFIG_SPIRAM=y\n# CONFIG_DUNEOS_PSRAM_APP_EXEC is not set\n")
