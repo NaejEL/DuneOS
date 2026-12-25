@@ -13,8 +13,8 @@
  * mutations (AC20) are what shows the reduction does not hide a race.
  *
  * "exhaustive" means: every schedule of the reduced search ran, with no bound, no cap on the number
- * of runs and no depth cut. Under a preemption bound the line says "complete within the bound" when every schedule
- * with at most that many forced preemptions ran, and "bounded" when a cap or a fairness cut stopped it earlier.
+ * of runs and no depth cut. Under a preemption bound the line says "complete at bound N" when every schedule
+ * with at most N forced preemptions ran, and "cut" when a cap or a fairness cut stopped it earlier.
  */
 #ifndef DUNEOS_SCHED_EXPLORE_H
 #define DUNEOS_SCHED_EXPLORE_H

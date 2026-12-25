@@ -1290,6 +1290,10 @@ static const char *s46_final(void)
     return g46.dead <= 1 ? NULL : "the storage of a task that ended was handed back twice";
 }
 static const char *s47_final(void) { return s46_final(); }
+static void s48_setup(void) { s46_make(30); }
+static const char *s48_final(void) { return s46_final(); }
+static void s49_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_HIGH); }
+static const char *s49_final(void) { return h_final(); }
 
 
 
@@ -1350,5 +1354,7 @@ const ex_scenario_t ex_scenarios[] = {
     SCK(45, "45 mutex handed to a suspended waiter, kernel cost", 2, 1500, false, NULL, false, 1),
     SC(46, "46 delete against self-exit, aligned, no cost", 2, 1500, false, &s46_hooks, false),
     SCK(47, "47 delete against self-exit, aligned, with cost", 2, 1500, false, &s46_hooks, false, 1),
+    SCK(48, "48 delete against self-exit, a core stalled for 25 us", 2, 1500, false, &s46_hooks, false, 25),
+    SCK(49, "49 mutex handed to a deleted waiter, a core stalled for 25 us", 2, 1500, false, NULL, false, 25),
 };
 const unsigned ex_scenario_count = sizeof ex_scenarios / sizeof ex_scenarios[0];

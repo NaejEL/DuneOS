@@ -517,6 +517,123 @@ static void test_a_chain_built_one_block_at_a_time_gives_back_the_level_when_the
     CHECK_INT(ch_t[1]->level, 9);
 }
 
+/* ---- An equal woken from the other core starts its slice; an any task back home after a long stay elsewhere shares it ---- */
+
+static dsched_sem_t rw_s;
+static void rw_y(void *a) { (void)a; (void)dsched_sem_take(&rw_s, DSCHED_FOREVER); spin_main(NULL); }
+static void rw_g(void *a) { (void)a; dsched_sleep_until_us(50000); (void)dsched_sem_give(&rw_s, NULL); }
+
+static void test_an_equal_woken_from_the_other_core_beside_a_computing_round_robin_task_gets_its_share(void)
+{
+    if (NC < 2) {
+        return;
+    }
+    sim_begin(1, NULL);
+    dsched_sem_init(&rw_s, 1, 0);
+    sp("x", spin_main, NULL, 5, DSCHED_RR, 1);
+    dsched_task_t *y = sp("y", rw_y, NULL, 5, DSCHED_RR, 1);
+    sp("g", rw_g, NULL, 10, DSCHED_FIFO, 0);
+    sim_finish(5000000);
+    CHECK(dsched_task_consumed_us(y) >= 1000000u);
+}
+
+static void gh_svc(void *a) { (void)a; dsched_sleep_until_us(100); sim_work(10000000); }
+static void gh_own0(void *a) { (void)a; dsched_sleep_until_us(10000100); spin_main(NULL); }
+
+static void test_an_any_ordinary_task_back_home_after_ten_seconds_elsewhere_shares_the_core(void)
+{
+    if (NC < 2) {
+        return;
+    }
+    sim_begin(1, NULL);
+    dsched_task_cfg_t c = cfg_of("any", spin_main, NULL, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, DSCHED_CORE_ANY);
+    dsched_task_t *a = sim_spawn_cfg(&c);
+    c = cfg_of("p", spin_main, NULL, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, 1);
+    CHECK(sim_spawn_cfg(&c) != NULL);
+    sp("svc", gh_svc, NULL, 5, DSCHED_FIFO, 1);
+    sp("own0", gh_own0, NULL, 5, DSCHED_FIFO, 0);
+    CHECK(a != NULL);
+    sim_run_until(10000200);
+    uint64_t before = dsched_task_consumed_us(a);
+    sim_finish(14000000);
+    CHECK(dsched_task_consumed_us(a) - before >= 1000000u);
+}
+
+/* ---- REVIEW-2: an interrupt wakes an any task and then a pinned higher one on the idle home core ---- */
+
+static dsched_sem_t d3_xs, d3_ys;
+static uint64_t d3_x_at;
+static void d3_x(void *a) { (void)a; (void)dsched_sem_take(&d3_xs, DSCHED_FOREVER); d3_x_at = sim_now() + 1u; }
+static void d3_y(void *a) { (void)a; (void)dsched_sem_take(&d3_ys, DSCHED_FOREVER); sim_work(3000000); }
+static void d3_irq(void *a) { (void)a; (void)dsched_sem_give(&d3_xs, NULL); (void)dsched_sem_give(&d3_ys, NULL); }
+
+static void test_an_any_task_woken_just_before_a_pinned_higher_one_runs_on_an_idle_core(void)
+{
+    if (NC < 2) {
+        return;
+    }
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        sim_begin(seed, NULL);
+        dsched_sem_init(&d3_xs, 1, 0);
+        dsched_sem_init(&d3_ys, 1, 0);
+        d3_x_at = 0;
+        sp("x", d3_x, NULL, 5, DSCHED_FIFO, DSCHED_CORE_ANY);
+        sp("y", d3_y, NULL, 20, DSCHED_FIFO, (int)NC - 1);
+        sim_at(2000, NC - 1u, d3_irq, NULL);
+        sim_finish(1000000);
+        CHECK(d3_x_at != 0u);
+    }
+}
+
+/* ---- REVIEW-2: resume clamps what a long stop earned ---- */
+
+static dsched_task_t *rs_a, *rs_b;
+static void rs_c(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(1000);
+    (void)dsched_task_suspend(rs_a);
+    dsched_sleep_until_us(10000000);
+    dsched_task_resume(rs_a);
+}
+
+static void test_an_ordinary_task_resumed_after_ten_seconds_leaves_its_peer_a_fair_share(void)
+{
+    sim_begin(1, NULL);
+    rs_a = sp("a", spin_main, NULL, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, 0);
+    rs_b = sp("b", spin_main, NULL, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, 0);
+    sp("c", rs_c, NULL, 30, DSCHED_FIFO, 0);
+    sim_run_until(10000001);
+    uint64_t before = dsched_task_consumed_us(rs_b);
+    sim_finish(15000000);
+    CHECK(dsched_task_consumed_us(rs_b) - before >= 1000000u);
+    CHECK(dsched_task_consumed_us(rs_b) - before <= 4000000u);
+}
+
+/* ---- REVIEW-2: round-robin equals under a preemptor every 50 microseconds ---- */
+
+static void sl_h(void *a)
+{
+    (void)a;
+    uint64_t n = 0;
+    for (;;) {
+        n += 50;
+        dsched_sleep_until_us(n);
+        sim_work(5);
+    }
+}
+
+static void test_round_robin_equals_both_run_under_a_preemptor_every_fifty_microseconds(void)
+{
+    sim_begin(1, NULL);
+    dsched_task_t *x = sp("x", spin_main, NULL, 5, DSCHED_RR, 0);
+    dsched_task_t *y = sp("y", spin_main, NULL, 5, DSCHED_RR, 0);
+    sp("h", sl_h, NULL, 20, DSCHED_FIFO, 0);
+    sim_finish(2000000);
+    CHECK(dsched_task_consumed_us(x) >= 300000u);
+    CHECK(dsched_task_consumed_us(y) >= 300000u);
+}
+
 int main(void)
 {
     test_an_owner_waiting_in_the_ready_queue_runs_ahead_of_tasks_the_waiter_outranks();
@@ -534,6 +651,11 @@ int main(void)
     test_one_set_wakes_every_waiter_of_the_bit_that_clears_it();
     test_a_timer_that_frees_itself_in_its_callback_is_not_touched_again();
     test_a_damage_to_any_one_guard_word_is_reported();
+    test_an_any_task_woken_just_before_a_pinned_higher_one_runs_on_an_idle_core();
+    test_an_ordinary_task_resumed_after_ten_seconds_leaves_its_peer_a_fair_share();
+    test_round_robin_equals_both_run_under_a_preemptor_every_fifty_microseconds();
+    test_an_equal_woken_from_the_other_core_beside_a_computing_round_robin_task_gets_its_share();
+    test_an_any_ordinary_task_back_home_after_ten_seconds_elsewhere_shares_the_core();
     test_an_idle_core_takes_the_highest_ready_task_of_the_other_queues();
     test_a_chain_built_one_block_at_a_time_gives_back_the_level_when_the_waiter_leaves();
     return t_report("test_dsched_proof");

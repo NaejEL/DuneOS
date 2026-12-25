@@ -189,6 +189,12 @@ mut(42, "a round-robin task preempted before its slice was updated gets a new sl
     "                    t->slice_left = 0u;\n                }\n            }\n            dsched_rq_insert_locked(t, front);")])
 
 
+mut(43, "no directed interrupt to start a slice after a remote wake", [("dsched.c",
+    "if (dsched_needs_switch_locked(c) || slice || earlier) {", "if (dsched_needs_switch_locked(c) || earlier) {")])
+mut(44, "no clamp of the credit of a task that goes home", [("dsched_class.c",
+    "    if (t->home != c && t->state == DSCHED_ST_READY) {\n        credit_clamp(t, t->home, now);", "    if (0 && t->state == DSCHED_ST_READY) {\n        credit_clamp(t, t->home, now);")])
+
+
 def apply(libdir, edits):
     for fname, old, new in edits:
         p = os.path.join(libdir, fname)

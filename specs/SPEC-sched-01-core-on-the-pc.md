@@ -168,8 +168,8 @@ Simulator tests run for 1, 2 and 4 virtual cores unless stated, all through `mak
 
   It branches at every interrupt-off, interrupt-on, lock, unlock, switch, directed interrupt and timer.
   - `make test`: 2 cores, at most 2 forced preemptions, all scenarios in 60 s or less.
-  - `make -C tests/host sched-explore`: scenarios 1-6 and 10-12 on 2 cores run every schedule with at most 2 forced preemptions, without sleep sets, and the line says `complete within the bound`; the run fails if one of them does not finish; the same scenarios then run with at most 3 preemptions in 30 minutes each at most. Every scenario on 3 cores runs with at most 2 preemptions, plus 100,000 random schedules each. The unbounded search stays available (`EX_UNBOUNDED=1`) with its own time budget and is never reported as finished when it is not.
-  - Each line prints the number of schedules and `complete within the bound`, `exhaustive` (only for an unbounded search that ended) or `bounded`, and a failure prints its replay string.
+  - `make -C tests/host sched-explore`: scenarios 1-6 and 10-12 on 2 cores run every schedule with at most 2 forced preemptions, without sleep sets, and the line says `complete at bound 2`; the run fails if one of them does not finish; the same scenarios then run with at most 3 preemptions in 30 minutes each at most. Every scenario on 3 cores runs with at most 2 preemptions, plus 100,000 random schedules each. The unbounded search stays available (`EX_UNBOUNDED=1`) with its own time budget and is never reported as finished when it is not.
+  - Each line prints the number of schedules and `complete at bound N`, `exhaustive` (only for an unbounded search that ended) or `cut`, and a failure prints its replay string.
 - [ ] AC18 — After every step the explorer checks:
   - a task is in exactly one place;
   - the lists are ordered;
@@ -247,7 +247,7 @@ Builders do not touch `duneos/osal.h`, the suite, the other OSAL backends, `abi.
 - **S2 is the largest step.** If it runs over, AC6 to AC9 can merge alone and AC10 follows.
 - **Preemption by signal on the PC.** A task stopped inside `malloc` or `printf` can deadlock the next one; `tests/host/freertos_posix/malloc_guard.c` shows the guard. A task that changes host thread must not reuse a cached thread-local address.
 - **Slow CI machine.** Four virtual cores on two processors run slowly. The suite's bounds are wide, but 20 runs in a row also belong on CI once, before merge.
-- **Too many orders to explore.** Two tasks with 12 choice points each give about 2.7 million orders [computed]. Remembering visited states cuts that. A search is claimed complete only up to its preemption bound (`complete within the bound`); the unbounded search is reported `exhaustive` only when it ended, `bounded` otherwise.
+- **Too many orders to explore.** Two tasks with 12 choice points each give about 2.7 million orders [computed]. Remembering visited states cuts that. A search is claimed complete only up to its preemption bound (`complete at bound N`); the unbounded search is reported `exhaustive` only when it ended, `cut` otherwise. The fast pass fails on a `cut` on 2 cores.
 - **The explorer assumes writes are seen in order.** It cannot find a missing barrier. Only the lock and the listed atomics carry that duty until stage 4.
 - **64-bit divisions** pull in libgcc on 32-bit chips and count in the code size.
 - **Reused code.** Anything copied from LK (MIT) or Zephyr (Apache-2.0) needs its notice in `NOTICE` and `LICENSES/`.

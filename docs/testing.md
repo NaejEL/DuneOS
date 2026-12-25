@@ -64,13 +64,13 @@ land is on the [POSIX conformance](dev/posix-conformance.md) page.
 (`tests/host/sched/sim/`). Its tests do not rely on luck: `tests/host/sched/explore/` re-runs a
 scenario along every order the simulator can take at each interrupt-off, interrupt-on, lock,
 unlock, switch, directed interrupt and timer, checks the scheduler's invariants after every step,
-and prints `complete within the bound` (every schedule with at most that many forced preemptions ran), `exhaustive` (an unbounded search that ended) or `bounded` (a cap or a cut stopped it). The scenarios the spec names must finish their search up to 2 preemptions, or the run fails. A bounded search
+and prints `complete at bound N` (every schedule with at most N forced preemptions ran), `exhaustive` (an unbounded search that ended) or `cut` (a time cap or a fairness cut stopped it). On 2 cores the fast pass gives each scenario the time it needs and fails on `cut`; on 3 cores and in the guard build it is time-capped and a `cut` is only printed. A bounded search
 does not use sleep sets, which drop orders only an unbounded search covers. Scenarios marked with a kernel cost
 make every locked section take virtual time, so a timer or a window can end inside a call. A failure prints a schedule string; replay it with
 `test_dsched_explore_2 replay <scenario> <string>` (`EX_TRACE=1` prints the trace).
 
 - `make -C tests/host test` runs the quick pass: 2 cores, at most 2 forced preemptions.
-- `make -C tests/host sched-explore-fast` is what CI runs with the page guard: the bounded pass on 2 and 3 cores, a few minutes.
+- `make -C tests/host sched-explore-fast` is what CI runs with the page guard: the pass up to 2 preemptions on 2 cores (every scenario complete) and a time-capped one on 3 cores, a few minutes.
 - `make -C tests/host sched-explore` runs the long pass, on demand: on 2 cores every schedule up to 2 forced preemptions (then up to 3 when that ends in 30 minutes), 3 cores with at most 2 preemptions, and 100000 random schedules per scenario.
 - `make -C tests/host sched-guard` runs the same scenarios in a build that protects the
   scheduler's shared state with page protection and reports an access made without the lock
