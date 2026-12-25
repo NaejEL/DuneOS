@@ -61,11 +61,18 @@ static bool boost_fault_caught(void)
     return r == 1;
 }
 
-/* The second: a delete of a task another core runs that does not stop it first (C2). */
+/* The second: a delete of a task another core runs that does not stop it first (C2). The victim
+ * outruns the delete by microseconds, so one run of the test (thirty rounds) does not always see it:
+ * the fault is caught when any of a few runs fails. */
+#define DELETE_FAULT_RUNS 20
+
 static bool delete_fault_caught(void)
 {
+    int r = 0;
     osal_freertos_diag_delete_stops_first = false;
-    int r = osal_conf_run_one("C2", "delete_busy_task_on_the_other_core");
+    for (int run = 0; run < DELETE_FAULT_RUNS && r != 1; run++) {
+        r = osal_conf_run_one("C2", "delete_busy_task_on_the_other_core");
+    }
     osal_freertos_diag_delete_stops_first = true;
     klog_i(TAG, FAULT_MARK " delete_no_stop %s", r == 1 ? "CAUGHT" : "MISSED");
     printf(FAULT_MARK " delete_no_stop %s\n", r == 1 ? "CAUGHT" : "MISSED");
