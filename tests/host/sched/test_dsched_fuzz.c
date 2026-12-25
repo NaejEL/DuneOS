@@ -222,7 +222,7 @@ static int run_seed(uint32_t s)
     sim_cfg_t k;
     memset(&k, 0, sizeof k);
     k.chooser = choose;
-    k.kernel_cost_us = s & 1u;
+    k.kernel_cost_us = s % 3u == 2u ? 4u : s & 1u;
     cs = s * 7919u;
     rs = s * 104729u;
     bad = NULL;

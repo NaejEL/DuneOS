@@ -178,11 +178,16 @@ void osal_task_delete(osal_task_t handle)
         task_sem_release(self);
         dsched_task_exit();
     }
+    osal_static_tcb_t *tcb = (osal_static_tcb_t *)t;
     if (dsched_task_delete(t) != 0) {
+        /* [C2] The victim was already ending itself or being deleted. A TCB and stack the caller owns are
+         * the caller's again only once the reaper has let go of them; an owned one is the reaper's to free. */
+        if (!tcb->owned) {
+            dsched_task_wait_dead(t);
+        }
         return;
     }
     task_sem_release(t);
-    osal_static_tcb_t *tcb = (osal_static_tcb_t *)t;
     if (tcb->owned) {
         osal_mem_free(t->stack_base);
         osal_mem_free(tcb);

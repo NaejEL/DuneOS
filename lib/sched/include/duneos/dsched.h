@@ -258,6 +258,12 @@ int  dsched_task_suspend(dsched_task_t *t);
 void dsched_task_resume(dsched_task_t *t);
 int  dsched_task_delete(dsched_task_t *t);
 
+/* task. After dsched_task_delete() answered -DSCHED_EINVAL for a task that was ending itself or was claimed by
+ * another deleter (ZOMBIE): returns once the task is reaped (FREE), polling with a short sleep. Only for a task
+ * block and stack the caller owns and keeps: once reaped, storage that hooks->task_dead frees must not be read.
+ * Never called in a critical section. */
+void dsched_task_wait_dead(const dsched_task_t *t);
+
 /* task. Behind the equals of its level, or sorted again by consumed time (ordinary). */
 void dsched_yield(void);
 

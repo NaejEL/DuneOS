@@ -19,8 +19,8 @@ Produced by `make -C tests/host sched-figures` (`tests/host/sched/figures/figure
 
 | Cores | Design | Xtensa | RV32IMAC | Cortex-M33 |
 |---|---|---|---|---|
-| 1 | 7000-10000 | 11341 | 12565 | 11000 |
-| 2 | 7000-10000 | 13298 | 14765 | 12832 |
+| 1 | 7000-10000 | 11329 | 12559 | 11002 |
+| 2 | 7000-10000 | 13282 | 14745 | 12814 |
 
 Per file, 2 cores:
 
@@ -29,7 +29,7 @@ Per file, 2 cores:
 | dsched.c | 4913 | 5377 | 4380 |
 | dsched_timer.c | 727 | 820 | 596 |
 | dsched_class.c | 3366 | 3758 | 3230 |
-| dsched_sync.c | 3291 | 3754 | 3696 |
+| dsched_sync.c | 3275 | 3734 | 3678 |
 | dsched_service.c | 1001 | 1056 | 930 |
 
 Static data of the core (bss + data, 2 cores): ESP32-S3 (Xtensa LX7) 424 B, RV32IMAC 424 B, Cortex-M33 424 B.
@@ -40,16 +40,16 @@ With `DSCHED_NUM_CORES=1` the objects of all three instruction sets contain no r
 
 | Target | Code, 1 core | Code, 2 cores | Core record x cores, 1 | Core record x cores, 2 |
 |---|---|---|---|---|
-| ESP32-S3 (Xtensa LX7) | 11341 | 13298 | 184 | 368 |
-| RV32IMAC | 12565 | 14765 | 184 | 368 |
-| Cortex-M33 | 11000 | 12832 | 184 | 368 |
+| ESP32-S3 (Xtensa LX7) | 11329 | 13282 | 184 | 368 |
+| RV32IMAC | 12559 | 14745 | 184 | 368 |
+| Cortex-M33 | 11002 | 12814 | 184 | 368 |
 
 ## Rows more than 25 % over their estimate
 
-- ESP32-S3 (Xtensa LX7) with 2 core(s): 13298 B, more than 25 % above the 10 KB upper estimate
-- RV32IMAC with 1 core(s): 12565 B, more than 25 % above the 10 KB upper estimate
-- RV32IMAC with 2 core(s): 14765 B, more than 25 % above the 10 KB upper estimate
-- Cortex-M33 with 2 core(s): 12832 B, more than 25 % above the 10 KB upper estimate
+- ESP32-S3 (Xtensa LX7) with 2 core(s): 13282 B, more than 25 % above the 10 KB upper estimate
+- RV32IMAC with 1 core(s): 12559 B, more than 25 % above the 10 KB upper estimate
+- RV32IMAC with 2 core(s): 14745 B, more than 25 % above the 10 KB upper estimate
+- Cortex-M33 with 2 core(s): 12814 B, more than 25 % above the 10 KB upper estimate
 
 ## Longest locked section per call (AC22)
 
@@ -57,25 +57,25 @@ Measured by running the real core in the simulator (2 virtual cores) with 32 rea
 
 | Call | Instructions | Of them in the core itself | Node visits | Loads | Stores | Estimated Xtensa cycles (core only) | Sections seen |
 |---|---|---|---|---|---|---|---|
-| task_init (32 ready tasks) | 680 | 629 | 42 | 106 | 8 | 653 | 2 |
-| timer_start, earliest of 32 | 470 | 414 | 38 | 92 | 9 | 443 | 1 |
-| sem_give, wakes 1 of 32 waiters | 1147 | 1090 | 154 | 229 | 15 | 1174 | 1 |
-| sem_take, blocks (32 waiters, 32 timers | 215 | 158 | 2 | 13 | 3 | 149 | 1 |
-| (interrupt handlers) | 1152 | 1045 | 40 | 153 | 32 | 1062 | 246 |
-| evgrp_set, wakes 32 waiters | 9778 | 9637 | 1418 | 2222 | 99 | 10624 | 5 |
-| sleep, 32 timers expire meanwhile | 260 | 191 | 6 | 22 | 8 | 185 | 2 |
-| mutex_lock, chain depth 1 | 597 | 497 | 31 | 75 | 35 | 502 | 3 |
-| (interrupt handlers) | 626 | 560 | 26 | 79 | 37 | 566 | 5 |
-| mutex_lock, chain depth 2 | 685 | 585 | 45 | 96 | 47 | 598 | 3 |
-| (interrupt handlers) | 712 | 646 | 40 | 99 | 49 | 660 | 5 |
-| mutex_lock, chain depth 4 | 838 | 738 | 73 | 132 | 68 | 767 | 3 |
-| (interrupt handlers) | 858 | 792 | 68 | 133 | 69 | 821 | 5 |
-| mutex_lock, chain depth 8 | 838 | 738 | 73 | 132 | 68 | 767 | 3 |
-| (interrupt handlers) | 858 | 792 | 68 | 133 | 69 | 821 | 5 |
-| mutex_lock, chain depth 16 | 838 | 738 | 73 | 132 | 68 | 767 | 3 |
-| (interrupt handlers) | 858 | 792 | 68 | 133 | 69 | 821 | 5 |
+| task_init (32 ready tasks) | 680 | 629 | 42 | 106 | 8 | 654 | 2 |
+| timer_start, earliest of 32 | 470 | 414 | 38 | 92 | 9 | 445 | 1 |
+| sem_give, wakes 1 of 32 waiters | 1147 | 1090 | 154 | 229 | 15 | 1177 | 1 |
+| sem_take, blocks (32 waiters, 32 timers | 215 | 158 | 2 | 13 | 3 | 150 | 1 |
+| (interrupt handlers) | 1152 | 1045 | 40 | 153 | 32 | 1066 | 246 |
+| evgrp_set, wakes 32 waiters | 1384 | 1327 | 179 | 290 | 15 | 1445 | 34 |
+| sleep, 32 timers expire meanwhile | 260 | 191 | 6 | 22 | 8 | 186 | 2 |
+| mutex_lock, chain depth 1 | 597 | 497 | 31 | 75 | 35 | 503 | 3 |
+| (interrupt handlers) | 626 | 560 | 26 | 79 | 37 | 567 | 5 |
+| mutex_lock, chain depth 2 | 685 | 585 | 45 | 96 | 47 | 600 | 3 |
+| (interrupt handlers) | 712 | 646 | 40 | 99 | 49 | 661 | 5 |
+| mutex_lock, chain depth 4 | 838 | 738 | 73 | 132 | 68 | 768 | 3 |
+| (interrupt handlers) | 858 | 792 | 68 | 133 | 69 | 823 | 5 |
+| mutex_lock, chain depth 8 | 838 | 738 | 73 | 132 | 68 | 768 | 3 |
+| (interrupt handlers) | 858 | 792 | 68 | 133 | 69 | 823 | 5 |
+| mutex_lock, chain depth 16 | 838 | 738 | 73 | 132 | 68 | 768 | 3 |
+| (interrupt handlers) | 858 | 792 | 68 | 133 | 69 | 823 | 5 |
 
 The instruction column includes the simulator's port functions (lock, trace, interrupt mask); the core column leaves them out. The build has no DSCHED_CHECKS. The interrupt-handler rows are the timer-expiry or timeout work of the same call; a row labelled twice is the same measurement from the task side and from the handler side. Read the figures as an upper bound on the core's own work, not as a promise about a port.
 
-Worst section: about 10624 estimated cycles (design: 620). Rows over 96 node visits: sem_give, wakes 1 of 32 waiters (154), evgrp_set, wakes 32 waiters (1418).
+Worst single hold: about 1445 estimated cycles (design: 620; limit 2400, 10 us at 240 MHz). Rows over the limit: none.
 
