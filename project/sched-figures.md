@@ -46,29 +46,29 @@ With `DSCHED_NUM_CORES=1` the objects of all three instruction sets contain no r
 
 ## Longest locked section per call (AC22)
 
-Measured by running the real core in the simulator (2 virtual cores) with 32 ready tasks, 32 timers and 32 waiters, single-stepping the host process while the running activity holds the scheduler lock (`tests/host/sched/figures/lock_profile.c`). A node is a task block or object the section touched (a page each in the profiler). Loads and stores are classified from the disassembly of the host build (x86-64, `-O1`, stack traffic excluded). The cycle column is an ESTIMATE, not a measurement: host instructions plus one extra cycle per load, at one cycle per Xtensa instruction, with no cache or flash wait states; it is a guide to the order of magnitude and can be 50 % off in either direction. The design's figure is 620 cycles.
+Measured by running the real core in the simulator (2 virtual cores) with 32 ready tasks, 32 timers and 32 waiters, single-stepping the host process while the running activity holds the scheduler lock (`tests/host/sched/figures/lock_profile.c`). A node is a task block or object the section touched (a page each in the profiler). Loads and stores are classified from the disassembly of the host build (x86-64, `-O1`, stack traffic excluded). The cycle column is an ESTIMATE, not a measurement: the instructions executed inside the core's own functions (the simulator's port functions are excluded), scaled by the static ratio of Xtensa -Os to host -O1 instructions over the five files (0.91), plus one extra cycle per load, at one cycle per instruction, with no cache or flash wait states; it is a guide to the order of magnitude and can be 50 % off in either direction. The design's figure is 620 cycles.
 
-| Call | Instructions | Nodes visited | Loads | Stores | Estimated Xtensa cycles | Sections seen |
-|---|---|---|---|---|---|---|
-| task_init (32 ready tasks) | 687 | 35 | 114 | 7 | 801 | 2 |
-| timer_start, earliest of 32 | 498 | 35 | 100 | 10 | 598 | 1 |
-| sem_give, wakes 1 of 32 waiters | 831 | 38 | 141 | 15 | 972 | 1 |
-| sem_take, blocks (32 waiters, 32 timers | 189 | 2 | 9 | 4 | 198 | 1 |
-| (interrupt handlers) | 1008 | 66 | 184 | 15 | 1192 | 246 |
-| evgrp_set, wakes 32 waiters | 845 | 38 | 142 | 16 | 987 | 34 |
-| sleep, 32 timers expire meanwhile | 279 | 2 | 26 | 9 | 305 | 2 |
-| mutex_lock, chain depth 1 | 661 | 5 | 92 | 31 | 753 | 3 |
-| (interrupt handlers) | 627 | 5 | 100 | 35 | 727 | 5 |
-| mutex_lock, chain depth 2 | 775 | 7 | 118 | 41 | 893 | 3 |
-| (interrupt handlers) | 741 | 7 | 126 | 45 | 867 | 5 |
-| mutex_lock, chain depth 4 | 1003 | 11 | 170 | 61 | 1173 | 3 |
-| (interrupt handlers) | 969 | 11 | 178 | 65 | 1147 | 5 |
-| mutex_lock, chain depth 8 | 1459 | 19 | 274 | 101 | 1733 | 3 |
-| (interrupt handlers) | 1425 | 19 | 282 | 105 | 1707 | 5 |
-| mutex_lock, chain depth 16 | 2339 | 35 | 474 | 178 | 2813 | 3 |
-| (interrupt handlers) | 2301 | 35 | 481 | 181 | 2782 | 5 |
+| Call | Instructions | Of them in the core itself | Nodes visited | Loads | Stores | Estimated Xtensa cycles (core only) | Sections seen |
+|---|---|---|---|---|---|---|---|
+| task_init (32 ready tasks) | 646 | 597 | 35 | 105 | 7 | 627 | 2 |
+| timer_start, earliest of 32 | 472 | 416 | 35 | 94 | 9 | 451 | 1 |
+| sem_give, wakes 1 of 32 waiters | 769 | 714 | 38 | 126 | 16 | 751 | 1 |
+| sem_take, blocks (32 waiters, 32 timers | 189 | 138 | 2 | 9 | 4 | 130 | 1 |
+| (interrupt handlers) | 955 | 891 | 66 | 171 | 15 | 951 | 246 |
+| evgrp_set, wakes 32 waiters | 783 | 728 | 38 | 127 | 17 | 765 | 34 |
+| sleep, 32 timers expire meanwhile | 266 | 197 | 2 | 22 | 8 | 192 | 2 |
+| mutex_lock, chain depth 1 | 582 | 487 | 5 | 74 | 34 | 497 | 3 |
+| (interrupt handlers) | 534 | 470 | 5 | 77 | 37 | 486 | 5 |
+| mutex_lock, chain depth 2 | 669 | 574 | 7 | 94 | 46 | 593 | 3 |
+| (interrupt handlers) | 621 | 557 | 7 | 97 | 49 | 582 | 5 |
+| mutex_lock, chain depth 4 | 843 | 748 | 11 | 134 | 70 | 784 | 3 |
+| (interrupt handlers) | 795 | 731 | 11 | 137 | 73 | 776 | 5 |
+| mutex_lock, chain depth 8 | 1191 | 1096 | 19 | 214 | 118 | 1171 | 3 |
+| (interrupt handlers) | 1143 | 1079 | 19 | 217 | 121 | 1162 | 5 |
+| mutex_lock, chain depth 16 | 1861 | 1766 | 35 | 368 | 211 | 1916 | 3 |
+| (interrupt handlers) | 1809 | 1745 | 35 | 370 | 213 | 1904 | 5 |
 
-The counts include the simulator's port functions (lock, trace, interrupt mask) that the section calls, which a real port replaces with a few instructions, and the interrupt-handler rows are the timer-expiry or timeout work of the same call; a row labelled twice is the same measurement from the task side and from the handler side. Read the figures as an upper bound on the core's own work, not as a promise about a port.
+The instruction column includes the simulator's port functions (lock, trace, interrupt mask); the core column leaves them out. The build has no DSCHED_CHECKS. The interrupt-handler rows are the timer-expiry or timeout work of the same call; a row labelled twice is the same measurement from the task side and from the handler side. Read the figures as an upper bound on the core's own work, not as a promise about a port.
 
-Worst section: about 2813 estimated cycles (design: 620). Every row visits at most 96 nodes: yes.
+Worst section: about 1916 estimated cycles (design: 620). Every row visits at most 96 nodes: yes.
 

@@ -114,6 +114,10 @@ def one_core_check(tag, cc, nm, objdump, tmp, objs1):
 MEM_RE = re.compile(r"\(%[a-z0-9]+(?:,%[a-z0-9]+(?:,\d)?)?\)|\b0x[0-9a-f]+\(%rip\)|\b\w+\(%rip\)")
 
 
+PORT_FUNCS = {"dsched_port_now_us", "dsched_port_lock", "dsched_port_unlock", "dsched_port_irq_off", "dsched_port_irq_restore",
+              "dsched_port_ipi", "dsched_port_core_id", "dsched_port_timer_arm", "dsched_port_in_irq", "dsched_port_request_switch"}
+
+
 def classify(line):
     """'load', 'store' or None for one AT&T-syntax x86-64 instruction of the profiled host build."""
     m = re.match(r"\s*[0-9a-f]+:\s+(?:[0-9a-f]{2} )+\s*(\S+)\s*(.*)", line)
@@ -136,16 +140,28 @@ def lock_profile(tmp):
     exe = os.path.join(tmp, "lockprof")
     host = os.path.join(ROOT, "tests/host")
     sched = os.path.join(host, "sched")
-    cmd = ["gcc", "-std=c17", "-O1", "-g", "-D_POSIX_C_SOURCE=200809L", "-D_DEFAULT_SOURCE", "-DDSCHED_CHECKS", "-DDSCHED_SIM_CORES=2",
+    cmd = ["gcc", "-std=c17", "-O1", "-g", "-D_POSIX_C_SOURCE=200809L", "-D_DEFAULT_SOURCE", "-DDSCHED_SIM_CORES=2",
            "-fdata-sections", "-no-pie", "-I" + os.path.join(LIB, "include"), "-I" + LIB, "-I" + os.path.join(sched, "sim"), "-I" + host,
            os.path.join(sched, "figures/lock_profile.c"), os.path.join(sched, "sim/sim.c")] + [os.path.join(LIB, f) for f in FILES] + ["-o", exe]
     run(cmd)
-    dis = run(["objdump", "-d", "--no-show-raw-insn", exe]) if False else run(["objdump", "-d", exe])
+    dis = run(["objdump", "-d", exe])
+    syms = []
+    for line in run(["nm", "-n", "--defined-only", exe]).splitlines():
+        f = line.split()
+        if len(f) == 3 and f[1] in "tT":
+            syms.append((int(f[0], 16), f[2]))
+    import bisect
+    starts = [a for a, _ in syms]
+
+    def owner(addr):
+        i = bisect.bisect_right(starts, addr) - 1
+        return syms[i][1] if i >= 0 else "?"
     kind = {}
     for line in dis.splitlines():
         m = re.match(r"\s*([0-9a-f]+):", line)
         if m:
             kind[int(m.group(1), 16)] = classify(line)
+    ratio = static_ratio(tmp)
     rows = []
     for depth in [0, 1, 2, 4, 8, 16]:
         out = run([exe] + ([str(depth)] if depth else []))
@@ -153,13 +169,16 @@ def lock_profile(tmp):
         for line in out.splitlines():
             if line.startswith("SECTION "):
                 name, ins, nodes, count = [x.strip() for x in line[8:].split("|")]
-                sec[name] = [int(ins), int(nodes), int(count), 0, 0]
+                sec[name] = [int(ins), int(nodes), int(count), 0, 0, 0]
             elif line.startswith("RIPS "):
                 name, rest = line[5:].split("|", 1)
                 name = name.strip()
                 for tok in rest.split():
                     a, n = tok.split(":")
                     k = kind.get(int(a, 16))
+                    nm_ = owner(int(a, 16))
+                    if not (nm_.startswith(("dsched_port_", "sim_", "tracef", "guard", "holds_lock", "me", "park", "run_", "swap")) or nm_ in PORT_FUNCS):
+                        sec[name][5] += int(n)
                     if k == "load":
                         sec[name][3] += int(n)
                     elif k == "store":
@@ -167,33 +186,49 @@ def lock_profile(tmp):
         for name, v in sec.items():
             if v[0] > 1 and (name != "sem_take, blocks (32 waiters, 32 timers)" or v[0] > 50):
                 rows.append((name, v))
-    return rows
+    return rows, ratio
+
+
+def static_ratio(tmp):
+    """Xtensa -Os instructions per host -O1 instruction over the five core files (static counts of the objects)."""
+    def count(cc, od, tag):
+        n = 0
+        for f in FILES:
+            o = os.path.join(tmp, "r_%s_%s.o" % (tag, f))
+            run(cc + ["-c", os.path.join(LIB, f), "-o", o, "-I" + os.path.join(LIB, "include"), "-I" + LIB,
+                      "-I" + os.path.join(HERE, "include"), "-std=c17", "-DFIG_CORES=2"])
+            n += sum(1 for l in run([od, "-d", o]).splitlines() if re.match(r"\s*[0-9a-f]+:\s", l))
+        return n
+    xt = count([XT + "gcc", "-Os", "-mlongcalls"], XT + "objdump", "x")
+    hs = count(["gcc", "-O1", "-D_DEFAULT_SOURCE"], "objdump", "h")
+    return xt / hs
 
 
 def lock_profile_md(tmp):
-    return lock_md(lock_profile(tmp))
+    rows, ratio = lock_profile(tmp)
+    return lock_md(rows, ratio)
 
 
-def lock_md(rows):
+def lock_md(rows, ratio):
     md = ["## Longest locked section per call (AC22)\n",
           "Measured by running the real core in the simulator (2 virtual cores) with 32 ready tasks, 32 timers and 32 waiters, "
           "single-stepping the host process while the running activity holds the scheduler lock (`tests/host/sched/figures/lock_profile.c`). "
           "A node is a task block or object the section touched (a page each in the profiler). Loads and stores are classified from the "
           "disassembly of the host build (x86-64, `-O1`, stack traffic excluded). The cycle column is an ESTIMATE, not a measurement: "
-          "host instructions plus one extra cycle per load, at one cycle per Xtensa instruction, with no cache or flash wait states; "
-          "it is a guide to the order of magnitude and can be 50 % off in either direction. The design's figure is 620 cycles.\n",
-          "| Call | Instructions | Nodes visited | Loads | Stores | Estimated Xtensa cycles | Sections seen |",
-          "|---|---|---|---|---|---|---|"]
+          "the instructions executed inside the core's own functions (the simulator's port functions are excluded), scaled by the static ratio of Xtensa -Os to host -O1 instructions over the five files (%.2f), plus one extra cycle per load, at one cycle per instruction, with no cache or flash wait states; "
+          "it is a guide to the order of magnitude and can be 50 %% off in either direction. The design's figure is 620 cycles.\n" % ratio,
+          "| Call | Instructions | Of them in the core itself | Nodes visited | Loads | Stores | Estimated Xtensa cycles (core only) | Sections seen |",
+          "|---|---|---|---|---|---|---|---|"]
     worst = 0
     nodes_ok = True
-    for name, (ins, nodes, count, ld, st) in rows:
-        est = ins + ld
+    for name, (ins, nodes, count, ld, st, core) in rows:
+        est = int(core * ratio) + int(ld * core / max(ins, 1) * ratio)
         worst = max(worst, est)
         nodes_ok = nodes_ok and nodes <= 96
-        md.append("| %s | %d | %d | %d | %d | %d | %d |" % (name, ins, nodes, ld, st, est, count))
+        md.append("| %s | %d | %d | %d | %d | %d | %d | %d |" % (name, ins, core, nodes, ld, st, est, count))
     md.append("")
-    md.append("The counts include the simulator's port functions (lock, trace, interrupt mask) that the section calls, which a real port "
-              "replaces with a few instructions, and the interrupt-handler rows are the timer-expiry or timeout work of the same call; "
+    md.append("The instruction column includes the simulator's port functions (lock, trace, interrupt mask); the core column leaves them out. "
+              "The build has no DSCHED_CHECKS. The interrupt-handler rows are the timer-expiry or timeout work of the same call; "
               "a row labelled twice is the same measurement from the task side and from the handler side. Read the figures as an upper "
               "bound on the core's own work, not as a promise about a port.\n")
     md.append("Worst section: about %d estimated cycles (design: 620). Every row visits at most 96 nodes: %s.\n" % (worst, "yes" if nodes_ok else "NO"))
