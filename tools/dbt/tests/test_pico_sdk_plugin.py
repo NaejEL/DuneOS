@@ -152,3 +152,20 @@ def test_only_the_rp2350_plugin_offers_ram_load_and_conformance():
     assert not pico_sdk.USES_SDKCONFIG
     assert not getattr(esp_idf, "SUPPORTS_RAM_LOAD", False)
     assert not getattr(esp_idf, "SUPPORTS_CONFORMANCE", False)
+
+
+def test_ram_load_is_refused_on_an_esp_idf_board_through_the_cli(monkeypatch, capsys):
+    from dbt import cli, kernel
+    from dbt.toolchain import esp_idf
+    monkeypatch.setattr(kernel, "ensure_board", lambda console=None: "m5stack-cardputer")
+    monkeypatch.setattr(kernel, "run_bspgen", lambda board, console=None: True)
+    monkeypatch.setattr(kernel, "get_board_plugin",
+                        lambda: (esp_idf, "xtensa", "esp32s3", {}))
+    monkeypatch.setattr(esp_idf, "find_toolchain_root", lambda: Path("/nonexistent-idf"))
+    monkeypatch.setattr(esp_idf, "write_toolchain_path_marker", lambda root: None)
+    monkeypatch.setattr(kernel, "DUNEOS_ROOT", Path("/nonexistent-repo"))
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["flash", "kernel", "--build-only", "--ram"])
+    message = str(stop.value) + capsys.readouterr().err
+    assert "--ram is not available on m5stack-cardputer" in message
+    assert "esp32s3" in message

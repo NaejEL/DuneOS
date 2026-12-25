@@ -400,6 +400,19 @@ jobs:
           pip install -c tools/constraints.txt pyyaml
           echo "$BOARD" > .duneos_board
           python tools/dbt.py flash kernel --build-only
+      # These tests skip when a pinned tool is missing; here every tool is fetched, so a skip is a failure.
+      - name: Image tests, none skipped
+        run: |
+          status=0
+          python -m pytest -q -p no:cacheprovider --junitxml=image-report.xml \
+            tools/dbt/tests/test_uf2.py tools/dbt/tests/test_rp2350_sources.py || status=$?
+          read -r tests skipped <<< "$(python -c "import xml.etree.ElementTree as E; s=next(E.parse('image-report.xml').getroot().iter('testsuite')); print(s.get('tests'), s.get('skipped'))")"
+          echo "$tests image tests, $skipped skipped"
+          if [ "$skipped" -ne 0 ]; then
+            echo "::error::$skipped image test(s) skipped although every pinned tool was fetched"
+            exit 1
+          fi
+          exit $status
 
       # NET-RAM-01: the static RAM of each network component, from this build's map, against
       # boards/<board>/ram_budget.yaml `network.static`. A board with no record is not checked here;
@@ -438,8 +451,8 @@ jobs:
           key: neutral-tools-${{ hashFiles('tools/dbt/toolchain/pins.yaml') }}
       - name: Fetch the pinned tools
         run: |
-          python -m pip install -c tools/constraints.txt pyyaml
-          python tools/dbt/toolchain/_neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk
+          python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python pillow
+          python tools/dbt/toolchain/_neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk riscv-none-elf-gcc
       - name: Build the image for ${{ matrix.board }}
         env:
           BOARD: ${{ matrix.board }}
