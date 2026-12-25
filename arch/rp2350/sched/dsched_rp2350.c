@@ -1,6 +1,6 @@
 /*
  * dsched_rp2350.c — the RP2350's half of the scheduler port that does not depend on the instruction set
- * (SPEC-SCHED-02, ADR 087): the clock, the one-shot timer of each core, the directed interrupt, and the start of
+ * (SPEC-SCHED-02, ADR 088): the clock, the one-shot timer of each core, the directed interrupt, and the start of
  * core 1. Pure C over the SIO registers of rp2350_sio.h; the interrupt priorities and the vector tables are the
  * instruction set's (dsched_arch_irq_enable, below).
  *

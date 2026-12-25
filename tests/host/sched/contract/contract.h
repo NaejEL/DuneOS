@@ -27,6 +27,10 @@ extern const int contract_lock_handoff_required;
 /* Locked increments per core in the exclusion test: strict alternation of a fair lock costs a host context switch
  * per hand-off where the cores are threads of a loaded machine, so the figure is the platform's. */
 extern const unsigned contract_lock_iters;
+/* Non-zero where a timer interrupt whose deadline passed while masked is taken inside irq_restore: a level interrupt
+ * of the hardware, as on the RP2350. QEMU raises SysTick from a timer of its main loop, which a loaded host runs late,
+ * so there the test waits (bounded) for the delivery instead; that the interrupt is never lost is still checked. */
+extern const int contract_timer_unmask_sync;
 
 /* The stand-in core (contract_core.c). */
 extern volatile uint32_t contract_switches_from_main[DSCHED_NUM_CORES];

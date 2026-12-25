@@ -5,7 +5,7 @@
  * which defines DSCHED_ARM_CORES and the core number (dsched_port_core_id); everything here is the
  * architecture's: masking, the first context, the switch (PendSV), the wait for interrupt.
  *
- * The context a task leaves in its stack, lowest address first (ADR 087):
+ * The context a task leaves in its stack, lowest address first (ADR 088):
  *   PSPLIM, r4-r11, EXC_RETURN                10 words, saved by software
  *   s16-s31                                   16 words, only when EXC_RETURN says the task used the FPU
  *   r0-r3, r12, lr, pc, xPSR                  8 words, stacked by the hardware (the FPU frame, when used, above)
@@ -34,7 +34,7 @@ static inline uint32_t dsched_port_irq_off(void)
 #define dsched_port_irq_off dsched_port_irq_off
 
 /* Unmasking is followed by ISB: a pending switch, timer or directed interrupt is taken before the next
- * instruction (ADR 087, [ARM] statement 2). */
+ * instruction (ADR 088, [ARM] statement 2). */
 static inline void dsched_port_irq_restore(uint32_t state)
 {
     if (state == 0u) {

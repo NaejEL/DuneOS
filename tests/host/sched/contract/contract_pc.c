@@ -11,6 +11,7 @@
 
 const int contract_lock_handoff_required = 0;
 const unsigned contract_lock_iters = 1000000u;
+const int contract_timer_unmask_sync = 1;
 
 void contract_puts(const char *s)
 {

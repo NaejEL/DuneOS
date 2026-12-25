@@ -48,6 +48,16 @@ __asm__(
     "cmp r1, r2\n"
     "it ne\n"
     "addne r0, r0, #1\n"
+    /* The limit also has to be the task's own: below its stack pointer and within its 8 KB, never the zero that
+     * a restore which forgot it leaves behind. */
+    "mov r3, sp\n"
+    "sub r3, r3, r2\n"
+    "cmp r3, #0x2000\n"
+    "it hi\n"
+    "addhi r0, r0, #1\n"
+    "cmp r2, #0\n"
+    "it eq\n"
+    "addeq r0, r0, #1\n"
     "add sp, sp, #8\n"
     FP_RESTORE
     "pop {r4-r11, pc}\n"

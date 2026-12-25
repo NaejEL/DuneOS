@@ -1,6 +1,6 @@
 /*
  * dsched_ticket_lock.c — the scheduler lock of the dual-core ports: a ticket lock written with C11 atomics, so
- * the compiler picks the architecture's own exclusive or atomic instructions (ADR 087). Fair between cores:
+ * the compiler picks the architecture's own exclusive or atomic instructions (ADR 088). Fair between cores:
  * a core that waits is served in turn. It is called with interrupts masked, never nested, and never held
  * across a call that waits.
  *

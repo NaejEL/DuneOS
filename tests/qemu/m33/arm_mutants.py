@@ -5,8 +5,10 @@
 
 Each fault is one edit of a copy of the sources; the image is built with the edit and run on QEMU, and the fault is
 caught when the run fails or times out. The unmutated image runs first and must pass. A fault QEMU cannot show is not
-here: it is listed in docs/adr/087 under what only the chip proves (memory order on a real bus, EXTEXCLALL, the
-doorbell and MTIME hardware, the 16-byte exclusive granule, flash writes, the speed of anything).
+here: it is listed in docs/adr/088 under what only the chip proves (memory order on a real bus, EXTEXCLALL, the
+doorbell and MTIME hardware, the 16-byte exclusive granule, flash writes, the speed of anything), and so is the
+fault "no ISB after cpsie": QEMU takes a pending exception at the end of the translation block that cpsie closes,
+whatever follows, and the run of that fault passed.
 """
 import argparse
 import os
@@ -27,8 +29,7 @@ ARCH = os.path.join(ARM, "include", "duneos", "dsched_port_arch.h")
 M = [
     ("the s16-s31 of a task are not saved", PORT, 'SAVE_FP\n    "stmdb', '"stmdb', "an505", "contract"),
     ("PSPLIM of a task is not restored", PORT, '    "msr psplim, r1\\n"\n    "cpsie i', '    "cpsie i', "an521", "contract"),
-    ("r4-r11 are not restored", PORT, 'ldmia r0!, {r1, r4-r11, lr}', 'ldmia r0!, {r1, lr}', "an521", "contract"),
-    ("no ISB after unmasking (the switch comes late)", ARCH, 'cpsie i\\n\\tisb', 'cpsie i', "an521", "contract"),
+    ("r4-r11 are not restored", PORT, '"ldmia r0!, {r1, r4-r11, lr}\\n"\n    RESTORE_FP', '"ldmia r0!, {r1, lr}\\n"\n    RESTORE_FP', "an521", "contract"),
     ("a switch asked while masked is not pended", PORT, '    DSCHED_ARM_SCS(DSCHED_ARM_ICSR) = DSCHED_ARM_ICSR_PENDSVSET;\n    __asm__ volatile("dsb" : : : "memory");\n}\n\n/*', '}\n\n/*', "an521", "contract"),
     ("the timer handler does not disarm", AN, "    g_deadline[c] = UINT64_MAX;\n    dsched_irq_t s", "    dsched_irq_t s", "an521", "contract"),
     ("a directed interrupt is never raised", AN, "    R(MHU_SET(core)) = 1u;", "    (void)core;", "an521", "contract"),

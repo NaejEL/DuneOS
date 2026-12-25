@@ -1,5 +1,5 @@
 /*
- * dsched_port_armv8m.c — the Arm half of the scheduler port (dsched_port.h, ADR 087): the first context, the
+ * dsched_port_armv8m.c — the Arm half of the scheduler port (dsched_port.h, ADR 088): the first context, the
  * switch, the wait for interrupt, the core's set-up. Written for Armv8-M Mainline with or without the
  * single-precision FPU (__ARM_FP); what depends on the chip (core number, lock, timer, directed interrupt)
  * is in the chip half.
@@ -168,7 +168,7 @@ void dsched_arm_core_init(unsigned core, uint32_t msplim)
     }
     DSCHED_ARM_SCS8(DSCHED_ARM_SHPR_BASE + (14u - 4u)) = DSCHED_ARM_PRIO_PENDSV;
     /* STKOFHFNMIGN: a HardFault or NMI handler may run past MSPLIM, so an overflow of the interrupt stack reaches a
-     * reporter instead of a lockup (ADR 087, [ARM] list). */
+     * reporter instead of a lockup (ADR 088, [ARM] list). */
     DSCHED_ARM_SCS(DSCHED_ARM_CCR) |= DSCHED_ARM_CCR_STKALIGN | DSCHED_ARM_CCR_STKOFHFNMIGN;
 #ifdef __ARM_FP
     DSCHED_ARM_SCS(DSCHED_ARM_FPCCR) = DSCHED_ARM_FPCCR_ASPEN;
@@ -181,7 +181,7 @@ void dsched_arm_core_init(unsigned core, uint32_t msplim)
 
 /* --- Stack fault: TEMPORARY ------------------------------------------------------------------------------- */
 
-/* One function, to be replaced by the core's dsched_stack_fault() (ADR 087). It relies on two numbers of the
+/* One function, to be replaced by the core's dsched_stack_fault() (ADR 088). It relies on two numbers of the
  * core that nothing checks at build time but tools/dbt/tests/test_dsched_arm_guard.py: the guard is four
  * words at the bottom of the stack, and the port sets PSPLIM that many bytes plus the switch reserve above it. */
 bool dsched_arm_stack_fault(uint32_t exc_return)
@@ -193,9 +193,13 @@ bool dsched_arm_stack_fault(uint32_t exc_return)
     if ((cfsr & DSCHED_ARM_CFSR_STKOF) == 0u || !from_task || (primask & 1u) != 0u) {
         return false;
     }
+#ifdef DSCHED_STACK_GUARD_BYTES
+    dsched_stack_fault();
+#else
     uint32_t limit;
     __asm__ volatile("mrs %0, psplim" : "=r"(limit));
     *(volatile uint32_t *)(uintptr_t)(limit - DSCHED_ARM_STACK_LIMIT_OFFSET) = 0u;
+#endif
     DSCHED_ARM_SCS(DSCHED_ARM_CFSR) = DSCHED_ARM_CFSR_STKOF;
     DSCHED_ARM_SCS(DSCHED_ARM_ICSR) = DSCHED_ARM_ICSR_PENDSVSET;
     __asm__ volatile("dsb" : : : "memory");

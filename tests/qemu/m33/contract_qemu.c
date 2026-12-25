@@ -16,6 +16,7 @@ void qemu_release_core1(const void *vectors1);
 
 const int contract_lock_handoff_required = 1;
 const unsigned contract_lock_iters = 100000u;
+const int contract_timer_unmask_sync = 0;
 
 #define IDLE_STACK 512u
 static uint8_t g_idle[DSCHED_NUM_CORES][IDLE_STACK] __attribute__((aligned(8)));
@@ -79,6 +80,14 @@ void fault_c(uint32_t exc_return, const uint32_t *frame, uint32_t ipsr)
     hex("sp", (uint32_t)(uintptr_t)frame);
     sh_puts("\n");
     sh_exit(2);
+}
+
+void dsched_arm_report(const char *why)
+{
+    sh_puts("PANIC: ");
+    sh_puts(why);
+    sh_puts("\n");
+    sh_exit(5);
 }
 
 void Unexpected_Handler(void)

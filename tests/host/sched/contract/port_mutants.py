@@ -8,7 +8,7 @@ does not occur exactly once fails the run, so a fault never applies to the wrong
 copy in a scratch folder; the suite is built from the copy with 1 and 2 cores and a fault is caught when either
 binary exits non-zero, crashes or times out. The unmutated port is run first and must pass.
 
-The faults that only the chip (or QEMU) can show are listed in docs/adr/087: memory order, EXTEXCLALL, MTIME and
+The faults that only the chip (or QEMU) can show are listed in docs/adr/088: memory order, EXTEXCLALL, MTIME and
 MTIMECMP behaviour, doorbell merging, the fairness of the lock, WFI with PRIMASK set.
 """
 import argparse

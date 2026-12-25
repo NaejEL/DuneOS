@@ -30,6 +30,7 @@
 #define DSCHED_ARM_FPCCR_LSPEN      (1u << 30)
 #define DSCHED_ARM_NVIC_ISER  0x0100u
 #define DSCHED_ARM_NVIC_ICER  0x0180u
+#define DSCHED_ARM_NVIC_ISPR  0x0200u
 #define DSCHED_ARM_NVIC_IPR   0x0400u   /* byte n is the priority of interrupt n */
 
 /* Priorities (the chip implements the top bits only): faults above the interrupts of the port above PendSV. */
@@ -39,7 +40,11 @@
 
 /* The guard words at the bottom of every task stack (lib/sched/dsched.c GUARD_WORDS * 4), and the room the
  * switch needs below a task's stack pointer: PSPLIM, r4-r11, EXC_RETURN and s16-s31 (26 words, rounded). */
+#ifdef DSCHED_STACK_GUARD_BYTES
+#define DSCHED_ARM_GUARD_BYTES   DSCHED_STACK_GUARD_BYTES
+#else
 #define DSCHED_ARM_GUARD_BYTES   16u
+#endif
 #define DSCHED_ARM_SWITCH_RESERVE 112u
 #define DSCHED_ARM_STACK_LIMIT_OFFSET (DSCHED_ARM_GUARD_BYTES + DSCHED_ARM_SWITCH_RESERVE)
 

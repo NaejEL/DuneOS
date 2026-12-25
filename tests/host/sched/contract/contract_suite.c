@@ -275,6 +275,9 @@ static void t_timer(unsigned c)
     spin_us(2000u);
     CHECK(c, contract_timer_calls[c] == n);
     dsched_port_irq_restore(s);
+    if (!contract_timer_unmask_sync) {
+        wait_calls(c, n, 100000u);
+    }
     CHECK(c, contract_timer_calls[c] == n + 1u);
 }
 
@@ -457,6 +460,7 @@ static volatile uint32_t g_locked_counter;
 static _Atomic uint32_t g_ho_held;
 static _Atomic uint32_t g_ho_called;
 static _Atomic uint32_t g_ho_got;
+static _Atomic uint32_t g_ho_done;
 static volatile uint32_t g_ho_unfair;
 
 #define HANDOFF_ROUNDS 400u
@@ -471,6 +475,10 @@ static void handoff_rounds(unsigned c)
         unsigned a = (r & 1u) ? 0u : 1u;
         dsched_irq_t s = dsched_port_irq_off();
         if (c == a) {
+            /* The previous round's "a" still has its second lock to take: it may not find the lock held by a core that
+             * waits for this round. */
+            while (r > 1u && atomic_load(&g_ho_done) != r - 1u) {
+            }
             dsched_port_lock();
             atomic_store(&g_ho_held, r);
             while (atomic_load(&g_ho_called) != r) {
@@ -483,6 +491,7 @@ static void handoff_rounds(unsigned c)
                 g_ho_unfair++;
             }
             dsched_port_unlock();
+            atomic_store(&g_ho_done, r);
             while (atomic_load(&g_ho_got) != r) {
             }
         } else {

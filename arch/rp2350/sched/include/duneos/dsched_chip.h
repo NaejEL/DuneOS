@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-#define DSCHED_ARM_CORES 2u
+#define DSCHED_ARM_CORES 2
 
 /* SIO CPUID (datasheet 3.1.2, SIO base 0xd0000000, offset 0x000): 0 or 1, the same address on both cores. */
 static inline unsigned dsched_port_core_id(void)
