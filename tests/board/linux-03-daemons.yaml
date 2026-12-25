@@ -18,7 +18,7 @@ steps:
     command: wpa_supplicant > /dev/null 2>&1 &
     status: any   # already running where the profile starts it
   - kind: sleep
-    seconds: 20
+    seconds: 40
   - kind: run
     command: ls /run
     status: 0
