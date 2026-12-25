@@ -5,14 +5,12 @@
  * weights, no stealing, no accounting. S3 replaces the whole file; the contract of each function is in
  * dsched_internal.h.
  */
-#include <errno.h>
-
 #include "dsched_internal.h"
 
 int dsched_class_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg)
 {
     if (cfg->policy > DSCHED_ORDINARY || (cfg->policy == DSCHED_ORDINARY) != (cfg->level == DSCHED_LEVEL_ORDINARY)) {
-        return -EINVAL;
+        return -DSCHED_EINVAL;
     }
     bool any = !DSCHED_CORE_VALID(cfg->core);
     unsigned home = 0;
@@ -22,7 +20,7 @@ int dsched_class_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg)
     uint8_t all = (uint8_t)((1u << DSCHED_NUM_CORES) - 1u);
     uint8_t allowed = cfg->allowed ? (uint8_t)(cfg->allowed & all) : (any ? all : (uint8_t)(1u << home));
     if (allowed == 0 || !(allowed & (1u << home))) {
-        return -EINVAL;
+        return -DSCHED_EINVAL;
     }
     t->base = cfg->level;
     t->level = cfg->level;

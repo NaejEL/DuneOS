@@ -3,7 +3,8 @@
  *
  * Pure C17. No allocation: the caller owns every object, so this header defines them. Only
  * <stdint.h>, <stdbool.h>, <stddef.h> and this library's own headers are used.
- * `int` calls return 0 or -errno (ADR 001). Times are microseconds, 64 bits, from
+ * `int` calls return 0 or the negative of a DSCHED_E* code below (ADR 001's shape; this library
+ * includes no <errno.h>, so the OSAL backend maps the codes to errno). Times are microseconds, 64 bits, from
  * dsched_port_now_us(); a timeout of DSCHED_FOREVER never ends, 0 never blocks.
  *
  * Who may call what:
@@ -48,6 +49,14 @@ extern "C" {
 #endif
 
 #define DSCHED_FOREVER           UINT64_MAX
+
+/* Error codes, to be returned negated. The values are Linux's; the OSAL backend maps each to errno. */
+#define DSCHED_EPERM        1
+#define DSCHED_EBUSY       16
+#define DSCHED_EINVAL      22
+#define DSCHED_EDEADLK     35
+#define DSCHED_EOVERFLOW   75
+#define DSCHED_ETIMEDOUT  110
 
 /* --- Levels (one 8-bit number, the higher wins) -------------------------------------------- */
 
@@ -223,7 +232,7 @@ void dsched_init(const dsched_hooks_t *hooks);
  * made before or after are placed as usual. A core that has not started is never sent an interrupt. */
 void dsched_start(void *idle_stack, uint32_t idle_stack_size);
 
-/* any, before or after dsched_start(). Makes the task READY at once; it may preempt. 0, -EINVAL (no
+/* any, before or after dsched_start(). Makes the task READY at once; it may preempt. 0, -DSCHED_EINVAL (no
  * entry, stack too small or unaligned, level and policy that do not go together, a hard app task
  * with no budget). */
 int dsched_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg);
@@ -237,7 +246,7 @@ void dsched_task_exit(void) __attribute__((noreturn));
  * delete: stops it as suspend does, takes it out of every list, then returns; the caller owns the
  * storage again and nothing in the core refers to it. A task that holds mutexes is not deleted by
  * the kernel (C2): see dsched_sync.c for what the core does when it is. t == NULL (the caller) is
- * dsched_task_exit() for delete and a stop until resumed for suspend. -EINVAL for a task that is
+ * dsched_task_exit() for delete and a stop until resumed for suspend. -DSCHED_EINVAL for a task that is
  * FREE or ZOMBIE; never called in a critical section (C9). */
 int  dsched_task_suspend(dsched_task_t *t);
 void dsched_task_resume(dsched_task_t *t);
@@ -285,13 +294,13 @@ void dsched_timer_init(dsched_timer_t *tm, dsched_timer_cb_t cb, void *arg);
 /* any. Starts the timer on the calling core: it fires `delay_us` later and then, when period_us is
  * not 0, every period_us (no earlier than due, a missed period is skipped, not repeated). A running
  * timer is re-armed. After dsched_timer_stop() returns the callback is not started again, whichever
- * core the timer was expiring on; one already running is not interrupted. 0, -EINVAL. */
+ * core the timer was expiring on; one already running is not interrupted. 0, -DSCHED_EINVAL. */
 int  dsched_timer_start(dsched_timer_t *tm, uint64_t delay_us, uint32_t period_us);
 int  dsched_timer_stop(dsched_timer_t *tm);
 bool dsched_timer_active(const dsched_timer_t *tm);
 
 /* Makes the timer-service task (level DSCHED_LEVEL_TIMER_SERVICE, FIFO, trusted, any core) in the
- * caller's storage. Before this, a timer that expires waits. 0 or -EINVAL. */
+ * caller's storage. Before this, a timer that expires waits. 0 or -DSCHED_EINVAL. */
 int  dsched_service_start(dsched_task_t *t, void *stack, uint32_t stack_size, const char *name);
 
 /* --- Semaphores (dsched_sync.c) -------------------------------------------------------------- */
@@ -303,10 +312,10 @@ typedef struct dsched_sem {
 } dsched_sem_t;
 
 void dsched_sem_init(dsched_sem_t *s, uint32_t max, uint32_t initial);
-/* task. 0, or -ETIMEDOUT. A task stopped while it waits does not take the count; when resumed it takes it
+/* task. 0, or -DSCHED_ETIMEDOUT. A task stopped while it waits does not take the count; when resumed it takes it
  * or waits again with what is left of its deadline. */
 int  dsched_sem_take(dsched_sem_t *s, uint64_t timeout_us);
-/* any. 0, or -EOVERFLOW at max. Wakes at most one waiter, the highest level, the oldest. */
+/* any. 0, or -DSCHED_EOVERFLOW at max. Wakes at most one waiter, the highest level, the oldest. */
 int  dsched_sem_give(dsched_sem_t *s, bool *woke_higher);
 /* any. The waiters of a destroyed object must not exist; checked, not repaired. */
 void dsched_sem_deinit(dsched_sem_t *s);
@@ -323,9 +332,9 @@ typedef struct dsched_mutex {
 } dsched_mutex_t;
 
 void dsched_mutex_init(dsched_mutex_t *m, bool recursive);
-/* task. 0, -ETIMEDOUT, -EBUSY (trylock), -EDEADLK (a non-recursive mutex locked again by its owner). */
+/* task. 0, -DSCHED_ETIMEDOUT, -DSCHED_EBUSY (trylock), -DSCHED_EDEADLK (a non-recursive mutex locked again by its owner). */
 int  dsched_mutex_lock(dsched_mutex_t *m, uint64_t timeout_us);
-int  dsched_mutex_unlock(dsched_mutex_t *m);      /* -EPERM when the caller is not the owner */
+int  dsched_mutex_unlock(dsched_mutex_t *m);      /* -DSCHED_EPERM when the caller is not the owner */
 void dsched_mutex_deinit(dsched_mutex_t *m);
 
 /* --- Queues (dsched_sync.c): FIFO, items copied --------------------------------------------- */
@@ -341,7 +350,7 @@ typedef struct dsched_queue {
 } dsched_queue_t;
 
 int  dsched_queue_init(dsched_queue_t *q, void *buf, uint32_t item_size, uint32_t length);
-/* task for a non-zero timeout; any for 0. -ETIMEDOUT when full (send) or empty (receive) in time. */
+/* task for a non-zero timeout; any for 0. -DSCHED_ETIMEDOUT when full (send) or empty (receive) in time. */
 int  dsched_queue_send(dsched_queue_t *q, const void *item, bool front, uint64_t timeout_us, bool *woke_higher);
 int  dsched_queue_receive(dsched_queue_t *q, void *item, uint64_t timeout_us);
 void dsched_queue_deinit(dsched_queue_t *q);
@@ -356,10 +365,10 @@ typedef struct dsched_evgrp {
 } dsched_evgrp_t;
 
 void dsched_evgrp_init(dsched_evgrp_t *g);
-int  dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher);    /* any; -EINVAL above 24 bits */
+int  dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher);    /* any; -DSCHED_EINVAL above 24 bits */
 int  dsched_evgrp_clear(dsched_evgrp_t *g, uint32_t bits);                     /* any */
 uint32_t dsched_evgrp_get(dsched_evgrp_t *g);                                  /* any */
-/* task. 0 when the condition held, -ETIMEDOUT, -EINVAL. *out_bits (optional) is the value when the wait
+/* task. 0 when the condition held, -DSCHED_ETIMEDOUT, -DSCHED_EINVAL. *out_bits (optional) is the value when the wait
  * ended, before clear_on_exit cleared the bits waited for. */
 int  dsched_evgrp_wait(dsched_evgrp_t *g, uint32_t bits, bool clear_on_exit, bool wait_all,
                        uint64_t timeout_us, uint32_t *out_bits);

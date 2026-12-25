@@ -182,6 +182,15 @@ static inline void dsched_unlock(dsched_irq_t s)
     dsched_port_irq_restore(s);
 }
 
+/* Release the lock only, interrupts stay masked: the idle loop tests for work under the lock, then waits
+ * with interrupts off and no window in between. Pair with dsched_lock() and dsched_port_irq_restore(). */
+static inline void dsched_unlock_keep_irq(void)
+{
+#if DSCHED_NUM_CORES > 1
+    dsched_port_unlock();
+#endif
+}
+
 /* R5: let the others in, then start again. A pending switch, timer or directed interrupt may run here. */
 static inline void dsched_relock(dsched_irq_t *s)
 {
@@ -245,6 +254,11 @@ void dsched_unwait_locked(dsched_task_t *t);
  * or its core's decision whether to switch. */
 void dsched_setlevel_locked(dsched_task_t *t);
 
+/* Starts, keeps or ends the slice of core c's running task: it runs one when the task is RR or ordinary
+ * and the head of the ready queue has the same level. Called wherever the head or the current task
+ * changed, and by dsched_timer_rearm_locked(). */
+void dsched_slice_update_locked(unsigned c, uint64_t now);
+
 /* Does core c have to switch now: its current task cannot continue (not READY), or the head of its queue
  * outranks it (a stolen task ranks as idle), or a slice ended. */
 bool dsched_needs_switch_locked(unsigned c);
@@ -265,7 +279,7 @@ void dsched_timer_rearm_locked(unsigned c);
 
 /* --- dsched_class.c (S3). S1 supplies a stub: FIFO and RR by level, no budgets, no stealing -- */
 
-/* Fills t->base, level, policy, allowed, home, cls and flags from cfg, or -EINVAL: ORDINARY with a level
+/* Fills t->base, level, policy, allowed, home, cls and flags from cfg, or -DSCHED_EINVAL: ORDINARY with a level
  * other than 1, a hard app level without a budget, a budget on a trusted level, an empty allowed set. A
  * core that does not exist, any role and DSCHED_CORE_ANY on one core all give home 0 and return 0 (AC16). */
 int  dsched_class_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg);
