@@ -348,8 +348,10 @@ static esp_timer_handle_t s_commission_timer;
 static int64_t s_commission_start_us;
 
 /* Once, a few seconds in, after the enumeration: UART1 on the connector's pads, with no wire. */
+#ifdef DUNEOS_UART1_TX_PIN
 int drv_uart1_loop_proof(void);
 static bool s_uart_proof_done;
+#endif
 
 static void commission_cb(void *arg)
 {
