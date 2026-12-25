@@ -85,6 +85,9 @@ static bool exempt(const void *a, bool write)
     if (in(a, &dsched_g, sizeof dsched_g)) {
         for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
             const dsched_core_t *k = &dsched_g.core[c];
+            if (c == sim_core() && in(a, (const void *)&k->fault, sizeof k->fault)) {
+                return true;                                   /* U8: a core's stack-fault flag, set by its own interrupt */
+            }
             if (write) {
                 continue;
             }
