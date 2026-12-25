@@ -407,6 +407,12 @@ dsched_task_t *dsched_place_steal_locked(unsigned c)
     }
     return t;
 }
+
+bool dsched_place_stealable_locked(unsigned c)
+{
+    (void)c;
+    return false;
+}
 #endif
 
 void dsched_place_notify_locked(dsched_task_t *t)

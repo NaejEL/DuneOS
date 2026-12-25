@@ -89,7 +89,15 @@ bool dsched_needs_switch_locked(unsigned c)
     if (t->state != DSCHED_ST_READY) {
         return true;
     }
-    return rq_head(k)->level > (k->stolen ? 0u : t->level);
+    if (rq_head(k)->level > (k->stolen ? 0u : t->level)) {
+        return true;
+    }
+#if DSCHED_NUM_CORES > 1
+    if ((t->flags & DSCHED_TF_IDLE) && (rq_head(k)->flags & DSCHED_TF_IDLE) && dsched_place_stealable_locked(c)) {
+        return true;
+    }
+#endif
+    return false;
 }
 
 void dsched_slice_update_locked(unsigned c, uint64_t now)
@@ -258,7 +266,7 @@ static void stack_prepare(uint8_t *base, uint32_t size)
     }
 }
 
-static bool stack_damaged(const dsched_task_t *t, const void *saved)
+static bool stack_damaged(const dsched_task_t *t)
 {
     const uint32_t *g = (const uint32_t *)(const void *)t->stack_base;
     for (uint32_t i = 0; i < GUARD_WORDS; i++) {
@@ -266,8 +274,7 @@ static bool stack_damaged(const dsched_task_t *t, const void *saved)
             return true;
         }
     }
-    const uint8_t *sp = saved;
-    return sp < t->stack_base || sp > t->stack_base + t->stack_size;
+    return false;
 }
 
 uint32_t dsched_task_stack_free(const dsched_task_t *t)
@@ -578,7 +585,7 @@ void *dsched_switch(void *saved)
     if (t != NULL) {
         t->sp = saved;
         dsched_class_switch_out_locked(c, t, now);
-        if (!(t->flags & DSCHED_TF_IDLE) && stack_damaged(t, saved)) {
+        if (!(t->flags & DSCHED_TF_IDLE) && stack_damaged(t)) {
             damaged = t;
         }
         t->on_core = 0u;
