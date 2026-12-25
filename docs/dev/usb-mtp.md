@@ -283,6 +283,17 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
   reset within 60 s), and once a second it records the OTG controller's and the PHY selector's
   registers, when they changed, in memory a reset keeps. The next boot, in mode B, prints them
   in `klog` (lines `diag`), so a run that ends in silence still leaves a readable log.
+- **Pins 24 to 27 and the pad bits.** ESP-IDF's pin functions for the ESP32-P4 write the USB pad
+  and pull-up bits of the controller their pin number belongs to by default: a call on GPIO24/25
+  writes USB-Serial/JTAG's, a call on GPIO26/27 writes the OTG controller's. With the PHYs
+  swapped, a pin call on GPIO26/27 (the UART1 and RS-485 pair of the Guition, a `/dev/gpiochip0`
+  request) switched off the pad of the OTG controller sitting on PHY 0, and a call on its pull-up
+  removed the pull-up: the host saw a bus reset that never ended. The kernel brackets every such
+  call with `duneos_hal_usb_pin_guard_begin()` and `duneos_hal_usb_pin_guard_end()`
+  (`duneos/hal_usb.h`), which write the bits back while the PHYs are swapped; mode B and every
+  board without `usb.otg_port` are untouched. The pad is off for the length of the call between
+  them, tens of microseconds. A driver that writes IO_MUX itself should not go through
+  `gpio_ll_func_sel()` for these four pins.
 - **Which port esp_tinyusb uses.** The driver passes `TINYUSB_PORT_FULL_SPEED_0` (the default
   configuration macro picks the high-speed port on the P4, so the port is set explicitly).
   esp_tinyusb 2.2.0 then installs a full-speed internal PHY and asks for no high-speed

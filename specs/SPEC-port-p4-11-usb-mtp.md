@@ -90,7 +90,7 @@ Verified: factory-run-20261224-084219
   - a 303a:1001 device on another USB port is never taken for it;
   - the S3 flow still waits for 303a:0009, and its existing tests pass unmodified.
 - [ ] AC10 — **Recovery rule.** `python3 tools/dbt.py system check` passes for the Guition profile. It fails when `usb_shell` loses `restart: always` or `reboot` leaves `apps_flash`. `safe_init_app` returns `usb_shell`.
-- [ ] AC11 — **SD target.** Pytests show that a 303a:4dae device with serial `021122334455` is selected with no argument when it is alone, and refused with a list when a second DuneOS board is attached. `sdtarget.py` and `mtp_libmtp.py` are unchanged, or the PR says why.
+- [ ] AC11 — **SD target.** Pytests show that a 303a:4dae device whose serial is the one built from its own MAC (the board reports it, there is no fixed serial) is selected with no argument when it is alone, and refused with a list when a second DuneOS board is attached. `sdtarget.py` and `mtp_libmtp.py` are unchanged, or the PR says why.
 - [ ] AC12 — **Documentation.**
   - `docs/user/usb-file-transfer.md`: lists the Guition and says which connector (the one used for flashing; the other carries no DuneOS function).
   - `docs/user/flashing.md`: flashing over the same cable, `usbmode jtag`, and the button gesture of Q2.
@@ -103,7 +103,7 @@ Verified: factory-run-20261224-084219
 - [ ] AC14 — **Commissioning on the Guition, in this order. A failed stage stops the run.** Find the board by its MAC and USB path, not by its tty name.
   - **B0, before any swap.** Record `free`, `BootStackPeak`, and the state of eFuse `USB_PHY_SEL`, printed once by the kernel (expected 0).
   - **B1, forced failure.** Commissioning build kept detached: 303a:1001 leaves the PC, then returns within 60 s with a shell prompt, and `klog` gives the reason. Repeat with the software timer off: the watchdog brings it back within 120 s. `dbt` can reflash after each.
-  - **B2, commissioning build.** The PC sees one device, 303a:4dae "DuneOS Storage", serial 021122334455, 12 Mb/s, with a CDC port. `usb_shell` answers.
+  - **B2, commissioning build.** The PC sees one device, 303a:4dae "DuneOS Storage", the serial built from the board's own MAC, 12 Mb/s, with a CDC port. `usb_shell` answers.
   - **B3, ways back.** `usbmode jtag` gives a shell on 303a:1001, and `reboot` then returns to 303a:4dae. `dbt reboot --download` works through the shell, then through the 1200 baud touch with `usb_shell` stopped. `dbt flash kernel` and `dbt system flash` each complete, and the board returns to 303a:4dae by itself.
   - **B4, shipped build.** Ten `reboot` in a row and one restart from a panic each re-enumerate and reach the prompt within 30 s. The boot-stack peak is recorded in `test_main_task_stack_floor.py`, with at least 844 B free.
 - [ ] AC15 — **Functional run on the Guition**, headless, transcript recorded. `tests/board/guition-usb.yaml` holds the shell side.

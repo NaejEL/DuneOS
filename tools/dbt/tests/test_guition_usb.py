@@ -21,7 +21,7 @@ from dbt.tests.profile_index import _git, tracked_groups_root  # noqa: E402,F401
 
 BOARD = "guition-jc4880p443c"
 PROFILE = "guition-jc4880p443c-default"
-SERIAL = "021122334455"
+SERIAL = "TEST-SERIAL-FROM-MAC"
 
 
 def _tracked(path: str) -> dict:
