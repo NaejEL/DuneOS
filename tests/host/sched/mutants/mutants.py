@@ -31,7 +31,8 @@ LIB = ["dsched.c", "dsched_timer.c", "dsched_class.c", "dsched_sync.c", "dsched_
 SUITES = [("core", 2), ("timer", 2), ("task", 2), ("trace", 2), ("sync", 2), ("mutex", 2), ("service", 2), ("critical", 2),
           ("budget", 2), ("fair", 2), ("place", 2), ("proof", 2), ("proof", 4), ("place", 4), ("core", 4),
           ("review", 2), ("review", 4), ("audit", 2), ("audit", 4), ("s2review", 2), ("s2review", 4),
-          ("core2", 2), ("core2", 4), ("fuzz", 2), ("fuzz", 4)]
+          ("core2", 2), ("core2", 4), ("fuzz", 2), ("fuzz", 4),
+          ("core3", 2), ("core3", 4), ("review3", 1), ("review3", 2), ("review3", 4), ("random", 2), ("random", 4)]
 EXPLORER_CORES = (2, 3)
 
 # (number, description, [(file, old, new)], guard)
@@ -74,8 +75,8 @@ mut(5, "timeout and give both wake the waiter", [("dsched.c",
     "    if (t->state != DSCHED_ST_BLOCKED) {\n        return false;\n    }\n    dsched_unwait_locked(t);",
     "    dsched_unwait_locked(t);")])
 mut(6, "delete returns before the other core has left the task", [("dsched.c",
-    "    while (dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch) {", "    while (0 && dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch) {")])
-
+    "    while (dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {",
+    "    while (0 && dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {")])
 mut(7, "a give wakes a suspended task", [
     ("dsched.c", "    if (t->state != DSCHED_ST_BLOCKED) {\n        return false;\n    }\n    dsched_unwait_locked(t);",
      "    if (t->state != DSCHED_ST_BLOCKED && t->state != DSCHED_ST_SUSPENDED) {\n        return false;\n    }\n    dsched_unwait_locked(t);"),
@@ -137,16 +138,12 @@ mut(22, "a preempted round-robin task gets a new slice", [("dsched.c",
 
 mut(23, "a core is not told of an earlier window end of a task that joins its queue", [("dsched.c",
     "if (dsched_needs_switch_locked(c) || slice || earlier) {", "if (dsched_needs_switch_locked(c) || slice) {")])
-mut(24, "stack-overflow hook runs after the unlock of the switch", [
-    ("dsched.c", "    dsched_task_t *t = k->cur;\n    uint64_t now = dsched_port_now_us();\n\n    if (t != NULL) {\n        t->sp = saved;",
-     "    dsched_task_t *t = k->cur;\n    dsched_task_t *damaged = NULL;\n    uint64_t now = dsched_port_now_us();\n\n    if (t != NULL) {\n        t->sp = saved;"),
-    ("dsched.c", "            if (h->stack_overflow == NULL || !h->stack_overflow(t)) {\n                DSCHED_BUG(\"dsched: stack overflow\");\n            }",
-     "            (void)h;\n            damaged = t;"),
-    ("dsched.c", "    void *sp = n->sp;\n    dsched_unlock(s);\n\n    return sp;",
-     "    void *sp = n->sp;\n    dsched_unlock(s);\n    if (damaged != NULL && (dsched_g.hooks->stack_overflow == NULL || !dsched_g.hooks->stack_overflow(damaged))) {\n        DSCHED_BUG(\"dsched: stack overflow\");\n    }\n    return sp;")])
+mut(24, "stack-overflow hook runs with the scheduler lock held", [
+    ("dsched.c", "            dsched_unlock(s);\n            const dsched_hooks_t *h = dsched_g.hooks;", "            const dsched_hooks_t *h = dsched_g.hooks;"),
+    ("dsched.c", "            s = dsched_lock();\n            now = dsched_port_now_us();\n            if (lost) {", "            now = dsched_port_now_us();\n            if (lost) {")])
 mut(25, "window end of a demoted task queued with an inherited level not seen", [("dsched_class.c",
-    "if (!is_idle(p) && is_hard(p) && is_demoted(p) && (!lapsed_only || window_lapsed(p, now))) {",
-    "if (!is_idle(p) && is_hard(p) && is_demoted(p) && p->level == DSCHED_LEVEL_ORDINARY && (!lapsed_only || window_lapsed(p, now))) {")])
+    "if (is_idle(p) || !is_hard(p) || !is_demoted(p)) {",
+    "if (is_idle(p) || !is_hard(p) || !is_demoted(p) || p->level != DSCHED_LEVEL_ORDINARY) {")])
 mut(26, "window end of a demoted task blocked in a wait list not armed", [("dsched_class.c",
     "} else if (is_demoted(t) && in_wait_list(t)) {", "} else if (0) {")])
 mut(27, "a window ending inside a block promotes a task that sits in a wait list", [("dsched_class.c",
@@ -157,10 +154,9 @@ mut(28, "debt of a long history not limited", [("dsched_class.c",
 mut(29, "an any task requeued on its home core is not offered to an idle core", [("dsched.c",
     "    dsched_place_offer_locked(c);\n    if (stolen && n->home != c) {", "    if (stolen && n->home != c) {")])
 
-mut(30, "a wake tells one idle core only", [("dsched_class.c",
-    "                dsched_g.stats.ipis++;\n                dsched_port_ipi(c);\n            }\n        }\n        return;",
-    "                dsched_g.stats.ipis++;\n                dsched_port_ipi(c);\n            }\n            break;\n        }\n        return;")])
-
+mut(30, "an offer tells one idle core only", [("dsched_class.c",
+    "                dsched_port_ipi(c);\n            }\n        }\n    }\n#else",
+    "                dsched_port_ipi(c);\n            }\n            break;\n        }\n    }\n#else")])
 mut(36, "equal-level waiters wake newest first", [("dsched.c",
     "while (n != &wq->head && DSCHED_TASK_OF_LINK(n)->level < t->level) {", "while (n != &wq->head && DSCHED_TASK_OF_LINK(n)->level <= t->level) {")])
 mut(37, "the last guard word of a stack is not checked", [("dsched.c",
@@ -178,8 +174,9 @@ mut(40, "a thief takes the lowest task it may run", [("dsched_class.c",
 
 mut(31, "a stop that cannot recall a claimed callback says it did", [("dsched_service.c",
     "        r = -DSCHED_EBUSY;", "        r = 0;")])
-mut(32, "the event group is written after the lock was opened and its waiter ran", [("dsched_sync.c",
-    "    g->bits &= ~clear;\n    dsched_unlock(s);", "    dsched_relock(&s);\n    g->bits &= ~clear;\n    dsched_unlock(s);")])
+mut(32, "the event group is cleared after its waiters were woken", [("dsched_sync.c",
+    "    g->bits &= ~clear;\n    unsigned in_hold = 0;", "    unsigned in_hold = 0;"),
+    ("dsched_sync.c", "    dsched_unlock(s);\n    if (woke_higher != NULL) {\n        *woke_higher = any_higher;", "    g->bits &= ~clear;\n    dsched_unlock(s);\n    if (woke_higher != NULL) {\n        *woke_higher = any_higher;")])
 mut(33, "bits of a clearing waiter go before the next waiter is judged", [("dsched_sync.c",
     "                clear |= w->wait_arg & WA_MASK;", "                g->bits &= ~(w->wait_arg & WA_MASK);\n                snapshot = g->bits;")])
 mut(34, "a result handed to a waiter that is stopped or deleted is dropped", [
@@ -203,7 +200,7 @@ mut(44, "no clamp of the credit of a task that goes home", [("dsched_class.c",
 
 # One deliberate fault for each finding of REVIEW-2, made on the fixed code.
 mut(45, "delete does not claim its victim before it waits for the core to let go", [("dsched.c",
-    "    t->state = DSCHED_ST_ZOMBIE;\n    if (t->on_core != 0u) {\n        wait_off_core_locked(&s, t);", "    if (t->on_core != 0u) {\n        wait_off_core_locked(&s, t);")])
+    "    t->state = DSCHED_ST_ZOMBIE;\n    if (t->on_core != 0u) {\n        wait_off_core_locked(t);", "    if (t->on_core != 0u) {\n        wait_off_core_locked(t);")])
 mut(46, "a mutex given back with no other waiter keeps its depth", [("dsched_sync.c",
     "        m->owner = NULL;\n        m->depth = 0;\n        return;", "        m->owner = NULL;\n        return;")])
 mut(47, "no offer of an any task to an idle core when a wake makes it the head", [("dsched.c",
@@ -245,6 +242,22 @@ mut(72,"slice kept across a block",[(S,"            if (t->state != DSCHED_ST_RE
 mut(73,"stack hook: task let go before the hook",[(S,"            dsched_unlock(s);\n            const dsched_hooks_t *h","            t->on_core = 0u;\n            dsched_unlock(s);\n            const dsched_hooks_t *h")])
 mut(74,"event group timeout clears the bits",[(Y,"            seen = g->bits;\n            r = -DSCHED_ETIMEDOUT;","            seen = g->bits;\n            if (clear_on_exit) {\n                g->bits &= ~bits;\n            }\n            r = -DSCHED_ETIMEDOUT;")])
 
+
+# ---- The mutations of the core that fixed REVIEW-3: the gate, the masked wait, the kept window bound, the stolen task that shares, the stack fault, the event group's batches.
+mut(75, "a window end of a demoted task joining the queue is not kept", [("dsched_class.c", "        if (e < k->dem_next) {", "        if (0 && e < k->dem_next) {")])
+mut(76, "the tick forgets the next window end of the others", [("dsched_class.c", "    k->dem_next = more ? now : next;", "    k->dem_next = UINT64_MAX;")])
+mut(77, "a stolen task has no peer in another core's queue", [("dsched.c", "    return k->stolen && dsched_place_steal_level_locked(c) == t->level;", "    return false;")])
+mut(78, "delete is not stopped at the gate", [("dsched.c", "    dsched_gate_locked(&s);\n    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        dsched_task_exit();", "    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        dsched_task_exit();")])
+mut(79, "suspend is not stopped at the gate", [("dsched.c", "    dsched_gate_locked(&s);\n    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        suspend_self();", "    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        suspend_self();")])
+mut(80, "sem_take does not look at the gate", [("dsched_sync.c", "    uint64_t deadline = 0;\n    bool timed = false;\n    for (;;) {\n        dsched_gate_locked(&s);\n        if (sem->count", "    uint64_t deadline = 0;\n    bool timed = false;\n    for (;;) {\n        if (sem->count")])
+mut(81, "mutex_lock does not look at the gate", [("dsched_sync.c", "    dsched_task_t *self = self_locked();\n    uint64_t deadline = 0;\n    bool timed = false;\n    for (;;) {\n        dsched_gate_locked(&s);", "    dsched_task_t *self = self_locked();\n    uint64_t deadline = 0;\n    bool timed = false;\n    for (;;) {")])
+mut(82, "queue_receive does not look at the gate", [("dsched_sync.c", "    bool timed = false;\n    int r;\n    for (;;) {\n        dsched_gate_locked(&s);", "    bool timed = false;\n    int r;\n    for (;;) {")])
+mut(83, "evgrp_wait does not look at the gate", [("dsched_sync.c", "    uint32_t seen;\n    int r;\n    for (;;) {\n        dsched_gate_locked(&s);", "    uint32_t seen;\n    int r;\n    for (;;) {")])
+mut(84, "a masked wait goes on after the victim was resumed", [("dsched.c", " && dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {", " && dsched_g.core[c].epoch == epoch) {")])
+mut(85, "a stack fault flag stays after the switch", [("dsched.c", "        k->fault = 0u;\n", "")])
+mut(86, "the stack pointer of a lost frame is stored", [("dsched.c", "        if (!lost) {\n            t->sp = saved;\n        }", "        t->sp = saved;")])
+mut(87, "a stack fault of an idle or service task is not fatal", [("dsched.c", "                if ((t->flags & DSCHED_TF_IDLE) || t == dsched_g.service) {", "                if (0) {")])
+mut(88, "the event group wakes all its waiters in one hold of the lock", [("dsched_sync.c", "        if (++in_hold == DSCHED_EVGRP_WAKES && !dsched_waitq_empty(&batch)) {", "        if (0 && ++in_hold == DSCHED_EVGRP_WAKES && !dsched_waitq_empty(&batch)) {")])
 
 def apply(libdir, edits):
     for fname, old, new in edits:

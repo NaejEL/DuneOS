@@ -808,11 +808,14 @@ static struct { dsched_task_t *v; dsched_task_t *svc; int dead; int ret; bool de
 
 /* The core calls this when delete has found its victim neither free nor a zombie. A victim already reaped reads as poison:
  * that schedule deleted a dead handle, which nothing promises anything about. */
+static void h_delete_probe(const dsched_task_t *t);
+
 void dsched_check_delete_begun(const dsched_task_t *t)
 {
     if (t->state > DSCHED_ST_ZOMBIE) {
         ex_discard_run();
     }
+    h_delete_probe(t);
 }
 
 static void s21_body(void *x) { (void)x; sim_work(15); }
@@ -1127,6 +1130,7 @@ static struct {
     dsched_task_t *svc;
     int got[2];          /* V, X */
     bool gone;
+    bool owned;          /* the victim had taken the mutex (not just been handed it) when it was deleted: the mutex stays held (C2) */
     int made;
 } gh;
 
@@ -1182,6 +1186,14 @@ static void h_giver(void *x)
     gh.made++;
 }
 
+/* Seen by the delete itself, in its locked section: whether the victim has taken the mutex or was only handed it. */
+static void h_delete_probe(const dsched_task_t *t)
+{
+    if (gh.act == ACT_DELETE && t == gh.v && gh.obj == OBJ_MUTEX && gh.m != NULL) {
+        gh.owned = gh.m->owner == t && (t->wait_kind & DSCHED_WK_HANDED) == 0u;
+    }
+}
+
 static void h_ctl(void *x)
 {
     (void)x;
@@ -1230,9 +1242,15 @@ static void h_setup(int obj, int act, int xmode, int ctl_core)
 static const char *h_final(void)
 {
     int taken = gh.got[0] + gh.got[1];
+    if (gh.obj == OBJ_MUTEX && gh.owned) {
+        return NULL;
+    }
     if (gh.obj == OBJ_MUTEX) {
         if (gh.m->depth != 0u || gh.m->owner != NULL || !dsched_waitq_empty(&gh.m->wq)) {
-            return "the mutex is not free with nobody waiting at the end";
+            static char free_why[128];
+            snprintf(free_why, sizeof free_why, "the mutex is not free with nobody waiting at the end (depth %u, owner %s, waiters %s, v %d x %d, deleted %d)",
+                     (unsigned)gh.m->depth, gh.m->owner != NULL ? "set" : "none", dsched_waitq_empty(&gh.m->wq) ? "none" : "some", gh.got[0], gh.got[1], gh.gone ? 1 : 0);
+            return free_why;
         }
         bool v_ok = gh.gone || gh.got[0] == 1;
         bool x_ok = gh.x == X_NONE || gh.got[1] == 1;
@@ -1490,7 +1508,7 @@ const ex_scenario_t ex_scenarios[] = {
     SCK(78, "78 mutex deleted, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
     SCKF(79, "79 mutex deleted, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
     SCKF(80, "80 mutex deleted, a higher waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
-    SCK(81, "81 mutex suspended, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(81, "81 mutex suspended, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
     SCKF(82, "82 mutex suspended, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
     SCKF(83, "83 mutex suspended, a higher waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
     SCK(84, "84 token deleted, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
