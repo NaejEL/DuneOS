@@ -45,7 +45,7 @@ extern "C" {
 #define DSCHED_BUDGET_PERIOD_US  1000000u
 #endif
 #ifndef DSCHED_MUTEX_CHAIN_MAX
-#define DSCHED_MUTEX_CHAIN_MAX   16u      /* inheritance follows at most this many mutexes */
+#define DSCHED_MUTEX_CHAIN_MAX   4u       /* inheritance follows at most this many mutexes: each level costs ~100 cycles under the lock, and the kernel nests two or three */
 #endif
 
 #define DSCHED_FOREVER           UINT64_MAX
