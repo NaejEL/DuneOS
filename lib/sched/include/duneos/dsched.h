@@ -153,8 +153,8 @@ typedef struct dsched_cls {
     uint32_t budget_us;                           /* hard app: budget per window; 0 = none (trusted) */
     uint32_t period_us;                           /* length of the budget window */
     uint32_t left_us;                             /* budget left in this window */
-    uint32_t window_end_us;                       /* low 32 bits of the window's end; compared with a signed difference */
-    uint16_t weight;                              /* ordinary: from nice, Linux's table */
+    uint32_t window_end_us;                       /* low 32 bits of the window's end (48 bits with window_end_hi) */
+    uint16_t window_end_hi;                       /* bits 32 to 47 of it; compared with a signed 48-bit difference */
     uint16_t overruns;                            /* budgets spent so far */
     int8_t   nice;                                /* -20..19 */
     uint8_t  flags;                               /* DSCHED_CF_* in dsched_internal.h */
