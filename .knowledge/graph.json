@@ -826,6 +826,11 @@
    "src": "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h"
   },
   {
+   "count": 2,
+   "dst": "OSAL_PORT_DELETE_STOPS_FIRST",
+   "src": "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h"
+  },
+  {
    "count": 1,
    "dst": "OSAL_PORT_TASK_SETTLE_SUSPENDED",
    "src": "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h"
@@ -1686,6 +1691,16 @@
    "src": "kernel/duneos_kernel/src/diag/ble_probe_model.h"
   },
   {
+   "count": 2,
+   "dst": "osal_freertos_stack_overflow_dispatch",
+   "src": "kernel/duneos_kernel/src/diag/osal_conformance_target.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_freertos_task_sem_released",
+   "src": "kernel/duneos_kernel/src/diag/osal_conformance_target.c"
+  },
+  {
    "count": 3,
    "dst": "DUNEOS_DISPLAY_BL_ACTIVE_LOW",
    "src": "kernel/duneos_kernel/src/drivers/backlight/drv_backlight.c"
@@ -2297,6 +2312,11 @@
   },
   {
    "count": 1,
+   "dst": "OSAL_PORT_DELETE_STOPS_FIRST",
+   "src": "kernel/duneos_kernel/src/osal_freertos.c"
+  },
+  {
+   "count": 1,
    "dst": "OSAL_PORT_TASK_SETTLE_SUSPENDED",
    "src": "kernel/duneos_kernel/src/osal_freertos.c"
   },
@@ -2328,6 +2348,11 @@
   {
    "count": 2,
    "dst": "esp_task_wdt_isr_user_handler",
+   "src": "kernel/duneos_kernel/src/osal_freertos_esp.c"
+  },
+  {
+   "count": 1,
+   "dst": "osal_freertos_task_sem_released",
    "src": "kernel/duneos_kernel/src/osal_freertos_esp.c"
   },
   {
@@ -4077,11 +4102,6 @@
   },
   {
    "count": 1,
-   "dst": "test_index_reads_are_bounded",
-   "src": "specs/SPEC-mtp-02-stable-handles.md"
-  },
-  {
-   "count": 1,
    "dst": "test_index_storage_unavailable_falls_back",
    "src": "specs/SPEC-mtp-02-stable-handles.md"
   },
@@ -5697,11 +5717,6 @@
   },
   {
    "count": 2,
-   "dst": "test_input_never_touches_fd0",
-   "src": "tests/host/test_bin_pipeline.c"
-  },
-  {
-   "count": 2,
    "dst": "test_long_listing_through_stages",
    "src": "tests/host/test_bin_pipeline.c"
   },
@@ -7162,11 +7177,6 @@
   },
   {
    "count": 2,
-   "dst": "test_outside_frame_is_stream",
-   "src": "tests/host/test_gfx_band.c"
-  },
-  {
-   "count": 2,
    "dst": "test_region_flush_does_nothing_on_libdisp",
    "src": "tests/host/test_gfx_band.c"
   },
@@ -7253,11 +7263,6 @@
   {
    "count": 2,
    "dst": "test_names_are_looked_up_in_their_own_table",
-   "src": "tests/host/test_gpio_tools.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_options_after_the_lines",
    "src": "tests/host/test_gpio_tools.c"
   },
   {
@@ -8247,11 +8252,6 @@
   },
   {
    "count": 2,
-   "dst": "test_labels_ignore_the_prefs",
-   "src": "tests/host/test_input_prefs.c"
-  },
-  {
-   "count": 2,
    "dst": "test_the_bounds_are_inclusive",
    "src": "tests/host/test_input_prefs.c"
   },
@@ -8797,11 +8797,6 @@
   },
   {
    "count": 2,
-   "dst": "test_output_writes_exactly_n",
-   "src": "tests/host/test_led_output.c"
-  },
-  {
-   "count": 2,
    "dst": "test_builtin_and_custom_palettes",
    "src": "tests/host/test_led_ring_policy.c"
   },
@@ -9137,22 +9132,12 @@
   },
   {
    "count": 2,
-   "dst": "test_index_reads_are_bounded",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
-   "count": 2,
    "dst": "test_index_storage_unavailable_falls_back",
    "src": "tests/host/test_mtp.c"
   },
   {
    "count": 2,
    "dst": "test_interleaved_board_write_and_host_send_object",
-   "src": "tests/host/test_mtp.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_listing_and_object_info",
    "src": "tests/host/test_mtp.c"
   },
   {
@@ -9671,6 +9656,26 @@
    "src": "tests/host/test_osal_conformance.c"
   },
   {
+   "count": 1,
+   "dst": "__wrap_osal_mutex_lock_timeout",
+   "src": "tests/host/test_osal_conformance_faults.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_freertos_stack_overflow_dispatch",
+   "src": "tests/host/test_osal_conformance_faults.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_freertos_task_sem_released",
+   "src": "tests/host/test_osal_conformance_faults.c"
+  },
+  {
+   "count": 2,
+   "dst": "osal_host_stack_overflow_dispatch",
+   "src": "tests/host/test_osal_conformance_faults.c"
+  },
+  {
    "count": 2,
    "dst": "osal_freertos_stack_overflow_dispatch",
    "src": "tests/host/test_osal_conformance_freertos.c"
@@ -9679,11 +9684,6 @@
    "count": 2,
    "dst": "osal_freertos_task_sem_released",
    "src": "tests/host/test_osal_conformance_freertos.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_isr_set_reports_no_wake",
-   "src": "tests/host/test_osal_evgrp.c"
   },
   {
    "count": 2,
@@ -10322,16 +10322,6 @@
   },
   {
    "count": 2,
-   "dst": "test_hi20_ring_evicts_oldest",
-   "src": "tests/host/test_reloc_riscv.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_pcrel_lo12_without_hi20",
-   "src": "tests/host/test_reloc_riscv.c"
-  },
-  {
-   "count": 2,
    "dst": "test_a_50000_us_space_is_sent_in_full_as_idle",
    "src": "tests/host/test_rf_tx_pack.c"
   },
@@ -10837,11 +10827,6 @@
   },
   {
    "count": 2,
-   "dst": "test_own_lines_are_one_write",
-   "src": "tests/host/test_shell_one_write_sh.c"
-  },
-  {
-   "count": 2,
    "dst": "test_append_restores_prior_size",
    "src": "tests/host/test_shell_redir_policy.c"
   },
@@ -11063,16 +11048,6 @@
   {
    "count": 2,
    "dst": "test_full_with_reader_would_block",
-   "src": "tests/host/test_stdout_relay.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_long_stream_slow_reader",
-   "src": "tests/host/test_stdout_relay.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_order_across_wraparound",
    "src": "tests/host/test_stdout_relay.c"
   },
   {
@@ -11468,11 +11443,6 @@
   {
    "count": 2,
    "dst": "test_a_value_that_shrinks_between_partial_reads_ends_the_line",
-   "src": "tests/host/test_sysattr.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_handle_table_is_bounded",
    "src": "tests/host/test_sysattr.c"
   },
   {
@@ -15997,11 +15967,6 @@
   },
   {
    "count": 1,
-   "dst": "test_non_integer_is_rejected",
-   "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
-  },
-  {
-   "count": 1,
    "dst": "test_non_positive_is_rejected",
    "src": "tools/dbt/tests/test_bspgen_main_task_stack.py"
   },
@@ -16392,11 +16357,6 @@
   },
   {
    "count": 1,
-   "dst": "test_guition_sdkconfig_board",
-   "src": "tools/dbt/tests/test_bspgen_riscv.py"
-  },
-  {
-   "count": 1,
    "dst": "test_psram_type_must_fit_the_chip",
    "src": "tools/dbt/tests/test_bspgen_riscv.py"
   },
@@ -16683,11 +16643,6 @@
   {
    "count": 1,
    "dst": "test_otg_on_a_p4_needs_the_key",
-   "src": "tools/dbt/tests/test_bspgen_usb_otg_port.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_otg_port_needs_mode_otg",
    "src": "tools/dbt/tests/test_bspgen_usb_otg_port.py"
   },
   {
@@ -22082,6 +22037,71 @@
   },
   {
    "count": 1,
+   "dst": "test_a_variable_left_in_the_shell_does_not_turn_the_product_build_into_the_diagnostic_one",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_every_two_core_test_has_a_seeded_fault_the_fault_programs_run",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_only_the_flag_turns_the_variable_on",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_backend_counter_exists_only_in_the_diagnostic_build",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_diagnostic_kernel_has_its_own_build_directory",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_emulator_run_passes_on_a_good_log_and_not_on_a_failed_one",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_fault_programs_are_in_the_host_gate",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_flag_is_on_flash_kernel_and_on_qemu",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_kconfig_default_is_off_and_nothing_shipped_turns_it_on",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_overlay_sets_only_the_one_symbol",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_platform_applies_the_overlay_only_for_the_variable",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_sources_are_compiled_only_under_the_symbol",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_target_run_prints_the_line_the_emulator_and_the_script_wait_for",
+   "src": "tools/dbt/tests/test_osal_conformance_target.py"
+  },
+  {
+   "count": 1,
    "dst": "test_a_clause_missing_from_the_header_is_seen",
    "src": "tools/dbt/tests/test_osal_contract_coverage.py"
   },
@@ -22144,6 +22164,21 @@
    "count": 1,
    "dst": "test_the_run_skips_nothing_and_includes_the_scheduler_tests",
    "src": "tools/dbt/tests/test_osal_freertos_host.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_pinned_espidf_still_needs_the_wrap_and_still_calls_it_from_queue_c",
+   "src": "tools/dbt/tests/test_osal_priority_inherit_wrap.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_repository_wraps_the_function_it_defines_the_wrapper_for",
+   "src": "tools/dbt/tests/test_osal_priority_inherit_wrap.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_verdict_tells_a_needed_wrap_from_a_redundant_and_a_dead_one",
+   "src": "tools/dbt/tests/test_osal_priority_inherit_wrap.py"
   },
   {
    "count": 1,
@@ -25978,11 +26013,6 @@
   {
    "count": 1,
    "dst": "test_keyboard_is_not_a_capability_token",
-   "src": "tools/dbt/tests/test_requires_keyboard.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_keyboard_not_bool_fails",
    "src": "tools/dbt/tests/test_requires_keyboard.py"
   },
   {
@@ -31084,6 +31114,7 @@
    "kernel/duneos_kernel/src/diag/ble_probe.c",
    "kernel/duneos_kernel/src/diag/ble_probe_model.c",
    "kernel/duneos_kernel/src/diag/ble_probe_model.h",
+   "kernel/duneos_kernel/src/diag/osal_conformance_target.c",
    "kernel/duneos_kernel/src/drivers/audio/codec_es8311.c",
    "kernel/duneos_kernel/src/drivers/audio/codec_es8311.h",
    "kernel/duneos_kernel/src/drivers/audio/drv_i2s.c",
@@ -31373,6 +31404,7 @@
    "profiles/t-embed-gfx/profile.yaml",
    "profiles/t-embed-recovery/profile.yaml",
    "profiles/t-embed-release/profile.yaml",
+   "project/espressif-freertos-priority-inherit-no-yield.md",
    "project/hal-ll-ledger.md",
    "project/hal-ll-surface.yaml",
    "project/icon-renderer-prototype.md",
@@ -31595,6 +31627,7 @@
    "sdkconfig.defaults",
    "sdkconfig.net-ram-probe",
    "sdkconfig.no-psram-exec",
+   "sdkconfig.osal-conformance",
    "sdkconfig.usb-fallback",
    "specs/SPEC-24-12-spidev-termios.md",
    "specs/SPEC-25-7-dbt-shell-run.md",
@@ -31921,6 +31954,7 @@
    "tests/board/net_tune/usb-fallback-watchdog.defaults",
    "tests/board/net_tune/usb-fallback.defaults",
    "tests/board/ntpd-offline.yaml",
+   "tests/board/osal-conformance.yaml",
    "tests/board/pinmux-01.yaml",
    "tests/board/poll-stop.yaml",
    "tests/board/posix-05-06.yaml",
@@ -32253,6 +32287,7 @@
    "tests/host/test_nfc_write.c",
    "tests/host/test_ntpd_conf.c",
    "tests/host/test_osal_conformance.c",
+   "tests/host/test_osal_conformance_faults.c",
    "tests/host/test_osal_conformance_freertos.c",
    "tests/host/test_osal_conformance_runner.c",
    "tests/host/test_osal_evgrp.c",
@@ -32659,8 +32694,10 @@
    "tools/dbt/tests/test_one_st7789_layer.py",
    "tools/dbt/tests/test_os_release.py",
    "tools/dbt/tests/test_osal_confinement.py",
+   "tools/dbt/tests/test_osal_conformance_target.py",
    "tools/dbt/tests/test_osal_contract_coverage.py",
    "tools/dbt/tests/test_osal_freertos_host.py",
+   "tools/dbt/tests/test_osal_priority_inherit_wrap.py",
    "tools/dbt/tests/test_osal_suite_includes.py",
    "tools/dbt/tests/test_perm_bits_match_abi.py",
    "tools/dbt/tests/test_port_inventory.py",
@@ -32897,6 +32934,7 @@
    "LWIP_NSC_IPV4_SETTINGS_CHANGED",
    "MTP_RC_INVALID_OBJECT_HANDLE",
    "OSAL_BACKEND_FREERTOS_ESP_IDF",
+   "OSAL_PORT_DELETE_STOPS_FIRST",
    "OSAL_PORT_TASK_SETTLE_SUSPENDED",
    "PN532_CMD_GET_FIRMWARE_VERSION",
    "PN532_CMD_IN_COMMUNICATE_THRU",
@@ -32905,6 +32943,7 @@
    "__retarget_lock_acquire_recursive",
    "__retarget_lock_release_recursive",
    "__wrap_esp_vfs_lwip_sockets_register",
+   "__wrap_osal_mutex_lock_timeout",
    "_assert_every_safe_path_is_staged",
    "_board_file_changed_under_run",
    "_brings_bus_up_before_the_card",
@@ -34081,6 +34120,7 @@
    "test_a_validate_auto_repeat_does_not_latch",
    "test_a_value_that_shrinks_between_partial_reads_ends_the_line",
    "test_a_value_the_chip_cannot_express_is_refused",
+   "test_a_variable_left_in_the_shell_does_not_turn_the_product_build_into_the_diagnostic_one",
    "test_a_variable_with_no_memory_says_so",
    "test_a_variant_never_collides_with_another_boards_directory",
    "test_a_variant_resolves_to_its_fragment_and_the_probe_to_its_switch",
@@ -35083,6 +35123,7 @@
    "test_every_tracked_profile_uses_only_the_new_names",
    "test_every_tracked_tinyusb_profile_satisfies_the_rule",
    "test_every_tracked_variant_is_listed_and_is_a_defaults_fragment",
+   "test_every_two_core_test_has_a_seeded_fault_the_fault_programs_run",
    "test_every_type_the_riscv_loader_applies_passes",
    "test_every_typedef_size_and_the_fd_set_are_frozen",
    "test_every_unconditional_symbol_defaults_to_y",
@@ -35274,14 +35315,12 @@
    "test_guition_declares_the_c6_and_emits_it",
    "test_guition_does_not_let_the_transport_restart_the_board",
    "test_guition_has_gpiochip_and_the_tool_to_drive_it",
-   "test_guition_sdkconfig_board",
    "test_guition_sdkconfig_carries_the_hosted_link",
    "test_h4_h5_and_h7_read_only_this_boots_klog_lines",
    "test_h_disabling_zeroes_in_the_same_step",
    "test_hal_header_is_sdk_free_and_returns_errno",
    "test_hal_lwip_start_returns_before_tcpip_init_when_a_thread_runs",
    "test_hal_wifi_header_names_no_esp_idf_type",
-   "test_handle_table_is_bounded",
    "test_handles_stable_after_full_enumeration",
    "test_has_long_key_names_what_a_pref_can_touch",
    "test_has_password_bounds_rounds",
@@ -35297,7 +35336,6 @@
    "test_help_without_the_file_lists_the_builtin_names",
    "test_helpers_and_cross_archive_names_follow_the_root",
    "test_hex_psk_is_accepted_unquoted",
-   "test_hi20_ring_evicts_oldest",
    "test_high_speed_chip_keeps_the_default",
    "test_high_speed_clock_is_accepted",
    "test_hold_1000_moves_the_threshold_up",
@@ -35338,7 +35376,6 @@
    "test_incremental_feed_matches_the_same_things_as_one_shot",
    "test_index_capacity_is_never_reused",
    "test_index_json_and_index_md_list_the_same_apps",
-   "test_index_reads_are_bounded",
    "test_index_storage_unavailable_falls_back",
    "test_inet_ntoa_formats_a_network_order_address",
    "test_info_and_debug_are_never_written",
@@ -35354,7 +35391,6 @@
    "test_init_yaml_is_rewritten_every_time_and_not_counted",
    "test_init_yaml_safe_is_staged",
    "test_initial_output_values_and_per_line_flags",
-   "test_input_never_touches_fd0",
    "test_installer_layout_uses_its_own_activation_script",
    "test_integrators_hold_while_saturated",
    "test_intent_case_is_normalised",
@@ -35373,7 +35409,6 @@
    "test_ipv4_entries_in_list_order",
    "test_ir_is_a_marker_capability",
    "test_isr_notify_wakes_a_waiter",
-   "test_isr_set_reports_no_wake",
    "test_it_carries_the_c6_and_the_two_planned_interfaces",
    "test_it_holds_with_jitter_and_noise_around",
    "test_it_starts_alone_or_beside_a_stopped_record",
@@ -35403,7 +35438,6 @@
    "test_keyboard_bool_is_valid_and_known",
    "test_keyboard_is_not_a_capability_token",
    "test_keyboard_maps_the_vocabulary",
-   "test_keyboard_not_bool_fails",
    "test_keyboard_not_required_is_never_flagged",
    "test_keyboard_verdict_has_a_single_derivation",
    "test_keys_confirm_needs_validate_and_nothing_else",
@@ -35419,7 +35453,6 @@
    "test_klog_this_boot_prints_after_the_last_marker",
    "test_klog_this_boot_without_a_marker_is_the_whole_dump",
    "test_known_board_does_not_warn",
-   "test_labels_ignore_the_prefs",
    "test_last_bg_crosses_the_hand_off",
    "test_last_close_deinits_once_and_releases_every_pin_idle_pulled",
    "test_latch_opt_out_on_a_plain_validate_key",
@@ -35463,7 +35496,6 @@
    "test_listed_cdc_configured_port_via_env_is_refused_with_a_rom_attached",
    "test_listen_on_an_address_an_interface_or_anything",
    "test_listen_spec_parses_any_address_and_interface_forms",
-   "test_listing_and_object_info",
    "test_literal_status_bars_fit_the_narrowest_panel",
    "test_load_capacity_reads_the_network_section",
    "test_load_profile_accepts_the_network_key",
@@ -35495,7 +35527,6 @@
    "test_long_command_within_the_line_limit_is_sent",
    "test_long_line_is_cut_and_ends_with_a_newline",
    "test_long_listing_through_stages",
-   "test_long_stream_slow_reader",
    "test_losing_restart_always_on_usb_shell_is_refused",
    "test_ls_reports_a_readdir_error_and_exits_nonzero",
    "test_lwips_esp_vfs_registration_is_named_nowhere_in_the_kernel",
@@ -35743,7 +35774,6 @@
    "test_nominal_is_the_sixteen_steps_in_order",
    "test_non_boolean_qemu_is_an_error_not_a_demotion",
    "test_non_espressif_configured_port_is_kept",
-   "test_non_integer_is_rejected",
    "test_non_positive_is_rejected",
    "test_non_slot_acquire_is_refused",
    "test_non_uart_consoles_emit_no_secondary_symbol",
@@ -35810,6 +35840,7 @@
    "test_only_the_arch_hal_includes_the_dhcp_server",
    "test_only_the_carousel_front_names_the_core",
    "test_only_the_common_function_resets_the_chip_in_the_usb_driver",
+   "test_only_the_flag_turns_the_variable_on",
    "test_only_the_hal_and_exec_psram_name_the_data_cache_window",
    "test_only_the_header_is_masked",
    "test_only_the_helper_spells_a_kernel_build_path",
@@ -35840,8 +35871,6 @@
    "test_open_target_never_touches_mtp_for_the_m5",
    "test_opening_a_denied_path_fails_the_test_that_did_it",
    "test_opi_default_copies_into_psram",
-   "test_options_after_the_lines",
-   "test_order_across_wraparound",
    "test_order_dropped_with_no_reader",
    "test_order_log_full_would_block_and_loses_nothing",
    "test_ordinary_names_are_not_taken_for_freertos",
@@ -35850,7 +35879,6 @@
    "test_osal_h_gets_its_backend_from_one_include",
    "test_osal_h_names_none_of_them",
    "test_otg_on_a_p4_needs_the_key",
-   "test_otg_port_needs_mode_otg",
    "test_otg_port_needs_the_cdc_shell",
    "test_other_boards_keep_their_choice",
    "test_other_function_is_refused_with_one_log_then_opens_after_release",
@@ -35863,9 +35891,7 @@
    "test_out_of_order_sends_nothing",
    "test_out_of_range_keeps_the_default",
    "test_out_of_range_or_non_integer_is_rejected",
-   "test_output_writes_exactly_n",
    "test_outside_arena_is_general",
-   "test_outside_frame_is_stream",
    "test_over_the_maximum_is_refused",
    "test_overflow_is_a_named_error_not_a_traceback",
    "test_overflow_marks_a_gap_and_the_capture_goes_on",
@@ -35874,7 +35900,6 @@
    "test_overlay_has_exactly_the_one_setting",
    "test_overlay_lays_sdk_files_over_upstream_but_never_the_config",
    "test_oversized_file_is_refused_by_name",
-   "test_own_lines_are_one_write",
    "test_own_names_are_not_freertos",
    "test_owned_entry_needs_readme_commit_and_altered",
    "test_owner_generation_mismatch_is_gone",
@@ -35897,7 +35922,6 @@
    "test_pathlib_readers_are_intercepted_too",
    "test_payload_freed_after_send_object",
    "test_payload_freed_on_reset_and_cancel",
-   "test_pcrel_lo12_without_hi20",
    "test_per_archive_adds_members_by_region",
    "test_perm_names_equals_the_abi_bits_exactly",
    "test_perm_to_config_has_the_same_bits",
@@ -36618,6 +36642,7 @@
    "test_the_axes_macro_follows_the_axes_key",
    "test_the_backend_builds_no_i2c_message_by_hand",
    "test_the_backend_calls_every_smbus_operation",
+   "test_the_backend_counter_exists_only_in_the_diagnostic_build",
    "test_the_backend_registers_nothing_with_the_esp_vfs_and_names_no_lwip",
    "test_the_background_scenario_is_reported_and_does_not_gate",
    "test_the_bad_cases_are_refused_naming_the_cause",
@@ -36818,6 +36843,7 @@
    "test_the_devkits_and_the_slotless_board_are_left_alone",
    "test_the_dhcp_seam_names_are_not_the_forbidden_identifiers",
    "test_the_dhcp_seam_offers_no_router_unless_asked_and_no_dns",
+   "test_the_diagnostic_kernel_has_its_own_build_directory",
    "test_the_digest_covers_the_harness_and_the_area",
    "test_the_directory_kinds_follow_msc_then_marker_then_hint",
    "test_the_display_block_is_the_dsi_panel",
@@ -36846,6 +36872,7 @@
    "test_the_empty_implementation_names_no_esp_idf_header",
    "test_the_empty_map_translates_nothing",
    "test_the_empty_string_draws_nothing",
+   "test_the_emulator_run_passes_on_a_good_log_and_not_on_a_failed_one",
    "test_the_encoded_table_is_the_fixture_byte_for_byte",
    "test_the_encoder_callback_reaches_none_of_it",
    "test_the_ending_and_the_absent_colmod",
@@ -36870,6 +36897,7 @@
    "test_the_facts_the_slice_adopts_are_present",
    "test_the_fallback_starts_ntpd_with_dash_q",
    "test_the_fat_window_keeps_the_complete_temp_file",
+   "test_the_fault_programs_are_in_the_host_gate",
    "test_the_fb_ioctl_abi_is_the_one_apps_were_built_against",
    "test_the_fb_size_helper_turns_the_panel_by_the_rotation",
    "test_the_feature_touches_no_audio_and_no_gpio15_rail",
@@ -36886,6 +36914,7 @@
    "test_the_fixture_cites_its_source",
    "test_the_fixtures_cover_the_four_shapes_of_the_spec",
    "test_the_flag_changes_nothing_else_in_the_fragment",
+   "test_the_flag_is_on_flash_kernel_and_on_qemu",
    "test_the_flags_bits_match_table_2_6",
    "test_the_flags_ioctl_clears_and_sets_up_through_the_registry",
    "test_the_flash_page_and_script_hard_code_no_version_and_no_board",
@@ -37004,6 +37033,7 @@
    "test_the_jtag_flash_ends_with_a_watchdog_reset_in_the_sysbin_command",
    "test_the_jtag_kernel_flash_goes_through_esptool_not_idf_py",
    "test_the_kconfig_declares_the_symbol",
+   "test_the_kconfig_default_is_off_and_nothing_shipped_turns_it_on",
    "test_the_kconfig_dependency_is_the_one_bspgen_gates_on",
    "test_the_kept_set_is_what_the_loader_stores",
    "test_the_kernel_and_the_capability_compile_the_unit",
@@ -37168,6 +37198,7 @@
    "test_the_output_is_exactly_the_documented_files",
    "test_the_overflow_is_given_back_to_the_byte_and_the_bound_holds",
    "test_the_overflow_never_holds_more_than_its_bound",
+   "test_the_overlay_sets_only_the_one_symbol",
    "test_the_overlay_variables_are_cleared_around_a_default_build",
    "test_the_overview_documents_the_posix_flags",
    "test_the_p4_app_libc_float_math_needs_no_software_double",
@@ -37204,9 +37235,11 @@
    "test_the_permanent_part_of_the_network_is_recorded_with_a_well_formed_figure_each",
    "test_the_permanent_rows_leave_the_cardputer_residue_remainder_visible_and_derived",
    "test_the_permission_bit_is_the_same_in_the_header_and_the_dbt_map",
+   "test_the_pinned_espidf_still_needs_the_wrap_and_still_calls_it_from_queue_c",
    "test_the_pinned_version_in_the_page_is_the_one_the_dev_doc_names",
    "test_the_plain_pool_keeps_its_figure",
    "test_the_planner_carries_the_rule_as_item_seven_outside_the_harness_blocks",
+   "test_the_platform_applies_the_overlay_only_for_the_variable",
    "test_the_platform_backend_owns_the_five_console_names",
    "test_the_policy_header_no_longer_lists_the_environment_as_a_criterion",
    "test_the_policy_names_no_exported_symbol_and_no_libdune_function",
@@ -37306,6 +37339,7 @@
    "test_the_reply_buffer_is_wiped_before_it_is_freed",
    "test_the_repo_ships_exactly_one_wallpaper_sample",
    "test_the_report_command_prints_those_rows",
+   "test_the_repository_wraps_the_function_it_defines_the_wrapper_for",
    "test_the_request_helper_refuses_when_the_output_values_do_not_fit",
    "test_the_reset_options_per_port_class",
    "test_the_resolution_leaves_with_a_watchdog_reset",
@@ -37435,6 +37469,7 @@
    "test_the_software_copy_lands_each_pixel_once_inside_the_buffer",
    "test_the_source_closes_its_descriptor_on_every_exit_path",
    "test_the_source_stats_line_is_parsable",
+   "test_the_sources_are_compiled_only_under_the_symbol",
    "test_the_spawn_hands_the_environment_over_before_it_launches",
    "test_the_speaker_amplifier_pin_is_still_held_low",
    "test_the_spill_floor_matches_the_loaders",
@@ -37493,6 +37528,7 @@
    "test_the_table_of_the_ledger_is_the_one_the_command_generates",
    "test_the_table_refuses_the_ninth_waiter",
    "test_the_target_comes_from_the_symbol_value_plus_the_addend",
+   "test_the_target_run_prints_the_line_the_emulator_and_the_script_wait_for",
    "test_the_task_watchdog_report_is_only_for_the_task_watchdog",
    "test_the_teardown_down_residue_and_lwipstats_scripts_are_checked_in",
    "test_the_teardown_is_a_kernel_io_section_that_ends_after_the_deinit",
@@ -37572,6 +37608,7 @@
    "test_the_user_doc_covers_the_three_desktops",
    "test_the_venv_dbt_bootstraps_can_run_the_pytest_gate",
    "test_the_verb_reference_lists_posix",
+   "test_the_verdict_tells_a_needed_wrap_from_a_redundant_and_a_dead_one",
    "test_the_version_guard_and_the_static_assertions_are_present",
    "test_the_version_is_the_one_release_reads",
    "test_the_view_follows_the_cursor_both_ways",

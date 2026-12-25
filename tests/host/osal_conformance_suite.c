@@ -1514,7 +1514,7 @@ static void boost_hog(void *raw)
 #else
 #define BOOST_HOG_PRIO ((uint8_t)(PRIO_HELPER + 1))
 #endif
-#define BOOST_WAIT_MS 200
+#define BOOST_WAIT_MS 500
 
 static int boost_lock(boost_t *b, uint32_t ms)
 {
