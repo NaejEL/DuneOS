@@ -121,10 +121,17 @@ static dsched_queue_t v_q;
 static uint32_t v_qb[2];
 static int v_obj, v_got, v_del, v_pend, v_gap;
 
+static dsched_evgrp_t bc_group;
+static dsched_task_t *bc_victim;
+static uint32_t bc_at_claim;
+
 void dsched_check_delete_begun(const dsched_task_t *t)
 {
     if (t == v_task) {
         v_pend = (t->wait_kind & DSCHED_WK_HANDED) != 0;
+    }
+    if (t == bc_victim) {
+        bc_at_claim = bc_group.bits;
     }
 }
 
@@ -683,6 +690,55 @@ static void test_a_delete_of_a_task_that_ends_itself_can_wait_until_it_is_reaped
     CHECK_INT((int)ed_dead_before_return, (int)ed_calls);
 }
 
+static uint32_t bc_jit;
+
+static void bc_waiter(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(100);
+    (void)dsched_evgrp_wait(&bc_group, 1u, true, false, DSCHED_FOREVER, NULL);
+    for (;;) {
+        dsched_sleep_us(1000);
+    }
+}
+
+static void bc_killer(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(100 + bc_jit);
+    (void)dsched_evgrp_set(&bc_group, 1u, NULL);
+    (void)dsched_task_delete(bc_victim);
+    for (;;) {
+        dsched_sleep_us(1000);
+    }
+}
+
+/* The victim reaches its wait while another core claims it. A task claimed before it took the lock took the bit it
+ * waits for and cleared it (clear_on_exit), and the bit was lost: the claim saw the bit set and no waiter had
+ * taken it, yet it was gone at the end. The gate at the head of the wait keeps a claimed task from taking it. */
+static void test_a_claimed_task_entering_an_event_wait_does_not_clear_the_bit(void)
+{
+    unsigned lost = 0, claims = 0;
+    for (uint32_t cost = 0; cost < 2; cost++) {
+        for (uint32_t s = 1; s <= 600; s++) {
+            begin_random(s, cost, NULL);
+            dsched_evgrp_init(&bc_group);
+            bc_jit = s % 4u;
+            bc_at_claim = 0;
+            bc_victim = sim_spawn("v", bc_waiter, NULL, 5, DSCHED_FIFO, 1);
+            sim_spawn("k", bc_killer, NULL, 5, DSCHED_FIFO, 0);
+            sim_run_until(3000);
+            CHECK(sim_violation() == NULL);
+            if ((bc_at_claim & 1u) != 0u) {
+                claims++;
+                lost += (bc_group.bits & 1u) == 0u;
+            }
+        }
+    }
+    CHECK(claims > 0u);
+    CHECK_INT((int)lost, 0);
+}
+
 /* A core's idle task has no frame to resume either, and neither has the service task: the hook is told, then the
  * core stops (a panic). On each core; the idle task of the other cores is not the victim. */
 static void test_a_stack_fault_of_an_idle_task_is_fatal_on_either_core(void)
@@ -741,6 +797,7 @@ int main(void)
     test_a_task_stopped_by_the_stack_limit_never_runs_again_on_either_core();
     test_a_set_that_wakes_many_in_batches_wakes_every_waiter();
     test_a_delete_of_a_task_that_ends_itself_can_wait_until_it_is_reaped();
+    test_a_claimed_task_entering_an_event_wait_does_not_clear_the_bit();
     test_a_stack_fault_of_an_idle_task_is_fatal_on_either_core();
     test_a_stack_fault_of_the_service_task_is_fatal();
 #endif
