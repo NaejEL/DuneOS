@@ -212,7 +212,7 @@ static inline bool duneos_usb_commission_hold_over(uint32_t elapsed_ms)
  * a /dev/gpiochip0 request) switches off, even for a microsecond, the pad of the OTG controller
  * that now sits on PHY 0; its receiver reads SE0, which is a bus reset, and the enumeration is
  * lost. So while the PHYs are swapped no ESP-IDF pin function may touch GPIO24-27: the kernel
- * configures them with its own register writes (hal_usb.h, duneos_hal_usb_pin_raw_*).
+ * configures them with its own register writes (hal_usb.h, arch/xtensa_esp32s3/hal/ll_pad.h).
  * ---------------------------------------------------------------------- */
 
 #define DUNEOS_USB_CONNECTOR_GPIO_FIRST 24
