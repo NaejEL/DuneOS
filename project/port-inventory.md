@@ -144,7 +144,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `CMakeLists.txt` | isa | none | keep | only the default board name `esp32s3-devkitc`; the SDK comes from the board's `sdk:` |
 | `platform/esp_idf/duneos_entry/CMakeLists.txt` | cfg | none | keep | `idf_component_register` of the entry component; the P4 reuses it as is |
 | `platform/esp_idf/duneos_entry/platform.c` | api, cfg, inc | none | keep | reset reason, boot-stack size and the USB-Serial-JTAG console; same API on the P4 |
-| `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; serves reads, select and writes of the UART console file from `hal_uart.c`'s ring and writer lock while its console port is open |
+| `platform/esp_idf/duneos_entry/jtag_port.c` | cfg, inc | none | keep | the one read of the USB-Serial-JTAG port the console terminal takes bytes from, with a zero wait (`duneos_platform_jtag_take`) |
+| `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; serves reads, select and writes of the UART console file from `hal_uart.c`'s ring and writer lock while its console port is open; routes the USB-Serial-JTAG console handles to the terminal while a shell owns the port |
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |

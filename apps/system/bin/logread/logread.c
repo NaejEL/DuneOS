@@ -8,6 +8,7 @@
 
 #include <dirent.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -18,6 +19,14 @@
 #include "logread_cli.h"
 
 extern int usleep(unsigned int useconds);
+
+static volatile sig_atomic_t s_interrupted;
+
+static void on_sigint(int sig)
+{
+    (void)sig;
+    s_interrupted = 1;
+}
 
 static void base_dir(char *o, size_t osz)
 {
@@ -85,9 +94,8 @@ void app_main(void)
         return;
     }
 
-    int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
-    fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
-    for (;;) {
+    signal(SIGINT, on_sigint);
+    while (!s_interrupted) {
         long grew = 0;
         for (size_t i = 0; i < files.count; i++) {
             char path[96];
@@ -103,9 +111,6 @@ void app_main(void)
             }
             close(fd);
         }
-        char c;
-        if (read(STDIN_FILENO, &c, 1) > 0 && c == '\x03') break;
         if (grew == 0) usleep(100000);
     }
-    fcntl(STDIN_FILENO, F_SETFL, flags);
 }

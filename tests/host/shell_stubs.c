@@ -223,6 +223,8 @@ int  g_stops[32], g_nstops;
 int  g_wait_calls;
 int  g_spawn_fail;
 int  g_job_end_after;
+int  g_wait_intr;     /* N > 0: the Nth wait on a running child is the one a Ctrl-C ends (the kernel stops it) */
+int  g_kstops;
 int  g_live_at_spawn;
 int  g_spawn_log[32], g_nlog;
 int  g_last_upstream;
@@ -264,6 +266,7 @@ void ch_reset(void)
     g_spawns = 0;
     g_spawn_fail = 0;
     g_job_end_after = 0;
+    g_wait_intr = g_kstops = 0;
     g_next_pid = 100;
     g_launches = 0;
     g_sh_hang = 0;
@@ -397,6 +400,11 @@ int duneos_child_wait_err(int pid, int *code, void (*sink)(const char *, int, vo
     g_wait_calls++;
     ch_t *c = ch_find(pid);
     if (!c) return -ECHILD;
+    if (g_wait_intr > 0 && !c->ended && --g_wait_intr == 0) {
+        g_kstops++;
+        for (int i = 0; i < MAX_CH; i++) if (g_ch[i].used && !g_ch[i].ended) { g_ch[i].ended = 1; g_ch[i].code = 130; }
+        return -EINTR;
+    }
     if (c->instant && !c->ended) instant_output(c);
     if (c->end_after && --c->end_after == 0) { c->ended = 1; c->code = 0; }
     if (c->outpos < c->outlen) {

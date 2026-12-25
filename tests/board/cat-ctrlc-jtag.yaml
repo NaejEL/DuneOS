@@ -1,0 +1,33 @@
+# CAT-CTRLC-01 stage 1, AC15: the same on the Guition in mode B (the USB connector as the JTAG console):
+#   python3 tools/dbt.py shell script tests/board/cat-ctrlc-jtag.yaml --usb <port> --log cat-ctrlc-jtag.log
+# Run it with `usbmode jtag` in effect, so that jtag_shell is the console. `ping` needs the network
+# up (a Wi-Fi link or the Ethernet); without one it ends at once with status 1 and the step fails
+# for that reason. The last two steps stop the shell from itself and start it again: a prompt must
+# come back (the script ends there, started from the board's other console when there is one).
+# Nothing touches /sd, /data, /dev/dsp or a pin.
+description: Ctrl-C stops ping, sleep and cat on the JTAG console with status 130, and the shell comes back after a stop and start.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ping 192.0.2.1
+    status: 130
+    timeout: 30
+    interrupt_after: 3
+  - kind: run
+    command: sleep 100
+    status: 130
+    interrupt_after: 2
+  - kind: run
+    command: cat
+    status: 130
+    interrupt_after: 1
+  - kind: run
+    command: echo alive
+    status: 0
+    expect:
+      - '^alive$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|forced after'

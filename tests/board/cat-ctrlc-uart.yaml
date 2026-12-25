@@ -1,0 +1,63 @@
+# CAT-CTRLC-01 stage 1, AC14: Ctrl-C stops the foreground whoever reads, on the real serial line.
+# One session on the M5Stack Core (profile m5stack-core-default), then the same file on the CardPuter:
+#   python3 tools/dbt.py shell script tests/board/cat-ctrlc-uart.yaml --usb <port> --log cat-ctrlc-uart.log
+# `interrupt_after` types Ctrl-C (0x03) after that many seconds and the runner sends the status mark again
+# once the prompt is back. Each command here waits for a key or for time, so none of them ends by itself
+# before the interrupt. Nothing touches /sd, /data, /dev/dsp or a pin. The PC half is
+# tests/board/serial_rx_first_transfer.py (digests equal), then three cold boots with a clean klog and
+# the median of `free` at idle compared with the base image (within 128 B): see board-runs-pending.md.
+description: Ctrl-C stops cat, sleep, a pipeline, a loop and a foreground beside a job, 20 times for cat, with status 130 and no forced stop in klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: repeat
+    count: 20
+    steps:
+    - kind: run
+      command: cat
+      status: 130
+      interrupt_after: 1
+  - kind: run
+    command: sleep 100
+    status: 130
+    interrupt_after: 2
+  - kind: run
+    command: cat | wc
+    status: 130
+    interrupt_after: 1
+  - kind: run
+    command: while true; do sleep 1; done
+    status: 130
+    interrupt_after: 3
+  - kind: run
+    command: sleep 15 &
+    status: 0
+  - kind: run
+    command: cat
+    status: 130
+    interrupt_after: 1
+  - kind: run
+    command: jobs
+    status: 0
+    expect:
+      - 'sleep'
+  - kind: run
+    command: cat &
+    status: 0
+  - kind: run
+    command: echo ok
+    status: 0
+    expect:
+      - '^ok$'
+  - kind: run
+    command: sleep 16
+    status: 0
+  - kind: run
+    command: echo after
+    status: 0
+    expect:
+      - '^after$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|forced after'

@@ -31,6 +31,8 @@
  *   - Syscall pointer validation: NULL + peripheral range check
  */
 
+#include "duneos/tty.h"
+#include "duneos/tty_stdin.h"
 #include "duneos/supervisor.h"
 #include "duneos/ambient.h"
 #include "duneos/vfs_lfs.h"
@@ -1734,6 +1736,7 @@ static void supervisor_task(void *arg)
         duneos_child_gone_t gone[DUNEOS_CHILD_MAX];
         osal_task_t         gone_task[DUNEOS_CHILD_MAX];
         int                 n_gone = duneos_child_parent_gone(&s_children, msg.task, gone);
+        duneos_tty_release(duneos_console_tty(), msg.task);
         for (int i = 0; i < n_gone; i++) {
             child_ext_t *gx = gone[i].ext;
             if (gx) gx->reader_gone = true;
@@ -1982,12 +1985,85 @@ static bool slot_pid_in_use(int pid)
 
 /* ----- public API -------------------------------------------------------- */
 
+/* ----- the terminal of a shell (ADR 087) ----------------------------------- */
+
+static const void *svc_slot_of_task(const void *task, void *ctx);
+
+static const void *tty_self(void)
+{
+    return osal_task_current();
+}
+
+static duneos_child_role_t tty_role(const void *owner)
+{
+    sv_lock();
+    duneos_child_role_t r = duneos_child_role(&s_children, owner, osal_task_current(),
+                                              svc_slot_of_task, NULL);
+    sv_unlock();
+    return r;
+}
+
+/* Ctrl-C: every program of the owner's foreground is asked to stop, as `stop` would, with
+ * the status of an interrupt; each ends at its next safe point or is forced after the grace
+ * period (ADR 060). */
+static int tty_interrupt(const void *owner)
+{
+    duneos_child_ref_t refs[DUNEOS_CHILD_MAX];
+    osal_task_t        tasks[DUNEOS_CHILD_MAX];
+
+    sv_lock();
+    int n = duneos_child_foreground(&s_children, owner, svc_slot_of_task, NULL, refs);
+    for (int i = 0; i < n; i++) {
+        app_slot_t *s = (app_slot_t *)refs[i].slot;
+        tasks[i] = NULL;
+        if (!s || s->gen != refs[i].gen) continue;
+        duneos_child_mark_stop_slot(&s_children, s, refs[i].gen, DUNEOS_CHILD_EXIT_INTR);
+        tasks[i] = slot_request_stop(s, SIGINT);
+    }
+    sv_unlock();
+
+    for (int i = 0; i < n; i++)
+        if (tasks[i]) duneos_vfs_task_wake(tasks[i]);
+    return n;
+}
+
+static bool tty_stdin_nonblock(int set)
+{
+    app_slot_t     *slot = slot_by_task_unsafe(osal_task_current());
+    duneos_child_t *c    = slot ? slot->child : NULL;
+    if (!c) return false;
+    if (set >= 0) c->nonblock0 = set != 0;
+    return c->nonblock0;
+}
+
+static const duneos_tty_host_ops_t s_tty_host = {
+    .self           = tty_self,
+    .role           = tty_role,
+    .interrupt      = tty_interrupt,
+    .stop_pending   = duneos_supervisor_stop_pending,
+    .stdin_nonblock = tty_stdin_nonblock,
+};
+
+static duneos_tty_t s_tty = DUNEOS_TTY_INIT(&s_tty_host);
+
+duneos_tty_t *duneos_console_tty(void)
+{
+    return &s_tty;
+}
+
+static const duneos_stdin_hooks_t s_stdin_hooks = {
+    .fcntl  = duneos_tty_stdin_fcntl,
+    .ioctl  = duneos_tty_stdin_ioctl,
+    .select = duneos_tty_stdin_select,
+};
+
 int duneos_supervisor_init(void)
 {
     __atomic_store_n(&s_slot_head, NULL, __ATOMIC_RELEASE);   /* slots are allocated lazily on first launch */
     s_active_count = 0;
     duneos_child_table_init(&s_children);
     s_children.pid_in_use = slot_pid_in_use;
+    duneos_vfs_set_stdin_hooks(&s_stdin_hooks);
     duneos_vfs_section_leave_hook = duneos_supervisor_io_leave;
     duneos_vfs_section_enter_hook = duneos_supervisor_io_enter;
     duneos_lfs_progress_hook = duneos_supervisor_io_progress;
@@ -3790,6 +3866,9 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
     const uint32_t t0 = osal_uptime_ms();
 
     for (;;) {
+        /* A wait that may block is where the owner's terminal is looked at (ADR 087): a
+         * Ctrl-C has stopped the foreground by now and this wait reports it, once. */
+        if (timeout_ms != 0 && duneos_tty_owner_wait(duneos_console_tty()) == -EINTR) return -EINTR;
         sv_lock();
         duneos_child_t *c = duneos_child_of(&s_children, self, pid);
         child_ext_t *x    = c ? c->ext : NULL;
@@ -3823,6 +3902,8 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
             if (elapsed >= timeout_ms) return -ETIMEDOUT;
             wait = timeout_ms - elapsed;
         }
+        if (duneos_tty_caller_owns(duneos_console_tty()) && wait > DUNEOS_TTY_SLICE_MS)
+            wait = DUNEOS_TTY_SLICE_MS;
         if (duneos_sem_take_stop(x->wake, wait) == -EINTR &&
             duneos_supervisor_signal_point())
             return -EINTR;

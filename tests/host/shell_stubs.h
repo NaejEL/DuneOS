@@ -113,6 +113,8 @@ extern int  g_stops[32], g_nstops;
 extern int  g_wait_calls;
 extern int  g_spawn_fail;
 extern int  g_job_end_after;
+extern int  g_wait_intr;          /* N > 0: the Nth wait on a running child ends in EINTR, the kernel having stopped it */
+extern int  g_kstops;             /* the stops the kernel made that way */
 extern int  g_live_at_spawn;
 extern int  g_spawn_log[32], g_nlog;
 extern char g_spawn_paths[32][128];

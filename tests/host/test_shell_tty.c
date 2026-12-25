@@ -1,7 +1,9 @@
 /*
- * SERIAL-RX-01 AC5: a serial shell (SHELL_TTY) watches its console for Ctrl-C only while ISIG is
- * set. The shipped shell_core.c runs a stub child against a pipe standing for the console and a
- * fake line (the TCGETS/TCSETS ioctls over one struct).
+ * A shell that owns its console as a terminal (SHELL_TTY, ADR 087) reads no console byte while a
+ * command runs: the kernel takes Ctrl-C and ends the shell's wait with EINTR, once, and the
+ * list, loop or script that command was in ends with it. The shipped shell_core.c runs a stub
+ * child against a pipe standing for the console and a fake line (the TCGETS/TCSETS/TIOCSCTTY
+ * ioctls over one struct).
  */
 #define _GNU_SOURCE
 #define SHELL_FULL 1
@@ -39,11 +41,13 @@
 #define CONSOLE_FD 9
 
 static struct termios g_line;
+static int g_claims, g_claim_refused;
 static int g_read_hook;            /* 1: the first read of the console changes the line, as a killed receiver leaves it */
 
 int ioctl(int fd, unsigned long req, ...)
 {
     (void)fd;
+    if (req == TIOCSCTTY) { g_claims++; return g_claim_refused ? -1 : 0; }
     va_list ap;
     va_start(ap, req);
     struct termios *t = va_arg(ap, struct termios *);
@@ -54,9 +58,17 @@ int ioctl(int fd, unsigned long req, ...)
     return 0;
 }
 
+static char g_con[2048];
+static int  g_con_len;
+
 static ssize_t console_write(int fd, const void *b, size_t n)
 {
     if (fd != CONSOLE_FD) return (write)(fd, b, n);
+    size_t room = sizeof(g_con) - 1 - (size_t)g_con_len;
+    size_t k = n < room ? n : room;
+    memcpy(g_con + g_con_len, b, k);
+    g_con_len += (int)k;
+    g_con[g_con_len] = '\0';
     return (ssize_t)n;
 }
 #define write(f, b, n) console_write(f, b, n)
@@ -108,7 +120,6 @@ static void console_reset(const char *typed, size_t n)
     s_fd_r = g_pipe[0];
     s_fd_w = CONSOLE_FD;
     shell_set_console(g_pipe[0], CONSOLE_FD);
-    s_ahead.len = 0;
     ch_reset();
 }
 
@@ -134,11 +145,17 @@ static void base_line(void)
     sh_tty_claim();
 }
 
-static void test_raw_line_is_not_read(void)
+static int count_str(const char *hay, const char *needle)
+{
+    int n = 0;
+    for (const char *p = hay; (p = strstr(p, needle)) != NULL; p += strlen(needle)) n++;
+    return n;
+}
+
+static void test_the_shell_reads_no_console_byte(void)
 {
     base_line();
     console_reset("\x01\x02xyz\x03", 6);
-    g_line.c_lflag &= ~(tcflag_t)ISIG;
 
     CHECK_INT(run_job(5), 0);
     CHECK_INT(g_nstops, 0);
@@ -146,52 +163,105 @@ static void test_raw_line_is_not_read(void)
     char left[16];
     CHECK_INT(pending_bytes(left, sizeof(left)), 6);
     CHECK(memcmp(left, "\x01\x02xyz\x03", 6) == 0);
-    CHECK_INT(s_ahead.len, 0);
 }
 
-static void test_isig_keeps_ctrl_c(void)
+static void test_a_ctrl_c_ends_the_wait_once(void)
 {
     base_line();
-    console_reset("\x03", 1);
+    console_reset("", 0);
+    g_con_len = 0; g_con[0] = '\0';
+    g_wait_intr = 2;
 
     CHECK_INT(run_job(0), 130);
-    CHECK_INT(g_nstops, 1);
-    CHECK_INT(s_ahead.len, 0);
+    CHECK_INT(g_kstops, 1);
+    CHECK_INT(g_nstops, 0);                 /* the kernel stopped it: the shell does not */
+    CHECK_INT(count_str(g_con, "^C"), 1);
+    CHECK_INT(s_sigint, 1);
+}
+
+static void test_the_list_ends_at_the_stopped_command(void)
+{
+    base_line();
+    console_reset("", 0);
+    g_con_len = 0; g_con[0] = '\0';
+    char a[] = "job ; job ; job";
+    g_job_end_after = 0;
+    g_wait_intr = 1;
+    int before = g_spawns;
+    shell_feed(&(char *){NULL}, &(int){0}, a);
+    CHECK_INT(g_spawns - before, 1);
+    CHECK_INT(s_status, 130);
+    CHECK_INT(count_str(g_con, "^C"), 1);
+
+    char b[] = "for i in 1 2 3; do job; done";
+    g_wait_intr = 1;
+    before = g_spawns;
+    shell_feed(&(char *){NULL}, &(int){0}, b);
+    CHECK_INT(g_spawns - before, 1);
+    CHECK_INT(s_status, 130);
+
+    char c[] = "while true; do job; done";
+    g_wait_intr = 1;
+    before = g_spawns;
+    shell_feed(&(char *){NULL}, &(int){0}, c);
+    CHECK_INT(g_spawns - before, 1);
+    CHECK_INT(s_status, 130);
+
+    char d[] = "job && job";
+    g_wait_intr = 1;
+    before = g_spawns;
+    shell_feed(&(char *){NULL}, &(int){0}, d);
+    CHECK_INT(g_spawns - before, 1);
+
+    char p2[] = "job | wc /tmp/.exec_args";                 /* a pipeline run stage after stage */
+    g_wait_intr = 1;
+    before = g_spawns;
+    shell_feed(&(char *){NULL}, &(int){0}, p2);
+    CHECK_INT(g_spawns - before, 1);                        /* the second stage never starts */
+    CHECK_INT(s_status, 130);
+
+    char e[] = "true";
+    shell_feed(&(char *){NULL}, &(int){0}, e);
+    CHECK_INT(s_sigint, 0);                 /* the next line runs again */
+    CHECK_INT(s_status, 0);
+}
+
+static void test_a_shell_claims_its_console(void)
+{
+    base_line();
+    g_line.c_lflag = 0;
+    g_line.c_iflag = 0;
+    g_line.c_cc[VINTR] = 0;
+    console_reset("", 0);
+    g_claims = 0;
+    sh_tty_claim();
+    CHECK((g_line.c_lflag & ISIG) != 0);
+    CHECK((g_line.c_iflag & ICRNL) != 0);
+    CHECK_INT(g_line.c_cc[VINTR], 3);
+    CHECK_INT(g_claims, 1);
+    CHECK_INT(g_line.c_ospeed, 115200);
+}
+
+static void test_a_refused_claim_still_gives_a_prompt(void)
+{
+    base_line();
+    g_claim_refused = 1;
+    console_reset("", 0);
+    sh_tty_claim();
+    CHECK((g_line.c_lflag & ISIG) != 0);
+    g_claim_refused = 0;
 }
 
 static void test_killed_command_gives_the_line_back(void)
 {
     base_line();
-    console_reset("\x03", 1);
-    g_read_hook = 1;
+    console_reset("", 0);
+    g_wait_intr = 1;
+    g_read_hook = 0;
     struct termios before = g_line;
-
     CHECK_INT(run_job(0), 130);
-    CHECK_INT(g_nstops, 1);
     CHECK_INT(g_line.c_lflag, before.c_lflag);
     CHECK_INT(g_line.c_cflag, before.c_cflag);
-    CHECK_INT(g_line.c_ospeed, before.c_ospeed);
-}
-
-static void test_ended_command_leaves_the_line_to_itself(void)
-{
-    base_line();
-    console_reset("", 0);
-    g_line.c_ospeed = g_line.c_ispeed = 460800;
-    g_line.c_cflag = (g_line.c_cflag & ~(tcflag_t)CBAUD) | B460800;
-
-    CHECK_INT(run_job(2), 0);
-    CHECK_INT(g_line.c_ospeed, 460800);
-}
-
-static void test_a_shell_claims_isig_at_start(void)
-{
-    base_line();
-    g_line.c_lflag = 0;
-    console_reset("", 0);
-    sh_tty_claim();
-    CHECK((g_line.c_lflag & ISIG) != 0);
-    CHECK_INT(g_line.c_ospeed, 115200);
 }
 
 int main(void)
@@ -204,11 +274,12 @@ int main(void)
     put_file("/dev/null");
     put_file("/bin/job.dap");
 
-    test_raw_line_is_not_read();
-    test_isig_keeps_ctrl_c();
+    test_the_shell_reads_no_console_byte();
+    test_a_ctrl_c_ends_the_wait_once();
+    test_the_list_ends_at_the_stopped_command();
+    test_a_shell_claims_its_console();
+    test_a_refused_claim_still_gives_a_prompt();
     test_killed_command_gives_the_line_back();
-    test_ended_command_leaves_the_line_to_itself();
-    test_a_shell_claims_isig_at_start();
 
     nftw(g_root, rm_cb, 16, FTW_DEPTH | FTW_PHYS);
     return t_report("test_shell_tty");

@@ -52,6 +52,16 @@ void duneos_hal_uart_deinit(duneos_hal_uart_t *h) { (void)h; }
 int  duneos_hal_uart_read(duneos_hal_uart_t *h, void *buf, size_t len) { (void)h; (void)buf; (void)len; return 0; }
 int  duneos_hal_uart_configure(duneos_hal_uart_t *h, const duneos_hal_uart_line_t *l) { (void)h; (void)l; return 0; }
 int  duneos_hal_uart_flush_rx(duneos_hal_uart_t *h) { (void)h; return 0; }
+int  duneos_hal_uart_take(duneos_hal_uart_t *h, void *buf, size_t len) { (void)h; (void)buf; (void)len; return 0; }
+int  duneos_hal_uart_wait(duneos_hal_uart_t *h, uint32_t ms) { (void)h; (void)ms; return 0; }
+static duneos_tty_t g_tty;
+duneos_tty_t *duneos_console_tty(void) { return &g_tty; }
+bool duneos_tty_dev_active(const duneos_tty_t *t, const void *d) { (void)t; (void)d; return false; }
+int  duneos_tty_read_dev(duneos_tty_t *t, void *b, size_t n) { (void)t; (void)b; (void)n; return -ENXIO; }
+int  duneos_tty_claim(duneos_tty_t *t, void *d, const duneos_tty_port_ops_t *p, struct termios *o)
+{ (void)t; (void)d; (void)p; (void)o; return 0; }
+bool duneos_tty_owned(const duneos_tty_t *t, const void *d) { (void)t; (void)d; return false; }
+void duneos_tty_flush(duneos_tty_t *t) { (void)t; }
 int  duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t t) { (void)h; (void)t; return 0; }
 
 int duneos_hal_uart_write(duneos_hal_uart_t *h, const void *buf, size_t len)

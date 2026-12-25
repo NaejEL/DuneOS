@@ -22,6 +22,7 @@ cat [FILE...]
 
 With no file name, or with `-` as the name, `cat` copies what it is given on its
 input. That is how it is used after a pipe. It has no options.
+On a serial console, with no pipe, it waits for what you type until Ctrl-C stops it.
 
 If a file cannot be opened, `cat` prints the reason, carries on with the next one
 and ends with status 1.

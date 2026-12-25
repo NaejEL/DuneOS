@@ -365,13 +365,8 @@ int duneos_hal_uart_console_read(void *buf, size_t len, bool nonblock)
     }
 }
 
-int duneos_hal_uart_console_wait(uint32_t timeout_ms)
+int duneos_hal_uart_wait(duneos_hal_uart_t *h, uint32_t timeout_ms)
 {
-    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
-    if (!h || osal_in_isr()) {
-        errno = ENODEV;
-        return -1;
-    }
     uint32_t start = osal_uptime_ms();
     for (;;) {
         osal_critical_enter(&h->lock);
@@ -386,6 +381,21 @@ int duneos_hal_uart_console_wait(uint32_t timeout_ms)
             return 0;
         (void)osal_sem_take(h->rx_data, timeout_ms - waited);
     }
+}
+
+int duneos_hal_uart_take(duneos_hal_uart_t *h, void *buf, size_t len)
+{
+    return (int)ring_pop(h, buf, len);
+}
+
+int duneos_hal_uart_console_wait(uint32_t timeout_ms)
+{
+    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
+    if (!h || osal_in_isr()) {
+        errno = ENODEV;
+        return -1;
+    }
+    return duneos_hal_uart_wait(h, timeout_ms);
 }
 
 /* The FIFO and the shifter are both empty. The status word follows the FIFO by a few APB cycles,

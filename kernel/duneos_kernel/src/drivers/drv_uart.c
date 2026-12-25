@@ -3,6 +3,7 @@
 #include "duneos/hal_uart.h"
 #include "duneos/klog.h"
 #include "duneos/supervisor.h"
+#include "duneos/tty.h"
 #include "termios_dev.h"
 #include "pinmux.h"
 #include "board_config.h"
@@ -35,6 +36,15 @@ static ssize_t uart_read_cb(duneos_devfd_t *fd, void *buf, size_t len)
 {
     uart_dev_t *d = (uart_dev_t *)fd->drv;
     if (!uart_enter(d)) { errno = EBADF; return -1; }
+    duneos_tty_t *tty = duneos_console_tty();
+    if (duneos_tty_dev_active(tty, d)) {
+        int rc = duneos_tty_read_dev(tty, buf, len);
+        if (rc != -ENXIO) {
+            uart_leave(d);
+            if (rc < 0) { errno = -rc; return -1; }
+            return rc;
+        }
+    }
     ssize_t n = duneos_hal_uart_read(d->h, buf, len);
     uart_leave(d);
     return n;
@@ -77,6 +87,7 @@ static int uart_apply(void *ctx, const duneos_hal_uart_line_t *line)
 static int uart_flush_rx(void *ctx)
 {
     uart_dev_t *d = ctx;
+    if (duneos_tty_owned(duneos_console_tty(), d)) duneos_tty_flush(duneos_console_tty());
     return duneos_hal_uart_flush_rx(d->h) == 0 ? 0 : -(errno ? errno : EIO);
 }
 
@@ -87,18 +98,47 @@ static int uart_drain(void *ctx)
         ? 0 : -(errno ? errno : EIO);
 }
 
+static const duneos_termios_ops_t s_termios_ops = {
+    .apply        = uart_apply,
+    .flush_rx     = uart_flush_rx,
+    .drain        = uart_drain,
+    .arg_readable = duneos_supervisor_check_user_ptr,
+    .arg_writable = duneos_supervisor_check_app_writable_ptr,
+};
+
+static int tty_take(void *drv, void *buf, size_t n)
+{
+    return duneos_hal_uart_take(((uart_dev_t *)drv)->h, buf, n);
+}
+
+static int tty_wait(void *drv, uint32_t ms)
+{
+    return duneos_hal_uart_wait(((uart_dev_t *)drv)->h, ms);
+}
+
+static int tty_ioctl(void *drv, int cmd, void *arg)
+{
+    uart_dev_t *d = drv;
+    return duneos_termios_ioctl(&d->tio, &s_termios_ops, d, cmd, arg);
+}
+
+static void tty_flush(void *drv)
+{
+    (void)duneos_hal_uart_flush_rx(((uart_dev_t *)drv)->h);
+}
+
+static const duneos_tty_port_ops_t s_tty_port = {
+    .take = tty_take, .wait = tty_wait, .ioctl = tty_ioctl, .flush = tty_flush,
+};
+
 static int uart_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
 {
-    static const duneos_termios_ops_t ops = {
-        .apply        = uart_apply,
-        .flush_rx     = uart_flush_rx,
-        .drain        = uart_drain,
-        .arg_readable = duneos_supervisor_check_user_ptr,
-        .arg_writable = duneos_supervisor_check_app_writable_ptr,
-    };
     uart_dev_t *d = (uart_dev_t *)fd->drv;
+    if (cmd == TIOCSCTTY)
+        return d->cfg.use_as_console ? duneos_tty_claim(duneos_console_tty(), d, &s_tty_port, &d->tio)
+                                     : -ENOTTY;
     if (!uart_enter(d)) { errno = EBADF; return -1; }
-    int rc = duneos_termios_ioctl(&d->tio, &ops, d, cmd, arg);
+    int rc = duneos_termios_ioctl(&d->tio, &s_termios_ops, d, cmd, arg);
     uart_leave(d);
     return rc;
 }
