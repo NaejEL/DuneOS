@@ -20,6 +20,7 @@
 
 #include "duneos/klog.h"
 #include "duneos/mtp.h"
+#include "duneos/pm.h"
 #include "duneos/sd_admin.h"
 #include "duneos/vfs.h"
 
@@ -319,6 +320,22 @@ static bool admin_busy_probe(void *ctx)
     return sd_admin_busy();
 }
 
+/* ADR 067: a session holds a CPU wake lock, so a sleep request names it and is
+ * refused unless forced. */
+static int s_pm_session = -1;
+
+static void session_lock_hook(void *ctx, bool open)
+{
+    (void)ctx;
+    if (open && s_pm_session < 0) {
+        s_pm_session = duneos_pm_open("mtp");
+        duneos_pm_acquire(s_pm_session, PM_LOCK_CPU);
+    } else if (!open) {
+        duneos_pm_close(s_pm_session);
+        s_pm_session = -1;
+    }
+}
+
 static bool session_open_now(void)
 {
     return s.up && mtp_session_open(&s_mtp);
@@ -541,6 +558,7 @@ static uint16_t mtp_drv_open(uint8_t rhport, tusb_desc_interface_t const *itf, u
     mtp_set_serial(&s_mtp, drv_usb_serial());
     mtp_set_notice(&s_mtp, index_notice, NULL);
     mtp_set_admin_busy(&s_mtp, admin_busy_probe, NULL);
+    mtp_set_session_hook(&s_mtp, session_lock_hook, NULL);
     sd_admin_set_mtp_probe(session_open_now);
     s.up = true;
     s.st = ST_IDLE;

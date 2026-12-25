@@ -13,6 +13,7 @@
 #include "duneos/init.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
+#include "duneos/platform.h"
 #include "duneos/supervisor.h"
 #include "tassert.h"
 
@@ -33,6 +34,8 @@ osal_mutex_t osal_mutex_create(void) { return (osal_mutex_t)1; }
 int  osal_mutex_lock(osal_mutex_t m) { (void)m; return 0; }
 int  osal_mutex_unlock(osal_mutex_t m) { (void)m; return 0; }
 void osal_delay_ms(uint32_t ms) { (void)ms; }
+
+duneos_reset_cause_t duneos_platform_reset_cause(void) { return DUNEOS_RESET_OTHER; }
 
 void duneos_supervisor_set_exit_observer(duneos_exit_observer_fn fn) { s_observer = fn; }
 

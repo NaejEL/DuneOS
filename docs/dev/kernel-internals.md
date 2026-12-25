@@ -511,6 +511,31 @@ attribute by registering an ops table (`duneos_sysfs_power_supply_register`,
 (`sys_node_perm`, `proc_node_perm`); a path with no row is refused
 ([ADR 084](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/084-sysfs-and-proc-attribute-tree.md)).
 
+## Wake locks and deep sleep
+
+`/dev/power` ([ADR 067](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/067-wake-locks-and-deep-sleep.md))
+takes four ioctls from `<duneos/pm_ioctl.h>` and needs the `POWER` permission bit. A lock
+(`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`) belongs to the file descriptor, so `close()` and any app
+exit release it. `src/power/pm_lock.c` is the pure, host-tested ledger (8 holders, a type
+counts once per holder); `pm.c` serialises it and applies the display lock to the idle policy
+(`screen_idle_set_display_lock`: held, the screen never goes off; the last release restarts
+the countdown). Kernel code holds a lock through `duneos/pm.h` (`duneos_pm_open`,
+`duneos_pm_acquire`, `duneos_pm_close`), not exported: `/dev/dsp` holds the CPU from open to
+close and the MTP responder for a session.
+
+`PM_SUSPEND` runs `duneos_pm_suspend`: `pm_suspend_decide` (pure) refuses without a wake pin
+(`ENOTSUP`) or with a CPU lock held and no `PM_SUSPEND_FORCE` (`EBUSY`, one klog line naming the
+holders); then it waits for the wake pin to read inactive for 50 ms (5 s at most; the pin is
+configured once at boot and only read here, so a wake key that is also a button keeps its
+interrupt when the sleep is refused; a stop sent to the caller ends the wait with `EINTR`, and the wait reports progress to the kernel section it runs in), ejects `/sd`
+through the `/dev/sdctl` path (`EAGAIN` when the card is in use), looks at the CPU locks once more
+(a lock taken meanwhile refuses with `EBUSY` and the card is remounted), arms the wake source,
+switches the panel off and enters deep sleep.
+All SDK sleep calls live in the arch HAL behind `duneos/hal_sleep.h`. Wake is a reboot: the boot
+core logs `previous reset: deep sleep wake (pin N)` or `(timer)`, `PM_GET_STATUS` reports it, and
+`init.c` skips the recovery-pin read for that reset reason only. The wake pin is `power.wake_pin`
+in `board.yaml`.
+
 ## Backlight
 
 `src/drivers/backlight/drv_backlight.c` registers its ops with the `/sys` tree as

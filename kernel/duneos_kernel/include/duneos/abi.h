@@ -144,13 +144,16 @@
  *     former reserved bytes (NET-SVC-01). Flags of 0 behave as before, the struct
  *     size is unchanged, no symbol is added. Additive and backward-compatible: apps
  *     declaring <=20 still load.
+ * v22: adds the permission bit DUNEOS_PERM_POWER (bit 15) for `/dev/power`
+ *     (PWR-03, ADR 067): wake locks and deep sleep, four ioctls on a new node.
+ *     No export. Additive and backward-compatible: apps declaring <=21 still load.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
  * the patch counts releases with no ABI change.
  */
-#define DUNEOS_ABI_VERSION      21
-#define DUNEOS_VERSION_STRING   "0.21.0"
+#define DUNEOS_ABI_VERSION      22
+#define DUNEOS_VERSION_STRING   "0.22.0"
 
 /* ELF section name where the app embeds its manifest JSON */
 #define DUNEOS_MANIFEST_SECTION ".duneos_manifest"
@@ -193,6 +196,7 @@ typedef struct {
 #define DUNEOS_PERM_TIME        (1u << 12)  /* set the wall clock: settimeofday (ADR 053) */
 #define DUNEOS_PERM_FIRMWARE    (1u << 13)  /* read and update companion chip firmware via /dev/companion<N> (ADR 076) */
 #define DUNEOS_PERM_NET_ADMIN   (1u << 14)  /* change interface addressing, routes and DHCP servers: the SIOC* writes (ADR 079) */
+#define DUNEOS_PERM_POWER       (1u << 15)  /* open /dev/power: wake locks and deep sleep (ADR 067) */
 
 /*
  * One entry in the kernel export symbol table.

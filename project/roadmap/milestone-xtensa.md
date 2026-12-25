@@ -38,9 +38,9 @@ respect).
    - [ ] **PWR-02 — automatic light sleep** (`CONFIG_PM_ENABLE` + tickless idle). Blocked by
      USB-Serial-JTAG/CDC dropping in light sleep; INPUT-ISR-01 lifts the polled-input blocker
      (the CardPuter matrix keeps its scan and cannot wake on a key).
-   - [ ] **PWR-03 — "sleep" menu entry / button** ([spec](../../specs/SPEC-pwr-03-sleep-and-wake-locks.md), proposed) = deep sleep, wake on an RTC GPIO; wake is a
-     reboot. The CardPuter's matrix keyboard cannot wake the chip, a dedicated button can.
-   - [ ] **Wake locks** (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`), moved from Phase 31.
+   - [~] **PWR-03 — "sleep" menu entry / button** ([spec](../../specs/SPEC-pwr-03-sleep-and-wake-locks.md), [ADR 067](../../docs/adr/067-wake-locks-and-deep-sleep.md)) = deep sleep, wake on an RTC GPIO; wake is a
+     reboot. `power sleep`, Settings "Sleep", G0 on the CardPuter and the side key on the T-Embed. Delivered on the host and build gates; board runs AC15 and AC21-AC24 open ([Pending board runs](board-runs-pending.md)).
+   - [~] **Wake locks** (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`, `/dev/power`, bit `POWER`), moved from Phase 31. Same delivery and board runs.
 3. **Settings and look.**
    - [ ] SETTINGS-03..07 (§4sexies).
    - [~] **System-wide theme**: DELIVERED by SETTINGS-02 (code and host gates; board runs in [Pending board runs](board-runs-pending.md)).

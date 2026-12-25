@@ -77,7 +77,7 @@ static void test_visibility(void)
     sm_caps_t none = { 0 };
     sm_caps_t all  = { .battery = true, .sd_available = true, .wifi_state = true,
                        .wifi_app = true, .sdctl = true,
-                       .backlight_dimmable = true, .led_ring = true };
+                       .backlight_dimmable = true, .can_sleep = true, .led_ring = true };
 
     CHECK(!sm_panel_visible(SM_BATTERY, &none));
     CHECK(sm_panel_visible(SM_BATTERY, &all));
@@ -106,13 +106,15 @@ static void test_visibility(void)
     CHECK_INT(sm_visible_panels(&all, ids), SM_PANEL_COUNT);
     CHECK_INT(ids[0], SM_ABOUT);
     CHECK_INT(ids[SM_PANEL_COUNT - 1], SM_RESTART);
-    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 6);
+    CHECK_INT(sm_visible_panels(&none, ids), SM_PANEL_COUNT - 7);
     CHECK_INT(ids[3], SM_THEME);
     CHECK_INT(count_visible(&none, SM_BATTERY), 0);
     CHECK_INT(count_visible(&none, SM_NETWORK), 0);
     CHECK_INT(count_visible(&none, SM_BRIGHTNESS), 0);
     CHECK_INT(count_visible(&all, SM_BRIGHTNESS), 1);
     CHECK_INT(count_visible(&none, SM_SDCARD), 0);
+    CHECK_INT(count_visible(&none, SM_SLEEP), 0);
+    CHECK_INT(count_visible(&all, SM_SLEEP), 1);
     CHECK_INT(count_visible(&all, SM_SDCARD), 1);
     CHECK_INT(count_visible(&none, SM_ABOUT), 1);
     CHECK_INT(count_visible(&none, SM_INPUT), 1);
@@ -560,8 +562,8 @@ static void test_brightness_panel(void)
     CHECK_INT(SM_BRIGHTNESS, SM_WALLPAPER + 1);
 
     int ids[SM_PANEL_COUNT];
-    CHECK_INT(sm_visible_panels(&off, ids), SM_PANEL_COUNT - 3);
-    CHECK_INT(sm_visible_panels(&on, ids), SM_PANEL_COUNT - 2);
+    CHECK_INT(sm_visible_panels(&off, ids), SM_PANEL_COUNT - 4);
+    CHECK_INT(sm_visible_panels(&on, ids), SM_PANEL_COUNT - 3);
 
     CHECK_INT(sm_brightness_snap(0), 10);
     CHECK_INT(sm_brightness_snap(9), 10);
@@ -941,6 +943,38 @@ static void test_ap_start_status_never_outlives_its_outcome(void)
     CHECK(strstr(line, "secret") == NULL);
 }
 
+static void test_sleep_failure_messages(void)
+{
+    char m[48];
+    sm_sleep_fail_msg(EBUSY, false, 2, "Device busy", m, sizeof(m));
+    CHECK_STR(m, "Busy: audio or a USB transfer");
+    CHECK(sm_sleep_can_force(EBUSY, false, 2));
+    sm_sleep_fail_msg(EBUSY, false, 0, "Device busy", m, sizeof(m));
+    CHECK_STR(m, "Busy: wake key held");
+    CHECK(!sm_sleep_can_force(EBUSY, false, 0));
+    sm_sleep_fail_msg(EBUSY, true, 2, "Device busy", m, sizeof(m));
+    CHECK_STR(m, "Busy: wake key held");
+    CHECK(!sm_sleep_can_force(EBUSY, true, 2));
+    sm_sleep_fail_msg(EBUSY, true, 0, "Device busy", m, sizeof(m));
+    CHECK_STR(m, "Busy: wake key held");
+    CHECK(!sm_sleep_can_force(EBUSY, true, 0));
+    sm_sleep_fail_msg(EAGAIN, false, 0, "x", m, sizeof(m));
+    CHECK_STR(m, "Busy: SD card in use");
+    CHECK(sm_sleep_can_force(EAGAIN, false, 0));
+    CHECK(sm_sleep_can_force(EAGAIN, false, 3));
+    CHECK(!sm_sleep_can_force(EAGAIN, true, 0));
+    sm_sleep_fail_msg(ENOTSUP, false, 0, "x", m, sizeof(m));
+    CHECK_STR(m, "No wake key on this board");
+    sm_sleep_fail_msg(EACCES, false, 0, "x", m, sizeof(m));
+    CHECK_STR(m, "Sleep not permitted");
+    sm_sleep_fail_msg(EIO, false, 0, "I/O error", m, sizeof(m));
+    CHECK_STR(m, "Sleep failed: I/O error");
+    CHECK(!sm_sleep_can_force(ENOTSUP, false, 0));
+    CHECK(!sm_sleep_can_force(EACCES, false, 0));
+    CHECK(!sm_sleep_can_force(EIO, false, 0));
+    CHECK_STR(sm_panel_title(SM_SLEEP), "Sleep");
+}
+
 int main(void)
 {
     test_ap_off_frees_the_room_and_reads_off();
@@ -977,5 +1011,6 @@ int main(void)
     test_sd_actions_per_state();
     test_fat_type_text();
     test_sd_failure_message();
+    test_sleep_failure_messages();
     return t_report("test_settings_model");
 }

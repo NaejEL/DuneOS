@@ -155,6 +155,11 @@ board:
   # and is swallowed (PWR-01, ADR 051).
   power:
     screen_off_s: 60
+    # Deep-sleep wake (ADR 067): G0 is the BOOT button, the one real button the
+    # keyboard matrix leaves free. The matrix cannot wake the chip.
+    wake_pin:
+      pin: 0
+      active_low: true
 
   # Display: ST7789 240×135 served by userspace libst7789 over /dev/spidev1.0.
   # Pins below are the device-specific GPIOs (CS/DC/RST/BL); the SPI bus

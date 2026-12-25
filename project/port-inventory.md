@@ -123,6 +123,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_pwm_probe.c` | api, cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PWM_PROBE=1`): reads the LEDC registers back and samples the pad; never shipped |
 | `arch/xtensa_esp32s3/hal/hal_random.c` | api, inc | HAL | port | `esp_fill_random` behind `hal_random.h` (getentropy); the P4 has the same call, copy |
 | `arch/xtensa_esp32s3/hal/hal_raw80211.c` | api, inc | HAL | port | `esp_wifi_80211_tx` and the blob's `ieee80211_raw_frame_sanity_check` override (needs `-zmuldefs`); no radio on the P4, board leaves `/dev/raw80211` off |
+| `arch/xtensa_esp32s3/hal/hal_sleep.c` | api, cfg, inc | HAL | port | deep sleep (ADR 067): ext1 wake on one RTC GPIO with its RTC pull, RTC peripherals and slow memory kept on, timer wake, wake-cause read; the P4 has deep sleep with a different RTC GPIO map and `lp` domains, rewrite the pin arming |
 | `arch/xtensa_esp32s3/hal/hal_spi.c` | api, inc | HAL | port | `spi_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc | HAL | port | `driver/uart` unchanged; copy |
@@ -150,7 +151,7 @@ port needs it (Phase 29, the first target on another SDK).
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
 | `tools/dbt/applibc.py` | isa, tool | none | retarget | builds the pinned PicoLibc per toolchain and machine flags; the CMake processor is `xtensa` or `riscv` by compiler prefix, Cortex-M and x86_64 need a branch and a toolchain file |
-| `tools/dbt/board_facts.py` | tool | none | keep | |
+| `tools/dbt/board_facts.py` | tool, isa | none | keep | the RTC GPIO table of `power.wake_pin` names the chips |
 | `tools/dbt/builddir.py` | cfg | none | keep | |
 | `tools/dbt/builder.py` | isa | none | keep | `STRIP_SECTIONS` names the Xtensa `.xtensa.info`/`.xt.*` sections; absent on RISC-V, where `objcopy -R` ignores it |
 | `tools/dbt/libclayout.py` | cfg, tool | none | keep | measures the app and kernel libc headers with the build's machine flags; the kernel side needs ESP-IDF's `esp_libc/platform_include` |
@@ -227,6 +228,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm_probe.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_sleep.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_random.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_spi.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_time.c`

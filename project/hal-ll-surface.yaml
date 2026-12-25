@@ -44,3 +44,7 @@ surface:
   ledc_ll_set_slow_clk_sel: [esp32, esp32s3, esp32p4]
   ledc_ll_timer_resume: [esp32, esp32s3, esp32p4]
   ledc_ll_timer_rst: [esp32, esp32s3, esp32p4]
+  rtcio_ll_pulldown_disable: [esp32, esp32s3]
+  rtcio_ll_pulldown_enable: [esp32, esp32s3]
+  rtcio_ll_pullup_disable: [esp32, esp32s3]
+  rtcio_ll_pullup_enable: [esp32, esp32s3]

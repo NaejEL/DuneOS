@@ -191,6 +191,7 @@ skips the member with one printed line:
 | `edit` | `display`, `input_events` | a display driver and a keyboard matrix, buttons or an encoder |
 | `companion` | `companion` | a `companions` entry |
 | `usbmode` | `usb_cdc` | `usb.cdc.enabled` |
+| `power` | `wake_pin` | `power.wake_pin` |
 | `evtest` | `input_events` | a keyboard matrix, buttons or an encoder |
 | `iw`, `wpa_cli` | `wifi` | `wifi:` |
 | `ping` | `net` | a WiFi radio or a `network:` list |

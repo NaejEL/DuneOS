@@ -455,6 +455,17 @@ void mtp_set_admin_busy(mtp_t *m, bool (*busy)(void *ctx), void *ctx)
     m->admin_ctx = ctx;
 }
 
+void mtp_set_session_hook(mtp_t *m, void (*cb)(void *ctx, bool open), void *ctx)
+{
+    m->session_cb = cb;
+    m->session_ctx = ctx;
+}
+
+static void session_ended(mtp_t *m)
+{
+    if (m->session_cb) m->session_cb(m->session_ctx, false);
+}
+
 bool mtp_session_open(const mtp_t *m)
 {
     return *(const volatile bool *)&m->session;
@@ -463,9 +474,11 @@ bool mtp_session_open(const mtp_t *m)
 void mtp_reset(mtp_t *m)
 {
     release_xfer(m);
+    const bool was_open = m->session;
     m->session = false;
     m->xfer = MTP_NONE;
     forget_session(m);
+    if (was_open) session_ended(m);
 }
 
 /* ----- operations --------------------------------------------------------- */
@@ -514,6 +527,7 @@ static mtp_phase_t op_open_session(mtp_t *m, const uint32_t *p, unsigned np)
         *(volatile bool *)&m->session = false;
         return done(m, MTP_RC_STORE_NOT_AVAILABLE);
     }
+    if (m->session_cb) m->session_cb(m->session_ctx, true);
     return done(m, MTP_RC_OK);
 }
 
@@ -788,6 +802,7 @@ mtp_phase_t mtp_command(mtp_t *m, uint16_t op, const uint32_t *p, unsigned np)
     case MTP_OP_CLOSE_SESSION:
         m->session = false;
         forget_session(m);
+        session_ended(m);
         return done(m, MTP_RC_OK);
     case MTP_OP_GET_STORAGE_IDS:
         put32(m, 1);

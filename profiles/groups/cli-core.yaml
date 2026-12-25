@@ -57,6 +57,7 @@ members:
   - edit
   - companion
   - usbmode
+  - power
   - ifup
   - ifdown
   - wget

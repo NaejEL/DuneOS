@@ -9,9 +9,13 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-DIRECT = re.compile(r"\b(esp_rom_software_reset_system|esp_restart_noos|duneos_hal_usb_core_reset)\b")
+DIRECT = re.compile(r"\b(esp_rom_software_reset_system|esp_restart_noos|duneos_hal_usb_core_reset|esp_deep_sleep_start)\b")
 # The panic path cannot wait; the HAL function is reached only through usb_restart(), which quiesces.
-ALLOWED = {"kernel/duneos_kernel/src/supervisor.c", "arch/riscv32/hal/hal_usb.c"}
+# Deep sleep ends in a reset that runs no shutdown handler: hal_sleep.c is reached only through
+# duneos_pm_suspend(), which quiesces right before duneos_hal_sleep_enter() (tested below).
+ALLOWED = {"kernel/duneos_kernel/src/supervisor.c", "arch/riscv32/hal/hal_usb.c",
+           "arch/xtensa_esp32s3/hal/hal_sleep.c"}
+PM = "kernel/duneos_kernel/src/power/pm.c"
 USB = "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
 
 
@@ -59,3 +63,34 @@ def test_the_scan_sees_a_reset_without_a_quiesce():
     assert _unquiesced(good + "\nvoid b(void)\n{\n}\n") == []
     late = "void a(void)\n{\n    esp_rom_software_reset_system();\n    sd_quiesce_before_reset();\n}\n"
     assert _unquiesced(late) == ["esp_rom_software_reset_system"]
+
+
+def _enters_sleep_unquiesced(src: str) -> list[str]:
+    out = []
+    for f in _functions(src):
+        enter = f.find("duneos_hal_sleep_enter(")
+        if enter < 0:
+            continue
+        quiesce = f.find("duneos_vfs_sd_quiesce(")
+        if quiesce < 0 or quiesce > enter:
+            out.append("duneos_hal_sleep_enter")
+    return out
+
+
+def test_the_way_into_deep_sleep_quiesces_the_card_first_forced_or_not():
+    src = _tracked(PM)[PM]
+    assert "duneos_hal_sleep_enter(" in src, "the scan no longer finds the sleep"
+    assert _enters_sleep_unquiesced(src) == []
+    assert len(_tracked("kernel/*.c")) > 0
+    callers = [n for n, s in _tracked("kernel/*.c", "platform/*.c").items()
+               if "duneos_hal_sleep_enter(" in s and n != PM]
+    assert callers == [], f"another path into deep sleep: {callers}"
+
+
+def test_the_scan_sees_a_sleep_without_a_quiesce():
+    bad = "void a(void)\n{\n    duneos_hal_sleep_enter();\n}\n"
+    good = "void a(void)\n{\n    duneos_vfs_sd_quiesce();\n    duneos_hal_sleep_enter();\n}\n"
+    late = "void a(void)\n{\n    duneos_hal_sleep_enter();\n    duneos_vfs_sd_quiesce();\n}\n"
+    assert _enters_sleep_unquiesced(bad + "\nvoid b(void)\n{\n}\n") == ["duneos_hal_sleep_enter"]
+    assert _enters_sleep_unquiesced(late) == ["duneos_hal_sleep_enter"]
+    assert _enters_sleep_unquiesced(good + "\nvoid b(void)\n{\n}\n") == []
