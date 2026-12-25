@@ -144,6 +144,7 @@ static inline void i2c_ll_master_set_bus_timing(i2c_dev_t *hw, i2c_hal_clk_confi
     hw->timing_calls++;
     hw->cal_src = c->clkm_div;
     hw->cal_freq = c->scl_low;
+    hw->tout = 10;   /* as the real function: ten bus cycles, whatever was set before */
 }
 static inline void i2c_ll_master_set_fractional_divider(i2c_dev_t *hw, uint8_t a, uint8_t b) { (void)hw; (void)a; (void)b; }
 static inline void i2c_ll_master_write_cmd_reg(i2c_dev_t *hw, i2c_ll_hw_cmd_t c, int idx)

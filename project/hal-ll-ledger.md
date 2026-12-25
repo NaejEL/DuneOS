@@ -35,11 +35,11 @@ No board pays RAM. The boards with a PWM backlight also stop allocating the driv
 
 ## What the stages can win back on the M5Stack Core
 
-ESP-IDF 6.1.1 costs the Core 2576 B of heap. LL-1 returns nothing there. **LL-5 (I2C), LL-6 (UART) and LL-4 (RMT) together return about 2616 B at idle, computed**, which is the whole cost with 40 B to spare, and about 3176 B while an app holds the LED bars. LL-5 and LL-6 alone return 2528 B. All three are needed to reach the figure, and the UART's part needs the console to leave ESP-IDF's driver (it can, see below).
+ESP-IDF 6.1.1 costs the Core 2576 B of heap. LL-1 returns nothing there. **LL-5 (I2C), LL-6 (UART) and LL-4 (RMT) together return about 2584 B at idle, computed**, which is the whole cost with 8 B to spare, and about 3144 B while an app holds the LED bars. LL-5 and LL-6 alone return 2496 B. All three are needed to reach the figure, and the UART's part needs the console to leave ESP-IDF's driver (it can, see below).
 
 | Stage | ESP-IDF driver today | A minimal DuneOS driver | Net gain |
 | --- | --- | --- | --- |
-| LL-5 I2C, one bus, two devices | 1708 | 296 | **1412** at idle |
+| LL-5 I2C, one bus, two devices | 1708 | 328 | **1380** at idle |
 | LL-6 UART, the console port | 1732 | 616 | **1116** at idle |
 | LL-4 RMT, no strip open | 88 (a lock kept after the first close) | 0 | **88** at idle |
 | LL-4 RMT, strip open | 804 | 156 | **648** while open |
@@ -111,7 +111,7 @@ A DuneOS driver needs one semaphore and the shared interrupt (88 + 68 = 156 B); 
 
 ## Order of the later stages, by RAM returned (Core first)
 
-1. LL-5 I2C (1412 B), LL-6 UART (1116 B), then LL-4 RMT (88 B at idle, 648 B while a strip is open). The three wait for OSAL-05 stage D.
+1. LL-5 I2C (1380 B), LL-6 UART (1116 B), then LL-4 RMT (88 B at idle, 648 B while a strip is open). The three wait for OSAL-05 stage D.
 2. LL-2 ADC and LL-3 PCNT return RAM on the CardPuter and the T-Embed only; they may start before OSAL-05 is finished.
 3. LL-7 GPIO is required (owner, 2026-12-25): the ESP-IDF driver takes FreeRTOS spinlocks. It returns no RAM until SPI, SDSPI and the display have left ESP-IDF too; LL-8 I2S last.
 

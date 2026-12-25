@@ -363,9 +363,10 @@ static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
     if (i2c_ll_is_bus_busy(hw))
         ll_i2c_recover(x, true);
 
-    i2c_ll_set_tout(hw, (int)(j->probe ? x->tout_probe_reg : x->tout_reg));
+    /* The bus timing writes the SCL timeout register too (ten bus cycles): the timeout comes last. */
     if (j->probe)
         i2c_ll_master_set_bus_timing(hw, &x->clk_probe);
+    i2c_ll_set_tout(hw, (int)(j->probe ? x->tout_probe_reg : x->tout_reg));
     i2c_ll_txfifo_rst(hw);
     i2c_ll_rxfifo_rst(hw);
     i2c_ll_clear_intr_mask(hw, I2C_LL_INTR_MASK);

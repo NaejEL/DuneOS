@@ -399,6 +399,8 @@ static void test_a_probe_sends_a_write_address_and_at_100_khz(void)
     CHECK_INT(hw.writes_seen[0x50], 0);
     CHECK_INT(hw.cal_freq_at_start, 100);
     CHECK_INT(hw.cal_freq, 400);
+    CHECK_INT(ll_i2c_probe(&x, 0x33, 50), -ENXIO);
+    CHECK_INT(hw.cal_freq, 400);
     uint8_t b[1];
     CHECK_INT(rd(0x50, 0, b, 1), 0);
     CHECK_INT(hw.cal_freq_at_start, 400);
