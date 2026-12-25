@@ -78,6 +78,9 @@ typedef enum {
     HAL_WIFI_EVENT_STA_DISCONNECTED,
     HAL_WIFI_EVENT_AP_STACONNECTED,
     HAL_WIFI_EVENT_AP_STADISCONNECTED,
+    /* The link ended with "station leaving", the reason our own disconnect gives. The event
+     * comes late, from the event task: often after the next attempt has begun. */
+    HAL_WIFI_EVENT_STA_LEFT,
 } hal_wifi_event_t;
 
 typedef void (*hal_wifi_event_cb_t)(int event, void *ctx);
