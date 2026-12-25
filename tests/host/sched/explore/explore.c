@@ -157,6 +157,20 @@ static const char *check_inherit(const dsched_task_t *t)
     return NULL;
 }
 
+void ex_unguarded_begin(void)
+{
+    if (sim_guard_hook != NULL) {
+        sim_guard_hook(true);
+    }
+}
+
+void ex_unguarded_end(void)
+{
+    if (sim_guard_hook != NULL) {
+        sim_guard_hook(false);
+    }
+}
+
 static const char *ex_check(void)
 {
     if (sim_lock_held()) {
@@ -169,6 +183,10 @@ static const char *ex_check(void)
             continue;
         }
         const char *m = check_places(ts[i]);
+        if (m == NULL && ts[i]->on_core != 0u && (ts[i]->allowed & (1u << (ts[i]->on_core - 1u))) == 0u &&
+            (ts[i]->flags & DSCHED_TF_IDLE) == 0u) {
+            m = "a task runs on a core outside its allowed set";
+        }
         if (m == NULL) {
             m = check_inherit(ts[i]);
         }
@@ -408,6 +426,22 @@ static int run_one(const ex_scenario_t *sc, const char *replay)
     if (st != SIM_STOP_TIME) {
         snprintf(X.msg, sizeof X.msg, "run stopped before its time: %s", st == SIM_STOP_LIVELOCK ? "livelock" : "quiet");
         return 1;
+    }
+    if (sc->account) {
+        dsched_task_t *ts[SIM_MAX_TASKS];
+        unsigned n = sim_tasks(ts, SIM_MAX_TASKS);
+        uint64_t total = 0;
+        for (unsigned i = 0; i < n; i++) {
+            total += ts[i]->consumed_us;
+        }
+        for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
+            total += dsched_g.core[c].idle_us + (sim_now() - dsched_g.core[c].stamp_us);
+        }
+        if (total != (uint64_t)DSCHED_NUM_CORES * sim_now()) {
+            snprintf(X.msg, sizeof X.msg, "consumed time plus idle time is %llu us, cores x elapsed is %llu us",
+                     (unsigned long long)total, (unsigned long long)DSCHED_NUM_CORES * sim_now());
+            return 1;
+        }
     }
     const char *f = sc->final();
     if (f != NULL) {

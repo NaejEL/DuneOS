@@ -17,7 +17,7 @@ test_dsched_explore_$(1): $(EXPLORE_SRC) $(SCHED_SRC) $(EXPLORE_HDR)
 
 test_dsched_guard_$(1): $(EXPLORE_SRC) $(EXPLORE_DIR)/explore_guard.c $(SCHED_SRC) $(EXPLORE_HDR) $(EXPLORE_DIR)/guard.ld
 	$$(CC) $$(CFLAGS) $(SCHED_CF) $(EXPLORE_CF) -DEX_GUARD -DDSCHED_SIM_CORES=$(1) $(SCHED_INC) -I$(EXPLORE_DIR) \
-	    $(EXPLORE_SRC) $(EXPLORE_DIR)/explore_guard.c $(SCHED_SRC) -Wl,-T,$(EXPLORE_DIR)/guard.ld -o $$@
+	    $(EXPLORE_SRC) $(EXPLORE_DIR)/explore_guard.c $(SCHED_SRC) -no-pie -Wl,-T,$(EXPLORE_DIR)/guard.ld -o $$@
 endef
 $(foreach n,$(EXPLORE_CORES),$(eval $(call EXPLORE_RULE,$(n))))
 

@@ -19,7 +19,7 @@
 static int report(const ex_scenario_t *sc, const char *mode, const ex_result_t *r, bool quiet)
 {
     if (r->failed) {
-        printf("FAIL %-44s %uc %s: %s\n  replay: %s\n  trace tail:\n%s", sc->name, NC, mode, r->message, r->replay, r->trace_tail);
+        printf("FAIL %-44s %uc %s: %s\n  replay: %.600s\n  trace tail:\n%s", sc->name, NC, mode, r->message, r->replay, r->trace_tail);
         return 1;
     }
     if (!quiet) {
@@ -33,6 +33,9 @@ static int report(const ex_scenario_t *sc, const char *mode, const ex_result_t *
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
+#ifdef EX_GUARD
+    ex_guard_install();
+#endif
     const char *mode = argc > 1 ? argv[1] : "fast";
     int rc = 0;
     if (strcmp(mode, "list") == 0) {
@@ -46,13 +49,16 @@ int main(int argc, char **argv)
         ex_result_t *r = calloc(1, sizeof *r);
         bool f = ex_replay(sc, argv[3], r);
         report(sc, "replay", r, false);
+        if (getenv("EX_TRACE") != NULL) {
+            fputs(sim_trace(), stdout);
+        }
         free(r);
         return f ? 1 : 0;
     }
     ex_result_t *r = calloc(1, sizeof *r);
     for (unsigned i = 0; i < ex_scenario_count; i++) {
         const ex_scenario_t *sc = &ex_scenarios[i];
-        if (NC < sc->min_cores) {
+        if (NC < sc->min_cores || (getenv("EX_ONLY") != NULL && atoi(getenv("EX_ONLY")) != (int)i + 1)) {
             continue;
         }
         if (strcmp(mode, "random") == 0) {
@@ -73,6 +79,9 @@ int main(int argc, char **argv)
             }
         }
     }
+#ifdef EX_GUARD
+    printf("guard: %lu unlocked reads let through (listed in dsched_internal.h)\n", ex_guard_exempt_hits());
+#endif
     free(r);
     return rc;
 }

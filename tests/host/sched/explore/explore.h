@@ -28,6 +28,7 @@ typedef struct {
     const char *name;
     unsigned    min_cores;        /* the scenario is run only when the build has at least this many cores */
     uint64_t    limit_us;         /* virtual time to run to */
+    bool        account;          /* every task is in the simulator's pool and none is deleted: AC15 is checked at the end */
     bool        exhaustive_2core; /* AC17: must be exhaustive on 2 cores in sched-explore */
     const dsched_hooks_t *hooks;  /* for dsched_init(), or NULL */
     void        (*setup)(void);   /* after sim_reset: reset its own state, make objects and tasks */
@@ -62,6 +63,10 @@ bool ex_replay(const ex_scenario_t *sc, const char *replay, ex_result_t *r);
 
 /* For scenarios: page-aligned storage for scheduler objects (the page guard watches it). Reset by ex_setup_begin(). */
 void *ex_obj(size_t bytes);
+
+/* Around scheduler-object initialisation that writes before the object is published (U2): the page guard is open in between. */
+void ex_unguarded_begin(void);
+void ex_unguarded_end(void);
 
 /* The page guard of the instrumented build (explore_guard.c); nothing in the other build. */
 void ex_guard_install(void);

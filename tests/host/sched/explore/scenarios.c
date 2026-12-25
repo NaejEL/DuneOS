@@ -3,6 +3,7 @@
  * Task code touches scheduler objects only through the public calls; the scenario state G is the
  * test's own and is read by final() after the run.
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "explore.h"
@@ -216,7 +217,9 @@ static void s7_dead(dsched_task_t *t)
     }
     g7.dead++;
     if (g7.dead < 3) {
+        ex_unguarded_begin();
         (void)dsched_task_init(t, &g7.cfg);
+        ex_unguarded_end();
     }
 }
 
@@ -342,9 +345,10 @@ static const char *s9_final(void)
 
 /* ----------------------------------------------------------------------------------------- 10 */
 
-static struct { int xran; int hran; } g10;
+static struct { int xran; int hran; int yran; } g10;
 
 static void s10_x(void *x) { (void)x; g10.xran++; sim_work(30); }
+static void s10_y(void *x) { (void)x; g10.yran++; sim_work(30); }
 static void s10_home(void *x) { (void)x; g10.hran++; sim_work(100); dsched_sleep_us(50); sim_work(100); }
 
 static void s10_setup(void)
@@ -362,11 +366,18 @@ static void s10_setup(void)
     if (sim_spawn_cfg(&c) == NULL) {
         sim_report("scenario: no task for steal");
     }
+    c.name = "pinned";
+    c.entry = s10_y;
+    c.level = 11;
+    c.allowed = (uint8_t)(1u << (NC - 1));
+    if (sim_spawn_cfg(&c) == NULL) {
+        sim_report("scenario: no pinned task");
+    }
 }
 
 static const char *s10_final(void)
 {
-    return g10.xran == 1 && g10.hran == 1 ? NULL : "a task marked ANY ran twice, or never";
+    return g10.xran == 1 && g10.hran == 1 && g10.yran == 1 ? NULL : "a task marked ANY ran twice, or never";
 }
 
 /* ----------------------------------------------------------------------------------------- 11 */
@@ -600,26 +611,68 @@ static const char *s15_final(void)
     return dsched_waitq_empty(&g15.g->wq) ? NULL : "a waiter is still in the event group";
 }
 
+/* ----------------------------------------------------------------------------------------- 16 */
+
+static struct { int a_ticks, a_at_wake, a_at_20, b_ticks; bool woke; } g16;
+
+static void s16_a(void *x) { (void)x; for (int i = 0; i < 100; i++) { sim_work(1000); g16.a_ticks++; } }
+static void s16_b(void *x)
+{
+    (void)x;
+    dsched_sleep_us(20000);
+    g16.woke = true;
+    g16.a_at_wake = g16.a_ticks;
+    for (int i = 0; i < 20; i++) { sim_work(1000); g16.b_ticks++; }
+    g16.a_at_20 = g16.a_ticks;
+}
+
+static void s16_setup(void)
+{
+    memset(&g16, 0, sizeof g16);
+    dsched_task_cfg_t c;
+    memset(&c, 0, sizeof c);
+    c.name = "a";
+    c.entry = s16_a;
+    c.level = DSCHED_LEVEL_ORDINARY;
+    c.policy = DSCHED_ORDINARY;
+    c.core = 0;
+    (void)sim_spawn_cfg(&c);
+    c.name = "b";
+    c.entry = s16_b;
+    (void)sim_spawn_cfg(&c);
+}
+
+static const char *s16_final(void)
+{
+    if (!g16.woke) {
+        return "the sleeper never woke";
+    }
+    static char msg[160];
+    snprintf(msg, sizeof msg, "a task that slept ten slices starved the other (a ticks while b ran 20: %d)", g16.a_at_20 - g16.a_at_wake);
+    return g16.a_at_20 - g16.a_at_wake >= 8 ? NULL : msg;
+}
+
 /* ------------------------------------------------------------------------------------------ */
 
-#define SC(i, nm, cores, lim, ex, hk) \
-    { nm, cores, lim, ex, hk, s##i##_setup, s##i##_final }
+#define SC(i, nm, cores, lim, ex, hk, acc) \
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final }
 
 const ex_scenario_t ex_scenarios[] = {
-    SC(1,  "01 give against block",                    1, 3000, true,  NULL),
-    SC(2,  "02 give against timeout",                  1, 4000, true,  NULL),
-    SC(3,  "03 interrupt give against block",          1, 3000, true,  NULL),
-    SC(4,  "04 two givers and two takers",             1, 3000, true,  NULL),
-    SC(5,  "05 suspend, wake and resume",              1, 3000, true,  NULL),
-    SC(6,  "06 delete of running, blocked, timing out", 1, 3000, true,  NULL),
-    SC(7,  "07 self-delete and storage reuse",         1, 6000, false, &s7_hooks),
-    SC(8,  "08 contended mutex, waiter times out",     1, 6000, false, NULL),
-    SC(9,  "09 two-mutex chain across cores",          1, 4000, false, NULL),
-    SC(10, "10 steal against home choice",             2, 3000, true,  NULL),
-    SC(11, "11 idle entry against directed interrupt", 1, 3000, true,  NULL),
-    SC(12, "12 timer stop, expiry and restart",        1, 5000, true,  NULL),
-    SC(13, "13 budget end against block and unlock",   1, 30000, false, NULL),
-    SC(14, "14 queue with deletes",                    1, 3000, false, NULL),
-    SC(15, "15 event group, one waiter times out",     1, 4000, false, NULL),
+    SC(1,  "01 give against block",                    1, 3000, true,  NULL, true),
+    SC(2,  "02 give against timeout",                  1, 4000, true,  NULL, true),
+    SC(3,  "03 interrupt give against block",          1, 3000, true,  NULL, true),
+    SC(4,  "04 two givers and two takers",             1, 3000, true,  NULL, true),
+    SC(5,  "05 suspend, wake and resume",              1, 3000, true,  NULL, true),
+    SC(6,  "06 delete of running, blocked, timing out", 1, 3000, true,  NULL, false),
+    SC(7,  "07 self-delete and storage reuse",         1, 6000, false, &s7_hooks, false),
+    SC(8,  "08 contended mutex, waiter times out",     1, 6000, false, NULL, true),
+    SC(9,  "09 two-mutex chain across cores",          1, 4000, false, NULL, true),
+    SC(10, "10 steal against home choice",             2, 3000, true,  NULL, true),
+    SC(11, "11 idle entry against directed interrupt", 1, 3000, true,  NULL, true),
+    SC(12, "12 timer stop, expiry and restart",        1, 5000, true,  NULL, false),
+    SC(13, "13 budget end against block and unlock",   1, 30000, false, NULL, true),
+    SC(14, "14 queue with deletes",                    1, 3000, false, NULL, false),
+    SC(15, "15 event group, one waiter times out",     1, 4000, false, NULL, true),
+    SC(16, "16 ordinary credit after a long sleep",     1, 110000, false, NULL, true),
 };
 const unsigned ex_scenario_count = sizeof ex_scenarios / sizeof ex_scenarios[0];

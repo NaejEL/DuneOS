@@ -392,7 +392,7 @@ void sim_poison(dsched_task_t *t)
             break;
         }
     }
-    guard(S.cur_ctx != NULL && holds_lock(S.cur));
+    guard(S.cur_ctx == NULL || holds_lock(S.cur));
 }
 
 static void hook_dead(dsched_task_t *t)
@@ -422,7 +422,7 @@ dsched_task_t *sim_spawn_cfg(const dsched_task_cfg_t *cfg)
     s->poisoned = false;
     guard(true);
     int r = dsched_task_init(&tblk[s - pool].t, &c);
-    guard(S.cur_ctx != NULL && holds_lock(S.cur));
+    guard(S.cur_ctx == NULL || holds_lock(S.cur));
     if (r != 0) {
         s->used = false;
         return NULL;
