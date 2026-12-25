@@ -7,7 +7,7 @@
 # It passes when every step that passes on the reference passes here. `power status` is the one step expected to fail
 # on the reference (`not found`). Record MemFreeBytes and MemLargest of the points next to the reference's.
 #
-# Before: the board has at least one saved WiFi network in range (network 0). No network name, key or address is in
+# Before: the board has at least one saved WiFi network in range (the script takes the one in use). No network name, key or address is in
 # this file and none is printed by a step, but the klog in the --log file can name the network: do not commit the log.
 #
 # The launcher hands the device to an app and is loaded again when the app ends, so a graphical app is started with
@@ -54,9 +54,9 @@ steps:
     command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
-    seconds: 8
+    seconds: 25
   - kind: run
-    command: wpa_cli select_network 0
+    command: wpa_cli select_network $(wpa_cli status | sed -n 's/^id=//p')
     status: 0
     timeout: 60
     expect:
@@ -270,7 +270,7 @@ steps:
     expect:
       - '^[1-9]\d*$'
   - kind: run
-    command: sed -n 1p /data/pwr03/a
+    command: sed -n '/services/p' /data/pwr03/a
     status: 0
   - kind: run
     command: du -s /data/pwr03
