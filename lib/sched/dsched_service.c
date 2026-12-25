@@ -10,6 +10,12 @@
 
 static dsched_waitq_t s_service_wq;
 
+/* tq.spare of a timer: 0, or CLAIMED from the moment the service took it off the fired list, in the
+ * same locked section that decided to run it, until its callback returned. dsched_timer_stop() cannot
+ * recall a claimed timer: its callback is "already running", the one case the header leaves out of
+ * "not started again after stop". */
+#define TM_CLAIMED 2u
+
 /* --- Timers ---------------------------------------------------------------------------------- */
 
 void dsched_timer_init(dsched_timer_t *tm, dsched_timer_cb_t cb, void *arg)
@@ -111,6 +117,7 @@ static dsched_timer_t *take_fired_locked(void)
     dsched_timer_t *tm = DSCHED_CONTAINER(dsched_timer_t, tq.node, n);
     dsched_list_remove(n);
     tm->tq.state = DSCHED_TQ_IDLE;
+    tm->tq.spare = TM_CLAIMED;
     if (tm->period_us != 0u) {
         uint64_t now = dsched_port_now_us();
         uint64_t next = tm->tq.deadline + tm->period_us;
@@ -136,6 +143,9 @@ static void service_entry(void *arg)
             void *cb_arg = tm->arg;
             dsched_unlock(s);
             cb(cb_arg);
+            s = dsched_lock();
+            tm->tq.spare = 0;
+            dsched_unlock(s);
             continue;
         }
         if (zombie_ready_locked()) {
