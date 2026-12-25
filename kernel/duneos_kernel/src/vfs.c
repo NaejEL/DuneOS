@@ -803,6 +803,8 @@ static int sd_wake_card(bool force_full, sd_wake_result_t *r)
         if (spi_bus_add_device(DUNEOS_SD_SPI_HOST, &dc, &h.dev) == ESP_OK) {
             duneos_hal_gpio_set_level(DUNEOS_SD_CS_PIN, 1);
             duneos_hal_gpio_set_dir(DUNEOS_SD_CS_PIN, DUNEOS_GPIO_DIR_OUTPUT);
+            /* SDSPI claims this pad itself at the mount: ours must not make it a conflict. */
+            duneos_hal_gpio_revoke(DUNEOS_SD_CS_PIN);
             /* A card does not drive its data-out until the first CMD0: without a pull-up the
              * undriven line may read 0x00, which is the card's busy level. */
             if (duneos_hal_gpio_set_pull(DUNEOS_SD_MISO_PIN, DUNEOS_GPIO_PULL_UP) != 0)
@@ -927,6 +929,10 @@ static int sd_mount_sequence(bool boot)
              * it, and a sibling whose output ESP-IDF later disables must not float on the bus. */
             if (e == 0)
                 e = duneos_hal_gpio_set_pull(pin, DUNEOS_GPIO_PULL_UP);
+            /* The device's own driver claims the pad when it opens; a reservation of ours
+             * would print a conflict then. */
+            if (e == 0)
+                e = duneos_hal_gpio_revoke(pin);
             if (e != 0)
                 klog_w(TAG, "SD: cannot hold sibling CS %d high: %s",
                        sibling_cs[i], strerror(errno));

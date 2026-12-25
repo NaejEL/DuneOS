@@ -87,7 +87,9 @@ void osal_critical_enter_isr(osal_spinlock_t *l) { (void)l; lock_depth++; EV("lo
 void osal_critical_exit_isr(osal_spinlock_t *l)  { (void)l; lock_depth--; EV("unlock_isr"); }
 int  osal_core_id(void) { return 1; }
 static int delay_hook;
-void osal_delay_ms(uint32_t ms) { (void)ms; if (delay_hook == 1) s_svc = (svc_t *)calloc(1, sizeof(svc_t)); else if (delay_hook == 2) s_svc = NULL; delay_hook = 0; }
+static uint32_t fake_ms;
+uint32_t osal_uptime_ms(void) { return fake_ms; }
+void osal_delay_ms(uint32_t ms) { fake_ms += ms; if (delay_hook == 1) s_svc = (svc_t *)calloc(1, sizeof(svc_t)); else if (delay_hook == 2) s_svc = NULL; delay_hook = 0; }
 void *osal_mem_calloc(size_t n, size_t s, uint32_t f) { (void)f; return fail_alloc ? NULL : calloc(n, s); }
 void  osal_mem_free(void *p) { free(p); }
 
@@ -102,9 +104,14 @@ void ll_lp_io_clock_force_off(int g)      { EV("lpclk_off %d", g); }
 
 static int       alloc_calls, free_calls, alloc_src, fail_intr;
 static void    (*alloc_fn)(void *);
+static void     *alloc_arg;
+static int       fire_pad = -1, reenter;
+static int       reenter_rc, reenter_calls;
 esp_err_t ll_intr_alloc(int src, int fl, intr_handler_t fn, void *a, intr_handle_t *h)
 {
-    (void)fl; (void)a; alloc_calls++; alloc_src = src; alloc_fn = fn; if (h) *h = (void *)1; EV("intr_alloc");
+    (void)fl; alloc_calls++; alloc_src = src; alloc_fn = fn; alloc_arg = a; if (h) *h = (void *)1; EV("intr_alloc");
+    if (fire_pad >= 0) { pad[fire_pad].status = 1; fn(a); fire_pad = -1; }
+    if (reenter) { reenter = 0; delay_hook = 2; reenter_rc = service_ensure(); reenter_calls = alloc_calls; }
     return fail_intr ? ESP_FAIL : ESP_OK;
 }
 esp_err_t ll_intr_free(intr_handle_t h) { (void)h; free_calls++; return ESP_OK; }
@@ -224,7 +231,7 @@ static void fresh(void)
     s_svc = NULL; reserved_mask = 0; delay_hook = 0;
     memset(&fake_gpio_hw, 0, sizeof fake_gpio_hw);
     alloc_calls = free_calls = 0;
-    fail_alloc = fail_intr = 0;
+    fail_alloc = fail_intr = 0; fire_pad = -1; reenter = 0;
 }
 
 static void expect(const char *const *want, int n, const char *what)
@@ -415,6 +422,7 @@ static void test_the_service_is_taken_once_on_the_gpio_source(void)
     CHECK_INT(alloc_calls, 1);
     CHECK_INT(alloc_src, GPIO_LL_INTR_SOURCE0);
     CHECK(alloc_fn == gpio_isr);
+    CHECK(alloc_arg == s_svc);
     CHECK_INT(pad[5].intr_type, GPIO_INTR_NEGEDGE);
     CHECK_INT(pad[5].intr_ena, 1);
     CHECK_INT(pad[6].intr_type, GPIO_INTR_LOW_LEVEL);
@@ -464,17 +472,17 @@ static void test_an_edge_is_cleared_before_its_handler_and_a_level_after(void)
     duneos_hal_gpio_set_intr(6, DUNEOS_GPIO_INTR_HIGH_LEVEL, handler, &a6);
     nev = 0; handler_hits = 0;
     pad[5].status = 1;
-    gpio_isr(NULL);
+    gpio_isr(s_svc);
     static const char *const edge[] = { "clr 5", "handler 5" };
     expect(edge, 2, "edge ISR");
     nev = 0;
     pad[6].status = 1;
-    gpio_isr(NULL);
+    gpio_isr(s_svc);
     static const char *const level[] = { "handler 6", "clr 6" };
     expect(level, 2, "level ISR");
     nev = 0;
     pad[9].status = 1;
-    gpio_isr(NULL);
+    gpio_isr(s_svc);
     static const char *const nobody[] = { "clr 9" };
     expect(nobody, 1, "a pad with no handler is still cleared");
 }
@@ -555,12 +563,12 @@ static void test_a_pad_the_driver_configured_itself_lands_on_our_table(void)
     CHECK_INT(pad[7].intr_ena, 1);
     nev = 0;
     pad[7].status = 1;
-    gpio_isr(NULL);
+    gpio_isr(s_svc);
     static const char *const edge[] = { "clr 7", "handler 7" };
     expect(edge, 2, "a foreign edge pad is cleared before its handler");
     nev = 0;
     pad[8].status = 1;
-    gpio_isr(NULL);
+    gpio_isr(s_svc);
     static const char *const level[] = { "handler 8", "clr 8" };
     expect(level, 2, "a foreign level pad is cleared after its handler");
     CHECK_INT(__wrap_gpio_isr_handler_remove(7), ESP_OK);
@@ -596,6 +604,48 @@ static void test_a_failed_interrupt_leaves_nothing_and_the_next_call_retries(voi
     CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_POSEDGE, handler, NULL), 0);
     CHECK_INT(alloc_calls, 2);
     CHECK(s_svc != NULL && s_svc != SVC_BUSY);
+}
+
+static void test_an_interrupt_between_the_allocation_and_the_publication_is_cleared(void)
+{
+    fresh();
+    pad[5].intr_ena = 1;
+    fire_pad = 5;
+    CHECK_INT(service_ensure(), 0);
+    CHECK_INT(pad[5].status, 0);
+    CHECK(s_svc != NULL && s_svc != SVC_BUSY);
+}
+
+static void test_a_second_builder_finds_the_claim_and_does_not_allocate(void)
+{
+    fresh();
+    reenter = 1;
+    CHECK_INT(service_ensure(), 0);
+    CHECK_INT(reenter_calls, 1);
+    CHECK_INT(reenter_rc, -EIO);
+    CHECK_INT(alloc_calls, 1);
+}
+
+static void test_a_builder_that_never_finishes_is_waited_for_a_bounded_time(void)
+{
+    fresh();
+    s_svc = SVC_BUSY;
+    const uint32_t t0 = fake_ms;
+    CHECK_INT(service_ensure(), -ETIMEDOUT);
+    CHECK(fake_ms - t0 >= 1000 && fake_ms - t0 < 2000);
+}
+
+static void test_revoke_gives_the_pad_back_without_touching_it(void)
+{
+    fresh();
+    duneos_hal_gpio_set_dir(12, DUNEOS_GPIO_DIR_OUTPUT);
+    CHECK(reserved_mask & (1ull << 12));
+    nev = 0;
+    CHECK_INT(duneos_hal_gpio_revoke(12), 0);
+    CHECK(!(reserved_mask & (1ull << 12)));
+    CHECK_INT(pad[12].oe, 1);
+    CHECK_INT(nev, 1);
+    errno = 0; CHECK_INT(duneos_hal_gpio_revoke(-1), -1); CHECK_INT(errno, EINVAL);
 }
 
 static void test_wake_disarm_clears_every_wake_bit(void)
@@ -668,7 +718,7 @@ static void test_pads_of_the_high_register_are_cleared_and_read_there(void)
     CHECK(has(clrh) >= 0);
     nev = 0; handler_hits = 0;
     pad[HI_PAD].status = 1;
-    gpio_isr(NULL);
+    gpio_isr(s_svc);
     CHECK_INT(handler_hits, 1);
     CHECK(has(clrh) >= 0 && has(clrh) < has("handler 9"));
     pad[HI_PAD].level_latch = 1;
@@ -712,6 +762,10 @@ int main(void)
     test_a_pad_the_driver_configured_itself_lands_on_our_table();
     test_a_caller_that_finds_the_service_half_built_waits_for_it();
     test_a_failed_interrupt_leaves_nothing_and_the_next_call_retries();
+    test_an_interrupt_between_the_allocation_and_the_publication_is_cleared();
+    test_a_second_builder_finds_the_claim_and_does_not_allocate();
+    test_a_builder_that_never_finishes_is_waited_for_a_bounded_time();
+    test_revoke_gives_the_pad_back_without_touching_it();
     test_wake_disarm_clears_every_wake_bit();
     test_the_lp_io_clock_is_forced_off_when_the_pad_was_in_use();
     test_a_reserved_pad_is_warned_about_and_a_free_one_is_not();

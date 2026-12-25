@@ -14,6 +14,7 @@
 
 #include "hal/gpio_ll.h"
 #include "hal/gpio_types.h"
+#include "soc/gpio_struct.h"
 #if defined(CONFIG_IDF_TARGET_ESP32)
 #include "hal/rtc_io_ll.h"
 #include "hal/rtc_io_periph.h"
@@ -41,10 +42,11 @@ static void probe_run(void)
             io.pd = rtcio_ll_is_pulldown_enabled(rtc_io_num_map[g]);
         }
 #endif
-        klog_i(TAG, "gpio%d fun=%u sig=%u pu=%u pd=%u ie=%u oe=%u oectl=%u od=%u slp=%u lvl=%d", g,
+        klog_i(TAG, "gpio%d fun=%u sig=%u pu=%u pd=%u ie=%u oe=%u oectl=%u od=%u slp=%u itype=%u lvl=%d", g,
                (unsigned)io.fun_sel, (unsigned)io.sig_out, (unsigned)io.pu, (unsigned)io.pd,
                (unsigned)io.ie, (unsigned)io.oe, (unsigned)io.oe_ctrl_by_periph, (unsigned)io.od,
-               (unsigned)io.slp_sel, duneos_hal_gpio_get_level(g));
+               (unsigned)io.slp_sel, (unsigned)GPIO_LL_GET_HW(0)->pin[g].int_type,
+               duneos_hal_gpio_get_level(g));
     }
 }
 

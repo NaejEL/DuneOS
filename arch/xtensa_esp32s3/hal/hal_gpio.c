@@ -81,6 +81,10 @@ typedef struct {
 } svc_t;
 
 #define SVC_BUSY ((svc_t *)1)
+/* Allocating the line takes microseconds; the wait is a bound on a builder that died, measured on
+ * the HAL clock and slept in steps of more than one tick at any tick rate of 100 Hz or more. */
+#define SVC_WAIT_MS 1000
+#define SVC_POLL_MS 20
 
 /* One object, so the linker pads one .data section and not a .data and a .bss one: 16 B of the
  * resident RAM on the S3 boards. */
@@ -339,12 +343,12 @@ static void IRAM_ATTR isr_loop(svc_t *sv, uint32_t status, int first)
     }
 }
 
+/* The table is the argument, not the published pointer: the line is live from the allocation on,
+ * and an interrupt that arrives before the publication must still find a table to clear its
+ * status against, or it re-enters for ever. */
 static void IRAM_ATTR gpio_isr(void *arg)
 {
-    (void)arg;
-    svc_t *sv = svc();
-    if (!sv) return;
-
+    svc_t *sv = arg;
     const uint32_t core = svc_core(sv);
     uint32_t status = 0;
     gpio_ll_get_intr_status(GPIO_HW, core, &status);
@@ -369,8 +373,11 @@ static int service_ensure(void)
     PIN_UNLOCK();
 
     if (p == SVC_BUSY) {
-        while (s_svc == SVC_BUSY)
-            osal_delay_ms(1);
+        const uint32_t t0 = osal_uptime_ms();
+        while (s_svc == SVC_BUSY) {
+            if (osal_uptime_ms() - t0 > SVC_WAIT_MS) return -ETIMEDOUT;
+            osal_delay_ms(SVC_POLL_MS);
+        }
         return s_svc ? 0 : -EIO;
     }
     if (p)
@@ -382,7 +389,7 @@ static int service_ensure(void)
 #if defined(CONFIG_IDF_TARGET_ESP32)
         sv->core = (uint32_t)osal_core_id();
 #endif
-        err = ll_intr_alloc(GPIO_LL_INTR_SOURCE0, 0, gpio_isr, NULL, NULL);
+        err = ll_intr_alloc(GPIO_LL_INTR_SOURCE0, 0, gpio_isr, sv, NULL);
     }
     PIN_LOCK();
     s_svc = err == ESP_OK ? sv : NULL;
@@ -502,6 +509,13 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
                    GPIO_INTR_DISABLE) != 0) {
         errno = EINVAL; return -1;
     }
+    return 0;
+}
+
+int duneos_hal_gpio_revoke(int gpio_num)
+{
+    if (!pin_valid(gpio_num)) { errno = EINVAL; return -1; }
+    (void)esp_gpio_revoke(PIN_BIT(gpio_num));
     return 0;
 }
 

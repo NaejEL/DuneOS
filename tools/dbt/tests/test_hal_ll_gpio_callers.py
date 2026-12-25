@@ -26,7 +26,7 @@ def test_a_sibling_chip_select_gets_its_pull_up_back_after_it_is_driven():
         "kernel/duneos_kernel/src/vfs.c"), re.S)
     assert block, "the sibling chip-select loop of vfs.c moved: update this test"
     calls = re.findall(r"duneos_hal_gpio_(\w+)\(pin", block.group(0))
-    assert calls == ["release", "set_level", "set_dir", "set_pull"], calls
+    assert calls == ["release", "set_level", "set_dir", "set_pull", "revoke"], calls
     assert "DUNEOS_GPIO_PULL_UP" in block.group(0).split("set_pull")[1]
 
 
@@ -35,3 +35,9 @@ def test_hal_gpio_h_comes_first_where_a_board_defines_the_direction_macros():
                  "kernel/duneos_kernel/src/drivers/display/st7789_hw.c"):
         lines = [ln for ln in tracked(path).splitlines() if ln.startswith("#include")]
         assert lines[0] == '#include "duneos/hal_gpio.h"', path
+
+
+def test_the_sd_chip_select_is_given_back_to_the_pin_reservation_after_the_wake():
+    text = tracked("kernel/duneos_kernel/src/vfs.c")
+    a = text.index("duneos_hal_gpio_set_dir(DUNEOS_SD_CS_PIN")
+    assert "duneos_hal_gpio_revoke(DUNEOS_SD_CS_PIN)" in text[a:a + 400]

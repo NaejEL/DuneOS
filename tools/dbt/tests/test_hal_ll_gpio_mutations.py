@@ -34,6 +34,16 @@ MUTATIONS = {
     "set_dir applies a pull-up": (
         "config_pin(gpio_num, !out, out, false, false, GPIO_INTR_DISABLE)",
         "config_pin(gpio_num, !out, out, true, false, GPIO_INTR_DISABLE)"),
+    "the ISR reads the published pointer, not its argument": (
+        "    svc_t *sv = arg;\n", "    (void)arg;\n    svc_t *sv = svc();\n    if (!sv) return;\n"),
+    "the table is not handed to the interrupt": (
+        "gpio_isr, sv, NULL)", "gpio_isr, NULL, NULL)"),
+    "the service is built without claiming it": (
+        "    if (!p) s_svc = SVC_BUSY;\n", "\n"),
+    "the wait on a half-built service is far too long": (
+        "#define SVC_WAIT_MS 1000", "#define SVC_WAIT_MS 100000"),
+    "revoke leaves the pad reserved": (
+        "    (void)esp_gpio_revoke(PIN_BIT(gpio_num));\n    return 0;", "    return 0;"),
     "release forgets to give the pad back": (
         "    (void)esp_gpio_revoke(PIN_BIT(g));\n", "\n"),
     "release leaves the output signal on the matrix": (
@@ -73,7 +83,7 @@ MUTATIONS = {
     "a status bit with no handler left set": (
         "        if (!edge)\n            status_clear(g);\n", "        (void)edge;\n"),
     "a caller that finds the service half-built does not wait": (
-        "        while (s_svc == SVC_BUSY)\n            osal_delay_ms(1);\n", "\n"),
+        "        while (s_svc == SVC_BUSY) {\n            if (osal_uptime_ms() - t0 > SVC_WAIT_MS) return -ETIMEDOUT;\n            osal_delay_ms(SVC_POLL_MS);\n        }\n", "        (void)t0;\n"),
     "the table is published although its interrupt failed": (
         "s_svc = err == ESP_OK ? sv : NULL;", "s_svc = sv;"),
     "interrupt source not the GPIO one": (

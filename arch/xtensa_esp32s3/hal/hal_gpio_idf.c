@@ -10,6 +10,7 @@
 #include "driver/gpio.h"
 #include "esp_err.h"
 #include "esp_sleep.h"
+#include "esp_private/esp_gpio_reserve.h"
 #include "esp_rom_gpio.h"
 #include "soc/gpio_sig_map.h"
 
@@ -74,6 +75,13 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
         .intr_type    = GPIO_INTR_DISABLE,
     };
     if (gpio_config(&cfg) != ESP_OK) { errno = EINVAL; return -1; }
+    return 0;
+}
+
+int duneos_hal_gpio_revoke(int gpio_num)
+{
+    if (!GPIO_IS_VALID_GPIO(gpio_num)) { errno = EINVAL; return -1; }
+    (void)esp_gpio_revoke(1ULL << gpio_num);
     return 0;
 }
 
