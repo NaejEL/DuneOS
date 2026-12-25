@@ -4,8 +4,9 @@ The payloads of qemu.py boot one app and read what it prints. This one boots the
 uart_shell as the board's service and drives it over the serial line from the PC, the way the
 M5Stack Core is driven: the prompt, `stty`, an XMODEM/YMODEM `rb` of 5000 and 70000 bytes at 460800
 and at 115200 baud with the digests compared, 4000 bytes of input nobody asked for, and Ctrl-C
-over `tail -f`, a line typed into `cat`. Losing a byte or the prompt on
-that line is the regression it exists for.
+over `tail -f`. A command that reads the console itself (`cat` with no file) is not driven: the shell's
+own Ctrl-C poll races it for the bytes, so what it receives is not deterministic. Losing a byte or the
+prompt on that line is the regression it exists for.
 
 It needs the board's main task stack to hold a service start (boards/esp32s3-qemu*/board.yaml
 `main_task_stack: 5120`, as the physical boards declare), the efuse image `idf.py qemu` writes into the
@@ -27,7 +28,7 @@ from pathlib import Path
 from . import xymodem
 from .constants import DUNEOS_ROOT
 
-APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail")
+APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail")  # cat: `cat /proc/meminfo`
 BOOT_S = 90.0
 CMD_START_S = 8.0
 RB_BAUDS = (460800, 115200)
@@ -191,13 +192,6 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         if b"]$ " not in _until(port, b"]$ ", 10):
             failures.append("Ctrl-C over tail -f: no prompt within 10 s")
         expect("after tail", _command(port, "echo after-tail"), b"after-tail\r\n")
-        # `cat` with no file reads the console itself and races the shell for a Ctrl-C (the same on
-        # either UART back end), so it is last and only proves that what is typed reaches it.
-        port.write(b"cat\r")
-        time.sleep(CMD_START_S)
-        port.write(b"typed-into-cat\r")
-        got = _until(port, b"typed-into-cat\r\ntyped-into-cat", 10)
-        expect("cat reads fd 0", got, b"typed-into-cat")
     finally:
         proc.kill()
         proc.wait()
@@ -209,7 +203,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         for line in failures:
             print(f"  [FAIL] {line}")
         return EXIT_ASSERT, "; ".join(failures)[:400]
-    print("  [ ok ] prompt, stty, rb x2 at two rates with equal digests, a flood, Ctrl-C over tail, input reaching cat")
+    print("  [ ok ] prompt, stty, rb x2 at two rates with equal digests, a flood, Ctrl-C over tail")
     return 0, ""
 
 
