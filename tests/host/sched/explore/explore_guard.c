@@ -61,8 +61,26 @@ static bool in(const void *p, const void *base, size_t n)
 
 #define FIELD(a, base, type, member) in((a), (const char *)(base) + offsetof(type, member), sizeof(((type *)0)->member))
 
+static struct { const char *p; size_t n; } extra[16];
+static unsigned extra_n;
+
+void ex_guard_exempt_reset(void) { extra_n = 0; }
+
+void ex_guard_exempt_range(const void *p, size_t n)
+{
+    if (extra_n < 16u) {
+        extra[extra_n].p = p;
+        extra[extra_n++].n = n;
+    }
+}
+
 static bool exempt(const void *a)
 {
+    for (unsigned i = 0; i < extra_n; i++) {
+        if (in(a, extra[i].p, extra[i].n)) {
+            return true;
+        }
+    }
     if (in(a, &dsched_g, sizeof dsched_g)) {
         for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
             if (in(a, &dsched_g.core[c].cur, sizeof dsched_g.core[c].cur)) {
@@ -94,6 +112,9 @@ static void on_segv(int sig, siginfo_t *si, void *uc_)
     if (!ours || stepping) {
         signal(SIGSEGV, SIG_DFL);
         return;
+    }
+    if (getenv("EX_GUARD_DEBUG") != NULL) {
+        dprintf(2, "segv %p rip %p exempt %d\n", a, (void *)uc->uc_mcontext.gregs[REG_RIP], exempt(a));
     }
     if (exempt(a)) {
         exempt_hits++;

@@ -65,6 +65,18 @@ void *ex_obj(size_t bytes)
     return p;
 }
 
+static _Alignas(4096) uint8_t stack_pool[4][SIM_STACK_BYTES];
+static unsigned stack_used;
+
+void *ex_stack(void)
+{
+    if (stack_used >= 4u) {
+        sim_report("explorer: out of scenario stacks");
+        return stack_pool[0];
+    }
+    return stack_pool[stack_used++];
+}
+
 void *ex_arena(size_t *bytes)
 {
     *bytes = sizeof arena;
@@ -408,6 +420,8 @@ static int run_one(const ex_scenario_t *sc, const char *replay)
     X.preempt = 0;
     X.has_last = false;
     arena_used = 0;
+    stack_used = 0;
+    ex_guard_exempt_reset();
     sim_cfg_t c;
     memset(&c, 0, sizeof c);
     c.chooser = chooser;

@@ -23,7 +23,7 @@ static dsched_task_t *spawn(const char *n, void (*fn)(void *), void *a, uint8_t 
 
 static dsched_task_t *own_task(void **stack_out)
 {
-    void *stack = ex_obj(SIM_STACK_BYTES);
+    void *stack = ex_stack();
     *stack_out = stack;
     return ex_obj(sizeof(dsched_task_t));
 }
@@ -231,9 +231,7 @@ static void s7_dead(dsched_task_t *t)
     }
     g7.dead++;
     if (g7.dead < 3) {
-        ex_unguarded_begin();
         (void)dsched_task_init(t, &g7.cfg);
-        ex_unguarded_end();
     }
 }
 
@@ -252,7 +250,7 @@ static void s7_setup(void)
     g7.cfg.level = 10;
     g7.cfg.policy = DSCHED_FIFO;
     g7.cfg.core = C1;
-    if (dsched_service_start(g7.svc, ex_obj(SIM_STACK_BYTES), SIM_STACK_BYTES, "svc") != 0 || dsched_task_init(g7.t, &g7.cfg) != 0) {
+    if (dsched_service_start(g7.svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0 || dsched_task_init(g7.t, &g7.cfg) != 0) {
         sim_report("scenario: could not start the service or the first task");
     }
 }
@@ -450,7 +448,8 @@ static void s12_setup(void)
     g12.tm = ex_obj(sizeof *g12.tm);
     g12.svc = ex_obj(sizeof(dsched_task_t));
     dsched_timer_init(g12.tm, s12_cb, NULL);
-    if (dsched_service_start(g12.svc, ex_obj(SIM_STACK_BYTES), SIM_STACK_BYTES, "svc") != 0) {
+    ex_guard_exempt_range(&g12.tm->cb, sizeof g12.tm->cb);
+    if (dsched_service_start(g12.svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
         sim_report("scenario: no service");
     }
     spawn("ctl", s12_ctl, NULL, 10, C1);

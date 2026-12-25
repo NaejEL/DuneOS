@@ -343,6 +343,9 @@ void dsched_service_fire_locked(dsched_timer_t *tm, uint64_t now);
  *     possible on an aligned 32-bit word.
  * U5  task.cls and task.consumed_us read by dsched_task_consumed_us() and its siblings: as U4, a
  *     statistic, not a decision.
+ * U7  timer.cb: written once by dsched_timer_init() before the timer is shared and read by
+ *     dsched_timer_start() to refuse an uninitialised timer; re-initialising a timer that is in use
+ *     is a caller error, as for any object.
  * U6  the port's own calls (dsched_port_*) and the lock itself.
  */
 

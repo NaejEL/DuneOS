@@ -368,11 +368,11 @@ static void test_a_timer_that_expired_but_did_not_run_yet_is_recalled_by_stop(vo
     for (uint32_t seed = 1; seed <= SEEDS; seed++) {
         s2_begin(seed);
         rec_reset();
-        s2_spawn("start", hog_starter, NULL, 70, 0);
+        s2_spawn("start", hog_starter, NULL, 61, 0);
         for (int c = 0; c < NC; c++) {
             s2_spawn("hog", hog_main, NULL, 60, c);
         }
-        s2_spawn("stop", hog_stopper, NULL, 80, LAST_CORE);
+        s2_spawn("stop", hog_stopper, NULL, 62, LAST_CORE);
         sim_finish(20000);
         CHECK_INT(rec.n, 0);
     }
@@ -419,7 +419,7 @@ static void test_missed_periods_are_skipped_not_repeated(void)
     for (uint32_t seed = 1; seed <= SEEDS; seed++) {
         s2_begin(seed);
         rec_reset();
-        s2_spawn("start", miss_starter, NULL, 70, 0);
+        s2_spawn("start", miss_starter, NULL, 61, 0);
         for (int c = 0; c < NC; c++) {
             s2_spawn("hog", hog_main, NULL, 60, c);
         }

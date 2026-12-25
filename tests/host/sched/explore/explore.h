@@ -63,6 +63,8 @@ bool ex_replay(const ex_scenario_t *sc, const char *replay, ex_result_t *r);
 
 /* For scenarios: page-aligned storage for scheduler objects (the page guard watches it). Reset by ex_setup_begin(). */
 void *ex_obj(size_t bytes);
+/* A task stack: not scheduler state, so the page guard leaves it open. At most four per run. */
+void *ex_stack(void);
 
 /* Around scheduler-object initialisation that writes before the object is published (U2): the page guard is open in between. */
 void ex_unguarded_begin(void);
@@ -71,5 +73,13 @@ void ex_unguarded_end(void);
 /* The page guard of the instrumented build (explore_guard.c); nothing in the other build. */
 void ex_guard_install(void);
 unsigned long ex_guard_exempt_hits(void);
+/* A field the core writes once, before the object is shared, and reads without the lock (U7 in dsched_internal.h). */
+#ifdef EX_GUARD
+void ex_guard_exempt_range(const void *p, size_t n);
+void ex_guard_exempt_reset(void);
+#else
+static inline void ex_guard_exempt_range(const void *p, size_t n) { (void)p; (void)n; }
+static inline void ex_guard_exempt_reset(void) {}
+#endif
 
 #endif

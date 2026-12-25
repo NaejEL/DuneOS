@@ -253,7 +253,7 @@ void dsched_port_irq_restore(dsched_irq_t state)
     me()->masked = state != 0u;
     if (state == 0u) {
 #if DSCHED_NUM_CORES == 1
-        guard(false);
+        guard(S.cur_ctx == NULL);
 #endif
         park(OP_WINDOW);
     }
@@ -283,7 +283,7 @@ void dsched_port_unlock(void)
         violation("unlock by a core that does not hold the lock");
     }
     S.lock_holder = -1;
-    guard(false);
+    guard(S.cur_ctx == NULL);
 }
 
 void dsched_port_ipi(unsigned core)
