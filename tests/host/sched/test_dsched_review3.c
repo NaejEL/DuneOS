@@ -38,8 +38,16 @@ static dsched_queue_t dq;
 static uint32_t       dqb[2];
 static int            d_obj, d_got, d_del, d_gap;
 
-/* A mutex whose owner is deleted stays held (C2): only a mutex the victim did not own when it was deleted can have lost its result. */
+/* A mutex whose owner is deleted stays held (C2): only a mutex the victim had not taken when it was deleted can have lost its result.
+ * The delete says which in its own locked section, so no other core can change it between the look and the claim. */
 static int d_owned;
+
+void dsched_check_delete_begun(const dsched_task_t *t)
+{
+    if (t == dv) {
+        d_owned = d_obj == 0 && dm.owner == t && (t->wait_kind & DSCHED_WK_HANDED) == 0u;
+    }
+}
 
 static void d_victim(void *a)
 {
@@ -75,13 +83,19 @@ static void d_killer(void *a)
     if (d_gap != 0) {
         sim_work((uint64_t)d_gap);
     }
-    d_owned = d_obj == 0 && dm.owner == dv;
     if (dsched_task_delete(dv) == 0) {
         d_del = 1;
     }
     FOREVER_SLEEP
 }
 
+/* What the core promises: a result that a waker handed to a waiter, which has not taken it, goes back when a delete claims the waiter, and
+ * a claimed task takes nothing. It promises nothing more about a mutex: C2 says the locks a deleted task held stay held, so a victim
+ * that had really taken the mutex and was claimed before it noted it leaves the mutex held, rightly. The check therefore asks the
+ * delete itself, inside its locked section (`dsched_check_delete_begun`), whether the victim had taken the mutex; only the other
+ * cases are counted as a result that went with the victim. The original fault (a claimed victim that goes on and takes the result,
+ * leaving it with a dead owner) still shows: on the core before the fix this reports 3, 3 and 3 of 400 seeds at cost 0 and 47
+ * (mutex) at cost 1 on 2 cores. */
 static void test_a_result_given_back_by_a_delete_from_the_other_core_is_not_taken_again_by_the_victim(void)
 {
     static const char *const nm[] = { "mutex", "semaphore", "queue" };
@@ -92,7 +106,7 @@ static void test_a_result_given_back_by_a_delete_from_the_other_core_is_not_take
             for (uint32_t s = 1; s <= 400; s++) {
                 begin_rand(s, cost, NULL);
                 d_gap = cost != 0 ? (int)(s % 4) : 0;
-                d_got = d_del = 0;
+                d_got = d_del = d_owned = 0;
                 dsched_mutex_init(&dm, false);
                 dsched_sem_init(&dse, 1, 0);
                 dsched_queue_init(&dq, dqb, 4, 2);
@@ -192,6 +206,232 @@ static void test_two_tasks_deleting_each_other_leave_neither_in_no_list(void)
     CHECK_INT(stuck, 0);
     if (stuck != 0) {
         fprintf(stderr, "  neither delete returned and neither task came back in %u of 400 seeds\n", stuck);
+    }
+}
+#endif
+
+/* ---- Two tasks that suspend each other are both resumed ---- */
+
+#if DSCHED_SIM_CORES > 1
+static dsched_task_t *ms[2];
+static int            ms_a, ms_b;
+
+static void ms_ta(void *a) { (void)a; dsched_sleep_us(100); ms_a = 1; (void)dsched_task_suspend(ms[1]); ms_a = 2; FOREVER_SLEEP }
+static void ms_tb(void *a) { (void)a; dsched_sleep_us(100); ms_b = 1; (void)dsched_task_suspend(ms[0]); ms_b = 2; FOREVER_SLEEP }
+static void ms_free(void *a)
+{
+    (void)a;
+    dsched_sleep_us(5000);
+    dsched_task_resume(ms[0]);
+    dsched_task_resume(ms[1]);
+}
+
+static void test_two_tasks_suspending_each_other_both_come_back_when_resumed(void)
+{
+    unsigned stuck = 0;
+    for (uint32_t s = 1; s <= 400; s++) {
+        begin_rand(s, s & 1u, NULL);
+        ms_a = ms_b = 0;
+        ms[0] = sim_spawn("A", ms_ta, NULL, 5, DSCHED_FIFO, 0);
+        ms[1] = sim_spawn("B", ms_tb, NULL, 5, DSCHED_FIFO, 1);
+        sim_spawn("R", ms_free, NULL, 9, DSCHED_FIFO, 0);
+        sim_run_until(100000);
+        stuck += ms_a != 2 || ms_b != 2;
+    }
+    CHECK_INT(stuck, 0);
+    if (stuck != 0) {
+        fprintf(stderr, "  a suspend of the other task did not return, or the task did not come back, in %u of 400 seeds\n", stuck);
+    }
+}
+#endif
+
+/* ---- An event group wakes its waiters a batch at a time ---- */
+
+#if DSCHED_SIM_CORES > 1
+#define EB_N 20u
+static dsched_evgrp_t eb_g;
+static unsigned long  eb_sections;
+static unsigned       eb_seen;
+static bool           eb_done;
+
+static int eb_prefer_core1(unsigned n, const sim_action_t *a, void *u)
+{
+    (void)u;
+    for (unsigned i = 0; i < n; i++) {
+        if (a[i].core == 1u) {
+            return (int)i;
+        }
+    }
+    return 0;
+}
+
+static void eb_waiter(void *a) { (void)a; (void)dsched_evgrp_wait(&eb_g, 1u, true, false, DSCHED_FOREVER, NULL); FOREVER_SLEEP }
+static void eb_setter(void *a)
+{
+    (void)a;
+    dsched_sleep_us(200);
+    unsigned long before = sim_lock_epoch();
+    (void)dsched_evgrp_set(&eb_g, 1u, NULL);
+    eb_sections = sim_lock_epoch() - before;
+    eb_done = true;
+    FOREVER_SLEEP
+}
+static void eb_poll(void *a)
+{
+    (void)a;
+    for (;;) {
+        if (dsched_evgrp_get(&eb_g) != 0u) {
+            eb_seen++;
+        }
+        sim_work(1);
+    }
+}
+
+static void test_an_event_group_wakes_its_waiters_a_batch_at_a_time_and_clears_its_bits_before_the_first_batch_runs(void)
+{
+    sim_cfg_t k;
+    memset(&k, 0, sizeof k);
+    k.chooser = eb_prefer_core1;
+    k.kernel_cost_us = 1;
+    sim_reset(&k);
+    dsched_evgrp_init(&eb_g);
+    eb_sections = 0;
+    eb_seen = 0;
+    eb_done = false;
+    for (unsigned i = 0; i < EB_N; i++) {
+        CHECK(sim_spawn("w", eb_waiter, NULL, 5, DSCHED_FIFO, 0) != NULL);
+    }
+    CHECK(sim_spawn("set", eb_setter, NULL, 9, DSCHED_FIFO, 0) != NULL);
+    CHECK(sim_spawn("poll", eb_poll, NULL, 5, DSCHED_FIFO, 1) != NULL);
+    sim_run_until(5000);
+    CHECK(eb_done);
+    /* 20 waiters at 8 a batch: the lock is opened after the 8th and the 16th wake, so the set takes it three times. */
+    CHECK(eb_sections >= 3u);
+    /* The bits the waiters clear are cleared in the hold that set them: nobody sees them between two batches. */
+    CHECK_INT(eb_seen, 0);
+    if (eb_seen != 0u) {
+        fprintf(stderr, "  the other core saw the bit of an event group that clears it %u times\n", eb_seen);
+    }
+}
+#endif
+
+/* ---- The stack-overflow hook runs with the scheduler lock open ---- */
+
+#if DSCHED_SIM_CORES > 1
+static int  sh_locked, sh_n;
+
+static bool sh_hook(dsched_task_t *t)
+{
+    (void)t;
+    sh_n++;
+    sh_locked += sim_lock_held() ? 1 : 0;
+    return true;
+}
+static void sh_run(void *a) { (void)a; for (;;) { sim_work(100); } }
+static void sh_fault(void *a)
+{
+    (void)a;
+    dsched_stack_fault();
+    dsched_port_switch_request();
+}
+
+static void test_the_stack_overflow_hook_is_called_with_the_scheduler_lock_open(void)
+{
+    static const dsched_hooks_t hk = { .stack_overflow = sh_hook };
+    sh_locked = sh_n = 0;
+    sim_begin(1, &hk);
+    s2_service();
+    CHECK(sim_spawn("v", sh_run, NULL, 5, DSCHED_FIFO, 0) != NULL);
+    sim_at(500, 0, sh_fault, NULL);
+    sim_run_until(2000);
+    CHECK_INT(sh_n, 1);
+    CHECK_INT(sh_locked, 0);
+}
+#endif
+
+/* ---- A task deleted while it enters an event-group wait does not park ---- */
+
+#if DSCHED_SIM_CORES > 1
+static dsched_evgrp_t ew_g;
+static dsched_task_t *ew_v;
+static int            ew_gap;
+
+static void ew_victim(void *a)
+{
+    (void)a;
+    for (;;) {
+        (void)dsched_evgrp_wait(&ew_g, 1u, false, false, 30, NULL);
+    }
+}
+static void ew_killer(void *a)
+{
+    (void)a;
+    sim_work((uint64_t)ew_gap);
+    (void)dsched_task_delete(ew_v);
+}
+
+static void test_a_task_deleted_while_it_enters_an_event_group_wait_does_not_park_in_it(void)
+{
+    unsigned bad = 0;
+    for (uint32_t s = 1; s <= 400; s++) {
+        begin_rand(s, s & 1u, NULL);
+        s2_service();
+        dsched_evgrp_init(&ew_g);
+        ew_gap = 5 + (int)(s % 90u);
+        ew_v = sim_spawn("V", ew_victim, NULL, 5, DSCHED_FIFO, 1);
+        sim_spawn("K", ew_killer, NULL, 6, DSCHED_FIFO, 0);
+        sim_run_until(3000);
+        bad += sim_violation() != NULL || !dsched_waitq_empty(&ew_g.wq);
+    }
+    CHECK_INT(bad, 0);
+    if (bad != 0) {
+        fprintf(stderr, "  a deleted task was left in the wait list of an event group, or an invariant failed, in %u of 400 seeds\n", bad);
+    }
+}
+#endif
+
+/* ---- A task suspended while it enters an event-group wait stays suspended ---- */
+
+#if DSCHED_SIM_CORES > 1
+static unsigned ep_n, ep_at_stop, ep_later;
+static int      ep_gap;
+
+static void ep_victim(void *a)
+{
+    (void)a;
+    for (;;) {
+        (void)dsched_evgrp_wait(&ew_g, 1u, false, false, 30, NULL);
+        ep_n++;
+    }
+}
+static void ep_stopper(void *a)
+{
+    (void)a;
+    sim_work((uint64_t)ep_gap);
+    if (dsched_task_suspend(ew_v) == 0) {
+        ep_at_stop = ep_n;
+        dsched_sleep_us(2000);
+        ep_later = ep_n;
+        dsched_task_resume(ew_v);
+    }
+}
+
+static void test_a_task_suspended_while_it_enters_an_event_group_wait_stays_suspended(void)
+{
+    unsigned moved = 0;
+    for (uint32_t s = 1; s <= 400; s++) {
+        begin_rand(s, s & 1u, NULL);
+        dsched_evgrp_init(&ew_g);
+        ep_n = ep_at_stop = ep_later = 0;
+        ep_gap = 5 + (int)(s % 90u);
+        ew_v = sim_spawn("V", ep_victim, NULL, 5, DSCHED_FIFO, 1);
+        sim_spawn("S", ep_stopper, NULL, 6, DSCHED_FIFO, 0);
+        sim_run_until(5000);
+        moved += ep_later != ep_at_stop;
+    }
+    CHECK_INT(moved, 0);
+    if (moved != 0) {
+        fprintf(stderr, "  a suspended task went on timing out of an event-group wait in %u of 400 seeds\n", moved);
     }
 }
 #endif
@@ -512,7 +752,7 @@ static void test_a_hard_task_switched_in_after_its_window_ended_gets_the_next_wi
 
 /* ---- A task woken before its core switches goes behind the equals it left ---- */
 
-#if DSCHED_SIM_CORES == 2   /* with more, an idle core takes the equal and the race the check needs does not happen */
+#if DSCHED_SIM_CORES > 1
 static uint64_t wq_order[4];
 static unsigned wq_n;
 static dsched_sem_t wq_s;
@@ -523,19 +763,28 @@ static void wq_give(void *a) { (void)a; (void)dsched_sem_give(&wq_s, NULL); }
 
 static void test_a_task_woken_while_it_is_still_on_its_core_goes_behind_its_equal(void)
 {
-    unsigned raced = 0;
-    for (uint32_t s = 1; s <= 60; s++) {
+    /* The give lands between w's call to block and its switch away: w is READY again while still current, and the promise is that it
+     * goes behind the equal it left, so e runs first. That window is narrow and the runs are repeatable, so these are seeds found
+     * to fall in it, on 2 and on 4 cores, with the one mutation that breaks the promise sending w first in every one of them. */
+    static const uint32_t seeds[] = { 93u, 207u, 270u, 286u };
+    for (unsigned i = 0; i < sizeof seeds / sizeof seeds[0]; i++) {
+        uint32_t s = seeds[i];
         begin_rand(s, 1, NULL);
         wq_n = 0;
         memset(wq_order, 0, sizeof wq_order);
         dsched_sem_init(&wq_s, 2, 0);
-        sim_spawn("w", wq_w, NULL, 5, DSCHED_RR, 0);
-        sim_spawn("e", wq_e, NULL, 5, DSCHED_RR, 0);
-        sim_at(50u + s % 3u, 1, wq_give, NULL);
+        /* Both may run on core 0 only, so that no idle core takes the equal: the equal is always behind w on that core. */
+        dsched_task_cfg_t cw = cfg_of("w", wq_w, NULL, 5, DSCHED_RR, 0), ce = cfg_of("e", wq_e, NULL, 5, DSCHED_RR, 0);
+        cw.allowed = ce.allowed = 1u;
+        (void)sim_spawn_cfg(&cw);
+        (void)sim_spawn_cfg(&ce);
+        sim_at(40u + s % 16u, 1, wq_give, NULL);
         sim_run_until(3000);
-        raced += wq_order[0] == 2u;
+        CHECK_INT((int)wq_order[0], 2);
+        if (wq_order[0] != 2u) {
+            fprintf(stderr, "  seed %u: the task woken while still on its core ran before the equal it left\n", (unsigned)s);
+        }
     }
-    CHECK(raced > 0u);
 }
 #endif
 
@@ -623,9 +872,12 @@ int main(void)
     test_a_result_given_back_by_a_delete_from_the_other_core_is_not_taken_again_by_the_victim();
     test_a_suspend_of_a_task_resumed_before_its_core_takes_the_interrupt_returns();
     test_two_tasks_deleting_each_other_leave_neither_in_no_list();
-#if DSCHED_SIM_CORES == 2
+    test_two_tasks_suspending_each_other_both_come_back_when_resumed();
+    test_a_task_deleted_while_it_enters_an_event_group_wait_does_not_park_in_it();
+    test_a_task_suspended_while_it_enters_an_event_group_wait_stays_suspended();
+    test_the_stack_overflow_hook_is_called_with_the_scheduler_lock_open();
+    test_an_event_group_wakes_its_waiters_a_batch_at_a_time_and_clears_its_bits_before_the_first_batch_runs();
     test_a_task_woken_while_it_is_still_on_its_core_goes_behind_its_equal();
-#endif
     test_a_budget_spent_when_the_task_is_switched_out_is_not_given_again_at_once();
     test_a_hard_task_switched_in_after_its_window_ended_gets_the_next_window();
     test_an_ordinary_task_stolen_by_an_idle_core_is_charged_for_the_time_it_runs_there();

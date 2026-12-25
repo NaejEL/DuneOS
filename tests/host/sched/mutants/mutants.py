@@ -43,6 +43,11 @@ EQUIVALENT = {
         "(a third one, while two woken ones have not yet run) is of a level lower than or equal to theirs, and finds the queue full again when it "
         "runs unless they have been stopped, which the revoke covers: no item is lost, no slot stays unused and no sender stays blocked with room; "
         "the only difference is which of equal senders running on different cores takes a slot first",
+    55: "the epoch only tells a switch that put the victim back on the core: the same task current again. That needs the victim READY, and the "
+        "loop already ends when the victim is READY (a resume, a wake), so a victim that is stopped and still current leaves only when another "
+        "task becomes current, which `cur == t` sees",
+    86: "a task whose frame was not saved is made a zombie in the same switch and never runs again: its stack pointer is read by nobody, so "
+        "storing the pointer of the fault handler's frame instead of leaving the old one changes no later behaviour",
 }
 
 # (number, description, [(file, old, new)], guard)
