@@ -17,8 +17,10 @@
 
 static bare_state_t state = BARE_STATE_OFF;
 static int ready;
+#if !STATUS_WS2812
 static int lit;
 static uint64_t next_toggle;
+#endif
 
 #if STATUS_WS2812
 static void show(bare_state_t s)
@@ -55,7 +57,9 @@ void bare_status_set(bare_state_t s)
     }
     state = s;
     show(s);
+#if !STATUS_WS2812
     next_toggle = rp2350_time_us() + (s == BARE_STATE_FAILED ? FAST_HALF_US : SLOW_HALF_US);
+#endif
 }
 
 void bare_status_poll(void)

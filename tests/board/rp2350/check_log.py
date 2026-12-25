@@ -11,7 +11,7 @@ CRYSTAL_KHZ = 12000
 SYS_KHZ = 150000
 
 
-def check_boot_log(text: str) -> list[str]:
+def check_boot_log(text: str, audio_pins=(2, 3, 4)) -> list[str]:
     problems = []
     chip = re.search(r"chip id ([0-9a-f]{8}), revision (\d+), boot ROM (\d+)", text)
     if not chip:
@@ -28,7 +28,7 @@ def check_boot_log(text: str) -> list[str]:
             problems.append(f"crystal measures {xosc_khz} kHz, not {CRYSTAL_KHZ} within 1 %")
         if abs(sys_khz - SYS_KHZ) > SYS_KHZ * 0.01:
             problems.append(f"system clock measures {sys_khz} kHz, not {SYS_KHZ} within 1 %")
-    for pin in (2, 3, 4):
+    for pin in audio_pins:
         m = re.search(rf"gpio{pin} \(audio, never driven\): ctrl ([0-9a-f]{{8}})", text)
         if not m:
             problems.append(f"no read-back of gpio{pin}")
@@ -55,4 +55,24 @@ def check_fault_report(text: str, kind: str) -> list[str]:
     expected = {"bad": {"BusFault", "HardFault"}, "illegal": {"UsageFault", "HardFault"}}[kind]
     if m.group(2) not in expected:
         problems.append(f"{m.group(2)} is not one of {sorted(expected)}")
+    return problems
+
+
+def check_image_log(text: str, image: str) -> list[str]:
+    """The log of one of the scheduler images (bringup, contract, clauses): it named itself, printed the registers of
+    both cores, and ended on its verdict line."""
+    problems = []
+    name = {"bringup": "bringup", "contract": "contract", "clauses": "conformance"}[image]
+    if f"image {name}, built" not in text:
+        problems.append("the image did not name itself")
+    for core in (0, 1):
+        if not re.search(rf"core {core}: .*MSPLIM", text):
+            problems.append(f"no register line for core {core}")
+    verdict = re.search(rf"{name} (PASSED|FAILED)", text)
+    if not verdict:
+        problems.append(f"no `{name} PASSED` or `{name} FAILED` line")
+    elif verdict.group(1) == "FAILED":
+        problems.append(f"{name} FAILED")
+    if image == "clauses" and "faults of tasks PASSED" not in text:
+        problems.append("the faults of tasks did not pass")
     return problems

@@ -1,7 +1,8 @@
 # RP2350 board: loading an image and getting back
 
-This page is for the Waveshare RP2350 touch display board with the 2.8 inch screen (board name `waveshare-rp2350-touch-lcd-28`). Its
-chip starts from a mask ROM that can present a USB drive named `RP2350`; nothing a DuneOS image
+This page is for two Waveshare RP2350 boards: the one with the 2.8 inch touch screen (board name
+`waveshare-rp2350-touch-lcd-28`) and the one with the 1.47 inch screen (board name `waveshare-rp2350-lcd-147`). Each has a BOOT key
+and a RESET key, and the same ROM. Its chip starts from a mask ROM that can present a USB drive named `RP2350`; nothing a DuneOS image
 does can remove that ROM, and DuneOS images never write the chip's one-time-programmable memory.
 
 ## Getting to the drive
@@ -20,7 +21,7 @@ serial console (or on UART0, 115200 baud).
 ## Building and loading
 
 ```bash
-echo waveshare-rp2350-touch-lcd-28 > .duneos_board
+echo waveshare-rp2350-touch-lcd-28 > .duneos_board     # or waveshare-rp2350-lcd-147
 python3 tools/dbt.py flash kernel --build-only     # bare.elf, bare_ram.uf2, bare_flash.uf2
 python3 tools/dbt.py flash kernel --ram            # copy the RAM-only image to the drive
 python3 tools/dbt.py flash kernel                  # copy the flash image to the drive
@@ -45,6 +46,7 @@ The image's USB serial port (CDC) and UART0 carry the same text. Commands, one p
 | `log` | Prints the whole log kept in RAM again |
 | `bootsel` | Reboots to the `RP2350` drive |
 | `fault` / `fault illegal` / `fault hang` | Provokes a bad-address read, an undefined instruction, or an endless loop with interrupts off, to see the report |
+| `fault irqstack` | An interrupt that overflows its own stack: the board resets by itself and the next start prints which report it got |
 | `help` | Lists these |
 
 After a fault or a hang the image reboots by itself within three seconds and prints, before its
@@ -55,8 +57,34 @@ and for a hang the heartbeat of each core.
 
 Copy the maker's `factory.uf2` (in the vendor package under `C/firmware/lvgl/`) onto the drive.
 
+## The status light
+
+What a person in front of the board sees, outside the test runs themselves. On the 1.47 inch board the small RGB light
+next to the screen (one WS2812B on GPIO22) shows it at low brightness: blue while an image runs, green when it
+passed, red when it failed; the bare image blinks it once a second. The 2.8 inch board has no such light and uses the
+screen's backlight: steady while running, one blink a second when passed, five when failed.
+
+## A test session with the board in front of you
+
+`python3 tests/board/rp2350/session.py --board <name>` takes about five minutes and asks for one action at a time.
+`.duneos_board` must hold the same name. It needs the BOOT and RESET keys once, for the first load; every next image
+is reached with the `bootsel` command of the one that runs. The images, each built by
+`python3 tools/dbt.py flash kernel --ram --conformance=<image>` (the flag is refused without `--ram`):
+
+| Image | What it shows |
+|---|---|
+| bare (no flag) | The clocks measured against the crystal, the audio pins the board declares, the faults above |
+| `bringup` | One line for each thing an emulator cannot show: both cores alive, the timer, the doorbells, exclusives, the wait for interrupt, the stack limit |
+| `contract` | The scheduler port's contract suite on both cores |
+| `clauses` | The 61 clauses of the OSAL conformance suite over the scheduler, then a task overflowing its stack on each core |
+
+Each prints its name, build date, the address of the scheduler lock and the registers the port relies on, for each
+core. A reset in the middle of a run is explained at the next start (the test it was in; the totals of a run that
+finished), so a PC that connects late loses nothing.
+
 ## Pins left alone
 
-GPIO2, GPIO3 and GPIO4 are the audio bus (bit clock, word select, data). The amplifier is always
-on, so the image never drives them; the HAL refuses to. It reads them back at start so a log can
-show their reset values.
+A board that declares an audio bus (the 2.8 inch board: GPIO2, GPIO3 and GPIO4, bit clock, word select, data) never has
+those pins driven: the amplifier is always on, and the HAL refuses them. The images read them back at start so a log can
+show their reset values. The 1.47 inch board has no audio: its pins are all free, GPIO16 being the screen's data/command
+line and GPIO21 its backlight.

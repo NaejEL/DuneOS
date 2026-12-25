@@ -42,3 +42,27 @@ def test_a_fault_report_is_read_per_kind():
     hang = "=== HANG REPORT ===\r\nlast check at 4100 ms: heartbeat core0 41 core1 0, registered 1, fresh 0\r\n"
     assert check_fault_report(hang, "hang") == []
     assert check_fault_report("", "hang")
+
+
+def test_a_board_without_audio_is_checked_without_the_audio_pins():
+    no_audio = "\n".join(l for l in GOOD.split("\r\n") if "audio" not in l)
+    assert check_boot_log(no_audio, audio_pins=()) == []
+    assert any("gpio2" in p for p in check_boot_log(no_audio))
+
+
+IMAGE_LOG = ("image contract, built Dec 25 2026 21:00:00\r\n"
+             "core 0: ACTLR 20000000 CPACR 00f00000 FPCCR c0000000 CCR 00000210 VTOR 20000000\r\n"
+             "core 0: MSPLIM 20000100 MPU_CTRL 00000000 PendSV ff SysTick ff\r\n"
+             "core 1: ACTLR 20000000 CPACR 00f00000 FPCCR c0000000 CCR 00000210 VTOR 20001000\r\n"
+             "core 1: MSPLIM 20001100 MPU_CTRL 00000000 PendSV ff SysTick ff\r\n"
+             "contract PASSED (0)\r\n")
+
+
+def test_an_image_log_is_read_for_its_name_its_registers_and_its_verdict():
+    from check_log import check_image_log
+    assert check_image_log(IMAGE_LOG, "contract") == []
+    assert any("verdict" in p or "PASSED" in p for p in check_image_log(IMAGE_LOG.replace("contract PASSED (0)", ""), "contract"))
+    assert "contract FAILED" in check_image_log(IMAGE_LOG.replace("PASSED (0)", "FAILED (3)"), "contract")
+    assert any("core 1" in p for p in check_image_log(IMAGE_LOG.replace("core 1:", "core 7:"), "contract"))
+    assert any("name itself" in p for p in check_image_log(IMAGE_LOG.replace("image contract", "image x"), "contract"))
+    assert any("faults" in p for p in check_image_log(IMAGE_LOG.replace("contract", "conformance"), "clauses"))
