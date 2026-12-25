@@ -102,6 +102,9 @@ static struct {
     const dsched_hooks_t *user_hooks;
     uint32_t         reaper_period_us;
     uint32_t         kernel_cost_us;
+    const char      *stuck_msg;
+    uint64_t         stuck_at;
+    unsigned         stuck_n;
     char            *trace;
     size_t           trace_len, trace_cap;
     char            *sched;
@@ -988,9 +991,18 @@ bool sim_step_once(void)
         run_activity(acts[idx].core);
     }
     const char *v = sim_check_invariants();
-    if (v == NULL && S.lock_holder == -1) {
-        /* Not only when everything is quiet: a core that spins (a stop waiting for a core, at no cost) keeps the run from ever being quiet. */
-        v = sim_check_stuck();
+    if (v == NULL) {
+        /* Not only when everything is quiet: a core that spins (a stop waiting for a core, at no cost) keeps the run from ever being quiet.
+         * Another core may be one step from its notification, so the same stuck state has to last 64 steps with time standing still. */
+        const char *stuck = S.lock_holder == -1 ? sim_check_stuck() : NULL;
+        if (stuck == NULL || stuck != S.stuck_msg || S.now != S.stuck_at) {
+            S.stuck_n = 0;
+        }
+        S.stuck_msg = stuck;
+        S.stuck_at = S.now;
+        if (stuck != NULL && ++S.stuck_n > 64u) {
+            v = stuck;
+        }
     }
     if (v != NULL) {
         violation(v);

@@ -29,7 +29,7 @@ def _jobs_running(target, workflow=None):
 
 
 def test_the_bounded_explorer_and_the_guard_run_in_ci():
-    for target in ("sched-explore-fast", "sched-guard"):
+    for target in ("sched-explore-fast", "sched-guard", "sched-random"):
         assert _jobs_running(target), "ci.yml runs no `make -C tests/host %s`: a change of lib/sched would go unproved" % target
 
 
@@ -38,7 +38,7 @@ def test_those_jobs_are_not_skipped_by_a_condition_or_a_path_filter():
     triggers = wf.get("on", wf.get(True))
     for event in ("push", "pull_request"):
         assert "paths" not in triggers[event] and "paths-ignore" not in triggers[event]
-    for target in ("sched-explore-fast", "sched-guard"):
+    for target in ("sched-explore-fast", "sched-guard", "sched-random"):
         for name, job, step in _jobs_running(target):
             assert "if" not in job and "if" not in step, "job %s may skip %s" % (name, target)
             assert "continue-on-error" not in job and "continue-on-error" not in step
