@@ -16,7 +16,7 @@
 extern int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 
 #define DF_MAX_ARGS   16
-#define DF_MAX_MOUNTS 8
+#define DF_MAX_MOUNTS 14   /* the kernel table, DUNEOS_VFS_MOUNT_MAX */
 #define MOUNTS_MAX    512
 
 static void say(const char *line, int is_error, void *ctx)
