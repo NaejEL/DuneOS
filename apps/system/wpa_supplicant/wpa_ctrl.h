@@ -87,5 +87,8 @@ int wpa_ctrl_pick(const wpa_conf_t *conf, const char *const *ssids, int n);
 /* The session-only network the engine marked, forgotten (removed). Returns 1 when one was. */
 int wpa_ctrl_forget_temp(wpa_conf_t *conf);
 
+/* The same, but for network `keep` (-1: none), which is about to be joined. */
+int wpa_ctrl_forget_temp_but(wpa_conf_t *conf, int keep);
+
 /* How many networks may be joined at all (enabled, with a key or open). */
 int wpa_ctrl_joinable(const wpa_conf_t *conf);

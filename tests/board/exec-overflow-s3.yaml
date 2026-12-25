@@ -2,8 +2,11 @@
 # loaded while the launcher and wpa_supplicant are resident, so no extent of the 64 KB pool serves it and it
 # takes one range of the internal heap sized to it, given back when it stops.
 #   python3 tools/dbt.py shell script tests/board/exec-overflow-s3.yaml --usb 3-2 --log overflow.log
+# Settings leaves by itself at once: the launcher, resident here on purpose so that the pool is full, owns
+# the screen. The load, its overflow range and the way back are what the script proves; Settings living in
+# an overflow range is what the launcher's own hand-off does (it starts the app, then leaves), by hand.
 # Read the transcript: `cat /proc/meminfo` before, during and after the first load. ExecPoolSize (kB)
-# grows by Settings' code while it runs and returns to its first value; MemFreeBytes after is within
+# is back at its first value; MemFreeBytes after is within
 # the usual 63 B of before, and the free memory after the 20th cycle is at most 1 kB under the one after the
 # first (the overflow is given back to the byte; with the radio on, the 7th app slot of 612 B is allocated once
 # and kept, which the warm-up cycle before the first reading takes out of the figures). The klog line "exec overflow: 'settings' takes N B of the internal
@@ -58,7 +61,7 @@ steps:
     command: ps
     status: 0
     expect:
-      - 'settings'
+      - 'launcher'
       - 'wpa_supplicant'
   - kind: run
     command: killall settings
@@ -299,5 +302,7 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
+    expect:
+      - "exec overflow: 'settings' takes \\d+ B of the internal"
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: exec-overflow-s3-klog.txt

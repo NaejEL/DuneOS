@@ -17,6 +17,9 @@ steps:
     command: mkdir /data/hostapd
     status: any
   - kind: run
+    command: '[ -e /data/hostapd/hostapd.conf.keep ] || mv /data/hostapd/hostapd.conf /data/hostapd/hostapd.conf.keep'
+    status: any
+  - kind: run
     command: echo interface=ap0 > /data/hostapd/hostapd.conf
     status: 0
   - kind: run

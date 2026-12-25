@@ -28,6 +28,9 @@ steps:
     command: mkdir /data/hostapd
     status: any
   - kind: run
+    command: '[ -e /data/network/interfaces.keep ] || mv /data/network/interfaces /data/network/interfaces.keep'
+    status: any
+  - kind: run
     command: echo allow-hotplug wlan0 > /data/network/interfaces
     status: 0
   - kind: run
@@ -46,6 +49,9 @@ steps:
     command: echo address 192.168.5.1/24 >> /data/network/interfaces
     status: 0
   - kind: run
+    command: '[ -e /data/dnsmasq/dnsmasq.conf.keep ] || mv /data/dnsmasq/dnsmasq.conf /data/dnsmasq/dnsmasq.conf.keep'
+    status: any
+  - kind: run
     command: echo interface=ap0 > /data/dnsmasq/dnsmasq.conf
     status: 0
   - kind: run
@@ -57,6 +63,9 @@ steps:
   - kind: run
     command: echo port=0 >> /data/dnsmasq/dnsmasq.conf
     status: 0
+  - kind: run
+    command: '[ -e /data/hostapd/hostapd.conf.keep ] || mv /data/hostapd/hostapd.conf /data/hostapd/hostapd.conf.keep'
+    status: any
   - kind: run
     command: echo interface=ap0 > /data/hostapd/hostapd.conf
     status: 0
@@ -164,3 +173,12 @@ steps:
   - kind: run
     command: rm /data/hostapd/hostapd.conf
     status: 0
+  - kind: run
+    command: '[ -e /data/network/interfaces.keep ] && mv /data/network/interfaces.keep /data/network/interfaces'
+    status: any
+  - kind: run
+    command: '[ -e /data/dnsmasq/dnsmasq.conf.keep ] && mv /data/dnsmasq/dnsmasq.conf.keep /data/dnsmasq/dnsmasq.conf'
+    status: any
+  - kind: run
+    command: '[ -e /data/hostapd/hostapd.conf.keep ] && mv /data/hostapd/hostapd.conf.keep /data/hostapd/hostapd.conf'
+    status: any
