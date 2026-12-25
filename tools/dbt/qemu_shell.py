@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import random
+import re
 import shlex
 import shutil
 import socket
@@ -159,6 +160,9 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         expect("stty", _command(port, "stty"), b"speed 115200 baud")
         expect("tty", _command(port, "echo $TTY"), b"/dev/uart0")
         expect("ls", _command(port, "ls /bin"), b"uart_shell")
+        meminfo = _command(port, "cat /proc/meminfo")
+        peak = re.search(rb"BootStackPeak: +(\d+)", meminfo)
+        print(f"  boot stack peak: {peak.group(1).decode() if peak else 'not reported'} B")
 
         for baud in RB_BAUDS:
             files = [(f"f{seed}_{baud}.bin", random.Random(seed).randbytes(n)) for seed, n in RB_FILES]
@@ -177,17 +181,18 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         port.write(b"x" * 4000)
         time.sleep(3)
         port.write(b"\x03")
-        time.sleep(1)
+        _until(port, b"]$ ", 10)
         expect("after a flood", _command(port, "echo after-flood"), b"after-flood\r\n")
         port.write(b"cat\r")
         time.sleep(3)
         port.write(b"\x03")
+        _until(port, b"]$ ", 10)
         expect("after cat", _command(port, "echo after-cat"), b"after-cat\r\n")
         _command(port, "echo hello > /data/t")
         port.write(b"tail -f /data/t\r")
         time.sleep(3)
         port.write(b"\x03")
-        time.sleep(1)
+        _until(port, b"]$ ", 10)
         expect("after tail", _command(port, "echo after-tail"), b"after-tail\r\n")
     finally:
         proc.kill()

@@ -1060,7 +1060,7 @@ def cmd_qemu(args) -> None:
     # about whether the boot smoke test still passes, and knowing both is what
     # separates "the guard broke" from "the image no longer boots".
     shell_result = None
-    if not requested and not getattr(args, "no_shell", False):
+    if not requested and hasattr(plugin, "find_compiler") and hasattr(plugin, "find_qemu"):
         from . import qemu_shell
         code, message = qemu_shell.run(plugin, arch, cpu, board_cfg, board, build_dir, psram_mb)
         shell_result = (code, message)
