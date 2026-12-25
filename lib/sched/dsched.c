@@ -113,10 +113,12 @@ bool dsched_needs_switch_locked(unsigned c)
     return false;
 }
 
-/* What is left of a slice that ends at `end`, in DSCHED_SLICE_UNIT_US, at least 1. */
+/* What is left of a slice that ends at `end`, in whole DSCHED_SLICE_UNIT_US, rounded down: 0 means it has
+ * ended. Rounded up, a task that a preemptor interrupts every few microseconds would get back more than it
+ * spent, and its equals would never run. */
 static uint8_t slice_units(uint64_t end, uint64_t now)
 {
-    uint64_t units = end > now ? (end - now + DSCHED_SLICE_UNIT_US - 1u) / DSCHED_SLICE_UNIT_US : 1u;
+    uint64_t units = end > now ? (end - now) / DSCHED_SLICE_UNIT_US : 0u;
     return units > 255u ? 255u : (uint8_t)units;
 }
 
@@ -135,6 +137,9 @@ void dsched_slice_update_locked(unsigned c, uint64_t now)
                 t->slice_left = 0u;
             } else if (k->slice_end != UINT64_MAX) {
                 t->slice_left = slice_units(k->slice_end, now);
+                if (t->slice_left == 0u) {
+                    t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
+                }
             }
         }
         k->slice_end = UINT64_MAX;
@@ -161,6 +166,7 @@ void dsched_notify_locked(unsigned c)
         return;
     }
 #if DSCHED_NUM_CORES > 1
+    dsched_place_offer_locked(c);
     if (c != dsched_this_core()) {
         const dsched_task_t *t = k->cur;
         bool slice = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
@@ -210,9 +216,11 @@ static bool outranks_here(const dsched_task_t *t)
     return cur != NULL && t->level > cur->level;
 }
 
-/* BLOCKED or SUSPENDED (or new) to READY, R6 steps 2 to 4. */
+/* BLOCKED or SUSPENDED to READY, R6 steps 2 to 4: the one way a task that was off the queues comes back, for a
+ * wake and for a resume alike. What the class does for a task that was away (window, credit) is done here. */
 static void make_ready_locked(dsched_task_t *t, bool *outranks)
 {
+    dsched_class_wake_locked(t, dsched_port_now_us());
     t->state = DSCHED_ST_READY;
     if (t->on_core != 0u) {
         t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
@@ -239,7 +247,6 @@ bool dsched_wake_locked(dsched_task_t *t, uint8_t reason, bool *outranks)
     }
     dsched_unwait_locked(t);
     t->wake = reason;
-    dsched_class_wake_locked(t, dsched_port_now_us());
     make_ready_locked(t, outranks);
     return true;
 }
@@ -247,13 +254,13 @@ bool dsched_wake_locked(dsched_task_t *t, uint8_t reason, bool *outranks)
 void dsched_block_locked(dsched_task_t *t, dsched_waitq_t *wq, uint8_t kind, uint64_t deadline_us)
 {
     DSCHED_ASSERT_LOCKED();
-    if (dsched_port_in_irq() || t != dsched_g.core[dsched_this_core()].cur ||
-        (t->state != DSCHED_ST_READY && t->state != DSCHED_ST_SUSPENDED)) {
+    if (dsched_port_in_irq() || t != dsched_g.core[dsched_this_core()].cur) {
         DSCHED_BUG("dsched: block outside a task that runs");
     }
-    if (t->state == DSCHED_ST_SUSPENDED) {
-        /* A stop arrived between the caller's irq_off and its lock: the switch below parks it, and the
-         * caller's loop checks its condition again when it is resumed. */
+    if (t->state != DSCHED_ST_READY) {
+        /* A stop or a deletion arrived between the caller's irq_off and its lock: the switch below parks it
+         * (for good, when it is being deleted), and the caller's loop checks its condition again when it is
+         * resumed. */
         t->wake = DSCHED_WAKE_STOP;
         dsched_port_switch_request();
         return;
@@ -289,6 +296,9 @@ void dsched_setlevel_locked(dsched_task_t *t)
     } else if (t->on_core != 0u) {
         dsched_notify_locked((unsigned)t->on_core - 1u);
     } else if (t->state == DSCHED_ST_READY) {
+        /* READY and on no core: queued (I1). A transition that changes the level of a task it has just taken
+         * out of the queue sets its state first. */
+        DSCHED_INVARIANT(dsched_node_linked(&t->link));
         dsched_rq_remove_locked(t);
         dsched_rq_insert_locked(t, false);
         dsched_place_notify_locked(t);
@@ -377,10 +387,13 @@ void dsched_task_exit(void)
     if (t == NULL || dsched_port_in_irq()) {
         DSCHED_BUG("dsched: task_exit outside a task");
     }
-    dsched_unwait_locked(t);
-    dsched_sync_task_gone_locked(t);
-    t->state = DSCHED_ST_ZOMBIE;
-    dsched_list_add_tail(&dsched_g.zombies, &t->link);
+    if (t->state != DSCHED_ST_ZOMBIE) {
+        dsched_unwait_locked(t);
+        dsched_sync_task_gone_locked(t);
+        t->state = DSCHED_ST_ZOMBIE;
+        dsched_list_add_tail(&dsched_g.zombies, &t->link);
+    }
+    /* A task already ZOMBIE here was claimed by dsched_task_delete(), which finishes it: it is in no list. */
     dsched_port_switch_request();
     dsched_unlock(s);
     DSCHED_BUG("dsched: task_exit returned");
@@ -413,8 +426,10 @@ bool dsched_reap_one(void)
     return true;
 }
 
-/* Takes `t` (not the caller) out of every list and marks it SUSPENDED. A task current on another core
- * keeps its on_core until that core switches. */
+/* The one transition into SUSPENDED for a task other than the caller. Takes `t` out of its queue or wait
+ * list, sets the state, and only then gives back what a waker had handed it (the give-back may change its
+ * level, which must find it in no queue). A task current on another core keeps its on_core until that core
+ * switches. */
 static void stop_locked(dsched_task_t *t)
 {
     if (t->state == DSCHED_ST_READY && t->on_core == 0u) {
@@ -422,10 +437,21 @@ static void stop_locked(dsched_task_t *t)
     } else if (t->state == DSCHED_ST_BLOCKED) {
         dsched_unwait_locked(t);
     }
-    dsched_sync_task_stopped_locked(t);
     t->state = DSCHED_ST_SUSPENDED;
+    dsched_sync_task_stopped_locked(t);
     if (t->on_core != 0u) {
         dsched_notify_locked((unsigned)t->on_core - 1u);
+    }
+}
+
+/* Returns once the core that ran `t` has switched at least once since the stop: `t` was current there, so it is
+ * off the core. Nothing of `t` is read after a relock, because by then it may have ended and been reaped. */
+static void wait_off_core_locked(dsched_irq_t *s, const dsched_task_t *t)
+{
+    unsigned c = (unsigned)t->on_core - 1u;
+    uint16_t epoch = dsched_g.core[c].epoch;
+    while (dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch) {
+        dsched_relock(s);
     }
 }
 
@@ -436,7 +462,9 @@ static void suspend_self(void)
     if (t == NULL || dsched_port_in_irq()) {
         DSCHED_BUG("dsched: suspend outside a task");
     }
-    t->state = DSCHED_ST_SUSPENDED;
+    if (t->state == DSCHED_ST_READY) {
+        t->state = DSCHED_ST_SUSPENDED;
+    }
     dsched_port_switch_request();
     dsched_unlock(s);
 }
@@ -454,9 +482,11 @@ int dsched_task_suspend(dsched_task_t *t)
         dsched_unlock(s);
         return -DSCHED_EINVAL;
     }
-    stop_locked(t);
-    while (t->on_core != 0u && t->state == DSCHED_ST_SUSPENDED) {
-        dsched_relock(&s);
+    if (t->state != DSCHED_ST_SUSPENDED) {
+        stop_locked(t);
+    }
+    if (t->on_core != 0u) {
+        wait_off_core_locked(&s, t);
     }
     dsched_unlock(s);
     return 0;
@@ -472,6 +502,10 @@ void dsched_task_resume(dsched_task_t *t)
     dsched_unlock(s);
 }
 
+/* Delete claims the task: it is stopped and made ZOMBIE in one locked section, and from then on nobody else
+ * ends it (a resume ignores it, a second delete or a suspend says -EINVAL, its own task_exit leaves it out of
+ * the zombie list, so the reaper never frees it). The deleter alone hands the storage back, once the task is
+ * off its core, and until then reads no other core's task but this one, which is its own to read. */
 int dsched_task_delete(dsched_task_t *t)
 {
     dsched_irq_t s = dsched_lock();
@@ -484,20 +518,13 @@ int dsched_task_delete(dsched_task_t *t)
         dsched_unlock(s);
         return -DSCHED_EINVAL;
     }
-    for (;;) {
-        if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {
-            /* It ended itself (or another core deleted it) while the lock was open: its storage is
-             * handed back by dsched_reap_one() or already is, and must not be handed back twice. */
-            dsched_unlock(s);
-            return -DSCHED_EINVAL;
-        }
-        if (t->state != DSCHED_ST_SUSPENDED) {
-            stop_locked(t);
-        }
-        if (t->on_core == 0u) {
-            break;
-        }
-        dsched_relock(&s);
+    DSCHED_CHECK_DELETE_BEGUN(t);
+    if (t->state != DSCHED_ST_SUSPENDED) {
+        stop_locked(t);
+    }
+    t->state = DSCHED_ST_ZOMBIE;
+    if (t->on_core != 0u) {
+        wait_off_core_locked(&s, t);
     }
     dsched_sync_task_gone_locked(t);
     t->state = DSCHED_ST_FREE;
@@ -647,6 +674,7 @@ void *dsched_switch(void *saved)
         dsched_class_switch_out_locked(c, t, now);
         t->on_core = 0u;
         k->cur = NULL;
+        k->epoch++;
         if (t->state == DSCHED_ST_READY) {
             bool front = !(t->flags & DSCHED_TF_TAIL);
             t->flags = (uint8_t)(t->flags & ~DSCHED_TF_TAIL);
@@ -654,22 +682,18 @@ void *dsched_switch(void *saved)
                 t->slice_left = 0u;
             } else if (k->slice_end != UINT64_MAX) {
                 /* Preempted inside a slice: it keeps what is left, so a faster preemptor cannot give it a new
-                 * slice each time. A slice that ran out first has ended: behind its equals. (A wake that
-                 * got here first has already kept what was left, in slice_update.) */
-                if (k->slice_end <= now) {
+                 * slice each time. A slice that has ended: behind its equals. (A wake that got here first has
+                 * already kept what was left, in slice_update.) */
+                t->slice_left = slice_units(k->slice_end, now);
+                if (t->slice_left == 0u) {
                     front = false;
-                    t->slice_left = 0u;
-                } else {
-                    t->slice_left = slice_units(k->slice_end, now);
                 }
             }
             dsched_rq_insert_locked(t, front);
             if (t->home != c) {
                 dsched_place_notify_locked(t);
-            } else if (t->flags & DSCHED_TF_ANY) {
-                dsched_place_kick_idle_locked(t);
             }
-        } else if (t->state == DSCHED_ST_ZOMBIE) {
+        } else if (t->state == DSCHED_ST_ZOMBIE && dsched_node_linked(&t->link)) {
             dsched_service_kick_locked();
         }
     }
@@ -695,6 +719,9 @@ void *dsched_switch(void *saved)
     k->slice_end = UINT64_MAX;
     dsched_timer_rearm_locked(c);
     n->slice_left = 0u;
+#if DSCHED_NUM_CORES > 1
+    dsched_place_offer_locked(c);
+#endif
     if (n != t) {
         dsched_g.stats.switches++;
     }

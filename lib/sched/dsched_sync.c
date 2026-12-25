@@ -369,6 +369,7 @@ static void mutex_pass_locked(dsched_mutex_t *m, dsched_task_t *prev)
     dsched_task_t *w = dsched_waitq_first(&m->wq);
     if (w == NULL) {
         m->owner = NULL;
+        m->depth = 0;
         return;
     }
     /* Ownership moves before the wake, so the hook the wake runs sees the new owner and recomputes what
