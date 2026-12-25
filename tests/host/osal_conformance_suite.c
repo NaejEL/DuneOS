@@ -202,16 +202,22 @@ static void spinning_victim(void *raw)
     }
 }
 
+#define C2_CORE_ROUNDS 30
+
+/* Many short rounds: a delete that returns while the victim still runs a few instructions is a
+ * race of microseconds, so one round sees it rarely. */
 OSAL_TEST(C2, scheduler, delete_busy_task_on_the_other_core)
 {
-    victim_t v = { 0 };
-    osal_task_t h = spawn("c2core", spinning_victim, &v, PRIO_HELPER, OSAL_NUM_CORES - 1);
-    OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
-    osal_delay_ms(20);
-    osal_task_delete(h);
-    int after_delete = v.counter;
-    osal_delay_ms(60);
-    OSAL_CHECK_INT(v.counter, after_delete);
+    for (int round = 0; round < C2_CORE_ROUNDS; round++) {
+        victim_t v = { 0 };
+        osal_task_t h = spawn("c2core", spinning_victim, &v, PRIO_HELPER, OSAL_NUM_CORES - 1);
+        OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
+        osal_delay_ms(3);
+        osal_task_delete(h);
+        int after_delete = v.counter;
+        osal_delay_ms(3);
+        OSAL_CHECK_INT(v.counter, after_delete);
+    }
 }
 #endif
 

@@ -46,6 +46,7 @@ bool osal_conf_mutex_inherits(void)
 #if OSAL_NUM_CORES > 1
 #define FAULT_MARK "OSAL-CONFORMANCE-FAULT"
 extern volatile bool osal_freertos_diag_boost_yield;
+extern volatile bool osal_freertos_diag_delete_stops_first;
 
 /* The seeded fault, run once on the target: the donation of C10 made but the holder's core not
  * asked to switch. The suite's own test must fail on it, or its pass above proves nothing. Not
@@ -59,8 +60,24 @@ static bool boost_fault_caught(void)
     printf(FAULT_MARK " no_boost_yield %s\n", r == 1 ? "CAUGHT" : "MISSED");
     return r == 1;
 }
+
+/* The second: a delete of a task another core runs that does not stop it first (C2). */
+static bool delete_fault_caught(void)
+{
+    osal_freertos_diag_delete_stops_first = false;
+    int r = osal_conf_run_one("C2", "delete_busy_task_on_the_other_core");
+    osal_freertos_diag_delete_stops_first = true;
+    klog_i(TAG, FAULT_MARK " delete_no_stop %s", r == 1 ? "CAUGHT" : "MISSED");
+    printf(FAULT_MARK " delete_no_stop %s\n", r == 1 ? "CAUGHT" : "MISSED");
+    return r == 1;
+}
 #else
 static bool boost_fault_caught(void)
+{
+    return true;
+}
+
+static bool delete_fault_caught(void)
 {
     return true;
 }
@@ -85,7 +102,9 @@ static void runner_task(void *arg)
 
     int run, failed, skipped;
     osal_conf_totals(&run, &failed, &skipped);
-    if (!boost_fault_caught()) {
+    bool boost_caught = boost_fault_caught();
+    bool delete_caught = delete_fault_caught();
+    if (!boost_caught || !delete_caught) {
         rc = 1;
     }
     char last[96];

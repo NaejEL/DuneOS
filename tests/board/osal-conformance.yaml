@@ -27,4 +27,5 @@ steps:
       - 'osal_conf\].*PASS C10/a_waiter_boosts_a_holder_starved_on_the_holders_core'
       - 'osal_conf\].*PASS C17/a_task_pinned_to_the_last_core_runs_there'
       - 'osal_conf\].*OSAL-CONFORMANCE-FAULT no_boost_yield CAUGHT'
+      - 'osal_conf\].*OSAL-CONFORMANCE-FAULT delete_no_stop CAUGHT'
       - 'osal_conf\].*OSAL-CONFORMANCE-DONE cores=2 run=\d+ failed=0 skipped=0 verdict=PASS'

@@ -90,6 +90,12 @@ void osal_utimer_destroy(osal_utimer_t timer)
 
 #if CONFIG_FREERTOS_NUMBER_OF_CORES > 1
 #ifdef CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
+volatile bool osal_freertos_diag_delete_stops_first = true;
+#endif
+#endif
+
+#if CONFIG_FREERTOS_NUMBER_OF_CORES > 1
+#ifdef CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
 /* The conformance runner's seeded fault: the donation happens, the other core is not asked. */
 volatile bool osal_freertos_diag_boost_yield = true;
 #define BOOST_YIELD_ENABLED() osal_freertos_diag_boost_yield

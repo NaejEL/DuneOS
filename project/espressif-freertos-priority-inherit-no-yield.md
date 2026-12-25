@@ -109,5 +109,6 @@ cores to choose again with the logic that `vTaskPrioritySet()` uses for a raised
 (`prvIsYieldRequiredSMP( pxMutexHolderTCB, uxPriority, pdFALSE )`, which yields the current core or
 the other one as needed; the waiter's own core is about to yield anyway). A related effect, much
 less serious, is on the way down: `vTaskPriorityDisinheritAfterTimeout()` lowers a holder that
-runs on another core without asking that core to switch, so the holder keeps the core until it
-blocks or gives the mutex.
+runs on another core without asking that core to switch, so the holder keeps the core, at a priority it no longer
+deserves, until it blocks or gives the mutex: the lag is bounded only by how long the holder keeps the
+mutex.
