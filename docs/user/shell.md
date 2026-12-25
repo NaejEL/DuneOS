@@ -82,8 +82,8 @@ A command normally stops at once, and after one second at the latest. A program 
 `SIGTERM` runs its handler first, but if it does not stop within that second it is ended anyway.
 
 Ctrl-C does nothing in `g_shell`. In the USB and telnet shells it stops a command that is printing or waiting
-for time, but not yet one that waits for typed input. From another shell, stop a command that Ctrl-C does not
-reach:
+for time. A command there never waits for typed input: a program that reads its input (`cat` with no file) gets
+end of file at once and ends by itself. From another shell, stop a command that Ctrl-C does not reach:
 
 ```text
 $ killall ping

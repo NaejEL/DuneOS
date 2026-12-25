@@ -104,6 +104,7 @@ static int s_sigint;
 #ifndef SHELL_HAS_TTY
 static inline void sh_tty_save(void) {}
 static inline void sh_tty_restore(void) {}
+static inline void sh_tty_note(void) {}
 #endif
 
 extern char **environ;
@@ -826,6 +827,7 @@ static int run_app_wait(const char *cmd, const char *path, int argc, char **argv
         rc = duneos_child_wait_err(pid, &code, sink, ctx, es, ec, CHILD_POLL_MS);
         if (rc == 0) {
             if (stopped || code >= 128) sh_tty_restore();
+            else sh_tty_note();
             return code;
         }
         if (rc != -ETIMEDOUT && !(SH_KTTY && rc == -EINTR)) {
@@ -2311,6 +2313,7 @@ static __attribute__((noinline)) int err_plan_begin(pipe_ws_t *ws, int last, int
     if (mode == 1) {
         char path[CWD_MAX];
         expand_in_place(ws->er.file, sizeof(ws->er.file));
+        if (s_sigint) return 1;
         resolve_path(e->file, path, sizeof(path));
         int fd = open_target(path, e->app);
         if (fd < 0) { redir_refused(path); return 1; }
@@ -2649,7 +2652,8 @@ static void run_pipeline(char *stmt)
         expand_in_place(rin, sizeof(ws->rin));
         expand_in_place(rout, sizeof(ws->rout));
         int efd;
-        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = 1; break; }
+        if (s_sigint) { status = 130; break; }
+        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = s_sigint ? 130 : 1; break; }
 
         const char *stdin_file = rin[0] ? rin : (in_file[0] ? in_file : NULL);
 
@@ -2787,7 +2791,8 @@ static void run_pipeline(char *stmt)
         expand_in_place(rin, sizeof(ws->rin));
         expand_in_place(rout, sizeof(ws->rout));
         int efd;
-        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = 1; break; }
+        if (s_sigint) { status = 130; break; }
+        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = s_sigint ? 130 : 1; break; }
 
         const char *stdin_file = rin[0] ? rin : (in_file[0] ? in_file : NULL);
 
@@ -3322,6 +3327,7 @@ static __attribute__((noinline)) int ctrl_case(stmts_t *S, int i, int run)
     if (cword) expand_value(hdr, cword, SH_VARVAL);
     *stop = saved;
     if (!cword) { sh_outln("shell: out of memory"); s_status = 1; return end < S->n ? end + 1 : end; }
+    if (s_sigint) { free(cword); s_status = 130; return end < S->n ? end + 1 : end; }
 
     int matched = 0;
     for (i++; i < end; ) {

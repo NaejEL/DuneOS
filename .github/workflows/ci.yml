@@ -224,7 +224,8 @@ jobs:
           # CAT-CTRLC-01 stage 1 added 58 (test_tty_mutations.py 53: a deliberate fault in each guard of n_tty.c and tty_session.c and the two baselines; test_cat_ctrlc_board_scripts.py 5) and raised it by 58; its host suites (test_n_tty, test_tty_session, test_tty_jtag) are host C suites, which have no CI floor.
           # CAT-CTRLC-01 review fixes added 3 (the stop-order mutation, a run step that types into a command, its session test) and raised it by 3.
           # CAT-CTRLC-01 survivors round added 21 (test_tty_mutations.py 12; test_shell_tty_mutations.py 5; test_tty_wiring.py 4) and raised it by 21.
-          FLOOR=5155
+          # Review round 3 added 9 (test_tty_mutations.py 1, test_shell_tty_mutations.py 3, test_hal_ll_uart_mutations.py 5).
+          FLOOR=5164
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml

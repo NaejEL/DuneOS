@@ -97,6 +97,25 @@ static void put_file(const char *path)
     if (f) fclose(f);
 }
 
+static void write_text(const char *path, const char *text)
+{
+    char b[512];
+    FILE *f = fopen(real(path, b, sizeof(b)), "w");
+    if (f) { fputs(text, f); fclose(f); }
+}
+
+static int read_text(const char *path, char *out, size_t cap)
+{
+    char b[512];
+    FILE *f = fopen(real(path, b, sizeof(b)), "r");
+    out[0] = '\0';
+    if (!f) return -1;
+    size_t n = fread(out, 1, cap - 1, f);
+    out[n] = '\0';
+    fclose(f);
+    return (int)n;
+}
+
 static void sink(const char *d, int n, void *ctx) { (void)d; (void)n; (void)ctx; }
 
 static int g_pipe[2];
@@ -237,6 +256,51 @@ static void test_the_next_statement_does_not_start(void)
     CHECK_INT(count_str(g_con, "zz"), 0);
 }
 
+static void feed_interrupted(const char *line)
+{
+    char buf[128];
+    snprintf(buf, sizeof(buf), "%s", line);
+    base_line();
+    console_reset("", 0);
+    g_wait_intr = 1;
+    g_con_len = 0; g_con[0] = '\0';
+    shell_feed(&(char *){NULL}, &(int){0}, buf);
+}
+
+static void test_a_stopped_list_leaves_the_next_target_alone(void)
+{
+    char t[16];
+#ifndef TTY_THIN
+    write_text("/tmp/keep", "old");
+    feed_interrupted("job || echo zz > /tmp/keep");
+    CHECK(read_text("/tmp/keep", t, sizeof(t)) == 3 && strcmp(t, "old") == 0);
+#endif
+    write_text("/tmp/keep", "old");
+    feed_interrupted("job; echo zz > /tmp/keep");
+    CHECK(read_text("/tmp/keep", t, sizeof(t)) == 3 && strcmp(t, "old") == 0);
+}
+
+#ifndef TTY_THIN
+static void test_a_stopped_substitution_in_a_target_opens_nothing(void)
+{
+    char t[16];
+    write_text("/tmp/keep", "old");
+    feed_interrupted("echo x > /tmp/keep$(job)");
+    CHECK(read_text("/tmp/keep", t, sizeof(t)) == 3 && strcmp(t, "old") == 0);
+    CHECK_INT(s_status, 130);
+    write_text("/tmp/keep", "old");
+    feed_interrupted("echo x 2> /tmp/keep$(job)");
+    CHECK(read_text("/tmp/keep", t, sizeof(t)) == 3 && strcmp(t, "old") == 0);
+    CHECK_INT(s_status, 130);
+}
+static void test_a_stopped_case_word_ends_at_130(void)
+{
+    feed_interrupted("case $(job) in *) echo zz;; esac");
+    CHECK_INT(s_status, 130);
+    CHECK_INT(count_str(g_con, "zz"), 0);
+}
+#endif
+
 #ifndef TTY_THIN
 static void test_ctrl_c_in_wait_and_in_a_stream(void)
 {
@@ -332,16 +396,30 @@ static void test_killed_command_gives_the_line_back(void)
     CHECK_INT(g_line.c_ospeed, 115200);
 }
 
+static void command_sets_9600(void)
+{
+    g_line.c_cflag = (g_line.c_cflag & ~(tcflag_t)CBAUD) | B9600;
+    g_line.c_ospeed = g_line.c_ispeed = 9600;
+}
+
 static void test_the_prompt_brings_the_speed_home(void)
 {
     base_line();
     console_reset("", 0);
     tcflag_t home = g_line.c_cflag;
-    command_changes_the_line();
+    command_sets_9600();
     sh_tty_home();
-    CHECK_INT(g_line.c_ospeed, 115200);
+    CHECK_INT(g_line.c_ospeed, 115200);            /* nothing ended normally yet: the speed it was claimed at */
     CHECK_INT(g_line.c_cflag, home);
-    CHECK((g_line.c_lflag & ISIG) == 0);       /* only the speed: the rest is the command's */
+
+    g_wait_hook = command_changes_the_line;
+    CHECK_INT(run_job(1), 0);                       /* a deliberate stty: the line the shell now keeps */
+    tcflag_t kept = g_line.c_cflag;
+    command_sets_9600();
+    sh_tty_home();
+    CHECK_INT(g_line.c_ospeed, 460800);
+    CHECK_INT(g_line.c_cflag, kept);
+    CHECK((g_line.c_lflag & ISIG) == 0);
 }
 
 static void test_a_command_that_ends_keeps_its_line(void)
@@ -372,6 +450,11 @@ int main(void)
     test_a_ctrl_c_ends_the_wait_once();
     test_the_list_ends_at_the_stopped_command();
     test_the_next_statement_does_not_start();
+    test_a_stopped_list_leaves_the_next_target_alone();
+#ifndef TTY_THIN
+    test_a_stopped_substitution_in_a_target_opens_nothing();
+    test_a_stopped_case_word_ends_at_130();
+#endif
 #ifndef TTY_THIN
     test_ctrl_c_in_wait_and_in_a_stream();
 #endif

@@ -16,9 +16,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 HOST = ROOT / "tests" / "host"
 CORE = ROOT / "apps" / "system" / "shell_core"
 
-# `if (s_sigint) break;` in run_andor and in the thin exec_line is not mutated: every statement expands
-# its words first and expand_refused() already refuses to run after a Ctrl-C, so removing the break
-# changes no behaviour (the guard is redundant by design, a statement is never started twice).
+# `if (s_sigint) break;` in run_andor and in the thin exec_line is not mutated alone: the next statement is
+# also refused by expand_refused() and by the guard before a redirection target is opened, so removing
+# the break changes no behaviour. What the tests pin is the outcome (the next target is left untouched),
+# and `redirect_opens_after_a_stop` removes the guard that makes the break redundant.
 CMDS = "shell_cmds.c"
 CORE_C = "shell_core.c"
 
@@ -28,7 +29,12 @@ MUTATIONS = {
     "line_always_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();", "sh_tty_restore();", ("full",)),
     "wait_swallows_a_stop": (CMDS, "if (rc == -EINTR && SH_KTTY) { intr = 1; continue; }", "if (rc == -EINTR && SH_KTTY) { continue; }", ("full",)),
     "stream_ignores_a_stop": (CMDS, "if (SH_KTTY && rc == -EINTR) {\n                if (!stop)", "if (0) {\n                if (!stop)", ("full",)),
+    "line_not_noted": (CMDS, "            else sh_tty_note();\n", "", ("full",)),
+    "redirect_opens_after_a_stop": (CMDS, "        if (s_sigint) { status = 130; break; }\n", "", ("full",)),
+    "case_word_cut_runs_on": (CMDS, "    if (s_sigint) { free(cword); s_status = 130; return end < S->n ? end + 1 : end; }\n", "", ("full",)),
 }
+
+EXPECTED = {"redirect_opens_after_a_stop": 2}
 
 FLAGS = ["-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-D_POSIX_C_SOURCE=200809L", "-U_FORTIFY_SOURCE",
          "-D_FORTIFY_SOURCE=3", "-D_DEFAULT_SOURCE", "-Wno-error=format-truncation", "-Wno-unused-function",
@@ -60,7 +66,7 @@ def _one(base, name):
         fname, old, new, _variants = MUTATIONS[name]
         path = work / "core" / fname
         text = path.read_text()
-        assert text.count(old) == 1, f"{name}: the mutated text is not in {fname} exactly once"
+        assert text.count(old) == EXPECTED.get(name, 1), f"{name}: the mutated text is not in {fname} exactly once"
         path.write_text(text.replace(old, new))
     return {v: _build_and_run(work, v) for v in ("full", "thin")}
 

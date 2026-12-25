@@ -86,10 +86,18 @@ static __attribute__((noinline)) void sh_tty_line(int set)
 static void sh_tty_save(void)    { sh_tty_line(0); }
 static void sh_tty_restore(void) { sh_tty_line(1); }
 
-/* The framing and speed the shell claimed the line at, which it brings back at the prompt after a Ctrl-C cut a
- * line such as `stty 460800 && rb; stty 115200`: the command that would have restored it never ran. */
+/* The framing and speed the line had when the last command that ended normally returned, which the shell
+ * brings back at the prompt after a Ctrl-C cut a list: a deliberate `stty 460800` stays, what the killed
+ * command changed does not. */
 static tcflag_t s_tty_home_c;
 static speed_t  s_tty_home_s;
+
+static void sh_tty_note(void)
+{
+    sh_tty_line(0);
+    s_tty_home_c = s_tty_saved.c_cflag;
+    s_tty_home_s = s_tty_saved.c_ospeed;
+}
 
 static void sh_tty_home(void)
 {
@@ -104,9 +112,7 @@ static void sh_tty_home(void)
 static void sh_tty_claim(void)
 {
     ioctl(s_fd_r, TIOCSCTTY, 0);
-    sh_tty_line(0);
-    s_tty_home_c = s_tty_saved.c_cflag;
-    s_tty_home_s = s_tty_saved.c_ospeed;
+    sh_tty_note();
     s_tty_saved.c_lflag |= ISIG;
     s_tty_saved.c_iflag |= ICRNL;
     if (!s_tty_saved.c_cc[VINTR]) s_tty_saved.c_cc[VINTR] = 3;

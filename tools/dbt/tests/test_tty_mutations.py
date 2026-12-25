@@ -103,6 +103,9 @@ TTY_JTAG_MUTATIONS = {
         "    k += (size_t)duneos_platform_jtag_take(out, n);\n    if (s_held >= 0 && k < n) {\n        out[k++] = (uint8_t)s_held;\n        s_held = -1;\n    }"),
     "flush_keeps_the_terminal_queue": ("    duneos_tty_flush(duneos_console_tty());\n    return 0;", "    return 0;"),
     "wait_ignores_queued_bytes": ("    if (duneos_tty_dev_active(t, &s_id) && n_tty_len(&t->line) > 0) return 1;\n", ""),
+    "wait_sleeps_in_the_lock": (
+        "        osal_delay_ms(ms - spent < JTAG_POLL_MS ? ms - spent : JTAG_POLL_MS);",
+        "        osal_critical_enter(&s_held_lock);\n        osal_delay_ms(ms - spent < JTAG_POLL_MS ? ms - spent : JTAG_POLL_MS);\n        osal_critical_exit(&s_held_lock);"),
 }
 
 # the test to build, the shipped file to mutate, the files it is built with

@@ -4,6 +4,7 @@
  * wait leaves nothing taken for the next one.
  */
 #include <errno.h>
+#include <time.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -115,6 +116,36 @@ static void test_a_held_byte_keeps_its_place(void)
     CHECK(memcmp(b, "abcdef", 6) == 0);
 }
 
+static void *long_wait(void *arg)
+{
+    int *rc = arg;
+    *rc = duneos_tty_jtag_wait(300);
+    return NULL;
+}
+
+static long ms_now(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static void test_a_sleeping_wait_holds_nothing_another_task_needs(void)
+{
+    int rc = -9;
+    pthread_t th;
+    pthread_create(&th, NULL, long_wait, &rc);
+    usleep(40000);
+    long t0 = ms_now();
+    CHECK_INT(duneos_tty_jtag_wait(0), 0);
+    CHECK(ms_now() - t0 < 60);
+    typed("q", 1);
+    pthread_join(th, NULL);
+    CHECK_INT(rc, 1);
+    char b[4];
+    CHECK_INT(duneos_tty_jtag_read(b, sizeof(b)), 1);
+}
+
 static void test_two_waits_keep_the_first_byte(void)
 {
     char b[8];
@@ -218,6 +249,7 @@ int main(void)
     test_a_bad_pointer_is_a_fault();
     test_a_held_byte_keeps_its_place();
     test_two_waits_keep_the_first_byte();
+    test_a_sleeping_wait_holds_nothing_another_task_needs();
     test_bytes_in_the_terminal_queue_are_waited_for_and_flushed();
     test_reads_never_wait_in_the_driver();
     test_deleted_reader();

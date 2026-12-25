@@ -990,6 +990,53 @@ static void test_deinit_waits_for_the_tasks_inside_a_console_call(void)
     g_console_callers = g_console_returned = 0;
 }
 
+static void test_wait_and_take_serve_a_port_that_is_not_the_esp_console(void)
+{
+    uart_dev_t *u = &g_uart[1];
+    uint8_t out[8];
+    model_reset(1);
+    duneos_hal_uart_t *h = open_port(1, 17, 18, true);       /* a shell console, but not ESP-IDF's */
+    CHECK(h != NULL);
+    if (!h) return;
+    CHECK_INT(duneos_hal_uart_wait(h, 20), 0);
+    uint8_t in[3] = { 'a', 'b', 'c' };
+    uart_model_rx_feed(u, in, sizeof in);
+    CHECK_INT(duneos_hal_uart_wait(h, 500), 1);
+    CHECK_INT(duneos_hal_uart_take(h, out, sizeof out), 3);
+    CHECK(memcmp(out, in, 3) == 0);
+    CHECK_INT(duneos_hal_uart_take(h, out, sizeof out), 0);
+    duneos_hal_uart_deinit(h);
+}
+
+static void test_wait_and_take_answer_for_their_own_handle_beside_a_console(void)
+{
+    uart_dev_t *c = &g_uart[0], *o = &g_uart[1];
+    uint8_t out[8];
+    model_reset(0);
+    model_reset(1);
+    duneos_hal_uart_t *hc = open_port(0, 43, 44, true);
+    duneos_hal_uart_t *ho = open_port(1, 17, 18, false);
+    CHECK(hc != NULL && ho != NULL);
+    if (!hc || !ho) return;
+
+    uint8_t one = 'x', two[2] = { 'y', 'z' };
+    uart_model_rx_feed(o, &one, 1);
+    CHECK_INT(duneos_hal_uart_wait(hc, 10), 0);              /* the console's ring is empty */
+    CHECK_INT(duneos_hal_uart_wait(ho, 200), 1);
+    CHECK_INT(duneos_hal_uart_take(hc, out, sizeof out), 0);
+    CHECK_INT(duneos_hal_uart_take(ho, out, sizeof out), 1);
+    CHECK_INT(out[0], 'x');
+
+    uart_model_rx_feed(c, two, 2);
+    CHECK_INT(duneos_hal_uart_wait(ho, 10), 0);
+    CHECK_INT(duneos_hal_uart_take(ho, out, sizeof out), 0);
+    CHECK_INT(duneos_hal_uart_wait(hc, 200), 1);
+    CHECK_INT(duneos_hal_uart_take(hc, out, sizeof out), 2);
+    CHECK_INT(out[1], 'z');
+    duneos_hal_uart_deinit(ho);
+    duneos_hal_uart_deinit(hc);                               /* hangs if a take or wait left itself counted */
+}
+
 static void test_init_refusals(void)
 {
     model_reset(0);
@@ -1058,6 +1105,8 @@ int main(void)
     test_a_wait_leaves_the_wake_to_a_sleeping_reader();
     test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads();
     test_deinit_waits_for_the_tasks_inside_a_console_call();
+    test_wait_and_take_serve_a_port_that_is_not_the_esp_console();
+    test_wait_and_take_answer_for_their_own_handle_beside_a_console();
     test_init_refusals();
 
     g_hw_run = false;
