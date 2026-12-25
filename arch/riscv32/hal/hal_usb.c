@@ -19,6 +19,7 @@
 #include "duneos/osal.h"
 #include "esp_rom_sys.h"
 #include "hal/gpio_ll.h"
+#include "ll_idf.h"
 #include "soc/efuse_struct.h"
 #include "soc/lp_system_reg.h"
 #include "soc/lp_system_struct.h"

@@ -1,0 +1,26 @@
+# SD-WAKE-01, part 2 of 2 (after sd-wake-01-reset-before.yaml): the board has reset on the task
+# watchdog during card reads. Pass: the card mounts at once, `previous reset: task watchdog` is
+# in the log and, when the reset landed inside a read, `SD card drained and idle (N bytes at 400 kHz)`;
+# never `SD mount failed`, `SD card stays busy` or `SD mount skipped`. Removes the test folder.
+description: after a task-watchdog reset during card reads the card is mounted and the log tells what the wake did.
+steps:
+  - kind: wait_prompt
+    timeout: 120
+  - kind: run
+    command: sd info
+    status: 0
+    expect:
+      - 'state:\s+mounted'
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'previous reset: task watchdog'
+      - 'SD mounted at /sd'
+    expect_not:
+      - 'SD mount failed'
+      - 'stays busy'
+      - 'SD mount skipped'
+  - kind: run
+    command: rm -r /sd/duneos-test
+    status: 0
