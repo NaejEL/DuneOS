@@ -15,7 +15,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SYMBOL = "CONFIG_DUNEOS_PSRAM_APP_EXEC"
 KCONFIG = REPO_ROOT / "kernel" / "duneos_loader" / "Kconfig"
-OVERLAY = REPO_ROOT / "sdkconfig.no-psram-exec"
+OVERLAY = REPO_ROOT / "kconfig/sdkconfig.no-psram-exec"
 CMAKE = REPO_ROOT / "platform" / "esp_idf" / "setup.cmake"
 TEMBED = "lilygo-t-embed-cc1101"
 
@@ -142,11 +142,11 @@ def test_cmake_appends_the_overlay_only_under_the_env_var_after_the_board_fragme
     text = CMAKE.read_text(encoding="utf-8")
     m = re.search(r'if\(NOT "\$ENV\{DUNEOS_NO_PSRAM_EXEC\}" STREQUAL ""'
                   r' AND NOT "\$ENV\{DUNEOS_NO_PSRAM_EXEC\}" STREQUAL "0"\)\s*'
-                  r'list\(APPEND SDKCONFIG_DEFAULTS "sdkconfig.no-psram-exec"\)\s*endif\(\)',
+                  r'list\(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.no-psram-exec"\)\s*endif\(\)',
                   text)
     assert m, "the overlay must be appended under an env-gated if()"
     assert text.index("boards/${DUNEOS_BOARD}/sdkconfig.board") < m.start()
-    assert text.count("sdkconfig.no-psram-exec") == 1
+    assert text.count("kconfig/sdkconfig.no-psram-exec") == 1
 
 
 def test_overlay_has_exactly_the_one_setting():

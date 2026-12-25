@@ -221,7 +221,7 @@ jobs:
           # FIT-01 review added 3 (test_stackusage_tables.py), the exec overflow 3 (test_exec_overflow_s3.py); round 3 review added 8 (test_stackusage_tables.py 4: recursion through a followed table, a cut result never stored, a table of another object, a cycle already known; test_exec_overflow_s3.py 6: the daemon stage, the block row, the two floors, the refusal, the loader glue and its mutation check).
           # LINUX-05A added 34 net (the old-name gate, the os-release file, the seven new commands' per-file cases, the exit_shell step, the pending marker): 4760 collected on the merged tree (4726 on its parent), less the 27 this job skips (16 with nothing to check, 11 for want of a cross compiler).
           # PWR-03 merged on train 4 added 48 collected tests net (5073 on train 4 at f23149c9, 5121 with this change: its 30, the wake_pin capability 4, the two boards with no wake button 2, the wake key left to its driver 1, the RAM script 2, 9 per-file cases of the power bin and its script) and raised the floor by 48; its host suites (test_pm_lock, test_screen_idle, test_mtp, test_boot_core) are host C suites, which have no CI floor.
-          FLOOR=5061
+          FLOOR=5063
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -344,6 +344,7 @@ jobs:
     outputs:
       kernel_boards: ${{ steps.matrix.outputs.kernel_boards }}
       qemu_boards: ${{ steps.matrix.outputs.qemu_boards }}
+      arm_boards: ${{ steps.matrix.outputs.arm_boards }}
       check_profiles: ${{ steps.matrix.outputs.check_profiles }}
       build_profiles: ${{ steps.matrix.outputs.build_profiles }}
       pack_boards: ${{ steps.matrix.outputs.pack_boards }}
@@ -402,6 +403,19 @@ jobs:
           pip install -c tools/constraints.txt pyyaml
           echo "$BOARD" > .duneos_board
           python tools/dbt.py flash kernel --build-only
+      # These tests skip when a pinned tool is missing; here every tool is fetched, so a skip is a failure.
+      - name: Image tests, none skipped
+        run: |
+          status=0
+          python -m pytest -q -p no:cacheprovider --junitxml=image-report.xml \
+            tools/dbt/tests/test_uf2.py tools/dbt/tests/test_rp2350_sources.py || status=$?
+          read -r tests skipped <<< "$(python -c "import xml.etree.ElementTree as E; s=next(E.parse('image-report.xml').getroot().iter('testsuite')); print(s.get('tests'), s.get('skipped'))")"
+          echo "$tests image tests, $skipped skipped"
+          if [ "$skipped" -ne 0 ]; then
+            echo "::error::$skipped image test(s) skipped although every pinned tool was fetched"
+            exit 1
+          fi
+          exit $status
 
       # NET-RAM-01: the static RAM of each network component, from this build's map, against
       # boards/<board>/ram_budget.yaml `network.static`. A board with no record is not checked here;
@@ -416,6 +430,38 @@ jobs:
           else
             echo "boards/$BOARD/ram_budget.yaml has no network.static: nothing to check"
           fi
+
+  # The RP2350 family builds with the pinned xPack compiler and the pico-sdk register headers,
+  # fetched by dbt and checked by sha256: no ESP-IDF container, and the PATH is never searched.
+  arm-image:
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.discover.outputs.arm_boards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Cache the neutral tools
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/duneos/tools
+          key: neutral-tools-${{ hashFiles('tools/dbt/toolchain/pins.yaml') }}
+      - name: Fetch the pinned tools
+        run: |
+          python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python pillow
+          python tools/dbt/toolchain/_neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk riscv-none-elf-gcc
+      - name: Build the image for ${{ matrix.board }}
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          echo "$BOARD" > .duneos_board
+          python tools/dbt.py flash kernel --build-only
 
   # Hardware-free boot + loader smoke test (ADR 039 / SPEC-leg-27).
   # One job per board: sdkconfig is board-specific and CMake aborts on an

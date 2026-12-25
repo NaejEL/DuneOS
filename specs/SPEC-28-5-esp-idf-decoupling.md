@@ -52,7 +52,7 @@ Both functions have returned `int`/-errno since OSAL S3 (`supervisor.h:121,125`)
 - ESP-IDF: everything from `:37` on.
   - The `sdkconfig.board` check (`:39-46`).
   - `SDKCONFIG_DEFAULTS` (`:51-54`).
-  - The `sdkconfig.ble-probe` and `sdkconfig.no-psram-exec` overlays, chosen by environment variable (`:59-68`).
+  - The `sdkconfig.ble-probe` and `kconfig/sdkconfig.no-psram-exec` overlays, chosen by environment variable (`:59-68`).
   - `IDF_TARGET` from `idf_target.txt` (`:72-79`).
   - `EXTRA_COMPONENT_DIRS` (`:84`).
   - `include($ENV{IDF_PATH}/tools/cmake/project.cmake)` (`:86`).

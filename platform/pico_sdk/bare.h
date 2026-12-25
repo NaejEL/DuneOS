@@ -1,0 +1,35 @@
+#pragma once
+/* What the bare image of the RP2350 gives the code that runs on it (the scheduler port and its
+ * test suites). Everything here is callable from core 0 unless a line says otherwise. */
+#include <stddef.h>
+#include <stdint.h>
+
+/* Called once on core 0, after the clocks and the 1 us tick generators run (TIMER0 counts
+ * microseconds), with interrupts masked. The default (bare_app.c) blinks the backlight and
+ * serves the commands; code that replaces it defines its own bare_main(). Never returns. */
+void bare_main(void) __attribute__((noreturn));
+
+/* Text to the log kept in RAM, which USB serial and UART0 drain. Any core, any context, an
+ * interrupt included; the call never waits. The format is bare_fmt.h's (%c %s %d %u %x %p,
+ * 0 and a width, l or ll). */
+void bare_print(const char *s);
+void bare_printf(const char *fmt, ...);
+
+/* One pass of the USB device stack and of the console drain. Core 0, task context only: it
+ * is how the image talks while interrupts stay masked, so a caller with a loop calls it often. */
+void bare_usb_poll(void);
+
+/* Goes to the USB drive (§5.4.8.24 reboot, BOOTSEL), after the log has been given a moment to
+ * leave. Any core. Never returns. */
+void bare_reboot_to_drive(void) __attribute__((noreturn));
+
+/* The name of the task running on this core, for a fault report; the default is "-". */
+typedef const char *(*bare_task_name_fn)(void);
+void bare_set_task_name_hook(bare_task_name_fn fn);
+const char *bare_task_name(void);
+
+/* The watchdog resets the chip when a registered core stops calling bare_core_beat(), however
+ * busy the other one is. Core 0 is registered from the start; the code that starts core 1
+ * registers it, from either core, before core 1 runs. */
+void bare_core_register(unsigned core);
+void bare_core_beat(unsigned core);

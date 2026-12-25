@@ -43,7 +43,6 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/heap_map.h` | isa | none | keep | the S3 idle-RAM policy: the chip name in the plan, nothing else; header-only so a host test runs it |
 | `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
 | `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
-| `kernel/duneos_kernel/src/diag/ble_probe.c` | api, inc | none | retarget | `esp_bt`/`esp_wifi`; P4 has no radio, leave `DIAG_BLE_PROBE` off |
 | `kernel/duneos_kernel/src/drivers/audio/codec_es8311.c` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF`; the codec registers go over `i2c_transfer`, the PA over `hal_gpio.h`; the register sequences are the SDK-neutral `lib/es8311` |
 | `kernel/duneos_kernel/src/drivers/backlight/backlight.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_DRV_BACKLIGHT` |
 | `kernel/duneos_kernel/src/drivers/display/drv_fb_st7789.c` | api | none | keep | `esp_err_t` from `st7789_hw_init` |
@@ -102,6 +101,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/riscv32/arch.cmake` | cfg, isa | arch.cmake | keep | the RISC-V module (ADR 072): compiles the portable HAL files of `arch/xtensa_esp32s3/hal/` plus `reloc/loader_reloc_riscv.c`; `hal_wifi.c` only when a board enables the native WiFi driver |
 | `arch/riscv32/hal/hal_dsi_display.c` | api, inc | HAL | keep | the DSI bus, DPI scan-out and its vsync buffer flip (an OSAL semaphore from the refresh ISR), PHY LDO and PPA behind `duneos/hal_dsi_display.h` (ADR 075); P4-only, every failure an -errno |
 | `arch/riscv32/hal/hal_usb.c` | api, inc | HAL | keep | the ESP32-P4's PHY selector, the two words that survive a reset, the low-power watchdog and the core reset behind `duneos/hal_usb.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
+| `arch/riscv32/hal/hal_usb_pin.c` | inc | HAL | keep | the ESP32-P4's pads 24 to 27 configured by plain register writes while the USB PHYs are swapped, behind `duneos/hal_usb_pin.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
 | `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
 | `arch/xtensa_esp32/hal/hal_eth.c` | api, inc | HAL | port | RMII EMAC; P4 EMAC clock and PHY pins differ |
 | `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |
@@ -145,6 +145,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
+| `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
+| `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |
 
 ## dbt and bspgen
 
@@ -178,6 +180,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/toolchain/__init__.py` | cfg, isa, tool | toolchain-plugin | keep | `RISCV_CPUS` already maps to `riscv32`; only a board with no `cpu` field falls back to `xtensa-esp32s3` |
 | `tools/dbt/toolchain/_esp_idf_env.py` | cfg, isa, tool | toolchain-plugin | retarget | ESP-IDF locating, environment and install wizard (moved from `setup.py`); the install hint names `esp32s3`, add `esp32p4` |
 | `tools/dbt/toolchain/esp_idf.py` | cfg, isa, tool | toolchain-plugin | retarget | the `riscv32-esp-elf-` prefix and `CFLAGS_RISCV` exist; the RISC-V branch passes `-march` from `RISCV_MARCH` (`rv32imafc` for the P4) and `-mabi` from `riscv_float_abi` (`ilp32f` for the P4, `ilp32` for the others) |
+| `tools/dbt/toolchain/pico_sdk.py` | cfg | toolchain-plugin | keep | the neutral plugin of the RP2350: it names `sdkconfig` only to say it has none |
 | `tools/dbt/tui.py` | cfg | none | keep | builds, flashes and monitors through the plugin |
 | `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |
 
@@ -254,7 +257,6 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `tools/dbt/toolchain/_esp_idf_env.py`
 - [ ] `kernel/duneos_kernel/CMakeLists.txt`
 - [ ] `kernel/duneos_loader/Kconfig`
-- [ ] `kernel/duneos_kernel/src/diag/ble_probe.c`
 
 Not in the scan because it does not exist yet: `arch/riscv32/hal/` (the P4 needs no file of its own,
 ADR 072) and `arch/riscv32/exception/` (no crash containment on RISC-V yet).

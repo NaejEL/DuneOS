@@ -266,7 +266,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
 - **Crash guard (shipped).** `LP_STORE12` holds a count armed when the driver takes the PHY and
   cleared after 10 s or by any deliberate restart. After two boots in a row that ended inside
   the window, the next boot is mode B. An app that crashes at every boot reaches it too.
-- **Commissioning build (`sdkconfig.usb-fallback`, opt-in, never shipped).** A host that has not
+- **Commissioning build (`kconfig/sdkconfig.usb-fallback`, opt-in, never shipped).** A host that has not
   configured the bus within 30 s, whatever the reason, sends the board to mode B; the
   low-power watchdog, set to reset the RTC domain, backs it up at 60 s. A watchdog reset reads as
   the fallback at the next boot only when a word kept across the reset says the build armed it
@@ -278,6 +278,30 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
   `usb-fallback-detached`, `usb-fallback-watchdog`).
   A host-less start (battery, charger) is not a failure of the shipped build, which has no time
   limit.
+  The commissioning build never stays on a host's word: it gives the connector back after 90 s
+  whatever the host did (the watchdog is fed while the timer lives, so a stopped CPU is still
+  reset within 60 s), and once a second it records the OTG controller's and the PHY selector's
+  registers, when they changed, in memory a reset keeps. The next boot, in mode B, prints them
+  in `klog` (lines `diag`), so a run that ends in silence still leaves a readable log.
+- **Pins 24 to 27 and the pad bits.** ESP-IDF's pin functions for the ESP32-P4 write the USB pad
+  and pull-up bits of the controller their pin number belongs to by default: a call on GPIO24/25
+  writes USB-Serial/JTAG's, a call on GPIO26/27 writes the OTG controller's. With the PHYs
+  swapped, a pin call on GPIO26/27 (the UART1 and RS-485 pair of the Guition, a `/dev/gpiochip0`
+  request) switches off the pad of the OTG controller sitting on PHY 0. That is not made safe by
+  switching it back on: a pad off for a few microseconds is already read by the receiver as a bus
+  reset, the controller drops its address and the host, which saw nothing, talks to a device that
+  no longer answers. So while the PHYs are swapped **the pad is never off, not for a microsecond**:
+  no ESP-IDF pin function is called on GPIO 24 to 27. The kernel asks `duneos_hal_usb_pin_shared()`
+  (`duneos/hal_usb.h`) and, when it is true, configures the pin with `duneos_hal_usb_pin_raw_*`
+  (`hal_usb_pin.c`), plain writes of the IO MUX, the GPIO matrix and the output enable that touch
+  no USB bit. GPIO24/25 are the live D- and D+: a pin request on them is refused with `EBUSY`. Mode
+  B and every board without `usb.otg_port` are untouched. `UART1` on these pads is released by the
+  same routines when it is closed.
+- **Figures of the fix on the Guition** (shipped kernel, mode A): 31 shell commands answered out of
+  31 over two runs of 90 s; `usbmode jtag` and back; download mode by the shell and by the 1200 baud
+  touch; `flash` and `system flash` from the running board; ten reboots (6 to 15 s each); a 20 MiB file
+  copied both ways with equal contents at 392 to 397 KB/s; three uploads cut in three different
+  ways; 508 files deployed with 0 failed and no alarm.
 - **Which port esp_tinyusb uses.** The driver passes `TINYUSB_PORT_FULL_SPEED_0` (the default
   configuration macro picks the high-speed port on the P4, so the port is set explicitly).
   esp_tinyusb 2.2.0 then installs a full-speed internal PHY and asks for no high-speed

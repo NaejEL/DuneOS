@@ -10,3 +10,6 @@
 [submodule "third_party/freertos-kernel"]
 	path = third_party/freertos-kernel
 	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
+[submodule "third_party/tinyusb"]
+	path = third_party/tinyusb
+	url = https://github.com/hathach/tinyusb

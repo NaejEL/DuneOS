@@ -289,14 +289,18 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk)
         wc.sta.threshold.authmode = WIFI_AUTH_OPEN;
     }
 
+    const char *step = "set_config";
     esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wc);
     wipe(&wc, sizeof(wc));
-    if (err != ESP_OK) return errno_of(err);
-
-    err = esp_wifi_start();
-    if (err != ESP_OK) return errno_of(err);
-
-    err = esp_wifi_connect();
+    if (err == ESP_OK) {
+        step = "start";
+        err  = esp_wifi_start();
+    }
+    if (err == ESP_OK) {
+        step = "connect";
+        err  = esp_wifi_connect();
+    }
+    if (err != ESP_OK) klog_w(TAG, "%s: %s", step, esp_err_to_name(err));
     return errno_of(err);
 }
 
@@ -476,7 +480,7 @@ int hal_wifi_get_rssi(int8_t *out)
 static void on_wifi_event(void *arg, esp_event_base_t base,
                           int32_t id, void *data)
 {
-    (void)arg; (void)data;
+    (void)arg;
     hal_wifi_event_cb_t cb = s_event_cb;
     if (!cb) return;
 
@@ -485,7 +489,13 @@ static void on_wifi_event(void *arg, esp_event_base_t base,
     int ev;
     switch (id) {
     case WIFI_EVENT_STA_CONNECTED:      ev = HAL_WIFI_EVENT_STA_CONNECTED; break;
-    case WIFI_EVENT_STA_DISCONNECTED:   ev = HAL_WIFI_EVENT_STA_DISCONNECTED; break;
+    case WIFI_EVENT_STA_DISCONNECTED: {
+        const wifi_event_sta_disconnected_t *d = data;
+        if (d) klog_i(TAG, "station link down, reason %u", (unsigned)d->reason);
+        ev = d && d->reason == WIFI_REASON_ASSOC_LEAVE ? HAL_WIFI_EVENT_STA_LEFT
+                                                       : HAL_WIFI_EVENT_STA_DISCONNECTED;
+        break;
+    }
     case WIFI_EVENT_AP_STACONNECTED:    ev = HAL_WIFI_EVENT_AP_STACONNECTED; break;
     case WIFI_EVENT_AP_STADISCONNECTED: ev = HAL_WIFI_EVENT_AP_STADISCONNECTED; break;
     default: return;

@@ -1,5 +1,6 @@
 #include "st7789_hw.h"
 #include "duneos/klog.h"
+#include "duneos/hal_usb.h"
 #include "board_config.h"
 #include "duneos/st7789_seq.h"
 #include "../backlight/backlight.h"
@@ -51,6 +52,11 @@ static const st7789_geom_t s_geom = {
 esp_err_t st7789_hw_init(void)
 {
     if (s_init_done) return ESP_OK;
+
+    /* ESP-IDF's gpio_config() would switch off a USB pad (usb_boot_mode.h, capability 5). */
+    if (duneos_hal_usb_pin_shared(DUNEOS_DISPLAY_DC_PIN) ||
+        (DUNEOS_DISPLAY_RST_PIN >= 0 && duneos_hal_usb_pin_shared(DUNEOS_DISPLAY_RST_PIN)))
+        return ESP_ERR_NOT_SUPPORTED;
 
     /* Configure output GPIOs: DC (mandatory), RST (optional). The backlight
      * line belongs to the backlight driver (ADR 056). */

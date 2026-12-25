@@ -88,15 +88,6 @@ if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_U
     list(APPEND DUNEOS_KERNEL_REQUIRES espressif__esp_tinyusb) # src/drivers/usb/drv_usb.c:28
 endif()
 
-# ── BLE-01 measurement build only (docs/audit-ble-cost-2026-12.md) ─────────
-# Guarded on the same environment variable the root CMakeLists.txt reads to
-# apply sdkconfig.ble-probe, because the environment, unlike CONFIG_*, is
-# visible in the requirements phase too. Absent, the default build does not
-# even see the bt component's headers.
-if(NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "0")
-    list(APPEND DUNEOS_KERNEL_REQUIRES bt) # src/diag/ble_probe.c:24
-endif()
-
 # The SDK-neutral source list (ADR 065). It comes after the REQUIRES above because
 # the arch modules it includes append to DUNEOS_KERNEL_REQUIRES.
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
@@ -170,6 +161,21 @@ idf_component_register(
 # The LittleFS core logs through printf unless told not to; vfs_lfs.c reports the
 # error a mount returns, which is what the old component's ESP_LOG lines gave.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
+
+# SD lost-write probe, never a shipped image: DUNEOS_SD_PROBE=1 in the environment of the configure
+# makes the first CMD25 after boot fail before it reaches the card (tests/board/sd-lost-write.yaml).
+# Re-read on every configure and recorded in the cache, as DUNEOS_WIFI_BLOB_TRACE is; `dbt release`
+# refuses a build directory that carries it.
+if(DEFINED ENV{DUNEOS_SD_PROBE} AND NOT "$ENV{DUNEOS_SD_PROBE}" STREQUAL "0")
+    set(_sd_probe ON)
+else()
+    set(_sd_probe OFF)
+endif()
+set(DUNEOS_SD_PROBE_BUILT "${_sd_probe}" CACHE INTERNAL "SD lost-write probe of the last configure")
+if(_sd_probe)
+    message(WARNING "DUNEOS_SD_PROBE: this is a probe build, not a shipped image")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SDPROBE_FAIL_CMD25=1)
+endif()
 
 if(DUNEOS_NET_COUNTERS)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE NETMEM_LWIPSTATS=1)

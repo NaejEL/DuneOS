@@ -330,8 +330,3 @@ if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
                                    "${DUNEOS_ROOT}/tests/host/osal_conformance_runner.c")
     list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/tests/host")
 endif()
-
-if(CONFIG_DUNEOS_DIAG_BLE_PROBE)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe.c")
-    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe_model.c")
-endif()

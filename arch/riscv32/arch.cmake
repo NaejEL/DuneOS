@@ -133,7 +133,8 @@ endif()
 # selector, the words that survive a reset and the low-power watchdog. Empty unless the board
 # declares usb.otg_port (DUNEOS_USB_OTG_PHY).
 if(CONFIG_DUNEOS_DRV_USB_CDC)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb.c"
+         "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_pin.c")
 endif()
 
 list(APPEND DUNEOS_KERNEL_REQUIRES

@@ -17,7 +17,7 @@ The output path defaults to  boards/<board_name>/board_config.h  next to the YAM
 YAML schema (all keys under the top-level 'board:' key).
 Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
   name          string   Board identifier (directory name, no spaces)
-  cpu           string   esp32s3 | esp32 | esp32s2 | esp32c3
+  cpu           string   esp32s3 | esp32 | esp32s2 | esp32c3 | rp2350 (header only)
   flash_size_mb int
   sysbin_size_kb int     Optional: the sysbin partition's size, a multiple of 4 and at least
                          1024 (default 1024). A board that carries a companion chip's firmware
@@ -262,6 +262,11 @@ REQUIRED_BOARD_KEYS = ["name", "cpu"]
 VALID_CPUS = {"esp32", "esp32s2", "esp32s3",
               "esp32c2", "esp32c3", "esp32c5", "esp32c6",
               "esp32h2", "esp32p4"}
+
+# Chips of the pico-sdk family: bspgen writes board_config.h only for them. They have no
+# ESP-IDF, so no sdkconfig.board, partitions.csv or idf_target.txt.
+ARM_CPUS = {"rp2350"}
+ALL_CPUS = VALID_CPUS | ARM_CPUS
 
 # Architecture classification (same sets used by dbt.py)
 XTENSA_CPUS = {"esp32", "esp32s2", "esp32s3"}
@@ -1422,8 +1427,8 @@ def validate(board: dict, yaml_path: Path) -> None:
     for k in REQUIRED_BOARD_KEYS:
         if k not in board:
             die(f"'{yaml_path}' is missing required field: board.{k}")
-    if board["cpu"] not in VALID_CPUS:
-        die(f"Unknown cpu '{board['cpu']}'. Valid: {', '.join(sorted(VALID_CPUS))}")
+    if board["cpu"] not in ALL_CPUS:
+        die(f"Unknown cpu '{board['cpu']}'. Valid: {', '.join(sorted(ALL_CPUS))}")
 
     unknown = sorted(k for k in board if k not in KNOWN_BOARD_KEYS)
     if unknown:
@@ -1657,8 +1662,8 @@ def generate(board: dict) -> str:
     ]
 
     # ----- identity -----
-    arch       = "xtensa" if cpu in XTENSA_CPUS else "riscv"
-    em_machine = "EM_XTENSA" if arch == "xtensa" else "EM_RISCV"
+    arch       = "xtensa" if cpu in XTENSA_CPUS else "arm" if cpu in ARM_CPUS else "riscv"
+    em_machine = {"xtensa": "EM_XTENSA", "arm": "EM_ARM", "riscv": "EM_RISCV"}[arch]
 
     lines += [
         _define("DUNEOS_BOARD_NAME",         f'"{name}"'),
@@ -2902,9 +2907,15 @@ def main() -> None:
     validate(board, yaml_path)
 
     header         = generate(board)
-    sdkconfig_frag = generate_sdkconfig_board(board)
-    partitions     = generate_partitions(board)
+    esp_family     = board["cpu"] not in ARM_CPUS
+    sdkconfig_frag = generate_sdkconfig_board(board) if esp_family else ""
+    partitions     = generate_partitions(board) if esp_family else ""
     idf_target     = CPU_IDF_TARGET.get(board["cpu"], board["cpu"])
+
+    if args.dry_run and not esp_family:
+        print("=== board_config.h ===")
+        print(header)
+        return
 
     if args.dry_run:
         print("=== board_config.h ===")
@@ -2928,6 +2939,9 @@ def main() -> None:
 
     out_path.write_text(header + "\n", encoding='utf-8')
     print(f"Generated: {out_path}")
+
+    if not esp_family:
+        return
 
     sdkconfig_path = out_dir / "sdkconfig.board"
     sdkconfig_path.write_text(sdkconfig_frag, encoding='utf-8')

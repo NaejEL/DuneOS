@@ -138,7 +138,7 @@ def login(host, port, user, password):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("host")
-    ap.add_argument("--port", type=int, default=23)
+    ap.add_argument("--port", type=int, default=2323, help="where telnet-login-01.yaml starts telnetd")
     ap.add_argument("--slow", action="store_true")
     args = ap.parse_args()
     host, port = args.host, args.port

@@ -78,3 +78,6 @@ steps:
     timeout: 20
     expect_not:
       - '(?i)(stack overflow|watchpoint|guru meditation|task watchdog|panic|assert failed)'
+  - kind: run
+    command: '[ -e /data/hostapd/hostapd.conf.keep ] && mv /data/hostapd/hostapd.conf.keep /data/hostapd/hostapd.conf'
+    status: any

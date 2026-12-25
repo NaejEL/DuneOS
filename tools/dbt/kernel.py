@@ -35,7 +35,7 @@ def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
 
 NO_PSRAM_EXEC_ENV = "DUNEOS_NO_PSRAM_EXEC"
 NO_PSRAM_EXEC_VARIANT = "no-psram-exec"
-NO_PSRAM_EXEC_OVERLAY = "sdkconfig.no-psram-exec"
+NO_PSRAM_EXEC_OVERLAY = "kconfig/sdkconfig.no-psram-exec"
 
 
 def _board_psram_app_exec(board_cfg: dict) -> bool:
@@ -43,12 +43,12 @@ def _board_psram_app_exec(board_cfg: dict) -> bool:
 
 
 # NET-RAM-01: a kernel variant with a named knob set, in its own build directory.
-# `probe` is the calibration build (sdkconfig.net-ram-probe: lwIP and memp statistics);
+# `probe` is the calibration build (kconfig/sdkconfig.net-ram-probe: lwIP and memp statistics);
 # any other name is a tracked tests/board/net_tune/<name>.defaults overlay.
 NET_TUNE_PROBE = "probe"
 NET_TUNE_PROBE_ENV = "DUNEOS_NET_RAM_PROBE"
 NET_TUNE_ENV = "DUNEOS_NET_TUNE"
-NET_TUNE_PROBE_OVERLAY = "sdkconfig.net-ram-probe"
+NET_TUNE_PROBE_OVERLAY = "kconfig/sdkconfig.net-ram-probe"
 NET_TUNE_DIR = "tests/board/net_tune"
 
 
@@ -70,9 +70,14 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
 # The OSAL conformance suite on the target: its own build directory, build-<board>.conformance/.
 CONFORMANCE_ENV = "DUNEOS_OSAL_CONFORMANCE"
 CONFORMANCE_VARIANT = "conformance"
-CONFORMANCE_OVERLAY = "sdkconfig.osal-conformance"
+CONFORMANCE_OVERLAY = "kconfig/sdkconfig.osal-conformance"
 
-_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, CONFORMANCE_ENV)
+# SD-LOST-WRITE-01: the probe kernel (a CMD25 refused on purpose) in its own build directory, so
+# the ordinary one never carries it. The environment is what the kernel's CMake reads at configure.
+SD_PROBE_ENV = "DUNEOS_SD_PROBE"
+SD_PROBE_VARIANT = "sd-probe"
+
+_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, CONFORMANCE_ENV, SD_PROBE_ENV)
 
 
 def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
@@ -110,6 +115,8 @@ def _overlay_env(fn):
             os.environ.update(net_tune_overlay(tune)[1])
         if getattr(args, "conformance", False):
             os.environ[CONFORMANCE_ENV] = "1"
+        if getattr(args, "sd_probe", False):
+            os.environ[SD_PROBE_ENV] = "1"
         try:
             return fn(args)
         finally:
@@ -133,6 +140,7 @@ def cmd_flash_kernel(args) -> None:
     flash_only = getattr(args, "flash_only", False)
     do_monitor = getattr(args, "monitor", False)
     no_psram_exec = getattr(args, "no_psram_exec", False)
+    ram_load = getattr(args, "ram", False)
 
     # 1. Ensure board configured (auto-wizard if missing)
     board = ensure_board(console)
@@ -163,6 +171,9 @@ def cmd_flash_kernel(args) -> None:
         plugin.write_toolchain_path_marker(toolchain_root)
 
     board_dir = DUNEOS_ROOT / "boards" / board
+    if ram_load and not getattr(plugin, "SUPPORTS_RAM_LOAD", False):
+        sys.exit(f"ERROR: --ram is not available on {board}: its chip ({cpu}) cannot do it. "
+                 "It exists for the RP2350 bare image.")
     if no_psram_exec and not _board_psram_app_exec(board_cfg):
         sys.exit(f"ERROR: --no-psram-exec has nothing to turn off: "
                  f"boards/{board}/board.yaml does not set psram_app_exec: true.")
@@ -170,11 +181,16 @@ def cmd_flash_kernel(args) -> None:
     net_tune = getattr(args, "net_tune", None)
     if net_tune and no_psram_exec:
         sys.exit("ERROR: --net-tune and --no-psram-exec are two different variants; pick one.")
+    sd_probe = getattr(args, "sd_probe", False)
+    if sd_probe and (net_tune or no_psram_exec):
+        sys.exit("ERROR: --sd-probe is its own variant; combine it with neither --net-tune "
+                 "nor --no-psram-exec.")
     conformance = getattr(args, "conformance", False)
-    if conformance and (net_tune or no_psram_exec):
-        sys.exit("ERROR: --conformance is its own variant; it does not combine with "
-                 "--net-tune or --no-psram-exec.")
-    variant = (CONFORMANCE_VARIANT if conformance else
+    if conformance and not getattr(plugin, "USES_SDKCONFIG", True):
+        if net_tune or no_psram_exec or sd_probe:
+            sys.exit("ERROR: --conformance is its own variant; it does not combine with "
+                     "--net-tune, --no-psram-exec or --sd-probe.")
+    variant = (SD_PROBE_VARIANT if sd_probe else "conformance" if conformance else
                NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None))
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
@@ -190,7 +206,9 @@ def cmd_flash_kernel(args) -> None:
 
     # 3a. Before the Kconfig comparison: a directory of another SDK version differs in many
     # symbols, and that list would hide the one cause.
-    stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+    uses_sdkconfig = getattr(plugin, "USES_SDKCONFIG", True)
+    stale = (getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+             if uses_sdkconfig else "")
     if stale:
         sys.exit(f"ERROR: {stale}")
 
@@ -200,7 +218,9 @@ def cmd_flash_kernel(args) -> None:
     # A tuning knob Kconfig refused is kept clamped in the variant's sdkconfig by
     # design (docs/dev/network-memory.md), so the overlay's own symbols are exempt
     # while the overlay is the one that sdkconfig was configured with.
-    if net_tune:
+    if not uses_sdkconfig:
+        pass
+    elif net_tune:
         _enforce_net_tune(board, sdkconfig, extra)
     elif extra:
         enforce_sdkconfig(board, sdkconfig, extra_sources=extra)
@@ -210,13 +230,20 @@ def cmd_flash_kernel(args) -> None:
     # 4. Build
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
-        rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig)
+        build_kwargs = ({"conformance": True}
+                        if conformance and not uses_sdkconfig else {})
+        rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
         _msg(console, "[green]✓ Build OK[/green]", "✓ Build OK")
 
     # 5. Flash
     if not build_only:
+        if not uses_sdkconfig:
+            rc = plugin.flash_kernel(build_dir, "", 0, [], ram=ram_load)
+            if rc != 0:
+                sys.exit(f"ERROR: image load failed (exit {rc})")
+            return
         resolved = _resolve_flash_port(args, console)
         port = resolved.device
         for note in resolved.notes:

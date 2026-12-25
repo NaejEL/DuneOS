@@ -18,14 +18,14 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
+           test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_touch test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_pin_raw test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness test_idle_guard \
-           test_msc_guard test_mtp test_sd_admin test_sd_wake test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_wake test_sd_lostwrite test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single \
@@ -35,6 +35,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
            test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness test_auth
+
+# SCHED-02
+TESTS += test_bare_image
 
 # BENCH-FIX-01
 TESTS += test_settings_menu test_net_exclusive test_exec_replay
@@ -692,6 +695,13 @@ test_fb_xform: test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/lib/fb_xform/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c -o $@
 
+# SCHED-02: the formatter, the text log and the command parser of the RP2350 bare image.
+BARE := $(ROOT)/platform/pico_sdk
+test_bare_image: test_bare_image.c $(BARE)/bare_fmt.c $(BARE)/bare_log.c $(BARE)/bare_cmd.c \
+                 $(BARE)/bare_fmt.h $(BARE)/bare_log.h $(BARE)/bare_cmd.h tassert.h
+	$(CC) $(CFLAGS) -I$(BARE) test_bare_image.c $(BARE)/bare_fmt.c $(BARE)/bare_log.c \
+	    $(BARE)/bare_cmd.c -o $@
+
 # PORT-P4-03: the ST7701S init table against its transcribed source.
 test_st7701_init: test_st7701_init.c $(ROOT)/lib/st7701/st7701_init.c \
                   $(ROOT)/lib/st7701/include/duneos/st7701.h tassert.h
@@ -957,14 +967,6 @@ test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/std
 
 test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
-
-# BLE-01: the measurement probe's state sequencing and result record, from the
-# SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
-# so only ble_probe.c touches the BT stack.
-DIAG_DIR := $(KSRC)/diag
-test_ble_probe_model: test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c \
-                      $(DIAG_DIR)/ble_probe_model.h tassert.h
-	$(CC) $(CFLAGS) -I$(DIAG_DIR) test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c -o $@
 
 # AUDIO-01: /dev/dsp's OSS negotiation, from the SHIPPED kernel source. -Werror
 # here is what keeps pcm_params.c free of ESP-IDF and FreeRTOS.
@@ -1613,6 +1615,11 @@ test_usb_boot_mode_s3: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                        $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
 
+# The connector's pads (GPIO24-27) written by hal_usb_pin.c, the shipped file, against a register model.
+test_usb_pin_raw: test_usb_pin_raw.c $(ROOT)/arch/riscv32/hal/hal_usb_pin.c $(KINC)/duneos/hal_usb_pin.h \
+                  fake_p4/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Ifake_p4 -I$(KINC) test_usb_pin_raw.c $(ROOT)/arch/riscv32/hal/hal_usb_pin.c -o $@
+
 # RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
 test_usb_touch: test_usb_touch.c $(USB_DIR)/usb_touch.c \
                 $(KINC)/duneos/usb_touch.h tassert.h
@@ -1641,6 +1648,10 @@ test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
 # SD-WAKE-01: the recovery of a card cut in the middle of a block, against a fake card.
 test_sd_wake: test_sd_wake.c $(KSRC)/sd_wake.c $(KINC)/duneos/sd_wake.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_wake.c $(KSRC)/sd_wake.c -o $@
+
+# A failed CMD25 is not acknowledged: ESP-IDF's replayed sequence over the shipped header.
+test_sd_lostwrite: test_sd_lostwrite.c $(KINC)/duneos/sd_lostwrite.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_lostwrite.c -o $@
 
 # SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
 # SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.

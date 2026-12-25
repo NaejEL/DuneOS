@@ -434,7 +434,7 @@ config DUNEOS_USB_COMMISSION
         has not configured the bus within 30 s, whatever the reason, sends the
         board back into USB-Serial-JTAG (mode B), and the low-power watchdog,
         set to reset the RTC domain, backs it up at 60 s. Set by the
-        commissioning variants of dbt flash kernel --net-tune only (sdkconfig.usb-fallback).
+        commissioning variants of dbt flash kernel --net-tune only (kconfig/sdkconfig.usb-fallback).
 
 config DUNEOS_USB_COMMISSION_DETACHED
     bool "Commissioning: keep the device detached on purpose"
@@ -451,7 +451,7 @@ config DUNEOS_USB_COMMISSION_NO_TIMER
     help
         Proves the watchdog: nothing but the 60 s low-power watchdog can bring
         the connector back. Only with the device kept detached: with a host the
-        software timer is what disarms the watchdog.
+        software timer feeds the watchdog and ends the run at the hold limit.
 
 endmenu
 
@@ -534,7 +534,7 @@ config DUNEOS_HEAP_REGION_DUMP
     help
         One klog line per heap region (start, size, free, largest block,
         capabilities) at kernel-ready and once the boot set is launched, to
-        itemise a board's idle internal RAM. Set by sdkconfig.net-ram-probe
+        itemise a board's idle internal RAM. Set by kconfig/sdkconfig.net-ram-probe
         only; the code behind it is compiled only in that build.
 
 config DUNEOS_KLOG_RING_RTC
@@ -578,27 +578,6 @@ config DUNEOS_LIVENESS_TEST_HOOK
 endmenu
 
 menu "DuneOS diagnostics"
-
-config DUNEOS_DIAG_BLE_PROBE
-    bool "BLE-01 heap-cost probe (measurement build only)"
-    depends on BT_NIMBLE_ENABLED
-    default n
-    help
-        Measures the internal heap with the BT controller and the NimBLE host
-        in each state of the BLE-01 matrix and writes the figures to klog and
-        /run/ble_probe. Set only by sdkconfig.ble-probe, which the root
-        CMakeLists.txt applies when DUNEOS_BLE_PROBE=1 is in the environment.
-        Procedure: docs/audit-ble-cost-2026-12.md. Never enable it in a
-        shipped configuration.
-
-config DUNEOS_DIAG_BLE_PROBE_DELAY_S
-    int "Seconds after boot before the probe measures"
-    depends on DUNEOS_DIAG_BLE_PROBE
-    default 60
-    range 5 600
-    help
-        Time left to the operator to bring WiFi up (or leave it off) before
-        the probe classifies the WiFi state and enters the BT states.
 
 config DUNEOS_DIAG_OSAL_CONFORMANCE
     bool "OSAL conformance suite on the target (diagnostic build only)"
