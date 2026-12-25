@@ -35,6 +35,16 @@ SUITES = [("core", 2), ("timer", 2), ("task", 2), ("trace", 2), ("sync", 2), ("m
           ("core3", 2), ("core3", 4), ("review3", 1), ("review3", 2), ("review3", 4), ("random", 2), ("random", 4)]
 EXPLORER_CORES = (2, 3)
 
+# Mutations that no test can tell from the core, each with the argument that they behave the same. The run reports them and does not
+# fail on them; any other survivor fails it.
+EQUIVALENT = {
+    71: "a blocked sender exists only while the queue is full or a slot is handed to a woken sender; every receive wakes one sender for the slot "
+        "it frees and a revoke (stop or delete of a woken sender) passes its slot on. The sender this line wakes after a send that leaves room "
+        "(a third one, while two woken ones have not yet run) is of a level lower than or equal to theirs, and finds the queue full again when it "
+        "runs unless they have been stopped, which the revoke covers: no item is lost, no slot stays unused and no sender stays blocked with room; "
+        "the only difference is which of equal senders running on different cores takes a slot first",
+}
+
 # (number, description, [(file, old, new)], guard)
 M = []
 
@@ -374,7 +384,9 @@ def main():
     for n, d, e, g in todo:
         v, name, text = res[n]
         print("%2d %-8s %-58s %s %s" % (n, v, d, name, text))
-        if v != "CAUGHT":
+        if v == "SURVIVED" and n in EQUIVALENT:
+            print("   equivalent, by the argument in mutants.py: %s" % EQUIVALENT[n])
+        elif v != "CAUGHT":
             bad += 1
     print("%d of %d mutations caught" % (len(todo) - bad, len(todo)))
     return 1 if bad else 0

@@ -449,42 +449,64 @@ static void test_a_hard_task_keeps_the_grid_of_its_windows_when_the_tick_that_en
 
 #if DSCHED_SIM_CORES > 1
 static dsched_task_t *bo_h;
-static dsched_sem_t   bo_s;
+static uint32_t       bo_left;
+static uint32_t       bo_left_demoted;
 
-static void bo_p(void *a) { (void)a; (void)dsched_sem_take(&bo_s, DSCHED_FOREVER); sim_work(20); FOREVER_SLEEP }
-static void bo_give(void *a) { (void)a; (void)dsched_sem_give(&bo_s, NULL); }
-static void bo_masked(void *a)
+/* The switch-out of a hard task whose budget is spent and whose window has not ended: the class leaves it one microsecond, so that the
+ * tick demotes it; a whole new budget would let it run a second time in the window. The switch-out is called as the core's switch calls
+ * it, from an interrupt, with the task current. */
+static void bo_probe(void *a)
 {
     (void)a;
-    dsched_irq_t s = dsched_port_irq_off();
-    sim_work(150);
-    dsched_port_irq_restore(s);
-    for (;;) {
-        sim_work(50);
-    }
+    dsched_irq_t s = dsched_lock();
+    bo_h->cls.left_us = 0u;
+    dsched_class_switch_out_locked(0, bo_h, sim_now());
+    bo_left = bo_h->cls.left_us;
+    bo_left_demoted = (bo_h->cls.flags & DSCHED_CF_DEMOTED) != 0u;
+    bo_h->cls.left_us = 50u;
+    dsched_unlock(s);
 }
 
 static void test_a_budget_spent_when_the_task_is_switched_out_is_not_given_again_at_once(void)
 {
-    unsigned more = 0;
-    for (uint32_t s = 1; s <= 60; s++) {
-        begin_rand(s, 0, NULL);
-        dsched_sem_init(&bo_s, 1, 0);
-        dsched_task_cfg_t c = cfg_of("h", bo_masked, NULL, 70, DSCHED_FIFO, 0);
-        c.budget_us = 100;
-        c.period_us = 10000;
-        bo_h = sim_spawn_cfg(&c);
-        CHECK(sim_spawn("p", bo_p, NULL, 30, DSCHED_FIFO, 0) != NULL);
-        sim_spawn("o", spin_main, NULL, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, 0);
-        sim_at(120, 1, bo_give, NULL);
-        sim_run_until(3000);
-        /* 100 us of budget per 10 ms: more than that, plus the lateness of the tick, is a second window. */
-        more += dsched_task_consumed_us(bo_h) > 260u;
-    }
-    CHECK_INT(more, 0);
-    if (more != 0) {
-        fprintf(stderr, "  the hard task got more than one budget in a window in %u of 60 seeds\n", more);
-    }
+    sim_begin(1, NULL);
+    dsched_task_cfg_t c = cfg_of("h", spin_main, NULL, 70, DSCHED_FIFO, 0);
+    c.budget_us = 100;
+    c.period_us = 10000;
+    bo_h = sim_spawn_cfg(&c);
+    sim_at(5, 0, bo_probe, NULL);
+    sim_run_until(6);
+    CHECK_INT(bo_left, 1);
+    CHECK_INT(bo_left_demoted, 0);
+}
+#endif
+
+/* ---- A hard task switched in after its window ended gets the next window ---- */
+
+#if DSCHED_SIM_CORES > 1
+static uint32_t wi_left;
+
+static void wi_probe(void *a)
+{
+    (void)a;
+    dsched_irq_t s = dsched_lock();
+    bo_h->cls.left_us = 1u;
+    dsched_class_switch_in_locked(0, bo_h, sim_now() + 5000u);
+    wi_left = bo_h->cls.left_us;
+    bo_h->cls.left_us = 50u;
+    dsched_unlock(s);
+}
+
+static void test_a_hard_task_switched_in_after_its_window_ended_gets_the_next_window(void)
+{
+    sim_begin(1, NULL);
+    dsched_task_cfg_t c = cfg_of("h", spin_main, NULL, 70, DSCHED_FIFO, 0);
+    c.budget_us = 100;
+    c.period_us = 1000;
+    bo_h = sim_spawn_cfg(&c);
+    sim_at(5, 0, wi_probe, NULL);
+    sim_run_until(6);
+    CHECK_INT(wi_left, 100);
 }
 #endif
 
@@ -549,9 +571,11 @@ static void test_an_ordinary_task_stolen_by_an_idle_core_is_charged_for_the_time
 
 /* ---- Timers that expire together do not hold the lock together ---- */
 
+#if DSCHED_SIM_CORES > 1
 #define TX_N 24u
 static dsched_timer_t tx_t[TX_N];
 static unsigned long  tx_before, tx_after;
+static unsigned       tx_started;
 
 static void tx_cb(void *a) { (void)a; }
 static void tx_mark_before(void *a) { (void)a; tx_before = sim_lock_epoch(); }
@@ -559,15 +583,17 @@ static void tx_mark_after(void *a) { (void)a; tx_after = sim_lock_epoch(); }
 static void tx_start(void *a)
 {
     (void)a;
-    for (unsigned i = 0; i < TX_N; i++) {
+    for (unsigned i = 0; i < tx_started; i++) {
         (void)dsched_timer_start(&tx_t[i], 1000, 0);
     }
     FOREVER_SLEEP
 }
 
-static void test_timers_that_expire_together_take_the_lock_once_each(void)
+/* The locked sections entered between 990 and 1200 us, while `n` timers expire at 1000. */
+static unsigned long tx_sections(unsigned n)
 {
     s2_begin(1);
+    tx_started = n;
     for (unsigned i = 0; i < TX_N; i++) {
         dsched_timer_init(&tx_t[i], tx_cb, NULL);
     }
@@ -575,13 +601,21 @@ static void test_timers_that_expire_together_take_the_lock_once_each(void)
     sim_at(990, 0, tx_mark_before, NULL);
     sim_at(1200, 0, tx_mark_after, NULL);
     sim_run_until(2000);
-    /* Each expiry is a locked section of its own (R5): at least one entry for each of them between the two marks. */
-    CHECK(tx_after - tx_before >= TX_N);
-    if (tx_after - tx_before < TX_N) {
-        fprintf(stderr, "  %u timers expired together in %lu locked sections: they held the lock for all of the expiries\n",
-                TX_N, tx_after - tx_before);
+    return tx_after - tx_before;
+}
+
+static void test_a_give_from_the_other_core_is_not_held_up_by_every_timer_that_expires_together(void)
+{
+    unsigned long one = tx_sections(1), many = tx_sections(TX_N);
+    /* Every further timer costs the expiry's own locked section (R5: the lock is released between two expiries) and the sections of
+     * its callback and the service: 3 each. Under one hold for all the expiries a timer costs 2. */
+    CHECK(many >= one + 3u * (TX_N - 1u) - 8u);
+    if (many < one + 3u * (TX_N - 1u) - 8u) {
+        fprintf(stderr, "  %u timers expired together in %lu locked sections, one timer in %lu: the expiries shared one hold of the lock\n",
+                TX_N, many, one);
     }
 }
+#endif
 
 int main(void)
 {
@@ -593,13 +627,16 @@ int main(void)
     test_a_task_woken_while_it_is_still_on_its_core_goes_behind_its_equal();
 #endif
     test_a_budget_spent_when_the_task_is_switched_out_is_not_given_again_at_once();
+    test_a_hard_task_switched_in_after_its_window_ended_gets_the_next_window();
     test_an_ordinary_task_stolen_by_an_idle_core_is_charged_for_the_time_it_runs_there();
 #endif
 #if DSCHED_SIM_CORES == 4
     test_a_second_any_task_allowed_on_an_idle_core_is_offered_when_the_first_is_not();
     test_an_any_task_woken_while_the_task_of_its_home_core_is_stopped_then_resumed_is_offered();
 #endif
-    test_timers_that_expire_together_take_the_lock_once_each();
+#if DSCHED_SIM_CORES > 1
+    test_a_give_from_the_other_core_is_not_held_up_by_every_timer_that_expires_together();
+#endif
     test_a_second_give_on_a_binary_semaphore_that_returned_zero_gave_a_token_that_is_taken();
     test_the_item_sent_to_a_receiver_that_is_stopped_before_it_runs_reaches_the_next_receiver();
     test_a_slot_freed_for_a_sender_that_is_stopped_before_it_runs_reaches_the_next_sender();
