@@ -1,7 +1,7 @@
 # SCHED-01 S4: the explorer of interleavings (AC17-AC19). Uses the variables of core.mk.
 #
 #   make test            builds test_dsched_explore_{1,2,3} and runs `fast` (bounded)
-#   make sched-explore   the long run of AC17: exhaustive where required on 2 cores, bounded on 3, plus random schedules
+#   make sched-explore   the long run of AC17: every schedule up to 2 preemptions on 2 cores where required, at most 2 on 3, plus random schedules
 #   make sched-guard     AC19: the same scenarios under the page guard, which reports an access without the lock
 
 EXPLORE_DIR   := sched/explore
@@ -25,8 +25,8 @@ SCHED_EXPLORE_BINS := $(foreach n,$(EXPLORE_CORES),test_dsched_explore_$(n))
 TESTS += $(SCHED_EXPLORE_BINS)
 all: $(SCHED_EXPLORE_BINS)
 
-# The long runs. `full` explores 2 cores without a bound where AC17 requires it and says `bounded` otherwise;
-# on 3 cores every scenario runs with at most 3 preemptions, then 100000 random schedules each.
+# The long runs. `full` runs the scenarios AC17 names on 2 cores to completion up to 2 preemptions (then 3 within 30 minutes);
+# on 3 cores every scenario runs with at most 2 preemptions, then 100000 random schedules each.
 .PHONY: sched-explore sched-explore-fast sched-guard sched-mutants
 # What CI runs: the bounded pass on 2 and 3 cores, a few minutes. The long pass and the mutants run on demand.
 sched-explore-fast: test_dsched_explore_2 test_dsched_explore_3

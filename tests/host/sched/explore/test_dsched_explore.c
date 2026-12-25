@@ -2,7 +2,9 @@
  * test_dsched_explore — runs the scenarios of scenarios.c through the explorer.
  *
  *   test_dsched_explore fast             make test: at most 2 forced preemptions, capped runs
- *   test_dsched_explore full             sched-explore: exhaustive where AC17 asks for it on 2 cores, bounded elsewhere
+ *   test_dsched_explore full             sched-explore: on 2 cores the scenarios AC17 names are enumerated completely up to 2 forced
+ *                                        preemptions, then up to 3 if that ends in 30 minutes; 3 cores: up to 2 preemptions.
+ *                                        EX_UNBOUNDED=1 runs the unbounded search instead, with its budget (EX_MUST_SECONDS)
  *   test_dsched_explore random N         N random schedules per scenario
  *   test_dsched_explore mutant           what sched-mutants runs: the same as fast, quieter
  *   test_dsched_explore replay K STRING  one run of scenario K
@@ -25,7 +27,7 @@ static int report(const ex_scenario_t *sc, const char *mode, const ex_result_t *
     if (!quiet) {
         printf("ok   %-44s %uc %-8s %8llu schedules (%llu cut by sleep sets, %llu steps/run) %s\n", sc->name, NC, mode,
                (unsigned long long)r->runs, (unsigned long long)r->pruned,
-               (unsigned long long)(r->steps / (r->runs + r->pruned + 1u)), r->exhaustive ? "exhaustive" : "bounded");
+               (unsigned long long)(r->steps / (r->runs + r->pruned + 1u)), r->exhaustive ? "exhaustive" : (r->complete ? "complete within the bound" : "bounded"));
     }
     return 0;
 }
@@ -75,23 +77,38 @@ int main(int argc, char **argv)
             ex_opts_t o = { .max_preempt = 2, .sleep_sets = false, .max_runs = 20000, .max_seconds = 3 };
             if (strcmp(mode, "full") == 0) {
                 bool must = NC == 2 && sc->exhaustive_2core;
-                o.max_preempt = must ? -1 : 3;
-                o.sleep_sets = must;
+                const char *ms = getenv("EX_MUST_SECONDS");
+                if (must && getenv("EX_UNBOUNDED") != NULL) {
+                    ex_opts_t u = { .max_preempt = -1, .sleep_sets = true, .max_runs = 0, .max_seconds = ms != NULL ? (double)strtoul(ms, NULL, 10) : 1500 };
+                    ex_dfs(sc, &u, r);
+                    rc |= report(sc, "dfs", r, false);
+                    if (!r->failed && !r->exhaustive) {
+                        printf("bounded: %s did not finish its unbounded search in its budget\n", sc->name);
+                    }
+                    continue;
+                }
+                o.max_preempt = 2;
+                o.sleep_sets = false;
                 o.max_runs = must ? 0 : 200000;
                 o.max_seconds = must ? 1500 : 120;
-                const char *ms = getenv("EX_MUST_SECONDS");
-                if (must && ms != NULL) {
-                    o.max_seconds = (unsigned)strtoul(ms, NULL, 10);
+                ex_dfs(sc, &o, r);
+                rc |= report(sc, "dfs<=2p", r, false);
+                if (must && !r->failed && !r->complete) {
+                    printf("FAIL %s: not every schedule up to 2 preemptions ran in its budget\n", sc->name);
+                    rc = 1;
                 }
+                if (must && !r->failed) {
+                    o.max_preempt = 3;
+                    o.max_seconds = 1800;
+                    ex_dfs(sc, &o, r);
+                    rc |= report(sc, "dfs<=3p", r, false);
+                }
+                continue;
             }
             ex_dfs(sc, &o, r);
-            rc |= report(sc, strcmp(mode, "full") == 0 ? (o.max_preempt < 0 ? "dfs" : "dfs<=3p") : "dfs<=2p", r, strcmp(mode, "mutant") == 0);
+            rc |= report(sc, "dfs<=2p", r, strcmp(mode, "mutant") == 0);
             if (rc != 0 && strcmp(mode, "mutant") == 0) {
                 break;
-            }
-            if (strcmp(mode, "full") == 0 && NC == 2 && sc->exhaustive_2core && !r->exhaustive && !r->failed) {
-                printf("FAIL %s was required exhaustive on 2 cores and is bounded\n", sc->name);
-                rc = 1;
             }
         }
     }

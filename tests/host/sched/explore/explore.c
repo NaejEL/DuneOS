@@ -38,7 +38,8 @@ static struct {
     uint32_t        rng;
     jmp_buf         out;
     bool            pruned;
-    bool            cut;           /* a bound removed a choice somewhere */
+    bool            cut;           /* a bound other than the preemption bound removed a choice (fairness run, depth) */
+    bool            cut_pre;       /* the preemption bound removed a choice, or a repeated state was pruned under it */
     bool            failed;
     char            msg[200];
     uint64_t        steps;
@@ -285,7 +286,7 @@ static bool allowed(const node_t *nd, unsigned idx, bool *cut)
         return true;
     }
     if (nd->pre + (is_preempt(nd, nd->acts[idx].core) ? 1 : 0) > X.opts.max_preempt) {
-        *cut = true;
+        X.cut_pre = true;
         return false;
     }
     return true;
@@ -379,7 +380,7 @@ static int chooser(unsigned n, const sim_action_t *acts, void *user)
                 }
                 X.stutters++;
                 X.pruned = true;
-                X.cut = X.cut || X.opts.max_preempt >= 0;
+                X.cut_pre = X.cut_pre || X.opts.max_preempt >= 0;
                 longjmp(X.out, 1);
             }
         }
@@ -548,6 +549,7 @@ void ex_dfs(const ex_scenario_t *sc, const ex_opts_t *o, ex_result_t *r)
     X.opts = *o;
     X.random = false;
     X.cut = false;
+    X.cut_pre = false;
     X.prefix_len = 0;
     double t0 = now_s();
     bool capped = false;
@@ -590,7 +592,8 @@ void ex_dfs(const ex_scenario_t *sc, const ex_opts_t *o, ex_result_t *r)
             break;
         }
     }
-    r->exhaustive = !capped && !X.cut;
+    r->complete = !capped && !X.cut;
+    r->exhaustive = r->complete && !X.cut_pre;
 }
 
 void ex_random(const ex_scenario_t *sc, uint64_t runs, uint32_t seed, ex_result_t *r)

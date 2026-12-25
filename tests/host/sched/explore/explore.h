@@ -13,7 +13,8 @@
  * mutations (AC20) are what shows the reduction does not hide a race.
  *
  * "exhaustive" means: every schedule of the reduced search ran, with no bound, no cap on the number
- * of runs and no depth cut. Any bound that removed a choice makes the line "bounded".
+ * of runs and no depth cut. Under a preemption bound the line says "complete within the bound" when every schedule
+ * with at most that many forced preemptions ran, and "bounded" when a cap or a fairness cut stopped it earlier.
  */
 #ifndef DUNEOS_SCHED_EXPLORE_H
 #define DUNEOS_SCHED_EXPLORE_H
@@ -47,7 +48,8 @@ typedef struct {
     uint64_t runs;                /* schedules that ran to the end */
     uint64_t pruned;              /* runs cut at once because every enabled action was asleep */
     uint64_t steps;
-    bool     exhaustive;
+    bool     exhaustive;       /* every schedule of the reduced search ran: no preemption bound removed a choice, no cap, no cut */
+    bool     complete;         /* every schedule within the preemption bound ran (what a bounded search can claim) */
     bool     failed;
     char     message[200];
     char     replay[4096];        /* the schedule string of the failure */
