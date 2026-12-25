@@ -11,9 +11,13 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "sdkconfig.h"
+#include "duneos/hal_uart.h"
 #include <reent.h>
 #include <stdarg.h>
 
@@ -24,22 +28,67 @@ static int fail(void)
     return e > 0 ? -e : -EIO;
 }
 
+#if CONFIG_ESP_CONSOLE_UART_NUM >= 0
+/* The esp_vfs handles of the console UART file. They are served by hal_uart.c's ring and writer
+ * (ADR 085, LL-6) once its console port is open, never through ESP-IDF's register path, which
+ * would read the FIFO under the HAL's interrupt and cut a line a log write is sending. */
+#define CONSOLE_HANDLES 8
+static int s_console_handle[CONSOLE_HANDLES];   /* handle + 1, 0 = free */
+
+static bool is_console_path(const char *path)
+{
+    if (!strcmp(path, "/dev/console"))
+        return true;
+    return !strncmp(path, "/dev/uart/", 10) && atoi(path + 10) == CONFIG_ESP_CONSOLE_UART_NUM;
+}
+
+static bool console_track(int handle)
+{
+    for (int i = 0; i < CONSOLE_HANDLES; i++) {
+        int want = 0;
+        if (__atomic_compare_exchange_n(&s_console_handle[i], &want, handle + 1, false,
+                                        __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+            return true;
+    }
+    return false;
+}
+
+static bool is_console_handle(int handle)
+{
+    for (int i = 0; i < CONSOLE_HANDLES; i++)
+        if (__atomic_load_n(&s_console_handle[i], __ATOMIC_ACQUIRE) == handle + 1)
+            return true;
+    return false;
+}
+
+static void console_untrack(int handle)
+{
+    for (int i = 0; i < CONSOLE_HANDLES; i++) {
+        int want = handle + 1;
+        __atomic_compare_exchange_n(&s_console_handle[i], &want, 0, false,
+                                    __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+    }
+}
+#else
+#define is_console_path(path)    false
+#define console_track(handle)    false
+#define is_console_handle(h)     false
+#define console_untrack(handle)  ((void)(handle))
+#endif
+
 static int pt_open(void *ctx, const char *path, int flags, int mode)
 {
     (void)ctx;
-#if CONFIG_ESP_CONSOLE_UART_NUM >= 0
-    /* The UART belongs to hal_uart.c: ESP-IDF's file would read the FIFO under its interrupt. */
-    if ((flags & O_ACCMODE) != O_WRONLY &&
-        (!strcmp(path, "/dev/console") || !strncmp(path, "/dev/uart", 9)))
-        return -EACCES;
-#endif
     int h = __real__open_r(__getreent(), path, flags, mode);
+    if (h >= 0 && is_console_path(path))
+        (void)console_track(h);
     return h < 0 ? fail() : h;
 }
 
 static int pt_close(void *ctx, int handle)
 {
     (void)ctx;
+    console_untrack(handle);
     int rc = __real__close_r(__getreent(), handle);
     return rc < 0 ? fail() : rc;
 }
@@ -47,6 +96,16 @@ static int pt_close(void *ctx, int handle)
 static ssize_t pt_read(void *ctx, int handle, void *buf, size_t n)
 {
     (void)ctx;
+#if CONFIG_ESP_CONSOLE_UART_NUM >= 0
+    if (is_console_handle(handle)) {
+        bool nonblock = (__real__fcntl_r(__getreent(), handle, F_GETFL, 0) & O_NONBLOCK) != 0;
+        int rc = duneos_hal_uart_console_read(buf, n, nonblock);
+        if (rc >= 0)
+            return rc;
+        if (errno != ENODEV)
+            return fail();
+    }
+#endif
     ssize_t rc = __real__read_r(__getreent(), handle, buf, n);
     return rc < 0 ? fail() : rc;
 }
@@ -54,6 +113,13 @@ static ssize_t pt_read(void *ctx, int handle, void *buf, size_t n)
 static ssize_t pt_write(void *ctx, int handle, const void *buf, size_t n)
 {
     (void)ctx;
+#if CONFIG_ESP_CONSOLE_UART_NUM >= 0
+    if (is_console_handle(handle)) {
+        int rc = duneos_hal_uart_console_write(buf, n);
+        if (rc >= 0)
+            return rc;
+    }
+#endif
     ssize_t rc = __real__write_r(__getreent(), handle, buf, n);
     return rc < 0 ? fail() : rc;
 }
@@ -97,6 +163,33 @@ static int pt_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
                      struct timeval *tv)
 {
     (void)ctx;
+#if CONFIG_ESP_CONSOLE_UART_NUM >= 0
+    /* A wait on the console's receive side is a wait on the HAL's ring: ESP-IDF's select
+     * needs its own driver, which is no longer installed. Such a set holds console files only. */
+    if (r) {
+        bool console = false;
+        for (int fd = 0; fd < nfds && !console; fd++)
+            console = FD_ISSET(fd, r) && is_console_handle(fd);
+        if (console) {
+            uint32_t ms = tv ? (uint32_t)(tv->tv_sec * 1000 + tv->tv_usec / 1000) : UINT32_MAX;
+            int up = duneos_hal_uart_console_wait(ms);
+            if (up < 0)
+                return fail();
+            int ready = 0;
+            for (int fd = 0; fd < nfds; fd++) {
+                if (FD_ISSET(fd, r) && !(up && is_console_handle(fd)))
+                    FD_CLR(fd, r);
+                else if (FD_ISSET(fd, r))
+                    ready++;
+                if (w && FD_ISSET(fd, w))
+                    ready++;
+                if (e)
+                    FD_CLR(fd, e);
+            }
+            return ready;
+        }
+    }
+#endif
     int rc = __real_select(nfds, r, w, e, tv);
     return rc < 0 ? fail() : rc;
 }

@@ -63,3 +63,11 @@ int duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t timeout_ms);
  * here once the port is open and falls back to the console file while it is not. Returns the
  * bytes taken, or -1 with errno ENODEV when no port opened with use_as_console is the console. */
 int duneos_hal_uart_console_write(const void *buf, size_t len);
+
+/* What ESP-IDF's console file does for a read of the console UART, served from this port's ring
+ * under its lock, with the line ending CONFIG_LIBC_STDIN_LINE_ENDING_* says. Blocks until a byte
+ * is there unless nonblock (then -1, EWOULDBLOCK). -1/ENODEV when no console port is open. */
+int duneos_hal_uart_console_read(void *buf, size_t len, bool nonblock);
+
+/* Waits up to timeout_ms for a byte on the console port: 1 readable, 0 timed out, -1/ENODEV. */
+int duneos_hal_uart_console_wait(uint32_t timeout_ms);

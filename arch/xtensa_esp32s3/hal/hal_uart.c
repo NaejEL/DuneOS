@@ -68,6 +68,10 @@ struct duneos_hal_uart {
     uint8_t         port;
     bool            console;
     bool            rx_stalled;
+    bool            skip_lf;
+    bool            intr_up_ok;
+    int             old_src;
+    uint32_t        old_baud;
     int8_t          tx_pin;
     int8_t          rx_pin;
     int             clk_src;
@@ -305,6 +309,85 @@ int duneos_hal_uart_console_write(const void *buf, size_t len)
     return (int)len;
 }
 
+/* ESP-IDF's console file reads stdin by this: a read of fd 0 of a task with no shell takes the
+ * bytes from the port's ring under its lock, never from the FIFO behind the interrupt. */
+static size_t stdin_convert(duneos_hal_uart_t *h, uint8_t *b, size_t n)
+{
+#if defined(CONFIG_LIBC_STDIN_LINE_ENDING_LF)
+    (void)h; (void)b;
+    return n;
+#else
+    size_t out = 0;
+    for (size_t i = 0; i < n; i++) {
+        uint8_t c = b[i];
+#if defined(CONFIG_LIBC_STDIN_LINE_ENDING_CRLF)
+        if (c == '\n' && h->skip_lf) {
+            h->skip_lf = false;
+            continue;
+        }
+        h->skip_lf = c == '\r';
+#endif
+        b[out++] = c == '\r' ? '\n' : c;
+    }
+#if !defined(CONFIG_LIBC_STDIN_LINE_ENDING_CRLF)
+    (void)h;
+#endif
+    return out;
+#endif
+}
+
+int duneos_hal_uart_console_read(void *buf, size_t len, bool nonblock)
+{
+    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
+    if (!h || osal_in_isr()) {
+        errno = ENODEV;
+        return -1;
+    }
+    if (len == 0)
+        return 0;
+    for (;;) {
+        size_t n = ring_pop(h, buf, len);
+        if (n) {
+            n = stdin_convert(h, buf, n);
+            if (n)
+                return (int)n;
+            continue;
+        }
+        if (nonblock) {
+            errno = EWOULDBLOCK;
+            return -1;
+        }
+        (void)osal_sem_take(h->rx_data, RX_WAIT_MS);
+        if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {
+            errno = ENODEV;
+            return -1;
+        }
+    }
+}
+
+int duneos_hal_uart_console_wait(uint32_t timeout_ms)
+{
+    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
+    if (!h || osal_in_isr()) {
+        errno = ENODEV;
+        return -1;
+    }
+    uint32_t start = osal_uptime_ms();
+    for (;;) {
+        osal_critical_enter(&h->lock);
+        bool have = h->rx_cnt != 0;
+        osal_critical_exit(&h->lock);
+        if (have) {
+            (void)osal_sem_give(h->rx_data);
+            return 1;
+        }
+        uint32_t waited = osal_uptime_ms() - start;
+        if (waited >= timeout_ms)
+            return 0;
+        (void)osal_sem_take(h->rx_data, timeout_ms - waited);
+    }
+}
+
 /* The FIFO and the shifter are both empty. The status word follows the FIFO by a few APB cycles,
  * so an idle seen once is checked again 2 us later (ESP-IDF's uart_wait_tx_done waits the same). */
 static bool tx_idle(const duneos_hal_uart_t *h)
@@ -461,6 +544,10 @@ static bool hw_up(duneos_hal_uart_t *h, const duneos_hal_uart_config_t *cfg)
     /* The console port is running: its pads, clock and registers are in use, so the output in
      * flight is finished at the old rate before the divider changes, and nothing is reset. */
     if (h->console) {
+        soc_module_clk_t old;
+        uart_ll_get_sclk(hw, &old);
+        h->old_src = (int)old;
+        h->old_baud = uart_ll_get_baudrate(hw, ll_clk_src_hz((int)old, false));
         (void)tx_idle_wait(h, TAKEOVER_DRAIN_MS);
     } else {
         /* A RX pad left floating while the block is reset would raise a false break. */
@@ -497,6 +584,10 @@ static bool hw_up(duneos_hal_uart_t *h, const duneos_hal_uart_config_t *cfg)
     uart_ll_set_rxfifo_full_thr(hw, RX_FULL_THRESH);
     uart_ll_set_txfifo_empty_thr(hw, TX_EMPTY_THRESH);
 
+    /* Before any pad is touched: a refusal leaves the pads as they were. */
+    if (ll_intr_alloc(uart_periph_signal[h->port].irq, 0, uart_isr, h, &h->intr) != ESP_OK)
+        return false;
+
     if (cfg->tx_pin >= 0) {
         pin_tx(h->port, cfg->tx_pin);
         h->tx_pin = (int8_t)cfg->tx_pin;
@@ -505,13 +596,11 @@ static bool hw_up(duneos_hal_uart_t *h, const duneos_hal_uart_config_t *cfg)
         pin_rx(h->port, cfg->rx_pin);
         h->rx_pin = (int8_t)cfg->rx_pin;
     }
-
-    if (ll_intr_alloc(uart_periph_signal[h->port].irq, 0, uart_isr, h, &h->intr) != ESP_OK)
-        return false;
     osal_critical_enter(&h->lock);
     uart_ll_clr_intsts_mask(hw, UART_LL_INTR_MASK);
     uart_ll_ena_intr_mask(hw, INTR_ENABLED);
     osal_critical_exit(&h->lock);
+    h->intr_up_ok = true;
     return true;
 }
 
@@ -524,9 +613,16 @@ static void hw_down(duneos_hal_uart_t *h)
         (void)ll_intr_free(h->intr);
         h->intr = NULL;
     }
-    pins_release(h);
-    /* The console port keeps its clock and its gate: ESP-IDF's console is still on it. */
-    if (!h->console) {
+    /* The console port keeps its pads, its clock and its gate: ESP-IDF's console is still on it. */
+    if (h->console) {
+        if (h->old_baud && !h->intr_up_ok) {
+            (void)baud_apply(h->hw, ll_clk_src_hz(h->old_src, false), h->old_baud);
+            LL_PERIPH_ATOMIC() {
+                uart_ll_set_sclk(h->hw, (soc_module_clk_t)h->old_src);
+            }
+        }
+    } else {
+        pins_release(h);
         LL_PERIPH_ATOMIC() {
             uart_ll_sclk_disable(h->hw);
         }

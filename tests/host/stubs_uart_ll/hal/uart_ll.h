@@ -41,9 +41,13 @@ typedef struct {
     uint32_t raw, ena;
     bool     tout_pending;
     unsigned rx_full_thr, tx_empty_thr, rx_tout;
-    uint32_t baud, sclk_hz;
+    uint32_t div, sclk_hz;
+    bool     shifter, glitch_used;
+    uint8_t  pend;
+    int      shift_wait;
     int      sclk, bits, parity, stop;
     bool     bus_clock, sclk_on, stuck_tx;
+    unsigned wire_cap, tx_empty_enabled;
     /* counters */
     unsigned resets, rxfifo_rsts, rx_overflows, tx_overruns, ena_writes, rx_reads;
     /* the wire */
@@ -87,13 +91,20 @@ static inline void uart_ll_sclk_enable(uart_dev_t *u) { u->sclk_on = true; }
 static inline void uart_ll_sclk_disable(uart_dev_t *u) { u->sclk_on = false; }
 static inline void uart_ll_set_sclk(uart_dev_t *u, soc_module_clk_t s) { u->sclk = s; }
 static inline void uart_ll_get_sclk(uart_dev_t *u, soc_module_clk_t *s) { *s = u->sclk; }
+/* The clock the block really runs from, per source: what a divider is worth only against it. */
+static inline uint32_t uart_model_true_hz(int src) { return src == 1 ? 80000000u : src == 2 ? 40000000u : 0u; }
+static inline uint32_t uart_model_baud(uart_dev_t *u)
+{
+    uint32_t hz = uart_model_true_hz(u->sclk);
+    return (hz && u->div) ? hz / u->div : 0;
+}
 static inline bool uart_ll_set_baudrate(uart_dev_t *u, uint32_t baud, uint32_t hz)
 {
     if (!baud || hz / baud < 16 || hz / baud > 0xfffff) return false;
-    LK(u); u->baud = baud; u->sclk_hz = hz; UK(u);
+    LK(u); u->div = hz / baud; u->sclk_hz = hz; UK(u);
     return true;
 }
-static inline uint32_t uart_ll_get_baudrate(uart_dev_t *u, uint32_t hz) { (void)hz; return u->baud; }
+static inline uint32_t uart_ll_get_baudrate(uart_dev_t *u, uint32_t hz) { return u->div ? hz / u->div : 0; }
 static inline void uart_ll_set_mode(uart_dev_t *u, uart_mode_t m) { (void)u; (void)m; }
 static inline void uart_ll_set_parity(uart_dev_t *u, uart_parity_t p) { u->parity = p; }
 static inline void uart_ll_get_parity(uart_dev_t *u, uart_parity_t *p) { *p = u->parity; }
@@ -108,7 +119,14 @@ static inline uint32_t uart_ll_get_rx_tout_thr(uart_dev_t *u) { return u->rx_tou
 static inline void uart_ll_set_rxfifo_full_thr(uart_dev_t *u, uint16_t t) { u->rx_full_thr = t; }
 static inline void uart_ll_set_txfifo_empty_thr(uart_dev_t *u, uint16_t t) { u->tx_empty_thr = t; }
 
-static inline void uart_ll_ena_intr_mask(uart_dev_t *u, uint32_t m) { LK(u); u->ena |= m; u->ena_writes++; UK(u); }
+static inline void uart_ll_ena_intr_mask(uart_dev_t *u, uint32_t m)
+{
+    LK(u);
+    u->ena |= m;
+    u->ena_writes++;
+    if (m & UART_INTR_TXFIFO_EMPTY) u->tx_empty_enabled++;
+    UK(u);
+}
 static inline void uart_ll_disable_intr_mask(uart_dev_t *u, uint32_t m) { LK(u); u->ena &= ~m; u->ena_writes++; UK(u); }
 static inline uint32_t uart_ll_get_intsts_mask(uart_dev_t *u) { LK(u); model_update(u); uint32_t s = u->raw & u->ena; UK(u); return s; }
 static inline void uart_ll_clr_intsts_mask(uart_dev_t *u, uint32_t m)
@@ -140,7 +158,19 @@ static inline void uart_ll_write_txfifo(uart_dev_t *u, const uint8_t *buf, uint3
     UK(u);
 }
 static inline void uart_ll_rxfifo_rst(uart_dev_t *u) { LK(u); u->rx_n = 0; u->rxfifo_rsts++; UK(u); }
-static inline bool uart_ll_is_tx_idle(uart_dev_t *u) { LK(u); bool r = u->tx_n == 0; UK(u); return r; }
+/* The status word follows the FIFO: once the FIFO is empty the last byte is still in the shifter,
+ * and the first read of the status says idle anyway; the next ones say the truth. */
+static inline bool uart_ll_is_tx_idle(uart_dev_t *u)
+{
+    LK(u);
+    bool r;
+    if (u->tx_n) r = false;
+    else if (!u->shifter) r = true;
+    else if (!u->glitch_used) { u->glitch_used = true; r = true; }
+    else r = false;
+    UK(u);
+    return r;
+}
 
 /* ---- what the test drives ---- */
 /* The wire moves up to n bytes: each is logged with the divider in force now. */
@@ -148,15 +178,29 @@ static inline unsigned uart_model_wire_step(uart_dev_t *u, unsigned n)
 {
     unsigned moved = 0;
     LK(u);
-    if (!u->stuck_tx)
-        while (moved < n && u->tx_n) {
+    if (!u->stuck_tx) {
+        if (u->shifter && --u->shift_wait <= 0) {
             if (u->wire_n < MODEL_WIRE_MAX) {
-                u->wire[u->wire_n] = u->tx[0];
-                u->wire_baud[u->wire_n++] = u->baud;
+                u->wire[u->wire_n] = u->pend;
+                u->wire_baud[u->wire_n++] = uart_model_baud(u);
             }
+            u->shifter = false;
+            u->glitch_used = false;
+        }
+        while (moved < n && u->tx_n && !(u->wire_cap && u->wire_n >= u->wire_cap)) {
+            uint8_t b = u->tx[0];
             memmove(u->tx, u->tx + 1, --u->tx_n);
             moved++;
+            if (!u->tx_n) {
+                u->pend = b;
+                u->shifter = true;
+                u->shift_wait = 8;
+            } else if (u->wire_n < MODEL_WIRE_MAX) {
+                u->wire[u->wire_n] = b;
+                u->wire_baud[u->wire_n++] = uart_model_baud(u);
+            }
         }
+    }
     UK(u);
     return moved;
 }

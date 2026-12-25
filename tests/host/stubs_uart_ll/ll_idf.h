@@ -22,7 +22,7 @@ extern int g_atomic_depth;
 #define LL_PERIPH_ATOMIC() \
     for (int _once = (g_periph_atomic++, g_atomic_depth++, 0); !_once; _once = 1, g_atomic_depth--)
 
-static inline uint32_t ll_clk_src_hz(int src, bool exact) { (void)src; (void)exact; return 80000000u; }
+static inline uint32_t ll_clk_src_hz(int src, bool exact) { (void)exact; return src == 1 ? 80000000u : src == 2 ? 40000000u : 0u; }
 static inline bool ll_clk_src_enable(int src) { (void)src; g_clk_enable++; return true; }
 static inline void ll_clk_src_disable(int src) { (void)src; g_clk_disable++; }
 static inline void ll_gpio_route_out(int gpio, uint32_t sig) { (void)gpio; (void)sig; g_gpio_route_out++; }
@@ -33,5 +33,6 @@ static inline esp_err_t gpio_iomux_input(int gpio, int func, uint32_t sig) { (vo
 static inline esp_err_t gpio_matrix_input(int gpio, uint32_t sig, bool inv) { (void)gpio; (void)sig; (void)inv; g_matrix_in++; return 0; }
 static inline uint64_t esp_gpio_reserve(uint64_t mask) { (void)mask; g_reserve++; return 0; }
 
+extern bool g_intr_fail;
 esp_err_t ll_intr_alloc(int source, int flags, intr_handler_t handler, void *arg, intr_handle_t *ret);
 esp_err_t ll_intr_free(intr_handle_t handle);

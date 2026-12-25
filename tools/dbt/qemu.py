@@ -1059,7 +1059,17 @@ def cmd_qemu(args) -> None:
     # Every payload runs even after one fails: a red calloc run says nothing
     # about whether the boot smoke test still passes, and knowing both is what
     # separates "the guard broke" from "the image no longer boots".
+    shell_result = None
+    if not requested and not getattr(args, "no_shell", False):
+        from . import qemu_shell
+        code, message = qemu_shell.run(plugin, arch, cpu, board_cfg, board, build_dir, psram_mb)
+        shell_result = (code, message)
     worst = next((c for _, c, _ in results if c != 0), EXIT_OK)
+    if worst == EXIT_OK and shell_result and shell_result[0] != 0:
+        worst = shell_result[0]
+    if shell_result:
+        print(f"  [{'PASS' if shell_result[0] == 0 else 'FAIL'}] shell session — uart_shell over the serial line"
+              + (f"\n         {shell_result[1]}" if shell_result[0] else ""))
     if len(results) > 1:
         print("\n" + "=" * 60)
         print("  payload summary")

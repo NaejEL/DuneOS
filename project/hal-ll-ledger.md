@@ -83,7 +83,7 @@ A DuneOS driver needs: one structure of about 48 B (port, speed, the two buffers
 
 The write lock of ESP-IDF's console file (88 B) is in neither column: the kernel's log takes it with or without the driver.
 
-A DuneOS driver needs: one structure of about 48 B, the 256 B receive ring filled by the interrupt straight from the FIFO, one mutex for writers, two semaphores (data received, FIFO has room), and the interrupt. That is 52 + 260 + 3 x 88 + 40 = 616 B. The ring keeps its size: what goes is the staging buffer, so a burst has 256 B and the 128 B FIFO, against 256 + 128 + 128 today.
+A DuneOS driver needs: one structure of about 48 B, the 256 B receive ring filled by the interrupt straight from the FIFO, one mutex for writers, two semaphores (data received, FIFO has room), and the interrupt. That is 52 + 260 + 3 x 88 + 40 = 616 B. The ring keeps its size: what goes is the staging buffer, so receive buffering goes from 512 B (256 ring, 128 staging, 128 FIFO) to 384 B (256 ring, 128 FIFO). That is enough because every transfer protocol on the line is stop-and-wait (one XMODEM block of 133 B or one YMODEM block of 1029 B in flight, the sender silent while the receiver writes to the SD card), the reader drains the ring continuously, and a ring that fills stalls the receive events and resets the FIFO on overflow rather than losing the prompt; the flood test (more input than the ring with no reader) and the 4000-byte flood of the QEMU shell session check it.
 
 **Can the console UART leave ESP-IDF's driver? Yes.** ESP-IDF's console file has two ways to reach the port. The default one writes the FIFO registers and needs no installed driver; only `hal_uart.c` switches it to the driver (`uart_vfs_dev_use_driver`). What LL-6 needs:
 

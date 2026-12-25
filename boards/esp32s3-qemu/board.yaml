@@ -15,6 +15,12 @@ board:
   cpu: esp32s3
   flash_size_mb: 8
   flash_mode: quad   # the emulated chip is a quad GigaDevice
+
+  # The boards' own value (the CardPuter, the T-Embed, the Guition and the Core declare it):
+  # the 3584 B default overflows as soon as init.yaml starts a service, and the shell session
+  # of `dbt qemu` (qemu_shell.py) runs the real uart_shell on this bench. Source: the review
+  # of HAL-LL-01 LL-6, 2026-12-25.
+  main_task_stack: 5120
   # No PSRAM — exercises the loader's DRAM allocation branch.
   psram_size_mb: 0
 

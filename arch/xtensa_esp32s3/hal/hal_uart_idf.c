@@ -152,5 +152,19 @@ int duneos_hal_uart_console_write(const void *buf, size_t len)
     return -1;
 }
 
+int duneos_hal_uart_console_read(void *buf, size_t len, bool nonblock)
+{
+    (void)buf; (void)len; (void)nonblock;
+    errno = ENODEV;
+    return -1;
+}
+
+int duneos_hal_uart_console_wait(uint32_t timeout_ms)
+{
+    (void)timeout_ms;
+    errno = ENODEV;
+    return -1;
+}
+
 /* Read by hal_uart_probe.c to name the backend it measured. */
 const char duneos_hal_uart_idf_marker = 1;

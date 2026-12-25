@@ -1,0 +1,49 @@
+# HAL-LL-01 LL-6, termios on every UART the board declares: run it on the LL image and on the
+# image built with DUNEOS_HAL_UART_BACKEND=idf, same --log name stem, and compare the two logs:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-uart-termios.yaml --usb <port> --log termios-<backend>.log
+# Every `stty` answer below must be identical between the two back ends (rate, data bits, parity,
+# stop bits, flow), and the line must answer after each change.
+description: stty on the console line through every rate, data size, parity and stop setting, answer compared between back ends.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'speed 115200 baud'
+  - kind: run
+    command: stty 57600
+    status: 0
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'speed 57600 baud'
+  - kind: run
+    command: stty 115200
+    status: 0
+  - kind: run
+    command: stty cs7 parenb parodd
+    status: 0
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'cs7'
+  - kind: run
+    command: stty cs8 -parenb cstopb
+    status: 0
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'cstopb'
+  - kind: run
+    command: stty -cstopb
+    status: 0
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'speed 115200 baud'
