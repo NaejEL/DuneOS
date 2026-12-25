@@ -6,7 +6,8 @@
 # the app ends. Thirty start/stop pairs of the launcher (its scan of /sd) and thirty find runs killed
 # while they walk /sd. The script fails by itself without the fix: `sd info` must report `open: 0`
 # (a leaked handle keeps the SD ledger raised for ever, so one lost directory is enough) and MemFreeBytes
-# must not drop by more than 1024 B (each lost directory was about 600 B). The klog must carry at
+# must not drop by more than 512 B (each lost directory was about 600 B) once a warm-up has
+# made the kernel's app slots (608 B each, kept for reuse) that this many programs at once need. The klog must carry at
 # least one "left N dir(s) open — reclaimed" line, the proof that the reap ran.
 description: Open-then-kill loops over directory scans, then the memory and the SD ledger are checked.
 steps:
@@ -16,251 +17,41 @@ steps:
     seconds: 8
   - kind: run
     command: stop launcher
+  - kind: repeat
+    count: 6
+    steps:
+      - kind: run
+        command: start launcher
+      - kind: run
+        command: stop launcher
+  - kind: repeat
+    count: 6
+    steps:
+      - kind: run
+        command: find /sd > /dev/null &
+      - kind: run
+        command: killall find
+  - kind: sleep
+    seconds: 3
   - kind: run
     command: cat /proc/meminfo
     status: 0
     capture:
       before: '^MemFreeBytes: +(\d+) B$'
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: start launcher
-  - kind: run
-    command: stop launcher
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
-  - kind: run
-    command: find /sd > /dev/null &
-  - kind: run
-    command: killall find
+  - kind: repeat
+    count: 30
+    steps:
+      - kind: run
+        command: start launcher
+      - kind: run
+        command: stop launcher
+  - kind: repeat
+    count: 30
+    steps:
+      - kind: run
+        command: find /sd > /dev/null &
+      - kind: run
+        command: killall find
   - kind: sleep
     seconds: 3
   - kind: run
@@ -271,7 +62,7 @@ steps:
   - kind: loss
     from: before
     to: after
-    max: 1024
+    max: 512
   - kind: run
     command: sd info
     status: 0
