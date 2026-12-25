@@ -19,11 +19,11 @@ steps:
     timeout: 60
   - kind: reboot
     timeout: 120
+  - kind: sleep
+    seconds: 20
   - kind: run
     command: stop launcher
     status: any
-  - kind: sleep
-    seconds: 20
   - kind: run
     command: echo census > /tmp/measure.ctl
     status: 0
