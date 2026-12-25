@@ -278,6 +278,11 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
   `usb-fallback-detached`, `usb-fallback-watchdog`).
   A host-less start (battery, charger) is not a failure of the shipped build, which has no time
   limit.
+  The commissioning build never stays on a host's word: it gives the connector back after 90 s
+  whatever the host did (the watchdog is fed while the timer lives, so a stopped CPU is still
+  reset within 60 s), and once a second it records the OTG controller's and the PHY selector's
+  registers, when they changed, in memory a reset keeps. The next boot, in mode B, prints them
+  in `klog` (lines `diag`), so a run that ends in silence still leaves a readable log.
 - **Which port esp_tinyusb uses.** The driver passes `TINYUSB_PORT_FULL_SPEED_0` (the default
   configuration macro picks the high-speed port on the P4, so the port is set explicitly).
   esp_tinyusb 2.2.0 then installs a full-speed internal PHY and asks for no high-speed

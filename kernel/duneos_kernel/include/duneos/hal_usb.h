@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /*
@@ -39,4 +40,14 @@ bool duneos_hal_usb_restart_is_fault(void);
 
 /* The low-power watchdog, set to reset the RTC domain (which gives the PHY back). */
 void duneos_hal_usb_lpwdt_arm(uint32_t timeout_ms);
+void duneos_hal_usb_lpwdt_feed(void);
 void duneos_hal_usb_lpwdt_disarm(void);
+
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+/* The commissioning build's flight recorder (hal_usb.c): sample once a second, read the
+ * report in the next boot, line by line (false at the end). The kept memory survives a reset. */
+void duneos_hal_usb_diag_reset(void);
+void duneos_hal_usb_diag_sample(uint32_t t_ms, uint32_t flags);
+bool duneos_hal_usb_diag_valid(void);
+bool duneos_hal_usb_diag_line(uint32_t n, char *buf, size_t size);
+#endif

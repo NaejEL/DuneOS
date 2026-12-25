@@ -223,6 +223,9 @@ static void test_commissioning_decision(void)
     CHECK_INT(duneos_usb_commission_decide(false, 29999), DUNEOS_USB_COMMISSION_KEEP);
     CHECK_INT(duneos_usb_commission_decide(false, 30000), DUNEOS_USB_COMMISSION_FALLBACK);
     CHECK_INT(duneos_usb_commission_decide(false, 60000), DUNEOS_USB_COMMISSION_FALLBACK);
+    CHECK_INT(duneos_usb_commission_hold_over(DUNEOS_USB_COMMISSION_HOLD_MS - 1), 0);
+    CHECK_INT(duneos_usb_commission_hold_over(DUNEOS_USB_COMMISSION_HOLD_MS), 1);
+    CHECK_INT(DUNEOS_USB_COMMISSION_HOLD_MS > DUNEOS_USB_COMMISSION_WDT_MS, 1);
 }
 
 int main(void)

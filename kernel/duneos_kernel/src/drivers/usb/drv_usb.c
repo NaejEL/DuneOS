@@ -352,13 +352,13 @@ static void commission_cb(void *arg)
     (void)arg;
     uint32_t elapsed_ms = (uint32_t)((esp_timer_get_time() - s_commission_start_us) / 1000);
     bool configured = tud_mounted();
-    if (configured) {
-        s_commission_armed = 0;
-        duneos_hal_usb_lpwdt_disarm();
-        esp_timer_stop(s_commission_timer);
-        return;
-    }
-    if (duneos_usb_commission_decide(configured, elapsed_ms) == DUNEOS_USB_COMMISSION_FALLBACK)
+    duneos_hal_usb_diag_sample(elapsed_ms, configured ? 1u : 0u);
+    /* A configured host no longer disarms anything: the low-power watchdog is fed for as long
+     * as this timer lives, and the connector goes back at the hold limit whatever happened. */
+    if (configured)
+        duneos_hal_usb_lpwdt_feed();
+    if (duneos_usb_commission_decide(configured, elapsed_ms) == DUNEOS_USB_COMMISSION_FALLBACK ||
+        duneos_usb_commission_hold_over(elapsed_ms))
         restart_in_mode_b(DUNEOS_USB_REASON_UNCONFIGURED);
 }
 #endif
@@ -378,6 +378,7 @@ static void p4_before_tinyusb(void)
 
 #ifdef CONFIG_DUNEOS_USB_COMMISSION
     s_commission_armed = COMMISSION_ARMED_MAGIC;
+    duneos_hal_usb_diag_reset();
     duneos_hal_usb_lpwdt_arm(DUNEOS_USB_COMMISSION_WDT_MS);
 #ifndef CONFIG_DUNEOS_USB_COMMISSION_NO_TIMER
     s_commission_start_us = esp_timer_get_time();
@@ -660,6 +661,15 @@ void drv_usb_mode_b_console(void)
     usb_serial_jtag_vfs_set_rx_line_endings(ESP_LINE_ENDINGS_CR);
     usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
     klog_w(TAG, "USB mode B (USB-Serial-JTAG): %s", mode_b_reason_text(s_mode_b_reason));
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+    if (duneos_hal_usb_diag_valid()) {
+        char line[150];
+        klog_w(TAG, "usb diag of the previous run (fields shown when they change):");
+        for (uint32_t n = 0; duneos_hal_usb_diag_line(n, line, sizeof(line)); n++)
+            klog_w(TAG, "diag %s", line);
+        duneos_hal_usb_diag_reset();
+    }
+#endif
 }
 
 #else /* !DUNEOS_USB_OTG_PHY */

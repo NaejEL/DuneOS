@@ -14,12 +14,15 @@
 
 #include "duneos/hal_usb.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "esp_attr.h"
 #include "esp_rom_sys.h"
+#include "soc/efuse_reg.h"
 #include "soc/efuse_struct.h"
 #include "soc/lp_system_reg.h"
 #include "soc/lp_system_struct.h"
@@ -100,6 +103,10 @@ bool duneos_hal_usb_restart_is_fault(void)
 void duneos_hal_usb_lpwdt_arm(uint32_t timeout_ms)
 {
     uint64_t ticks = (uint64_t)rtc_clk_slow_freq_get_hz() * timeout_ms / 1000u;
+    /* Stage 0's hold register is multiplied in hardware by 2 << EFUSE_WDT_DELAY_SEL (what
+     * lpwdt_ll_config_stage divides for): writing the plain tick count doubled the delay,
+     * 60 s armed fired after 131 s. */
+    ticks >>= 1 + REG_GET_FIELD(EFUSE_RD_REPEAT_DATA1_REG, EFUSE_WDT_DELAY_SEL);
     if (ticks > 0xFFFFFFFFu) ticks = 0xFFFFFFFFu;
 
     REG_WRITE(LP_WDT_WPROTECT_REG, LPWDT_WKEY);
@@ -111,11 +118,135 @@ void duneos_hal_usb_lpwdt_arm(uint32_t timeout_ms)
     REG_WRITE(LP_WDT_WPROTECT_REG, 0);
 }
 
+void duneos_hal_usb_lpwdt_feed(void)
+{
+    REG_WRITE(LP_WDT_WPROTECT_REG, LPWDT_WKEY);
+    REG_WRITE(LP_WDT_FEED_REG, BIT(31));
+    REG_WRITE(LP_WDT_WPROTECT_REG, 0);
+}
+
 void duneos_hal_usb_lpwdt_disarm(void)
 {
     REG_WRITE(LP_WDT_WPROTECT_REG, LPWDT_WKEY);
     REG_WRITE(LP_WDT_CONFIG0_REG, 0);
     REG_WRITE(LP_WDT_WPROTECT_REG, 0);
 }
+
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+
+/*
+ * The commissioning build's flight recorder: the OTG controller's and the PHY selector's
+ * registers, once a second, kept only when they changed, in memory a reset leaves alone.
+ * The first DIAG_KEEP records are never overwritten (the enumeration), the others wrap
+ * (the last seconds before the board went silent). Read back in mode B.
+ */
+#define DWC2_FS_BASE 0x50040000u
+#define DIAG_NREG    22
+#define DIAG_RECS    64
+#define DIAG_KEEP    20
+#define DIAG_MAGIC   0xD1A60C0Du
+
+typedef struct {
+    uint32_t t_ms;
+    uint32_t v[DIAG_NREG];
+} diag_rec_t;
+
+static RTC_NOINIT_ATTR struct {
+    uint32_t magic;
+    uint32_t count;
+    uint32_t pending_ms;
+    uint32_t pending_flag;
+    diag_rec_t rec[DIAG_RECS];
+} s_diag;
+
+static const struct {
+    const char *name;
+    uint32_t off;
+    uint32_t mask;
+} s_diag_regs[DIAG_NREG - 3] = {
+    { "GOTGCTL", 0x000, ~0u },   { "GAHBCFG", 0x008, ~0u },  { "GUSBCFG", 0x00C, ~0u },
+    { "GRSTCTL", 0x010, ~0u },   { "GINTSTS", 0x014, ~(1u << 3) },
+    { "GINTMSK", 0x018, ~0u },   { "DCFG", 0x800, ~0u },      { "DCTL", 0x804, ~0u },
+    { "DSTS", 0x808, ~0x003FFF00u }, { "DAINT", 0x818, ~0u },
+    { "I0CTL", 0x900, ~(1u << 16) }, { "I0INT", 0x908, ~0u },
+    { "O0CTL", 0xB00, ~(1u << 16) }, { "O0INT", 0xB08, ~0u },
+    { "I1CTL", 0x920, ~(1u << 16) }, { "O1CTL", 0xB20, ~(1u << 16) },
+    { "I2CTL", 0x940, ~(1u << 16) }, { "O2CTL", 0xB40, ~(1u << 16) },
+    { "PCGCCTL", 0xE00, ~0u },
+};
+static const char *const s_diag_head[3] = { "FLAGS", "LPUSB", "JTAGC0" };
+
+static uint32_t diag_slot(uint32_t n)
+{
+    return n < DIAG_KEEP ? n : DIAG_KEEP + (n - DIAG_KEEP) % (DIAG_RECS - DIAG_KEEP);
+}
+
+void duneos_hal_usb_diag_reset(void)
+{
+    memset(&s_diag, 0, sizeof(s_diag));
+    s_diag.magic = DIAG_MAGIC;
+}
+
+void duneos_hal_usb_diag_sample(uint32_t t_ms, uint32_t flags)
+{
+    if (s_diag.magic != DIAG_MAGIC)
+        duneos_hal_usb_diag_reset();
+
+    /* Set before the first register read: a bus that never answers leaves it behind. */
+    s_diag.pending_ms = t_ms;
+    s_diag.pending_flag = 1;
+
+    diag_rec_t now = { .t_ms = t_ms };
+    now.v[0] = flags;
+    now.v[1] = LP_SYS.usb_ctrl.val;
+    now.v[2] = USB_SERIAL_JTAG.conf0.val;
+    for (unsigned i = 0; i < DIAG_NREG - 3; i++)
+        now.v[3 + i] = *(volatile uint32_t *)(DWC2_FS_BASE + s_diag_regs[i].off) & s_diag_regs[i].mask;
+
+    s_diag.pending_flag = 0;
+
+    bool changed = s_diag.count == 0;
+    if (!changed) {
+        const diag_rec_t *last = &s_diag.rec[diag_slot(s_diag.count - 1)];
+        changed = memcmp(last->v, now.v, sizeof(now.v)) != 0 || t_ms - last->t_ms >= 15000u;
+    }
+    if (changed) {
+        s_diag.rec[diag_slot(s_diag.count)] = now;
+        s_diag.count++;
+    }
+}
+
+bool duneos_hal_usb_diag_valid(void)
+{
+    return s_diag.magic == DIAG_MAGIC && (s_diag.count > 0 || s_diag.pending_flag);
+}
+
+/* Lines of the report, oldest first: the first record whole, each next one as what changed. */
+bool duneos_hal_usb_diag_line(uint32_t n, char *buf, size_t size)
+{
+    uint32_t kept = s_diag.count < DIAG_RECS ? s_diag.count : DIAG_RECS;
+    uint32_t first_wrapped = s_diag.count > DIAG_RECS ? s_diag.count - (DIAG_RECS - DIAG_KEEP) : DIAG_KEEP;
+    if (n < kept) {
+        uint32_t idx = n < DIAG_KEEP ? n : first_wrapped + (n - DIAG_KEEP);
+        const diag_rec_t *r = &s_diag.rec[diag_slot(idx)];
+        bool whole = n == 0 || (n == DIAG_KEEP && first_wrapped > DIAG_KEEP);
+        const diag_rec_t *prev = whole ? NULL : &s_diag.rec[diag_slot(idx - 1)];
+        int len = snprintf(buf, size, "t=%us", (unsigned)(r->t_ms / 1000u));
+        for (unsigned i = 0; i < DIAG_NREG && len > 0 && (size_t)len < size; i++) {
+            if (prev && prev->v[i] == r->v[i])
+                continue;
+            const char *name = i < 3 ? s_diag_head[i] : s_diag_regs[i - 3].name;
+            len += snprintf(buf + len, size - len, " %s=%x", name, (unsigned)r->v[i]);
+        }
+        return true;
+    }
+    if (n == kept && s_diag.pending_flag) {
+        snprintf(buf, size, "t=%us a register read never returned", (unsigned)(s_diag.pending_ms / 1000u));
+        return true;
+    }
+    return false;
+}
+
+#endif /* CONFIG_DUNEOS_USB_COMMISSION */
 
 #endif /* DUNEOS_USB_OTG_PHY */

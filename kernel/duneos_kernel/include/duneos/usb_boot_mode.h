@@ -180,6 +180,7 @@ static inline uint32_t duneos_usb_guard_clear(void)
 
 #define DUNEOS_USB_COMMISSION_BUS_MS    30000u
 #define DUNEOS_USB_COMMISSION_WDT_MS    60000u
+#define DUNEOS_USB_COMMISSION_HOLD_MS   90000u
 
 typedef enum {
     DUNEOS_USB_COMMISSION_KEEP = 0,
@@ -193,6 +194,13 @@ duneos_usb_commission_decide(bool configured, uint32_t elapsed_ms)
     if (configured || elapsed_ms < DUNEOS_USB_COMMISSION_BUS_MS)
         return DUNEOS_USB_COMMISSION_KEEP;
     return DUNEOS_USB_COMMISSION_FALLBACK;
+}
+
+/* The build gives the connector back after this long whatever the host did: a board a host
+ * configured and then lost would otherwise stay silent until a power cut. */
+static inline bool duneos_usb_commission_hold_over(uint32_t elapsed_ms)
+{
+    return elapsed_ms >= DUNEOS_USB_COMMISSION_HOLD_MS;
 }
 
 /* -------------------------------------------------------------------------
