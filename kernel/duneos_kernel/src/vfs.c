@@ -440,7 +440,7 @@ static esp_err_t sd_transaction_inner(int slot, sdmmc_command_t *cmd)
 static sdlw_t           s_lostwrite;
 static osal_spinlock_t  s_lostwrite_mux = OSAL_SPINLOCK_INIT;
 
-#ifdef DUNEOS_SD_PROBE_FAIL_CMD25
+#ifdef SDPROBE_FAIL_CMD25
 /* Board-run probe, never a shipped build (DUNEOS_SD_PROBE=1 at configure): one CMD25 is refused
  * before it reaches the card, to prove a failed multi-block write reaches the caller. */
 static volatile bool s_probe_fail_cmd25;
@@ -454,7 +454,7 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
     osal_critical_exit(&s_lostwrite_mux);
     if (refused) return (esp_err_t)refused;
 
-#ifdef DUNEOS_SD_PROBE_FAIL_CMD25
+#ifdef SDPROBE_FAIL_CMD25
     esp_err_t err;
     if (cmd->opcode == MMC_WRITE_BLOCK_MULTIPLE && s_probe_fail_cmd25) {
         s_probe_fail_cmd25 = false;
@@ -1257,7 +1257,7 @@ extern void drv_usb_preinit(void);
 extern bool drv_usb_boot_wants_tinyusb(void);
 #endif
 
-#ifdef DUNEOS_SD_PROBE_FAIL_CMD25
+#ifdef SDPROBE_FAIL_CMD25
 /* One file under /sd/duneos-test, written in one 1024-byte write() (two sectors, so FatFS issues
  * one CMD25): the first attempt is refused on purpose and must fail, the second must work. Only
  * runs when /sd/duneos-test/.fail-cmd25 exists, and deletes it. */
@@ -1343,7 +1343,7 @@ int duneos_vfs_init(void)
     klog_i(TAG, "VFS ready (/ %s%s/tmp /dev)",
            s_data_mounted ? "/data " : "",
            s_sd_mounted ? "/sd " : "");
-#ifdef DUNEOS_SD_PROBE_FAIL_CMD25
+#ifdef SDPROBE_FAIL_CMD25
     sd_probe_run();
 #endif
     return 0;

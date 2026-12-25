@@ -180,7 +180,7 @@ endif()
 set(DUNEOS_SD_PROBE_BUILT "${_sd_probe}" CACHE INTERNAL "SD lost-write probe of the last configure")
 if(_sd_probe)
     message(WARNING "DUNEOS_SD_PROBE: this is a probe build, not a shipped image")
-    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_SD_PROBE_FAIL_CMD25=1)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SDPROBE_FAIL_CMD25=1)
 endif()
 
 if(DUNEOS_NET_COUNTERS)
