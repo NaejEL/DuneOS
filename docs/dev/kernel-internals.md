@@ -516,7 +516,7 @@ attribute by registering an ops table (`duneos_sysfs_power_supply_register`,
 `/dev/power` ([ADR 067](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/067-wake-locks-and-deep-sleep.md))
 takes four ioctls from `<duneos/pm_ioctl.h>` and needs the `POWER` permission bit. A lock
 (`PM_LOCK_CPU`, `PM_LOCK_DISPLAY`) belongs to the file descriptor, so `close()` and any app
-exit release it. `src/power/pm_lock.c` is the pure, host-tested ledger (12 holders, a type
+exit release it. `src/power/pm_lock.c` is the pure, host-tested ledger (8 holders, a type
 counts once per holder); `pm.c` serialises it and applies the display lock to the idle policy
 (`screen_idle_set_display_lock`: held, the screen never goes off; the last release restarts
 the countdown). Kernel code holds a lock through `duneos/pm.h` (`duneos_pm_open`,

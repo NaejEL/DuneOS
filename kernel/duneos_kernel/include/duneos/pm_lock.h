@@ -16,7 +16,7 @@
 
 #define PM_LOCK_ALL        (PM_LOCK_CPU | PM_LOCK_DISPLAY)
 #define PM_LOCK_TYPES      2
-#define PM_HOLDERS_MAX     12
+#define PM_HOLDERS_MAX     8
 
 /* The ledger is resident (one static in pm.c): byte-wide fields, the masks are
  * two bits and the counts never pass PM_HOLDERS_MAX. */

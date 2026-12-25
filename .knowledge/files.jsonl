@@ -832,7 +832,7 @@
 {"lang": "markdown", "lines": 26, "path": "docs/adr/064-signals-are-stop-requests.md", "sha256": "fe58e3154da264783df3dace967e423849dda37c72a31c13a605b5b330f5823c", "size": 3088}
 {"lang": "markdown", "lines": 30, "path": "docs/adr/065-sdk-boundary.md", "sha256": "79307a315416be3140576f94f0359d16615cc88a68d1320f1c98de71b47303ec", "size": 5305}
 {"lang": "markdown", "lines": 31, "path": "docs/adr/066-processes-without-fork.md", "sha256": "0c40098946638639af1e8a5fa752128233a34cc672a0cdc165c10059291b3482", "size": 5199}
-{"lang": "markdown", "lines": 66, "path": "docs/adr/067-wake-locks-and-deep-sleep.md", "sha256": "3b4fed19f077c68f7cf75b9d11608e5cf05c2329829bc6c40ef8209e5a70beae", "size": 11608}
+{"lang": "markdown", "lines": 66, "path": "docs/adr/067-wake-locks-and-deep-sleep.md", "sha256": "275aec639c26d6c540cbe9128fb19acac4d78c65501ee7c5bc65ce4c76cabdf6", "size": 11662}
 {"lang": "markdown", "lines": 37, "path": "docs/adr/068-launcher-core-and-fronts.md", "sha256": "6adf17c7a506cb8d16d4ee45527deddddae3ea41cb9382cdaf67b284da4e9d75", "size": 6816}
 {"lang": "markdown", "lines": 41, "path": "docs/adr/069-event-driven-input-and-light-sleep.md", "sha256": "68e2a8d6288fafd75905ecc9327dbefad854df4925466c777d7209ce3588c552", "size": 5646}
 {"lang": "markdown", "lines": 101, "path": "docs/adr/071-subghz-raw-capture.md", "sha256": "56987c7a143a42cb1c20588c4f63db6671bbbb1fbb7e9a41926f42faf6e996df", "size": 10357}
@@ -868,7 +868,7 @@
 {"lang": "markdown", "lines": 550, "path": "docs/dev/dbt/system-images.md", "sha256": "c439dab87e10a0979819407e70f1e2c85fa267cc74f510a6a7e77794a7413b68", "size": 33089}
 {"lang": "markdown", "lines": 280, "path": "docs/dev/dbt/testing.md", "sha256": "21e9986b33727e1fc542d12aad40efd3db3b1583927ca0538c20b142a55035e8", "size": 13864}
 {"lang": "markdown", "lines": 49, "path": "docs/dev/internal-ram.md", "sha256": "9fb9348d5b9343e6f670f48511f08320367d125b387884cd2c540350d5f991ea", "size": 6723}
-{"lang": "markdown", "lines": 678, "path": "docs/dev/kernel-internals.md", "sha256": "92f5dd179ace6611143007e65cefd9e0c961103692c3bb74b1a8c53b0caaa95e", "size": 46694}
+{"lang": "markdown", "lines": 678, "path": "docs/dev/kernel-internals.md", "sha256": "a342df399031711e92a8776dddaffaa3230607b2bd786544a206fdc3bb021ca7", "size": 46693}
 {"lang": "markdown", "lines": 148, "path": "docs/dev/kernel-userspace-boundary.md", "sha256": "8fb2668505aeb872cbca4a45243172b78ab24e5e2ede06f2592e19e573ad1c52", "size": 7959}
 {"lang": "markdown", "lines": 220, "path": "docs/dev/network-memory.md", "sha256": "c098432f0a456bb62f618b997be030cb24e589e0425e91ac32378da5a65f9f8c", "size": 19481}
 {"lang": "markdown", "lines": 201, "path": "docs/dev/networking.md", "sha256": "6ab815aca9f44697e457eac747f51a39267f75f620e0f81842170fff559978ef", "size": 14352}
@@ -993,7 +993,7 @@
 {"lang": "cpp", "lines": 35, "path": "kernel/duneos_kernel/include/duneos/platform.h", "sha256": "6c857681a259a5a10035693c281c91c41c7de4eb552fc5e3451ed378d21a0b46", "size": 1299}
 {"lang": "cpp", "lines": 35, "path": "kernel/duneos_kernel/include/duneos/pm.h", "sha256": "15ececdfc88fd1b5272015bc082fc046e4df2534a6b9e382bcb81343e6eb2bcb", "size": 1127}
 {"lang": "cpp", "lines": 67, "path": "kernel/duneos_kernel/include/duneos/pm_ioctl.h", "sha256": "be88a6eae55f719c142f173721d9c9b789476201bafbdaa4fec340bef89c071d", "size": 2962}
-{"lang": "cpp", "lines": 54, "path": "kernel/duneos_kernel/include/duneos/pm_lock.h", "sha256": "2222c53ffc0d23b32294f4e7e16f1f196e463ad4d3b27a4d3b295a371accc2c7", "size": 1878}
+{"lang": "cpp", "lines": 54, "path": "kernel/duneos_kernel/include/duneos/pm_lock.h", "sha256": "01aede07fc4cd8dea26583e8b283c3c16e775081eec8460f85c28c72228edcef", "size": 1877}
 {"lang": "cpp", "lines": 32, "path": "kernel/duneos_kernel/include/duneos/pm_suspend.h", "sha256": "07adf2e2b455628268140d7894ea007c8b7658f8a3045d5471e30be5a595cfdc", "size": 1247}
 {"lang": "cpp", "lines": 33, "path": "kernel/duneos_kernel/include/duneos/poll.h", "sha256": "28778a615cc038ad4a32cc33c47697d479291479a95165671f632579ef6d7a8c", "size": 859}
 {"lang": "cpp", "lines": 30, "path": "kernel/duneos_kernel/include/duneos/posix_env.h", "sha256": "b42f4dabd83b7dad38280f26c1b41291d5da90a5523fdb4cf008babbc0cdd220", "size": 1318}
