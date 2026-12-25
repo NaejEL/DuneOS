@@ -295,6 +295,56 @@ int duneos_vfs_closedir(duneos_vfs_t *v, void *dir)
     return rc;
 }
 
+int duneos_vfs_dir_set_owner(duneos_vfs_t *v, void *dir, uintptr_t owner)
+{
+    int rc = -EBADF;
+    osal_critical_enter(&v->dir_lock);
+    for (int i = 0; i < DUNEOS_VFS_DIR_MAX; i++) {
+        if (v->dirs[i].dir != dir || !dir) continue;
+        v->dirs[i].owner = owner;
+        rc = 0;
+        break;
+    }
+    osal_critical_exit(&v->dir_lock);
+    return rc;
+}
+
+bool duneos_vfs_dir_is_open(duneos_vfs_t *v, const void *dir)
+{
+    bool open = false;
+    if (!dir) return false;
+    osal_critical_enter(&v->dir_lock);
+    for (int i = 0; i < DUNEOS_VFS_DIR_MAX; i++)
+        if (v->dirs[i].dir == dir) { open = true; break; }
+    osal_critical_exit(&v->dir_lock);
+    return open;
+}
+
+int duneos_vfs_dir_reap(duneos_vfs_t *v, uintptr_t owner, void (*closed)(void *dir))
+{
+    if (!owner) return 0;
+    int n = 0;
+    for (;;) {
+        duneos_vfs_dirslot_t s = { 0 };
+        osal_critical_enter(&v->dir_lock);
+        for (int i = 0; i < DUNEOS_VFS_DIR_MAX; i++) {
+            if (!v->dirs[i].dir || v->dirs[i].owner != owner) continue;
+            s = v->dirs[i];
+            memset(&v->dirs[i], 0, sizeof(v->dirs[i]));
+            break;
+        }
+        osal_critical_exit(&v->dir_lock);
+        if (!s.dir) return n;
+        if (s.backend->closedir) {
+            bool sec = duneos_vfs_section_begin(s.backend, false);
+            (void)s.backend->closedir(s.ctx, s.dir);
+            duneos_vfs_section_end(sec);
+        }
+        if (closed) closed(s.dir);
+        n++;
+    }
+}
+
 /* ---- select -------------------------------------------------------------- */
 
 static bool in_set(const fd_set *s, int fd)
