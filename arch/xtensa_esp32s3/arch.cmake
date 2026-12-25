@@ -199,7 +199,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     xtensa              # kernel/duneos_kernel/src/supervisor.c:55
     esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq; hal/hal_sleep.c — esp_sleep.h
     esp_driver_uart     # hal/hal_uart.c:9
-    esp_hal_gpio        # hal/hal_gpio.c, hal/hal_sleep.c (hal/gpio_ll.h, hal/rtc_io_ll.h)
+    esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_driver_i2c      # hal/hal_i2c.c:9
     esp_driver_spi      # hal/hal_spi.c:9
     esp_driver_i2s      # hal/hal_i2s.c:8
