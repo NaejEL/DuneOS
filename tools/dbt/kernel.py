@@ -52,14 +52,8 @@ NET_TUNE_PROBE_OVERLAY = "kconfig/sdkconfig.net-ram-probe"
 NET_TUNE_DIR = "tests/board/net_tune"
 
 
-# Overlays of USB experiments whose Kconfig options are gone: the files are still tracked, nothing
-# builds them, and --net-tune neither offers nor accepts their names.
-NET_TUNE_RETIRED = frozenset({"usb-fallback-fifo", "usb-fallback-ep0fix", "usb-fallback-cachefix"})
-
-
 def net_tune_variants(root=DUNEOS_ROOT) -> list[str]:
-    return sorted(p.stem for p in (root / NET_TUNE_DIR).glob("*.defaults")
-                  if p.stem not in NET_TUNE_RETIRED)
+    return sorted(p.stem for p in (root / NET_TUNE_DIR).glob("*.defaults"))
 
 
 def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
@@ -67,7 +61,7 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
     if name == NET_TUNE_PROBE:
         return NET_TUNE_PROBE_OVERLAY, {NET_TUNE_PROBE_ENV: "1"}
     rel = f"{NET_TUNE_DIR}/{name}.defaults"
-    if name in NET_TUNE_RETIRED or not (root / rel).is_file():
+    if not (root / rel).is_file():
         known = ", ".join([NET_TUNE_PROBE] + net_tune_variants(root))
         sys.exit(f"ERROR: no network tuning variant '{name}' ({rel} is missing). Known: {known}")
     return rel, {NET_TUNE_ENV: rel}

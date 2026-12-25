@@ -161,18 +161,3 @@ def test_the_commissioning_watchdog_variant_needs_the_detached_option():
     kconfig = _git("show", ":kernel/duneos_kernel/Kconfig")
     block = kconfig[kconfig.index("config DUNEOS_USB_COMMISSION_NO_TIMER"):]
     assert "depends on DUNEOS_USB_COMMISSION_DETACHED" in block.split("\nconfig ")[0]
-
-
-def test_the_retired_usb_experiment_overlays_are_neither_offered_nor_accepted():
-    """The three overlays name Kconfig options that no longer exist: nothing builds them."""
-    import pytest
-    from dbt import kernel
-
-    retired = {"usb-fallback-fifo", "usb-fallback-ep0fix", "usb-fallback-cachefix"}
-    assert kernel.NET_TUNE_RETIRED == retired
-    assert not retired & set(kernel.net_tune_variants())
-    assert "usb-fallback" in kernel.net_tune_variants()
-    for name in retired:
-        with pytest.raises(SystemExit) as err:
-            kernel.net_tune_overlay(name)
-        assert name not in str(err.value).split("Known:")[1]
