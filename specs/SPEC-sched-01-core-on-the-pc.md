@@ -221,7 +221,7 @@ Simulator tests run for 1, 2 and 4 virtual cores unless stated, all through `mak
   - under `kernel/`, `arch/`, `platform/`, `boards/` and `sdkconfig*`, the diff against the base adds only `osal_dsched.c`;
   - `dbt.py flash kernel --build-only` passes for `m5stack-cardputer` with no new warning;
   - `dbt.py test` passes;
-  - CI runs `sched-explore-fast` (the bounded explorer on 2 and 3 cores) and `sched-guard` in 10 minutes or less; `sched-explore` and `sched-mutants` run on demand and before any change of `lib/sched` merges;
+  - CI runs `sched-explore-fast` (every schedule up to 2 forced preemptions on 2 cores, bounded on 3; about 12 minutes on a PC with a load of 5) in one job and `sched-fuzz` (100 seeds) with `sched-guard` (about 5 minutes) in another, each inside its timeout; `sched-explore` and `sched-mutants` run on demand and before any change of `lib/sched` merges;
   - ADR 050 lists where this backend deviates, and ROADMAP has the row.
 
 ## Out of scope

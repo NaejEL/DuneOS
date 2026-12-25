@@ -70,7 +70,7 @@ make every locked section take virtual time, so a timer or a window can end insi
 `test_dsched_explore_2 replay <scenario> <string>` (`EX_TRACE=1` prints the trace).
 
 - `make -C tests/host test` runs the quick pass: 2 cores, at most 2 forced preemptions.
-- `make -C tests/host sched-explore-fast` is what CI runs with the page guard: the pass up to 2 preemptions on 2 cores (every scenario complete) and a time-capped one on 3 cores, a few minutes.
+- `make -C tests/host sched-explore-fast` is what CI runs: the pass up to 2 preemptions on 2 cores (a scenario that cannot finish in its time fails) and a time-capped one on 3 cores, about ten minutes. `make -C tests/host sched-guard` (the page guard) and the fuzz run in a second job.
 - `make -C tests/host sched-explore` runs the long pass, on demand: on 2 cores every schedule up to 2 forced preemptions (then up to 3 when that ends in 30 minutes), 3 cores with at most 2 preemptions, and 100000 random schedules per scenario.
 - `make -C tests/host sched-fuzz SEEDS=5000` runs random operations (mutex, semaphore, event group, sleep, suspend and resume, hard tasks, kernel cost on half the seeds) against the invariants on 1, 2 and 4 cores; a failure prints its seed and `test_dsched_fuzz_N 1 <seed>` repeats it. CI runs 100 seeds; `make test` runs 40.
 - `make -C tests/host sched-guard` runs the same scenarios in a build that protects the

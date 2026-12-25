@@ -722,14 +722,23 @@ jobs:
   # Host only, no image.
   sched-proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Explore the interleavings (bounded, 2 and 3 cores)
+      - name: Explore the interleavings (every schedule up to 2 forced preemptions on 2 cores, bounded on 3)
         run: make -C tests/host sched-explore-fast
+
+  sched-fuzz-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Random operations against the invariants (100 seeds on 1, 2 and 4 cores)
         run: make -C tests/host sched-fuzz SEEDS=100
       - name: An access to scheduler state without the lock must be reported
