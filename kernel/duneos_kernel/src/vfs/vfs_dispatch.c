@@ -309,6 +309,17 @@ int duneos_vfs_dir_set_owner(duneos_vfs_t *v, void *dir, uintptr_t owner)
     return rc;
 }
 
+bool duneos_vfs_dir_is_open(duneos_vfs_t *v, const void *dir)
+{
+    bool open = false;
+    if (!dir) return false;
+    osal_critical_enter(&v->dir_lock);
+    for (int i = 0; i < DUNEOS_VFS_DIR_MAX; i++)
+        if (v->dirs[i].dir == dir) { open = true; break; }
+    osal_critical_exit(&v->dir_lock);
+    return open;
+}
+
 int duneos_vfs_dir_reap(duneos_vfs_t *v, uintptr_t owner, void (*closed)(void *dir))
 {
     if (!owner) return 0;

@@ -1703,6 +1703,10 @@ static void supervisor_task(void *arg)
         slot->task = NULL;
         sv_unlock();
         const unsigned threads_stopped = threads_reap(slot, slot_gen, name);
+        /* While the slot is still active and the app's, so no launch can have taken it: a
+         * handle is keyed by the slot, and a reap after it is freed would close the next
+         * instance's. The task and its threads are gone, so nothing opens another. */
+        const int dirs_reaped = dirs_reap(slot, false);
         sv_lock();
 
         uint64_t fd_mask = slot->fd_mask;
@@ -1840,7 +1844,7 @@ static void supervisor_task(void *arg)
         }
 
         {
-            int dirs = dirs_reap(slot, false);
+            int dirs = dirs_reaped;
             if (dirs) {
                 if (duneos_supervisor_fd_reclaim_log_level(was_pending, msg.forced)
                     == DUNEOS_EXIT_LOG_DEBUG)
@@ -4332,16 +4336,13 @@ void duneos_supervisor_track_fd(int fd)
 /* A directory stream belongs to the instance whose task or thread opened it; a stream
  * opened during a captured run is marked so the run's end closes it and the shell's
  * own survive. The slot is the key: a reap runs after its threads are gone. */
-#define DIR_OWNER_CAPTURED 1u
-
 void duneos_supervisor_track_dir(void *dir)
 {
     heap_owner_t tmp;
     const heap_owner_t *o = heap_owner(&tmp);
     if (!o || !o->slot || !dir) return;
-    uintptr_t owner = (uintptr_t)o->slot;
-    if (duneos_captured_is(&s_cap, osal_task_current())) owner |= DIR_OWNER_CAPTURED;
-    (void)duneos_vfs_dir_set_owner(duneos_vfs_get(), dir, owner);
+    (void)duneos_vfs_dir_set_owner(duneos_vfs_get(), dir,
+        duneos_vfs_dir_owner(o->slot, duneos_captured_is(&s_cap, osal_task_current())));
 }
 
 static void dir_reaped(void *dir)
@@ -4352,9 +4353,8 @@ static void dir_reaped(void *dir)
 static int dirs_reap(const app_slot_t *slot, bool captured_only)
 {
     duneos_vfs_t *v = duneos_vfs_get();
-    uintptr_t base = (uintptr_t)slot;
-    int n = duneos_vfs_dir_reap(v, base | DIR_OWNER_CAPTURED, dir_reaped);
-    if (!captured_only) n += duneos_vfs_dir_reap(v, base, dir_reaped);
+    int n = duneos_vfs_dir_reap(v, duneos_vfs_dir_owner(slot, true), dir_reaped);
+    if (!captured_only) n += duneos_vfs_dir_reap(v, duneos_vfs_dir_owner(slot, false), dir_reaped);
     return n;
 }
 

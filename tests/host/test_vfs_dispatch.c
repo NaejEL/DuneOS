@@ -563,6 +563,47 @@ static void test_a_reap_closes_a_root_listing_and_its_inner_stream(void)
     CHECK(reaped_last == d);
 }
 
+static void test_a_captured_run_and_its_slot_are_two_owners(void)
+{
+    reset();
+    int slot_obj;
+    uintptr_t plain = duneos_vfs_dir_owner(&slot_obj, false);
+    uintptr_t capt  = duneos_vfs_dir_owner(&slot_obj, true);
+    CHECK(plain != 0 && capt != 0 && plain != capt);
+    CHECK(duneos_vfs_dir_owner(NULL, false) == 0);
+
+    void *shell_own, *run_own;
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &shell_own), 0);
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &run_own), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, shell_own, plain), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, run_own, capt), 0);
+
+    CHECK_INT(duneos_vfs_dir_reap(&v, capt, NULL), 1);
+    CHECK(duneos_vfs_dir_is_open(&v, shell_own));
+    CHECK(!duneos_vfs_dir_is_open(&v, run_own));
+    CHECK_INT(duneos_vfs_dir_reap(&v, plain, NULL), 1);
+    CHECK(!duneos_vfs_dir_is_open(&v, shell_own));
+    CHECK(!duneos_vfs_dir_is_open(&v, NULL));
+}
+
+/* The slot is reused by the next launch: what the first instance left is gone before the
+ * second one opens anything, and a second reap of the same slot finds only the second's. */
+static void test_a_reused_slot_does_not_inherit_the_old_handles(void)
+{
+    reset();
+    int slot_obj;
+    uintptr_t owner = duneos_vfs_dir_owner(&slot_obj, false);
+    void *old, *fresh;
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &old), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, old, owner), 0);
+    CHECK_INT(duneos_vfs_dir_reap(&v, owner, NULL), 1);
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &fresh), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, fresh, owner), 0);
+    CHECK_INT(a_ctx.dir_closes, 1);
+    CHECK(duneos_vfs_dir_is_open(&v, fresh));
+    CHECK_INT(duneos_vfs_closedir(&v, old), -EBADF);
+}
+
 static void test_select_translates_fds_to_handles_and_back(void)
 {
     reset();
@@ -1078,6 +1119,8 @@ int main(void)
     test_a_stream_closed_by_its_holder_is_not_closed_again_by_the_reap();
     test_a_reap_frees_the_slots_it_empties();
     test_a_reap_closes_a_root_listing_and_its_inner_stream();
+    test_a_captured_run_and_its_slot_are_two_owners();
+    test_a_reused_slot_does_not_inherit_the_old_handles();
     test_select_translates_fds_to_handles_and_back();
     test_select_errors();
     test_adopt_and_handle_of();

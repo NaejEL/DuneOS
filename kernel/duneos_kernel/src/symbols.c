@@ -5,6 +5,7 @@
 #include "duneos/meminfo.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
+#include "duneos/vfs_dispatch.h"
 #include "duneos/settime.h"
 #include "duneos/posix_time.h"
 #include "duneos/supervisor_policy.h"
@@ -809,6 +810,11 @@ static DIR *duneos_opendir(const char *path)
 static int duneos_closedir(DIR *d)
 {
     duneos_supervisor_io_enter();
+    if (!duneos_vfs_dir_is_open(duneos_vfs_get(), d)) {
+        duneos_supervisor_io_leave();
+        errno = EBADF;
+        return -1;
+    }
     int counted = sd_admin_dir_unbind(d);
     int r = closedir(d);
     int e = errno;

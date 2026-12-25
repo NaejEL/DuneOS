@@ -28,6 +28,7 @@
 #include "duneos/lazy_sync.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
+#include "duneos/vfs_dispatch.h"
 #include "duneos/sd_admin.h"
 #include "duneos/section.h"
 
@@ -300,6 +301,11 @@ static int duneos_api_fstat(int fd, struct stat *st)
 static int api_closedir(void *dir)
 {
     duneos_supervisor_io_enter();
+    if (!duneos_vfs_dir_is_open(duneos_vfs_get(), dir)) {
+        duneos_supervisor_io_leave();
+        errno = EBADF;
+        return -1;
+    }
     int counted = sd_admin_dir_unbind(dir);
     int r = closedir((DIR *)dir);
     int e = errno;

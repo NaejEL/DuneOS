@@ -181,6 +181,15 @@ int            duneos_vfs_opendir(duneos_vfs_t *v, const char *path, void **out)
 /* NULL with errno = EBADF for a stream that is not open. */
 struct dirent *duneos_vfs_readdir(duneos_vfs_t *v, void *dir);
 int            duneos_vfs_closedir(duneos_vfs_t *v, void *dir);
+/* The owner tag of a directory stream: the instance's slot (word aligned, so bit 0 is free)
+ * and whether it was opened during a captured run. Never 0 for a non-NULL slot. */
+#define DUNEOS_VFS_DIR_OWNER_CAPTURED 1u
+static inline uintptr_t duneos_vfs_dir_owner(const void *slot, bool captured)
+{
+    return (uintptr_t)slot | (captured ? DUNEOS_VFS_DIR_OWNER_CAPTURED : 0u);
+}
+/* True while `dir` is an open stream of the table. */
+bool           duneos_vfs_dir_is_open(duneos_vfs_t *v, const void *dir);
 /* Tags an open stream with the instance that holds it. 0 on success, -EBADF when `dir` is not open. */
 int            duneos_vfs_dir_set_owner(duneos_vfs_t *v, void *dir, uintptr_t owner);
 /* Closes every stream tagged `owner` (nonzero), each taken out of the table before its
