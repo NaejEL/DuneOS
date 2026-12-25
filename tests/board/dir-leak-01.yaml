@@ -1,3 +1,4 @@
+# profile: cardputer-full
 # DIR-LEAK-01, one serial session on a board with an SD card holding some files, a launcher in the profile:
 #   python3 tools/dbt.py shell script tests/board/dir-leak-01.yaml --usb <port> --log dir-leak-01.log
 # A directory an app leaves open (killed, stopped or exited between opendir and closedir) is closed when
