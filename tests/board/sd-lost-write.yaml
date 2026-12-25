@@ -1,0 +1,26 @@
+# Probe kernel only, in its own build directory build-<board>.sd-probe/:
+#   python3 tools/dbt.py flash kernel --sd-probe --build-only
+# The ordinary build-<board>/ carries nothing of it (`nm` finds no s_probe_fail_cmd25 or
+# sd_probe_run in its elf). Run it on the CardPuter (SPI) and on the Guition (SDMMC), where the
+# probe answers ESP_OK with cmd->error set, as the host does. At boot, when /sd/duneos-test/.fail-cmd25 exists, the
+# kernel deletes it and writes /sd/duneos-test/probe.bin in one 1024-byte write() (two sectors, so
+# FatFS issues one CMD25): the first attempt is refused before it reaches the card and must fail,
+# the second must work, then the file is removed. Nothing else on the card is touched.
+#   python3 tools/dbt.py shell script tests/board/sd-lost-write.yaml --usb <port> --log sd-lost-write.log
+description: A refused multi-block write fails all the way up, the next one works.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: mkdir /sd/duneos-test
+  - kind: run
+    command: touch /sd/duneos-test/.fail-cmd25
+    status: any   # it may exist already
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'SD probe round 0: write -1|SD probe round 0: write 1024 close -1'
+      - 'SD probe round 1: write 1024 close 0'

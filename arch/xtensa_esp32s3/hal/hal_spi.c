@@ -20,7 +20,8 @@ struct duneos_hal_spi {
 };
 
 /* SD-CC1101-01: a bus another driver brought up is shared with the SD card, whose
- * sdspi driver only issues polling transactions under spi_device_acquire_bus().
+ * sdspi driver sends its command and R1 bytes as polling transactions under
+ * spi_device_acquire_bus() (its 512-byte blocks use interrupt transactions, sdspi_host.c).
  * An interrupt-driven transaction racing that acquire can leave the bus ISR
  * disabled with a finished transfer pending, so neither side ever completes and
  * the sd/xfer liveness section reboots the board. A tenant of a shared bus

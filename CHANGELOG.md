@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- A write the SD card refused is no longer reported as done: ESP-IDF 6.1.1 returned success for a failed multi-block write when the follow-up status command answered, so FatFS and `cp` believed it. The kernel now answers that follow-up with the original error. ABI unchanged.
+
 ### Changed
 
 - FIT-01, ABI unchanged: the images of the second train shrink so the CardPuter and the M5Stack Core fit again. `dbt build` drops, from a Xtensa image, the `R_XTENSA_SLOT0_OP` relocation entries whose target is in the section they patch and whose bytes the loader's own arithmetic would write back unchanged (proved per entry at two load addresses; any other entry stays; the loader is untouched and older `.dap` files still load). Xtensa apps and libdune also compile with `-fno-cse-follow-jumps -fno-move-loop-invariants -fno-tree-tail-merge -fno-tree-dominator-opts -fno-tree-loop-im`. A resident shell takes its Tab-completion names only while a Tab is handled, takes its 2.5 KB variable table at the first assignment and gives it back when the last variable is unset (out of memory: `shell: out of memory`, `$?` is 1), and reads the `help` text from `/share/<shell>/help.txt` on demand (without the file, `help` lists the built-in names). `iconcache`'s SVG reader and the shell's `read_line` stay out of line. `wpa_supplicant` builds its reply on the heap for one request (wiped and freed; with no memory the client gets `FAIL`), refuses `-B` by name (`wpa_supplicant: -B is not supported, use 'wpa_supplicant &'`, status 1; DuneOS has no `fork`, see ADR 083) and refuses to start when another `wpa_supplicant` is running or when it cannot tell (`wpa_supplicant: already running`, `out of memory`; status 1). Figures: [ADR 022](docs/adr/022-app-elf-section-optimization.md) addendum.
