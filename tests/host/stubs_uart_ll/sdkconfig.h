@@ -1,2 +1,3 @@
 #pragma once
 #define CONFIG_ESP_CONSOLE_UART_NUM 0
+#define CONFIG_IDF_TARGET_ESP32P4 1

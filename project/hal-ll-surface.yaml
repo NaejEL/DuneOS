@@ -58,6 +58,7 @@ surface:
   gpio_ll_set_intr_type: [esp32, esp32s3, esp32p4]
   gpio_ll_set_level: [esp32, esp32s3, esp32p4]
   gpio_ll_set_output_enable_ctrl: [esp32, esp32s3, esp32p4]
+  gpio_ll_set_input_signal_from: [esp32, esp32s3, esp32p4]
   gpio_ll_set_output_signal_matrix_source: [esp32, esp32s3, esp32p4]
   gpio_ll_sleep_sel_dis: [esp32, esp32s3, esp32p4]
   gpio_ll_sleep_sel_en: [esp32, esp32s3, esp32p4]

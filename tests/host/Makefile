@@ -87,12 +87,12 @@ gpio_stage/hal_gpio.c: $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h
 	mkdir -p gpio_stage
 	cp $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h gpio_stage/
 
-test_hal_ll_gpio_esp32: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -DFAKE_ESP32 -Ill_gpio_fake -I$(KINC) test_hal_ll_gpio.c -o $@
-test_hal_ll_gpio_esp32s3: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -DFAKE_ESP32S3 -Ill_gpio_fake -I$(KINC) test_hal_ll_gpio.c -o $@
-test_hal_ll_gpio_esp32p4: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -DFAKE_ESP32P4 -Ill_gpio_fake -I$(KINC) test_hal_ll_gpio.c -o $@
+test_hal_ll_gpio_esp32: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
+test_hal_ll_gpio_esp32s3: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32S3 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
+test_hal_ll_gpio_esp32p4: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32P4 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
 
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
@@ -825,9 +825,17 @@ $(UARTLL_BUILD)/hal_uart_under_test.c: $(UARTLL_SRC)
 	mkdir -p $(UARTLL_BUILD)
 	cp $< $@
 test_hal_ll_uart: test_hal_ll_uart.c $(UARTLL_BUILD)/hal_uart_under_test.c $(KSRC)/osal_pthread.c \
-                  $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/*.h) $(KINC)/duneos/hal_uart.h tassert.h
-	$(CC) $(CFLAGS) -pthread -Istubs_uart_ll -I$(UARTLL_BUILD) -I$(KINC) test_hal_ll_uart.c \
+                  $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/*.h) $(KINC)/duneos/hal_uart.h \
+                  $(ROOT)/arch/xtensa_esp32s3/hal/ll_pad.h $(KINC)/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_uart_ll -I$(UARTLL_BUILD) -I$(ROOT)/arch/xtensa_esp32s3/hal -I$(KINC) test_hal_ll_uart.c \
 	    $(KSRC)/osal_pthread.c -o $@
+
+# The pad calls of the HAL files (ll_pad.h) over the stub pad LL of stubs_uart_ll, with the ESP32-P4
+# USB-bit model: nothing may write a USB controller's bit on GPIO24-27 while the PHYs are swapped.
+TESTS += test_hal_ll_pad
+test_hal_ll_pad: test_hal_ll_pad.c $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/*.h) \
+                 $(ROOT)/arch/xtensa_esp32s3/hal/ll_pad.h $(KINC)/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_uart_ll -I$(ROOT)/arch/xtensa_esp32s3/hal -I$(KINC) test_hal_ll_pad.c -o $@
 
 # The console passthrough of the ESP-IDF platform entry, #included as shipped over fakes of the
 # libc originals and of the HAL's console calls (stubs_vfs_esp/ stands in for sdkconfig.h, reent.h).

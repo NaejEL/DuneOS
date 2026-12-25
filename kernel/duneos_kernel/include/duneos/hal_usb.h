@@ -40,3 +40,21 @@ bool duneos_hal_usb_restart_is_fault(void);
 /* The low-power watchdog, set to reset the RTC domain (which gives the PHY back). */
 void duneos_hal_usb_lpwdt_arm(uint32_t timeout_ms);
 void duneos_hal_usb_lpwdt_disarm(void);
+
+/*
+ * The ESP32-P4's GPIO24-27 are the connector's pads: with the PHYs swapped (mode A), ESP-IDF's
+ * pin functions write the OTG controller's pad bits from those pin numbers and stop its
+ * enumeration (usb_boot_mode.h, capability 5). A pin path asks duneos_hal_usb_pin_shared() and,
+ * when it is true, writes the IO MUX field and nothing of a USB controller (arch/.../ll_pad.h).
+ * Without usb.otg_port it is false.
+ */
+#include "board_config.h"
+#ifdef DUNEOS_USB_OTG_PHY
+bool duneos_hal_usb_pin_shared(int gpio);
+#else
+static inline bool duneos_hal_usb_pin_shared(int gpio)
+{
+    (void)gpio;
+    return false;
+}
+#endif

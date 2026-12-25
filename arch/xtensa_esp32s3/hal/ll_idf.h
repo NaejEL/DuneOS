@@ -32,6 +32,7 @@
 #include "esp_private/gpio.h"
 #include "esp_private/io_mux.h"
 #include "esp_private/periph_ctrl.h"
+#include "ll_pad.h"
 
 /* Clock and reset gates: the spinlock ESP-IDF's periph_ctrl.c, the PHY and every driver take. */
 #define LL_PERIPH_ATOMIC() PERIPH_RCC_ATOMIC()
@@ -96,7 +97,7 @@ static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)
 {
     if (esp_gpio_reserve(BIT64(gpio)) & BIT64(gpio))
         klog_w("duneos/ll", "GPIO%d was already reserved by another driver", gpio);
-    gpio_matrix_output((gpio_num_t)gpio, signal_idx, false, false);
+    ll_pad_matrix_out(gpio, signal_idx);
 }
 
 /* Give a pad's reservation back, for a caller that routes the same pad again. */

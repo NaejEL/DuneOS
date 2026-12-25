@@ -36,6 +36,7 @@
 #include "freertos/task.h"
 
 #include "driver/gpio.h"
+#include "duneos/hal_usb.h"
 #include "driver/gptimer.h"
 #include "esp_attr.h"
 #include "esp_cpu.h"
@@ -585,6 +586,7 @@ static void gpio_setup_task(void *arg)
         .intr_type = GPIO_INTR_POSEDGE,
     };
     esp_err_t err = clock_timer_start();
+    if (err == ESP_OK && duneos_hal_usb_pin_shared(s_gpio_pin)) err = ESP_ERR_NOT_SUPPORTED;
     if (err == ESP_OK) err = gpio_config(&io);
     if (err == ESP_OK) {
         err = gpio_install_isr_service(0);

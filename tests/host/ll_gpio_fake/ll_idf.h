@@ -3,6 +3,7 @@
 #include "duneos/osal.h"
 #include "esp_err.h"
 #include "soc/soc_caps.h"
+#include "ll_pad.h"
 typedef void (*intr_handler_t)(void *arg);
 typedef void *intr_handle_t;
 extern osal_spinlock_t rtc_spinlock;

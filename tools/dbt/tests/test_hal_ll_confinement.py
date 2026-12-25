@@ -197,3 +197,41 @@ def test_the_measurement_probe_is_never_in_a_shipped_image():
     block = re.search(r"if\(CONFIG_DUNEOS_DIAG_MEASURE\)(.*?)\nendif\(\)", text, re.S)
     assert block and '"src/diag/measure.c"' in block.group(1)
     assert text.count("src/diag/measure.c") == 1
+
+
+# --- the pad calls that write a USB controller's bits (the Guition's swapped PHYs) --------------------
+
+PAD_RAW_CALLS = re.compile(
+    r"\b(?:gpio_ll_func_sel|gpio_ll_pullup_dis|gpio_matrix_output|gpio_iomux_output|gpio_iomux_input)\s*\(")
+PAD_RAW_ALLOWED = {"arch/xtensa_esp32s3/hal/ll_pad.h"}
+
+
+def files_calling_a_raw_pad_function(files: dict[str, str]) -> set[str]:
+    return {path for path, text in files.items()
+            if path.startswith(("arch/", "kernel/", "platform/")) and not path.endswith("_idf.c")
+            and path not in PAD_RAW_ALLOWED and PAD_RAW_CALLS.search(strip_comments(text))}
+
+
+def test_a_raw_pad_call_is_found_in_a_tree_built_for_it(tmp_path):
+    (tmp_path / "arch").mkdir()
+    (tmp_path / "arch" / "a.c").write_text("void f(void){ gpio_ll_func_sel(g, 1, 2); }\n")
+    (tmp_path / "arch" / "b.c").write_text("/* gpio_ll_pullup_dis(g, 1) */\nvoid f(void){ ll_pad_pullup_dis(g, 1); }\n")
+    (tmp_path / "arch" / "c_idf.c").write_text("void f(void){ gpio_matrix_output(1, 2, 0, 0); }\n")
+    assert files_calling_a_raw_pad_function(read_tree(tmp_path)) == {"arch/a.c"}
+
+
+def test_only_ll_pad_h_calls_the_pad_functions_that_write_a_usb_bit():
+    assert files_calling_a_raw_pad_function(read_index()) == set()
+
+
+def test_the_pad_header_asks_the_connector_predicate_before_every_raw_call():
+    text = strip_comments(read_index()["arch/xtensa_esp32s3/hal/ll_pad.h"])
+    for fn in ("ll_pad_func_sel", "ll_pad_pullup_dis", "ll_pad_matrix_out", "ll_pad_iomux_out",
+               "ll_pad_iomux_in"):
+        body = re.search(rf"static inline \w+ {fn}\(.*?\n}}\n", text, re.S).group(0)
+        assert "duneos_hal_usb_pin_shared(gpio)" in body, fn
+
+
+def test_the_measurement_probe_asks_the_predicate_before_its_driver_call():
+    text = strip_comments(read_index()["kernel/duneos_kernel/src/diag/measure.c"])
+    assert text.index("duneos_hal_usb_pin_shared(s_gpio_pin)") < text.index("gpio_config(&io)")

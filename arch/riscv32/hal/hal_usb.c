@@ -13,6 +13,7 @@
 #ifdef DUNEOS_USB_OTG_PHY
 
 #include "duneos/hal_usb.h"
+#include "duneos/usb_boot_mode.h"
 
 #include <string.h>
 
@@ -69,6 +70,16 @@ void duneos_hal_usb_phy_release(void)
     LP_SYS.usb_ctrl.sw_usb_phy_sel = 0;
     LP_SYS.usb_ctrl.sw_hw_usb_phy_sel = 0;
     USB_SERIAL_JTAG.conf0.usb_pad_enable = 1;
+}
+
+static bool phys_swapped(void)
+{
+    return LP_SYS.usb_ctrl.sw_hw_usb_phy_sel && LP_SYS.usb_ctrl.sw_usb_phy_sel;
+}
+
+bool duneos_hal_usb_pin_shared(int gpio)
+{
+    return duneos_usb_pin_needs_raw(phys_swapped(), gpio);
 }
 
 bool duneos_hal_usb_efuse_phy_sel(void)

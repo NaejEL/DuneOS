@@ -23,8 +23,8 @@ CFLAGS = ["-std=c17", "-O1", "-Wall", "-Wextra", "-Werror", "-D_POSIX_C_SOURCE=2
 
 MUTATIONS = {
     "release rtc deinit before the output is disabled": (
-        "    output_disable(g);\n    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    if (rtc_pad(g)) rtc_deinit(g);\n    gpio_ll_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    (void)esp_gpio_revoke",
-        "    if (rtc_pad(g)) rtc_deinit(g);\n    output_disable(g);\n    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    gpio_ll_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    (void)esp_gpio_revoke"),
+        "    output_disable(g);\n    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    if (rtc_pad(g)) rtc_deinit(g);\n    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    (void)esp_gpio_revoke",
+        "    if (rtc_pad(g)) rtc_deinit(g);\n    output_disable(g);\n    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    (void)esp_gpio_revoke"),
     "output enabled before the matrix source is set": (
         "    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    gpio_ll_output_enable(GPIO_HW, g);",
         "    gpio_ll_output_enable(GPIO_HW, g);\n    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);"),
@@ -70,7 +70,7 @@ MUTATIONS = {
     "open drain left as it was": (
         "    gpio_ll_od_disable(GPIO_HW, g);\n\n    if (output)", "    if (output)"),
     "function select not written last": (
-        "    gpio_ll_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    return 0;\n}\n\n/* --- the interrupt service",
+        "    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    return 0;\n}\n\n/* --- the interrupt service",
         "    PIN_UNLOCK();\n    return 0;\n}\n\n/* --- the interrupt service"),
     "wake mask without the interrupt-safe lock": (
         "    osal_critical_enter_isr(&s_lock);\n    pin_intr_disable(gpio_num);\n    osal_critical_exit_isr(&s_lock);",
@@ -149,7 +149,7 @@ def build_and_run(workdir: Path, chip: str, source: str | None):
     (stage / "hal_gpio.c").write_text(text)
     exe = workdir / f"t_{chip}"
     cc = subprocess.run(["gcc", *CFLAGS, f"-D{chip}", f"-DHAL_GPIO_SRC=\"{stage}/hal_gpio.c\"",
-                         f"-I{HOST / 'll_gpio_fake'}", f"-I{KINC}", str(HOST / "test_hal_ll_gpio.c"),
+                         f"-I{HOST / 'll_gpio_fake'}", f"-I{HAL}", f"-I{KINC}", str(HOST / "test_hal_ll_gpio.c"),
                          "-o", str(exe)], capture_output=True, text=True)
     if cc.returncode != 0:
         return None, cc.stderr

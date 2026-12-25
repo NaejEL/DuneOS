@@ -27,6 +27,17 @@ unsigned g_periph_atomic, g_clk_enable, g_clk_disable, g_gpio_route_out, g_gpio_
 int g_atomic_depth;
 bool g_intr_fail;
 
+/* The ESP32-P4's pad calls also write a USB controller's bits on GPIO24 to 27 (see hal/gpio_ll.h of
+ * the stub); with the PHYs swapped duneos_hal_usb_pin_shared() is true on those pads. */
+unsigned g_usb_bit_writes;
+io_mux_dev_t g_io_mux;
+static int g_phys_swapped;
+bool duneos_hal_usb_pin_shared(int g) { return g_phys_swapped && g >= 24 && g <= 27; }
+esp_err_t gpio_iomux_output(gpio_num_t gpio, int func) { (void)func; g_iomux_out++; usb_bit_model((uint32_t)gpio); return 0; }
+esp_err_t gpio_iomux_input(gpio_num_t gpio, int func, uint32_t sig) { (void)func; (void)sig; g_iomux_in++; usb_bit_model((uint32_t)gpio); return 0; }
+esp_err_t gpio_matrix_input(gpio_num_t gpio, uint32_t sig, bool inv) { (void)gpio; (void)sig; (void)inv; g_matrix_in++; return 0; }
+esp_err_t gpio_matrix_output(gpio_num_t gpio, uint32_t sig, bool inv, bool oen_inv) { (void)sig; (void)inv; (void)oen_inv; usb_bit_model((uint32_t)gpio); return 0; }
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     (void)level; (void)tag; (void)fmt;
@@ -931,6 +942,46 @@ static void test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads(v
     CHECK_INT(u->sclk, 1);
 }
 
+/* The Guition's connector pads are UART1's: on the default wiring ESP-IDF's pad calls would write
+ * the OTG controller's pad-enable bit, a bus reset. Over the IO MUX path (the chip's own pads) and
+ * the matrix path alike, init and deinit write none of it while the PHYs are swapped, and still
+ * do on the default wiring (so the counter is not dead). */
+static void test_the_connector_pads_write_no_usb_bit_while_the_phys_are_swapped(void)
+{
+    static const int pairs[][3] = { { 2, 26, 27 }, { 1, 26, 27 }, { 1, 24, 25 } };
+    for (int swapped = 0; swapped <= 1; swapped++) {
+        for (unsigned i = 0; i < sizeof pairs / sizeof pairs[0]; i++) {
+            model_reset(pairs[i][0]);
+            g_usb_bit_writes = 0;
+            g_phys_swapped = swapped;
+            memset(&g_io_mux, 0, sizeof g_io_mux);
+            duneos_hal_uart_t *h = open_port(pairs[i][0], pairs[i][1], pairs[i][2], false);
+            CHECK(h != NULL);
+            if (!h) continue;
+            duneos_hal_uart_deinit(h);
+            if (swapped) {
+                CHECK_INT((int)g_usb_bit_writes, 0);
+            } else {
+                CHECK(g_usb_bit_writes > 0);
+            }
+        }
+    }
+    g_phys_swapped = 0;
+
+    model_reset(2);
+    g_phys_swapped = 1;
+    memset(&g_io_mux, 0, sizeof g_io_mux);
+    duneos_hal_uart_t *h = open_port(2, 26, 27, false);
+    CHECK(h != NULL);
+    CHECK_INT((int)g_iomux_out, 0);
+    CHECK_INT((int)g_iomux_in, 0);
+    CHECK_INT((int)g_io_mux.gpio[26].mcu_sel, 1);
+    CHECK_INT((int)g_io_mux.gpio[27].mcu_sel, 1);
+    if (h) duneos_hal_uart_deinit(h);
+    CHECK_INT((int)g_io_mux.gpio[26].mcu_sel, 1);
+    g_phys_swapped = 0;
+}
+
 static void test_init_refusals(void)
 {
     model_reset(0);
@@ -987,6 +1038,7 @@ int main(void)
     test_a_wait_leaves_the_wake_to_a_sleeping_reader();
     test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads();
     test_init_refusals();
+    test_the_connector_pads_write_no_usb_bit_while_the_phys_are_swapped();
 
     g_hw_run = false;
     pthread_join(hw, NULL);

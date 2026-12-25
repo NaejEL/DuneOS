@@ -490,7 +490,7 @@ static void pin_tx(int port, int pin)
 {
     const uart_periph_sig_t *p = &uart_periph_signal[port].pins[SOC_UART_PERIPH_SIGNAL_TX];
     if (p->iomux_func != -1 && p->default_gpio == pin) {
-        gpio_iomux_output((gpio_num_t)pin, p->iomux_func);
+        ll_pad_iomux_out(pin, p->iomux_func);
         pad_reserve(pin);
     } else {
         ll_gpio_route_out(pin, p->signal);
@@ -501,7 +501,7 @@ static void pin_rx(int port, int pin)
 {
     const uart_periph_sig_t *p = &uart_periph_signal[port].pins[SOC_UART_PERIPH_SIGNAL_RX];
     if (p->iomux_func != -1 && p->default_gpio == pin) {
-        gpio_iomux_input((gpio_num_t)pin, p->iomux_func, p->signal);
+        ll_pad_iomux_in(pin, p->iomux_func, p->signal);
         pad_reserve(pin);
     } else {
         gpio_matrix_input((gpio_num_t)pin, p->signal, false);
@@ -514,7 +514,7 @@ static void pins_release(const duneos_hal_uart_t *h)
     if (h->tx_pin >= 0) {
         gpio_ll_output_disable(gpio, (uint32_t)h->tx_pin);
         gpio_ll_set_output_enable_ctrl(gpio, (uint8_t)h->tx_pin, false, false);
-        gpio_ll_func_sel(gpio, (uint8_t)h->tx_pin, PIN_FUNC_GPIO);
+        ll_pad_func_sel(gpio, h->tx_pin, PIN_FUNC_GPIO);
         ll_gpio_release(h->tx_pin);
     }
     if (h->rx_pin >= 0) {

@@ -151,7 +151,7 @@ static void pullup_dis(int g)
         return;
     }
 #endif
-    gpio_ll_pullup_dis(GPIO_HW, g);
+    ll_pad_pullup_dis(GPIO_HW, g);
 }
 
 static void pulldown_en(int g)
@@ -205,14 +205,14 @@ static void output_enable(int g)
 {
     gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);
     gpio_ll_output_enable(GPIO_HW, g);
-    gpio_ll_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
+    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
 }
 
 static void output_disable(int g)
 {
     gpio_ll_output_disable(GPIO_HW, g);
     gpio_ll_set_output_enable_ctrl(GPIO_HW, g, false, false);
-    gpio_ll_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
+    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
 }
 
 /* gpio_config() hands a pad that belongs to the RTC domain over to the digital GPIO block. Only
@@ -311,7 +311,7 @@ static int config_pin(int g, bool input, bool output, bool pull_up, bool pull_do
     gpio_ll_pin_input_hysteresis_disable(GPIO_HW, g);
 #endif
 
-    gpio_ll_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
+    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
     PIN_UNLOCK();
     return 0;
 }
@@ -504,7 +504,7 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
     output_disable(g);
     gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);
     if (rtc_pad(g)) rtc_deinit(g);
-    gpio_ll_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
+    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
     PIN_UNLOCK();
     (void)esp_gpio_revoke(PIN_BIT(g));
 

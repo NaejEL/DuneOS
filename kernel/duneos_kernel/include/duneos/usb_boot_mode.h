@@ -196,6 +196,31 @@ duneos_usb_commission_decide(bool configured, uint32_t elapsed_ms)
 }
 
 /* -------------------------------------------------------------------------
+ * Capability 5 — pin calls on the shared connector's pads (ESP32-P4)
+ *
+ * ESP-IDF's gpio_ll_func_sel() and gpio_ll_pullup_dis() (esp32p4) assume the default PHY wiring:
+ * a call on GPIO24/25 writes USB-Serial-JTAG's pad and pull-up bits, one on GPIO26/27 writes the
+ * OTG controller's. With the PHYs swapped it is the other way round: configuring GPIO26/27 (UART1,
+ * a /dev/gpiochip0 request) switches off, even for a microsecond, the pad of the OTG controller
+ * that now sits on PHY 0; its receiver reads SE0, which is a bus reset, and the enumeration is
+ * lost. So while the PHYs are swapped no ESP-IDF pin function may touch GPIO24-27.
+ * ---------------------------------------------------------------------- */
+
+#define DUNEOS_USB_CONNECTOR_GPIO_FIRST 24
+#define DUNEOS_USB_CONNECTOR_GPIO_LAST  27
+
+static inline bool duneos_usb_gpio_on_connector(int gpio)
+{
+    return gpio >= DUNEOS_USB_CONNECTOR_GPIO_FIRST && gpio <= DUNEOS_USB_CONNECTOR_GPIO_LAST;
+}
+
+/* A pin the kernel must configure itself, not through ESP-IDF. */
+static inline bool duneos_usb_pin_needs_raw(bool phys_swapped, int gpio)
+{
+    return phys_swapped && duneos_usb_gpio_on_connector(gpio);
+}
+
+/* -------------------------------------------------------------------------
  * Userspace command argument parsing (reboot, usbmode)
  * ---------------------------------------------------------------------- */
 

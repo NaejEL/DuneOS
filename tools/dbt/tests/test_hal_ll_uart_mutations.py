@@ -77,7 +77,7 @@ def _build_and_run(workdir, source, timeout=25):
     cc = subprocess.run(
         ["gcc", "-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
          "-D_POSIX_C_SOURCE=200809L", "-pthread", f"-I{HOST / 'stubs_uart_ll'}", f"-I{workdir}",
-         f"-I{ROOT / 'kernel' / 'duneos_kernel' / 'include'}", f"-I{HOST}",
+         f"-I{ROOT / 'arch' / 'xtensa_esp32s3' / 'hal'}", f"-I{ROOT / 'kernel' / 'duneos_kernel' / 'include'}", f"-I{HOST}",
          str(HOST / "test_hal_ll_uart.c"),
          str(ROOT / "kernel" / "duneos_kernel" / "src" / "osal_pthread.c"), "-o", str(exe)],
         capture_output=True, text=True)

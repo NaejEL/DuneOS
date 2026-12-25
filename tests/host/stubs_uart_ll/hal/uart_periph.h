@@ -13,5 +13,5 @@ typedef struct { const uart_periph_sig_t pins[SOC_UART_PERIPH_SIGNAL_MAX]; const
 static const uart_signal_conn_t uart_periph_signal[SOC_UART_HP_NUM] = {
     { .pins = { [0] = { 43, 0, 0, 14 }, [1] = { 44, 0, 1, 14 } }, .irq = 27 },
     { .pins = { [0] = { 17, 0, 0, 17 }, [1] = { 18, 0, 1, 17 } }, .irq = 28 },
-    { .pins = { [0] = { -1, -1, 0, 20 }, [1] = { -1, -1, 1, 20 } }, .irq = 29 },
+    { .pins = { [0] = { 26, 1, 0, 20 }, [1] = { 27, 1, 1, 20 } }, .irq = 29 },
 };

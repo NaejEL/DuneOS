@@ -40,6 +40,7 @@ static int   fail_alloc;
 int fake_conflict_warnings;
 int fake_klog_errors;
 gpio_dev_t fake_gpio_hw;
+io_mux_dev_t fake_io_mux;
 osal_spinlock_t rtc_spinlock;
 
 static void EV(const char *fmt, ...)
@@ -55,6 +56,22 @@ static void RMW(void)
     if (!lock_depth && !fake_rmw_ctx_isr) rmw_unlocked++;
 }
 
+/* The ESP32-P4's gpio_ll_func_sel() and gpio_ll_pullup_dis() also write a USB controller's pad bits
+ * when the pad is GPIO24 to 27, from the pin number alone: the model counts those writes, and
+ * duneos_hal_usb_pin_shared() is true on those pads while the fake has the PHYs swapped. */
+static int fake_phys_swapped;
+static int usb_bit_writes;
+static void usb_bit_write(int g)
+{
+#if defined(FAKE_ESP32P4)
+    if (g >= 24 && g <= 27) usb_bit_writes++;
+#else
+    (void)g;
+#endif
+}
+bool duneos_hal_usb_pin_shared(int g) { return fake_phys_swapped && g >= 24 && g <= 27; }
+void gpio_ll_set_input_signal_from(gpio_dev_t *h, uint32_t sig, bool m) { (void)h; (void)sig; (void)m; }
+
 /* the pad model */
 #define PADS 64
 static struct {
@@ -68,6 +85,8 @@ static void model_reset(void)
     memset(pad, 0, sizeof pad);
     nev = 0; lock_depth = rtc_depth = rmw_unlocked = oe_rose = 0;
     fake_conflict_warnings = fake_klog_errors = 0;
+    fake_phys_swapped = usb_bit_writes = 0;
+    memset(&fake_io_mux, 0, sizeof fake_io_mux);
     for (int i = 0; i < PADS; i++) { pad[i].func = 0; pad[i].hold = 1; pad[i].rtc_mux = 1; }
 }
 
@@ -128,7 +147,7 @@ esp_err_t esp_sleep_enable_gpio_wakeup(void) { EV("sleep_wake"); return ESP_OK; 
 int  gpio_ll_get_level(gpio_dev_t *h, int g) { (void)h; return SIM(g).level_latch; }
 void gpio_ll_set_level(gpio_dev_t *h, int g, uint32_t v) { (void)h; EV("set_level %d %u", g, v); SIM(g).level_latch = (int)v; }
 void gpio_ll_pullup_en(gpio_dev_t *h, int g)    { (void)h; RMW(); EV("pu+ %d", g); SIM(g).pu = 1; }
-void gpio_ll_pullup_dis(gpio_dev_t *h, int g)   { (void)h; RMW(); EV("pu- %d", g); SIM(g).pu = 0; }
+void gpio_ll_pullup_dis(gpio_dev_t *h, int g)   { (void)h; RMW(); EV("pu- %d", g); SIM(g).pu = 0; usb_bit_write(g); }
 void gpio_ll_pulldown_en(gpio_dev_t *h, int g)  { (void)h; RMW(); EV("pd+ %d", g); SIM(g).pd = 1; }
 void gpio_ll_pulldown_dis(gpio_dev_t *h, int g) { (void)h; RMW(); EV("pd- %d", g); SIM(g).pd = 0; }
 void gpio_ll_input_enable(gpio_dev_t *h, int g)  { (void)h; RMW(); EV("ie+ %d", g); SIM(g).ie = 1; }
@@ -150,7 +169,7 @@ void gpio_ll_set_output_enable_ctrl(gpio_dev_t *h, int g, bool p, bool i)
 {
     (void)h; RMW(); EV("oectl %d %d %d", g, p, i);
 }
-void gpio_ll_func_sel(gpio_dev_t *h, int g, int f) { (void)h; RMW(); EV("func %d %d", g, f); SIM(g).func = f; }
+void gpio_ll_func_sel(gpio_dev_t *h, int g, int f) { (void)h; RMW(); EV("func %d %d", g, f); SIM(g).func = f; usb_bit_write(g); }
 void gpio_ll_intr_disable(gpio_dev_t *h, int g)    { (void)h; RMW(); EV("int- %d", g); SIM(g).intr_ena = 0; }
 void gpio_ll_intr_enable_on_core(gpio_dev_t *h, uint32_t c, int g)
 {
@@ -753,6 +772,41 @@ static void test_a_released_chip_select_is_driven_high_with_its_pull_up_kept(voi
     CHECK_INT(pad[12].level_latch, 1);
 }
 
+/* The Guition swaps the PHYs: GPIO24 to 27 are the OTG controller's pads, and ESP-IDF's pad calls
+ * would clear its pad-enable bit (a bus reset). Every public call, on every one of those pads,
+ * writes the IO MUX field and nothing of a USB controller; the same calls on the same pads with the
+ * default wiring do reach the model (the counter is not dead). */
+static void test_no_pad_call_writes_a_usb_bit_while_the_phys_are_swapped(void)
+{
+#if defined(FAKE_ESP32P4)
+    for (int swapped = 0; swapped <= 1; swapped++) {
+        for (int g = 24; g <= 27; g++) {
+            fresh();
+            fake_phys_swapped = swapped;
+            CHECK_INT(duneos_hal_gpio_set_dir(g, DUNEOS_GPIO_DIR_OUTPUT), 0);
+            CHECK_INT(duneos_hal_gpio_set_dir(g, DUNEOS_GPIO_DIR_INPUT), 0);
+            CHECK_INT(duneos_hal_gpio_set_pull(g, DUNEOS_GPIO_PULL_NONE), 0);
+            CHECK_INT(duneos_hal_gpio_set_pull(g, DUNEOS_GPIO_PULL_UP), 0);
+            CHECK_INT(duneos_hal_gpio_release(g, DUNEOS_GPIO_PULL_UP), 0);
+            CHECK_INT(duneos_hal_gpio_release(g, DUNEOS_GPIO_PULL_NONE), 0);
+            if (swapped) {
+                CHECK_INT(usb_bit_writes, 0);
+                CHECK_INT(fake_io_mux.gpio[g].mcu_sel, PIN_FUNC_GPIO);
+                CHECK_INT(fake_io_mux.gpio[g].fun_wpu, 0);
+            } else {
+                CHECK(usb_bit_writes > 0);
+            }
+        }
+    }
+    fresh();
+    fake_phys_swapped = 1;
+    CHECK_INT(duneos_hal_gpio_release(5, DUNEOS_GPIO_PULL_UP), 0);
+    CHECK_INT(usb_bit_writes, 0);
+    CHECK_INT(SIM(5).func, PIN_FUNC_GPIO);
+    CHECK_INT(fake_io_mux.gpio[5].mcu_sel, 0);
+#endif
+}
+
 int main(void)
 {
     test_set_dir_output_on_the_pad_that_must_not_glitch();
@@ -781,5 +835,6 @@ int main(void)
     test_a_reserved_pad_is_warned_about_and_a_free_one_is_not();
     test_pads_of_the_high_register_are_cleared_and_read_there();
     test_a_released_chip_select_is_driven_high_with_its_pull_up_kept();
+    test_no_pad_call_writes_a_usb_bit_while_the_phys_are_swapped();
     return t_report("test_hal_ll_gpio");
 }

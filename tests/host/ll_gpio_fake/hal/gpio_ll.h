@@ -2,6 +2,10 @@
 #include "hal/gpio_types.h"
 typedef struct { struct { uint32_t int_type; } pin[64]; } gpio_dev_t;
 extern gpio_dev_t fake_gpio_hw;
+typedef struct { struct { uint32_t mcu_sel; uint32_t fun_wpu; } gpio[64]; } io_mux_dev_t;
+extern io_mux_dev_t fake_io_mux;
+#define IO_MUX fake_io_mux
+void gpio_ll_set_input_signal_from(gpio_dev_t *hw, uint32_t signal_idx, bool from_gpio_matrix);
 #define GPIO_LL_GET_HW(n) (&fake_gpio_hw)
 #define GPIO_LL_INTR_SOURCE0 16
 int  gpio_ll_get_level(gpio_dev_t *hw, int g);
