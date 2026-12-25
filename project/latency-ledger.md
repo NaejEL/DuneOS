@@ -116,13 +116,13 @@ The T-Embed is flashed last: a board that does not boot has to be opened.
 
 | Kernel | Board | Role | Runs | waited c0 | waited c1 | L1 streak c0 (upper bound) | where c0 | L1 streak c1 (upper bound) | where c1 | L3 streak c0 (upper bound, EXCM as L3) | L3 streak c1 (upper bound, EXCM as L3) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| measure | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | idle | 3 | 408.75 | 115 | 803.25 | ?? .. spinlock_release | 281 | ?? .. esp_task_wdt_reset | 803.25 | 281 |
 | measure | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | data-writes | 3 | 27291.25 | 27426.5 | 883.25 | xPortEnterCriticalTimeout .. esp_cpu_set_watchpoint | 642.25 | flash_drain | 883.25 | 642.25 |
+| measure | m5stack-cardputer | display | 3 | 401 | 132.25 | 762.75 | gdma_reset .. esp_timer_impl_get_time | 401.25 | vPortEnterCritical .. prvSelectHighestPriorityTaskSMP | 762.75 | 281 |
 | measure | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -143,9 +143,9 @@ The T-Embed is flashed last: a board that does not boot has to be opened.
 | measure | guition-jc4880p443c | wifi-usb | 0 | not measured | not measured | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler |
 | measure | guition-jc4880p443c | data-writes | 0 | not measured | not measured | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler |
 | measure | guition-jc4880p443c | display | 0 | not measured | not measured | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler | n/a: RISC-V, no level-5 sampler |
-| measure-cpu240 | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | idle | 3 | 423 | 135.25 | 681.75 | _xt_lowint1 .. xPortEnterCriticalTimeout | 280.5 | xQueueGenericSend .. esp_crosscore_int_send | 561.25 | 280.5 |
 | measure-cpu240 | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | display | 3 | 366.25 | 129 | 641.5 | spi_intr .. signal_point | 320.5 | DWC2_REG .. uxListRemove | 562.75 | 320.5 |
 | measure-cpu240 | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -168,13 +168,13 @@ Each alarm is measured against the time it was scheduled for; a late alarm is re
 
 | Kernel | Board | Role | Runs | p50 c0 | p99 c0 | p99.9 c0 | max c0 | n c0 | missed c0 | p50 c1 | p99 c1 | p99.9 c1 | max c1 | n c1 | missed c1 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| measure | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | idle | 3 | 27.75 [23.75-27.75] | 255.75 [223.75-255.75] | 447.75 | 480.5 | 189077 | 0 | 23.75 [23.75-23.75] | 55.75 [47.75-55.75] | 79.75 | 186 | 189080 | 0 |
 | measure | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | data-writes | 3 | 27.75 [27.75-31.75] | 255.75 [255.75-319.75] | 447.75 | 27425.5 | 543269 | 704 | 31.75 [23.75-31.75] | 127.75 [79.75-127.75] | 191.75 | 27571 | 543264 | 710 |
+| measure | m5stack-cardputer | display | 3 | 23.75 [23.75-23.75] | 255.75 [223.75-255.75] | 383.75 | 480.5 | 243656 | 0 | 23.75 [23.75-23.75] | 55.75 [47.75-79.75] | 95.75 | 208 | 243656 | 0 |
 | measure | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -195,9 +195,9 @@ Each alarm is measured against the time it was scheduled for; a late alarm is re
 | measure | guition-jc4880p443c | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | idle | 3 | 15.75 [15.75-19.75] | 223.75 [223.75-319.75] | 383.75 | 476 | 189070 | 0 | 19.75 [19.75-19.75] | 63.75 [55.75-63.75] | 79.75 | 182 | 189070 | 0 |
 | measure-cpu240 | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | display | 3 | 15.75 [15.75-15.75] | 223.75 [223.75-223.75] | 319.75 | 457.75 | 234983 | 0 | 19.75 [15.75-19.75] | 55.75 [39.75-63.75] | 79.75 | 191.75 | 234981 | 0 |
 | measure-cpu240 | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -220,13 +220,13 @@ Needs a free pin: `dbt flash kernel --measure --measure-gpio N`. All three stamp
 
 | Kernel | Board | Role | Runs | p50 c0 | p99 c0 | p99.9 c0 | max c0 | n c0 | p50 c1 | p99 c1 | p99.9 c1 | max c1 | n c1 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| measure | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | idle | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | data-writes | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | display | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -247,9 +247,9 @@ Needs a free pin: `dbt flash kernel --measure --measure-gpio N`. All three stamp
 | measure | guition-jc4880p443c | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | idle | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | display | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -272,13 +272,13 @@ Idle is the share of wall time in the idle task, which also counts every interru
 
 | Kernel | Board | Role | Runs | idle % c0 | idle floor % c0 | own isr % c0 | idle % c1 | idle floor % c1 | own isr % c1 | usable MHz c0 | usable MHz c1 | CPU MHz | measured MHz c0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| measure | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | idle | 3 | 49.7 [49-51.2] | 48.2 [47.5-49.7] | 1.3 [1.3-1.3] | 81.3 [81.3-82.5] | 79.9 [79.8-81.1] | 1.3 [1.3-1.4] | 90.8 [81.9-95.2] | 120.9 [119.3-139.3] | 160 [160-160] | 160 [160-160] |
 | measure | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | data-writes | 3 | 32.8 [32.6-33] | 31.3 [31.1-31.5] | 1.3 [1.3-1.3] | 75.8 [74.8-78.4] | 74.4 [73.4-76.9] | 1.3 [1.3-1.4] | 64.9 [64-67.8] | 123.2 [117.2-126.8] | 160 [160-160] | 160 [160-160] |
+| measure | m5stack-cardputer | display | 3 | 53.2 [51.3-53.8] | 51.7 [49.8-52.4] | 1.3 [1.3-1.3] | 80.9 [80.8-82.7] | 79.5 [79.4-81.2] | 1.3 [1.3-1.3] | 90.8 [86.4-93.2] | 133.6 [121.9-137.7] | 160 [160-160] | 160 [160-160] |
 | measure | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -299,9 +299,9 @@ Idle is the share of wall time in the idle task, which also counts every interru
 | measure | guition-jc4880p443c | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | idle | 3 | 59 [58.8-59.2] | 58 [57.8-58.2] | 0.9 [0.9-0.9] | 86.2 [85.6-87.3] | 85.2 [84.6-86.1] | 0.9 [0.9-1.1] | 143.2 [139.9-145.6] | 213.3 [190.3-223.9] | 240 [240-240] | 240 [240-240] |
 | measure-cpu240 | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | display | 3 | 61.3 [58.5-62.3] | 60.3 [57.5-61.3] | 0.9 [0.9-0.9] | 86.6 [86-88.1] | 85.6 [85-87.1] | 0.9 [0.9-0.9] | 142 [142-151.2] | 196 [192.2-217.4] | 240 [240-240] | 240 [240-240] |
 | measure-cpu240 | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -324,13 +324,13 @@ Operation and stop times in microseconds, longest over the runs; a stop is one w
 
 | Kernel | Board | Role | Runs | writes | write max us | write stops | write stop max us | erases | erase max us | erase stops | erase stop max us |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| measure | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | idle | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | data-writes | 3 | 900 | 9610 | 900 | 4001.25 | 29 | 30300 | 29 | 29286.75 |
+| measure | m5stack-cardputer | display | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-receive | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -351,9 +351,9 @@ Operation and stop times in microseconds, longest over the runs; a stop is one w
 | measure | guition-jc4880p443c | wifi-usb | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | data-writes | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | idle | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | display | 3 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | display | 0 | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -376,13 +376,13 @@ WiFi in kB/s as the test app prints it, bala's control cycle in microseconds.
 
 | Kernel | Board | Role | Runs | send kB/s | receive kB/s | bala cycle max us | bala cycle mean us |
 |---|---|---|---|---|---|---|---|
-| measure | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | idle | 3 | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-receive | 0 | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | usb | 0 | not measured | not measured | not measured | not measured |
 | measure | m5stack-cardputer | wifi-usb | 0 | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | data-writes | 0 | not measured | not measured | not measured | not measured |
-| measure | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | data-writes | 3 | not measured | not measured | not measured | not measured |
+| measure | m5stack-cardputer | display | 3 | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured |
 | measure | lilygo-t-embed-cc1101 | wifi-receive | 0 | not measured | not measured | not measured | not measured |
@@ -403,9 +403,9 @@ WiFi in kB/s as the test app prints it, bala's control cycle in microseconds.
 | measure | guition-jc4880p443c | wifi-usb | 0 | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | data-writes | 0 | not measured | not measured | not measured | not measured |
 | measure | guition-jc4880p443c | display | 0 | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | idle | 0 | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | idle | 3 | not measured | not measured | not measured | not measured |
 | measure-cpu240 | m5stack-cardputer | wifi-send | 0 | not measured | not measured | not measured | not measured |
-| measure-cpu240 | m5stack-cardputer | display | 0 | not measured | not measured | not measured | not measured |
+| measure-cpu240 | m5stack-cardputer | display | 3 | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | idle | 0 | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | wifi-send | 0 | not measured | not measured | not measured | not measured |
 | measure-cpu240 | lilygo-t-embed-cc1101 | display | 0 | not measured | not measured | not measured | not measured |
