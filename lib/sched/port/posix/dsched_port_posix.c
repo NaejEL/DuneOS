@@ -210,11 +210,48 @@ void dsched_port_ipi(unsigned core)
 
 /* --- Time -------------------------------------------------------------------------------------------- */
 
-uint64_t dsched_port_now_us(void)
+static _Atomic uint64_t g_clock_offset_us;
+
+static _Atomic uint64_t g_epoch_us;
+
+static uint64_t host_raw_us(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
+}
+
+/* The clock starts near zero, as the chip's does, so that a test can set it close to 2^32. */
+static uint64_t host_epoch_us(void)
+{
+    uint64_t e = atomic_load_explicit(&g_epoch_us, memory_order_relaxed);
+    if (e == 0u) {
+        uint64_t zero = 0u;
+        atomic_compare_exchange_strong(&g_epoch_us, &zero, host_raw_us());
+        e = atomic_load_explicit(&g_epoch_us, memory_order_relaxed);
+    }
+    return e;
+}
+
+static uint64_t host_us(void)
+{
+    uint64_t epoch = host_epoch_us();
+    return host_raw_us() - epoch;
+}
+
+uint64_t dsched_port_now_us(void)
+{
+    return host_us() + atomic_load_explicit(&g_clock_offset_us, memory_order_relaxed);
+}
+
+void dsched_posix_set_clock(uint64_t now_us)
+{
+    uint64_t host = host_us();
+    uint64_t old = atomic_load_explicit(&g_clock_offset_us, memory_order_relaxed);
+    if (now_us < host + old) {
+        dsched_port_panic("the clock was set back");
+    }
+    atomic_store_explicit(&g_clock_offset_us, now_us - host, memory_order_relaxed);
 }
 
 void dsched_port_timer_arm(uint64_t deadline_us)
@@ -222,8 +259,10 @@ void dsched_port_timer_arm(uint64_t deadline_us)
     pcore_t *pc = this_core();
     struct itimerspec its;
     memset(&its, 0, sizeof(its));
-    if (deadline_us <= (uint64_t)INT64_MAX / 1000u / 2u) {
-        uint64_t ns = deadline_us * 1000u;
+    uint64_t off = atomic_load_explicit(&g_clock_offset_us, memory_order_relaxed);
+    uint64_t host_deadline = deadline_us > off ? deadline_us - off : 0u;
+    if (deadline_us != UINT64_MAX && host_deadline <= (uint64_t)INT64_MAX / 1000u / 2u) {
+        uint64_t ns = (host_deadline + host_epoch_us()) * 1000u;
         its.it_value.tv_sec = (time_t)(ns / 1000000000u);
         its.it_value.tv_nsec = (long)(ns % 1000000000u);
         if (its.it_value.tv_sec == 0 && its.it_value.tv_nsec == 0) {
@@ -431,6 +470,7 @@ void dsched_posix_run(const dsched_hooks_t *hooks, void (*setup)(void *arg), voi
     sigaction(SIG_SOFT, &sa, NULL);
     sigaction(SIG_TIMER, &sa, NULL);
 
+    (void)host_epoch_us();
     core_attach(0);
     dsched_init(hooks);
     if (setup != NULL) {
