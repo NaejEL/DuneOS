@@ -1,0 +1,24 @@
+# Measured RAM at idle: `dbt shell script tests/board/idf-611-ram.yaml --usb <path>`, three boots on
+# the 6.0.1 kernel and three on the 6.1.1 one, the same profile; the medians are compared by the
+# orchestrator (differences up to 256 B are noise, MemMinFree is not compared).
+description: MemFree, MemLargest and the free summary at idle, no NUL and no replacement character.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: free
+    status: 0
+    expect:
+      - '^Mem: +\d+ +\d+ +\d+ +0 +0 +\d+$'
+    expect_not:
+      - '\x00'
+      - '�'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - '^MemLargest: +\d+ kB$'
+    expect_not:
+      - '\x00'
+      - '�'

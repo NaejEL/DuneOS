@@ -130,8 +130,8 @@ Root discovery follows a fixed order so a plugin works whether or not the SDK's
 own environment script has been sourced: a `DUNEOS_<SDK>_ROOT` environment
 variable, then a `.duneos_<sdk>` file at the repo root, then known install paths,
 then a `PATH` scan. The ESP-IDF plugin delegates to `find_idf_root()` in
-`tools/dbt/toolchain/_esp_idf_env.py`, which additionally pins the required **v6.0.x** and
-understands the version-namespaced VSCode-installer layouts.
+`tools/dbt/toolchain/_esp_idf_env.py`, which additionally pins the required **v6.1.x** and
+understands the version-namespaced installer layouts.
 
 ### RISC-V and ESP32-P4 today
 

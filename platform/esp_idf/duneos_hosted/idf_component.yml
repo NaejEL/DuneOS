@@ -3,7 +3,9 @@
 # `wifi.transport: esp_hosted_sdio`: platform/esp_idf/setup.cmake excludes it everywhere
 # else, so no other board's component manager run (nor its dependencies.lock) sees these
 # two. The pair is the one the Guition's shipped ESP32-C6 firmware (esp_hosted slave 2.3.0)
-# is known to answer, and the lowest one that builds on ESP-IDF v6.0.1 (selected 2026-12-19).
+# is known to answer (selected 2026-12-19 on ESP-IDF v6.0.1). Since ESP-IDF 6.1 the esp_wifi
+# component holds the remote shim itself: the managed one stays only as esp_hosted's
+# dependency and links nothing.
 dependencies:
   espressif/esp_hosted:
     version: "==2.11.7"

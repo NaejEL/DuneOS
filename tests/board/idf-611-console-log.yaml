@@ -1,0 +1,50 @@
+# Console log after many commands (Core and Guition, the boards whose ESP-IDF log goes to the
+# console): `dbt shell script tests/board/idf-611-console-log.yaml --usb <path>`. After ten
+# commands, a command whose output is redirected must hold the command's text and no ESP-IDF
+# log line. The kernel error itself is provoked by the orchestrator (a refused open) and read on
+# the console transcript, which is where it must appear.
+description: Ten commands, then a redirected one; its file holds no log line.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: echo one
+    status: 0
+  - kind: run
+    command: echo two
+    status: 0
+  - kind: run
+    command: echo three
+    status: 0
+  - kind: run
+    command: echo four
+    status: 0
+  - kind: run
+    command: echo five
+    status: 0
+  - kind: run
+    command: echo six
+    status: 0
+  - kind: run
+    command: echo seven
+    status: 0
+  - kind: run
+    command: echo eight
+    status: 0
+  - kind: run
+    command: echo nine
+    status: 0
+  - kind: run
+    command: echo ten
+    status: 0
+  - kind: run
+    command: ps > /tmp/idf611-ps.txt
+    status: 0
+  - kind: run
+    command: cat /tmp/idf611-ps.txt
+    status: 0
+    expect_not:
+      - '^[EWI] \(\d+\) '
+  - kind: run
+    command: rm /tmp/idf611-ps.txt
+    status: 0

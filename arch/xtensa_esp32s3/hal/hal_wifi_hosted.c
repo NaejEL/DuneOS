@@ -101,25 +101,6 @@ static wifi_mode_t mode_of(hal_wifi_mode_t m)
     }
 }
 
-/* The SDMMC controller is one object shared by the SD card (slot 0) and the companion (slot 1).
- * ESP-IDF's sdmmc_host_init() creates it every time it is called and the second creation fails
- * with "no available sd host controller", which aborts esp_hosted: the first creation, by
- * whoever comes first, is the only one that reaches the driver. */
-esp_err_t __real_sdmmc_host_init(void);
-static bool s_sdmmc_host_created;
-
-esp_err_t __wrap_sdmmc_host_init(void)
-{
-    if (s_sdmmc_host_created)
-        return ESP_OK;
-    esp_err_t err = __real_sdmmc_host_init();
-    if (err == ESP_OK || err == ESP_ERR_INVALID_STATE) {
-        s_sdmmc_host_created = true;
-        return ESP_OK;
-    }
-    return err;
-}
-
 static void on_hosted_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg; (void)base; (void)data;

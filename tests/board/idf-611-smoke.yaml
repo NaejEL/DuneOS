@@ -1,0 +1,38 @@
+# Boot, all boards: `dbt shell script tests/board/idf-611-smoke.yaml --usb <path>`, run once per
+# kernel (ESP-IDF 6.0.1 base, then 6.1.1). Three boots, each with a clean klog, and the boot stack
+# margin on the line the kernel prints (>= 844 B).
+description: Three boots with a clean klog each, and the boot-stack margin read back.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: echo boot-1
+    status: 0
+    expect:
+      - '^boot-1$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: idf-611-klog-1.txt
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: echo boot-2
+    status: 0
+    expect:
+      - '^boot-2$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: idf-611-klog-2.txt
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: echo boot-3
+    status: 0
+    expect:
+      - '^boot-3$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: idf-611-klog-3.txt

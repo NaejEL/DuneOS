@@ -121,4 +121,4 @@ def test_kernel_flash_on_an_ordinary_port_still_uses_idf_py(monkeypatch, tmp_pat
                         lambda root, args, **kw: seen.setdefault("args", args) and 0)
     ESP_IDF.flash_kernel(tmp_path, "/dev/ttyS0", 460800,
                          _resolve("/dev/ttyS0").reset_args())
-    assert seen["args"] == ["-B", str(tmp_path), "-p", "/dev/ttyS0", "flash"]
+    assert seen["args"] == ["-B", str(tmp_path), "-p", "/dev/ttyS0", "flash", "--all"]

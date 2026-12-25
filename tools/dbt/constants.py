@@ -128,7 +128,7 @@ def riscv_float_abi(cpu: str) -> str:
 
 
 # FreeRTOS RISC-V `RvFPUSaveArea`: 32 registers and fcsr, carved from the bottom of the stack
-# of every task that touches the FPU (riscv/rvruntime-frames.h in ESP-IDF 6.0.1).
+# of every task that touches the FPU (riscv/rvruntime-frames.h in ESP-IDF 6.0.1 and 6.1.1).
 RISCV_FPU_SAVE_BYTES = 132
 
 

@@ -650,7 +650,7 @@ def parse_flash_args(text: str) -> tuple[dict[str, str], list[tuple[int, str]]]:
 
     Returns ({option: value}, [(offset, relative binary path)]).
 
-    Option keys are normalised to the hyphenated spelling. ESP-IDF v6.0.1
+    Option keys are normalised to the hyphenated spelling. ESP-IDF v6.1.1
     emits `--flash-size` (esptool_py/project_include.cmake, FLASH_SUB_ARGS)
     while older versions emitted `--flash_size`; a lookup that guesses wrong
     silently falls back to a default image size, which is exactly the bug this
@@ -807,7 +807,7 @@ def _qemu_missing():
     print("  Tried: $DUNEOS_QEMU, the ESP-IDF tools tree "
           "(~/.espressif/tools/qemu-xtensa/<version>/qemu/bin), PATH, then\n"
           "  `idf_tools.py install qemu-xtensa` (expected version "
-          "esp_develop_9.2.2_20250817).", file=sys.stderr)
+          "esp_develop_9.2.2_20260417).", file=sys.stderr)
     print("  See docs/qemu-test-bench.md.", file=sys.stderr)
     sys.exit(EXIT_QEMU_MISSING)
 
@@ -1028,6 +1028,9 @@ def cmd_qemu(args) -> None:
     # bench configuration problem, so it must reach CI as EXIT_CONFIG.
     from .sdkconfig_check import enforce as enforce_sdkconfig
     with _as_config_error("stale cached sdkconfig"):
+        stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+        if stale:
+            sys.exit(f"ERROR: {stale}")
         enforce_sdkconfig(board, sdkconfig)
 
     if not getattr(args, "no_build", False):

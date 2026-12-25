@@ -193,12 +193,13 @@ jobs:
           # NET-SEND-01 added 4 (the TCP_SNDLOWAT row is the record, the lwIP component carries it exactly once, the parser sees a missing or different definition, the send sweep scripts cover every chunk and mode) and raised it by 4; its host suites have no CI floor.
           # FLASH-LOOKUP-01 added 2 (test_readdir_no_stat.py: no listing calls stat() before it reads d_type, with its planted case) and raised it by 2; test_flash_lookup is a host C suite, which has no CI floor.
           # Train 2026-12-24 added 5 (test_app_data_deploy.py: the deploy sweep removes only recorded programs, on a directory and over MTP, never a path outside bin and apps, nothing after a failed deploy) and set the floor to what runs here: 4567 collected, less the 27 this job skips (16 with nothing to check, 11 for want of a cross compiler).
+          # IDF-611-01 added 41 (eleven in test_ram04_bspgen.py: a quad flash drops the octal driver, an octal or undeclared one keeps it, the refusals, an old build directory; one in test_kernel_build_dir_flow.py; one in test_qemu.py: the emulator of the selected ESP-IDF's own tools directory; 26 in tools/dbt/tests/test_idf_611_toolchain.py and test_sd_host_invariants.py: the 6.1.x gate and its refusals, the activation layouts, a stale build directory, the full flash, the CI and QEMU pins, the companion's own ESP-IDF, the board scripts, the DSI callback, no SDMMC wrap, the Kconfig defaults, the lock file, the log writer, the build step refusing a stale directory, the radio settings of sdkconfig.defaults on a chip without a radio, FatFs buffers in PSRAM, an ESP-IDF behind a symlink, the app compiler of the selected ESP-IDF) and set it to what runs here: 4608 collected, less the same 27 this job skips; test_console_log is a host C suite, which has no CI floor.
           # BENCH-FIX-01 added 23 (test_action_menu_redraw.py, test_supervisor_launch_result.py, test_net_daemon_single_start.py and the hostapd stage rows of test_rambudget.py) and raised it by 23; its host suites have no CI floor.
           # STOP-FORCE-01 added 14 (test_kernel_sections.py: every export has a class, each class goes through its section, no task is deleted without the check, each defect proven on a copy in memory) and raised it by 14; its other suites are host C suites, which have no CI floor.
           # STOP-FORCE-01 fix round 2 added 5 (test_kernel_sections.py: the launching exports are wrapped, a launch with no section is found, the exports taking the supervisor lock are not pure, a section ends as a safe point only at depth 0, the load ends without one) and raised it by 5.
           # STOP-FORCE-01 verifier round 1 added 9 (test_kernel_sections.py: /dev reads run in a section unless the driver declares read_waits, a launch and a spawn are one section, the timer's refused post goes through the policy, a wrapper is compiled where its export is) and raised it by 9.
           # STOP-FORCE-01 verifier round 2 added 3 (test_kernel_sections.py: an ignored stop is ended at the outermost section end only, with its two planted cases) and raised it by 3.
-          FLOOR=4594
+          FLOOR=4635
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -339,7 +340,7 @@ jobs:
   kernel-build:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -411,7 +412,7 @@ jobs:
   qemu-smoke:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -475,7 +476,7 @@ jobs:
   profile-check:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     steps:
       - uses: actions/checkout@v4
       - name: Fetch submodules (retry)
@@ -526,7 +527,7 @@ jobs:
   apps-build:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -575,7 +576,7 @@ jobs:
   apps-buildall:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:
@@ -621,7 +622,7 @@ jobs:
   profile-pack:
     needs: discover
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.1
+    container: espressif/idf:v6.1.1
     strategy:
       fail-fast: false
       matrix:

@@ -1,7 +1,8 @@
-"""RAM-04: the typed board keys `flash_driver` and `dcache_kb`.
+"""The typed board keys `flash_driver`, `dcache_kb` and `flash_mode`.
 
 `flash_driver: rom` selects the ESP32-S3 ROM SPI flash driver (CONFIG_SPI_FLASH_ROM_IMPL),
-`dcache_kb` the size of the data cache (CONFIG_ESP32S3_DATA_CACHE_*KB). Both are typed so
+`dcache_kb` the size of the data cache (CONFIG_ESP32S3_DATA_CACHE_*KB), and `flash_mode`
+says whether ESP-IDF's octal flash driver is needed. They are typed so
 bspgen can refuse them on a target or a flash that cannot take them; a raw `kconfig:`
 entry would not be checked.
 """
@@ -26,7 +27,9 @@ ROM = "CONFIG_SPI_FLASH_ROM_IMPL"
 DC16 = "CONFIG_ESP32S3_DATA_CACHE_16KB"
 DC32 = "CONFIG_ESP32S3_DATA_CACHE_32KB"
 DC64 = "CONFIG_ESP32S3_DATA_CACHE_64KB"
-TYPED = ("flash_driver", "dcache_kb")
+TYPED = ("flash_driver", "dcache_kb", "flash_mode")
+OCTAL_DRIVER = "CONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP"
+OCTAL_FLASH = "CONFIG_ESPTOOLPY_OCT_FLASH"
 
 
 def _load_bspgen():
@@ -129,9 +132,54 @@ def test_raw_kconfig_cannot_bypass_the_typed_keys(tmp_path, entry):
     assert "typed key" in proc.stderr
 
 
-def test_both_keys_are_known():
+def test_the_typed_keys_are_known():
     for key in TYPED:
         assert key in BSPGEN.KNOWN_BOARD_KEYS
+
+
+def test_a_quad_flash_drops_the_octal_driver(tmp_path):
+    text = fragment(tmp_path, board(flash_mode="quad"))
+    assert f"# {OCTAL_DRIVER} is not set" in text.splitlines()
+    assert OCTAL_FLASH not in text
+
+
+def test_an_octal_flash_keeps_its_driver(tmp_path):
+    """Declared with the typed key, declared raw, or not declared at all: only `quad` may
+    drop the driver, since ESP-IDF aborts at start-up on an octal flash without it."""
+    assert f"{OCTAL_FLASH}=y" in fragment(tmp_path, board(flash_mode="octal")).splitlines()
+    for b in (board(flash_mode="octal"), board(), board(kconfig=[f"{OCTAL_FLASH}=y"])):
+        assert f"{OCTAL_DRIVER}=y" in fragment(tmp_path, b).splitlines()
+    assert OCTAL_DRIVER not in (REPO_ROOT / "sdkconfig.defaults").read_text(encoding="utf-8")
+    assert OCTAL_DRIVER not in fragment(tmp_path, board(cpu="esp32c3"))
+
+
+def test_removing_quad_makes_the_old_build_directory_refused(tmp_path):
+    """The directory caches "is not set", which no longer matches anything unless the
+    fragment says the driver is on."""
+    fragment(tmp_path, board(flash_mode="quad"))
+    cached = tmp_path / "sdkconfig"
+    cached.write_text((tmp_path / "sdkconfig.board").read_text(encoding="utf-8"), encoding="utf-8")
+    fragment(tmp_path, board())
+    conflicts = sdkconfig_check.find_conflicts(
+        sdkconfig_check.declared_config([tmp_path / "sdkconfig.board"]),
+        sdkconfig_check.parse_sdkconfig(cached.read_text(encoding="utf-8")))
+    assert OCTAL_DRIVER in [c[0] for c in conflicts]
+
+
+@pytest.mark.parametrize("extra, named", [
+    ({"flash_mode": "opi"}, "flash_mode"),
+    ({"flash_mode": True}, "flash_mode"),
+    ({"flash_mode": "quad", "cpu": "esp32"}, "flash_mode"),
+    ({"flash_mode": "quad", "cpu": "esp32p4"}, "flash_mode"),
+    ({"flash_mode": "quad", "kconfig": [f"{OCTAL_FLASH}=y"]}, "flash_mode"),
+    ({"flash_mode": "octal", "flash_driver": "rom"}, "flash_driver"),
+    ({"kconfig": [f"{OCTAL_DRIVER}=n"]}, "flash_mode"),
+    ({"kconfig": [f"# {OCTAL_DRIVER} is not set"]}, "kconfig"),
+])
+def test_a_flash_mode_that_could_lose_the_driver_is_refused(tmp_path, extra, named):
+    proc = run_bspgen(tmp_path, board(**extra))
+    assert proc.returncode != 0
+    assert named in proc.stderr
 
 
 def board_yamls():
@@ -144,13 +192,15 @@ def test_regenerated_fragment_carries_the_lines_only_where_declared(path, regene
     declared = sdkconfig_check.declared_config(
         [regenerated_root / "boards" / path.parent.name / "sdkconfig.board"])
     assert (declared.get(ROM) == "y") == (spec.get("flash_driver") == "rom")
+    assert (declared.get(OCTAL_DRIVER) == NOT_SET) == (spec.get("flash_mode") == "quad")
     want = spec.get("dcache_kb")
     for kb, sym in ((16, DC16), (32, DC32), (64, DC64)):
         assert (declared.get(sym) == "y") == (want == kb), sym
 
 
 TYPED_SYMBOLS = {"flash_driver": (ROM,),
-                 "dcache_kb": (DC16, DC32, DC64)}
+                 "dcache_kb": (DC16, DC32, DC64),
+                 "flash_mode": (OCTAL_DRIVER, OCTAL_FLASH)}
 NOT_SET = sdkconfig_check.NOT_SET
 
 

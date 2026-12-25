@@ -8,7 +8,7 @@
 
 The T-Embed once froze in a bulk MSC write. This
 page records what was read in the sources the build pins (`esp_tinyusb` 2.2.0 from
-`dependencies.lock`, ESP-IDF v6.0.1) and what the kernel now does about it. The
+`dependencies.lock`, and ESP-IDF v6.0.1, the version of that time) and what the kernel now does about it. The
 root cause is **not** proven; only a run on the board can prove the fix.
 
 The T-Embed carries the SD card (CS 13), the ST7789 (CS 41) and the CC1101

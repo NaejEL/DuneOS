@@ -58,7 +58,7 @@ everything else is DuneOS.
   JC4880P443C touchscreen board; the architecture seams (OSAL, HAL,
   `arch.cmake`) aim further still — the Cortex-M family (STM32, RP2040,
   nRF52, …) and eventually x86_64.
-- **Toolchain:** ESP-IDF v6.0.1, CMake, `xtensa-esp32s3-elf-gcc`, and the `dbt`
+- **Toolchain:** ESP-IDF v6.1.1, CMake, `xtensa-esp32s3-elf-gcc`, and the `dbt`
   Python tool for apps and system images.
 - **App format:** ET_REL ELF (relocatable object), ISA-specific, carrying a JSON
   manifest in a dedicated ELF section.

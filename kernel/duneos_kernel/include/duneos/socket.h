@@ -5,7 +5,7 @@
  * Apps compiled outside ESP-IDF do not have sys/socket.h or lwIP headers.
  * Include this header in place of any system socket headers.
  *
- * Layout matches ESP-IDF v6.0.1 lwIP (Xtensa little-endian, LWIP_SOCKET_HAVE_SA_LEN=1):
+ * Layout matches ESP-IDF v6.1.1 lwIP (Xtensa little-endian, LWIP_SOCKET_HAVE_SA_LEN=1):
  *   sa_family_t is u8_t and every sockaddr begins with a u8_t length byte
  *   (sin_len / sa_len / s2_len).  This puts sa_family at BYTE OFFSET 1.  Getting
  *   this wrong makes bind()/connect() fail lwIP's IS_SOCK_ADDR_TYPE_VALID check
