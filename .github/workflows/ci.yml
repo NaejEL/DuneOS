@@ -340,6 +340,7 @@ jobs:
     outputs:
       kernel_boards: ${{ steps.matrix.outputs.kernel_boards }}
       qemu_boards: ${{ steps.matrix.outputs.qemu_boards }}
+      arm_boards: ${{ steps.matrix.outputs.arm_boards }}
       check_profiles: ${{ steps.matrix.outputs.check_profiles }}
       build_profiles: ${{ steps.matrix.outputs.build_profiles }}
       pack_boards: ${{ steps.matrix.outputs.pack_boards }}
@@ -412,6 +413,38 @@ jobs:
           else
             echo "boards/$BOARD/ram_budget.yaml has no network.static: nothing to check"
           fi
+
+  # The RP2350 family builds with the pinned xPack compiler and the pico-sdk register headers,
+  # fetched by dbt and checked by sha256: no ESP-IDF container, and the PATH is never searched.
+  arm-image:
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.discover.outputs.arm_boards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Cache the neutral tools
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/duneos/tools
+          key: neutral-tools-${{ hashFiles('tools/dbt/toolchain/pins.yaml') }}
+      - name: Fetch the pinned tools
+        run: |
+          python -m pip install -c tools/constraints.txt pyyaml
+          python tools/dbt/toolchain/neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk
+      - name: Build the image for ${{ matrix.board }}
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          echo "$BOARD" > .duneos_board
+          python tools/dbt.py flash kernel --build-only
 
   # Hardware-free boot + loader smoke test (ADR 039 / SPEC-leg-27).
   # One job per board: sdkconfig is board-specific and CMake aborts on an

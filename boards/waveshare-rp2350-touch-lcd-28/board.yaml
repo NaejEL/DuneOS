@@ -1,0 +1,76 @@
+board:
+  name: "waveshare-rp2350-touch-lcd-28"
+  arch: arm_cortex_m
+  sdk: pico-sdk
+  cpu: rp2350
+  # Waveshare RP2350-Touch-LCD-2.8: RP2350A, no PSRAM, USB-C on the chip's own USB.
+  # Sources: SCH = Waveshare schematic RP2350-Touch-LCD-2.8-Schematic.pdf (its GPIO table);
+  # BSP = headers of the maker's V2 demo (C/libraries/bsp); DS = RP2350 datasheet, 2026-11-19.
+  # The first image on this chip is a bare scheduler image: no file system, no loader, no app.
+  # source: SCH-1 Core, W25Q128JVSIQ on QSPI (16 MB)
+  flash_size_mb: 16
+  # source: SCH-1 Core, no PSRAM part on the board
+  psram_size_mb: 0
+  # The micro SD slot is not declared yet (its lines are listed at the end).
+  has_sd: false
+
+  # GPIO26 high keeps the battery supply on; it has no effect on USB power.
+  # source: SCH-1 table GPIO26 BAT_EN; BSP bsp_battery.h BSP_BAT_EN_PIN
+  pwr_enable_pin: 26
+
+  uart:
+    # The 4-pin connector (SCH-1 Interface, J5).
+    - id: 0
+      # source: SCH-1 table GPIO0 TXD
+      tx_pin: 0
+      # source: SCH-1 table GPIO1 RXD
+      rx_pin: 1
+      default_baud: 115200
+
+  spi:
+    # SPI1 serves the display only (SCH-1 table, BSP bsp_st7789.h BSP_ST7789_SPI_NUM spi1).
+    - id: 1
+      # source: SCH-1 table GPIO11 LCD MOSI
+      mosi_pin: 11
+      # source: SCH-1 table GPIO12 LCD MISO
+      miso_pin: 12
+      # source: SCH-1 table GPIO10 LCD SCK
+      clk_pin: 10
+      role: raw
+      max_freq_hz: 40000000
+
+  display:
+    driver: st7789
+    # source: ST7789T3 specification, the 2.8 inch 240 x 320 panel of the maker's demo
+    width: 240
+    # source: ST7789T3 specification, the 2.8 inch 240 x 320 panel of the maker's demo
+    height: 320
+    spi_id: 1
+    # source: SCH-1 table GPIO13 LCD CS
+    cs_pin: 13
+    # source: SCH-1 table GPIO14 LCD D/C
+    dc_pin: 14
+    # source: SCH-1 table GPIO15 LCD RST
+    rst_pin: 15
+    # source: SCH-1 table GPIO16 LCD BL
+    bl_pin: 16
+    # The backlight pin drives a transistor with a pull-down: high is on (SCH-1 LCD, Q3).
+    backlight:
+      mode: switch
+    freq_hz: 40000000
+    # source: BSP bsp_st7789.h BSP_ST7789_ROTATION 0
+    rotation: 0
+
+  # Declared later, with the DuneOS kernel on this chip (all from the SCH-1 GPIO table):
+  #   touch    CST3530 at 0x58 on I2C1, SDA 6, SCL 7, RST 17, INT 18   (BSP bsp_cst3530.h)
+  #   imu      QMI8658 at 0x6B on I2C1 (SDA 6, SCL 7), INT1 8, INT2 9  (BSP bsp_qmi8658.h)
+  #   clock    PCF85063 at 0x51 on I2C1, INT 5                          (BSP bsp_pcf85063.h)
+  #   sd_card  micro SD on four data lines: CLK 19, CMD 20, D0 21, D1 22, D2 23, D3 24
+  #            (the demo's SDIO example puts CLK at D0 minus 2)
+  #   battery  ADC GPIO27 through a 200k / 100k divider; GPIO25 reads the power key
+  #   header   J4 carries GPIO28 and GPIO29
+  #
+  # Audio is declared nowhere and NEVER DRIVEN: GPIO2 (I2S BCK), GPIO3 (I2S LRCK) and
+  # GPIO4 (I2S DIN) go to the PCM5101 converter, and the amplifier behind it has no control
+  # pin: it is always on (SCH-1 Codec, Power Amplifier). No image of this project sets
+  # those three pins as outputs.

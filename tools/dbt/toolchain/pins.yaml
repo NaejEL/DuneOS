@@ -40,7 +40,7 @@ tools:
 
   pico-sdk:
     version: 2.3.1
-    role: register headers and clock set-up of the RP2350 (commit 98a542c1)
+    role: register headers and clock set-up of the RP2350 (tag 2.3.1, commit 079c6f39)
     unpacked: pico-sdk-2.3.1
     hosts:
       any:

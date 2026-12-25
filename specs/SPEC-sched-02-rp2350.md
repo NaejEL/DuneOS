@@ -96,7 +96,7 @@ Owner's rule: only the Xtensa compiler comes from Espressif. **Recommendation: t
 | `arm-none-eabi-gcc` xPack | 15.2.1-1.1 | 307 MB | `da6a49ad4003944b823c6c93702a8787c922ab34bd7e918ec0eaf6933a9b1ff6` |
 | `riscv-none-elf-gcc` xPack | 15.2.0-1 | 433 MB | `aaaa8060c914851a3e5ee1ba82cc3d6f80972f90638a05c6e823a37557a33758` |
 | `qemu-arm` xPack (tests) | 9.2.4-1 | 37 MB | `203dc2c71e25fcf97b95181328e9b888cc8092ff404bffd4d267b9defabcb698` |
-| pico-sdk (release asset, not the tag archive, whose checksum differs) | 2.3.1, `98a542c1` | 2.7 MB | `4cd9f1f36feb34b6853ca866b5e0d977e3d344a361b9b7c94ae383693303591a` |
+| pico-sdk (release asset, not the tag archive, whose checksum differs) | 2.3.1, tag commit `079c6f39` (the spec first said `98a542c1`, which the archive header does not carry) | 2.7 MB | `4cd9f1f36feb34b6853ca866b5e0d977e3d344a361b9b7c94ae383693303591a` |
 
 Why xPack:
 - One project and one GCC generation for both architectures, the same 15.2 as our ESP32 boards.

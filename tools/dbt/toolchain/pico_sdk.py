@@ -15,6 +15,9 @@ SDK_SLUG = "pico_sdk"
 ARCH     = ["arm_cortex_m"]
 TOOLCHAIN_MARKER = ".duneos_pico_sdk"
 ROOT_ENV = "DUNEOS_PICO_SDK_ROOT"
+USES_SDKCONFIG = False   # no Kconfig on this chip: dbt skips the sdkconfig guard
+SUPPORTS_RAM_LOAD = True
+SUPPORTS_CONFORMANCE = True
 
 import os
 import platform
@@ -156,8 +159,19 @@ def _not_yet(what: str) -> int:
 
 
 def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
-                 sdkconfig: Path | None = None, stream=None) -> int:
-    return _not_yet("building the image")
+                 sdkconfig: Path | None = None, stream=None, conformance: bool = False) -> int:
+    from . import pico_image
+    sdk = sdk_dir()
+    if sdk is None:
+        print(f"ERROR: {explain_missing()}", file=sys.stderr)
+        return 1
+    tc = find_compiler("arm_cortex_m", "rp2350")
+    build_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        return pico_image.build(board_dir, build_dir, tc, sdk, conformance=conformance, stream=stream)
+    except pico_image.ImageError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
 
 
 def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],

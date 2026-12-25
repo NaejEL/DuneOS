@@ -28,6 +28,7 @@ EXPECTED = {
                       "guition-jc4880p443c", "kincony-A16",
                       "lilygo-t-embed-cc1101", "m5stack-cardputer", "m5stack-core"],
     "qemu_boards": ["esp32s3-qemu", "esp32s3-qemu-psram"],
+    "arm_boards": ["waveshare-rp2350-touch-lcd-28"],
     "check_profiles": ["cardputer-default", "cardputer-full", "cardputer-net",
                        "cardputer-recovery", "cardputer-release",
                        "esp32c3-devkitc-default", "esp32p4-devkitm-default",
@@ -109,13 +110,13 @@ def assert_expected_membership(matrix: dict) -> None:
 def assert_complete(matrix: dict, root: Path) -> None:
     """Every board in exactly one bucket; every profile accounted for."""
     buckets = (set(matrix["kernel_boards"]), set(matrix["qemu_boards"]),
-               set(matrix["excluded"]))
+               set(matrix["arm_boards"]), set(matrix["excluded"]))
     for path in (root / "boards").glob("*/board.yaml"):
         hits = [b for b in buckets if path.parent.name in b]
         assert len(hits) == 1, f"{path.parent.name} is in {len(hits)} buckets"
     assert matrix["orphan_profiles"] == [], (
         "profiles naming no existing board: " + ", ".join(matrix["orphan_profiles"]))
-    buildable = buckets[0] | buckets[1]
+    buildable = buckets[0] | buckets[1] | buckets[2]
     for path in (root / "profiles").glob("*/profile.yaml"):
         name = path.parent.name
         board = yaml.safe_load(path.read_text()).get("board")
@@ -456,3 +457,27 @@ def test_ci_matrix_counts_the_members_of_a_group(tmp_path):
     path.write_text(yaml.safe_dump({"name": "p", "board": "b", "apps_flash": [
         "e1", {"group": "three"}, "m2"], "apps_sd": ["e2"]}))
     assert ci_matrix._profiles(tmp_path)["p"]["n_apps"] == 3 + 2
+
+
+def test_the_rp2350_board_is_an_arm_board_built_by_a_job_without_esp_idf(tmp_path):
+    from dbt.ci_matrix import arch_dir_for_cpu
+    assert arch_dir_for_cpu("rp2350") == "arm_cortex_m"
+    assert (REPO_ROOT / "arch" / "arm_cortex_m" / "arch.cmake").is_file()
+    matrix = discover(REPO_ROOT)
+    assert matrix["arm_boards"] == ["waveshare-rp2350-touch-lcd-28"]
+    assert "waveshare-rp2350-touch-lcd-28" not in matrix["kernel_boards"]
+    jobs = workflow_from(CI_YML.read_text(encoding="utf-8"))["jobs"]
+    readers = [name for name, job in jobs.items()
+               if "outputs.arm_boards" in str((job.get("strategy") or {}).get("matrix"))]
+    assert readers, "no CI job reads arm_boards"
+    for name in readers:
+        assert "container" not in jobs[name], f"{name} runs in a container: it must not use ESP-IDF"
+        text = str(jobs[name])
+        assert "idf" not in text.lower(), name
+
+
+def test_an_arm_board_without_its_arch_folder_is_excluded(tmp_path):
+    write_board(tmp_path, "arm-synth", cpu="rp2350")
+    matrix = discover(tmp_path)
+    assert matrix["arm_boards"] == []
+    assert "arm_cortex_m" in matrix["excluded"]["arm-synth"]
