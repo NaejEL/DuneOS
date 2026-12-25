@@ -4,11 +4,22 @@
  * (BSD-3-Clause), which track the datasheet of 2026-11-19; each function names its section. */
 #include <stdint.h>
 
-#define RP2350_REG(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
+#include "board_config.h"
 
-/* GPIO2, 3 and 4 carry I2S to the audio converter, whose amplifier has no control pin: it is
- * always on. Nothing here ever drives them (boards/waveshare-rp2350-touch-lcd-28/board.yaml). */
-#define RP2350_GPIO_NEVER_DRIVEN_MASK ((1u << 2) | (1u << 3) | (1u << 4))
+/* The host test of hal_ws2812.c replaces the accessor with a model of the registers. */
+#ifndef RP2350_REG
+#define RP2350_REG(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
+#endif
+
+/* The pins of an audio bus the board declares (`audio:` in board.yaml) are never driven by an image: on the
+ * boards that have one, the converter's amplifier has no control pin and is always on. A board with no
+ * audio declares none and every pin is free. */
+#ifdef DUNEOS_AUDIO_BCLK_PIN
+#define RP2350_GPIO_NEVER_DRIVEN_MASK \
+    ((1u << DUNEOS_AUDIO_BCLK_PIN) | (1u << DUNEOS_AUDIO_WS_PIN) | (1u << DUNEOS_AUDIO_DOUT_PIN))
+#else
+#define RP2350_GPIO_NEVER_DRIVEN_MASK 0u
+#endif
 #define RP2350_GPIO_COUNT 30u
 
 typedef struct {
@@ -28,8 +39,19 @@ const char *rp2350_reset_cause(const rp2350_info_t *info);
  * RP2350_GPIO_NEVER_DRIVEN_MASK are refused with -1. */
 int rp2350_gpio_init_output(unsigned pin, int level);
 int rp2350_gpio_put(unsigned pin, int level);
+/* Hands a pin to a peripheral: pad ready for it (isolation and output-disable off, input on), then FUNCSEL
+ * `funcsel` (§9.4 table). Refused like the other calls. */
+int rp2350_gpio_function(unsigned pin, unsigned funcsel);
 uint32_t rp2350_gpio_ctrl(unsigned pin);   /* IO_BANK0 GPIOn_CTRL, read only */
 uint32_t rp2350_gpio_status(unsigned pin); /* IO_BANK0 GPIOn_STATUS, read only */
+
+/* §11 PIO0, state machine 0: a WS2812 data line. `order` is the board's LEDSTRIP order id (grb 0, rgb 1, brg 2,
+ * rbg 3, gbr 4, bgr 5). Init takes the block out of reset and starts the program at 800 kHz for a system clock of
+ * sys_hz; put queues one pixel (0 on success, -1 when the FIFO stayed full) and returns, the PIO shifts it out. */
+#define RP2350_WS2812_GRB 0u
+uint32_t rp2350_ws2812_word(uint8_t r, uint8_t g, uint8_t b, unsigned order);
+int rp2350_ws2812_init(unsigned pin, uint32_t sys_hz);
+int rp2350_ws2812_put(uint32_t word);
 
 /* §12.1 UART (PL011). Polled; neither call ever waits. */
 void rp2350_uart0_init(uint32_t clk_peri_hz, uint32_t baud, unsigned tx_pin, unsigned rx_pin);

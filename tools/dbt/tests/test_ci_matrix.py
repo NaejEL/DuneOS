@@ -28,7 +28,7 @@ EXPECTED = {
                       "guition-jc4880p443c", "kincony-A16",
                       "lilygo-t-embed-cc1101", "m5stack-cardputer", "m5stack-core"],
     "qemu_boards": ["esp32s3-qemu", "esp32s3-qemu-psram"],
-    "arm_boards": ["waveshare-rp2350-touch-lcd-28"],
+    "arm_boards": ["waveshare-rp2350-lcd-147", "waveshare-rp2350-touch-lcd-28"],
     "check_profiles": ["cardputer-default", "cardputer-full", "cardputer-net",
                        "cardputer-recovery", "cardputer-release",
                        "esp32c3-devkitc-default", "esp32p4-devkitm-default",
@@ -464,8 +464,9 @@ def test_the_rp2350_board_is_an_arm_board_built_by_a_job_without_esp_idf(tmp_pat
     assert arch_dir_for_cpu("rp2350") == "arm_cortex_m"
     assert (REPO_ROOT / "arch" / "arm_cortex_m" / "arch.cmake").is_file()
     matrix = discover(REPO_ROOT)
-    assert matrix["arm_boards"] == ["waveshare-rp2350-touch-lcd-28"]
-    assert "waveshare-rp2350-touch-lcd-28" not in matrix["kernel_boards"]
+    assert matrix["arm_boards"] == ["waveshare-rp2350-lcd-147", "waveshare-rp2350-touch-lcd-28"]
+    for name in matrix["arm_boards"]:
+        assert name not in matrix["kernel_boards"]
     jobs = workflow_from(CI_YML.read_text(encoding="utf-8"))["jobs"]
     readers = [name for name, job in jobs.items()
                if "outputs.arm_boards" in str((job.get("strategy") or {}).get("matrix"))]

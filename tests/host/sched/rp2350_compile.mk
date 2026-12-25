@@ -4,7 +4,7 @@
 
 RPC_ARM  := $(ROOT)/arch/arm_cortex_m/sched
 RPC_CHIP := $(ROOT)/arch/rp2350/sched
-RPC_SRC  := $(RPC_CHIP)/dsched_rp2350.c $(RPC_CHIP)/dsched_ticket_lock.c $(RPC_CHIP)/dsched_rp2350_arm.c \
+RPC_SRC  := $(RPC_CHIP)/dsched_rp2350.c $(RPC_CHIP)/dsched_ticket_lock.c $(RPC_ARM)/dsched_rp2350_arm.c \
             $(RPC_ARM)/dsched_port_armv8m.c
 RPC_INC  := -I$(ROOT)/lib/sched/include -I$(RPC_ARM)/include -I$(RPC_ARM) -I$(RPC_CHIP)/include -I$(RPC_CHIP)
 RPC_WARN := -std=c17 -O2 -Wall -Wextra -Werror -ffreestanding -fno-common

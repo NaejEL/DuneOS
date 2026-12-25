@@ -9,6 +9,7 @@ typedef enum { BARE_CLOCK_SYS, BARE_CLOCK_XOSC } bare_clock_t;
 void bare_clocks_init(void);
 uint32_t bare_clock_measure_khz(bare_clock_t which);
 uint32_t bare_clock_peri_hz(void);
+uint32_t bare_clock_sys_hz(void);
 
 void bare_usb_init(void);
 void bare_console_init(void);

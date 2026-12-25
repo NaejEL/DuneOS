@@ -53,6 +53,7 @@ static void beat(void)
     bare_core_beat((unsigned)dsched_port_core_id());
     if (dsched_port_core_id() == 0u) {
         bare_usb_poll();
+        bare_status_poll();
     }
 }
 
@@ -89,7 +90,7 @@ void contract_puts(const char *s)
 
 void contract_exit(int rc)
 {
-    (void)rc;
+    bare_status_set(rc == 0 ? BARE_STATE_PASSED : BARE_STATE_FAILED);
     for (;;) {
         beat();
     }
@@ -339,6 +340,7 @@ void bare_main(void)
     core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
     bare_run_begin();
     board_describe(0u);
+    bare_status_set(BARE_STATE_RUNNING);
     dsched_rp2350_clock_init();
     bare_core_register(1u);
     if (dsched_rp2350_start_core1((uint32_t)(uintptr_t)__vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1,

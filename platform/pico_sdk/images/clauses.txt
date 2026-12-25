@@ -19,7 +19,7 @@ src lib/sched/dsched_sync.c
 src lib/sched/dsched_service.c
 src arch/arm_cortex_m/sched/dsched_port_armv8m.c
 src arch/rp2350/sched/dsched_rp2350.c
-src arch/rp2350/sched/dsched_rp2350_arm.c
+src arch/arm_cortex_m/sched/dsched_rp2350_arm.c
 src arch/rp2350/sched/dsched_ticket_lock.c
 src kernel/duneos_kernel/src/osal_dsched.c
 src tests/host/osal_conformance_runner.c

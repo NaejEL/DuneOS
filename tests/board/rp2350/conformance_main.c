@@ -91,6 +91,7 @@ static void beat_task(void *arg)
         bare_core_beat(core);
         if (core == 0u) {
             bare_usb_poll();
+            bare_status_poll();
         }
         osal_delay_ms(5);
     }
@@ -178,6 +179,7 @@ static void runner_task(void *arg)
     task_overflow(0u);
     task_overflow(1u);
     bare_printf("faults of tasks %s\r\n", g_fault_failed == 0 ? "PASSED" : "FAILED");
+    bare_status_set(rc == 0 && g_fault_failed == 0 ? BARE_STATE_PASSED : BARE_STATE_FAILED);
     bare_print("session over: the interrupt stack is overflowed on request, by `fault irqstack`\r\n");
     for (;;) {
         osal_delay_ms(1000);
@@ -231,6 +233,7 @@ void bare_main(void)
     core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
     bare_run_begin();
     board_describe(0u);
+    bare_status_set(BARE_STATE_RUNNING);
     dsched_rp2350_clock_init();
     bare_set_task_name_hook(task_name);
     dsched_init(osal_dsched_hooks());

@@ -44,3 +44,12 @@ const char *bare_image_name(void);
 void bare_run_begin(void);
 void bare_run_test(const char *name);
 void bare_run_end(uint32_t run, uint32_t failed);
+
+/* What a person in front of the board sees (SPEC-SCHED-02 board session): on a board that declares a WS2812B
+ * (`leds:` in board.yaml) a steady colour at the board's low brightness cap, blue while running, green when the
+ * run passed, red when it failed; on a board with only a backlight, steady while running, one blink a second
+ * when passed, five a second when failed (bare_status_poll() makes the blinks, from any loop that runs at the
+ * end). Any core, never inside a suite: setting it costs a few register writes. BARE_STATE_OFF is for a heartbeat. */
+typedef enum { BARE_STATE_OFF, BARE_STATE_RUNNING, BARE_STATE_PASSED, BARE_STATE_FAILED } bare_state_t;
+void bare_status_set(bare_state_t state);
+void bare_status_poll(void);

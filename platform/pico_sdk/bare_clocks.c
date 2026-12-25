@@ -41,6 +41,11 @@ uint32_t bare_clock_measure_khz(bare_clock_t which)
                                                        : CLOCKS_FC0_SRC_VALUE_XOSC_CLKSRC);
 }
 
+uint32_t bare_clock_sys_hz(void)
+{
+    return clock_get_hz(clk_sys);
+}
+
 uint32_t bare_clock_peri_hz(void)
 {
     return clock_get_hz(clk_peri);

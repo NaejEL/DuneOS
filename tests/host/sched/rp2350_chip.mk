@@ -11,3 +11,10 @@ test_dsched_rp2350: $(RPCHIP_SRC) $(RPCHIP_DIR)/rp2350_fake.h $(RPCHIP_DIR)/dune
 
 TESTS += test_dsched_rp2350
 all: test_dsched_rp2350
+
+test_rp2350_ws2812: $(RPCHIP_DIR)/test_ws2812.c $(ROOT)/arch/rp2350/hal/hal_ws2812.c $(ROOT)/arch/rp2350/hal/rp2350_hal.h \
+                    $(RPCHIP_DIR)/board_config.h $(RPCHIP_DIR)/ws2812_fake.h
+	$(CC) $(CFLAGS) -include $(RPCHIP_DIR)/ws2812_fake.h -I$(RPCHIP_DIR) -I$(ROOT)/arch/rp2350/hal $(RPCHIP_DIR)/test_ws2812.c $(ROOT)/arch/rp2350/hal/hal_ws2812.c -o $@
+
+TESTS += test_rp2350_ws2812
+all: test_rp2350_ws2812

@@ -9,7 +9,7 @@ inc arch/rp2350/sched
 inc tests/host/sched/contract
 src arch/arm_cortex_m/sched/dsched_port_armv8m.c
 src arch/rp2350/sched/dsched_rp2350.c
-src arch/rp2350/sched/dsched_rp2350_arm.c
+src arch/arm_cortex_m/sched/dsched_rp2350_arm.c
 src arch/rp2350/sched/dsched_ticket_lock.c
 src tests/host/sched/contract/contract_suite.c
 src tests/host/sched/contract/contract_core.c

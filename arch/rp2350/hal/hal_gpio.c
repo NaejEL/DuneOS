@@ -20,7 +20,7 @@ static int usable(unsigned pin)
     return pin < RP2350_GPIO_COUNT && !((1u << pin) & RP2350_GPIO_NEVER_DRIVEN_MASK);
 }
 
-int rp2350_gpio_init_output(unsigned pin, int level)
+int rp2350_gpio_function(unsigned pin, unsigned funcsel)
 {
     if (!usable(pin))
         return -1;
@@ -28,8 +28,16 @@ int rp2350_gpio_init_output(unsigned pin, int level)
     uintptr_t pad = PADS_BANK0_BASE + PADS_BANK0_GPIO0_OFFSET + 4u * pin;
     RP2350_REG(pad) = (RP2350_REG(pad) & ~(PADS_BANK0_GPIO0_ISO_BITS | PADS_BANK0_GPIO0_OD_BITS))
                       | PADS_BANK0_GPIO0_IE_BITS;
+    RP2350_REG(IO_BANK0_BASE + IO_BANK0_GPIO0_CTRL_OFFSET + 8u * pin) = funcsel;
+    return 0;
+}
+
+int rp2350_gpio_init_output(unsigned pin, int level)
+{
+    if (!usable(pin))
+        return -1;
+    rp2350_gpio_function(pin, FUNCSEL_SIO);
     rp2350_gpio_put(pin, level);
-    RP2350_REG(IO_BANK0_BASE + IO_BANK0_GPIO0_CTRL_OFFSET + 8u * pin) = FUNCSEL_SIO;
     RP2350_REG(SIO_BASE + SIO_GPIO_OE_SET_OFFSET) = 1u << pin;
     return 0;
 }

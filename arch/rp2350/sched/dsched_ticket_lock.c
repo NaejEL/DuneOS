@@ -39,7 +39,7 @@ void dsched_port_lock(void)
     }
     uint32_t ticket = atomic_fetch_add_explicit(&g_lock.next, 1u, memory_order_relaxed);
     while (atomic_load_explicit(&g_lock.serving, memory_order_acquire) != ticket) {
-        __asm__ volatile("" : : : "memory");
+        atomic_signal_fence(memory_order_seq_cst);
     }
     g_lock_owner.owner_plus1 = me;
 }

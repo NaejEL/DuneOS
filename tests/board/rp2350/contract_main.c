@@ -47,6 +47,7 @@ static void beat(void)
         if (now - last >= 2000u) {
             last = now;
             bare_usb_poll();
+            bare_status_poll();
         }
     }
 }
@@ -81,6 +82,7 @@ void contract_exit(int rc)
 {
     bare_printf("contract %s (%d)\r\n", rc == 0 ? "PASSED" : "FAILED", rc);
     bare_run_end(contract_test_count, rc != 0 ? 1u : 0u);
+    bare_status_set(rc == 0 ? BARE_STATE_PASSED : BARE_STATE_FAILED);
     for (;;) {
         beat();
     }
@@ -138,6 +140,7 @@ void bare_main(void)
     core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
     bare_run_begin();
     board_describe(0u);
+    bare_status_set(BARE_STATE_RUNNING);
     dsched_rp2350_clock_init();
     dsched_init(NULL);
     bare_core_register(1u);

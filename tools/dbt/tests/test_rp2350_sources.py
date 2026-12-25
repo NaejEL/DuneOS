@@ -57,15 +57,26 @@ def test_the_common_files_compile_with_the_pinned_riscv_compiler(neutral_tools, 
         pytest.skip("the pinned riscv compiler and pico-sdk are not fetched; the arm-image job runs this")
     cc = pico_sdk.find_compiler("riscv32", "rp2350")["cc"]
     sources = [p for p in _tracked("arch/rp2350") if p.endswith(".c")] + list(COMMON_FILES)
-    includes = [f"-I{d}" for d in (REPO_ROOT / "arch/rp2350/hal", REPO_ROOT / "platform/pico_sdk",
-                                   *_pico_image.sdk_include_dirs(sdk))]
-    for src in sources:
-        proc = subprocess.run(
-            [str(cc), f"-march={HAZARD3_MARCH}", "-mabi=ilp32", "-std=gnu17", "-Os", "-Wall",
-             "-Wextra", "-Werror", "-ffreestanding", "-c", str(REPO_ROOT / src), *includes,
-             "-o", str(tmp_path / (Path(src).stem + ".o"))],
-            capture_output=True, text=True)
-        assert proc.returncode == 0, f"{src}:\n{proc.stderr}"
+    for board in RP2350_BOARDS:
+        header_dir = tmp_path / board
+        header_dir.mkdir()
+        gen = subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "duneos-bspgen.py"),
+                              str(REPO_ROOT / "boards" / board / "board.yaml"), "--out",
+                              str(header_dir / "board_config.h")], capture_output=True, text=True)
+        assert gen.returncode == 0, gen.stderr
+        includes = [f"-I{d}" for d in (header_dir, REPO_ROOT / "arch/rp2350/hal", REPO_ROOT / "platform/pico_sdk",
+                                       REPO_ROOT / "lib/sched/include", REPO_ROOT / "lib/sched",
+                                       REPO_ROOT / "arch/rp2350/sched", REPO_ROOT / "arch/rp2350/sched/include",
+                                       REPO_ROOT / "tests/host/sched/riscv_compile")]
+        # After the compiler's own: the SDK carries a <stdatomic.h> of its own that must not shadow it.
+        includes += [f"-idirafter{d}" for d in _pico_image.sdk_include_dirs(sdk)]
+        for src in sources:
+            proc = subprocess.run(
+                [str(cc), f"-march={HAZARD3_MARCH}", "-mabi=ilp32", "-std=gnu17", "-Os", "-Wall",
+                 "-Wextra", "-Werror", "-ffreestanding", "-c", str(REPO_ROOT / src), *includes,
+                 "-o", str(header_dir / (Path(src).stem + ".o"))],
+                capture_output=True, text=True)
+            assert proc.returncode == 0, f"{board} {src}:\n{proc.stderr}"
 
 
 def test_the_link_map_checker_names_a_lock_and_an_unlisted_object():
@@ -98,33 +109,64 @@ def test_no_source_writes_the_otp():
         assert "otp" not in rel.lower(), rel
 
 
-def test_no_source_drives_gpio_2_3_or_4():
-    drive = re.compile(r"rp2350_gpio_(init_output|put)\s*\(\s*([234])\b")
-    for path in _code_files("arch/rp2350", "arch/arm_cortex_m", "platform/pico_sdk"):
-        assert not drive.search(_blob(path)), path
+RP2350_BOARDS = ("waveshare-rp2350-touch-lcd-28", "waveshare-rp2350-lcd-147")
+
+
+def _board_pins(name):
     sys.path.insert(0, str(REPO_ROOT / "tools"))
     import yaml
-    board = yaml.safe_load(_blob("boards/waveshare-rp2350-touch-lcd-28/board.yaml"))
-    used = set()
+    board = yaml.safe_load(_blob(f"boards/{name}/board.yaml"))
+    used, audio = set(), set()
 
-    def walk(node):
+    def walk(node, in_audio):
         if isinstance(node, dict):
             for key, value in node.items():
                 if key.endswith("_pin") and isinstance(value, int):
-                    used.add(value)
-                walk(value)
+                    (audio if in_audio else used).add(value)
+                walk(value, in_audio or key == "audio")
         elif isinstance(node, list):
             for item in node:
-                walk(item)
+                walk(item, in_audio)
 
-    walk(board)
-    assert used and not used & {2, 3, 4}
+    walk(board, False)
+    return used, audio
 
 
-def test_the_hal_refuses_the_audio_pins_by_mask():
-    text = _blob("arch/rp2350/hal/rp2350_hal.h")
-    mask = re.search(r"RP2350_GPIO_NEVER_DRIVEN_MASK\s+\(?([^\n]+)", text).group(1)
-    assert "1u << 2" in mask and "1u << 3" in mask and "1u << 4" in mask
+def test_no_source_names_a_pin_by_number_to_the_gpio_calls():
+    call = re.compile(r"rp2350_(gpio_(init_output|put|function)|ws2812_init)\s*\(\s*\d")
+    for path in _code_files("arch/rp2350", "arch/arm_cortex_m", "platform/pico_sdk", "tests/board/rp2350"):
+        assert not call.search(_blob(path)), path
+
+
+def test_the_pins_a_board_uses_are_not_the_audio_pins_it_declares():
+    for name in RP2350_BOARDS:
+        used, audio = _board_pins(name)
+        assert used, name
+        assert not used & audio, name
+
+
+def test_the_touch_lcd_28_declares_the_audio_bus_and_the_lcd_147_has_none():
+    assert _board_pins("waveshare-rp2350-touch-lcd-28")[1] == {2, 3, 4}
+    assert _board_pins("waveshare-rp2350-lcd-147")[1] == set()
+
+
+@pytest.mark.parametrize("name,mask", [("waveshare-rp2350-touch-lcd-28", 0x1c), ("waveshare-rp2350-lcd-147", 0)])
+def test_the_hal_refuses_the_audio_pins_the_board_declares_and_no_others(tmp_path, name, mask):
+    header = tmp_path / "board_config.h"
+    proc = subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "duneos-bspgen.py"),
+                           str(REPO_ROOT / "boards" / name / "board.yaml"), "--out", str(header)],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    hal = tmp_path / "hal"
+    hal.mkdir()
+    (hal / "rp2350_hal.h").write_text(_blob("arch/rp2350/hal/rp2350_hal.h"))
+    prog = tmp_path / "m.c"
+    prog.write_text('#include <stdio.h>\n#include "rp2350_hal.h"\n'
+                    'int main(void){printf("%u", (unsigned)RP2350_GPIO_NEVER_DRIVEN_MASK);return 0;}\n')
+    exe = tmp_path / "m"
+    subprocess.run(["gcc", "-I", str(tmp_path), "-I", str(hal), str(prog), "-o", str(exe)], check=True)
+    out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout
+    assert int(out) == mask
 
 
 def test_the_image_carries_a_valid_usb_device_descriptor(built_image):
