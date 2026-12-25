@@ -322,6 +322,15 @@ if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/usb_touch.c")
 endif()
 
+# The OSAL conformance suite on the target (sdkconfig.osal-conformance): the suite and its runner
+# are the host's files, compiled in place.
+if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/osal_conformance_target.c"
+                                   "${DUNEOS_ROOT}/tests/host/osal_conformance_suite.c"
+                                   "${DUNEOS_ROOT}/tests/host/osal_conformance_runner.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/tests/host")
+endif()
+
 if(CONFIG_DUNEOS_DIAG_BLE_PROBE)
     list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe.c")
     list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe_model.c")

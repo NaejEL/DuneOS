@@ -71,6 +71,14 @@ static inline void osal_port_task_settle_suspended(TaskHandle_t h)
 _Static_assert(OSAL_PORT_SETTLE_ROUNDS > 0, "the settle loop must run at least once");
 #define OSAL_PORT_TASK_SETTLE_SUSPENDED(h) osal_port_task_settle_suspended(h)
 
+#ifdef CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
+/* The conformance runner's seeded fault: a delete that does not stop the victim first. */
+extern volatile bool osal_freertos_diag_delete_stops_first;
+#define OSAL_PORT_DELETE_STOPS_FIRST() (osal_freertos_diag_delete_stops_first)
+#else
+#define OSAL_PORT_DELETE_STOPS_FIRST() true
+#endif
+
 /* Create a task pinned to `cfg->core_id` (valid, not OSAL_CORE_ANY). NULL on failure.
  * Forced inline (-Os would not): task creation gains no call frame. */
 static inline __attribute__((always_inline)) TaskHandle_t osal_port_task_create_pinned(const osal_task_config_t *cfg)

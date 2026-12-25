@@ -21,6 +21,7 @@ plugin resolves it inside the IDF tools tree and installs it if it is missing.
 See docs/qemu-test-bench.md.
 """
 
+import functools
 import re
 import socket
 import sys
@@ -48,6 +49,11 @@ CALLOC_APP       = "qemu_calloc"
 # is where a leaking captured run is shown to leave the kernel heap alone. Both
 # boards take the pool path (TLSF-03: PSRAM boards carve it from external RAM).
 CAPTURED_APP     = "qemu_captured"
+# The OSAL conformance suite (tests/host/osal_conformance_suite.c) run by the kernel itself on the
+# emulated cores: `dbt qemu --conformance` boots the conformance kernel with no app in /bin, and the
+# run is the kernel's own task, so this payload names no app.
+CONFORMANCE_APP  = "osal-conformance"
+CONFORMANCE_TIMEOUT_S = 900.0
 QEMU_BOARDS     = ("esp32s3-qemu", "esp32s3-qemu-psram")
 DEFAULT_TIMEOUT_S = 180.0
 # Keep reading after the last assertion matched: a panic one line later would
@@ -293,6 +299,20 @@ class Payload(NamedTuple):
     assertions:   tuple[tuple[str, str], ...]
     progress:     tuple[tuple[str, str], ...]
     app_failures: tuple[tuple[str, str], ...]
+
+
+# The console carries the suite's own lines (printf), not the boot's klog lines: the one assertion is
+# the totals line, which the kernel prints only after the last test.
+CONFORMANCE_ASSERTIONS: tuple[tuple[str, str], ...] = (
+    ("the suite ran and every test passed on every core the board has",
+     r"OSAL-CONFORMANCE-DONE cores=\d+ run=[1-9]\d* failed=0 skipped=0 verdict=PASS"),
+)
+CONFORMANCE_FAILURES: tuple[tuple[str, str], ...] = (
+    ("the suite ended with a failed or skipped test", r"OSAL-CONFORMANCE-DONE .*verdict=FAIL"),
+)
+CONFORMANCE_PAYLOAD = Payload(
+    CONFORMANCE_APP, "the OSAL conformance suite on the emulated cores",
+    CONFORMANCE_ASSERTIONS, _COMMON_PROGRESS_MARKERS, CONFORMANCE_FAILURES)
 
 
 PAYLOADS: tuple[Payload, ...] = (
@@ -903,7 +923,7 @@ def _build_sysbin(board: str, build_dir: Path, app: str = SMOKE_APP) -> Path:
     a.profile    = {
         "name":        f"qemu-{app}",
         "board":       board,
-        "apps_flash":  [app],
+        "apps_flash":  [] if app == CONFORMANCE_APP else [app],
         "init_flash":  [],
     }
     cmd_flashimg(a)
@@ -951,7 +971,19 @@ def _build_payloads(payloads, plugin, arch, cpu, board_cfg) -> None:
             sys.exit(EXIT_BUILD)
 
 
+def _scoped_overlay_env(fn):
+    """The overlay variables are the only thing that selects the conformance kernel: set from the
+    flag for this run, cleared after, and cleared for every other run (kernel._overlay_env)."""
+    @functools.wraps(fn)
+    def wrapper(args):
+        from .kernel import _overlay_env
+        return _overlay_env(fn)(args)
+    return wrapper
+
+
+@_scoped_overlay_env
 def cmd_qemu(args) -> None:
+    from .kernel import CONFORMANCE_OVERLAY, CONFORMANCE_VARIANT
     from .setup import run_bspgen
     from .toolchain import get_board_plugin
 
@@ -972,8 +1004,13 @@ def cmd_qemu(args) -> None:
               f"({', '.join(QEMU_BOARDS)}) — it may declare hardware the "
               f"emulator does not model.")
 
+    conformance = getattr(args, "conformance", False)
     requested = getattr(args, "payload", None)
-    if requested:
+    if conformance:
+        if requested:
+            _config_error("--conformance runs its own payload; it does not combine with --payload.")
+        payloads = (CONFORMANCE_PAYLOAD,)
+    elif requested:
         payloads = tuple(p for p in PAYLOADS if p.app == requested)
         if not payloads:
             _config_error(
@@ -983,10 +1020,13 @@ def cmd_qemu(args) -> None:
     else:
         payloads = PAYLOADS
 
-    build_dir = Path(getattr(args, "build_dir", None) or kernel_build_dir(board))
+    build_dir = Path(getattr(args, "build_dir", None) or
+                     kernel_build_dir(board, CONFORMANCE_VARIANT if conformance else None))
     if not build_dir.is_absolute():
         build_dir = DUNEOS_ROOT / build_dir
     timeout_s = float(getattr(args, "timeout", DEFAULT_TIMEOUT_S))
+    if conformance and timeout_s == DEFAULT_TIMEOUT_S:
+        timeout_s = CONFORMANCE_TIMEOUT_S
 
     print(f"dbt qemu — board '{board}', build dir {build_dir}")
 
@@ -1031,7 +1071,10 @@ def cmd_qemu(args) -> None:
         stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
         if stale:
             sys.exit(f"ERROR: {stale}")
-        enforce_sdkconfig(board, sdkconfig)
+        if conformance:
+            enforce_sdkconfig(board, sdkconfig, extra_sources=[DUNEOS_ROOT / CONFORMANCE_OVERLAY])
+        else:
+            enforce_sdkconfig(board, sdkconfig)
 
     if not getattr(args, "no_build", False):
         print("\nBuilding kernel…")
@@ -1042,7 +1085,8 @@ def cmd_qemu(args) -> None:
             _board_file_changed_under_run(active)
             sys.exit(EXIT_BUILD)
 
-        _build_payloads(payloads, plugin, arch, cpu, board_cfg)
+        if not conformance:
+            _build_payloads(payloads, plugin, arch, cpu, board_cfg)
 
     psram_mb = declared_psram_mb(board_cfg)
     if psram_mb:

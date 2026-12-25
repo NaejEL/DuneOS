@@ -1,0 +1,31 @@
+# OSAL conformance on the board's own cores (AC15 of SPEC-osal-05), never a shipped image. Build and
+# flash the diagnostic kernel on the board, nothing else of the image changes:
+#   python3 tools/dbt.py flash kernel --conformance --port <port>
+# then, with the board freshly reset:
+#   python3 tools/dbt.py shell script tests/board/osal-conformance.yaml --usb <path> --log osal-conformance.log
+# The suite starts 5 s after boot and prints one line per test to the console and to klog, then a
+# line of the seeded fault (the donated priority without the request to the holder's core, which the
+# clause's test must catch) and a last line with the totals. It writes no file, opens no device, drives no pin and makes no sound.
+# The run replaces the kernel's stack-overflow handler: reflash the normal kernel afterwards
+# (`python3 tools/dbt.py flash kernel --port <port>`).
+description: The conformance suite's own totals line, from the klog of the boot that ran it.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 150
+  - kind: klog
+    this_boot: true
+    alerts: none
+    # Without `starved` and `stack overflow`: clauses carry those words in their names.
+    alerts_pattern: 'backtrace|guru|panic|corrupt|liveness|task watchdog|alloc failed'
+    save: osal-conformance-klog.txt
+    timeout: 60
+    expect:
+      - 'osal_conf\].*OSAL-CONFORMANCE-BEGIN cores=\d+'
+      - 'osal_conf\].*PASS C2/delete_busy_task_on_the_other_core'
+      - 'osal_conf\].*PASS C10/a_waiter_boosts_a_holder_starved_on_the_holders_core'
+      - 'osal_conf\].*PASS C17/a_task_pinned_to_the_last_core_runs_there'
+      - 'osal_conf\].*OSAL-CONFORMANCE-FAULT no_boost_yield CAUGHT'
+      - 'osal_conf\].*OSAL-CONFORMANCE-FAULT delete_no_stop CAUGHT'
+      - 'osal_conf\].*OSAL-CONFORMANCE-DONE cores=2 run=\d+ failed=0 skipped=0 verdict=PASS'

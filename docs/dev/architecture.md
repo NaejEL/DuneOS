@@ -172,6 +172,28 @@ a checkout without the submodule fails that test and names it. When you
 add a clause, add a test that names it; `tools/dbt/tests/test_osal_contract_coverage.py` fails on a clause with no test
 and on a test that names no clause. A backend that deviates says so in the ADR, clause by clause.
 
+The suite also runs on the real scheduler and the real cores. Some of its tests are about two cores: a wake-up from
+one core to a task on the other, a mutex held on one core and waited for on the other (and, where the backend
+donates priorities, a holder starved on its own core that a waiter on the other core still gets through), a queue
+and an event group between the cores, deleting a task that runs on the other core, one lock contended from both
+cores, and timers started, stopped and re-armed from either core. They are ordinary suite tests: with one core the
+"other core" is the same core, so they also run on the host backends. Each has a seeded fault it must catch:
+`test_osal_conformance_faults` and `test_osal_conformance_faults_freertos` run each of them twice, on the backend as
+it is (it passes) and with one OSAL call broken by a link-time wrapper (a give lost, a lock that takes nothing, a
+queue item lost, an event bit lost, a delete that does nothing, a critical section that excludes nobody, a timer
+stop that does nothing, a mutex wait that never blocks in the scheduler), and fail the build when the test does not
+fail.
+
+`python3 tools/dbt.py flash kernel --conformance` builds a kernel, in its own `build-<board>.conformance/`, that
+runs the same suite five seconds after boot on its own task, with the scheduler tests included and nothing allowed
+to skip. Every result goes to the console and to `klog` as one line (`PASS C10/...`, `FAIL ...` with the failed
+expression), then a last line with the totals: `OSAL-CONFORMANCE-DONE cores=2 run=<n> failed=0 skipped=0
+verdict=PASS`. The build writes no file, opens no device and drives no pin; it replaces the kernel's stack-overflow
+handler (one of the clauses sets and removes it), so it is for a run and a reflash with the normal kernel, not for
+use. The ordinary kernel is untouched by the option. `tests/board/osal-conformance.yaml` reads the totals line over
+the shell, and `python3 tools/dbt.py qemu --conformance` runs the same build on the emulated ESP32-S3 (`esp32s3-qemu`)
+and passes when the totals line says so. A new scheduler is judged by this same suite.
+
 Networking sits on ESP-IDF's lwIP, behind a seam of its own: one file (`vfs/vfs_socket.c`) calls lwIP's
 socket functions, and one `select()` or `poll()` waits on devices and sockets together, woken by lwIP's own
 socket events. A blocking socket call never waits inside lwIP: it asks lwIP without waiting and sleeps on
