@@ -1,3 +1,5 @@
+// First: a board with GPIO expanders defines DUNEOS_GPIO_DIR_INPUT as a macro, which breaks the enum.
+#include "duneos/hal_gpio.h"
 #include "st7789_hw.h"
 #include "duneos/klog.h"
 #include "board_config.h"
@@ -5,7 +7,6 @@
 #include "../backlight/backlight.h"
 
 #include "driver/spi_master.h"
-#include "duneos/hal_gpio.h"
 #include "duneos/osal.h"
 
 #include <string.h>
