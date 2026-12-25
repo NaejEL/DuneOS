@@ -289,14 +289,18 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk)
         wc.sta.threshold.authmode = WIFI_AUTH_OPEN;
     }
 
+    const char *step = "set_config";
     esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wc);
     wipe(&wc, sizeof(wc));
-    if (err != ESP_OK) return errno_of(err);
-
-    err = esp_wifi_start();
-    if (err != ESP_OK) return errno_of(err);
-
-    err = esp_wifi_connect();
+    if (err == ESP_OK) {
+        step = "start";
+        err  = esp_wifi_start();
+    }
+    if (err == ESP_OK) {
+        step = "connect";
+        err  = esp_wifi_connect();
+    }
+    if (err != ESP_OK) klog_w(TAG, "%s: %s", step, esp_err_to_name(err));
     return errno_of(err);
 }
 

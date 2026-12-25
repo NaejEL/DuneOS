@@ -229,10 +229,10 @@ static void mark_connected(int id, const char *temp_ssid) {
   D.ntp_next_s = mono_seconds();
 }
 
-static void forget_link(void) {
+static void forget_link(int keep) {
   D.cur_id = -1;
   D.cur_ssid[0] = '\0';
-  wpa_ctrl_forget_temp(&D.conf);
+  wpa_ctrl_forget_temp_but(&D.conf, keep);
 }
 
 static void schedule_retry(const char *ssid) {
@@ -246,7 +246,7 @@ static void on_link_lost(void) {
   warn("link lost", 0);
   wp_pub_t pub = wp_on_link_lost(&D.p, iface_is_up(NULL), wpa_ctrl_joinable(&D.conf));
   duneos_wifi_sta_disconnect();
-  forget_link();
+  forget_link(-1);
   clear_net_status();
   publish_ambient(pub_ambient(pub), 0, NULL);
 }
@@ -348,7 +348,7 @@ static int op_select(void *ctx, int id, int temp) {
     duneos_wifi_sta_disconnect();
     D.p.connected = false;
     clear_net_status();
-    forget_link();
+    forget_link(id);
   }
   connect_net(id, temp != 0);
   return D.p.connected ? 0 : -EIO;
@@ -358,7 +358,7 @@ static void op_disconnect(void *ctx) {
   (void)ctx;
   duneos_wifi_sta_disconnect();
   wp_user_disconnect(&D.p);
-  forget_link();
+  forget_link(-1);
   clear_net_status();
   publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
 }

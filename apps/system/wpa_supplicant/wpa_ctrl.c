@@ -264,9 +264,14 @@ int wpa_ctrl_pick(const wpa_conf_t *conf, const char *const *ssids, int n)
 
 int wpa_ctrl_forget_temp(wpa_conf_t *conf)
 {
+    return wpa_ctrl_forget_temp_but(conf, -1);
+}
+
+int wpa_ctrl_forget_temp_but(wpa_conf_t *conf, int keep)
+{
     int found = 0;
     for (int i = 0; i < WPA_CONF_MAX_NETS; i++) {
-        if (!conf->net[i].used || !conf->net[i].temp) continue;
+        if (i == keep || !conf->net[i].used || !conf->net[i].temp) continue;
         wpa_conf_remove(conf, i);
         found = 1;
     }
