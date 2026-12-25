@@ -12,7 +12,7 @@ No. The LEDC driver is not in the T-Embed and Core images, before LL-1 or after.
 
 ## LL-1, before and after, per board
 
-"Before" is `DUNEOS_HAL_PWM_BACKEND=idf`, "after" is the shipped image, both of commit 8e098668, 2026-12-24. IRAM, DRAM and flash are the sizes of the ELF's loaded sections; "heap start" is how far `_heap_start` moved, which is what the heap really gains (IRAM and DRAM are one memory on the ESP32-S3 and the ESP32-P4, and the linker aligns the border).
+"Before" is the previous PWM backend (deleted by LL-5), "after" is the shipped image, both of commit 8e098668, 2026-12-24. IRAM, DRAM and flash are the sizes of the ELF's loaded sections; "heap start" is how far `_heap_start` moved, which is what the heap really gains (IRAM and DRAM are one memory on the ESP32-S3 and the ESP32-P4, and the linker aligns the border).
 
 | Board | IRAM before / after | DRAM before / after | Heap start | Flash before / after | Flash change |
 | --- | --- | --- | --- | --- | --- |
@@ -165,7 +165,7 @@ Static bytes of each archive and of each `hal_*.c` object in the shipped image (
 | `hal_uart` | 587 | 0 | 0 | map | 2026-12-24 | 8e098668 |
 | `hal_wifi` | 3087 | 28 | 0 | map | 2026-12-24 | 8e098668 |
 
-### Figures: CardPuter and Guition, the previous backend (`DUNEOS_HAL_PWM_BACKEND=idf`)
+### Figures: CardPuter and Guition, the previous PWM backend (built before LL-5 deleted it)
 
 | Name | flash | DRAM | IRAM | source | date | commit |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -364,4 +364,15 @@ A port that is not the console does not create the read lock of ESP-IDF's consol
 | Register read-back and pad sample of the two backends | `tests/board/hal-ll-pwm-probe.yaml` on the two probe kernels |
 | Core, heap of each later stage | `MemFreeBytes` before and after the stage |
 
-The T-Embed and the Core need no board run for LL-1: their images did not change. To rebuild a comparison image: `DUNEOS_HAL_PWM_BACKEND=idf` or `DUNEOS_HAL_PWM_PROBE=1` in front of `python3 tools/dbt.py flash kernel --build-only`; each build reads the two variables again, so one build directory serves all of them.
+The T-Embed and the Core need no board run for LL-1: their images did not change. To rebuild a comparison image: `DUNEOS_HAL_I2C_BACKEND=idf` or `DUNEOS_HAL_PWM_PROBE=1` in front of `python3 tools/dbt.py flash kernel --build-only`; each build reads the two variables again, so one build directory serves all of them.
+
+## LL-5 I2C: figures after (2026-12-25, branch of commit da0a4461)
+
+The shipped kernels of the M5Stack Core and the CardPuter build with no warning, and so do the comparison builds (`DUNEOS_HAL_I2C_BACKEND=idf` with the probe, and the probe alone) on the Core. `esp_driver_i2c` contributes no member to any map: its archive (`libesp_driver_i2c.a`, 13149 B on the Core, 12821 B on the CardPuter, 12042 B on the T-Embed, 16215 B on the Guition, figures above) leaves the image, as do `libesp_hal_i2c.a` before (1503 B on the Core, 1543 B on the CardPuter) and the old `hal_i2c`. Flash after: Core 5247 B (`libesp_hal_i2c.a` 24 + `hal_i2c` 5223) against 15403 B before, 10156 B less; CardPuter 5188 B (24 + 5164) against 15115 B, 9927 B less. The engine is larger than the old 751 B wrapper because it carries the transfer state machine, the bus clear and the pad routing the driver carried. DRAM and IRAM: nothing static (the driver's 28 B of DRAM leaves). The heap figure stays the computed one (1708 B for the driver and its 16-slot table with two devices, about 296 B for the handle, mutex, semaphore and the interrupt), net 1412 B at idle on the Core; only a board run proves it (the row of `project/roadmap/board-runs-pending.md`). Not measured here: the T-Embed and Guition images (the gates built them; sizes not read), the heap on any board, the latency and CPU of a transfer on bala.
+
+| Name | flash | DRAM | IRAM | source | date | commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libesp_hal_i2c.a, Core, after` | 24 | 0 | 0 | map | 2026-12-25 | da0a4461 |
+| `hal_i2c, Core, after` | 5223 | 0 | 0 | map | 2026-12-25 | da0a4461 |
+| `libesp_hal_i2c.a, CardPuter, after` | 24 | 0 | 0 | map | 2026-12-25 | da0a4461 |
+| `hal_i2c, CardPuter, after` | 5164 | 0 | 0 | map | 2026-12-25 | da0a4461 |
