@@ -1213,13 +1213,19 @@ static void h_ctl(void *x)
             gh.gone = true;
         }
     } else {
-        if (dsched_task_suspend(gh.v) == 0) {
-            int before = gh.got[0];
-            sim_work(1);
-            /* A suspended task is off its core and in no wait list: nothing it waits for can reach it until the resume. */
-            gh.ran_suspended = gh.got[0] != before;
+        /* An event group is stopped twice: the second stop finds the waiter, resumed by the first, back inside its wait. */
+        for (int round = 0; round < (gh.obj == OBJ_EVGRP ? 2 : 1); round++) {
+            if (dsched_task_suspend(gh.v) == 0) {
+                int before = gh.got[0];
+                sim_work(1);
+                /* A suspended task is off its core and in no wait list: nothing it waits for can reach it until the resume. */
+                ex_unguarded_begin();
+                bool still = gh.v->state == DSCHED_ST_SUSPENDED;
+                ex_unguarded_end();
+                gh.ran_suspended |= gh.got[0] != before || !still;
+            }
+            dsched_task_resume(gh.v);
         }
-        dsched_task_resume(gh.v);
     }
 }
 
@@ -1275,7 +1281,7 @@ static const char *h_final(void)
         return v_ok && x_ok && gh.got[0] <= 1 && gh.got[1] <= 1 ? NULL : why;
     }
     if (gh.ran_suspended) {
-        return "a suspended task took the result it was waiting for";
+        return "a suspended task took the result it was waiting for, or is no longer suspended";
     }
     unsigned left = gh.obj == OBJ_SEM ? gh.s->count : gh.obj == OBJ_EVGRP ? (unsigned)(dsched_evgrp_get(gh.eg) & 1u) : (unsigned)gh.q->count;
     return (unsigned)taken + left == 1u ? NULL : "the one unit that was made was lost or counted twice around the stop";
