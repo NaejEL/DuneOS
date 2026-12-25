@@ -50,26 +50,89 @@ extern volatile bool osal_freertos_diag_delete_stops_first;
 
 /* The seeded fault, run once on the target: the donation of C10 made but the holder's core not
  * asked to switch. The suite's own test must fail on it, or its pass above proves nothing. Not
- * counted in the totals (osal_conf_run_one leaves them alone). */
+ * counted in the totals (osal_conf_run_one leaves them alone). The suite's hog sits above every
+ * service and driver task, so only a task of the RTOS itself (esp_timer, WiFi, ipc) woken on the
+ * holder's core during the wait makes that core choose again and hides the fault: a rare event,
+ * hence a few tries, never a result that depends on which services the boot started. */
+#define BOOST_FAULT_TRIES 4
 static bool boost_fault_caught(void)
 {
     osal_freertos_diag_boost_yield = false;
-    int r = osal_conf_run_one("C10", "a_waiter_boosts_a_holder_starved_on_the_holders_core");
+    int r = 0;
+    for (int i = 0; i < BOOST_FAULT_TRIES && r != 1; i++) {
+        r = osal_conf_run_one("C10", "a_waiter_boosts_a_holder_starved_on_the_holders_core");
+    }
     osal_freertos_diag_boost_yield = true;
     klog_i(TAG, FAULT_MARK " no_boost_yield %s", r == 1 ? "CAUGHT" : "MISSED");
     printf(FAULT_MARK " no_boost_yield %s\n", r == 1 ? "CAUGHT" : "MISSED");
     return r == 1;
 }
 
-/* The second: a delete of a task another core runs that does not stop it first (C2). */
+/* The second: a delete of a task another core runs that does not stop it first (C2). The suite's
+ * victim spins with interrupts on, so the core obeys the request to switch within microseconds and
+ * a delete that does not wait rarely shows. This victim spins inside a critical section: the
+ * request is taken only when the section ends, so a delete that returns without waiting for the
+ * task to leave its core returns while it still counts. Run clean (must not move) and seeded
+ * (must move). */
+#define CRIT_ROUNDS     5
+#define CRIT_SPIN_ITERS 40000u
+
+typedef struct {
+    volatile unsigned counter;
+    volatile int      started;
+} crit_victim_t;
+
+static void critical_victim(void *raw)
+{
+    crit_victim_t *v = raw;
+    osal_spinlock_t lock = OSAL_SPINLOCK_INIT;
+    v->started = 1;
+    for (;;) {
+        osal_critical_enter(&lock);
+        for (unsigned i = 0; i < CRIT_SPIN_ITERS; i++) {
+            v->counter++;
+        }
+        osal_critical_exit(&lock);
+    }
+}
+
+/* True when the victim kept counting after the delete returned, in any round. */
+static bool critical_delete_moves(void)
+{
+    for (int round = 0; round < CRIT_ROUNDS; round++) {
+        crit_victim_t v = { 0 };
+        osal_task_t h = NULL;
+        const osal_task_config_t cfg = {
+            .name = "critvic", .func = critical_victim, .arg = &v, .stack_size = 4096,
+            .priority = 2, .core_id = OSAL_NUM_CORES - 1,
+        };
+        if (osal_task_create(&cfg, &h) != 0) {
+            return true;
+        }
+        for (int i = 0; i < 1000 && !v.started; i++) {
+            osal_delay_ms(1);
+        }
+        osal_delay_ms(3);
+        osal_task_delete(h);
+        unsigned after = v.counter;
+        osal_delay_ms(5);
+        if (v.counter != after) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool delete_fault_caught(void)
 {
+    bool clean_moves = critical_delete_moves();
     osal_freertos_diag_delete_stops_first = false;
-    int r = osal_conf_run_one("C2", "delete_busy_task_on_the_other_core");
+    bool seeded_moves = critical_delete_moves();
     osal_freertos_diag_delete_stops_first = true;
-    klog_i(TAG, FAULT_MARK " delete_no_stop %s", r == 1 ? "CAUGHT" : "MISSED");
-    printf(FAULT_MARK " delete_no_stop %s\n", r == 1 ? "CAUGHT" : "MISSED");
-    return r == 1;
+    bool ok = !clean_moves && seeded_moves;
+    klog_i(TAG, FAULT_MARK " delete_no_stop %s", ok ? "CAUGHT" : "MISSED");
+    printf(FAULT_MARK " delete_no_stop %s\n", ok ? "CAUGHT" : "MISSED");
+    return ok;
 }
 #else
 static bool boost_fault_caught(void)
