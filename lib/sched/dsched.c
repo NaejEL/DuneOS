@@ -1,0 +1,631 @@
+/*
+ * dsched.c — state, ready queues, choice of the next task, task lifecycle (ADR 086).
+ * The rules this file follows are R1-R8 and I1-I6 of dsched_internal.h.
+ */
+#include "dsched_internal.h"
+
+#define STACK_FILL     0xA5u
+#define GUARD_WORDS    4u
+#define GUARD_MAGIC    0xDEC0DE5Au
+
+dsched_sys_t dsched_g;
+
+static const dsched_hooks_t no_hooks;
+
+static void zero(void *p, size_t n)
+{
+    uint8_t *b = p;
+    while (n--) {
+        *b++ = 0;
+    }
+}
+
+/* --- Lists ----------------------------------------------------------------------------------- */
+
+void dsched_waitq_init(dsched_waitq_t *wq)
+{
+    dsched_list_init(&wq->head);
+}
+
+void dsched_waitq_insert_locked(dsched_waitq_t *wq, dsched_task_t *t)
+{
+    DSCHED_ASSERT_LOCKED();
+    dsched_node_t *n = wq->head.prev;
+    while (n != &wq->head && DSCHED_TASK_OF_LINK(n)->level < t->level) {
+        n = n->prev;
+    }
+    dsched_list_add_after(n, &t->link);
+}
+
+void dsched_rq_insert_locked(dsched_task_t *t, bool front)
+{
+    DSCHED_ASSERT_LOCKED();
+    dsched_node_t *h = &dsched_g.core[t->home].rq;
+    dsched_node_t *n;
+    if (front && t->policy != DSCHED_ORDINARY) {
+        n = h->next;
+        while (n != h && DSCHED_TASK_OF_LINK(n)->level > t->level) {
+            n = n->next;
+        }
+        n = n->prev;
+    } else {
+        n = h->prev;
+        while (n != h) {
+            const dsched_task_t *p = DSCHED_TASK_OF_LINK(n);
+            if (p->level > t->level) {
+                break;
+            }
+            if (p->level == t->level &&
+                !(t->policy == DSCHED_ORDINARY && p->policy == DSCHED_ORDINARY && dsched_class_before(t, p))) {
+                break;
+            }
+            n = n->prev;
+        }
+    }
+    dsched_list_add_after(n, &t->link);
+}
+
+void dsched_rq_remove_locked(dsched_task_t *t)
+{
+    DSCHED_ASSERT_LOCKED();
+    dsched_list_remove(&t->link);
+}
+
+/* --- Who must switch ------------------------------------------------------------------------- */
+
+static inline dsched_task_t *rq_head(const dsched_core_t *k)
+{
+    return DSCHED_TASK_OF_LINK(k->rq.next);
+}
+
+bool dsched_needs_switch_locked(unsigned c)
+{
+    DSCHED_ASSERT_LOCKED();
+    const dsched_core_t *k = &dsched_g.core[c];
+    const dsched_task_t *t = k->cur;
+    if (!k->started || t == NULL) {
+        return false;
+    }
+    if (t->state != DSCHED_ST_READY) {
+        return true;
+    }
+    return rq_head(k)->level > (k->stolen ? 0u : t->level);
+}
+
+void dsched_slice_update_locked(unsigned c, uint64_t now)
+{
+    DSCHED_ASSERT_LOCKED();
+    dsched_core_t *k = &dsched_g.core[c];
+    const dsched_task_t *t = k->cur;
+    bool want = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
+                rq_head(k)->level == t->level;
+    if (!want) {
+        k->slice_end = UINT64_MAX;
+    } else if (k->slice_end == UINT64_MAX) {
+        k->slice_end = now + DSCHED_SLICE_US;
+    }
+}
+
+#if DSCHED_NUM_CORES > 1
+static void ipi(unsigned c)
+{
+    dsched_g.stats.ipis++;
+    dsched_port_ipi(c);
+}
+#endif
+
+void dsched_notify_locked(unsigned c)
+{
+    DSCHED_ASSERT_LOCKED();
+    dsched_core_t *k = &dsched_g.core[c];
+    if (!k->started) {
+        return;
+    }
+#if DSCHED_NUM_CORES > 1
+    if (c != dsched_this_core()) {
+        const dsched_task_t *t = k->cur;
+        bool slice = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
+                     k->slice_end == UINT64_MAX && rq_head(k)->level == t->level;
+        if (dsched_needs_switch_locked(c) || slice) {
+            ipi(c);
+        }
+        return;
+    }
+#endif
+    if (dsched_needs_switch_locked(c)) {
+        dsched_port_switch_request();
+    } else {
+        dsched_timer_rearm_locked(c);
+    }
+}
+
+/* --- Block and wake ---------------------------------------------------------------------------- */
+
+void dsched_unwait_locked(dsched_task_t *t)
+{
+    DSCHED_ASSERT_LOCKED();
+    dsched_tq_remove_locked(&t->tq);
+    if (t->wait != NULL) {
+        dsched_waitq_t *wq = t->wait;
+        uint8_t kind = t->wait_kind;
+        dsched_list_remove(&t->link);
+        t->wait = NULL;
+        t->wait_kind = DSCHED_WK_NONE;
+        if (kind == DSCHED_WK_MUTEX) {
+            dsched_sync_waiter_left_locked(t, wq);
+        }
+    }
+}
+
+static bool outranks_here(const dsched_task_t *t)
+{
+#if DSCHED_NUM_CORES > 1
+    if (t->home != dsched_this_core()) {
+        return false;
+    }
+#endif
+    const dsched_task_t *cur = dsched_g.core[dsched_this_core()].cur;
+    return cur != NULL && t->level > cur->level;
+}
+
+/* BLOCKED or SUSPENDED (or new) to READY, R6 steps 2 to 4. */
+static void make_ready_locked(dsched_task_t *t, bool *outranks)
+{
+    t->state = DSCHED_ST_READY;
+    if (t->on_core != 0u) {
+        t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
+        if (outranks != NULL) {
+            *outranks = false;
+        }
+        return;
+    }
+    dsched_rq_insert_locked(t, false);
+    if (outranks != NULL) {
+        *outranks = outranks_here(t);
+    }
+    dsched_place_notify_locked(t);
+}
+
+bool dsched_wake_locked(dsched_task_t *t, uint8_t reason, bool *outranks)
+{
+    DSCHED_ASSERT_LOCKED();
+    if (outranks != NULL) {
+        *outranks = false;
+    }
+    if (t->state != DSCHED_ST_BLOCKED) {
+        return false;
+    }
+    dsched_unwait_locked(t);
+    t->wake = reason;
+    dsched_class_wake_locked(t, dsched_port_now_us());
+    make_ready_locked(t, outranks);
+    return true;
+}
+
+void dsched_block_locked(dsched_task_t *t, dsched_waitq_t *wq, uint8_t kind, uint64_t deadline_us)
+{
+    DSCHED_ASSERT_LOCKED();
+    if (dsched_port_in_irq() || t != dsched_g.core[dsched_this_core()].cur || t->state != DSCHED_ST_READY) {
+        DSCHED_BUG("dsched: block outside a task that runs");
+    }
+    t->state = DSCHED_ST_BLOCKED;
+    t->wake = DSCHED_WAKE_NONE;
+    if (wq != NULL) {
+        dsched_waitq_insert_locked(wq, t);
+        t->wait = wq;
+        t->wait_kind = kind;
+    }
+    if (deadline_us != DSCHED_FOREVER) {
+        dsched_tq_insert_locked(&t->tq, deadline_us);
+    }
+    dsched_port_switch_request();
+}
+
+void dsched_setlevel_locked(dsched_task_t *t)
+{
+    DSCHED_ASSERT_LOCKED();
+    uint8_t lv = t->base > t->inh ? t->base : t->inh;
+    if (lv == t->level) {
+        return;
+    }
+    t->level = lv;
+    if (t->state == DSCHED_ST_BLOCKED && t->wait != NULL) {
+        dsched_waitq_t *wq = t->wait;
+        dsched_list_remove(&t->link);
+        dsched_waitq_insert_locked(wq, t);
+        if (t->wait_kind == DSCHED_WK_MUTEX) {
+            dsched_sync_level_changed_locked(t);
+        }
+    } else if (t->on_core != 0u) {
+        dsched_notify_locked((unsigned)t->on_core - 1u);
+    } else if (t->state == DSCHED_ST_READY) {
+        dsched_rq_remove_locked(t);
+        dsched_rq_insert_locked(t, false);
+        dsched_place_notify_locked(t);
+    }
+}
+
+/* --- Tasks ------------------------------------------------------------------------------------ */
+
+static void stack_prepare(uint8_t *base, uint32_t size)
+{
+    for (uint32_t i = 0; i < size; i++) {
+        base[i] = STACK_FILL;
+    }
+    uint32_t *g = (uint32_t *)(void *)base;
+    for (uint32_t i = 0; i < GUARD_WORDS; i++) {
+        g[i] = GUARD_MAGIC;
+    }
+}
+
+static bool stack_damaged(const dsched_task_t *t, const void *saved)
+{
+    const uint32_t *g = (const uint32_t *)(const void *)t->stack_base;
+    for (uint32_t i = 0; i < GUARD_WORDS; i++) {
+        if (g[i] != GUARD_MAGIC) {
+            return true;
+        }
+    }
+    const uint8_t *sp = saved;
+    return sp < t->stack_base || sp > t->stack_base + t->stack_size;
+}
+
+uint32_t dsched_task_stack_free(const dsched_task_t *t)
+{
+    const uint32_t *g = (const uint32_t *)(const void *)t->stack_base;
+    for (uint32_t i = 0; i < GUARD_WORDS; i++) {
+        if (g[i] != GUARD_MAGIC) {
+            return UINT32_MAX;
+        }
+    }
+    uint32_t free_b = 0;
+    while (GUARD_WORDS * 4u + free_b < t->stack_size && t->stack_base[GUARD_WORDS * 4u + free_b] == STACK_FILL) {
+        free_b++;
+    }
+    return free_b;
+}
+
+int dsched_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg)
+{
+    if (t == NULL || cfg == NULL || cfg->entry == NULL || cfg->stack == NULL ||
+        cfg->stack_size < DSCHED_STACK_MIN || ((uintptr_t)cfg->stack & (DSCHED_STACK_ALIGN - 1u)) != 0u) {
+        return -DSCHED_EINVAL;
+    }
+    zero(t, sizeof *t);
+    t->name = cfg->name;
+    t->user = cfg->user;
+    t->stack_base = cfg->stack;
+    t->stack_size = cfg->stack_size;
+    dsched_list_init(&t->link);
+    dsched_list_init(&t->tq.node);
+    t->tq.kind = DSCHED_TQ_TASK;
+    int r = dsched_class_task_init(t, cfg);
+    if (r != 0) {
+        return r;
+    }
+    stack_prepare(t->stack_base, t->stack_size);
+    t->sp = dsched_port_ctx_init(cfg->stack, cfg->stack_size, cfg->entry, cfg->arg);
+    dsched_irq_t s = dsched_lock();
+    t->state = DSCHED_ST_READY;
+    dsched_rq_insert_locked(t, false);
+    dsched_place_notify_locked(t);
+    dsched_unlock(s);
+    return 0;
+}
+
+dsched_task_t *dsched_current(void)
+{
+    dsched_irq_t s = dsched_port_irq_off();
+    dsched_task_t *t = dsched_g.core[dsched_this_core()].cur;
+    dsched_port_irq_restore(s);
+    return t;
+}
+
+void dsched_task_exit(void)
+{
+    dsched_irq_t s = dsched_lock();
+    dsched_task_t *t = dsched_g.core[dsched_this_core()].cur;
+    if (t == NULL || dsched_port_in_irq()) {
+        DSCHED_BUG("dsched: task_exit outside a task");
+    }
+    dsched_unwait_locked(t);
+    dsched_sync_task_gone_locked(t);
+    t->state = DSCHED_ST_ZOMBIE;
+    dsched_list_add_tail(&dsched_g.zombies, &t->link);
+    dsched_port_switch_request();
+    dsched_unlock(s);
+    DSCHED_BUG("dsched: task_exit returned");
+    for (;;) {
+    }
+}
+
+bool dsched_reap_one(void)
+{
+    dsched_irq_t s = dsched_lock();
+    dsched_task_t *found = NULL;
+    for (dsched_node_t *n = dsched_g.zombies.next; n != &dsched_g.zombies; n = n->next) {
+        dsched_task_t *z = DSCHED_TASK_OF_LINK(n);
+        if (z->on_core == 0u) {
+            found = z;
+            break;
+        }
+    }
+    if (found != NULL) {
+        dsched_list_remove(&found->link);
+        found->state = DSCHED_ST_FREE;
+    }
+    dsched_unlock(s);
+    if (found == NULL) {
+        return false;
+    }
+    if (dsched_g.hooks->task_dead != NULL) {
+        dsched_g.hooks->task_dead(found);
+    }
+    return true;
+}
+
+/* Takes `t` (not the caller) out of every list and marks it SUSPENDED. A task current on another core
+ * keeps its on_core until that core switches. */
+static void stop_locked(dsched_task_t *t)
+{
+    if (t->state == DSCHED_ST_READY && t->on_core == 0u) {
+        dsched_rq_remove_locked(t);
+    } else if (t->state == DSCHED_ST_BLOCKED) {
+        dsched_unwait_locked(t);
+    }
+    t->state = DSCHED_ST_SUSPENDED;
+    if (t->on_core != 0u) {
+        dsched_notify_locked((unsigned)t->on_core - 1u);
+    }
+}
+
+static void suspend_self(void)
+{
+    dsched_irq_t s = dsched_lock();
+    dsched_task_t *t = dsched_g.core[dsched_this_core()].cur;
+    if (t == NULL || dsched_port_in_irq()) {
+        DSCHED_BUG("dsched: suspend outside a task");
+    }
+    t->state = DSCHED_ST_SUSPENDED;
+    dsched_port_switch_request();
+    dsched_unlock(s);
+}
+
+int dsched_task_suspend(dsched_task_t *t)
+{
+    dsched_irq_t s = dsched_lock();
+    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;
+    if (t == NULL || t == self) {
+        dsched_unlock(s);
+        suspend_self();
+        return 0;
+    }
+    if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {
+        dsched_unlock(s);
+        return -DSCHED_EINVAL;
+    }
+    stop_locked(t);
+    while (t->on_core != 0u && t->state == DSCHED_ST_SUSPENDED) {
+        dsched_relock(&s);
+    }
+    dsched_unlock(s);
+    return 0;
+}
+
+void dsched_task_resume(dsched_task_t *t)
+{
+    dsched_irq_t s = dsched_lock();
+    if (t->state == DSCHED_ST_SUSPENDED) {
+        t->wake = DSCHED_WAKE_STOP;
+        make_ready_locked(t, NULL);
+    }
+    dsched_unlock(s);
+}
+
+int dsched_task_delete(dsched_task_t *t)
+{
+    dsched_irq_t s = dsched_lock();
+    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;
+    if (t == NULL || t == self) {
+        dsched_unlock(s);
+        dsched_task_exit();
+    }
+    if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {
+        dsched_unlock(s);
+        return -DSCHED_EINVAL;
+    }
+    for (;;) {
+        if (t->state != DSCHED_ST_SUSPENDED) {
+            stop_locked(t);
+        }
+        if (t->on_core == 0u) {
+            break;
+        }
+        dsched_relock(&s);
+    }
+    dsched_sync_task_gone_locked(t);
+    t->state = DSCHED_ST_FREE;
+    dsched_unlock(s);
+    return 0;
+}
+
+void dsched_yield(void)
+{
+    dsched_irq_t s = dsched_lock();
+    dsched_core_t *k = &dsched_g.core[dsched_this_core()];
+    dsched_task_t *t = k->cur;
+    if (t != NULL && t->state == DSCHED_ST_READY && rq_head(k)->level >= t->level && t->level > 0u) {
+        t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
+        dsched_port_switch_request();
+    }
+    dsched_unlock(s);
+}
+
+void dsched_sleep_until_us(uint64_t deadline_us)
+{
+    for (;;) {
+        dsched_irq_t s = dsched_lock();
+        if (dsched_port_now_us() >= deadline_us) {
+            dsched_unlock(s);
+            return;
+        }
+        dsched_block_locked(dsched_g.core[dsched_this_core()].cur, NULL, DSCHED_WK_NONE, deadline_us);
+        dsched_unlock(s);
+    }
+}
+
+void dsched_sleep_us(uint64_t us)
+{
+    uint64_t now = dsched_port_now_us();
+    dsched_sleep_until_us(us > UINT64_MAX - now ? UINT64_MAX - 1u : now + us);
+}
+
+dsched_stats_t dsched_stats(void)
+{
+    return dsched_g.stats;
+}
+
+/* --- Start, idle, switch ------------------------------------------------------------------------ */
+
+void dsched_init(const dsched_hooks_t *hooks)
+{
+    zero(&dsched_g, sizeof dsched_g);
+    dsched_g.hooks = hooks != NULL ? hooks : &no_hooks;
+    dsched_list_init(&dsched_g.zombies);
+    dsched_list_init(&dsched_g.fired);
+    for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
+        dsched_core_t *k = &dsched_g.core[c];
+        dsched_list_init(&k->rq);
+        dsched_list_init(&k->tq);
+        k->armed = UINT64_MAX;
+        k->slice_end = UINT64_MAX;
+    }
+}
+
+static void idle_entry(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        unsigned c = 0;
+        dsched_irq_t s = dsched_lock();
+        c = dsched_this_core();
+        bool work = dsched_needs_switch_locked(c);
+        if (work) {
+            dsched_port_switch_request();
+        }
+        dsched_unlock_keep_irq();
+        if (!work) {
+            dsched_port_idle_wait();
+        }
+        dsched_port_irq_restore(s);
+        if (c == 0u && dsched_g.hooks->idle != NULL) {
+            dsched_g.hooks->idle();
+        }
+    }
+}
+
+void dsched_start(void *idle_stack, uint32_t idle_stack_size)
+{
+    dsched_irq_t s = dsched_lock();
+    unsigned c = dsched_this_core();
+    dsched_core_t *k = &dsched_g.core[c];
+    dsched_task_t *t = &k->idle;
+    zero(t, sizeof *t);
+    t->name = "idle";
+    t->stack_base = idle_stack;
+    t->stack_size = idle_stack_size;
+    dsched_list_init(&t->link);
+    dsched_list_init(&t->tq.node);
+    t->tq.kind = DSCHED_TQ_TASK;
+    t->policy = DSCHED_FIFO;
+    t->flags = DSCHED_TF_IDLE;
+    t->home = (uint8_t)c;
+    t->allowed = (uint8_t)(1u << c);
+    stack_prepare(t->stack_base, t->stack_size);
+    t->sp = dsched_port_ctx_init(idle_stack, idle_stack_size, idle_entry, NULL);
+    t->state = DSCHED_ST_READY;
+    dsched_rq_insert_locked(t, false);
+    k->started = 1u;
+    k->cur = NULL;
+    dsched_unlock(s);
+    dsched_port_switch_request();
+    DSCHED_BUG("dsched: start returned");
+    for (;;) {
+    }
+}
+
+void dsched_on_ipi(void)
+{
+    dsched_irq_t s = dsched_lock();
+    unsigned c = dsched_this_core();
+    dsched_slice_update_locked(c, dsched_port_now_us());
+    if (dsched_needs_switch_locked(c)) {
+        dsched_port_switch_request();
+    }
+    dsched_timer_rearm_locked(c);
+    dsched_unlock(s);
+}
+
+void *dsched_switch(void *saved)
+{
+    dsched_irq_t s = dsched_lock();
+    unsigned c = dsched_this_core();
+    dsched_core_t *k = &dsched_g.core[c];
+    dsched_task_t *t = k->cur;
+    dsched_task_t *damaged = NULL;
+    uint64_t now = dsched_port_now_us();
+
+    if (t != NULL) {
+        t->sp = saved;
+        dsched_class_switch_out_locked(c, t, now);
+        if (!(t->flags & DSCHED_TF_IDLE) && stack_damaged(t, saved)) {
+            damaged = t;
+        }
+        t->on_core = 0u;
+        k->cur = NULL;
+        if (t->state == DSCHED_ST_READY) {
+            bool front = !(t->flags & DSCHED_TF_TAIL);
+            t->flags = (uint8_t)(t->flags & ~DSCHED_TF_TAIL);
+            dsched_rq_insert_locked(t, front);
+            if (t->home != c) {
+                dsched_place_notify_locked(t);
+            }
+        } else if (t->state == DSCHED_ST_ZOMBIE) {
+            dsched_service_kick_locked();
+        }
+    }
+
+    dsched_task_t *n = rq_head(k);
+    bool stolen = false;
+#if DSCHED_NUM_CORES > 1
+    if (n->flags & DSCHED_TF_IDLE) {
+        dsched_task_t *o = dsched_place_steal_locked(c);
+        if (o != NULL) {
+            n = o;
+            stolen = true;
+        }
+    }
+#endif
+    if (!stolen) {
+        dsched_rq_remove_locked(n);
+    }
+    k->cur = n;
+    k->stolen = stolen ? 1u : 0u;
+    n->on_core = (uint8_t)(c + 1u);
+    dsched_class_switch_in_locked(c, n, now);
+    k->slice_end = UINT64_MAX;
+    dsched_timer_rearm_locked(c);
+    if (n != t) {
+        dsched_g.stats.switches++;
+    }
+    void *sp = n->sp;
+    dsched_unlock(s);
+
+    if (damaged != NULL) {
+        const dsched_hooks_t *h = dsched_g.hooks;
+        if (h->stack_overflow == NULL || !h->stack_overflow(damaged)) {
+            DSCHED_BUG("dsched: stack overflow");
+        }
+    }
+    return sp;
+}
