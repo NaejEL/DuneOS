@@ -148,8 +148,53 @@ static void test_a_task_that_sleeps_spends_one_budget_for_all_its_bursts_of_a_wi
     }
 }
 
+static uint64_t g_work1;
+static uint64_t g_sleep;
+static volatile int g_after;
+
+static void napper_main(void *arg)
+{
+    (void)arg;
+    sim_work(g_work1);
+    dsched_sleep_us(g_sleep);
+    sim_work(50000);
+    g_after = 1;
+    for (;;) {
+        dsched_sleep_us(1000000000);
+    }
+}
+
+/* A window that ended while the task slept is over, whatever the width of the stored end: after 30, 36 (more
+ * than 2^31 us), 72 and 100 minutes the budget is whole again and a demotion is lifted. */
+static void test_a_task_asleep_for_hours_comes_back_with_a_whole_budget(void)
+{
+    static const unsigned minutes[4] = { 30, 36, 72, 100 };
+    for (unsigned m = 0; m < 4; m++) {
+        for (unsigned demoted = 0; demoted < 2; demoted++) {
+            tasks_t ts = { 0 };
+            begin(1);
+            g_after = 0;
+            g_work1 = demoted ? 150000u : 90000u;
+            g_sleep = (uint64_t)minutes[m] * 60u * 1000000u;
+            dsched_task_cfg_t c = cfg_of("napper", napper_main, NULL, 70, DSCHED_FIFO, 0);
+            c.budget_us = 100000;
+            c.period_us = 1000000;
+            dsched_task_t *h = tasks_add(&ts, sim_spawn_cfg(&c));
+            sim_finish(g_sleep + 2000000u);
+            CHECK(g_after == 1);
+            CHECK_INT(dsched_task_consumed_us(h), g_work1 + 50000u);
+            CHECK_INT(h->level, 70);
+            CHECK_INT(h->policy, DSCHED_FIFO);
+            CHECK_INT(dsched_task_overruns(h), demoted);
+            CHECK_INT(g_hook_calls, demoted);
+            check_accounting(&ts);
+        }
+    }
+}
+
 int main(void)
 {
+    test_a_task_asleep_for_hours_comes_back_with_a_whole_budget();
     test_a_fifo_task_that_never_sleeps_gets_950_ms_of_each_second();
     test_a_two_ms_budget_per_ten_ms_demotes_at_two_ms_and_promotes_at_the_period();
     test_the_hook_is_called_once_per_overrun_without_the_lock();

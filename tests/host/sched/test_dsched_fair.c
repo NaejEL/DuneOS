@@ -3,6 +3,35 @@
 
 #define SLICE DSCHED_SLICE_US
 
+extern const uint32_t dsched_class_wmult[40];
+
+/* The rule of lib/sched/nice_table.py, in integers: weight = round(1024 * 1.25^-nice), table = round(2^32 / weight). */
+static uint64_t rule_weight(int nice)
+{
+    uint64_t num = 1024, den = 1;
+    for (int i = 0; i < (nice < 0 ? -nice : nice); i++) {
+        if (nice > 0) {
+            num *= 4;
+            den *= 5;
+        } else {
+            num *= 5;
+            den *= 4;
+        }
+    }
+    return (2 * num + den) / (2 * den);
+}
+
+static void test_the_table_is_the_rule_of_one_step_in_five_quarters(void)
+{
+    CHECK_INT(rule_weight(0), 1024);
+    CHECK_INT(rule_weight(5), 336);
+    for (int n = -20; n < 20; n++) {
+        uint64_t w = rule_weight(n);
+        CHECK_INT(dsched_class_wmult[n + 20], (4294967296ull + w / 2) / w);
+    }
+    CHECK_INT(dsched_class_wmult[20], 1u << 22);
+}
+
 static dsched_task_t *spawn_ord(tasks_t *ts, const char *name, void (*fn)(void *), void *arg, int8_t nice)
 {
     dsched_task_cfg_t c = cfg_of(name, fn, arg, DSCHED_LEVEL_ORDINARY, DSCHED_ORDINARY, 0);
@@ -153,6 +182,7 @@ static void test_the_order_survives_a_wrap_of_the_time_counter(void)
 
 int main(void)
 {
+    test_the_table_is_the_rule_of_one_step_in_five_quarters();
     test_two_nice_0_tasks_differ_by_at_most_one_slice();
     test_nice_0_against_nice_5_splits_75_3_to_24_7();
     test_the_weights_follow_nice_over_the_whole_range();

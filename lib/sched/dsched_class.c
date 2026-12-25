@@ -11,8 +11,8 @@
  * Budget windows (Q2 a). A window opens when the task first runs, or runs again after its window ended,
  * and lasts period_us; the whole budget comes back when it ends. Only a running task is charged. A task
  * that is not running keeps what it has left, so a loop that waits several times per period shares one
- * budget. window_end_us keeps the low 32 bits of the end, compared with a signed difference: a window
- * longer than 2^31 us is refused, and a task that sleeps longer than that may keep a stale budget.
+ * budget. The end of the window is kept on 48 bits (window_end_us and window_end_hi) and compared with a
+ * signed 48-bit difference, so a window may be as long as 2^31 us and a task asleep for hours finds it over.
  *
  * The demotion is made by the timer (dsched_class_tick_locked), never at a switch-out: that is where the
  * hook is called from, once per overrun, with the lock released. A task whose budget is spent at a
@@ -29,13 +29,18 @@
 
 #define HARD_LEVEL(t)  ((t)->cls.spare)
 
-/* Linux's sched_prio_to_wmult: 2^32 / weight, nice -20 to 19. A running ordinary task gains
- * (consumed * wmult) >> 22 of vtime: its consumed time at nice 0 (wmult 2^22). */
-static const uint32_t nice_wmult[40] = {
-    48388,    59856,    76040,    92818,     118348,    147320,    184698,    229616,    287308,    360437,
-    449829,   563644,   704093,   875809,    1099582,   1376151,   1717300,   2157191,   2708050,   3363326,
-    4194304,  5237765,  6557202,  8165337,   10153587,  12820798,  15790321,  19976592,  24970740,  31350126,
-    39045157, 49367440, 61356676, 76695844,  95443717,  119304647, 148102320, 186737708, 238609294, 286331153,
+/* 2^32 / weight, nice -20 to 19, where weight is 1024 at nice 0 and one step of nice is a factor of 1.25,
+ * both rounded. Made by nice_table.py; test_dsched_fair recomputes the rule and compares. A running
+ * ordinary task gains (consumed * wmult) >> 22 of vtime: its consumed time at nice 0 (wmult 2^22). */
+const uint32_t dsched_class_wmult[40] = {
+    48357,    60447,    75558,    94447,    118058,
+    147573,   184468,   230590,  288233,    360286,
+    450348,   562979,   703632,  879576,    1099582,
+    1374390,  1717987,  2147484, 2684355,   3355443,
+    4194304,  5244160,  6557202, 8196502,   10250519,
+    12782641, 16025997, 19976592, 24970740, 31350126,
+    39045157, 48806447, 61356676, 76695845, 95443718,
+    119304647, 148102321, 186737709, 238609294, 286331153,
 };
 
 static inline bool is_hard(const dsched_task_t *t)       { return t->cls.budget_us != 0u; }
@@ -45,10 +50,31 @@ static inline bool vless(uint64_t a, uint64_t b)         { return (int64_t)(a - 
 
 static inline uint64_t weighted(const dsched_task_t *t, uint64_t d)
 {
-    return (d * nice_wmult[t->cls.nice + 20]) >> 22;
+    return (d * dsched_class_wmult[t->cls.nice + 20]) >> 22;
 }
 
 /* --- Task configuration ----------------------------------------------------------------------- */
+
+#define W48_MASK  0xFFFFFFFFFFFFull
+
+static inline uint64_t window_end_raw(const dsched_task_t *t)
+{
+    return ((uint64_t)t->cls.window_end_hi << 32) | t->cls.window_end_us;
+}
+
+static inline void window_end_set(dsched_task_t *t, uint64_t end)
+{
+    t->cls.window_end_us = (uint32_t)end;
+    t->cls.window_end_hi = (uint16_t)(end >> 32);
+}
+
+/* The end is kept on 48 bits (8.9 years of microseconds) and compared with a signed 48-bit difference, so a
+ * task that sleeps for hours still finds its window over. */
+static inline int64_t window_diff(const dsched_task_t *t, uint64_t now)
+{
+    uint64_t d = (window_end_raw(t) - now) & W48_MASK;
+    return (int64_t)(d ^ (1ull << 47)) - (int64_t)(1ull << 47);
+}
 
 int dsched_class_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg)
 {
@@ -109,7 +135,7 @@ int dsched_class_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg)
         t->cls.budget_us = cfg->budget_us;
         t->cls.period_us = period;
         t->cls.left_us = cfg->budget_us;
-        t->cls.window_end_us = (uint32_t)(dsched_port_now_us() + period);
+        window_end_set(t, dsched_port_now_us() + period);
         HARD_LEVEL(t) = lv;
     }
     return 0;
@@ -153,12 +179,12 @@ static dsched_task_t *ord_task(const dsched_core_t *k, const dsched_node_t *n)
 
 static inline bool window_lapsed(const dsched_task_t *t, uint64_t now)
 {
-    return (int32_t)((uint32_t)now - t->cls.window_end_us) >= 0;
+    return window_diff(t, now) <= 0;
 }
 
 static inline uint64_t window_end_abs(const dsched_task_t *t, uint64_t now)
 {
-    return now + (uint64_t)(int64_t)(int32_t)(t->cls.window_end_us - (uint32_t)now);
+    return now + (uint64_t)window_diff(t, now);
 }
 
 /* The whole budget back. A task still inside its windows keeps their grid; one that was away starts a
@@ -170,7 +196,7 @@ static void refill(dsched_task_t *t, uint64_t now)
         end = now + t->cls.period_us;
     }
     t->cls.left_us = t->cls.budget_us;
-    t->cls.window_end_us = (uint32_t)end;
+    window_end_set(t, end);
 }
 
 static void restore_hard(dsched_task_t *t)
