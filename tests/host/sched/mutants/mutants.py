@@ -76,7 +76,7 @@ mut(6, "delete returns before the other core has left the task", [("dsched.c",
 mut(7, "a give wakes a suspended task", [
     ("dsched.c", "    if (t->state != DSCHED_ST_BLOCKED) {\n        return false;\n    }\n    dsched_unwait_locked(t);",
      "    if (t->state != DSCHED_ST_BLOCKED && t->state != DSCHED_ST_SUSPENDED) {\n        return false;\n    }\n    dsched_unwait_locked(t);"),
-    ("dsched.c", "    } else if (t->state == DSCHED_ST_BLOCKED) {\n        dsched_unwait_locked(t);\n    }\n    t->state = DSCHED_ST_SUSPENDED;",
+    ("dsched.c", "    } else if (t->state == DSCHED_ST_BLOCKED) {\n        dsched_unwait_locked(t);\n    }\n    dsched_sync_task_stopped_locked(t);\n    t->state = DSCHED_ST_SUSPENDED;",
      "    }\n    t->state = DSCHED_ST_SUSPENDED;")])
 mut(8, "inherited level kept after a waiter leaves", [("dsched_sync.c",
     "    (void)t;\n    DSCHED_ASSERT_LOCKED();\n    owner_update_locked(mutex_of(wq));", "    (void)t;\n    (void)wq;\n    DSCHED_ASSERT_LOCKED();")])
@@ -102,8 +102,15 @@ mut(15, "timer not re-armed for an earlier deadline", [("dsched_timer.c",
 mut(16, "interrupts enabled before the unlock", [("dsched_internal.h",
     "#if DSCHED_NUM_CORES > 1\n    dsched_port_unlock();\n#endif\n    dsched_port_irq_restore(s);\n}",
     "    dsched_port_irq_restore(s);\n#if DSCHED_NUM_CORES > 1\n    dsched_port_unlock();\n#endif\n}")])
-mut(17, "idle sleeps without re-checking", [("dsched.c",
-    "        bool work = dsched_needs_switch_locked(c);", "        bool work = false;")])
+# 17 was "idle sleeps without re-checking the queue". It is equivalent: when the check finds work, a switch or a directed
+# interrupt is already pending on that core (R6: every change that makes dsched_needs_switch_locked() true is followed by
+# dsched_notify_locked() or dsched_place_kick_idle_locked()), and a pending request makes the wait return at once. A run
+# that panics when the branch is taken (scenario 01, 2 cores) shows it is reached and that the request was pending.
+# The same promise (an idle core does not sleep on work) is attacked where it is made: the idle core, told by a directed
+# interrupt that a task is there for it to take, must act on the news.
+mut(17, "idle core told of a task to steal does not look for it", [("dsched.c",
+    "    if ((t->flags & DSCHED_TF_IDLE) && rq_head_is_idle_or_none(k) && dsched_place_stealable_locked(c)) {\n        return true;\n    }",
+    "    if (0) {\n        return true;\n    }")])
 mut(18, "budget not charged across a move", [("dsched_class.c",
     "    charge(dsched_core(c), t, now);\n    if (is_hard(t)) {", "    charge(dsched_core(t->home), t, now);\n    if (is_hard(t)) {")])
 mut(19, "waking task keeps its old consumed time", [("dsched_class.c",
@@ -113,6 +120,51 @@ mut(20, "a multi-wake holds a stale waiter after releasing the lock", [("dsched_
     "    dsched_task_t *stale = satisfied_waiter_locked(g);\n    for (;;) {\n        dsched_task_t *w = stale;\n        if (w == NULL) {\n            break;\n        }\n        uint32_t snapshot = g->bits;"),
     ("dsched_sync.c", "        any_higher = any_higher || out;\n        dsched_relock(&s);",
      "        any_higher = any_higher || out;\n        stale = satisfied_waiter_locked(g);\n        dsched_relock(&s);")])
+
+
+mut(21, "delete hands a task that ended itself back twice", [("dsched.c",
+    "        if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {", "        if (0) {")])
+mut(22, "a preempted round-robin task gets a new slice", [("dsched.c",
+    "                    t->slice_left = slice_units(k->slice_end, now);\n                }\n            }\n            dsched_rq_insert_locked(t, front);",
+    "                    t->slice_left = 0u;\n                }\n            }\n            dsched_rq_insert_locked(t, front);")])
+mut(23, "a core is not told of an earlier window end of a task that joins its queue", [("dsched.c",
+    "if (dsched_needs_switch_locked(c) || slice || earlier) {", "if (dsched_needs_switch_locked(c) || slice) {")])
+mut(24, "stack-overflow hook runs after the unlock of the switch", [
+    ("dsched.c", "    dsched_task_t *t = k->cur;\n    uint64_t now = dsched_port_now_us();\n\n    if (t != NULL) {\n        t->sp = saved;",
+     "    dsched_task_t *t = k->cur;\n    dsched_task_t *damaged = NULL;\n    uint64_t now = dsched_port_now_us();\n\n    if (t != NULL) {\n        t->sp = saved;"),
+    ("dsched.c", "            if (h->stack_overflow == NULL || !h->stack_overflow(t)) {\n                DSCHED_BUG(\"dsched: stack overflow\");\n            }",
+     "            (void)h;\n            damaged = t;"),
+    ("dsched.c", "    void *sp = n->sp;\n    dsched_unlock(s);\n\n    return sp;",
+     "    void *sp = n->sp;\n    dsched_unlock(s);\n    if (damaged != NULL && (dsched_g.hooks->stack_overflow == NULL || !dsched_g.hooks->stack_overflow(damaged))) {\n        DSCHED_BUG(\"dsched: stack overflow\");\n    }\n    return sp;")])
+mut(25, "window end of a demoted task queued with an inherited level not seen", [("dsched_class.c",
+    "if (!is_idle(p) && is_hard(p) && is_demoted(p) && (!lapsed_only || window_lapsed(p, now))) {",
+    "if (!is_idle(p) && is_hard(p) && is_demoted(p) && p->level == DSCHED_LEVEL_ORDINARY && (!lapsed_only || window_lapsed(p, now))) {")])
+mut(26, "window end of a demoted task blocked in a wait list not armed", [("dsched_class.c",
+    "} else if (is_demoted(t) && in_wait_list(t)) {", "} else if (0) {")])
+mut(27, "a window ending inside a block promotes a task that sits in a wait list", [("dsched_class.c",
+    "            if (in_wait_list(t)) {\n                dsched_wake_locked(t, DSCHED_WAKE_TIMEOUT, NULL);\n            } else {\n                window_check(t, now);\n            }",
+    "            window_check(t, now);")])
+mut(28, "debt of a long history not limited", [("dsched_class.c",
+    "    } else if (d > (int64_t)lim) {\n        t->cls.vtime = ref + lim;\n    }", "    }")])
+mut(29, "an any task requeued on its home core is not offered to an idle core", [("dsched.c",
+    "            } else if (t->flags & DSCHED_TF_ANY) {\n                dsched_place_kick_idle_locked(t);\n            }", "            }")])
+mut(30, "a wake tells one idle core only", [("dsched_class.c",
+    "            dsched_g.stats.ipis++;\n            dsched_port_ipi(c);\n        }\n    }\n#else\n    (void)t;",
+    "            dsched_g.stats.ipis++;\n            dsched_port_ipi(c);\n        }\n        break;\n    }\n#else\n    (void)t;")])
+# five of my own, where the proof looked weakest
+mut(36, "equal-level waiters wake newest first", [("dsched.c",
+    "while (n != &wq->head && DSCHED_TASK_OF_LINK(n)->level < t->level) {", "while (n != &wq->head && DSCHED_TASK_OF_LINK(n)->level <= t->level) {")])
+mut(37, "the last guard word of a stack is not checked", [("dsched.c",
+    "    for (uint32_t i = 0; i < GUARD_WORDS; i++) {\n        if (g[i] != GUARD_MAGIC) {\n            return true;",
+    "    for (uint32_t i = 0; i < GUARD_WORDS - 1u; i++) {\n        if (g[i] != GUARD_MAGIC) {\n            return true;")])
+mut(38, "resume makes any task ready", [("dsched.c",
+    "void dsched_task_resume(dsched_task_t *t)\n{\n    dsched_irq_t s = dsched_lock();\n    if (t->state == DSCHED_ST_SUSPENDED) {",
+    "void dsched_task_resume(dsched_task_t *t)\n{\n    dsched_irq_t s = dsched_lock();\n    if (t->state != DSCHED_ST_FREE) {")])
+mut(39, "a timeout ends one microsecond early", [("dsched_sync.c",
+    "return timeout_us >= DSCHED_FOREVER - now ? DSCHED_FOREVER : now + timeout_us;",
+    "return timeout_us >= DSCHED_FOREVER - now ? DSCHED_FOREVER : now + timeout_us - 1u;")])
+mut(40, "a thief takes the lowest task it may run", [("dsched_class.c",
+    "if (best == NULL || p->level > best->level) {", "if (best == NULL || p->level < best->level) {")])
 
 
 def apply(libdir, edits):
@@ -211,7 +263,7 @@ def main():
         for n, d, e, g in M:
             print("%2d  %s%s" % (n, d, "  [page guard]" if g else ""))
         return 0
-    assert len(M) == 20 and [m[0] for m in M] == list(range(1, 21))
+    assert len({m[0] for m in M}) == len(M)
     only = {int(x) for x in a.only.split(",") if x}
     todo = [m for m in M if not only or m[0] in only]
     bad = 0

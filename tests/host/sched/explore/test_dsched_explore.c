@@ -60,6 +60,9 @@ int main(int argc, char **argv)
     ex_result_t *r = calloc(1, sizeof *r);
     for (unsigned i = 0; i < ex_scenario_count; i++) {
         const ex_scenario_t *sc = &ex_scenarios[i];
+        if (getenv("EX_SKIP") != NULL && atoi(getenv("EX_SKIP")) == (int)i + 1) {
+            continue;
+        }
         if (NC < sc->min_cores || (getenv("EX_ONLY") != NULL && atoi(getenv("EX_ONLY")) != (int)i + 1)) {
             continue;
         }

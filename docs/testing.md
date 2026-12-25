@@ -65,7 +65,9 @@ land is on the [POSIX conformance](dev/posix-conformance.md) page.
 scenario along every order the simulator can take at each interrupt-off, interrupt-on, lock,
 unlock, switch, directed interrupt and timer, checks the scheduler's invariants after every step,
 and prints either `exhaustive` or `bounded`. A scenario is called exhaustive only when no bound, cap
-or depth limit cut the search. A failure prints a schedule string; replay it with
+or depth limit cut the search; a scenario that must be exhaustive and ends bounded fails. A bounded search
+does not use sleep sets, which drop orders only an unbounded search covers. Scenarios marked with a kernel cost
+make every locked section take virtual time, so a timer or a window can end inside a call. A failure prints a schedule string; replay it with
 `test_dsched_explore_2 replay <scenario> <string>` (`EX_TRACE=1` prints the trace).
 
 - `make -C tests/host test` runs the quick pass: 2 cores, at most 2 forced preemptions.
@@ -74,8 +76,9 @@ or depth limit cut the search. A failure prints a schedule string; replay it wit
 - `make -C tests/host sched-guard` runs the same scenarios in a build that protects the
   scheduler's shared state with page protection and reports an access made without the lock
   (x86-64 Linux only).
-- `make -C tests/host sched-mutants` applies 20 recorded edits to a copy of the core, one at a time;
-  a mutation that no suite catches fails the run. A new check of the core earns its place by
+- `make -C tests/host sched-mutants` applies the recorded edits (`tests/host/sched/mutants/mutants.py --list`)
+  to a copy of the core, one at a time, and builds the suites on 1 to 4 virtual cores (a restricted set of
+  allowed cores exists only from 3); a mutation that no suite catches fails the run. A new check of the core earns its place by
   catching a mutation it was written against.
 - `make -C tests/host sched-figures` rewrites `project/sched-figures.md` (object sizes, code size
   and the cost of a locked section); it needs the ESP-IDF toolchains and `clang`.
