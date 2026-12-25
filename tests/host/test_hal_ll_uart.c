@@ -13,11 +13,30 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <string.h>
+#include <signal.h>
 #include <time.h>
+#include <unistd.h>
+
+
 
 #include "tassert.h"
 
+/* Every semaphore the driver frees is checked against the tasks that were inside a console call:
+ * a task still asleep on it when it goes is a use after free. */
+#define osal_sem_destroy host_sem_destroy
 #include "hal_uart_under_test.c"
+#undef osal_sem_destroy
+
+static int g_console_callers, g_console_returned, g_destroy_with_callers;
+
+void osal_sem_destroy(osal_sem_t sem);
+
+void host_sem_destroy(osal_sem_t sem)
+{
+    if (g_console_returned < g_console_callers)
+        g_destroy_with_callers++;
+    osal_sem_destroy(sem);
+}
 
 uart_dev_t g_uart[3] = { { .m = PTHREAD_MUTEX_INITIALIZER }, { .m = PTHREAD_MUTEX_INITIALIZER },
                          { .m = PTHREAD_MUTEX_INITIALIZER } };
@@ -982,6 +1001,46 @@ static void test_the_connector_pads_write_no_usb_bit_while_the_phys_are_swapped(
     g_phys_swapped = 0;
 }
 
+static void *deinit_reader(void *arg)
+{
+    uint8_t b;
+    *(int *)arg = duneos_hal_uart_console_read(&b, 1, false);
+    __atomic_add_fetch(&g_console_returned, 1, __ATOMIC_ACQ_REL);
+    return NULL;
+}
+
+static void *deinit_waiter(void *arg)
+{
+    *(int *)arg = duneos_hal_uart_console_wait(30000);
+    __atomic_add_fetch(&g_console_returned, 1, __ATOMIC_ACQ_REL);
+    return NULL;
+}
+
+static void test_deinit_waits_for_the_tasks_inside_a_console_call(void)
+{
+    model_reset(0);
+    duneos_hal_uart_t *h = open_port(0, 43, 44, true);
+    CHECK(h != NULL);
+    if (!h) return;
+    int res[3] = { 99, 99, 99 };
+    pthread_t t[3];
+    g_console_callers = 3;
+    g_console_returned = 0;
+    g_destroy_with_callers = 0;
+    pthread_create(&t[0], NULL, deinit_reader, &res[0]);
+    pthread_create(&t[1], NULL, deinit_reader, &res[1]);
+    pthread_create(&t[2], NULL, deinit_waiter, &res[2]);
+    usleep(60000);
+    duneos_hal_uart_deinit(h);
+    CHECK_INT(g_destroy_with_callers, 0);
+    for (int i = 0; i < 3; i++)
+        pthread_join(t[i], NULL);
+    CHECK_INT(res[0], -1);
+    CHECK_INT(res[1], -1);
+    CHECK_INT(res[2], -1);
+    g_console_callers = g_console_returned = 0;
+}
+
 static void test_init_refusals(void)
 {
     model_reset(0);
@@ -1008,8 +1067,20 @@ static void test_init_refusals(void)
     CHECK(g_uart[0].isr == NULL);
 }
 
+/* A hang is a failure that says so: the suite is a few seconds of work, and a build slot must
+ * never wait on it for ever. */
+static void on_watchdog(int sig)
+{
+    static const char msg[] = "test_hal_ll_uart: HUNG, no result in 120 s (watchdog)\n";
+    (void)sig;
+    if (write(2, msg, sizeof msg - 1) < 0) {}
+    _exit(124);
+}
+
 int main(void)
 {
+    signal(SIGALRM, on_watchdog);
+    alarm(120);
     pthread_t hw;
     pthread_create(&hw, NULL, hw_thread, NULL);
 
@@ -1037,6 +1108,7 @@ int main(void)
     test_console_read_edges();
     test_a_wait_leaves_the_wake_to_a_sleeping_reader();
     test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads();
+    test_deinit_waits_for_the_tasks_inside_a_console_call();
     test_init_refusals();
     test_the_connector_pads_write_no_usb_bit_while_the_phys_are_swapped();
 
