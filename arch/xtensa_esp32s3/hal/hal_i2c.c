@@ -33,7 +33,7 @@
 
 static const char *TAG = "duneos/hal_i2c";
 
-#ifdef DUNEOS_HAL_I2C_PROBE
+#ifdef HAL_I2C_PROBE_BUILD
 extern void duneos_hal_i2c_probe_note(int port);
 #endif
 
@@ -43,7 +43,7 @@ extern void duneos_hal_i2c_probe_note(int port);
  * plus 50 ms for a stretching slave. */
 #define HAL_I2C_SLACK_MS      50u
 #define HAL_I2C_PROBE_MS      50u
-#define HAL_I2C_SCL_HALF_US   5u
+#define HAL_I2C_CLEAR_HALF_US   5u
 #define HAL_I2C_CLEAR_PULSES  9
 
 static uint32_t xfer_timeout_ms(uint32_t freq_hz, size_t bytes)
@@ -149,16 +149,16 @@ static void env_clear_bus(void *ctx)
 
     gpio_ll_set_level(g, h->scl, 0);
     gpio_ll_set_level(g, h->sda, 1);
-    duneos_hal_delay_us(HAL_I2C_SCL_HALF_US);
+    duneos_hal_delay_us(HAL_I2C_CLEAR_HALF_US);
     for (int i = 0; i < HAL_I2C_CLEAR_PULSES && !gpio_ll_get_level(g, h->sda); i++) {
         gpio_ll_set_level(g, h->scl, 1);
-        duneos_hal_delay_us(HAL_I2C_SCL_HALF_US);
+        duneos_hal_delay_us(HAL_I2C_CLEAR_HALF_US);
         gpio_ll_set_level(g, h->scl, 0);
-        duneos_hal_delay_us(HAL_I2C_SCL_HALF_US);
+        duneos_hal_delay_us(HAL_I2C_CLEAR_HALF_US);
     }
     gpio_ll_set_level(g, h->sda, 0);
     gpio_ll_set_level(g, h->scl, 1);
-    duneos_hal_delay_us(HAL_I2C_SCL_HALF_US);
+    duneos_hal_delay_us(HAL_I2C_CLEAR_HALF_US);
     gpio_ll_set_level(g, h->sda, 1);
 
     pad_connect(h, false);
@@ -252,7 +252,7 @@ void duneos_hal_i2c_deinit(duneos_hal_i2c_t *h)
 {
     if (!h)
         return;
-#ifdef DUNEOS_HAL_I2C_PROBE
+#ifdef HAL_I2C_PROBE_BUILD
     duneos_hal_i2c_probe_note(-1);
 #endif
     osal_mutex_lock(h->lock);
@@ -281,7 +281,7 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     int rc = ll_i2c_xfer(&h->x, (uint8_t)addr, tx_buf, tx_len, rx_buf, rx_len,
                          xfer_timeout_ms(h->x.freq_hz, (size_t)tx_len + rx_len));
     osal_mutex_unlock(h->lock);
-#ifdef DUNEOS_HAL_I2C_PROBE
+#ifdef HAL_I2C_PROBE_BUILD
     duneos_hal_i2c_probe_note(h->port);
 #endif
 

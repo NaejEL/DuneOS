@@ -109,8 +109,9 @@ if(CONFIG_DUNEOS_DRV_I2C)
     endif()
     if(_hal_i2c_probe)
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2c_probe.c")
-        set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2c.c" "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2c_idf.c" "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2c_probe.c"
-            PROPERTIES COMPILE_DEFINITIONS DUNEOS_HAL_I2C_PROBE=1)
+        set(_hal_i2c_dir "${CMAKE_CURRENT_LIST_DIR}/hal")
+        set_source_files_properties(${_hal_i2c_dir}/hal_i2c.c ${_hal_i2c_dir}/hal_i2c_idf.c ${_hal_i2c_dir}/hal_i2c_probe.c
+            PROPERTIES COMPILE_DEFINITIONS HAL_I2C_PROBE_BUILD=1)
     endif()
 endif()
 
@@ -181,7 +182,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_uart     # hal/hal_uart.c:9
     esp_driver_gpio     # hal/hal_gpio.c:9
     esp_hal_gpio        # hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
-    esp_hal_i2c         # hal/hal_i2c.c (hal/i2c_ll.h)
+    esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_driver_spi      # hal/hal_spi.c:9
     esp_driver_i2s      # hal/hal_i2s.c:8
     esp_partition       # hal/hal_flash.c:8

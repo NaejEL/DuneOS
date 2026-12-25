@@ -1,6 +1,6 @@
 /*
- * Comparison probe of HAL-LL-01 stage LL-5 (chosen at configure time by DUNEOS_HAL_I2C_PROBE=1,
- * arch.cmake): never in a shipped image. Both backends, hal_i2c.c and hal_i2c_idf.c, call
+ * Comparison probe of HAL-LL-01 stage LL-5 (chosen at configure time,
+ * see arch.cmake): never in a shipped image. Both backends, hal_i2c.c and hal_i2c_idf.c, call
  * duneos_hal_i2c_probe_note() after each transfer; at the second one since the bus was opened this
  * file reads the controller's timing, filter and SCL timeout registers back with the LL getters and
  * the two pads' routing, and logs them. The first transfer is skipped because ESP-IDF's driver
@@ -10,7 +10,7 @@
 #include "sdkconfig.h"
 #include "board_config.h"
 
-#if defined(CONFIG_DUNEOS_DRV_I2C) && defined(DUNEOS_HAL_I2C_PROBE)
+#if defined(CONFIG_DUNEOS_DRV_I2C) && defined(HAL_I2C_PROBE_BUILD)
 
 #include "duneos/klog.h"
 

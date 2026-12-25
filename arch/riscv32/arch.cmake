@@ -120,8 +120,8 @@ if(CONFIG_DUNEOS_DRV_I2C)
     endif()
     if(_hal_i2c_probe)
         list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c_probe.c")
-        set_source_files_properties("${_DUNEOS_PORTABLE_HAL}/hal_i2c.c" "${_DUNEOS_PORTABLE_HAL}/hal_i2c_idf.c" "${_DUNEOS_PORTABLE_HAL}/hal_i2c_probe.c"
-            PROPERTIES COMPILE_DEFINITIONS DUNEOS_HAL_I2C_PROBE=1)
+        set_source_files_properties(${_DUNEOS_PORTABLE_HAL}/hal_i2c.c ${_DUNEOS_PORTABLE_HAL}/hal_i2c_idf.c ${_DUNEOS_PORTABLE_HAL}/hal_i2c_probe.c
+            PROPERTIES COMPILE_DEFINITIONS HAL_I2C_PROBE_BUILD=1)
     endif()
 endif()
 
@@ -154,7 +154,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hw_support
     esp_driver_uart     # hal_uart.c
     esp_driver_gpio     # hal_gpio.c
-    esp_hal_i2c         # hal_i2c.c (hal/i2c_ll.h)
+    esp_hal_i2c         # hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_driver_spi      # hal_spi.c
     esp_partition       # hal_flash.c
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c (SPI SD)

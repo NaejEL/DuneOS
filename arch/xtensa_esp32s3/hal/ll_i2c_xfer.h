@@ -44,7 +44,7 @@
 
 /* ESP-IDF's default glitch filter and SCL-low timeout, the values the previous backend ran with. */
 #define LL_I2C_FILTER_CYCLES  7u
-#define LL_I2C_SCL_TOUT_US    2000u
+#define LL_I2C_STRETCH_TOUT_US    2000u
 /* An address-only probe waits longer for a slave that stretches: the driver's 20 ms. */
 #define LL_I2C_PROBE_TOUT_US  20000u
 
@@ -157,7 +157,7 @@ static inline void ll_i2c_hw_setup(ll_i2c_t *x)
     i2c_ll_master_set_fractional_divider(hw, 0, 0);
     i2c_ll_update(hw);
 
-    x->tout_reg = i2c_ll_calculate_timeout_us_to_reg_val(x->src_hz, LL_I2C_SCL_TOUT_US);
+    x->tout_reg = i2c_ll_calculate_timeout_us_to_reg_val(x->src_hz, LL_I2C_STRETCH_TOUT_US);
     if (x->tout_reg > I2C_LL_MAX_TIMEOUT)
         x->tout_reg = I2C_LL_MAX_TIMEOUT;
     x->tout_probe_reg = i2c_ll_calculate_timeout_us_to_reg_val(x->src_hz, LL_I2C_PROBE_TOUT_US);

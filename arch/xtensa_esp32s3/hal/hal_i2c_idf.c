@@ -1,6 +1,6 @@
 /*
  * I2C HAL backend on ESP-IDF's driver/i2c_master.h: the comparison build of HAL-LL-01 (ADR 085),
- * compiled only with DUNEOS_HAL_I2C_BACKEND=idf in the environment of the configure, never in a
+ * compiled only when the environment of the configure names the ESP-IDF backend (see arch.cmake) of the configure, never in a
  * shipped image. hal_i2c.c is the shipped backend, on hal/i2c_ll.h.
  */
 #include "duneos/hal_i2c.h"
@@ -15,7 +15,7 @@
 
 static const char *TAG = "duneos/hal_i2c";
 
-#ifdef DUNEOS_HAL_I2C_PROBE
+#ifdef HAL_I2C_PROBE_BUILD
 extern void duneos_hal_i2c_probe_note(int port);
 #endif
 
@@ -90,7 +90,7 @@ duneos_hal_i2c_t *duneos_hal_i2c_init(const duneos_hal_i2c_config_t *cfg)
 void duneos_hal_i2c_deinit(duneos_hal_i2c_t *h)
 {
     if (!h) return;
-#ifdef DUNEOS_HAL_I2C_PROBE
+#ifdef HAL_I2C_PROBE_BUILD
     duneos_hal_i2c_probe_note(-1);
 #endif
     for (int i = 0; i < h->dev_count; i++)
@@ -154,7 +154,7 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     if (err == ESP_ERR_TIMEOUT) (void)i2c_master_bus_reset(h->bus);
 
     osal_mutex_unlock(h->lock);
-#ifdef DUNEOS_HAL_I2C_PROBE
+#ifdef HAL_I2C_PROBE_BUILD
     duneos_hal_i2c_probe_note(0);
 #endif
 
