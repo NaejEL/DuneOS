@@ -639,7 +639,7 @@ const char *sim_check_invariants(void)
                 if (cur->state != DSCHED_ST_READY) {
                     return "a core keeps a task that cannot run and no switch is on its way";
                 }
-                if (head->level > (k->stolen ? 0u : cur->level)) {
+                if (k->rq.next != &k->rq && head->level > (k->stolen ? 0u : cur->level)) {
                     return "the head of a ready queue outranks the running task and no switch is on its way";
                 }
             }
@@ -692,7 +692,8 @@ const char *sim_check_stuck(void)
             continue;
         }
         const dsched_task_t *head = DSCHED_TASK_OF_LINK(dc->rq.next);
-        if (head->level > 0u) {
+        /* The queue always holds the idle task, but the sentinel of an empty one is not a task: its `level` field lies past the sentinel. */
+        if (dc->rq.next != &dc->rq && head->level > 0u) {
             return "a core sleeps with a ready task in its queue and no interrupt on its way";
         }
 #if DSCHED_NUM_CORES > 1
