@@ -97,6 +97,8 @@ steps:
     command: wpa_cli scan_results > /dev/null
     status: 0
     timeout: 30
+  - kind: sleep
+    seconds: 40
   - kind: run
     command: wpa_cli select_network $(wpa_cli status | sed -n 's/^id=//p')
     status: 0
