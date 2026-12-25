@@ -138,6 +138,9 @@ static int h_interrupt(const void *owner)
 
 static bool h_stop_pending(void) { return g_stop[t_self] != 0; }
 
+static volatile int g_redirected;
+static bool h_redirected(void) { return g_redirected != 0; }
+
 static bool h_nonblock(int set)
 {
     duneos_child_t *c = duneos_child_by_slot(&g_tbl, TASK(t_self), 1);
@@ -148,7 +151,7 @@ static bool h_nonblock(int set)
 
 static const duneos_tty_host_ops_t k_host = {
     .self = h_self, .role = h_role, .interrupt = h_interrupt,
-    .stop_pending = h_stop_pending, .stdin_nonblock = h_nonblock,
+    .stop_pending = h_stop_pending, .stdin_nonblock = h_nonblock, .stdin_redirected = h_redirected,
 };
 
 static duneos_tty_t g_tty = DUNEOS_TTY_INIT(&k_host);
@@ -341,6 +344,28 @@ static void test_a_stopped_read_leaves_what_was_typed_after(void)
     CHECK(memcmp(buf, "next", 4) == 0);
 }
 
+static void test_a_redirected_stdin_is_not_the_terminals(void)
+{
+    fresh(0, ISIG);
+    spawn(0, 1, false);
+    t_self = 1;
+    g_redirected = 1;
+    int rc = -9, arg = 0;
+    struct termios t;
+    CHECK(!duneos_tty_stdin_fcntl(F_GETFL, 0, &rc));
+    CHECK(!duneos_tty_stdin_fcntl(F_SETFL, O_NONBLOCK, &rc));
+    CHECK(!duneos_tty_stdin_ioctl(TCGETS, &t, &rc));
+    fd_set r;
+    struct timeval tv = { 0, 1000 };
+    FD_ZERO(&r); FD_SET(0, &r);
+    CHECK(!duneos_tty_stdin_select(1, &r, NULL, NULL, &tv, &rc));
+    g_redirected = 0;
+    CHECK(duneos_tty_stdin_fcntl(F_GETFL, arg, &rc));
+    FD_ZERO(&r); FD_SET(0, &r);
+    CHECK(duneos_tty_stdin_select(1, &r, NULL, NULL, &tv, &rc));
+    t_self = 0;
+}
+
 static void test_nonblock_and_data(void)
 {
     fresh(0, 0);
@@ -408,6 +433,87 @@ static void test_foreign_child_gets_end_of_file(void)
     CHECK_INT(rc, 0);
     port_put("keep", 4);
     CHECK_INT(port_len(), 4);               /* the serial line was not touched */
+}
+
+static void test_a_background_child_of_a_foreground_one_is_a_job(void)
+{
+    fresh(0, ISIG);
+    spawn(0, 1, false);                      /* a foreground command */
+    spawn(1, 2, true);                       /* a job it started */
+    port_put("\x03", 1);
+    CHECK_INT(duneos_tty_owner_wait(&g_tty), -EINTR);
+    CHECK_INT(g_sigint[1], 1);
+    CHECK_INT(g_sigint[2], 0);
+    char buf[4];
+    t_self = 2;
+    CHECK_INT(duneos_tty_read_stdin(&g_tty, buf, sizeof(buf), false), -EIO);
+}
+
+static void test_a_child_of_a_dead_shell_is_not_the_new_shells(void)
+{
+    fresh(0, ISIG);
+    spawn(0, 1, false);
+    duneos_child_gone_t gone[DUNEOS_CHILD_MAX];
+    (void)duneos_child_parent_gone(&g_tbl, TASK(0), gone);     /* the shell dies, its slot is reused */
+    port_put("\x03", 1);
+    CHECK_INT(duneos_tty_owner_wait(&g_tty), -EINTR);
+    CHECK_INT(g_sigint[1], 0);
+    t_self = 1;
+    CHECK_INT(duneos_tty_stdin_route(&g_tty), DUNEOS_TTY_STDIN_EOF);
+}
+
+static void test_a_foreign_child_selects_ready_at_once(void)
+{
+    fresh(0, ISIG);
+    spawn(7, 8, false);
+    t_self = 8;
+    fd_set r;
+    FD_ZERO(&r); FD_SET(0, &r);
+    struct timeval tv = { 5, 0 };
+    int rc = -9;
+    CHECK(duneos_tty_stdin_select(1, &r, NULL, NULL, &tv, &rc));
+    CHECK_INT(rc, 1);
+    CHECK(FD_ISSET(0, &r));
+    t_self = 0;
+}
+
+static void *put_k_later(void *arg)
+{
+    usleep((useconds_t)(intptr_t)arg * 1000);
+    port_put("k", 1);
+    return NULL;
+}
+
+static void test_select_timeouts_are_the_callers(void)
+{
+    fresh(0, ISIG);
+    spawn(0, 1, false);
+    t_self = 1;
+    fd_set r;
+    int rc = -9;
+
+    FD_ZERO(&r); FD_SET(0, &r);
+    pthread_t th;
+    pthread_create(&th, NULL, stop_later, (void *)(intptr_t)40);
+    long t0 = now_ms();
+    CHECK(duneos_tty_stdin_select(1, &r, NULL, NULL, NULL, &rc));          /* no timeout: until a stop */
+    long took = now_ms() - t0;
+    pthread_join(th, NULL);
+    CHECK_INT(rc, -1);
+    CHECK_INT(errno, EINTR);
+    CHECK(took >= 30);
+
+    g_stop[1] = 0;
+    FD_ZERO(&r); FD_SET(0, &r);
+    struct timeval tv = { 1, 0 };                                           /* whole seconds count */
+    pthread_create(&th, NULL, put_k_later, (void *)(intptr_t)150);
+    t0 = now_ms();
+    CHECK(duneos_tty_stdin_select(1, &r, NULL, NULL, &tv, &rc));
+    took = now_ms() - t0;
+    pthread_join(th, NULL);
+    CHECK_INT(rc, 1);
+    CHECK(took >= 100 && took < 900);
+    t_self = 0;
 }
 
 static void test_claims(void)
@@ -821,9 +927,14 @@ int main(void)
     test_stop_ends_a_blocked_read();
     test_a_stopped_read_leaves_what_was_typed_after();
     test_nonblock_and_data();
+    test_a_redirected_stdin_is_not_the_terminals();
     test_every_byte_passes();
     test_no_owner_is_transparent();
     test_foreign_child_gets_end_of_file();
+    test_a_background_child_of_a_foreground_one_is_a_job();
+    test_a_child_of_a_dead_shell_is_not_the_new_shells();
+    test_a_foreign_child_selects_ready_at_once();
+    test_select_timeouts_are_the_callers();
     test_claims();
     test_nonblock_is_the_childs();
     test_select_reports_the_terminal();

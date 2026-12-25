@@ -1,0 +1,85 @@
+"""The shell's Ctrl-C handling must be caught by test_shell_tty (ADR 087).
+
+Each mutation breaks one guard of the shipped shell_cmds.c: the line brought back after a stop,
+the list that ends at the stopped command, the `wait` and the stream that see a stop. The mutated
+copy of shell_core is built into test_shell_tty (the full shell and the thin one) and the test must
+fail or hang: a mutation that passes means the test is blind there.
+"""
+import concurrent.futures
+import pathlib
+import shutil
+import subprocess
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+HOST = ROOT / "tests" / "host"
+CORE = ROOT / "apps" / "system" / "shell_core"
+
+# `if (s_sigint) break;` in run_andor and in the thin exec_line is not mutated: every statement expands
+# its words first and expand_refused() already refuses to run after a Ctrl-C, so removing the break
+# changes no behaviour (the guard is redundant by design, a statement is never started twice).
+CMDS = "shell_cmds.c"
+CORE_C = "shell_core.c"
+
+# name: (file, text, replacement, variants that must catch it)
+MUTATIONS = {
+    "line_never_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();", "(void)stopped;", ("full",)),
+    "line_always_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();", "sh_tty_restore();", ("full",)),
+    "wait_swallows_a_stop": (CMDS, "if (rc == -EINTR && SH_KTTY) { intr = 1; continue; }", "if (rc == -EINTR && SH_KTTY) { continue; }", ("full",)),
+    "stream_ignores_a_stop": (CMDS, "if (SH_KTTY && rc == -EINTR) {\n                if (!stop)", "if (0) {\n                if (!stop)", ("full",)),
+}
+
+FLAGS = ["-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-D_POSIX_C_SOURCE=200809L", "-U_FORTIFY_SOURCE",
+         "-D_FORTIFY_SOURCE=3", "-D_DEFAULT_SOURCE", "-Wno-error=format-truncation", "-Wno-unused-function",
+         "-Wno-unused-variable", "-Wno-unused-but-set-variable"]
+
+
+def _build_and_run(work, variant):
+    exe = work / f"t_{variant}"
+    extra = ["-DTTY_THIN"] if variant == "thin" else []
+    cc = subprocess.run(
+        ["gcc", *FLAGS, *extra, f"-I{work / 'core'}", f"-I{HOST}", f"-I{ROOT / 'sdk' / 're' / 'include'}",
+         f"-I{ROOT / 'kernel' / 'duneos_kernel' / 'include'}", str(HOST / "test_shell_tty.c"),
+         str(HOST / "shell_stubs.c"), str(ROOT / "sdk" / "re" / "glob.c"), "-o", str(exe)],
+        capture_output=True, text=True)
+    if cc.returncode != 0:
+        return "build", cc.stderr[-500:]
+    try:
+        run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=40,
+                             env={"TMPDIR": str(work)})
+    except subprocess.TimeoutExpired:
+        return "hang", ""
+    return ("pass" if run.returncode == 0 else "fail"), run.stdout[-300:]
+
+
+def _one(base, name):
+    work = base / name
+    shutil.copytree(CORE, work / "core")
+    if name != "baseline":
+        fname, old, new, _variants = MUTATIONS[name]
+        path = work / "core" / fname
+        text = path.read_text()
+        assert text.count(old) == 1, f"{name}: the mutated text is not in {fname} exactly once"
+        path.write_text(text.replace(old, new))
+    return {v: _build_and_run(work, v) for v in ("full", "thin")}
+
+
+@pytest.fixture(scope="module")
+def results(tmp_path_factory):
+    base = tmp_path_factory.mktemp("shell_tty_mut")
+    names = ["baseline", *sorted(MUTATIONS)]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(zip(names, pool.map(lambda n: _one(base, n), names)))
+
+
+def test_the_shipped_shell_passes_its_host_test(results):
+    for variant, (verdict, detail) in results["baseline"].items():
+        assert verdict == "pass", f"{variant}: {detail}"
+
+
+@pytest.mark.parametrize("name", sorted(MUTATIONS))
+def test_a_broken_shell_is_caught(results, name):
+    for variant in MUTATIONS[name][3]:
+        verdict, detail = results[name][variant]
+        assert verdict in ("fail", "hang"), f"{name} was not caught in the {variant} shell ({verdict}): {detail}"

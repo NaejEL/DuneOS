@@ -37,6 +37,7 @@ typedef struct {
     int                 (*interrupt)(const void *owner);     /* SIGINT to the foreground; how many */
     bool                (*stop_pending)(void);               /* a stop is asked of the caller */
     bool                (*stdin_nonblock)(int set);          /* O_NONBLOCK of the caller's fd 0: -1 asks, 0/1 sets */
+    bool                (*stdin_redirected)(void);           /* the caller's fd 0 is a pipe or a file, not the terminal; may be NULL */
 } duneos_tty_host_ops_t;
 
 typedef struct {

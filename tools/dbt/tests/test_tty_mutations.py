@@ -81,8 +81,49 @@ SESSION_MUTATIONS = {
     "no_owner_is_routed": ("    if (!owner) return DUNEOS_TTY_STDIN_PLAIN;\n    switch", "    switch"),
 }
 
+CHILD_TABLE = KSRC / "child_table.c"
+TTY_STDIN = KSRC / "tty" / "tty_stdin.c"
+TTY_JTAG = KSRC / "tty" / "tty_jtag.c"
+
+CHILD_TABLE_MUTATIONS = {
+    "background_grandchild_is_foreground": ("        if (rec->background) job = true;", "        job = rec->background;"),
+    "orphan_counts_as_the_new_shells": ("        if (rec->orphan) break;\n        if (rec->parent == owner)", "        if (rec->parent == owner)"),
+}
+
+TTY_STDIN_MUTATIONS = {
+    "foreign_select_never_ready": ("route == DUNEOS_TTY_STDIN_EOF ? 1 :", "route == DUNEOS_TTY_STDIN_EOF ? 0 :"),
+    "no_timeout_spins": ("if (!tv) return UINT32_MAX;", "if (!tv) return 0;"),
+    "seconds_ignored": ("(int64_t)tv->tv_sec * 1000 + ", ""),
+}
+
+TTY_JTAG_MUTATIONS = {
+    "held_byte_overwritten": ("    if (s_held < 0) {\n        uint8_t c;", "    {\n        uint8_t c;"),
+    "held_byte_after_the_new_ones": (
+        "    if (s_held >= 0 && n) {\n        out[k++] = (uint8_t)s_held;\n        s_held = -1;\n    }\n    if (k < n) k += (size_t)duneos_platform_jtag_take(out + k, n - k);",
+        "    k += (size_t)duneos_platform_jtag_take(out, n);\n    if (s_held >= 0 && k < n) {\n        out[k++] = (uint8_t)s_held;\n        s_held = -1;\n    }"),
+    "flush_keeps_the_terminal_queue": ("    duneos_tty_flush(duneos_console_tty());\n    return 0;", "    return 0;"),
+    "wait_ignores_queued_bytes": ("    if (duneos_tty_dev_active(t, &s_id) && n_tty_len(&t->line) > 0) return 1;\n", ""),
+}
+
 # the test to build, the shipped file to mutate, the files it is built with
 TARGETS = {
+    "child_table": dict(
+        test="test_tty_session.c", shipped=CHILD_TABLE, mutations=CHILD_TABLE_MUTATIONS,
+        flags=["-D_GNU_SOURCE"],
+        others=[KSRC / "tty" / "n_tty.c", KSRC / "tty" / "tty_session.c", TTY_STDIN, KSRC / "osal_pthread.c"],
+        link=["-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc"]),
+    "tty_stdin": dict(
+        test="test_tty_session.c", shipped=TTY_STDIN, mutations=TTY_STDIN_MUTATIONS,
+        flags=["-D_GNU_SOURCE"],
+        others=[KSRC / "tty" / "n_tty.c", KSRC / "tty" / "tty_session.c", CHILD_TABLE, KSRC / "osal_pthread.c"],
+        link=["-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc"]),
+    "tty_jtag": dict(
+        test="test_tty_jtag.c", shipped=TTY_JTAG, mutations=TTY_JTAG_MUTATIONS,
+        flags=["-D_GNU_SOURCE", f"-I{HOST / 'stubs_jtag'}", f"-I{KSRC / 'tty'}"],
+        others=[KSRC / "tty" / "n_tty.c", KSRC / "tty" / "tty_session.c",
+                ROOT / "platform" / "esp_idf" / "duneos_entry" / "jtag_port.c", CHILD_TABLE,
+                KSRC / "drivers" / "termios_dev.c", KSRC / "osal_pthread.c"],
+        link=[]),
     "n_tty": dict(
         test="test_n_tty.c", shipped=N_TTY, mutations=N_TTY_MUTATIONS,
         flags=[f'-DN_TTY_SRC="{N_TTY}"', f'-DN_TTY_HDR="{KINC / "duneos" / "n_tty.h"}"'],

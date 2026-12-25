@@ -115,6 +115,32 @@ static void test_a_held_byte_keeps_its_place(void)
     CHECK(memcmp(b, "abcdef", 6) == 0);
 }
 
+static void test_two_waits_keep_the_first_byte(void)
+{
+    char b[8];
+    typed("a", 1);
+    CHECK_INT(duneos_tty_jtag_wait(20), 1);
+    typed("b", 1);
+    CHECK_INT(duneos_tty_jtag_wait(20), 1);
+    CHECK_INT(duneos_tty_jtag_read(b, sizeof(b)), 2);
+    CHECK(memcmp(b, "ab", 2) == 0);
+}
+
+static void test_bytes_in_the_terminal_queue_are_waited_for_and_flushed(void)
+{
+    char b[8];
+    typed("xy", 2);
+    CHECK_INT(duneos_tty_jtag_read(b, 1), 1);                  /* y stays in the terminal's queue */
+    CHECK_INT(duneos_tty_jtag_wait(10), 1);
+    CHECK_INT(duneos_tty_jtag_read(b, sizeof(b)), 1);
+    CHECK_INT(b[0], 'y');
+
+    typed("pq", 2);
+    CHECK_INT(duneos_tty_jtag_read(b, 1), 1);
+    CHECK_INT(duneos_tty_jtag_ioctl(TCFLSH, (void *)(intptr_t)TCIFLUSH), 0);
+    CHECK_INT(duneos_tty_jtag_wait(10), 0);                    /* the queue was emptied too */
+}
+
 static void test_reads_never_wait_in_the_driver(void)
 {
     char b[8];
@@ -191,6 +217,8 @@ int main(void)
     test_claim_and_termios();
     test_a_bad_pointer_is_a_fault();
     test_a_held_byte_keeps_its_place();
+    test_two_waits_keep_the_first_byte();
+    test_bytes_in_the_terminal_queue_are_waited_for_and_flushed();
     test_reads_never_wait_in_the_driver();
     test_deleted_reader();
     test_flush_and_release();

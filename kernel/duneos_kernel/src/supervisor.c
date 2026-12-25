@@ -2036,12 +2036,19 @@ static bool tty_stdin_nonblock(int set)
     return c->nonblock0;
 }
 
+static bool tty_stdin_redirected(void)
+{
+    int fd = 0;
+    return duneos_supervisor_child_stdio(&fd, false) != 0 || fd != 0;
+}
+
 static const duneos_tty_host_ops_t s_tty_host = {
     .self           = tty_self,
     .role           = tty_role,
     .interrupt      = tty_interrupt,
     .stop_pending   = duneos_supervisor_stop_pending,
     .stdin_nonblock = tty_stdin_nonblock,
+    .stdin_redirected = tty_stdin_redirected,
 };
 
 static duneos_tty_t s_tty = DUNEOS_TTY_INIT(&s_tty_host);

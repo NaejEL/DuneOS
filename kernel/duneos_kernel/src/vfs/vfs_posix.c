@@ -16,11 +16,9 @@
 #include <errno.h>
 #include <reent.h>
 #include <stdarg.h>
-#include <stdbool.h>
 
 #include "duneos/klog.h"
 #include "duneos/platform.h"
-#include "duneos/supervisor.h"
 #include "duneos/vfs_console.h"
 #include "duneos/vfs_poll.h"
 
@@ -102,14 +100,6 @@ int duneos_fstat(int fd, struct stat *st)
     return ret_int(duneos_vfs_fstat(duneos_vfs_get(), fd, st));
 }
 
-/* A child whose fd 0 is a pipe or a file (a redirection) reads that, not the terminal: the
- * redirection wins, as it does for read(). */
-static bool fd0_is_the_terminal(void)
-{
-    int fd = 0;
-    return duneos_supervisor_child_stdio(&fd, false) == 0 && fd == 0;
-}
-
 int duneos_fcntl(int fd, int cmd, ...)
 {
     va_list ap;
@@ -117,7 +107,7 @@ int duneos_fcntl(int fd, int cmd, ...)
     int arg = va_arg(ap, int);
     va_end(ap);
     int served;
-    if (fd == 0 && s_stdin && s_stdin->fcntl && fd0_is_the_terminal() && s_stdin->fcntl(cmd, arg, &served)) return served;
+    if (fd == 0 && s_stdin && s_stdin->fcntl && s_stdin->fcntl(cmd, arg, &served)) return served;
     return ret_int(duneos_vfs_fcntl(duneos_vfs_get(), fd, cmd, arg));
 }
 
@@ -128,7 +118,7 @@ int duneos_ioctl(int fd, int cmd, ...)
     void *arg = va_arg(ap, void *);
     va_end(ap);
     int served;
-    if (fd == 0 && s_stdin && s_stdin->ioctl && fd0_is_the_terminal() && s_stdin->ioctl(cmd, arg, &served)) return served;
+    if (fd == 0 && s_stdin && s_stdin->ioctl && s_stdin->ioctl(cmd, arg, &served)) return served;
     return ret_int(duneos_vfs_ioctl(duneos_vfs_get(), fd, cmd, arg));
 }
 
@@ -268,7 +258,7 @@ int __wrap_select(int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
 {
     static int s_full_reported;
     int served;
-    if (s_stdin && s_stdin->select && (nfds < 1 || !r || !FD_ISSET(0, r) || fd0_is_the_terminal()) && s_stdin->select(nfds, r, w, e, tv, &served)) return served;
+    if (s_stdin && s_stdin->select && s_stdin->select(nfds, r, w, e, tv, &served)) return served;
     int rc = duneos_vfs_select(duneos_vfs_get(), nfds, r, w, e, tv);
     if (rc == -ENOMEM) {
         if (!__atomic_exchange_n(&s_full_reported, 1, __ATOMIC_RELAXED))

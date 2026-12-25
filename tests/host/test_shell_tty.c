@@ -6,7 +6,11 @@
  * ioctls over one struct).
  */
 #define _GNU_SOURCE
+#ifdef TTY_THIN
+#define SHELL_THIN 1
+#else
 #define SHELL_FULL 1
+#endif
 #define SHELL_TTY "/dev/uart0"
 #include <fcntl.h>
 #include <ftw.h>
@@ -179,6 +183,7 @@ static void test_the_list_ends_at_the_stopped_command(void)
     CHECK_INT(s_status, 130);
     CHECK_INT(count_str(g_con, "^C"), 1);
 
+#ifndef TTY_THIN
     char b[] = "for i in 1 2 3; do job; done";
     g_wait_intr = 1;
     before = g_spawns;
@@ -199,6 +204,7 @@ static void test_the_list_ends_at_the_stopped_command(void)
     shell_feed(&(char *){NULL}, &(int){0}, d);
     CHECK_INT(g_spawns - before, 1);
 
+#endif
     char p2[] = "job | wc /tmp/.exec_args";                 /* a pipeline run stage after stage */
     g_wait_intr = 1;
     before = g_spawns;
@@ -211,6 +217,50 @@ static void test_the_list_ends_at_the_stopped_command(void)
     CHECK_INT(s_sigint, 0);                 /* the next line runs again */
     CHECK_INT(s_status, 0);
 }
+
+static void test_the_next_statement_does_not_start(void)
+{
+    base_line();
+    console_reset("", 0);
+#ifndef TTY_THIN
+    char a[] = "job || echo zz";
+    g_wait_intr = 1;
+    g_con_len = 0; g_con[0] = '\0';
+    shell_feed(&(char *){NULL}, &(int){0}, a);
+    CHECK_INT(count_str(g_con, "zz"), 0);
+    CHECK_INT(s_status, 130);
+#endif
+    char b[] = "job; echo zz";
+    g_wait_intr = 1;
+    g_con_len = 0; g_con[0] = '\0';
+    shell_feed(&(char *){NULL}, &(int){0}, b);
+    CHECK_INT(count_str(g_con, "zz"), 0);
+}
+
+#ifndef TTY_THIN
+static void test_ctrl_c_in_wait_and_in_a_stream(void)
+{
+    base_line();
+    console_reset("", 0);
+    char a[] = "job &";
+    shell_feed(&(char *){NULL}, &(int){0}, a);
+    char w[] = "wait";
+    g_con_len = 0; g_con[0] = '\0';
+    g_wait_intr = 1;
+    shell_feed(&(char *){NULL}, &(int){0}, w);
+    CHECK_INT(s_sigint, 1);
+    CHECK_INT(count_str(g_con, "^C"), 1);
+
+    base_line();
+    console_reset("", 0);
+    char p[] = "job | cat";
+    g_con_len = 0; g_con[0] = '\0';
+    g_wait_intr = 2;
+    shell_feed(&(char *){NULL}, &(int){0}, p);
+    CHECK_INT(s_sigint, 1);
+    CHECK_INT(count_str(g_con, "^C"), 1);
+}
+#endif
 
 static void test_a_ctrl_c_in_a_substitution_runs_nothing_after(void)
 {
@@ -308,16 +358,26 @@ int main(void)
 {
     snprintf(g_root, sizeof(g_root), "%s/shtty.XXXXXX", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp");
     if (!mkdtemp(g_root)) { perror("mkdtemp"); return 2; }
+#ifdef TTY_THIN
+    setenv("PATH", "/bin", 1);
+#endif
     put_dir("/tmp");
     put_dir("/bin");
     put_dir("/dev");
     put_file("/dev/null");
     put_file("/bin/job.dap");
+    put_file("/bin/cat.dap");
 
     test_the_shell_reads_no_console_byte();
     test_a_ctrl_c_ends_the_wait_once();
     test_the_list_ends_at_the_stopped_command();
+    test_the_next_statement_does_not_start();
+#ifndef TTY_THIN
+    test_ctrl_c_in_wait_and_in_a_stream();
+#endif
+#ifndef TTY_THIN
     test_a_ctrl_c_in_a_substitution_runs_nothing_after();
+#endif
     test_a_shell_claims_its_console();
     test_a_refused_claim_still_gives_a_prompt();
     test_killed_command_gives_the_line_back();
