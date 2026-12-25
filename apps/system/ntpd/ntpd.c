@@ -42,6 +42,7 @@ extern int usleep(unsigned int useconds);
 #define QUIT_DEADLINE_S 60
 #define LINK_WAIT_MS    5000
 #define IDLE_S          10
+#define NO_ROUTE_S      1
 
 static uint32_t mono_seconds(void)
 {
@@ -169,6 +170,8 @@ void app_main(void)
             if (sched.synced) duneos_exit(0);
             if (now - start >= QUIT_DEADLINE_S) duneos_exit(1);
         }
-        if (has_route) usleep((unsigned)IDLE_S * 1000000u);
+        /* The wait above returns at once while no interface is registered (WiFi never started):
+         * without a pause of our own the loop starves the idle task and the board reboots. */
+        usleep((has_route ? IDLE_S : NO_ROUTE_S) * 1000000u);
     }
 }

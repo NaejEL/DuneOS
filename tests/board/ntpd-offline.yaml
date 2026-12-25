@@ -1,0 +1,22 @@
+# ntpd on a board whose network was never started: it waits without holding the CPU, gives up after a
+# minute with status 1, and the board does not reboot. Needs a profile with ntpd and nothing that starts
+# the WiFi at boot.
+#   python3 tools/dbt.py shell script tests/board/ntpd-offline.yaml --usb <path> --log ntpd-offline.log
+description: ntpd -q with no network interface gives up after a minute and the board stays up.
+steps:
+  - kind: reboot
+  - kind: run
+    command: echo up > /tmp/ntpd-offline
+    status: 0
+  - kind: run
+    command: ntpd -q -p pool.ntp.org
+    status: 1
+    timeout: 90
+  - kind: run
+    command: cat /tmp/ntpd-offline
+    status: 0
+    expect:
+      - '^up$'
+  - kind: run
+    command: rm /tmp/ntpd-offline
+    status: 0
