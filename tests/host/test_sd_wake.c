@@ -12,7 +12,7 @@
 #include "duneos/sd_wake.h"
 #include "tassert.h"
 
-typedef enum { S_IDLE, S_READ, S_MREAD, S_WTOKEN, S_WDATA, S_MWAIT, S_BUSY, S_ABSENT, S_DEAD } st_t;
+typedef enum { S_UNDRIVEN, S_IDLE, S_READ, S_MREAD, S_WTOKEN, S_WDATA, S_MWAIT, S_BUSY, S_ABSENT, S_DEAD } st_t;
 
 #define OLD 0x5A
 
@@ -31,6 +31,7 @@ typedef struct {
     uint8_t  buf[514];
     unsigned bufn;
     bool     reset_seen;
+    uint8_t  undriven_level; /* S_UNDRIVEN: the byte an undriven line reads (0x00 or 0xFF) until the first CMD0 */
     unsigned lead;       /* S_BUSY: 0xFF bytes before the line goes low (a card late to pull it) */
     unsigned token_as_data;
     unsigned stored, rejected, cmd0_in_busy, data_bytes_taken, cs_low_bytes, cs_high_bytes;
@@ -94,6 +95,10 @@ static void cmd_done(card_t *c)
 
 static uint8_t card_byte(card_t *c, uint8_t in)
 {
+    if (c->st == S_UNDRIVEN) {
+        if (in == 0x40) { c->st = S_IDLE; c->reset_seen = true; push(c, 0xFF); push(c, 0x01); c->cmdn = 1; c->cmd[0] = in; }
+        return c->undriven_level;
+    }
     if (c->st == S_ABSENT) return 0xFF;
     if (c->st == S_DEAD) return 0x00;
 
@@ -190,6 +195,40 @@ static void test_each_stuck_state_comes_back(void)
     expect_woken(cs(S_BUSY, 12000, S_IDLE), "busy for 240 ms");
     expect_woken(cs(S_BUSY, 3000, S_MWAIT), "busy, then a multi write wait");
     expect_woken(cs(S_BUSY, 30000, S_IDLE), "busy for 600 ms");
+}
+
+static void test_a_card_undriven_until_cmd0(void)
+{
+    card_t hi = mk(S_UNDRIVEN);
+    hi.undriven_level = 0xFF;
+    sd_wake_io_t io = io_of(&hi);
+    sd_wake_result_t r;
+    CHECK_INT(sd_wake_run(&io, false, &r), 0);
+    CHECK(hi.reset_seen && hi.st == S_IDLE);
+
+    card_t lo = mk(S_UNDRIVEN);
+    lo.undriven_level = 0x00;
+    io = io_of(&lo);
+    int rc = sd_wake_run(&io, false, &r);
+    CHECK_INT(rc, -EBUSY);
+    CHECK(!r.nonzero);
+    CHECK(!lo.reset_seen);
+    CHECK(r.bytes <= SD_WAKE_MAX_BYTES);
+    CHECK(sd_wake_mount_may_proceed(rc, &r, true));
+    CHECK(!sd_wake_mount_may_proceed(rc, &r, false));
+}
+
+static void test_only_a_busy_line_that_never_showed_a_byte_passes_at_power_on(void)
+{
+    sd_wake_result_t seen = { .nonzero = true };
+    sd_wake_result_t none = { .nonzero = false };
+    CHECK(!sd_wake_mount_may_proceed(-EBUSY, &seen, true));
+    CHECK(!sd_wake_mount_may_proceed(-EBUSY, &seen, false));
+    CHECK(sd_wake_mount_may_proceed(-EBUSY, &none, true));
+    CHECK(!sd_wake_mount_may_proceed(-EBUSY, &none, false));
+    CHECK(sd_wake_mount_may_proceed(0, &none, false));
+    CHECK(sd_wake_mount_may_proceed(-ENODEV, &none, false));
+    CHECK(sd_wake_mount_may_proceed(-EIO, &seen, false));
 }
 
 static void test_a_card_late_to_pull_the_line_low_gets_no_cmd0(void)
@@ -335,6 +374,8 @@ static void test_a_transport_error_is_returned_as_is(void)
 int main(void)
 {
     test_each_stuck_state_comes_back();
+    test_a_card_undriven_until_cmd0();
+    test_only_a_busy_line_that_never_showed_a_byte_passes_at_power_on();
     test_a_card_late_to_pull_the_line_low_gets_no_cmd0();
     test_the_start_token_is_a_last_resort_that_a_healthy_card_never_sees();
     test_a_cut_write_block_is_rejected_by_the_crc_and_the_old_sector_stays();

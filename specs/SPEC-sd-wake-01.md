@@ -32,6 +32,8 @@ On 2026-12-24 at 22:40 the CardPuter's SD card stopped answering: `SD mount fail
 4. Kernels of the CardPuter, T-Embed, M5 Core and Guition build with 0 warnings; the RAM table does not move beyond the code (no new BSS beyond one pointer).
 5. `tests/board/sd-wake-01.yaml` (CardPuter): a mount boots, `sd remount` after `sd eject` works, `klog` shows no `sd/wake` liveness report, and a reboot during a copy leaves `/sd` mountable at the next boot. Pending a board.
 
+## Review addendum 2026-12-24 (third round: the MISO pull-up before the wake, a power-on boot goes on when the line only reads 0x00, `-ETIMEDOUT` to the commands; fake card undriven until CMD0)
+
 ## Review addendum 2026-12-24 (second round: `-EBUSY` handled at the mount, the gate judges the last four bytes, the start token is a last resort, the empty slot costs one run)
 
 ## Review addendum 2026-12-24 (CHANGES_REQUESTED, all taken)

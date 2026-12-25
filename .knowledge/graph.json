@@ -5062,11 +5062,6 @@
   },
   {
    "count": 1,
-   "dst": "test_random_garbage_is_cold",
-   "src": "specs/SPEC-ram-03-internal-ram-levers.md"
-  },
-  {
-   "count": 1,
    "dst": "test_read_across_wrap_is_oldest_first",
    "src": "specs/SPEC-ram-03-internal-ram-levers.md"
   },
@@ -9462,11 +9457,6 @@
   },
   {
    "count": 2,
-   "dst": "test_random_garbage_is_cold",
-   "src": "tests/host/test_klog_ring.c"
-  },
-  {
-   "count": 2,
    "dst": "test_rate_window_survives_clock_wrap",
    "src": "tests/host/test_klog_ring.c"
   },
@@ -10393,11 +10383,6 @@
   {
    "count": 2,
    "dst": "test_no_caller_memory_reaches_lwip",
-   "src": "tests/host/test_netdev.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_reap_releases_the_list",
    "src": "tests/host/test_netdev.c"
   },
   {
@@ -11567,6 +11552,11 @@
   },
   {
    "count": 2,
+   "dst": "test_a_card_undriven_until_cmd0",
+   "src": "tests/host/test_sd_wake.c"
+  },
+  {
+   "count": 2,
    "dst": "test_a_card_with_crc_off_stores_the_filler",
    "src": "tests/host/test_sd_wake.c"
   },
@@ -11608,6 +11598,11 @@
   {
    "count": 2,
    "dst": "test_forced_full_on_a_healthy_card_changes_nothing",
+   "src": "tests/host/test_sd_wake.c"
+  },
+  {
+   "count": 2,
+   "dst": "test_only_a_busy_line_that_never_showed_a_byte_passes_at_power_on",
    "src": "tests/host/test_sd_wake.c"
   },
   {
@@ -34039,6 +34034,7 @@
    "test_a_card_busy_longer_than_the_budget_gets_no_cmd0",
    "test_a_card_late_to_pull_the_line_low_gets_no_cmd0",
    "test_a_card_the_host_owns_stops_the_run",
+   "test_a_card_undriven_until_cmd0",
    "test_a_card_with_crc_off_stores_the_filler",
    "test_a_card_without_interface_is_spi",
    "test_a_case_a_finished_app_never_printed_is_unresolved",
@@ -36587,6 +36583,7 @@
    "test_online_unexpected_arm_reply_is_an_error",
    "test_online_unsafe_path_from_board_is_refused",
    "test_online_without_app_uses_screen_stem",
+   "test_only_a_busy_line_that_never_showed_a_byte_passes_at_power_on",
    "test_only_a_hosted_board_sees_the_component",
    "test_only_a_riscv_cpu_without_the_a_extension_takes_the_atomic_rows",
    "test_only_a_single_precision_cpu_takes_the_float_only_math_code",
@@ -36813,7 +36810,6 @@
    "test_raise_runs_the_handler_before_it_returns",
    "test_raise_with_the_default_ends_the_app",
    "test_rambudget_models_the_init_pre_flight_from_the_same_file",
-   "test_random_garbage_is_cold",
    "test_random_sequence_never_overlaps_or_leaks",
    "test_range2_is_used_only_when_range1_cannot_serve",
    "test_ranges_are_released_when_their_last_block_is_freed",
@@ -36836,7 +36832,6 @@
    "test_ready_revents_and_count",
    "test_real_symbols_c_gated_rows_resolve_to_known_bits",
    "test_reap_drops_the_dead_task_code",
-   "test_reap_releases_the_list",
    "test_reap_takes_only_the_exiting_instance",
    "test_reaped_parent_marks_children",
    "test_reaping_a_pid_that_never_used_wifi_calls_no_hal_function",

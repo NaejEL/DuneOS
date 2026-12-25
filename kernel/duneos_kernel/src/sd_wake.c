@@ -103,6 +103,12 @@ static int cmd0_until_idle(wake_t *w)
     return -EIO;
 }
 
+bool sd_wake_mount_may_proceed(int rc, const sd_wake_result_t *r, bool power_on_boot)
+{
+    if (rc != -EBUSY) return true;
+    return power_on_boot && !r->nonzero;
+}
+
 int sd_wake_run(const sd_wake_io_t *io, bool force_full, sd_wake_result_t *out)
 {
     sd_wake_result_t local = {0};
