@@ -730,5 +730,7 @@ jobs:
           python-version: '3.11'
       - name: Explore the interleavings (bounded, 2 and 3 cores)
         run: make -C tests/host sched-explore-fast
+      - name: Random operations against the invariants (100 seeds on 1, 2 and 4 cores)
+        run: make -C tests/host sched-fuzz SEEDS=100
       - name: An access to scheduler state without the lock must be reported
         run: make -C tests/host sched-guard
