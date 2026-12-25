@@ -89,6 +89,11 @@ typedef struct i2c_dev {
     uint64_t *clock, seg_cost_us;
     uint8_t mem[128][256], ptr[128];
     int nack_at_write[128];
+    /* The ESP32-P4's controller after a NACK that aborts a WRITE with bytes still to be sent (seen on the
+     * Guition): every command list that starts with a START is NACKed until the state machine is reset;
+     * a one-byte address probe lets the controller out of it, as ESP-IDF's probe does. */
+    bool wedged;
+    int fsm_rst_while_busy;   /* state-machine resets taken while the bus was still busy */
     /* the controller's state across segments */
     bool addr_pending, in_read, first_write, last_read_acked;
     int cur;
@@ -181,10 +186,31 @@ static inline void i2c_ll_read_rxfifo(i2c_dev_t *hw, uint8_t *p, uint8_t n)
             (hw)->int_raw |= I2C_LL_INTR_MST_COMPLETE | I2C_LL_INTR_END_DETECT;               \
     } while (0)
 
+#if defined(FAKE_P4)
+#define FAKE_WEDGE_IF_BYTES_LEFT(hw, c, k)  \
+    do {                                    \
+        if ((c).byte_num > (k) + 1u)        \
+            (hw)->wedged = true;            \
+    } while (0)
+#else
+#define FAKE_WEDGE_IF_BYTES_LEFT(hw, c, k) ((void)0)
+#endif
+
 static inline bool i2c_ll_is_bus_busy(i2c_dev_t *hw) { return hw->bus_busy || hw->stuck_visible; }
 
 static inline void fake_run_list(i2c_dev_t *hw)
 {
+#if defined(FAKE_P4)
+    if (hw->wedged && hw->cmd[0].op_code != I2C_LL_CMD_STOP) {
+        const bool probe = hw->cmd[1].op_code == I2C_LL_CMD_WRITE && hw->cmd[1].byte_num == 1 &&
+                           hw->cmd[2].op_code == I2C_LL_CMD_STOP;
+        if (!probe) {
+            FAKE_NACK(hw);
+            return;
+        }
+        hw->wedged = false;
+    }
+#endif
     for (int i = 0; i < I2C_LL_CMD_REG_NUM; i++) {
         i2c_ll_hw_cmd_t c = hw->cmd[i];
         switch (c.op_code) {
@@ -211,6 +237,7 @@ static inline void fake_run_list(i2c_dev_t *hw)
                     if (!hw->present[hw->cur] || (hw->in_read && hw->nack_read[hw->cur])) {
                         if (c.ack_en)
                             FAKE_NACK(hw);
+                        FAKE_WEDGE_IF_BYTES_LEFT(hw, c, k);
                         return;
                     }
                 } else if (hw->first_write) {
@@ -222,6 +249,7 @@ static inline void fake_run_list(i2c_dev_t *hw)
                 if (!is_addr && hw->nack_at_write[hw->cur] >= 0 &&
                     hw->writes_seen[hw->cur]++ == hw->nack_at_write[hw->cur]) {
                     FAKE_NACK(hw);
+                    FAKE_WEDGE_IF_BYTES_LEFT(hw, c, k);
                     return;
                 }
             }
@@ -293,6 +321,7 @@ static inline void i2c_ll_start_trans(i2c_dev_t *hw)
 static inline void fake_reset_registers(i2c_dev_t *hw)
 {
     hw->rst_count++;
+    hw->wedged = false;
     hw->master = hw->od = hw->arb = hw->fifo_mode = hw->ctrl_clock = hw->src_set = 0;
     hw->filter = hw->filter_set = hw->tout = 0;
     hw->int_ena = hw->int_raw = 0;
@@ -305,6 +334,9 @@ static inline void fake_reset_registers(i2c_dev_t *hw)
 static inline void i2c_ll_master_fsm_rst(i2c_dev_t *hw)
 {
     hw->fsm_rst_count++;
+    if (hw->bus_busy)
+        hw->fsm_rst_while_busy++;
+    hw->wedged = false;
     hw->bus_busy = false;
     hw->int_raw = 0;
     hw->txn = hw->txpos = hw->rxn = hw->rxpos = 0;

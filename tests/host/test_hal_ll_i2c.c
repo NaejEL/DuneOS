@@ -259,6 +259,15 @@ static void test_zero_length_touches_nothing(void)
     CHECK_INT(hw.start_count, 0);
 }
 
+/* ESP-IDF's driver resets the state machine after every failed transfer (i2c_master.c, `err:`); on the
+ * ESP32-P4 a NACK that aborts a WRITE with bytes still to send otherwise leaves it unable to run the next
+ * write-then-read. Only the state machine: no peripheral reset, no bus clear. */
+#if defined(FAKE_P4)
+#define NACK_FSM_RESETS 1
+#else
+#define NACK_FSM_RESETS 0
+#endif
+
 static void test_an_absent_address(void)
 {
     setup(100000);
@@ -269,12 +278,37 @@ static void test_an_absent_address(void)
     uint8_t b[2];
     CHECK_INT(rd(0x33, 0, b, 2), -ENXIO);
     CHECK_INT(hw.bus_busy, 0);
-    CHECK_INT(hw.rst_count + hw.fsm_rst_count, 0);
+    CHECK_INT(hw.rst_count + hw.fsm_rst_count, NACK_FSM_RESETS);
+    CHECK_INT(hw.rst_count, 0);
     clean("absent transfer");
     CHECK_INT(ll_i2c_probe(&x, 0x50, 50), 0);
     CHECK_INT(rd(0x50, 4, b, 2), 0);
     CHECK_INT(b[0], 4 ^ 0x5A);
     clean("after a NACK");
+}
+
+/* The Guition, one command after the other: a good read, a write-then-read to an address nobody answers
+ * (a NACK with the register byte still to send), then good reads of the first device. On the P4 the model
+ * NACKs every list until the state machine is reset or an address probe goes through. */
+static void test_a_nack_on_a_write_does_not_break_the_next_transfers(void)
+{
+    setup(100000);
+    uint8_t b[1];
+    CHECK_INT(rd(0x50, 3, b, 1), 0);
+    CHECK_INT(rd(0x33, 0, b, 1), -ENXIO);
+    CHECK_INT(rd(0x50, 3, b, 1), 0);
+    CHECK_INT(rd(0x50, 3, b, 1), 0);
+    CHECK_INT(hw.wedged, 0);
+    clean("after the aborted write");
+    hw.nack_read[0x34] = true;
+    hw.present[0x34] = true;
+    CHECK_INT(ll_i2c_xfer(&x, 0x34, NULL, 0, b, 1, BUDGET), -ENXIO);
+    CHECK_INT(rd(0x50, 3, b, 1), 0);
+    const uint8_t tx[] = {0x00, 1, 2};
+    CHECK_INT(ll_i2c_xfer(&x, 0x33, tx, sizeof tx, NULL, 0, BUDGET), -ENXIO);
+    CHECK_INT(ll_i2c_xfer(&x, 0x50, tx, sizeof tx, NULL, 0, BUDGET), 0);
+    CHECK_INT(rd(0x50, 3, b, 1), 0);
+    clean("after every kind of NACK");
 }
 
 static void test_a_nack_in_the_middle_of_a_write(void)
@@ -456,7 +490,8 @@ static void test_the_stop_after_a_nack_is_waited_for_not_polled(void)
     hw.stop_late = true;
     uint8_t b[2];
     CHECK_INT(rd(0x33, 0, b, 2), -ENXIO);
-    CHECK_INT(hw.rst_count + hw.fsm_rst_count, 0);
+    CHECK_INT(hw.rst_count + hw.fsm_rst_count, NACK_FSM_RESETS);
+    CHECK_INT(hw.fsm_rst_while_busy, 0);
     CHECK_INT(hw.bus_busy, 0);
     hw.stop_late = false;
     clean("late stop");
@@ -567,6 +602,7 @@ int main(void)
     test_transfers_longer_than_the_fifo();
     test_zero_length_touches_nothing();
     test_an_absent_address();
+    test_a_nack_on_a_write_does_not_break_the_next_transfers();
     test_a_nack_in_the_middle_of_a_write();
     test_a_line_held_low();
     test_a_device_that_never_answers_ends_at_the_budget();

@@ -1,3 +1,4 @@
+# Profiles: m5stack-core-default cardputer-default t-embed-default guition-jc4880p443c-default
 # HAL-LL-01 LL-5, the register read-back of both backends (AC16), never a shipped image. Build twice, once
 # per backend, on each board (the environment is read again at every configure, so one build directory serves
 # both; build the shipped image last):
@@ -12,6 +13,10 @@
 # i2ctransfer command on a chip that answers: M5Stack Core 0x68 (WHO_AM_I), T-Embed 0x55 (voltage), Guition
 # 0x18 (ES8311 chip id); on the CardPuter, with nothing on the Grove port, use the probe at 0x3c in a
 # plugged-in chip's place and read the transfers' registers anyway: an absent address programs the timing too.
+# The same build also logs, for the first twelve failed transfers (a NACK, a timeout), what the controller held at
+# the start of the transfer, at the failure and after the recovery: status and command registers, bus busy, the
+# events taken, and the verdict of the STOP sent after a NACK (`fail #n` lines, tag duneos/hal_i2c). Read them to
+# explain a bus that fails every transfer after one NACK.
 description: The I2C probe's register read-back, saved to a file for the comparison.
 steps:
   - kind: wait_prompt

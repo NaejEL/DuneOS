@@ -285,6 +285,30 @@ void duneos_hal_i2c_deinit(duneos_hal_i2c_t *h)
     free(h);
 }
 
+#ifdef HAL_I2C_PROBE_BUILD
+/* The first failed transfers of a comparison build, with what the controller held at the start, at
+ * the failure and after the recovery: the one run that explains a bus that fails every read after a
+ * NACK. Never in a shipped image. */
+static void failure_note(const ll_i2c_t *x, uint16_t addr, int rc)
+{
+    static int s_noted;
+    if (s_noted >= 12)
+        return;
+    s_noted++;
+    const ll_i2c_trace_t *t = &x->tr;
+    klog_w(TAG, "fail #%d addr=0x%02x rc=%d phase=%d got=0x%x", s_noted, addr, rc, t->phase,
+           (unsigned)t->got);
+    klog_w(TAG, " entry: sr=0x%x busy=%u", (unsigned)t->sr_entry, (unsigned)t->busy_entry);
+    klog_w(TAG, " fail: sr=0x%x raw=0x%x busy=%u cmd=%x,%x,%x,%x", (unsigned)t->sr_fail,
+           (unsigned)t->raw_fail, (unsigned)t->busy_fail, (unsigned)t->cmd_fail[0],
+           (unsigned)t->cmd_fail[1], (unsigned)t->cmd_fail[2], (unsigned)t->cmd_fail[3]);
+    klog_w(TAG, " stop: busy_before=%u ok=%u; end: sr=0x%x busy=%u cmd=%x,%x,%x,%x",
+           (unsigned)t->stop_busy, (unsigned)t->stop_ok, (unsigned)t->sr_end, (unsigned)t->busy_end,
+           (unsigned)t->cmd_end[0], (unsigned)t->cmd_end[1], (unsigned)t->cmd_end[2],
+           (unsigned)t->cmd_end[3]);
+}
+#endif
+
 int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
                                uint16_t        addr,
                                const uint8_t  *tx_buf, uint16_t tx_len,
@@ -299,6 +323,8 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     osal_mutex_unlock(h->lock);
 #ifdef HAL_I2C_PROBE_BUILD
     duneos_hal_i2c_probe_note(h->port);
+    if (rc != 0)
+        failure_note(&h->x, addr, rc);
 #endif
 
     if (rc == -ETIMEDOUT) { errno = ETIMEDOUT; return -1; }

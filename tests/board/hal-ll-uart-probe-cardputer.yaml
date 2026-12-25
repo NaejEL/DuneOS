@@ -1,0 +1,17 @@
+# Profiles: cardputer-default
+# HAL-LL-01 LL-6, the comparison builds on the CardPuter (see hal-ll-uart-probe.yaml for the two builds):
+# `dbt shell script tests/board/hal-ll-uart-probe-cardputer.yaml --usb <path> --log probe-<backend>.log`. The
+# CardPuter's only UART is on the Grove port and opens when an app asks for it, so the probe has no
+# `uartN:` line to read at boot: the script keeps the backend line, which is what tells the two klogs apart.
+description: The probe's register read-back and line timing, saved to a file for the comparison.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-probe-klog.txt
+    expect:
+      - '\[duneos/uart_probe\] backend=(ll|idf), esp-idf 6\.1\.1'

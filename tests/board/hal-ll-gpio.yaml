@@ -1,3 +1,4 @@
+# Profiles: m5stack-core-default cardputer-default t-embed-default guition-jc4880p443c-default
 # HAL-LL-01 LL-7, the SHIPPED image (the GPIO on hal/gpio_ll.h, DuneOS the one owner of the GPIO
 # interrupt): `dbt shell script tests/board/hal-ll-gpio.yaml --usb <path>`. Three boots, each with a
 # clean klog (no alert, no previous-reset record, no "conflict found for GPIO" and no "GPIO interrupt:" error line, the

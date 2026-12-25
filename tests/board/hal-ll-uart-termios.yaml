@@ -1,3 +1,4 @@
+# Profiles: m5stack-core-default
 # HAL-LL-01 LL-6, the console line's termios as the board reports it. Run it on the image with the
 # LL back end and on the one built with DUNEOS_HAL_UART_BACKEND=idf, same script, and compare the
 # two logs line by line:

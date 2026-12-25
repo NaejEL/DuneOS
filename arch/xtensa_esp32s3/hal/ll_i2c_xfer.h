@@ -85,6 +85,37 @@ typedef struct {
     void     (*clear_bus)(void *ctx);
 } ll_i2c_env_t;
 
+#ifdef HAL_I2C_PROBE_BUILD
+/* The comparison build's record of a failed transfer (hal_i2c.c logs it, hal_i2c_probe.c explains it):
+ * what the controller held at the start of the transfer, at the failure, and after the recovery. */
+#if defined(LL_I2C_HOST_TEST)
+#define LL_I2C_SR(hw)     0u
+#define LL_I2C_RAW(hw)    0u
+#define LL_I2C_CMD(hw, i) 0u
+#elif defined(CONFIG_IDF_TARGET_ESP32)
+#define LL_I2C_SR(hw)     ((hw)->status_reg.val)
+#define LL_I2C_RAW(hw)    ((hw)->int_raw.val)
+#define LL_I2C_CMD(hw, i) ((hw)->command[i].val)
+#elif defined(CONFIG_IDF_TARGET_ESP32S3)
+#define LL_I2C_SR(hw)     ((hw)->sr.val)
+#define LL_I2C_RAW(hw)    ((hw)->int_raw.val)
+#define LL_I2C_CMD(hw, i) ((hw)->comd[i].val)
+#else
+#define LL_I2C_SR(hw)     ((hw)->sr.val)
+#define LL_I2C_RAW(hw)    ((hw)->int_raw.val)
+#define LL_I2C_CMD(hw, i) ((hw)->command[i].val)
+#endif
+typedef struct {
+    int      rc;
+    int      phase;
+    uint32_t sr_entry, busy_entry;          /* at the start of the transfer */
+    uint32_t got;                           /* the events the failing wait took */
+    uint32_t sr_fail, raw_fail, cmd_fail[4], busy_fail;
+    uint32_t stop_busy, stop_ok;            /* the STOP after a NACK: bus busy before it, and its verdict */
+    uint32_t sr_end, busy_end, cmd_end[4];  /* after the recovery */
+} ll_i2c_trace_t;
+#endif
+
 typedef struct {
     i2c_dev_t          *hw;
     const ll_i2c_env_t *env;
@@ -96,6 +127,9 @@ typedef struct {
     uint32_t            events;   /* set by ll_i2c_isr(), consumed with an atomic exchange */
     i2c_hal_clk_config_t clk_run;    /* the bus timing of freq_hz */
     i2c_hal_clk_config_t clk_probe;  /* the bus timing of a probe */
+#ifdef HAL_I2C_PROBE_BUILD
+    ll_i2c_trace_t      tr;
+#endif
 } ll_i2c_t;
 
 enum { LL_I2C_PHASE_WRITE, LL_I2C_PHASE_READ, LL_I2C_PHASE_STOP, LL_I2C_PHASE_DONE };
@@ -322,6 +356,9 @@ static inline int ll_i2c_wait_segment(ll_i2c_t *x, uint64_t deadline_us, uint32_
     uint32_t got = 0;
     for (;;) {
         got |= ll_i2c_ev_take(x);
+#ifdef HAL_I2C_PROBE_BUILD
+        x->tr.got = got;
+#endif
         if (got & LL_I2C_EV_NACK)
             return -ENXIO;
         if (got & LL_I2C_EV_TIMEOUT)
@@ -345,6 +382,9 @@ static inline bool ll_i2c_stop_after_nack(ll_i2c_t *x)
     i2c_dev_t *hw = x->hw;
     if (!i2c_ll_is_bus_busy(hw))
         return true;
+#ifdef HAL_I2C_PROBE_BUILD
+    x->tr.stop_busy = 1;
+#endif
     i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_STOP, 0, false, 0), 0);
     (void)ll_i2c_ev_take(x);
     ll_i2c_start(x);
@@ -360,6 +400,11 @@ static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
     int rc = 0;
     uint8_t *rxp = j->rx;
 
+#ifdef HAL_I2C_PROBE_BUILD
+    x->tr = (ll_i2c_trace_t){0};
+    x->tr.sr_entry = LL_I2C_SR(hw);
+    x->tr.busy_entry = i2c_ll_is_bus_busy(hw);
+#endif
     if (i2c_ll_is_bus_busy(hw))
         ll_i2c_recover(x, true);
 
@@ -389,15 +434,46 @@ static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
         }
     }
 
+#ifdef HAL_I2C_PROBE_BUILD
+    if (rc) {
+        x->tr.rc = rc;
+        x->tr.phase = j->phase;
+        x->tr.sr_fail = LL_I2C_SR(hw);
+        x->tr.raw_fail = LL_I2C_RAW(hw);
+        x->tr.busy_fail = i2c_ll_is_bus_busy(hw);
+        for (int i = 0; i < 4; i++)
+            x->tr.cmd_fail[i] = LL_I2C_CMD(hw, i);
+    }
+#endif
     if (rc == -ENXIO) {
         i2c_ll_txfifo_rst(hw);
         i2c_ll_rxfifo_rst(hw);
         i2c_ll_clear_intr_mask(hw, I2C_LL_INTR_MASK);
-        if (!ll_i2c_stop_after_nack(x))
+        bool stopped = ll_i2c_stop_after_nack(x);
+#ifdef HAL_I2C_PROBE_BUILD
+        x->tr.stop_ok = stopped;
+#endif
+        if (!stopped)
             ll_i2c_recover(x, true);
+#if LL_I2C_HW_RECOVER
+        else if (!j->probe)
+            /* A NACK that aborts a WRITE with bytes still to send leaves the P4's state machine in a
+             * state where the next write-then-read fails (seen on the Guition: ESP-IDF's driver resets
+             * the state machine after every failed transfer, i2c_master.c `err:`). The bus is already
+             * idle here, so no bus clear. */
+            i2c_ll_master_fsm_rst(hw);
+#endif
     } else if (rc) {
         ll_i2c_recover(x, true);
     }
+#ifdef HAL_I2C_PROBE_BUILD
+    if (rc) {
+        x->tr.sr_end = LL_I2C_SR(hw);
+        x->tr.busy_end = i2c_ll_is_bus_busy(hw);
+        for (int i = 0; i < 4; i++)
+            x->tr.cmd_end[i] = LL_I2C_CMD(hw, i);
+    }
+#endif
 
     i2c_ll_disable_intr_mask(hw, I2C_LL_INTR_MASK);
     i2c_ll_clear_intr_mask(hw, I2C_LL_INTR_MASK);

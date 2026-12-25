@@ -21,15 +21,24 @@
 #endif
 
 #include <stdint.h>
+#include <stdio.h>
 
 static const char *TAG = "duneos/gpio_probe";
 
 extern const char duneos_hal_gpio_idf_marker __attribute__((weak));
 
+/* Pads per klog line: the ring holds 7680 B, a line costs about 30 B of prefix, so 45 pads one per line
+ * lose the first ones (and the backend line) before klog is read. */
+#define PADS_PER_LINE 6
+
 static void probe_run(void)
 {
     klog_i(TAG, "backend=%s, esp-idf 6.1.1, %d pads", &duneos_hal_gpio_idf_marker ? "idf" : "ll",
            duneos_hal_gpio_count());
+    klog_i(TAG, "pad:fun,sig(3),flags(2: pu pd ie oe ec od sl, bit 0 first),intr type,level; all hex");
+    char line[PADS_PER_LINE * 14 + 2];
+    int len = 0;
+    int n = 0;
     for (int g = 0; g < GPIO_PIN_COUNT; g++) {
         if (!GPIO_IS_VALID_GPIO(g))
             continue;
@@ -42,12 +51,20 @@ static void probe_run(void)
             io.pd = rtcio_ll_is_pulldown_enabled(rtc_io_num_map[g]);
         }
 #endif
-        klog_i(TAG, "gpio%d fun=%u sig=%u pu=%u pd=%u ie=%u oe=%u oectl=%u od=%u slp=%u itype=%u lvl=%d", g,
-               (unsigned)io.fun_sel, (unsigned)io.sig_out, (unsigned)io.pu, (unsigned)io.pd,
-               (unsigned)io.ie, (unsigned)io.oe, (unsigned)io.oe_ctrl_by_periph, (unsigned)io.od,
-               (unsigned)io.slp_sel, (unsigned)GPIO_LL_GET_HW(0)->pin[g].int_type,
-               duneos_hal_gpio_get_level(g));
+        unsigned flags = (unsigned)io.pu | (unsigned)io.pd << 1 | (unsigned)io.ie << 2 |
+                         (unsigned)io.oe << 3 | (unsigned)io.oe_ctrl_by_periph << 4 |
+                         (unsigned)io.od << 5 | (unsigned)io.slp_sel << 6;
+        len += snprintf(line + len, sizeof line - (size_t)len, "%x:%x%03x%02x%x%x ", g,
+                        (unsigned)io.fun_sel, (unsigned)io.sig_out & 0xfffu, flags,
+                        (unsigned)GPIO_LL_GET_HW(0)->pin[g].int_type & 0xfu,
+                        duneos_hal_gpio_get_level(g) & 1);
+        if (++n % PADS_PER_LINE == 0) {
+            klog_i(TAG, "%s", line);
+            len = 0;
+        }
     }
+    if (len > 0)
+        klog_i(TAG, "%s", line);
 }
 
 DUNEOS_DRIVER_REGISTER(9, probe_run);
