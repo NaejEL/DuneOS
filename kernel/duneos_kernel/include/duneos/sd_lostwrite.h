@@ -12,8 +12,14 @@
  * putting anything on the bus. ACMD22 is never sent, so the caller sees the original error.
  *
  * A memo ends at the task's next command other than CMD13 (CMD13 is what ESP-IDF sends in
- * between, once or while it waits for the card), at the CMD55, at its next CMD25, or after
- * SDLW_EXPIRE_MS. Four tasks can hold one at the same time; the oldest is replaced.
+ * between, once or while it waits for the card, up to 5 s on a slow one). That next command is
+ * always the CMD55; any other one means the caller moved on, and clears the memo. There is no
+ * time limit, so a slow card cannot lose the memo. Four tasks can hold one at the same time; a
+ * free slot is taken before an old one is replaced.
+ *
+ * The SDMMC host returns 0 from do_transaction and leaves a failure in cmd->error (which
+ * sdmmc_send_cmd then returns); the SPI host returns the error and never writes cmd->error.
+ * sdlw_result() is the error ESP-IDF will see in both cases.
  *
  * Pure C, no ESP-IDF: the opcodes are the SD ones (sd_protocol_defs.h MMC_*).
  */
@@ -25,12 +31,10 @@
 #define SDLW_CMD_WRITE_MULTIPLE 25u
 #define SDLW_CMD_APP_CMD        55u
 #define SDLW_SLOTS              4u
-#define SDLW_EXPIRE_MS          2000u
 
 typedef struct {
     const void *task;     /* NULL: free */
     int         err;
-    uint32_t    at_ms;
 } sdlw_slot_t;
 
 typedef struct {
@@ -45,23 +49,25 @@ static inline sdlw_slot_t *sdlw_find(sdlw_t *w, const void *task)
     return NULL;
 }
 
+/* The error of a command: do_transaction's own, else the one the host left in cmd->error. */
+static inline int sdlw_result(int transaction_err, int cmd_error)
+{
+    return transaction_err ? transaction_err : cmd_error;
+}
+
 /* Before a command of `task` reaches the bus. Nonzero: answer with this error and send
  * nothing. */
-static inline int sdlw_before(sdlw_t *w, const void *task, uint8_t opcode, uint32_t now_ms)
+static inline int sdlw_before(sdlw_t *w, const void *task, uint8_t opcode)
 {
     sdlw_slot_t *s = task ? sdlw_find(w, task) : NULL;
-    if (!s) return 0;
-    if (now_ms - s->at_ms > SDLW_EXPIRE_MS || opcode == SDLW_CMD_SEND_STATUS) {
-        if (opcode != SDLW_CMD_SEND_STATUS) s->task = NULL;
-        return 0;
-    }
+    if (!s || opcode == SDLW_CMD_SEND_STATUS) return 0;
     int err = s->err;
     s->task = NULL;
     return opcode == SDLW_CMD_APP_CMD ? err : 0;
 }
 
-/* After a command of `task` went through the host with answer `err`. */
-static inline void sdlw_after(sdlw_t *w, const void *task, uint8_t opcode, int err, uint32_t now_ms)
+/* After a command of `task` went through the host with result `err` (sdlw_result). */
+static inline void sdlw_after(sdlw_t *w, const void *task, uint8_t opcode, int err)
 {
     if (!task || opcode != SDLW_CMD_WRITE_MULTIPLE) return;
     sdlw_slot_t *s = sdlw_find(w, task);
@@ -69,11 +75,11 @@ static inline void sdlw_after(sdlw_t *w, const void *task, uint8_t opcode, int e
         if (s) s->task = NULL;
         return;
     }
+    if (!s) s = sdlw_find(w, NULL);
     if (!s) {
         s = &w->slot[w->next];
         w->next = (uint8_t)((w->next + 1u) % SDLW_SLOTS);
     }
-    s->task  = task;
-    s->err   = err;
-    s->at_ms = now_ms;
+    s->task = task;
+    s->err  = err;
 }

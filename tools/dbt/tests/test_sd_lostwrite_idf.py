@@ -24,9 +24,24 @@ RELIED = [
 HEADER = REPO_ROOT / "kernel/duneos_kernel/include/duneos/sd_lostwrite.h"
 
 
+# What the SDMMC host and the 5 s wait rely on (sd_lostwrite.h, sdlw_result and the memo's
+# lack of a time limit). Each is (file under components/, pattern).
+PINNED = [
+    ("sdmmc/sdmmc_cmd.c", r"esp_err_t err = \(\*card->host\.do_transaction\)\(slot, cmd\);"),
+    ("sdmmc/sdmmc_cmd.c", r"return cmd->error;"),
+    ("esp_driver_sdmmc/src/sd_trans_sdmmc.c", r"cmd->error = ESP_ERR_TIMEOUT;"),
+    ("sdmmc/include/esp_private/sdmmc_common.h",
+     r"#define SDMMC_READY_FOR_DATA_TIMEOUT_US\s+\(5000 \* 1000\)"),
+]
+
+
 def missing(source: str) -> list[str]:
     body = source[source.find("esp_err_t sdmmc_write_sectors_dma"):]
     return [p for p in RELIED if not re.search(p, body)]
+
+
+def missing_pinned(read) -> list[str]:
+    return [f"{f}: {p}" for f, p in PINNED if not re.search(p, read(f))]
 
 
 def test_the_check_detects_a_changed_sequence():
@@ -55,3 +70,20 @@ def test_pinned_idf_source_still_has_the_sequence():
     assert not gone, (
         "ESP-IDF's sdmmc_write_sectors_dma changed: re-read it against "
         f"kernel/duneos_kernel/include/duneos/sd_lostwrite.h. Missing: {gone}")
+
+
+def test_the_pin_check_detects_a_changed_host():
+    assert missing_pinned(lambda f: "") == [f"{f}: {p}" for f, p in PINNED]
+
+
+def test_pinned_idf_host_behaviour_is_unchanged():
+    root = ENV.find_idf_root()
+    if root is None:
+        pytest.skip("no ESP-IDF 6.1.x installed on this machine")
+    components = root / "components"
+    if not (components / "sdmmc/sdmmc_cmd.c").exists():
+        pytest.skip("components/sdmmc not found in the installed ESP-IDF")
+    gone = missing_pinned(lambda f: (components / f).read_text())
+    spi = (components / "esp_driver_sdspi/src/sdspi_host.c").read_text()
+    assert not gone, f"ESP-IDF's SD host changed, re-read sd_lostwrite.h against it: {gone}"
+    assert "cmd->error" not in spi, "the SPI host now writes cmd->error: sdlw_result's SPI case moved"

@@ -83,17 +83,23 @@ ESP-IDF 6.1.1's `sdmmc_write_sectors_dma` follows a failed CMD25 with CMD13 and 
 `err` for `sdmmc_send_cmd_num_of_written_blocks` (CMD55 + ACMD22). When that pair succeeds the
 function returns `ESP_OK` for a write that failed and FatFS believes it, on SPI and SDMMC boards
 alike. ESP-IDF is not patched: every card command goes through `sd_transaction_guarded()`, which
-now remembers, per task (four slots), the error of a CMD25 and answers that task's next CMD55
-with it without putting anything on the bus, so ACMD22 is never sent. CMD13 does not end the
-memo (ESP-IDF polls it in between); any other command, a successful CMD25, the CMD55 itself or
-2 s do. The memo is the pure `sd_lostwrite.h`, replayed against ESP-IDF's sequence by
+now remembers, per task (four slots, a free one taken before an old one is replaced), the error
+of a CMD25 and answers that task's next CMD55 with it without putting anything on the bus, so
+ACMD22 is never sent. The error is `do_transaction`'s, else `cmd->error`: the SDMMC host returns 0
+and leaves the failure there (`sdmmc_send_cmd` returns it), the SPI host never writes it, and
+`sd_note_transaction` and the read-then-CMD13 shortcut take the same combined error. CMD13 does
+not end the memo (ESP-IDF polls it in between, up to 5 s on a slow card); any other command ends
+it, and the next one is always the CMD55. There is no time limit. The memo is the pure `sd_lostwrite.h`, replayed against ESP-IDF's sequence by
 `tests/host/test_sd_lostwrite.c`; `tools/dbt/tests/test_sd_lostwrite_idf.py` reads the pinned
-ESP-IDF source when installed and fails if the lines relied on moved. The card needs no extra
-command: the SPI host sends the stop token of a multi-block write itself and the SDMMC host
-sends CMD12, before the error returns. Reads, single-block writes and erase return their own
+ESP-IDF source when installed and fails if the lines relied on moved. The SDMMC host
+sends CMD12 itself (auto stop). The SPI host does not after a rejected block:
+`start_command_write_blocks` returns at once with no stop token and no CMD12, so the card may
+still be in its write-multiple state. A CMD12 after a failed CMD25 on SPI is a follow-up, not
+built here; the next mount's wake sequence (SD-WAKE-01) is what recovers such a card today. Reads, single-block writes and erase return their own
 error and have no second command. The `sdctl_wstat` pairing of CMD13 answers is unchanged. A
-board-run probe (`CONFIG_DUNEOS_SD_PROBE_FAIL_CMD25`, never shipped) refuses one CMD25 before
-the card sees it: `tests/board/sd-lost-write.yaml`.
+board-run probe (`DUNEOS_SD_PROBE=1` in the environment of the configure, never shipped, refused
+by `dbt release` like the liveness test hook) refuses one CMD25 before the card sees it:
+`tests/board/sd-lost-write.yaml`.
 
 ## Addendum — SDMMC boards (PORT-P4-02)
 

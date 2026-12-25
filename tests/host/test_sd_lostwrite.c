@@ -18,7 +18,8 @@
 #define E_CRC     0x109
 
 static sdlw_t   w;
-static uint32_t now;
+static bool     sdmmc_style;   /* the host returns 0 and leaves the failure in cmd->error */
+static int      cmd_error;
 static bool     hook_on;
 static int      bus_log[64];
 static const void *bus_task[64];
@@ -29,7 +30,7 @@ static int      cmd25_fails_left;  /* CMD25 fail this many times, then succeed *
 static void reset(void)
 {
     memset(&w, 0, sizeof w);
-    now = 1000;
+    sdmmc_style = false;
     hook_on = true;
     bus_n = 0;
     cmd25_err = E_TIMEOUT;
@@ -40,7 +41,12 @@ static int bus(const void *task, uint8_t op)
 {
     bus_log[bus_n] = op;
     bus_task[bus_n++] = task;
-    if (op == SDLW_CMD_WRITE_MULTIPLE && cmd25_fails_left > 0) { cmd25_fails_left--; return cmd25_err; }
+    cmd_error = 0;
+    if (op == SDLW_CMD_WRITE_MULTIPLE && cmd25_fails_left > 0) {
+        cmd25_fails_left--;
+        if (sdmmc_style) { cmd_error = cmd25_err; return 0; }
+        return cmd25_err;
+    }
     return 0;
 }
 
@@ -48,12 +54,14 @@ static int bus(const void *task, uint8_t op)
 static int guarded(const void *task, uint8_t op)
 {
     if (hook_on) {
-        int r = sdlw_before(&w, task, op, now);
+        int r = sdlw_before(&w, task, op);
         if (r) return r;
     }
     int err = bus(task, op);
-    if (hook_on) sdlw_after(&w, task, op, err, now);
-    return err;
+    int res = sdlw_result(err, cmd_error);
+    if (hook_on) sdlw_after(&w, task, op, res);
+    /* sdmmc_send_cmd: a nonzero do_transaction wins, else cmd->error is what the caller gets */
+    return res;
 }
 
 static int count_op(int op)
@@ -168,13 +176,48 @@ static void test_a_new_cmd25_that_works_ends_the_memo(void)
     CHECK_INT(guarded("A", SDLW_CMD_APP_CMD), 0);
 }
 
-static void test_the_memo_expires(void)
+static void test_a_slow_card_does_not_lose_the_memo(void)
 {
     reset();
+    int err = guarded("A", SDLW_CMD_WRITE_MULTIPLE);
+    CHECK_INT(err, E_TIMEOUT);
+    for (int i = 0; i < 40; i++) (void)guarded("A", SDLW_CMD_SEND_STATUS);
+    CHECK_INT(guarded("A", SDLW_CMD_APP_CMD), E_TIMEOUT);
+    CHECK_INT(count_op(55), 0);
+}
+
+static void test_sdmmc_failure_left_in_cmd_error_is_not_acknowledged(void)
+{
+    reset();
+    sdmmc_style = true;
+    CHECK_INT(idf_write("A", 0), E_TIMEOUT);
+    CHECK_INT(count_op(22), 0);
+    CHECK_INT(sdlw_result(0, E_CRC), E_CRC);
+    CHECK_INT(sdlw_result(E_TIMEOUT, E_CRC), E_TIMEOUT);
+    CHECK_INT(sdlw_result(0, 0), 0);
+
+    reset();
+    sdmmc_style = true;
+    hook_on = false;
+    CHECK_INT(idf_write("A", 0), 0);
+    CHECK_INT(count_op(22), 1);
+}
+
+static void test_a_free_slot_is_taken_before_an_old_one_is_evicted(void)
+{
+    reset();
+    cmd25_fails_left = 4;
     (void)guarded("A", SDLW_CMD_WRITE_MULTIPLE);
-    now += SDLW_EXPIRE_MS + 1;
-    CHECK_INT(guarded("A", SDLW_CMD_APP_CMD), 0);
-    CHECK_INT(count_op(55), 1);
+    (void)guarded("B", SDLW_CMD_WRITE_MULTIPLE);
+    (void)guarded("C", SDLW_CMD_WRITE_MULTIPLE);
+    (void)guarded("D", SDLW_CMD_WRITE_MULTIPLE);
+    CHECK_INT(guarded("B", 24), 0);
+    cmd25_fails_left = 1;
+    (void)guarded("E", SDLW_CMD_WRITE_MULTIPLE);
+    CHECK_INT(guarded("A", SDLW_CMD_APP_CMD), E_TIMEOUT);
+    CHECK_INT(guarded("C", SDLW_CMD_APP_CMD), E_TIMEOUT);
+    CHECK_INT(guarded("D", SDLW_CMD_APP_CMD), E_TIMEOUT);
+    CHECK_INT(guarded("E", SDLW_CMD_APP_CMD), E_TIMEOUT);
 }
 
 static void test_two_tasks_interleaving_keep_their_own_memo(void)
@@ -226,7 +269,9 @@ int main(void)
     test_the_memo_is_used_once();
     test_another_command_ends_the_memo();
     test_a_new_cmd25_that_works_ends_the_memo();
-    test_the_memo_expires();
+    test_a_slow_card_does_not_lose_the_memo();
+    test_sdmmc_failure_left_in_cmd_error_is_not_acknowledged();
+    test_a_free_slot_is_taken_before_an_old_one_is_evicted();
     test_two_tasks_interleaving_keep_their_own_memo();
     test_a_fifth_failing_task_replaces_the_oldest();
     test_a_task_with_no_identity_is_never_remembered();

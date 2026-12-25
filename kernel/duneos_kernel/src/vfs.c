@@ -424,8 +424,9 @@ static esp_err_t sd_transaction_inner(int slot, sdmmc_command_t *cmd)
     esp_err_t err = sdspi_host_do_transaction(slot, cmd);
 #endif
     duneos_liveness_guard_leave(live);
-    sd_note_transaction(cmd, err);
-    s_after_read_ok = err == ESP_OK && (cmd->opcode == MMC_READ_BLOCK_SINGLE ||
+    esp_err_t res = sdlw_result(err, cmd->error);
+    sd_note_transaction(cmd, res);
+    s_after_read_ok = res == ESP_OK && (cmd->opcode == MMC_READ_BLOCK_SINGLE ||
                                         cmd->opcode == MMC_READ_BLOCK_MULTIPLE)
                           ? osal_task_current() : NULL;
 
@@ -439,9 +440,9 @@ static esp_err_t sd_transaction_inner(int slot, sdmmc_command_t *cmd)
 static sdlw_t           s_lostwrite;
 static osal_spinlock_t  s_lostwrite_mux = OSAL_SPINLOCK_INIT;
 
-#ifdef CONFIG_DUNEOS_SD_PROBE_FAIL_CMD25
-/* Board-run probe, never a shipped build: one CMD25 is refused before it reaches the card
- * (the card is not touched), to prove a failed multi-block write reaches the caller. */
+#ifdef DUNEOS_SD_PROBE_FAIL_CMD25
+/* Board-run probe, never a shipped build (DUNEOS_SD_PROBE=1 at configure): one CMD25 is refused
+ * before it reaches the card, to prove a failed multi-block write reaches the caller. */
 static volatile bool s_probe_fail_cmd25;
 #endif
 
@@ -449,11 +450,11 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
 {
     const void *task = osal_task_current();
     osal_critical_enter(&s_lostwrite_mux);
-    int refused = sdlw_before(&s_lostwrite, task, (uint8_t)cmd->opcode, osal_uptime_ms());
+    int refused = sdlw_before(&s_lostwrite, task, (uint8_t)cmd->opcode);
     osal_critical_exit(&s_lostwrite_mux);
     if (refused) return (esp_err_t)refused;
 
-#ifdef CONFIG_DUNEOS_SD_PROBE_FAIL_CMD25
+#ifdef DUNEOS_SD_PROBE_FAIL_CMD25
     esp_err_t err;
     if (cmd->opcode == MMC_WRITE_BLOCK_MULTIPLE && s_probe_fail_cmd25) {
         s_probe_fail_cmd25 = false;
@@ -467,7 +468,7 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
 #endif
 
     osal_critical_enter(&s_lostwrite_mux);
-    sdlw_after(&s_lostwrite, task, (uint8_t)cmd->opcode, (int)err, osal_uptime_ms());
+    sdlw_after(&s_lostwrite, task, (uint8_t)cmd->opcode, sdlw_result((int)err, (int)cmd->error));
     osal_critical_exit(&s_lostwrite_mux);
     return err;
 }
@@ -782,12 +783,6 @@ static int sd_mount_card(bool boot)
     }
 
     sd_adopt_card(card);
-#ifdef CONFIG_DUNEOS_SD_PROBE_FAIL_CMD25
-    if (unlink(SD_MOUNT_POINT "/duneos-test/.fail-cmd25") == 0) {
-        s_probe_fail_cmd25 = true;
-        klog_w(TAG, "SD probe armed: the next CMD25 fails");
-    }
-#endif
     return 0;
 }
 
@@ -1257,6 +1252,28 @@ extern void drv_usb_preinit(void);
 extern bool drv_usb_boot_wants_tinyusb(void);
 #endif
 
+#ifdef DUNEOS_SD_PROBE_FAIL_CMD25
+/* One file under /sd/duneos-test, written in one 1024-byte write() (two sectors, so FatFS issues
+ * one CMD25): the first attempt is refused on purpose and must fail, the second must work. Only
+ * runs when /sd/duneos-test/.fail-cmd25 exists, and deletes it. */
+static void sd_probe_run(void)
+{
+    if (!s_sd_mounted || unlink(SD_MOUNT_POINT "/duneos-test/.fail-cmd25") != 0) return;
+    static uint8_t block[1024];
+    memset(block, 0x5a, sizeof block);
+    const char *path = SD_MOUNT_POINT "/duneos-test/probe.bin";
+    for (int round = 0; round < 2; round++) {
+        s_probe_fail_cmd25 = round == 0;
+        int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        long n = fd < 0 ? -1 : (long)write(fd, block, sizeof block);
+        int c = fd < 0 ? -1 : close(fd);
+        klog_w(TAG, "SD probe round %d: write %ld close %d", round, n, c);
+    }
+    s_probe_fail_cmd25 = false;
+    unlink(path);
+}
+#endif
+
 int duneos_vfs_init(void)
 {
     if (s_initialized) return -EBUSY;
@@ -1321,6 +1338,9 @@ int duneos_vfs_init(void)
     klog_i(TAG, "VFS ready (/ %s%s/tmp /dev)",
            s_data_mounted ? "/data " : "",
            s_sd_mounted ? "/sd " : "");
+#ifdef DUNEOS_SD_PROBE_FAIL_CMD25
+    sd_probe_run();
+#endif
     return 0;
 }
 
