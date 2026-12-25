@@ -128,8 +128,14 @@ void dsched_slice_update_locked(unsigned c, uint64_t now)
     bool want = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
                 rq_head_level(k) == t->level;
     if (!want) {
-        if (k->slice_end != UINT64_MAX && t != NULL) {
-            t->slice_left = slice_units(k->slice_end, now);
+        if (t != NULL) {
+            /* A task that is preempted keeps what is left; one that blocks, stops or loses its peer
+             * while READY does too, but a blocked task starts its next slice whole. */
+            if (t->state != DSCHED_ST_READY) {
+                t->slice_left = 0u;
+            } else if (k->slice_end != UINT64_MAX) {
+                t->slice_left = slice_units(k->slice_end, now);
+            }
         }
         k->slice_end = UINT64_MAX;
     } else if (k->slice_end == UINT64_MAX) {
