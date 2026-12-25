@@ -68,8 +68,8 @@ SESSION_MUTATIONS = {
     "owned_ignores_the_device": ("return t->owner && t->drv == drv;", "(void)drv;\n    return t->owner != NULL;"),
     "dev_active_never": ("return n_tty_len(&t->line) > 0 || sigs_active(t) || (t->tio->c_iflag & ICRNL);", "return false;"),
     "flush_keeps_the_queue": ("    n_tty_flush(&t->line);\n    osal_critical_exit(&t->lock);\n}", "    osal_critical_exit(&t->lock);\n}"),
-    "dev_read_waits_twice": ("        if (pass || !t->port) return 0;", "        (void)pass;\n        if (!t->port) return 0;"),
-    "dev_read_never_waits": ("        if (t->port->wait(t->drv, DUNEOS_TTY_SLICE_MS) <= 0) return 0;", "        return 0;"),
+    "dev_read_waits_twice": ("        if (pass || port_wait(t, DUNEOS_TTY_SLICE_MS) <= 0) return 0;", "        (void)pass;\n        if (port_wait(t, DUNEOS_TTY_SLICE_MS) <= 0) return 0;"),
+    "dev_read_never_waits": ("        if (pass || port_wait(t, DUNEOS_TTY_SLICE_MS) <= 0) return 0;", "        (void)pass;\n        return 0;"),
     "stdin_read_ignores_a_stop": ("        if (t->host->stop_pending()) return -EINTR;\n        size_t got", "        size_t got"),
     "stdin_read_gives_queued_data_past_a_stop": (
         "        if (t->host->stop_pending()) return -EINTR;\n        size_t got = queue_read(t, buf, n);\n        if (got) return (int)got;\n",
