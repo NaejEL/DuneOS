@@ -56,10 +56,14 @@ static inline bool vless(uint64_t a, uint64_t b)         { return (int64_t)(a - 
 
 static inline uint64_t weighted(const dsched_task_t *t, uint64_t d)
 {
-    return (d * dsched_class_wmult[t->cls.nice + 20]) >> 22;
+    /* Rounded up: a run shorter than a unit of its weight (nice -20, 80 us) counted nothing, and a task that
+     * a faster preemptor interrupts every time then never fell behind its peer. */
+    return (d * dsched_class_wmult[t->cls.nice + 20] + ((1ull << 22) - 1u)) >> 22;
 }
 
 /* --- Task configuration ----------------------------------------------------------------------- */
+
+#define DSCHED_TICK_PROMOTIONS 4u
 
 #define W48_MASK  0xFFFFFFFFFFFFull
 
@@ -353,21 +357,18 @@ void dsched_class_wake_locked(dsched_task_t *t, uint64_t now)
 
 /* --- The timer ------------------------------------------------------------------------------------ */
 
-/* A demoted hard task of the ready queue, whatever level it has been given. */
-static dsched_task_t *demoted_in_rq(const dsched_core_t *k, const dsched_task_t *after, uint64_t now, bool lapsed_only)
+/* The earliest end of the window of a demoted hard task of this core's ready queue is kept in `dem_next`: a
+ * lower bound, set by the queue insertion and made exact by each tick, which is the only place that walks the
+ * queue. A bound that is too early costs one timer interrupt. */
+void dsched_class_enqueued_locked(dsched_task_t *t)
 {
-    bool past = after == NULL;
-    for (const dsched_node_t *n = k->rq.next; n != &k->rq; n = n->next) {
-        dsched_task_t *p = DSCHED_TASK_OF_LINK(n);
-        if (!past) {
-            past = p == after;
-            continue;
-        }
-        if (!is_idle(p) && is_hard(p) && is_demoted(p) && (!lapsed_only || window_lapsed(p, now))) {
-            return p;
+    if (is_hard(t) && is_demoted(t) && !is_idle(t)) {
+        dsched_core_t *k = dsched_core(t->home);
+        uint64_t e = window_end_abs(t, dsched_port_now_us());
+        if (e < k->dem_next) {
+            k->dem_next = e;
         }
     }
-    return NULL;
 }
 
 uint64_t dsched_class_next_event_locked(unsigned c, uint64_t now)
@@ -381,13 +382,7 @@ uint64_t dsched_class_next_event_locked(unsigned c, uint64_t now)
             next = k->stamp_us + t->cls.left_us;
         }
     }
-    for (const dsched_task_t *p = demoted_in_rq(k, NULL, now, false); p != NULL; p = demoted_in_rq(k, p, now, false)) {
-        uint64_t e = window_end_abs(p, now);
-        if (e < next) {
-            next = e;
-        }
-    }
-    return next;
+    return k->dem_next < next ? k->dem_next : next;
 }
 
 dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now)
@@ -416,10 +411,31 @@ dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now)
             }
         }
     }
-    for (dsched_task_t *p = demoted_in_rq(k, NULL, now, true); p != NULL; p = demoted_in_rq(k, NULL, now, true)) {
-        refill(p, now);
-        promote_queued(p);
+    /* One walk of the queue finds the windows that have ended (at most a few per call: the rest is
+     * announced by an immediate bound, so the timer fires again) and the next end of the others. */
+    dsched_task_t *lapsed[DSCHED_TICK_PROMOTIONS];
+    unsigned nl = 0;
+    bool more = false;
+    uint64_t next = UINT64_MAX;
+    for (const dsched_node_t *n = k->rq.next; n != &k->rq; n = n->next) {
+        dsched_task_t *p = DSCHED_TASK_OF_LINK(n);
+        if (is_idle(p) || !is_hard(p) || !is_demoted(p)) {
+            continue;
+        }
+        if (!window_lapsed(p, now)) {
+            uint64_t e = window_end_abs(p, now);
+            next = e < next ? e : next;
+        } else if (nl < DSCHED_TICK_PROMOTIONS) {
+            lapsed[nl++] = p;
+        } else {
+            more = true;
+        }
     }
+    for (unsigned i = 0; i < nl; i++) {
+        refill(lapsed[i], now);
+        promote_queued(lapsed[i]);
+    }
+    k->dem_next = more ? now : next;
     return over;
 }
 
@@ -467,51 +483,71 @@ dsched_task_t *dsched_place_steal_locked(unsigned c)
 }
 #endif
 
-/* A task of the "any" kind that waits in its home queue must not wait while a core that may take it sleeps.
- * What is offered is the first such task of the queue; every idle core it may run on is told, because a core
- * already on its way to another task finds nothing to steal and goes back to sleep, and two wakes in a row
- * must not count on the core the first one told. It is not offered to nobody while the home core is about
- * to take it itself: that is true now, and is asked again at every change of the queue or of the current
- * task, which is where it could stop being true. */
+#if DSCHED_NUM_CORES > 1
+/* The level of the task core c would steal, 0 when there is none. */
+uint8_t dsched_place_steal_level_locked(unsigned c)
+{
+    const dsched_task_t *t = find_steal(c);
+    return t != NULL ? t->level : 0u;
+}
+#endif
+
+/* A task of the "any" kind that waits in its home queue must not wait while a core that may take it is idle,
+ * or runs a stolen task that it should share with, or yield to. For every such core the offer is the first
+ * "any" task of the queue that the core may run, and the core is told, because a core already on its way to
+ * another task finds nothing to steal and goes back to sleep, and two wakes in a row must not count on the core
+ * the first one told. A core is not told of the task at the head of the queue while the home core is about to
+ * take it itself: that is true now, and is asked again at every change of the queue or of the current task,
+ * which is where it could stop being true. One walk of the queue serves every core. */
 void dsched_place_offer_locked(unsigned home)
 {
 #if DSCHED_NUM_CORES > 1
     const dsched_core_t *h = dsched_core(home);
-    bool idle = false;
+    unsigned open = 0;
     for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
         const dsched_core_t *k = dsched_core(c);
-        if (c != home && k->started && k->cur != NULL && is_idle(k->cur)) {
-            idle = true;
+        if (c != home && k->started && k->cur != NULL && (is_idle(k->cur) || k->stolen)) {
+            open |= 1u << c;
         }
     }
-    if (!idle) {
-        return;
-    }
-    for (const dsched_node_t *n = h->rq.next; n != &h->rq; n = n->next) {
+    unsigned me = dsched_this_core();
+    for (const dsched_node_t *n = h->rq.next; open != 0u && n != &h->rq; n = n->next) {
         const dsched_task_t *p = DSCHED_TASK_OF_LINK(n);
         if (is_idle(p)) {
-            return;
+            break;
         }
         if (!(p->flags & DSCHED_TF_ANY)) {
             continue;
         }
-        if (n == h->rq.next && h->started && dsched_needs_switch_locked(home)) {
-            return;
+        unsigned may = open & p->allowed;
+        if (may == 0u) {
+            continue;
         }
-        unsigned me = dsched_this_core();
+        if (n == h->rq.next && h->started && dsched_needs_switch_locked(home)) {
+            open &= ~may;
+            continue;
+        }
         for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
             const dsched_core_t *k = dsched_core(c);
-            if (c == home || !(p->allowed & (1u << c)) || !k->started || k->cur == NULL || !is_idle(k->cur)) {
+            if ((may & (1u << c)) == 0u) {
                 continue;
             }
+            if (!is_idle(k->cur) && (k->cur->level > p->level || (k->cur->level == p->level && k->slice_end != UINT64_MAX))) {
+                continue;
+            }
+            open &= ~(1u << c);
             if (c == me) {
-                dsched_port_switch_request();
+                /* This core is the one running the offer: what an interrupt would find is decided here. */
+                if (dsched_needs_switch_locked(c)) {
+                    dsched_port_switch_request();
+                } else {
+                    dsched_timer_rearm_locked(c);
+                }
             } else {
                 dsched_g.stats.ipis++;
                 dsched_port_ipi(c);
             }
         }
-        return;
     }
 #else
     (void)home;

@@ -5,7 +5,8 @@
  * The simulator runs the real core. The process single-steps itself (trap flag); each step taken while the
  * running activity holds the scheduler lock is one instruction of a locked section, and its address goes into
  * a histogram. Task blocks and scenario objects sit on pages of their own; they are kept PROT_NONE and every
- * first touch inside a section is counted: the number of list nodes (and heads) the section visited. The
+ * touch inside a section is counted when it is not on the page of the previous touch: the number of node VISITS
+ * of the section (a node walked twice counts twice, which is what a bound on the time of the hold must count). The
  * Python side (figures.py) classifies the instructions of the histogram into loads and stores from the
  * disassembly of this very binary.
  *
@@ -62,8 +63,7 @@ static unsigned sec_instr, sec_nodes;
 static label_t *sec_label;
 static rip_t sec_rips[MAX_RIPS];
 static unsigned sec_rip_n;
-static uintptr_t pages_seen[256];
-static unsigned pages_seen_n;
+static uintptr_t last_page;
 static uintptr_t reprotect;
 static void *tblk_base;
 static size_t tblk_len;
@@ -115,12 +115,8 @@ static void on_segv(int sig, siginfo_t *si, void *uc_)
     }
     uintptr_t page = a & ~(uintptr_t)4095u;
     if (measuring && sim_in_locked_section() && sec_open) {
-        bool seen = false;
-        for (unsigned i = 0; i < pages_seen_n; i++) {
-            seen = seen || pages_seen[i] == page;
-        }
-        if (!seen && pages_seen_n < 256u) {
-            pages_seen[pages_seen_n++] = page;
+        if (page != last_page) {
+            last_page = page;
             sec_nodes++;
         }
     }
@@ -151,7 +147,7 @@ static void on_trap(int sig, siginfo_t *si, void *uc_)
             sec_instr = 0;
             sec_nodes = 0;
             sec_rip_n = 0;
-            pages_seen_n = 0;
+            last_page = 0;
             sec_label = label_of(dsched_port_in_irq() ? "(interrupt handlers)" : (const char *)cur_label);
         }
         sec_instr++;

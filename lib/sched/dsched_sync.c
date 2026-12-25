@@ -18,6 +18,7 @@
  */
 #include "dsched_internal.h"
 
+#define DSCHED_EVGRP_WAKES  8u   /* waiters woken in one hold of the lock by dsched_evgrp_set */
 #define WA_MASK    DSCHED_EVGRP_BITS
 #define WA_ALL     (1u << 24)
 #define WA_CLEAR   (1u << 25)
@@ -150,9 +151,9 @@ static void revoke_locked(dsched_task_t *t, bool recompute)
     } else if ((arg & WA_H_SEM) != 0u) {
         dsched_sem_t *sem = DSCHED_CONTAINER(dsched_sem_t, wq, wq);
         if (dsched_waitq_empty(&sem->wq)) {
-            if (sem->count < sem->max) {
-                sem->count++;
-            }
+            /* A token that a give reported as delivered is never lost: with a second give in between, the
+             * count may pass `max` until it is taken. */
+            sem->count++;
         } else {
             wake_first_locked(&sem->wq, WA_DONE | WA_H_SEM, NULL);
         }
@@ -247,6 +248,7 @@ int dsched_sem_take(dsched_sem_t *sem, uint64_t timeout_us)
     uint64_t deadline = 0;
     bool timed = false;
     for (;;) {
+        dsched_gate_locked(&s);
         if (sem->count > 0u) {
             sem->count--;
             dsched_unlock(s);
@@ -327,6 +329,7 @@ int dsched_mutex_lock(dsched_mutex_t *m, uint64_t timeout_us)
     uint64_t deadline = 0;
     bool timed = false;
     for (;;) {
+        dsched_gate_locked(&s);
         if (m->depth == 0u) {
             acquire_locked(m, self);
             dsched_unlock(s);
@@ -495,6 +498,7 @@ int dsched_queue_receive(dsched_queue_t *q, void *item, uint64_t timeout_us)
     bool timed = false;
     int r;
     for (;;) {
+        dsched_gate_locked(&s);
         if (q->count > 0u) {
             copy_bytes(item, slot_locked(q, 0), q->item_size);
             q->head = (uint16_t)(q->head + 1u == q->length ? 0u : q->head + 1u);
@@ -546,11 +550,13 @@ static bool cond_met(uint32_t have, uint32_t arg)
 }
 
 /* The waiters the new bits satisfy are judged on one value, the group's after the OR, and their
- * clear_on_exit bits go in one step, as FreeRTOS does. All the wakes are made in one hold of the lock
- * and nothing of the group is read after the scan: a woken waiter may destroy it as soon as the lock is
- * released. The hold is as long as the number of waiters the bits satisfy; R5's relock between wakes
- * would leave the waiters on a list of this call's stack, and a setter deleted meanwhile would strand
- * them. */
+ * clear_on_exit bits go in one step, as FreeRTOS does. Everything that reads the group is done in the first
+ * hold: the waiters it satisfies get their result and move to a list on this call's stack, and nothing of the
+ * group is read after that, because a woken waiter may destroy it as soon as the lock is released. They are then
+ * woken DSCHED_EVGRP_WAKES at a time, the lock released between two batches so that no other core waits for more
+ * than that many wakes. This core's interrupts stay off throughout, so the caller cannot be stopped or deleted
+ * with waiters left on its stack; the waiters themselves can be, by another core, and then leave the list as
+ * from any wait list (dsched_unwait_locked). */
 int dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher)
 {
     if ((bits & ~DSCHED_EVGRP_BITS) != 0u) {
@@ -558,6 +564,8 @@ int dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher)
     }
     bool any_higher = false;
     uint32_t clear = 0;
+    dsched_waitq_t batch;
+    dsched_waitq_init(&batch);
     dsched_irq_t s = dsched_lock();
     g->bits |= bits;
     uint32_t snapshot = g->bits;
@@ -569,13 +577,26 @@ int dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher)
                 clear |= w->wait_arg & WA_MASK;
             }
             w->wait_arg = (snapshot & WA_MASK) | WA_DONE;
-            bool out = false;
-            dsched_wake_locked(w, DSCHED_WAKE_EVENT, &out);
-            any_higher = any_higher || out;
+            dsched_list_remove(&w->link);
+            dsched_list_add_tail(&batch.head, &w->link);
+            w->wait = &batch;
         }
         n = next;
     }
     g->bits &= ~clear;
+    unsigned in_hold = 0;
+    for (dsched_task_t *w = dsched_waitq_first(&batch); w != NULL; w = dsched_waitq_first(&batch)) {
+        bool out = false;
+        dsched_wake_locked(w, DSCHED_WAKE_EVENT, &out);
+        any_higher = any_higher || out;
+        if (++in_hold == DSCHED_EVGRP_WAKES && !dsched_waitq_empty(&batch)) {
+            in_hold = 0;
+            dsched_unlock_keep_irq();
+#if DSCHED_NUM_CORES > 1
+            dsched_port_lock();
+#endif
+        }
+    }
     dsched_unlock(s);
     if (woke_higher != NULL) {
         *woke_higher = any_higher;
@@ -615,6 +636,7 @@ int dsched_evgrp_wait(dsched_evgrp_t *g, uint32_t bits, bool clear_on_exit, bool
     uint32_t seen;
     int r;
     for (;;) {
+        dsched_gate_locked(&s);
         if (cond_met(g->bits, arg)) {
             seen = g->bits;
             if (clear_on_exit) {

@@ -38,6 +38,9 @@ static dsched_queue_t dq;
 static uint32_t       dqb[2];
 static int            d_obj, d_got, d_del, d_gap;
 
+/* A mutex whose owner is deleted stays held (C2): only a mutex the victim did not own when it was deleted can have lost its result. */
+static int d_owned;
+
 static void d_victim(void *a)
 {
     (void)a;
@@ -72,6 +75,7 @@ static void d_killer(void *a)
     if (d_gap != 0) {
         sim_work((uint64_t)d_gap);
     }
+    d_owned = d_obj == 0 && dm.owner == dv;
     if (dsched_task_delete(dv) == 0) {
         d_del = 1;
     }
@@ -95,7 +99,7 @@ static void test_a_result_given_back_by_a_delete_from_the_other_core_is_not_take
                 sim_spawn("K", d_killer, NULL, 5, DSCHED_FIFO, 0);
                 dv = sim_spawn("V", d_victim, NULL, 5, DSCHED_FIFO, 1);
                 sim_run_until(2000);
-                bool gone = d_del != 0 && d_got == 0 &&
+                bool gone = d_del != 0 && d_got == 0 && !d_owned &&
                             (d_obj == 0 ? dm.depth != 0 : d_obj == 1 ? dse.count == 0 : dq.count == 0);
                 if (gone) {
                     lost++;
@@ -486,7 +490,7 @@ static void test_a_budget_spent_when_the_task_is_switched_out_is_not_given_again
 
 /* ---- A task woken before its core switches goes behind the equals it left ---- */
 
-#if DSCHED_SIM_CORES > 1
+#if DSCHED_SIM_CORES == 2   /* with more, an idle core takes the equal and the race the check needs does not happen */
 static uint64_t wq_order[4];
 static unsigned wq_n;
 static dsched_sem_t wq_s;
@@ -585,7 +589,9 @@ int main(void)
     test_a_result_given_back_by_a_delete_from_the_other_core_is_not_taken_again_by_the_victim();
     test_a_suspend_of_a_task_resumed_before_its_core_takes_the_interrupt_returns();
     test_two_tasks_deleting_each_other_leave_neither_in_no_list();
+#if DSCHED_SIM_CORES == 2
     test_a_task_woken_while_it_is_still_on_its_core_goes_behind_its_equal();
+#endif
     test_a_budget_spent_when_the_task_is_switched_out_is_not_given_again_at_once();
     test_an_ordinary_task_stolen_by_an_idle_core_is_charged_for_the_time_it_runs_there();
 #endif

@@ -502,8 +502,8 @@ OSAL_TEST(C8, portable, auto_reload_timer_repeats_at_its_period)
     OSAL_CHECK_INT(osal_timer_start(t), 0);
     osal_delay_ms(220);
     p.stop = 1;
-    /* The clause bounds the callbacks from both sides. Not bunched: the n-th callback comes no earlier than n periods after the start
-     * (less one tick), so a late callback that shortens the next gap cannot make two come together, and 220 ms hold at most 8. Not lost:
+    /* The clause bounds the callbacks from both sides. Not ahead: the n-th callback comes no earlier than n periods after the start
+     * (less one tick), so a late callback that shortens the next gap can bunch two but never add one, and 220 ms hold at most 8. Not lost:
      * a loaded host may delay a callback, never drop the schedule, so most of the 8 are there. The gap between two callbacks is not
      * checked: a timer re-arms from its deadline, so the gap that follows a late callback is shorter by the lateness. */
     OSAL_CHECK(p.fired >= 5);
