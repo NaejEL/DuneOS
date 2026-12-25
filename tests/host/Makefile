@@ -20,7 +20,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
            test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_touch test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_pin_raw test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
@@ -1541,6 +1541,11 @@ test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
 test_usb_boot_mode_s3: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                        $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
+
+# The connector's pads (GPIO24-27) written by hal_usb_pin.c, the shipped file, against a register model.
+test_usb_pin_raw: test_usb_pin_raw.c $(ROOT)/arch/riscv32/hal/hal_usb_pin.c $(KINC)/duneos/hal_usb_pin.h \
+                  fake_p4/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Ifake_p4 -I$(KINC) test_usb_pin_raw.c $(ROOT)/arch/riscv32/hal/hal_usb_pin.c -o $@
 
 # RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
 test_usb_touch: test_usb_touch.c $(USB_DIR)/usb_touch.c \

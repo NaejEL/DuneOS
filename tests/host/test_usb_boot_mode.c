@@ -244,6 +244,13 @@ static void test_pin_calls_on_the_connector(void)
     /* Default wiring (mode B): the ESP-IDF functions mean what they do. */
     for (int gpio = 24; gpio <= 27; gpio++)
         CHECK_INT(duneos_usb_pin_needs_raw(false, gpio), 0);
+
+    /* GPIO24/25 are the live D- and D+ while swapped: refused, never configured. */
+    CHECK_INT(duneos_usb_pin_is_bus(true, 24), 1);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 25), 1);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 26), 0);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 27), 0);
+    CHECK_INT(duneos_usb_pin_is_bus(false, 24), 0);
 }
 
 int main(void)

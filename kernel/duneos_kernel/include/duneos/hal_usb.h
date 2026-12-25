@@ -41,7 +41,6 @@ bool duneos_hal_usb_restart_is_fault(void);
 /* The low-power watchdog, set to reset the RTC domain (which gives the PHY back). */
 void duneos_hal_usb_lpwdt_arm(uint32_t timeout_ms);
 void duneos_hal_usb_lpwdt_feed(void);
-void duneos_hal_usb_lpwdt_disarm(void);
 
 #ifdef CONFIG_DUNEOS_USB_COMMISSION
 /* The commissioning build's flight recorder (hal_usb.c): sample once a second, read the
@@ -62,17 +61,18 @@ bool duneos_hal_usb_diag_line(uint32_t n, char *buf, size_t size);
  */
 #include "board_config.h"
 #ifdef DUNEOS_USB_OTG_PHY
+/* True for GPIO24-27 while the PHYs are swapped: configure the pin with the raw routines. */
 bool duneos_hal_usb_pin_shared(int gpio);
-/* pull: 0 none, 1 up, 2 down */
-void duneos_hal_usb_pin_raw_input(int gpio, int pull);
-void duneos_hal_usb_pin_raw_output(int gpio);
-void duneos_hal_usb_pin_raw_pull(int gpio, int pull);
-/* Back to a plain GPIO: no peripheral signal on the output, input with the given pull. */
-void duneos_hal_usb_pin_raw_release(int gpio, int pull);
-void duneos_hal_usb_pin_raw_out_signal(int gpio, uint32_t signal);
-void duneos_hal_usb_pin_raw_in_signal(int gpio, uint32_t signal);
+/* True for GPIO24/25 while the PHYs are swapped: the live D- and D+, no pin request may take them. */
+bool duneos_hal_usb_pin_bus(int gpio);
+#include "duneos/hal_usb_pin.h"
 #else
 static inline bool duneos_hal_usb_pin_shared(int gpio)
+{
+    (void)gpio;
+    return false;
+}
+static inline bool duneos_hal_usb_pin_bus(int gpio)
 {
     (void)gpio;
     return false;
@@ -83,4 +83,5 @@ static inline void duneos_hal_usb_pin_raw_pull(int gpio, int pull) { (void)gpio;
 static inline void duneos_hal_usb_pin_raw_release(int gpio, int pull) { (void)gpio; (void)pull; }
 static inline void duneos_hal_usb_pin_raw_out_signal(int gpio, uint32_t signal) { (void)gpio; (void)signal; }
 static inline void duneos_hal_usb_pin_raw_in_signal(int gpio, uint32_t signal) { (void)gpio; (void)signal; }
+static inline void duneos_hal_usb_pin_raw_in_signal_detach(uint32_t signal) { (void)signal; }
 #endif

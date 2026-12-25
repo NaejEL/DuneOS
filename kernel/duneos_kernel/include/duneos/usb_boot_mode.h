@@ -229,6 +229,14 @@ static inline bool duneos_usb_pin_needs_raw(bool phys_swapped, int gpio)
     return phys_swapped && duneos_usb_gpio_on_connector(gpio);
 }
 
+/* GPIO24/25 are the live D- and D+ of the OTG controller while the PHYs are swapped: a pin request
+ * on them is refused with -EBUSY. GPIO26/27 are free pads, configured raw. */
+static inline bool duneos_usb_pin_is_bus(bool phys_swapped, int gpio)
+{
+    return phys_swapped && (gpio == DUNEOS_USB_CONNECTOR_GPIO_FIRST ||
+                            gpio == DUNEOS_USB_CONNECTOR_GPIO_FIRST + 1);
+}
+
 /* -------------------------------------------------------------------------
  * Userspace command argument parsing (reboot, usbmode)
  * ---------------------------------------------------------------------- */

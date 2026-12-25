@@ -25,15 +25,11 @@
 #include "esp_rom_sys.h"
 #include "soc/efuse_reg.h"
 #include "soc/efuse_struct.h"
+#include "soc/io_mux_struct.h"
 #include "soc/lp_system_reg.h"
 #include "soc/lp_system_struct.h"
 #include "soc/lp_wdt_reg.h"
 #include "soc/usb_wrap_struct.h"
-#include "soc/gpio_sig_map.h"
-#include "soc/gpio_struct.h"
-#include "soc/io_mux_reg.h"
-#include "soc/io_mux_struct.h"
-#include "hal/gpio_ll.h"
 #include "soc/rtc.h"
 #include "soc/soc.h"
 #include "soc/usb_serial_jtag_struct.h"
@@ -91,53 +87,9 @@ bool duneos_hal_usb_pin_shared(int gpio)
     return duneos_usb_pin_needs_raw(phys_swapped(), gpio);
 }
 
-/* gpio_ll_func_sel() would clear the pad-enable bit of a controller: write the mux field alone. */
-static void pin_as_gpio(int gpio)
+bool duneos_hal_usb_pin_bus(int gpio)
 {
-    IO_MUX.gpio[gpio].mcu_sel = PIN_FUNC_GPIO;
-}
-
-void duneos_hal_usb_pin_raw_pull(int gpio, int pull)
-{
-    /* gpio_ll_pullup_dis() sets the OTG controller's pull-up override: never go through it. */
-    IO_MUX.gpio[gpio].fun_wpu = pull == 1;
-    IO_MUX.gpio[gpio].fun_wpd = pull == 2;
-}
-
-void duneos_hal_usb_pin_raw_input(int gpio, int pull)
-{
-    pin_as_gpio(gpio);
-    duneos_hal_usb_pin_raw_pull(gpio, pull);
-    gpio_ll_output_disable(&GPIO, gpio);
-    gpio_ll_input_enable(&GPIO, gpio);
-}
-
-void duneos_hal_usb_pin_raw_output(int gpio)
-{
-    pin_as_gpio(gpio);
-    duneos_hal_usb_pin_raw_pull(gpio, 0);
-    gpio_ll_input_disable(&GPIO, gpio);
-    gpio_ll_output_enable(&GPIO, gpio);
-}
-
-void duneos_hal_usb_pin_raw_release(int gpio, int pull)
-{
-    gpio_ll_set_output_signal_matrix_source(&GPIO, gpio, SIG_GPIO_OUT_IDX, false);
-    duneos_hal_usb_pin_raw_input(gpio, pull);
-}
-
-void duneos_hal_usb_pin_raw_out_signal(int gpio, uint32_t signal)
-{
-    pin_as_gpio(gpio);
-    gpio_ll_set_output_signal_matrix_source(&GPIO, gpio, signal, false);
-    gpio_ll_output_enable(&GPIO, gpio);
-}
-
-void duneos_hal_usb_pin_raw_in_signal(int gpio, uint32_t signal)
-{
-    pin_as_gpio(gpio);
-    gpio_ll_input_enable(&GPIO, gpio);
-    gpio_ll_set_input_signal_matrix_source(&GPIO, signal, gpio, false);
+    return duneos_usb_pin_is_bus(phys_swapped(), gpio);
 }
 
 bool duneos_hal_usb_efuse_phy_sel(void)
@@ -188,13 +140,6 @@ void duneos_hal_usb_lpwdt_feed(void)
 {
     REG_WRITE(LP_WDT_WPROTECT_REG, LPWDT_WKEY);
     REG_WRITE(LP_WDT_FEED_REG, BIT(31));
-    REG_WRITE(LP_WDT_WPROTECT_REG, 0);
-}
-
-void duneos_hal_usb_lpwdt_disarm(void)
-{
-    REG_WRITE(LP_WDT_WPROTECT_REG, LPWDT_WKEY);
-    REG_WRITE(LP_WDT_CONFIG0_REG, 0);
     REG_WRITE(LP_WDT_WPROTECT_REG, 0);
 }
 

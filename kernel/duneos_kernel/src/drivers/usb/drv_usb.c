@@ -347,12 +347,24 @@ static void guard_window_cb(void *arg)
 static esp_timer_handle_t s_commission_timer;
 static int64_t s_commission_start_us;
 
+/* Once, a few seconds in, after the enumeration: UART1 on the connector's pads, with no wire. */
+int drv_uart1_loop_proof(void);
+static bool s_uart_proof_done;
+
 static void commission_cb(void *arg)
 {
     (void)arg;
     uint32_t elapsed_ms = (uint32_t)((esp_timer_get_time() - s_commission_start_us) / 1000);
     bool configured = tud_mounted();
     duneos_hal_usb_diag_sample(elapsed_ms, configured);
+#ifdef DUNEOS_UART1_TX_PIN
+    if (!s_uart_proof_done && elapsed_ms >= 5000) {
+        s_uart_proof_done = true;
+        klog_i(TAG, "UART1 loop proof: %d of 256 bytes read back with U1RXD routed to GPIO%d, "
+                    "RX pad restored (mounted=%d)",
+               drv_uart1_loop_proof(), DUNEOS_UART1_TX_PIN, configured ? 1 : 0);
+    }
+#endif
     /* A configured host no longer disarms anything: the low-power watchdog is fed for as long
      * as this timer lives, and the connector goes back at the hold limit whatever happened. */
     if (configured)

@@ -178,3 +178,12 @@ This cycle was cut by a time limit, its work is in the tree. Before anything els
 
 The builds of the other boards, the three commissioning variants and the `.dap` comparison are done outside this cycle: read `.harness/runs/orchestrator-builds.md`. They are not to be repeated here. Nothing is known to be missing: the Builder only closes what is still open in the earlier reports, then the Verifier judges. The board runs AC14 to AC16 stay with the orchestrator and the owner.
 - .harness/runs/cut-1224-0842/ (builder-1.md builder-2.md builder-3.md verifier-1.md verifier-2.md )
+
+## Board run on the Guition, 2026-12-25 (the fix of the deaf device)
+
+Cause: ESP-IDF's pin functions (`gpio_ll_func_sel()`, `gpio_ll_pullup_dis()`) clear the pad bit of the USB controller their pin number belongs to by default; with the PHYs swapped, configuring UART1 on GPIO26/27 switched off the pad of the OTG controller, and even a microsecond of that is a bus reset. The first fix (write the bits back after the call) failed; the second (no ESP-IDF pin function on GPIO24-27 while the PHYs are swapped, `hal_usb_pin.c`) passed:
+
+- 31 shell commands answered out of 31 over two runs of 90 s (commissioning kernel);
+- on the shipped kernel: `usbmode jtag` and back; download mode by the shell and by the 1200 baud touch; `flash` and `system flash` from the running board; ten reboots (6 to 15 s each); a 20 MiB file equal both ways at 392 to 397 KB/s; three uploads cut in three ways; 508 files deployed with 0 failed; 0 alarm.
+
+The low-power watchdog fired at 131 s instead of 60 s because the hardware multiplies stage 0 by `2 << EFUSE_WDT_DELAY_SEL`; the arming now divides by it.

@@ -27,6 +27,7 @@ int duneos_hal_gpio_count(void)
 
 int duneos_hal_gpio_set_dir(int gpio_num, duneos_gpio_dir_t dir)
 {
+    if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (duneos_hal_usb_pin_shared(gpio_num)) {
         if (dir == DUNEOS_GPIO_DIR_OUTPUT)
             duneos_hal_usb_pin_raw_output(gpio_num);
@@ -56,6 +57,7 @@ int duneos_hal_gpio_set_pull(int gpio_num, duneos_gpio_pull_t pull)
     case DUNEOS_GPIO_PULL_UPDOWN: mode = GPIO_PULLUP_PULLDOWN; break;
     default: errno = EINVAL; return -1;
     }
+    if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (duneos_hal_usb_pin_shared(gpio_num)) {
         if (pull == DUNEOS_GPIO_PULL_UPDOWN) { errno = EINVAL; return -1; }
         duneos_hal_usb_pin_raw_pull(gpio_num, pull == DUNEOS_GPIO_PULL_UP ? 1 :
@@ -74,6 +76,7 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
         pull != DUNEOS_GPIO_PULL_DOWN) {
         errno = EINVAL; return -1;
     }
+    if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (duneos_hal_usb_pin_shared(gpio_num)) {
         duneos_hal_usb_pin_raw_release(gpio_num, pull == DUNEOS_GPIO_PULL_UP ? 1 :
                                                   pull == DUNEOS_GPIO_PULL_DOWN ? 2 : 0);
@@ -151,6 +154,7 @@ int duneos_hal_gpio_set_intr(int gpio_num, duneos_gpio_intr_type_t intr_type,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type    = idf_intr,
     };
+    if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (duneos_hal_usb_pin_shared(gpio_num)) {
         duneos_hal_usb_pin_raw_input(gpio_num, 0);
         if (gpio_set_intr_type((gpio_num_t)gpio_num, idf_intr) != ESP_OK) { errno = EINVAL; return -1; }
