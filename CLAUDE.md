@@ -95,7 +95,7 @@ DuneOS/
 ├── arch/
 │   ├── xtensa_esp32s3/
 │   │   ├── hal/hal_*.c             # ESP-IDF HAL impl for uart/gpio/i2c/spi/adc/time
-│   │   │                          #   hal_pwm.c is on ledc_ll.h through ll_idf.h (ADR 085), the others still on driver/*
+│   │   │                          #   hal_pwm.c and hal_gpio.c are on ledc_ll.h / gpio_ll.h through ll_idf.h (ADR 085), the others still on driver/*
 │   │   └── reloc/loader_reloc_xtensa.c  # STUB — Phase 28 extraction target
 │   ├── xtensa_esp32/               # plain ESP32 (kincony-A16, m5stack-core): hal_eth.c + hal_phy.c (RMII/MDIO)
 │   └── riscv32/                    # arch.cmake (three-signal guard) + reloc/loader_reloc_riscv.c, the

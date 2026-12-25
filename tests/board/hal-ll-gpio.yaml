@@ -1,0 +1,65 @@
+# HAL-LL-01 LL-7, the SHIPPED image (the GPIO on hal/gpio_ll.h, DuneOS the one owner of the GPIO
+# interrupt): `dbt shell script tests/board/hal-ll-gpio.yaml --usb <path>`. Three boots, each with a
+# clean klog (no alert, no previous-reset record, no "GPIO ISR service refused" line, which would
+# mean ESP-IDF code in the image installed its own service), the line table of the GPIO chip read,
+# and the boot-stack mark of /proc/meminfo (BootStackPeak: the margin must stay >= 844 B, read by
+# the orchestrator). It drives no pad: a board file marks no pad free, T-Embed GPIO 15 (board power)
+# and Core GPIO 25 (speaker) must not move, and `gpioinfo` only reads. The idle INTERNAL free of the
+# three boots (MemFreeBytes, median) goes to project/hal-ll-ledger.md.
+description: Three boots with a clean klog, the GPIO line table, the boot-stack mark and the free memory.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: gpioinfo -c gpiochip0
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-gpio-1.txt
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: gpioinfo -c gpiochip0
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-gpio-2.txt
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: gpioinfo -c gpiochip0
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-gpio-3.txt

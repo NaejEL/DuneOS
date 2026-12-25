@@ -1,0 +1,63 @@
+# HAL-LL-01 LL-7, the comparison builds (DUNEOS_HAL_GPIO_PROBE=1, with and without
+# DUNEOS_HAL_GPIO_BACKEND=idf at configure time; never a shipped image): `dbt shell script
+# tests/board/hal-ll-gpio-probe.yaml --usb <path> --log probe-<backend>.log`. The probe reads, for
+# every valid pad, the IO_MUX function, the matrix signal, the pulls, the input and output enables,
+# the open drain and the level, and prints one klog line per pad. The two saved klogs must differ
+# only in the `backend=` line. It drives nothing.
+description: Three boots of a comparison build whose klog carries the pad register read-back.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: gpioinfo -c gpiochip0
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-gpio-probe-1.txt
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: gpioinfo -c gpiochip0
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-gpio-probe-2.txt
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: gpioinfo -c gpiochip0
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-gpio-probe-3.txt

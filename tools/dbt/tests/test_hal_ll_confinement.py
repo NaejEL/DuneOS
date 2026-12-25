@@ -40,7 +40,7 @@ DRIVER_INCLUDE_ALLOWED = {
     "arch/riscv32/hal/hal_dsi_display.c",
     "arch/xtensa_esp32s3/hal/hal_adc.c",
     "arch/xtensa_esp32s3/hal/hal_encoder.c",
-    "arch/xtensa_esp32s3/hal/hal_gpio.c",
+    "arch/xtensa_esp32s3/hal/hal_gpio_idf.c",
     "arch/xtensa_esp32s3/hal/hal_i2c.c",
     "arch/xtensa_esp32s3/hal/hal_i2s.c",
     "arch/xtensa_esp32s3/hal/hal_ir.c",
@@ -163,3 +163,25 @@ def test_a_hal_file_includes_no_driver_header_but_the_listed_ones():
 def test_no_ll_file_takes_the_clock_lock_an_interrupt_or_dma_without_the_thin_layer():
     found = takes_shared_resource_raw(read_index())
     assert not found, f"take it through arch/xtensa_esp32s3/hal/ll_idf.h: {sorted(found)}"
+
+
+# --- the GPIO driver (ADR 085, LL-7) -------------------------------------------------------------
+
+GPIO_DRIVER_INCLUDE = re.compile(r'#\s*include\s*[<"]driver/gpio\.h[>"]')
+GPIO_DRIVER_ALLOWED = {"arch/xtensa_esp32s3/hal/hal_gpio_idf.c"}
+
+
+def files_including_the_gpio_driver(files: dict[str, str]) -> set[str]:
+    return {path for path, text in files.items() if GPIO_DRIVER_INCLUDE.search(strip_comments(text))}
+
+
+def test_the_gpio_driver_include_is_found_in_a_tree_built_for_it(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "x.c").write_text('#include "driver/gpio.h"\n')
+    (tmp_path / "a" / "y.c").write_text('/* #include "driver/gpio.h" */\n#include "hal/gpio_ll.h"\n')
+    assert files_including_the_gpio_driver(read_tree(tmp_path)) == {"a/x.c"}
+
+
+def test_no_file_includes_the_gpio_driver_but_the_comparison_backend():
+    found = files_including_the_gpio_driver(read_index())
+    assert found == GPIO_DRIVER_ALLOWED, f"driver/gpio.h found in {sorted(found)}"

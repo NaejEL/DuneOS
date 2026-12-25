@@ -63,7 +63,7 @@ follow the kernel error convention: `int`, `0` on success, `-errno` on failure
 
 A HAL file can drive a peripheral through the vendor's low-level register
 headers (on Espressif chips, `hal/<x>_ll.h` and `soc/`) instead of the vendor's
-driver. The PWM output, `hal_pwm.c`, is written this way. Those headers are not
+driver. The PWM output, `hal_pwm.c`, and the GPIO, `hal_gpio.c`, are written this way. Those headers are not
 a stable interface: they change between minor releases of the SDK, and their
 functions take no lock. So:
 
@@ -85,6 +85,14 @@ functions take no lock. So:
   (`tools/dbt/tests/test_hal_ll_confinement.py`).
 - **The caller serialises.** The converted file takes no lock of its own; the
   one kernel driver above it holds its own mutex around every call.
+- **The GPIO is the exception, because it has many callers.** `hal_gpio.c` takes
+  a critical section of its own around every register sequence that has no
+  write-one-to-set form (pulls, function select, interrupt type), and the RTC
+  pad registers under the SDK's RTC lock. It is also the one owner of the GPIO
+  interrupt: its own handler table behind one `ll_intr_alloc` on the GPIO
+  source, and the SDK's own GPIO interrupt service linked to a stub that fails
+  loudly, since a second owner of that interrupt would take the line from the
+  first without a sound.
 - **Pure arithmetic is a header with no SDK include** (`ll_pwm_div.h` for the
   PWM divider), so the host suite checks it against the vendor driver's
   formula.

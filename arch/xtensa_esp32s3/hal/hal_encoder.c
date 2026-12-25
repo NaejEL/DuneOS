@@ -39,10 +39,14 @@
 #include "input/enc_decode.h"
 #include "input/enc_reconcile.h"
 
-#include "driver/gpio.h"
+#include "duneos/hal_gpio.h"
+#include "hal_gpio_priv.h"
+#include "ll_idf.h"
+
 #include "driver/pulse_cnt.h"
 #include "esp_attr.h"
 #include "esp_sleep.h"
+#include "hal/gpio_ll.h"
 #include "sdkconfig.h"
 
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
@@ -207,14 +211,14 @@ void duneos_hal_encoder_close(duneos_hal_encoder_t *enc)
 
 static uint32_t read_levels(const duneos_hal_encoder_t *enc)
 {
-    return ((uint32_t)gpio_get_level((gpio_num_t)enc->pin_a) ? ENC_LEVEL_A : 0u)
-         | ((uint32_t)gpio_get_level((gpio_num_t)enc->pin_b) ? ENC_LEVEL_B : 0u);
+    return (duneos_hal_gpio_get_level(enc->pin_a) > 0 ? ENC_LEVEL_A : 0u)
+         | (duneos_hal_gpio_get_level(enc->pin_b) > 0 ? ENC_LEVEL_B : 0u);
 }
 
 /* A line wakes the chip on the level opposite to the one it rests at. */
-static gpio_int_type_t wake_level_for(uint32_t levels, uint32_t line)
+static int wake_level_for(uint32_t levels, uint32_t line)
 {
-    return (levels & line) ? GPIO_INTR_LOW_LEVEL : GPIO_INTR_HIGH_LEVEL;
+    return (levels & line) ? 0 : 1;
 }
 
 /* The PCNT driver holds an APB frequency lock from pcnt_unit_enable to
@@ -233,8 +237,8 @@ int duneos_hal_encoder_park(duneos_hal_encoder_t *enc)
     }
 
     enc->parked_ab = read_levels(enc);
-    gpio_wakeup_enable((gpio_num_t)enc->pin_a, wake_level_for(enc->parked_ab, ENC_LEVEL_A));
-    gpio_wakeup_enable((gpio_num_t)enc->pin_b, wake_level_for(enc->parked_ab, ENC_LEVEL_B));
+    hal_gpio_wakeup_enable(enc->pin_a, wake_level_for(enc->parked_ab, ENC_LEVEL_A));
+    hal_gpio_wakeup_enable(enc->pin_b, wake_level_for(enc->parked_ab, ENC_LEVEL_B));
     esp_sleep_enable_gpio_wakeup();
     enc->parked = true;
     return 0;
@@ -244,8 +248,8 @@ void duneos_hal_encoder_resume(duneos_hal_encoder_t *enc)
 {
     if (!enc || !enc->parked) return;
 
-    gpio_wakeup_disable((gpio_num_t)enc->pin_a);
-    gpio_wakeup_disable((gpio_num_t)enc->pin_b);
+    hal_gpio_wakeup_disable(enc->pin_a);
+    hal_gpio_wakeup_disable(enc->pin_b);
 
     enc_reconcile(&enc->dec, enc->parked_ab, read_levels(enc), 0);
     pcnt_unit_enable(enc->unit);
@@ -272,14 +276,14 @@ int enc_trace_read(enc_trace_t *out)
     if (pcnt_unit_get_count(enc->unit, &count) != ESP_OK) return -EIO;
 
     gpio_io_config_t io_a = { 0 }, io_b = { 0 };
-    gpio_get_io_config((gpio_num_t)enc->pin_a, &io_a);
-    gpio_get_io_config((gpio_num_t)enc->pin_b, &io_b);
+    gpio_ll_get_io_config(GPIO_LL_GET_HW(0), (uint32_t)enc->pin_a, &io_a);
+    gpio_ll_get_io_config(GPIO_LL_GET_HW(0), (uint32_t)enc->pin_b, &io_b);
 
     out->raw        = count;
     out->emitted    = enc->emitted;
     out->per_detent = DETENT_COUNTS;
-    out->level_a    = (uint8_t)gpio_get_level((gpio_num_t)enc->pin_a);
-    out->level_b    = (uint8_t)gpio_get_level((gpio_num_t)enc->pin_b);
+    out->level_a    = (uint8_t)duneos_hal_gpio_get_level(enc->pin_a);
+    out->level_b    = (uint8_t)duneos_hal_gpio_get_level(enc->pin_b);
     out->pullup_a   = io_a.pu;
     out->pullup_b   = io_b.pu;
     return 0;
