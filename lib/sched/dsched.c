@@ -721,6 +721,9 @@ void *dsched_switch(void *saved)
     n->slice_left = 0u;
 #if DSCHED_NUM_CORES > 1
     dsched_place_offer_locked(c);
+    if (stolen && n->home != c) {
+        dsched_place_offer_locked(n->home);
+    }
 #endif
     if (n != t) {
         dsched_g.stats.switches++;
