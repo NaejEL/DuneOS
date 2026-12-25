@@ -771,6 +771,10 @@ def main(argv=None) -> None:
         help="NET-RAM-01 variant build in build-<board>.net-<VARIANT>/: `probe` (lwIP and memp "
              "statistics) or a tests/board/net_tune/<VARIANT>.defaults knob set; the default "
              "build directory and sdkconfig are untouched")
+    p_flash_kernel.add_argument(
+        "--sd-probe", dest="sd_probe", action="store_true",
+        help="SD lost-write probe kernel in build-<board>.sd-probe/ (one CMD25 refused on purpose, "
+             "tests/board/sd-lost-write.yaml); never a shipped configuration")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

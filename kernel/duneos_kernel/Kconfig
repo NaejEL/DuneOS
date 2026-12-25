@@ -551,6 +551,7 @@ endmenu
 
 menu "DuneOS diagnostics"
 
+
 config DUNEOS_DIAG_BLE_PROBE
     bool "BLE-01 heap-cost probe (measurement build only)"
     depends on BT_NIMBLE_ENABLED

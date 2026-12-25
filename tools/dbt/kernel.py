@@ -67,7 +67,12 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
     return rel, {NET_TUNE_ENV: rel}
 
 
-_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV)
+# SD-LOST-WRITE-01: the probe kernel (a CMD25 refused on purpose) in its own build directory, so
+# the ordinary one never carries it. The environment is what the kernel's CMake reads at configure.
+SD_PROBE_ENV = "DUNEOS_SD_PROBE"
+SD_PROBE_VARIANT = "sd-probe"
+
+_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, SD_PROBE_ENV)
 
 
 def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
@@ -103,6 +108,8 @@ def _overlay_env(fn):
         tune = getattr(args, "net_tune", None)
         if tune:
             os.environ.update(net_tune_overlay(tune)[1])
+        if getattr(args, "sd_probe", False):
+            os.environ[SD_PROBE_ENV] = "1"
         try:
             return fn(args)
         finally:
@@ -163,7 +170,12 @@ def cmd_flash_kernel(args) -> None:
     net_tune = getattr(args, "net_tune", None)
     if net_tune and no_psram_exec:
         sys.exit("ERROR: --net-tune and --no-psram-exec are two different variants; pick one.")
-    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None)
+    sd_probe = getattr(args, "sd_probe", False)
+    if sd_probe and (net_tune or no_psram_exec):
+        sys.exit("ERROR: --sd-probe is its own variant; combine it with neither --net-tune "
+                 "nor --no-psram-exec.")
+    variant = (SD_PROBE_VARIANT if sd_probe else
+               NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None))
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []

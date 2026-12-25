@@ -5,6 +5,7 @@
 #include "duneos/msc_guard.h"
 #include "duneos/sd_admin.h"
 #include "duneos/sd_ioctl.h"
+#include "duneos/sd_lostwrite.h"
 
 #include "duneos/hal_flash.h"
 #include "duneos/osal.h"
@@ -394,7 +395,7 @@ static __attribute__((noinline)) void sd_note_transaction(sdmmc_command_t *cmd, 
  * FatFS folds this into EIO (the -EBUSY of Q3 is not reachable from here, see
  * docs/dev/usb-msc-shared-spi.md (d)). The check follows the lock: a task
  * already waiting when the host took over must not run its command. */
-static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
+static esp_err_t sd_transaction_inner(int slot, sdmmc_command_t *cmd)
 {
     if (cmd->opcode == MMC_SEND_STATUS && s_after_read_ok == osal_task_current()) {
         s_after_read_ok = NULL;
@@ -423,12 +424,57 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
     esp_err_t err = sdspi_host_do_transaction(slot, cmd);
 #endif
     duneos_liveness_guard_leave(live);
-    sd_note_transaction(cmd, err);
-    s_after_read_ok = err == ESP_OK && (cmd->opcode == MMC_READ_BLOCK_SINGLE ||
+    esp_err_t res = sdlw_result(err, cmd->error);
+    sd_note_transaction(cmd, res);
+    s_after_read_ok = res == ESP_OK && (cmd->opcode == MMC_READ_BLOCK_SINGLE ||
                                         cmd->opcode == MMC_READ_BLOCK_MULTIPLE)
                           ? osal_task_current() : NULL;
 
     if (s_sd_bus && !holder) osal_sem_give(s_sd_bus);
+    return err;
+}
+
+/* A failed CMD25 must not be acknowledged (sd_lostwrite.h): ESP-IDF 6.1.1 reuses its error
+ * for the ACMD22 that follows, so a card that answers that one makes the write look done.
+ * The memo is per task; the table is touched under a spinlock, never across a bus access. */
+static sdlw_t           s_lostwrite;
+static osal_spinlock_t  s_lostwrite_mux = OSAL_SPINLOCK_INIT;
+
+#ifdef SDPROBE_FAIL_CMD25
+/* Board-run probe, never a shipped build (`dbt flash kernel --sd-probe`): one CMD25 is refused
+ * before it reaches the card, to prove a failed multi-block write reaches the caller. */
+static volatile bool s_probe_fail_cmd25;
+#endif
+
+static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
+{
+    const void *task = osal_task_current();
+    osal_critical_enter(&s_lostwrite_mux);
+    int refused = sdlw_before(&s_lostwrite, task, (uint8_t)cmd->opcode);
+    osal_critical_exit(&s_lostwrite_mux);
+    if (refused) return (esp_err_t)refused;
+
+#ifdef SDPROBE_FAIL_CMD25
+    esp_err_t err;
+    if (cmd->opcode == MMC_WRITE_BLOCK_MULTIPLE && s_probe_fail_cmd25) {
+        s_probe_fail_cmd25 = false;
+        klog_w(TAG, "SD probe: this CMD25 is refused on purpose, the card is not touched");
+#if DUNEOS_SD_SDMMC
+        cmd->error = ESP_ERR_TIMEOUT;   /* the SDMMC host returns 0 and leaves it here */
+        err = ESP_OK;
+#else
+        err = ESP_ERR_TIMEOUT;
+#endif
+    } else {
+        err = sd_transaction_inner(slot, cmd);
+    }
+#else
+    esp_err_t err = sd_transaction_inner(slot, cmd);
+#endif
+
+    osal_critical_enter(&s_lostwrite_mux);
+    sdlw_after(&s_lostwrite, task, (uint8_t)cmd->opcode, sdlw_result((int)err, (int)cmd->error));
+    osal_critical_exit(&s_lostwrite_mux);
     return err;
 }
 
@@ -1211,6 +1257,28 @@ extern void drv_usb_preinit(void);
 extern bool drv_usb_boot_wants_tinyusb(void);
 #endif
 
+#ifdef SDPROBE_FAIL_CMD25
+/* One file under /sd/duneos-test, written in one 1024-byte write() (two sectors, so FatFS issues
+ * one CMD25): the first attempt is refused on purpose and must fail, the second must work. Only
+ * runs when /sd/duneos-test/.fail-cmd25 exists, and deletes it. */
+static void sd_probe_run(void)
+{
+    if (!s_sd_mounted || unlink(SD_MOUNT_POINT "/duneos-test/.fail-cmd25") != 0) return;
+    static uint8_t block[1024] __attribute__((aligned(64)));
+    memset(block, 0x5a, sizeof block);
+    const char *path = SD_MOUNT_POINT "/duneos-test/probe.bin";
+    for (int round = 0; round < 2; round++) {
+        s_probe_fail_cmd25 = round == 0;
+        int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        long n = fd < 0 ? -1 : (long)write(fd, block, sizeof block);
+        int c = fd < 0 ? -1 : close(fd);
+        klog_w(TAG, "SD probe round %d: write %ld close %d", round, n, c);
+    }
+    s_probe_fail_cmd25 = false;
+    unlink(path);
+}
+#endif
+
 int duneos_vfs_init(void)
 {
     if (s_initialized) return -EBUSY;
@@ -1275,6 +1343,9 @@ int duneos_vfs_init(void)
     klog_i(TAG, "VFS ready (/ %s%s/tmp /dev)",
            s_data_mounted ? "/data " : "",
            s_sd_mounted ? "/sd " : "");
+#ifdef SDPROBE_FAIL_CMD25
+    sd_probe_run();
+#endif
     return 0;
 }
 
