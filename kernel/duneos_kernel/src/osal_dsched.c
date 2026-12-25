@@ -1,0 +1,571 @@
+/*
+ * osal_dsched.c — the OSAL backend over DuneOS's own scheduler core, lib/sched (ADR 086, ADR 050).
+ *
+ * Each call maps to one call of duneos/dsched.h; the backend decides nothing about scheduling. An
+ * osal_task_t is the dsched_task_t itself, which is the first member of osal_static_tcb_t, and every
+ * other handle points at the object the core defines. What a port gives this file, through its own
+ * duneos/osal_backend.h: the types of the static storage, the hot-path wrappers (critical sections,
+ * delays, uptime), and osal_mem_* with the arch's allocator. It is in no sources.cmake: no image
+ * links it, and the Espressif boards keep osal_freertos.c.
+ *
+ * Differences from the FreeRTOS backend are listed in ADR 050, "Backends and where they deviate".
+ */
+#include "duneos/osal.h"
+#include "duneos/dsched.h"
+
+#include <errno.h>
+
+#define OSAL_DSCHED_SERVICE_STACK  8192u
+
+static uint64_t ms_to_us(uint32_t ms)
+{
+    return ms == OSAL_WAIT_FOREVER ? DSCHED_FOREVER : (uint64_t)ms * 1000u;
+}
+
+static int to_errno(int r)
+{
+    switch (-r) {
+    case 0:                  return 0;
+    case DSCHED_EPERM:       return -EPERM;
+    case DSCHED_EBUSY:       return -EBUSY;
+    case DSCHED_EDEADLK:     return -EDEADLK;
+    case DSCHED_EOVERFLOW:   return -EOVERFLOW;
+    case DSCHED_ETIMEDOUT:   return -ETIMEDOUT;
+    default:                 return -EINVAL;
+    }
+}
+
+/* --- Hooks of the core ----------------------------------------------------- */
+
+static osal_stack_overflow_fn s_overflow_handler;
+static void (*s_idle_hook)(void);
+static volatile unsigned s_task_sem_released;
+
+static void task_sem_release(dsched_task_t *t)
+{
+    osal_sem_t sem = t->user;
+    if (sem != NULL) {
+        t->user = NULL;
+        osal_sem_destroy(sem);
+        s_task_sem_released++;
+    }
+}
+
+static void task_dead(dsched_task_t *t)
+{
+    osal_static_tcb_t *tcb = (osal_static_tcb_t *)t;
+    if (tcb->owned) {
+        osal_mem_free(t->stack_base);
+        osal_mem_free(tcb);
+    }
+}
+
+static bool stack_overflow(dsched_task_t *t)
+{
+    osal_stack_overflow_fn fn = s_overflow_handler;
+    return fn != NULL && fn((osal_task_t)t, t->name);
+}
+
+static void idle_pass(void)
+{
+    void (*hook)(void) = s_idle_hook;
+    if (hook != NULL) {
+        hook();
+    }
+}
+
+static const dsched_hooks_t s_hooks = {
+    .task_dead = task_dead,
+    .stack_overflow = stack_overflow,
+    .idle = idle_pass,
+};
+
+static dsched_task_t s_service_task;
+static _Alignas(16) uint8_t s_service_stack[OSAL_DSCHED_SERVICE_STACK];
+
+int osal_dsched_init(void)
+{
+    dsched_init(&s_hooks);
+    return to_errno(dsched_service_start(&s_service_task, s_service_stack, sizeof s_service_stack, "timer"));
+}
+
+/* The conformance runner's probes. */
+unsigned osal_dsched_task_sem_released(void)
+{
+    return s_task_sem_released;
+}
+
+bool osal_dsched_stack_overflow_dispatch(osal_task_t task, const char *name)
+{
+    osal_stack_overflow_fn fn = s_overflow_handler;
+    return fn != NULL && fn(task, name);
+}
+
+/* --- Tasks ----------------------------------------------------------------- */
+
+static int task_start(const osal_task_config_t *cfg, osal_static_tcb_t *tcb, void *stack, bool owned,
+                      osal_task_t *out_handle)
+{
+    uint32_t prio = cfg->priority > osal_max_priority() ? osal_max_priority() : cfg->priority;
+    dsched_task_cfg_t dc = {
+        .name = cfg->name,
+        .entry = cfg->func,
+        .arg = cfg->arg,
+        .stack = stack,
+        .stack_size = cfg->stack_size,
+        .level = prio == 0u ? DSCHED_LEVEL_ORDINARY : DSCHED_LEVEL_FROM_OSAL(prio),
+        .policy = prio == 0u ? DSCHED_ORDINARY : DSCHED_RR,
+        .role = DSCHED_ROLE_APP,
+        .core = cfg->core_id,
+    };
+    tcb->owned = owned ? 1u : 0u;
+    if (out_handle != NULL) {
+        *out_handle = &tcb->t;
+    }
+    int r = dsched_task_init(&tcb->t, &dc);
+    if (r != 0 && out_handle != NULL) {
+        *out_handle = NULL;
+    }
+    return to_errno(r);
+}
+
+int osal_task_create_static(const osal_task_config_t *cfg, osal_task_t *out_handle)
+{
+    if (cfg == NULL || cfg->func == NULL) {
+        return -EINVAL;
+    }
+    if (cfg->static_stack != NULL) {
+        if (cfg->static_tcb == NULL) {
+            return -EINVAL;
+        }
+        return task_start(cfg, cfg->static_tcb, cfg->static_stack, false, out_handle);
+    }
+    return osal_task_create(cfg, out_handle);
+}
+
+int osal_task_create(const osal_task_config_t *cfg, osal_task_t *out_handle)
+{
+    if (cfg == NULL || cfg->func == NULL) {
+        return -EINVAL;
+    }
+    const uint32_t cls = cfg->use_psram_stack ? OSAL_MEM_EXTERNAL : OSAL_MEM_INTERNAL;
+    osal_static_tcb_t *tcb = osal_mem_alloc(sizeof *tcb, cls);
+    void *stack = osal_mem_aligned_alloc(DSCHED_STACK_ALIGN, cfg->stack_size, cls);
+    if (tcb == NULL || stack == NULL) {
+        osal_mem_free(tcb);
+        osal_mem_free(stack);
+        return -ENOMEM;
+    }
+    int r = task_start(cfg, tcb, stack, true, out_handle);
+    if (r != 0) {
+        osal_mem_free(tcb);
+        osal_mem_free(stack);
+    }
+    return r;
+}
+
+void osal_task_delete(osal_task_t handle)
+{
+    dsched_task_t *self = dsched_current();
+    dsched_task_t *t = handle;
+    if (t == NULL || t == self) {
+        /* [C16] the destructor runs in the ending task */
+        task_sem_release(self);
+        dsched_task_exit();
+    }
+    if (dsched_task_delete(t) != 0) {
+        return;
+    }
+    task_sem_release(t);
+    osal_static_tcb_t *tcb = (osal_static_tcb_t *)t;
+    if (tcb->owned) {
+        osal_mem_free(t->stack_base);
+        osal_mem_free(tcb);
+    }
+}
+
+void osal_task_suspend(osal_task_t handle)
+{
+    dsched_task_t *t = handle;
+    dsched_task_suspend(t == dsched_current() ? NULL : t);
+}
+
+void osal_task_resume(osal_task_t handle)
+{
+    if (handle != NULL) {
+        dsched_task_resume(handle);
+    }
+}
+
+void osal_set_stack_overflow_handler(osal_stack_overflow_fn fn)
+{
+    s_overflow_handler = fn;
+}
+
+/* --- Timers ---------------------------------------------------------------- */
+
+osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_reload,
+                               osal_timer_cb_t cb, void *arg)
+{
+    (void)name;
+    if (cb == NULL) {
+        return NULL;
+    }
+    osal_static_timer_t *t = osal_mem_alloc(sizeof *t, OSAL_MEM_INTERNAL);
+    if (t == NULL) {
+        return NULL;
+    }
+    dsched_timer_init(&t->tm, cb, arg);
+    t->period_us = (uint64_t)period_ms * 1000u;
+    t->reload = auto_reload ? 1u : 0u;
+    return t;
+}
+
+osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool auto_reload,
+                                      osal_timer_cb_t cb, osal_static_timer_t *storage)
+{
+    (void)name;
+    if (cb == NULL || storage == NULL) {
+        return NULL;
+    }
+    dsched_timer_init(&storage->tm, cb, NULL);
+    storage->period_us = (uint64_t)period_ms * 1000u;
+    storage->reload = auto_reload ? 1u : 0u;
+    return storage;
+}
+
+int osal_timer_start(osal_timer_t timer)
+{
+    osal_static_timer_t *t = timer;
+    if (t == NULL) {
+        return -EINVAL;
+    }
+    uint32_t reload = t->reload && t->period_us != 0u ? (uint32_t)t->period_us : 0u;
+    return to_errno(dsched_timer_start(&t->tm, t->period_us, reload));
+}
+
+int osal_timer_start_from_isr(osal_timer_t timer, bool *higher_prio_task_woken)
+{
+    if (higher_prio_task_woken != NULL) {
+        *higher_prio_task_woken = false;
+    }
+    return osal_timer_start(timer);
+}
+
+/* --- Mutexes --------------------------------------------------------------- */
+
+static osal_mutex_t mutex_create(bool recursive)
+{
+    dsched_mutex_t *m = osal_mem_alloc(sizeof *m, OSAL_MEM_INTERNAL);
+    if (m != NULL) {
+        dsched_mutex_init(m, recursive);
+    }
+    return m;
+}
+
+osal_mutex_t osal_mutex_create(void)
+{
+    return mutex_create(false);
+}
+
+int osal_mutex_lock(osal_mutex_t mutex)
+{
+    return mutex == NULL ? -EINVAL : to_errno(dsched_mutex_lock(mutex, DSCHED_FOREVER));
+}
+
+int osal_mutex_trylock(osal_mutex_t mutex)
+{
+    return mutex == NULL ? -EINVAL : to_errno(dsched_mutex_lock(mutex, 0));
+}
+
+int osal_mutex_unlock(osal_mutex_t mutex)
+{
+    return mutex == NULL ? -EINVAL : to_errno(dsched_mutex_unlock(mutex));
+}
+
+static int mutex_lock_timeout(dsched_mutex_t *m, uint32_t timeout_ms)
+{
+    if (m == NULL) {
+        return -EINVAL;
+    }
+    int r = to_errno(dsched_mutex_lock(m, ms_to_us(timeout_ms)));
+    return r == -EBUSY ? -ETIMEDOUT : r;
+}
+
+int osal_mutex_lock_timeout(osal_mutex_t mutex, uint32_t timeout_ms)
+{
+    return mutex_lock_timeout(mutex, timeout_ms);
+}
+
+void osal_mutex_destroy(osal_mutex_t mutex)
+{
+    if (mutex != NULL) {
+        dsched_mutex_deinit(mutex);
+        osal_mem_free(mutex);
+    }
+}
+
+osal_rmutex_t osal_rmutex_create(void)
+{
+    return mutex_create(true);
+}
+
+int osal_rmutex_lock(osal_rmutex_t mutex, uint32_t timeout_ms)
+{
+    return mutex_lock_timeout(mutex, timeout_ms);
+}
+
+int osal_rmutex_unlock(osal_rmutex_t mutex)
+{
+    return mutex == NULL ? -EINVAL : to_errno(dsched_mutex_unlock(mutex));
+}
+
+void osal_rmutex_destroy(osal_rmutex_t mutex)
+{
+    osal_mutex_destroy(mutex);
+}
+
+/* --- Semaphores ------------------------------------------------------------ */
+
+osal_sem_t osal_sem_create_binary(void)
+{
+    return osal_sem_create_counting(1, 0);
+}
+
+osal_sem_t osal_sem_create_counting(uint32_t max_count, uint32_t initial_count)
+{
+    dsched_sem_t *s = osal_mem_alloc(sizeof *s, OSAL_MEM_INTERNAL);
+    if (s != NULL) {
+        dsched_sem_init(s, max_count, initial_count);
+    }
+    return s;
+}
+
+osal_sem_t osal_sem_create_binary_static(osal_static_sem_t *storage)
+{
+    if (storage == NULL) {
+        return NULL;
+    }
+    dsched_sem_init(&storage->sem, 1, 0);
+    return &storage->sem;
+}
+
+int osal_sem_take(osal_sem_t sem, uint32_t timeout_ms)
+{
+    return sem == NULL ? -EINVAL : to_errno(dsched_sem_take(sem, ms_to_us(timeout_ms)));
+}
+
+int osal_sem_give(osal_sem_t sem)
+{
+    return sem == NULL ? -EINVAL : to_errno(dsched_sem_give(sem, NULL));
+}
+
+int osal_sem_give_from_isr(osal_sem_t sem, bool *higher_prio_task_woken)
+{
+    if (sem == NULL) {
+        return -EINVAL;
+    }
+    bool woke = false;
+    int r = dsched_sem_give(sem, &woke);
+    if (higher_prio_task_woken != NULL) {
+        *higher_prio_task_woken = woke;
+    }
+    return to_errno(r);
+}
+
+void osal_sem_destroy(osal_sem_t sem)
+{
+    if (sem != NULL) {
+        dsched_sem_deinit(sem);
+        osal_mem_free(sem);
+    }
+}
+
+/* --- Queues ---------------------------------------------------------------- */
+
+osal_queue_t osal_queue_create(uint32_t length, uint32_t item_size)
+{
+    if (length == 0u || length > UINT16_MAX || item_size > UINT16_MAX) {
+        return NULL;
+    }
+    dsched_queue_t *q = osal_mem_alloc(sizeof *q + (size_t)length * item_size, OSAL_MEM_INTERNAL);
+    if (q != NULL && dsched_queue_init(q, (uint8_t *)(q + 1), item_size, length) != 0) {
+        osal_mem_free(q);
+        return NULL;
+    }
+    return q;
+}
+
+int osal_queue_send(osal_queue_t queue, const void *item, uint32_t timeout_ms)
+{
+    return queue == NULL ? -EINVAL
+                         : to_errno(dsched_queue_send(queue, item, false, ms_to_us(timeout_ms), NULL));
+}
+
+int osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout_ms)
+{
+    return queue == NULL || item == NULL
+               ? -EINVAL
+               : to_errno(dsched_queue_send(queue, item, true, ms_to_us(timeout_ms), NULL));
+}
+
+int osal_queue_send_from_isr(osal_queue_t queue, const void *item, bool *higher_prio_task_woken)
+{
+    if (queue == NULL) {
+        return -EINVAL;
+    }
+    bool woke = false;
+    int r = to_errno(dsched_queue_send(queue, item, false, 0, &woke));
+    if (higher_prio_task_woken != NULL) {
+        *higher_prio_task_woken = woke;
+    }
+    return r == -ETIMEDOUT ? -ENOSPC : r;
+}
+
+int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
+{
+    return queue == NULL ? -EINVAL : to_errno(dsched_queue_receive(queue, out_item, ms_to_us(timeout_ms)));
+}
+
+void osal_queue_destroy(osal_queue_t queue)
+{
+    if (queue != NULL) {
+        dsched_queue_deinit(queue);
+        osal_mem_free(queue);
+    }
+}
+
+/* --- Event groups ---------------------------------------------------------- */
+
+osal_evgrp_t osal_evgrp_create(void)
+{
+    dsched_evgrp_t *g = osal_mem_alloc(sizeof *g, OSAL_MEM_INTERNAL);
+    if (g != NULL) {
+        dsched_evgrp_init(g);
+    }
+    return g;
+}
+
+void osal_evgrp_destroy(osal_evgrp_t group)
+{
+    if (group != NULL) {
+        dsched_evgrp_deinit(group);
+        osal_mem_free(group);
+    }
+}
+
+int osal_evgrp_set(osal_evgrp_t group, uint32_t bits)
+{
+    return group == NULL ? -EINVAL : to_errno(dsched_evgrp_set(group, bits, NULL));
+}
+
+int osal_evgrp_set_from_isr(osal_evgrp_t group, uint32_t bits, bool *higher_prio_task_woken)
+{
+    if (group == NULL) {
+        return -EINVAL;
+    }
+    bool woke = false;
+    int r = dsched_evgrp_set(group, bits, &woke);
+    if (higher_prio_task_woken != NULL) {
+        *higher_prio_task_woken = woke;
+    }
+    return to_errno(r);
+}
+
+int osal_evgrp_clear(osal_evgrp_t group, uint32_t bits)
+{
+    return group == NULL ? -EINVAL : to_errno(dsched_evgrp_clear(group, bits));
+}
+
+int osal_evgrp_get(osal_evgrp_t group, uint32_t *out_bits)
+{
+    if (group == NULL || out_bits == NULL) {
+        return -EINVAL;
+    }
+    *out_bits = dsched_evgrp_get(group);
+    return 0;
+}
+
+int osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit, bool wait_all,
+                    uint32_t timeout_ms, uint32_t *out_bits)
+{
+    return group == NULL ? -EINVAL
+                         : to_errno(dsched_evgrp_wait(group, bits, clear_on_exit, wait_all,
+                                                      ms_to_us(timeout_ms), out_bits));
+}
+
+/* --- Microsecond one-shot timer -------------------------------------------- */
+
+osal_utimer_t osal_utimer_create(const char *name, osal_timer_cb_t cb, void *arg)
+{
+    (void)name;
+    if (cb == NULL) {
+        return NULL;
+    }
+    dsched_timer_t *t = osal_mem_alloc(sizeof *t, OSAL_MEM_INTERNAL);
+    if (t != NULL) {
+        dsched_timer_init(t, cb, arg);
+    }
+    return t;
+}
+
+int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
+{
+    return timer == NULL ? -EINVAL : to_errno(dsched_timer_start(timer, delay_us, 0));
+}
+
+int osal_utimer_stop(osal_utimer_t timer)
+{
+    return timer == NULL ? -EINVAL : to_errno(dsched_timer_stop(timer));
+}
+
+void osal_utimer_destroy(osal_utimer_t timer)
+{
+    if (timer != NULL) {
+        dsched_timer_stop(timer);
+        osal_mem_free(timer);
+    }
+}
+
+/* --- Per-task semaphore, scheduler facts ----------------------------------- */
+
+osal_sem_t osal_task_sem(void)
+{
+    dsched_task_t *t = dsched_current();
+    if (t == NULL) {
+        return NULL;
+    }
+    if (t->user == NULL) {
+        t->user = osal_sem_create_binary();
+    }
+    return t->user;
+}
+
+bool osal_in_isr(void)
+{
+    return dsched_port_in_irq();
+}
+
+uint32_t osal_ms_to_ticks(uint32_t ms)
+{
+    return ms;
+}
+
+uint32_t osal_ticks_to_ms(uint32_t ticks)
+{
+    return ticks;
+}
+
+uint32_t osal_max_priority(void)
+{
+    return DSCHED_LEVEL_SERVICE_MAX - 1u;
+}
+
+int osal_idle_hook_register(void (*hook)(void))
+{
+    if (s_idle_hook != NULL) {
+        return -EBUSY;
+    }
+    s_idle_hook = hook;
+    return 0;
+}
