@@ -4,7 +4,7 @@ pool 65536
 seq a
 load kb_iomatrix 2804 62732
 load usb_shell 23372 0
-load logd 1368 61364
+load syslogd 1368 61364
 load splash 5604 55760
 load networking 6288 49472
 unload splash 5604 55760
@@ -20,7 +20,7 @@ load settings 27636 23372
 seq b
 load kb_iomatrix 2804 62732
 load usb_shell 23372 0
-load logd 1368 61364
+load syslogd 1368 61364
 load splash 5604 55760
 load networking 6288 49472
 unload splash 5604 55760
@@ -28,7 +28,7 @@ unload networking 6288 49472
 load launcher 20244 23372
 unload launcher 20244 23372
 load wifi 16372 23372
-load wifi_daemon 6008 55356
+load wpa_supplicant 6008 55356
 unload wifi 16372 23372
 load launcher 20244 23372
 unload launcher 20244 23372
@@ -38,7 +38,7 @@ load launcher 20244 23372
 seq c
 load kb_iomatrix 2804 62732
 load usb_shell 23372 0
-load logd 1368 61364
+load syslogd 1368 61364
 load splash 5604 55760
 load networking 6288 49472
 unload splash 5604 55760
@@ -54,7 +54,7 @@ load settings 27636 23372
 unload settings 27636 23372
 load wifi 16372 23372
 unload hostapd 5876 55488
-load wifi_daemon 6008 55356
+load wpa_supplicant 6008 55356
 unload wifi 16372 23372
 load settings 27636 23372
 unload settings 27636 23372
@@ -62,7 +62,7 @@ load launcher 20244 23372
 seq d
 load kb_iomatrix 2804 62732
 load usb_shell 23372 0
-load logd 1368 61364
+load syslogd 1368 61364
 load splash 5604 55760
 load networking 6288 49472
 unload splash 5604 55760
@@ -70,7 +70,7 @@ unload networking 6288 49472
 load launcher 20244 23372
 unload launcher 20244 23372
 load wifi 16372 23372
-load wifi_daemon 6008 55356
+load wpa_supplicant 6008 55356
 unload wifi 16372 23372
 load launcher 20244 23372
 unload launcher 20244 23372
@@ -79,7 +79,7 @@ unload settings 27636 23372
 load launcher 20244 23372
 unload launcher 20244 23372
 load settings 27636 23372
-unload wifi_daemon 6008 55356
+unload wpa_supplicant 6008 55356
 load hostapd 5876 55488
 unload settings 27636 23372
 load launcher 20244 23372
@@ -90,7 +90,7 @@ load launcher 20244 23372
 seq bench refuses
 load kb_iomatrix 2804 62732
 load usb_shell 23372 0
-load logd 1368 61364
+load syslogd 1368 61364
 load splash 5604 55760
 load networking 6288 49472
 unload splash 5604 55760
@@ -101,6 +101,6 @@ load settings 27636 23372
 load hostapd 5876 55488
 unload settings 27636 23372
 load wifi 16372 23372
-load wifi_daemon 6008 49480
+load wpa_supplicant 6008 49480
 unload wifi 16372 23372
 refused settings 27636

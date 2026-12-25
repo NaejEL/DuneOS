@@ -3,7 +3,7 @@
 /*
  * DuneOS LED colour maths (LED-01). Pure C17: no allocation, no floating point,
  * no writable static data. Every function works on explicit buffers; randomness
- * takes an explicit led_rng_t; animation takes now_ms. docs/dev/sdk/led.md gives
+ * takes an explicit led_rng_t; animation takes now_ms. sdk/led/README.md gives
  * each function's exact definition and its measured error bound.
  *
  * Pipeline: sRGB8 or HSV -> linear 16-bit (led_rgb16_t) -> blend / fade / scale

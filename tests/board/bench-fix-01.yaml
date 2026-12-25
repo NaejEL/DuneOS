@@ -13,7 +13,7 @@
 # use 4 PREV. With the access point already on, AP: turn on is AP: turn off.
 # Two presses of a knob's button within 400 ms are a double click, so each VALIDATE is a command of its own.
 # At most 12 keys per command: the shell takes 22 words and test_input 15.
-# Every app here is started with `run -b`, so the launcher is not the parent: the kernel's handoff
+# Every app here is started as a job of the shell (`&`), so the launcher is not the parent: the kernel's handoff
 # (Settings -> wifi -> back) is the one under test, the launcher's own return is the owner's (AC18).
 description: Settings menu redraw, no two network daemons, a failed handoff that still lands on a screen, three clean boots.
 steps:
@@ -35,23 +35,23 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run -b settings
+    command: settings > /dev/null 2>&1 &
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_input next next next next next next next next next next next next
+    command: test_input next next next next next next next next next next next next
   - kind: run
-    command: run test_input next next next next prev prev prev validate
+    command: test_input next next next next prev prev prev validate
   - kind: sleep
     seconds: 1
   - kind: run
-    command: run test_input validate
+    command: test_input validate
   - kind: sleep
     seconds: 2
   - kind: run
     command: shot arm
   - kind: run
-    command: run test_input next
+    command: test_input next
   - kind: sleep
     seconds: 2
   - kind: run
@@ -64,25 +64,25 @@ steps:
 
   # 2b. Sequence (b): the wifi app starts the station; never two daemons.
   - kind: run
-    command: run -b wifi
+    command: wifi > /dev/null 2>&1 &
   - kind: sleep
     seconds: 6
   - kind: run
     command: ps
     status: 0
     expect:
-      - "wifi_daemon"
+      - "wpa_supplicant"
     expect_not:
       - "hostapd"
   - kind: run
-    command: run test_input back
+    command: test_input back
   - kind: sleep
     seconds: 3
   - kind: run
     command: ps
     status: 0
     expect:
-      - "wifi_daemon"
+      - "wpa_supplicant"
     expect_not:
       - "hostapd"
 
@@ -93,27 +93,27 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run -b settings
+    command: settings > /dev/null 2>&1 &
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_input next next next next next next next next next next next next
+    command: test_input next next next next next next next next next next next next
   - kind: run
-    command: run test_input next next next next prev prev prev validate
+    command: test_input next next next next prev prev prev validate
   - kind: sleep
     seconds: 1
   - kind: run
-    command: run test_input validate
+    command: test_input validate
   - kind: sleep
     seconds: 1
   - kind: run
-    command: run test_input next next next
+    command: test_input next next next
   - kind: run
-    command: run test_input validate
+    command: test_input validate
   - kind: sleep
     seconds: 2
   - kind: run
-    command: run test_input validate
+    command: test_input validate
   - kind: sleep
     seconds: 8
   - kind: run
@@ -122,9 +122,9 @@ steps:
     expect:
       - "hostapd"
     expect_not:
-      - "wifi_daemon"
+      - "wpa_supplicant"
   - kind: run
-    command: run test_input back back
+    command: test_input back back
   - kind: sleep
     seconds: 3
   - kind: run
@@ -133,43 +133,43 @@ steps:
     expect:
       - "hostapd"
     expect_not:
-      - "wifi_daemon"
+      - "wpa_supplicant"
   - kind: klog
     alerts: none
 
-  # 2c. Sequence (c): Open Wi-Fi (1st entry) stops hostapd and starts wifi_daemon; back returns to Settings.
+  # 2c. Sequence (c): Open Wi-Fi (1st entry) stops hostapd and starts wpa_supplicant; back returns to Settings.
   - kind: run
     command: stop launcher
     status: any
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run -b settings
+    command: settings > /dev/null 2>&1 &
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_input next next next next next next next next next next next next
+    command: test_input next next next next next next next next next next next next
   - kind: run
-    command: run test_input next next next next prev prev prev validate
+    command: test_input next next next next prev prev prev validate
   - kind: sleep
     seconds: 1
   - kind: run
-    command: run test_input validate
+    command: test_input validate
   - kind: sleep
     seconds: 1
   - kind: run
-    command: run test_input validate
+    command: test_input validate
   - kind: sleep
     seconds: 8
   - kind: run
     command: ps
     status: 0
     expect:
-      - "wifi_daemon"
+      - "wpa_supplicant"
     expect_not:
       - "hostapd"
   - kind: run
-    command: run test_input back
+    command: test_input back
   - kind: sleep
     seconds: 5
   - kind: run
@@ -177,21 +177,21 @@ steps:
     status: 0
     expect:
       - "settings"
-      - "wifi_daemon"
+      - "wpa_supplicant"
     expect_not:
       - "hostapd"
   - kind: run
-    command: run test_input back back
+    command: test_input back back
   - kind: sleep
     seconds: 3
   - kind: klog
     alerts: none
 
-  # 3. The bench failure forced from the shell: Settings -> wifi app, hostapd beside wifi_daemon,
+  # 3. The bench failure forced from the shell: Settings -> wifi app, hostapd beside wpa_supplicant,
   # then BACK. Within 5 s a screen is back. The klog_e lines of the ladder do not match the default
   # alert words, but they are expected here, so this step checks for the handoff lines instead.
   - kind: run
-    command: killall wifi_daemon
+    command: killall wpa_supplicant
   - kind: sleep
     seconds: 2
   # Leaving Settings above brought the home app back: it leaves again.
@@ -201,29 +201,29 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run -b settings
+    command: settings > /dev/null 2>&1 &
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run test_input next next next next next next next next next next next next
+    command: test_input next next next next next next next next next next next next
   - kind: run
-    command: run test_input next next next next prev prev prev validate
+    command: test_input next next next next prev prev prev validate
   - kind: sleep
     seconds: 1
   - kind: run
-    command: run test_input validate
+    command: test_input validate
   - kind: sleep
     seconds: 1
   - kind: run
-    command: run test_input validate
+    command: test_input validate
   - kind: sleep
     seconds: 6
   - kind: run
-    command: run -b hostapd
+    command: hostapd > /dev/null 2>&1 &
   - kind: sleep
     seconds: 2
   - kind: run
-    command: run test_input back
+    command: test_input back
   - kind: sleep
     seconds: 5
   - kind: run
@@ -246,7 +246,7 @@ steps:
   - kind: sleep
     seconds: 2
   - kind: run
-    command: killall wifi_daemon
+    command: killall wpa_supplicant
   - kind: sleep
     seconds: 2
 

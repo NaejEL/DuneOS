@@ -1,0 +1,49 @@
+# One row per group of the catalogue. An app is in the group of the `category`
+# its manifest already declares for the launcher; a new app adds nothing here.
+# Only a new group adds a row. `commands` and `other` are not launcher categories:
+# a folder under apps/system/bin/ is a command, and an app with no category is in `other`.
+commands:
+  title: Commands
+  sentence: Everything you can type in the shell, from ls to wget.
+  noun: command
+  plural: commands
+radio:
+  title: Radio
+  sentence: Remotes and signals, in Sub-GHz and infrared.
+  noun: app
+  plural: apps
+nfc:
+  title: NFC
+  sentence: Read, save and emulate NFC cards.
+  noun: app
+  plural: apps
+wifi:
+  title: WiFi
+  sentence: Scan, join and inspect WiFi networks.
+  noun: app
+  plural: apps
+tools:
+  title: Tools
+  sentence: Instruments and gadgets to measure, drive, light up or make sound.
+  noun: app
+  plural: apps
+games:
+  title: Games
+  sentence: Games for the screen and the keys.
+  noun: app
+  plural: apps
+utilities:
+  title: Utilities
+  sentence: Browse files, view images and play sound.
+  noun: app
+  plural: apps
+system:
+  title: System
+  sentence: Settings, shells and demos that ship with the board.
+  noun: app
+  plural: apps
+other:
+  title: Other
+  sentence: The services that work in the background, the shells, the boot programs, and small examples.
+  noun: app
+  plural: apps

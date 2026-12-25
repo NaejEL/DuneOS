@@ -216,9 +216,9 @@ other, and type the session into `usb_shell`):
 - the launcher: `frame: first <us> us code=0x<hex>` once, then, every 8th frame of a screen,
   `frame: screen=<cats|apps> n=<N> avg_us=<a> max_us=<b> flush_px=<avg flushed pixels> sd_opens=<files opened during frames> intents=<k>`
   (on a board with the pixel caches, such as the T-Embed, followed by the per-frame averages of where the time went: `bg_us=<wallpaper restore> bar_us=<top and bottom bar> icon_us=<icons and label> flush_us=<panel flush> drain_us=<input drain>`; the five add up to `avg_us`, `icon_us` being what is left once the other four are taken out)
-  (one set of figures per screen, session figures, never reset), in `/sd/log/launcher.log` and
-  only there: these lines use `dlog_sd()`, so a board with no card writes
-  nothing to the flash `/log`. A frame is everything the user waits for: icon path resolution,
+  (one set of figures per screen, session figures, never reset), in `/sd/var/log/launcher.log` and
+  only there: a board with no card writes no log file, because no log is written to the
+  internal flash. A frame is everything the user waits for: icon path resolution,
   the `.dr` reads, the wallpaper and the panel flush. `flush_px` is the pixels presented per
   frame (the rectangles of `ui_carousel_dirty()`, never the full 54,400 px unless the screen
   changed); `sd_opens` is the cumulative count of files opened while drawing, so it stays flat
@@ -239,8 +239,8 @@ other, and type the session into `usb_shell`):
   `iconcache` uses; `flash` writes 64 KiB to `/data/execbench.tmp` in 4 KiB writes and
   unlinks it, the hazard probe.
 
-`run <app>` does not route the app's stdout to `usb_shell`; invoke `execbench` as a command
-from `/bin` or `/sd/bin` to see its output.
+A background `execbench &` does not show its output on the terminal of a shell that is not
+draining it; invoke `execbench` as a foreground command to see its output.
 
 ## Trade-offs
 

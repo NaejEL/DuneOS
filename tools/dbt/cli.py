@@ -538,7 +538,7 @@ def cmd_system_deploy(args) -> None:
                          sweep_stale_programs)
     from .flashimg import stage_sd_tree
     name, profile = resolve_profile(getattr(args, "profile", None))
-    target = open_target(args, auto=True)
+    target = open_target(args, auto=True, board=profile.get("board") or "")
     app_map = _app_map()
     found = board_record.mismatches(
         [(n, app_map[n]) for n in profile_groups.apps_sd(profile) if n in app_map],
@@ -848,7 +848,7 @@ def main(argv=None) -> None:
     p_shot = sub.add_parser(
         "screenshot",
         help="Capture the board's screen as a PNG (arm, optionally launch an app, pull)")
-    p_shot.add_argument("--app", help="Launch this app (run -b) before the capture")
+    p_shot.add_argument("--app", help="Start this app as a background job (APP &) before the capture")
     p_shot.add_argument("--out", metavar="PNG",
                         help="Output file (default ./<stem>-<n>.png)")
     p_shot.add_argument("--scale", type=int, choices=(1, 2), default=1,

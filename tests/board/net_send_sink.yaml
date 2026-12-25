@@ -8,101 +8,101 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b wifi_daemon
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run -b ap_smoke net-ram-peer --open
+    command: ap_smoke net-ram-peer --open > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
       - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
   - kind: run
-    command: run test_netmem --peer 192.168.4.1 sink 5601 120
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
     status: 0
     timeout: 150
     expect:
@@ -110,7 +110,7 @@ steps:
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: klog
     this_boot: true

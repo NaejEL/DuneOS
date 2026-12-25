@@ -12,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 BASELINE = {
     "apps/system/usb_shell/duneos.yaml": 11264,
     "apps/system/uart_shell/duneos.yaml": 20480,
-    "apps/system/telnet_shell/duneos.yaml": 12288,
+    "apps/system/telnetd/duneos.yaml": 12288,
     "apps/system/jtag_shell/duneos.yaml": 20480,
     "apps/user/g_shell/duneos.yaml": 20480,
 }
@@ -39,7 +39,7 @@ def test_no_shell_stack_grows_past_the_allowance():
 
 def test_resident_shells_stay_under_their_ceilings():
     assert _stack_size("apps/system/usb_shell/duneos.yaml") <= USB_SHELL_CEILING
-    assert _stack_size("apps/system/telnet_shell/duneos.yaml") <= TELNET_SHELL_CEILING
+    assert _stack_size("apps/system/telnetd/duneos.yaml") <= TELNET_SHELL_CEILING
 
 
 def test_every_line_reader_feeds_the_shared_block_accumulator():

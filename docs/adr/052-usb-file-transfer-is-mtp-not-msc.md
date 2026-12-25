@@ -51,3 +51,22 @@ gvfs-mtp accepts only whole-file pushes and `cp` needs open-for-write and set-at
 - **The skip manifest lives on the card** (`/.dbt-deploy.json`: size and SHA-256 per file), not on the PC: every board has the serial `000001`, so a PC-side cache cannot tell two boards apart. A matching entry is trusted only when the object exists on the card with the same size; `--force` ignores it. `init.yaml` is always rewritten. The manifest is never part of the staged tree, so `sd.zip` does not contain it.
 
 Target resolution with no argument is board first, then a DuneOS MSC volume, then a mounted volume holding the manifest, then `.duneos_sd`; two matches of one kind are refused.
+
+## Addendum 2026-12-24 (SERIAL-RX-01): a board with no USB device controller
+
+The plain ESP32 behind a CP2104 (M5Stack Core) has neither MTP nor MSC, so its card cannot appear on the PC. This ADR's decision is unchanged for every board with USB file transfer; the Core gets a third target in `dbt`, which writes the card through the serial shell.
+
+- **`rb` and `rx` on the board.** The shell exports `TTY`; the two commands put that device in raw mode, receive YMODEM (`rb`, exact length, folders) or XMODEM (`rx`), write `<name>.part` and rename it after the last block, so a stop leaves no half-written file. A serial shell watches for Ctrl-C only while `ISIG` is set, so a transfer is not read by the shell.
+- **One session per run, at 460800.** XMODEM alone costs about 1.5 s per file; a YMODEM batch about 0.1 s. The line goes back to 115200 in the same typed command. If nothing answers at 460800 the board is cancelled there and the batch is asked again at 115200.
+- **Checked by `sha256sum`.** A mismatch is removed and sent once more, then reported failed; the deploy manifest and removal behave as for MTP. `dbt` names only paths it writes or records and never lists a card folder.
+- **Chosen by the board, never by what is plugged in.** A board with `console: uart` and no `usb.mtp` or `usb.msc` goes to the serial shell, so a CardPuter on the bus is never written with the Core's tree.
+
+## Addendum 2026-12-24 (PORT-P4-11): the Guition's connector
+
+The Guition JC4880P443C (ESP32-P4) gets the same file transfer and shell on the one connector it is flashed through; its second, high-speed connector is unused by decision. The responder, the class driver and the ABI are unchanged. What differs is the PHY.
+
+- **The connector is on PHY 0**, where USB-Serial/JTAG sits by default; the full-speed OTG controller is on PHY 1. `board.yaml` states it (`usb.otg_port`: `speed: full`, `phy: 0`), and bspgen refuses any other value, the key on another chip, `mode: otg` on a P4 without it, and another section on GPIO24 or GPIO25. The TinyUSB code runs on the full-speed controller after the selector in the low-power domain swaps the two units.
+- **The selector survives a software reset**, so a restart that does not give PHY 0 back leaves the PC with a dead device. Every restart the driver asks for therefore goes through one function that detaches from the bus, gives PHY 0 back and only then resets (`esp_restart()` reaches it through a shutdown handler), and the boot gives the default mapping back before any other USB action, for the resets no code runs before. The chosen reset is the whole digital system, not the CPUs only, so the OTG controller restarts too.
+- **A second personality with a shell.** `usbmode jtag`, `reboot download` and a crash guard restart into USB-Serial/JTAG on PHY 0, where `jtag_shell` answers. The forced-download bit of the ROM is not used: esptool resets a chip that is on USB-Serial/JTAG into the ROM by itself, so nothing persistent can trap the board there. The crash guard is a count in a retained word: two boots in a row that ended within ten seconds of the PHY being taken make the next boot mode B. A liveness reboot keeps the count, whichever task starts it: the checker, or the timer or the app itself when a stop waits on a kernel section with no progress ([ADR 060](060-stop-is-a-request.md), STOP-FORCE-01). A commissioning build (`sdkconfig.usb-fallback`, never shipped) adds a 30 s host limit and a low-power watchdog at 60 s; the shipped build has no time limit, since a board started on a battery or a charger has no host.
+- **Rejected:** keeping `console: usb_jtag` beside TinyUSB (two owners of one PHY at once); `usb.msc` on this board (the raw-sector path assumes a shared SPI bus).
+

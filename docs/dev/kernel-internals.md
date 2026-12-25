@@ -141,6 +141,19 @@ sequence, so the ops are always in place before the first launch. The
     reports `size` 0 and `used` = live code bytes. See
     [App code in PSRAM](psram-app-exec.md).
 
+!!! note "When the pool has no extent for an app (ESP32-S3 without PSRAM)"
+    The fixed pool stays the first range. A load that none of its free extents serves
+    takes one more range from the internal heap, sized to that app and as large as
+    `CONFIG_DUNEOS_EXEC_OVERFLOW_KB` allows together (32 KB by default, 0 turns it off),
+    and gives it back when its last block is freed. Small apps never go there while the
+    pool has room. The heap is D/IRAM with the pool's own linear alias, so the loader writes
+    it the same way. The range is refused, with a log line, when what would be left of the
+    internal heap falls under the WiFi bring-up watermark (`wifi_min_free_internal`) with the
+    radio down, or under `CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET` (32 KB: the radio's dynamic
+    buffers plus one TCP connection) with it running. A block outside the D/IRAM window (RTC
+    fast RAM is executable and has no such alias) is refused and freed.
+    `/proc/meminfo` counts the range in the exec pool figures while it is held.
+
 !!! note "The same pattern appears twice more"
     `api.c` and `symbols.c` forward-declare the loader functions they export
     (`duneos_loader_load`, etc.) rather than including `loader.h`, for the same
@@ -197,9 +210,15 @@ a run only switches the sink, and fds the app leaves open are closed when it end
 that set the sink (ADR 032 addendum): fd 1 is global, so a spawned or
 background app writes the same device, and its bytes are dropped (the full length is
 still reported) instead of landing in the shell's current command, except a
-foreground child's, which the supervisor relays to its parent. The shell's
-`run` starts a foreground child like a `/bin` command; `run -b` launches spawned,
-without waiting (a lone trailing `&` is the same launch), and `/bin/sh` starts the children of a job, which the shell hands it with the line.
+foreground child's, which the supervisor relays to its parent. A shell starts a
+command word as a foreground child, found in `$PATH` (default `/bin:/sd/bin:/sd/apps`).
+A lone trailing `&` starts the same child without waiting: it is a job of the
+shell that read the line, which prints `[N] PID`, drains the job's output between
+prompts, reports its end just before a prompt and reaps it. A job with no
+`heap_size` allocates from the kernel heap, never from the captured pool. When the
+shell ends, its jobs get TERM. `/bin/sh` starts the children of a job, which the shell hands it with the line.
+For a program that must outlive the shell, `start-stop-daemon -S -b -x PATH` launches it
+detached, with no terminal.
 
 The two modes share one `duneos_exit(N)`, and its meaning differs
 catastrophically: in a captured app the default `vTaskDelete(NULL)` would delete
@@ -236,7 +255,7 @@ task before unloading its code.
 
 #### Stopping an app (ADR 060)
 
-`kill`/`stop`/`restart` by name, `duneos_child_stop` (Ctrl-C) and the stop of a dead
+`kill` and `killall`, `stop` and `restart`, `duneos_child_stop` (Ctrl-C) and the stop of a dead
 parent's child do **not** post a forced exit. They mark the slot `stop_pending` and wake the
 task through its devfs select registration. The exported `select`, `usleep`, `sleep`,
 `nanosleep` and `duneos_recv` are kernel wrappers (`symbols.c`, `duneos_recv` in
@@ -257,7 +276,7 @@ nothing, so the reap leaves nothing behind. When all 8 are held, a wait that fin
 returns `ENOMEM` and logs `select: no free waiter (8 held)` once per episode. A stop request calls
 `duneos_vfs_task_wake()`, which ends every wait the task is in with `EINTR`.
 
-The task-WDT ISR hook (`esp_task_wdt_isr_user_handler` in `osal_freertos.c`, record in `twdt_report.c`, RTC_NOINIT) saves the starved
+The task-WDT ISR hook (`esp_task_wdt_isr_user_handler` in `osal_freertos_esp.c`, record in `twdt_report.c`, RTC_NOINIT) saves the starved
 tasks and the running task per CPU; after a task-WDT reset the boot core prints
 `previous reset: task watchdog — starved: ...; CPU 0: '<task>' prio <p>; ...`.
 
@@ -507,7 +526,7 @@ current level, 0 = dark), so `libst7789`'s request cannot detach LEDC. It applie
 the panel is lit and the screen is on, so wake restores the level. The mode comes from
 `display.backlight` (`pwm` through `hal_pwm`, `pulse`, `switch`); `backlight_level.c` is the pure,
 host-tested mapping. Userspace helper: `sdk/display/backlight.c`, see
-[Graphics](sdk/graphics.md).
+[Graphics](../../sdk/display/README.md).
 
 ### `/dev/fb0` on a MIPI-DSI panel
 
@@ -594,7 +613,7 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   from the end of the kernel's code to the D/IRAM alias, reserved from the heap by the HAL
   (`CONFIG_DUNEOS_EXEC_POOL_KB`, 128 by default, caps it; a 512 B guard is left): it has no data alias, so the loader writes it with aligned 32-bit stores (`exec_write.c`) and a
   relocation that patches bytes reads and rewrites the words it touches. A second range, taken from the
-  8-bit heap on demand, holds an overflow of at most 12288 B and is released when empty. `/proc/meminfo` reports the
+  8-bit heap on demand, holds an overflow of at most 12544 B and is released when empty. `/proc/meminfo` reports the
   IRAM-only part apart (`duneos_meminfo_exec_split`). A PSRAM app
   exec board allocates no pool at all.
 - **The exec pool reuses holes** (`duneos_loader/src/exec_pool.c`). It is a sorted list of

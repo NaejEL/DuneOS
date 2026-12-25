@@ -35,7 +35,7 @@ is started and you are told), then starts hostapd. Opening **WiFi** or **WiFi sc
 the other way round. **AP: turn off** stops hostapd, which gives its memory back. A board with PSRAM
 keeps both running.
 
-The shell does not enforce this: `run -b hostapd` beside the running station works if you start
+The shell does not enforce this: `hostapd &` beside the running station works if you start
 both by hand, and on a board without PSRAM the apps may then fail to load for lack of room. That
 is yours to manage.
 
@@ -49,15 +49,16 @@ echo interface=ap0 > /data/hostapd/hostapd.conf
 echo ssid=my-board >> /data/hostapd/hostapd.conf
 echo channel=1 >> /data/hostapd/hostapd.conf
 echo hw_mode=g >> /data/hostapd/hostapd.conf
-run -b hostapd
+hostapd > /dev/null 2>&1 &
 hostapd_cli status
 ```
 
-For anything more, `edit /data/hostapd/hostapd.conf` opens it in the [editor](editing-text.md).
-`hostapd_cli reload` applies a change, and a file with a mistake is refused by name while the
+For anything more, `edit /data/hostapd/hostapd.conf` opens it in the [editor](../../apps/system/bin/edit/README.md).
+[`hostapd_cli reload`](../../apps/system/bin/hostapd_cli/README.md) applies a change, and a file with a mistake is refused by name while the
 running network stays up. The accepted lines, WPA2, WPA3 and the other modes are listed in the
-[hostapd.conf reference](../dev/reference/hostapd-conf.md). To give the network its own address
-range and a DHCP server, see [Network interfaces](../dev/networking.md).
+[page of hostapd](../../apps/system/hostapd/README.md#the-configuration-file). To give the network its own address
+range and a DHCP server, see [networking](../../apps/system/networking/README.md) and
+[dnsmasq](../../apps/system/dnsmasq/README.md).
 
 A `hostapd.conf` copied from a Linux howto often carries lines this one does not accept
 (`driver=nl80211`, `ctrl_interface=...`): the board names the first one it refuses; delete the

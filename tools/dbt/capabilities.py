@@ -169,8 +169,11 @@ def board_console(board_cfg: dict) -> str:
 
 def board_has_usb_serial_jtag(board_cfg: dict) -> bool:
     """The ESP-IDF entry (platform.c) installs the USB-Serial-JTAG driver and VFS (/dev/usbserjtag)
-    only under CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG, i.e. console usb_jtag."""
-    return board_console(board_cfg) == "usb_jtag"
+    only under CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG, i.e. console usb_jtag. A board whose one
+    connector is shared with TinyUSB (`usb.otg_port`) has it too, in mode B: the kernel installs
+    the driver there (drv_usb.c) and the shell uses the secondary console."""
+    return (board_console(board_cfg) == "usb_jtag"
+            or bool(board_get(board_cfg, ["usb", "otg_port"])))
 
 
 def board_declares_uart_console(board_cfg: dict) -> bool:
@@ -347,12 +350,12 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
         "description": "Sub-GHz radio transceiver — userspace backend on a raw SPI bus",
     },
     "wifi": {
-        # Marker: the radio is kernel-driven and wifi_daemon owns it (ADR 044),
+        # Marker: the radio is kernel-driven and wpa_supplicant owns it (ADR 044),
         # so nothing is linked — the token only makes a board without
         # `wifi: true` skip the app and lets `requires` check it.
         "board_key": ["wifi"],
         "sources": [],
-        "description": "WiFi STA radio, driven through wifi_daemon",
+        "description": "WiFi STA radio, driven through wpa_supplicant",
     },
     "net": {
         # Marker, link-agnostic: the board has any network interface (ADR 079), so an app that

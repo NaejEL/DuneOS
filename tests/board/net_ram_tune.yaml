@@ -2,7 +2,7 @@
 # flashing that variant (headless):
 #   python3 tools/dbt.py flash kernel --net-tune dyn_rx_4 --port <port>
 #   python3 tools/dbt.py shell script tests/board/net_ram_tune.yaml --usb <port> --log net-ram-<variant>.log
-# The peer runs `run test_netmem sink 5601 400` first (the probe accepts up to 600 s); replace PEER_IP with its address. Per variant
+# The peer runs `test_netmem sink 5601 400` first (the probe accepts up to 600 s); replace PEER_IP with its address. Per variant
 # the log gives: internal free and largest, idle and associated; the in-flight peak and the TCP
 # throughput of the source and sink lines; and whether one station of the open test AP gets `GET /` from
 # ap_smoke (a station fetches it from the peer, see tests/board/net_ram_peer.yaml). A knob that
@@ -12,7 +12,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b wifi_daemon
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -26,13 +26,13 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run test_netmem --peer PEER_IP conns PEER_IP 5601 1 3
+    command: test_netmem --peer PEER_IP conns PEER_IP 5601 1 3
     timeout: 60
   - kind: run
-    command: run test_netmem --peer PEER_IP source PEER_IP 5601 30
+    command: test_netmem --peer PEER_IP source PEER_IP 5601 30
     timeout: 90
   - kind: run
-    command: run test_netmem --peer PEER_IP sink 5601 60
+    command: test_netmem --peer PEER_IP sink 5601 60
     timeout: 120
   - kind: run
     command: cat /proc/meminfo
@@ -41,7 +41,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: run -b ap_smoke net-ram-test --open
+    command: ap_smoke net-ram-test --open > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 45
@@ -51,7 +51,7 @@ steps:
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: klog
     this_boot: true

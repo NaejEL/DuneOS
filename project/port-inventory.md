@@ -38,8 +38,9 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/Kconfig` | cfg, isa | none | keep | help text only names ESP32-S3/PCNT |
 | `kernel/duneos_kernel/idf_component.yml` | cfg, isa | none | keep | `esp32p4` already in the target list |
 | `kernel/duneos_kernel/include/duneos/api.h` | api | abi | keep | table members `esp_restart` and `esp_get_free_heap_size`; both exist on the P4 |
+| `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h` | api, inc, rtos | OSAL | keep | the ESP-IDF flavour of what `osal.h` leaves to the backend (`portMUX_TYPE`, the inline hot-path wrappers); the kernel component puts it ahead of `include/` on its path |
+| `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h` | api, cfg, inc, rtos | OSAL | keep | what the standard-API part takes from ESP-IDF: header names, stack depth in bytes, the ISR test, the abort, the core count |
 | `kernel/duneos_kernel/include/duneos/heap_map.h` | isa | none | keep | the S3 idle-RAM policy: the chip name in the plan, nothing else; header-only so a host test runs it |
-| `kernel/duneos_kernel/include/duneos/osal.h` | api, cfg, inc, rtos | OSAL | keep | `ESP_PLATFORM` split; FreeRTOS exists on the P4 |
 | `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
 | `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
 | `kernel/duneos_kernel/src/diag/ble_probe.c` | api, inc, rtos | none | retarget | `esp_bt`/`esp_wifi`; P4 has no radio, leave `DIAG_BLE_PROBE` off |
@@ -60,7 +61,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | link driver: registers `wlan0` with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
 | `kernel/duneos_kernel/src/drivers/net/netdev.c` | inc | none | keep | netdev registry: owns each lwIP `struct netif`, reconciled on the TCP/IP thread through `tcpip_callback`; host-tested |
 | `kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c` | inc | none | keep | link driver: registers the soft-AP `ap0` (192.168.4.1/24) with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
-| `kernel/duneos_kernel/src/drivers/usb/drv_usb.c` | api, cfg, inc | none | port | `RTC_CNTL_OPTION1/STORE6` writes for download-boot flag; P4 register map differs |
+| `kernel/duneos_kernel/src/drivers/usb/drv_usb.c` | api, cfg, inc | none | port | `RTC_CNTL_OPTION1/STORE6` writes for download-boot flag on the S3; the P4 branch (`DUNEOS_USB_OTG_PHY`) goes through `hal_usb.h` instead |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c` | api, inc, rtos | none | keep | esp_tinyusb; P4 has OTG HS |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc_priv.h` | inc | none | keep | |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c` | api, inc | none | keep | SD sector callbacks |
@@ -68,7 +69,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h` | inc | none | keep | |
 | `kernel/duneos_kernel/src/klog.c` | api, inc | none | keep | `esp_rom_install_channel_putc`; ROM printf exists on the P4 |
 | `kernel/duneos_kernel/src/liveness_guard.c` | api, inc, rtos | none | keep | `esp_restart` and `IRAM_ATTR` |
-| `kernel/duneos_kernel/src/osal_freertos.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend; 16-byte stack alignment holds on RISC-V |
+| `kernel/duneos_kernel/src/osal_freertos.c` | rtos | OSAL | keep | the FreeRTOS backend, standard-API part: upstream FreeRTOS-Kernel's calls only (the host conformance run builds it on the GCC/Posix port); a port supplies `duneos/osal_backend.h`, `duneos/osal_freertos_port.h` and the allocator; 16-byte stack alignment holds on RISC-V |
+| `kernel/duneos_kernel/src/osal_freertos_esp.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend, Espressif part: core pinning, `heap_caps`, `esp_timer`, the idle-hook table, pthread keys, the task-watchdog record |
 | `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-29 | `#ifndef ESP_PLATFORM` host backend |
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
 | `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
@@ -85,7 +87,7 @@ port needs it (Phase 29, the first target on another SDK).
 
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
-| `kernel/duneos_loader/CMakeLists.txt` | cfg | none | keep | `idf_component_register` |
+| `kernel/duneos_loader/CMakeLists.txt` | cfg, isa | none | keep | `idf_component_register` |
 | `kernel/duneos_loader/Kconfig` | cfg, isa | none | retarget | exec-pool options `depends on IDF_TARGET_ARCH_XTENSA`; add the RISC-V arm |
 | `kernel/duneos_loader/include/duneos/loader.h` | api, inc | abi | keep | `esp_err_t` in the public API |
 | `kernel/duneos_loader/src/captured_stdout.c` | api | none | keep | `esp_err_t` mapping |
@@ -106,6 +108,8 @@ port needs it (Phase 29, the first target on another SDK).
 | --- | --- | --- | --- | --- |
 | `arch/riscv32/arch.cmake` | cfg, isa | arch.cmake | keep | the RISC-V module (ADR 072): compiles the portable HAL files of `arch/xtensa_esp32s3/hal/` plus `reloc/loader_reloc_riscv.c`; `hal_wifi.c` only when a board enables the native WiFi driver |
 | `arch/riscv32/hal/hal_dsi_display.c` | api, inc, rtos | HAL | keep | the DSI bus, DPI scan-out and its vsync buffer flip (a FreeRTOS semaphore from the refresh ISR), PHY LDO and PPA behind `duneos/hal_dsi_display.h` (ADR 075); P4-only, every failure an -errno |
+| `arch/riscv32/hal/hal_usb.c` | api, inc | HAL | keep | the ESP32-P4's PHY selector, the two words that survive a reset, the low-power watchdog and the core reset behind `duneos/hal_usb.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
+| `arch/riscv32/hal/hal_usb_pin.c` | inc | HAL | keep | the ESP32-P4's pads 24 to 27 configured by plain register writes while the USB PHYs are swapped, behind `duneos/hal_usb_pin.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
 | `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
 | `arch/xtensa_esp32/hal/hal_eth.c` | api, inc, rtos | HAL | port | RMII EMAC; P4 EMAC clock and PHY pins differ |
 | `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |

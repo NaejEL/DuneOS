@@ -1,0 +1,308 @@
+# The ESP32-S3 exec overflow on the CardPuter (profile cardputer-full or cardputer-release): Settings is
+# loaded while the launcher and wpa_supplicant are resident, so no extent of the 64 KB pool serves it and it
+# takes one range of the internal heap sized to it, given back when it stops.
+#   python3 tools/dbt.py shell script tests/board/exec-overflow-s3.yaml --usb 3-2 --log overflow.log
+# Settings leaves by itself at once: the launcher, resident here on purpose so that the pool is full, owns
+# the screen. The load, its overflow range and the way back are what the script proves; Settings living in
+# an overflow range is what the launcher's own hand-off does (it starts the app, then leaves), by hand.
+# Read the transcript: `cat /proc/meminfo` before, during and after the first load. ExecPoolSize (kB)
+# is back at its first value; MemFreeBytes after is within
+# the usual 63 B of before, and the free memory after the 20th cycle is at most 1 kB under the one after the
+# first (the overflow is given back to the byte; with the radio on, the 7th app slot of 612 B is allocated once
+# and kept, which the warm-up cycle before the first reading takes out of the figures). The klog line "exec overflow: 'settings' takes N B of the internal
+# heap" names the range. MemLargest (kB) is read at the same points: after the 20th cycle it is within 1 kB of
+# the value before the first load, the script fails otherwise. WiFi stays up through every cycle (the scan starts the radio and its stack), and
+# wpa_supplicant is stopped at the end. On cardputer-full `iw` and `wpa_cli` come from the card (/sd/bin).
+description: Settings loads beside the launcher and wpa_supplicant through an exec overflow range, the range goes back at every stop, 20 load/unload cycles, WiFi kept up.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null
+    status: 0
+    timeout: 30
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^ExecPoolSize:'
+    capture:
+      free_before: '^MemFreeBytes:\s+(\d+) B$'
+      largest_before: '^MemLargest:\s+(\d+) kB$'
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^ExecPoolSize:'
+    capture:
+      free_during: '^MemFreeBytes:\s+(\d+) B$'
+      largest_during: '^MemLargest:\s+(\d+) kB$'
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'launcher'
+      - 'wpa_supplicant'
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^ExecPoolSize:'
+    capture:
+      free_after_1: '^MemFreeBytes:\s+(\d+) B$'
+      largest_after_1: '^MemLargest:\s+(\d+) kB$'
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: settings > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 4
+  - kind: run
+    command: killall settings
+    status: any
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^ExecPoolSize:'
+    capture:
+      free_after_20: '^MemFreeBytes:\s+(\d+) B$'
+      largest_after_20: '^MemLargest:\s+(\d+) kB$'
+  - kind: loss
+    from: free_before
+    to: free_after_1
+    max: 63
+  - kind: loss
+    from: free_after_1
+    to: free_after_20
+    max: 1024
+  - kind: loss
+    from: largest_before
+    to: largest_after_20
+    max: 1
+  - kind: run
+    command: wpa_cli ping
+    status: 0
+    expect:
+      - '^PONG$'
+  - kind: run
+    command: iw dev wlan0 link
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 2
+  - kind: klog
+    this_boot: true
+    alerts: none
+    expect:
+      - "exec overflow: 'settings' takes \\d+ B of the internal"
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: exec-overflow-s3-klog.txt

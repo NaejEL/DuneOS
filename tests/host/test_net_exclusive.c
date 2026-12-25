@@ -30,7 +30,7 @@ static void note(fake_t *f, const char *s)
 static bool f_running(const char *name, void *c)
 {
     fake_t *f = c;
-    if (strcmp(name, "wifi_daemon") == 0) return f->sta_up;
+    if (strcmp(name, "wpa_supplicant") == 0) return f->sta_up;
     return f->ap_up;
 }
 
@@ -48,7 +48,7 @@ static int f_stop(const char *name, void *c)
 static int f_launch(const char *name, void *c)
 {
     fake_t *f = c;
-    note(f, strcmp(name, "hostapd") == 0 ? "launch-hostapd" : "launch-wifi_daemon");
+    note(f, strcmp(name, "hostapd") == 0 ? "launch-hostapd" : "launch-wpa_supplicant");
     return 0;
 }
 
@@ -77,7 +77,7 @@ static void test_the_order_is_message_stop_gone_start(void)
     fake_t f = { .ap_up = true, .stop_works = true, .gone_after_ms = 300 };
     netx_ops_t o = ops_for(&f);
     CHECK_INT(netx_start(&o, NETX_STATION), 0);
-    CHECK_STR(f.log, "say;stop;launch-wifi_daemon;");
+    CHECK_STR(f.log, "say;stop;launch-wpa_supplicant;");
     CHECK(!f.ap_up);
 }
 
@@ -112,7 +112,7 @@ static void test_psram_boards_keep_both(void)
     fake_t f = { .psram = true, .ap_up = true, .stop_works = true };
     netx_ops_t o = ops_for(&f);
     CHECK_INT(netx_start(&o, NETX_STATION), 0);
-    CHECK_STR(f.log, "launch-wifi_daemon;");
+    CHECK_STR(f.log, "launch-wpa_supplicant;");
     f.log[0] = '\0';
     CHECK_INT(netx_release_access_point(&o), 0);
     CHECK_STR(f.log, "");
@@ -124,7 +124,7 @@ static void test_the_other_daemon_idle_says_and_stops_nothing(void)
     fake_t f = { 0 };
     netx_ops_t o = ops_for(&f);
     CHECK_INT(netx_start(&o, NETX_STATION), 0);
-    CHECK_STR(f.log, "launch-wifi_daemon;");
+    CHECK_STR(f.log, "launch-wpa_supplicant;");
 }
 
 static void test_turning_the_access_point_off_frees_the_room(void)

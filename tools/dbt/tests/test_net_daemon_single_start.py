@@ -1,6 +1,6 @@
 """BENCH-FIX-01 — one network daemon at a time on a board without PSRAM is a rule of
 the programs the person uses: Settings (hostapd), the wifi app and wifiscan
-(wifi_daemon) start a daemon only through sdk/net/net_exclusive.c, never with their own
+(wpa_supplicant) start a daemon only through sdk/net/net_exclusive.c, never with their own
 launch call. A private launch would skip the message, the stop and the wait.
 
 Reads tracked content from the git index."""
@@ -17,7 +17,7 @@ USERS = {
     "wifiscan": ("apps/user/wifiscan", "NETX_STATION"),
 }
 LAUNCH = re.compile(r"duneos_supervisor_launch(?:_policy)?\s*\(")
-DAEMON = re.compile(r"hostapd|wifi_daemon|DAEMON_NAME")
+DAEMON = re.compile(r"hostapd|wpa_supplicant|DAEMON_NAME")
 
 
 def _git(*args: str) -> str:

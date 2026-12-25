@@ -10,7 +10,7 @@
 # start keeps about 1.6 KB for good, so the `loss` step holds free after the sixth AP cycle within 1024 B of the
 # station-down reading.
 # The /tmp part (second half) writes a 4 KB file while the chunk pool has room (8 chunks of 2 KB, about half held by
-# the system's state files, see `ls -l /tmp` at the start): INTERNAL free must change by less than 256 B. An 8 KB
+# the system's state files, see `ls -l /run` at the start): INTERNAL free must change by less than 256 B. An 8 KB
 # file must read back whole, a file past the pool continues in the heap until the reserve
 # refuses it, and every file removed gives the free back within 256 B.
 description: Largest internal block and free in idle, AP up/down, station up/down, six AP cycles, then /tmp in the chunk pool.
@@ -25,9 +25,9 @@ steps:
     alerts_pattern: 'heap map check failed'
     expect:
       - 'heap map: 32 KB region 0x3fcf0000 served first, 16 KB pool 0x3c000000 16384 B'
-      - '/tmp ready \(\d+ file slots, 8 pool chunks, then heap\)'
+      - '/tmp and /run ready \(\d+ file slots, 8 pool chunks, then heap\)'
   - kind: run
-    command: ls -l /tmp
+    command: ls -l /run
     status: 0
   - kind: run
     command: cat /proc/meminfo
@@ -39,7 +39,7 @@ steps:
       free_idle: '^MemFreeBytes:\s+(\d+) B$'
 
   - kind: run
-    command: run -b ap_smoke net-ram-test --open
+    command: ap_smoke net-ram-test --open > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 10
@@ -59,7 +59,7 @@ steps:
       - '^MemLargest: +(10[89]|1[1-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,}) kB$'
 
   - kind: run
-    command: run -b wifi_daemon
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -78,7 +78,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: sleep
     seconds: 10
@@ -94,7 +94,7 @@ steps:
     count: 6
     steps:
       - kind: run
-        command: run -b ap_smoke net-ram-test --open
+        command: ap_smoke net-ram-test --open > /dev/null 2>&1 &
         status: 0
       - kind: sleep
         seconds: 8
@@ -120,7 +120,7 @@ steps:
     max: 1024
 
   - kind: run
-    command: rm -f /tmp/state/wifi /tmp/state/wifi_scan /tmp/state/wifi_survey /tmp/net_status
+    command: rm -f /run/wifi /run/wifi_scan /run/wifi_survey /run/net_status
     status: 0
   - kind: run
     command: echo 0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopq > /tmp/a

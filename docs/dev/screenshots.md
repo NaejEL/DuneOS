@@ -13,7 +13,7 @@ python tools/dbt.py screenshot --from snake-1.shot --scale 2 --crop 0,0,120,68
 
 | Option | Meaning |
 | --- | --- |
-| `--app NAME` | Launch `NAME` with `run -b`, wait `--delay` seconds (default 3), then capture. |
+| `--app NAME` | Start `NAME` as a background job (`NAME &`), wait `--delay` seconds (default 3), then capture. |
 | `--out PNG` | Output file. Default `./<stem>-<n>.png`. |
 | `--scale 1\|2` | Nearest-neighbour enlargement. |
 | `--crop X,Y,W,H` | Keep a region of the rotated image. |
@@ -21,7 +21,7 @@ python tools/dbt.py screenshot --from snake-1.shot --scale 2 --crop 0,0,120,68
 | `--to DIR`, `--mtp [SEL]` | Where to read the SD card: a mounted directory, or the board over MTP. |
 | `--from FILE` | Convert a local `.shot` file; no board needed. |
 
-The command types `shot arm`, `run -b NAME` and `shot NAME` at the board's shell
+The command types `shot arm`, `NAME > /dev/null 2>&1 &` and `shot NAME` at the board's shell
 (`shot` is shipped on the SD card of `cardputer-default` and `t-embed-default`,
 and in flash in `t-embed-release`; `cardputer-release` leaves it out, its flash
 image has no room for it, so copy `shot.dap` to `/sd/bin`),
@@ -29,40 +29,24 @@ waits for the `shot: wrote <path>` line, then reads `<path>` from the SD card.
 
 ## On the board
 
-```text
-shot arm        start recording what is drawn (arming again blanks the mirror)
-shot [STEM]     write /sd/shots/STEM-N.shot (STEM defaults to "screen"); ends the arm
-shot off        stop recording, remove the mirror (a capture already did)
-```
+The `shot` command takes a capture by hand: see its
+[page](../../apps/system/bin/shot/README.md). What matters for `dbt screenshot`:
 
-It prints one line: `shot: wrote <path>` or `shot: error: <reason>`.
-
-### CardPuter: arm first, then draw
-
-The CardPuter keeps no copy of the frame and its display bus cannot be read back.
-While armed, `libdisp` sends every area it writes to the panel to `/dev/shot0`
-too, and the kernel writes those rows into `/sd/shots/.mirror`. Only what is drawn
-**after** `shot arm` is captured: start the app after arming, or make it redraw.
-
-The shell, `g_shell`, also draws. To capture another app cleanly, stop it first:
-`stop g_shell`, then `dbt screenshot --app NAME`.
-
-Arm is for **one capture**: a successful `shot` disarms and removes the mirror,
-and an arm nobody takes within 90 s disarms by itself at the next drawn area. While
-armed every area an app draws is an SD write, so a board left armed redraws
-slowly in every app. `dbt screenshot` sends `shot off` itself when a capture fails
-or is interrupted; after a manual `shot arm` you did not follow up, type
-`shot off`.
-
-`dbt screenshot --app NAME` stops with an error when the shell's answer to
-`run -b NAME` is not `[bg] NAME` (app not found, already running): it never
-captures a blank screen. `g_shell` needs a keyboard (`requires: keyboard`), so on
-the T-Embed it draws nothing; use another app there.
-
-### T-Embed
-
-`/dev/fb0` keeps the whole frame in PSRAM. `shot` copies it, so arming is not
-needed (it is accepted and does nothing).
+- On the CardPuter, only what is drawn after `shot arm` is captured, because the
+  display bus cannot be read back. While armed, `libdisp` sends every area it writes
+  to the panel to `/dev/shot0` too, and the kernel writes those rows into
+  `/sd/shots/.mirror`. The shell, `g_shell`, also draws: to capture another app
+  cleanly, stop it first with `stop g_shell`.
+- Arming is for one capture. A successful `shot` disarms and removes the mirror, and an
+  arm nobody takes within 90 s disarms by itself at the next drawn area. While armed,
+  every area an app draws is an SD write. `dbt screenshot` sends `shot off` itself when a
+  capture fails or is interrupted.
+- `dbt screenshot --app NAME` stops with an error when the shell's answer to
+  `NAME > /dev/null 2>&1 &` is not a job line `[N] PID` (`NAME: not found`, too many
+  jobs): it never captures a blank screen. `g_shell` needs a keyboard, so on the T-Embed it draws nothing; use
+  another app there.
+- On the T-Embed, `/dev/fb0` keeps the whole frame in PSRAM and `shot` copies it, so
+  arming is not needed.
 
 ## Capture file format
 

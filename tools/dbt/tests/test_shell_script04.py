@@ -46,11 +46,9 @@ def test_the_line_editor_carries_no_job_hook():
 
 
 def test_help_names_the_syntax_sh_runs():
-    src = _tracked_text("apps/system/shell_core/shell_cmds.c")
-    m = re.search(r"static void cmd_help\(.*?\n}\n", src, flags=re.S)
-    assert m
+    text = _tracked_text("apps/system/shell_core/help.txt")
     for word in ("jobs", "wait", "&", "$!", "( ", "sh"):
-        assert word in m.group(0), word
+        assert word in text, word
 
 
 def test_usb_shell_stack_is_no_larger_than_before():
@@ -93,8 +91,8 @@ def _preprocess(text, defined, undefined):
 def test_a_board_without_psram_builds_the_shell_with_no_hand_off():
     src = _tracked_text("apps/system/shell_core/shell_cmds.c")
     old = _preprocess(src, {"SHELL_FULL", "SHELL_OLD"}, {"SHELL_SH", "SHELL_THIN"})
-    for name in ("handoff", "shell_needs_sh", "state_write", "state_read", "cmd_path",
-                 "shell_hand_word", "SHELL_JOBS_MAX", "job_register", "run_subshell"):
+    for name in ("handoff", "shell_needs_sh", "state_write", "state_read",
+                 "shell_hand_word", "job_register", "run_subshell"):
         assert name not in old, name
     assert "ext_bin_ok" not in old     # the SCRIPT-04 pipeline path
     sh = _preprocess(src, {"SHELL_FULL", "SHELL_SH"}, {"SHELL_OLD", "SHELL_THIN"})

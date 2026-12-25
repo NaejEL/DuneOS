@@ -26,7 +26,7 @@ Status: Proposed 2026-12-22. Extends [ADR 019](019-linux-device-interface-semant
 
 ## Addendum 2026-12-23: the debts of the first review are closed
 
-The review this ADR asked for was done for the commands, and each rename landed with the command that took it, **with no alias and no compatibility-name file**: a script or a profile that names an old command gets `not found`, and `tools/dbt/tests/test_linux02_names.py` fails a profile, an init file or a board script that still does. [The command reference](../user/commands.md) lists every command with its flags and its named deviations.
+The review this ADR asked for was done for the commands, and each rename landed with the command that took it, **with no alias and no compatibility-name file**: a script or a profile that names an old command gets `not found`, and `tools/dbt/tests/test_linux02_names.py` fails a profile, an init file or a board script that still does. [Each command's page](../../apps/system/bin/) lists its flags and its named deviations.
 
 | Was | Now (Linux counterpart) |
 | --- | --- |
@@ -52,3 +52,34 @@ A command takes a Linux name only when someone who knows the Linux tool succeeds
 | `companion` | `fwupdmgr` | `fwupdmgr` talks to the fwupd service and its online catalogue for every device of the PC. `companion` updates only the board's second chip, from a file already on the device, and is named after `/dev/companion<N>`. |
 
 `klog` (Linux: `dmesg`) is the next rename.
+
+## Addendum 2026-12-23: the daemons
+
+The services take the name, flags and configuration format of the Linux daemon that does their job, as subsets that refuse an unknown key by name, each with a `/data/<daemon>/` override ([ADR 080](080-per-app-data-directories.md)):
+
+| Was | Now | Configuration |
+| --- | --- | --- |
+| `logd` | `syslogd` | `/etc/syslog.conf` ([ADR 038](038-userspace-logging.md)) |
+| `telnet_shell` | `telnetd` | none; `-p PORT` |
+| `wifi_daemon` (WiFi) | `wpa_supplicant` | `/etc/wpa_supplicant/wpa_supplicant.conf`, replacing `known.yaml` ([ADR 044](044-daemon-control-plane.md)) |
+| `wifi_daemon` (SNTP) | `ntpd` | `/etc/ntp.conf` ([ADR 053](053-wall-clock-sntp-in-userspace.md)) |
+
+Compatibility: none for names. An `init.yaml` entry that names an old service (`wifi_daemon`, `logd`, `telnet_shell`) fails like any unknown app, with one log line, and `dbt system check` refuses a profile that names it. Commands keep no alias, as above. `known.yaml` is imported once into the new file (`wpa_migrate`) and left in place; that import is removed one tagged release after this change.
+
+Named deviations, each with its reason. No control socket: `wpa_supplicant`'s requests go through the app mailbox and `/run/wpa_req`, answers through `/run/wpa_reply`, because DuneOS has no `AF_UNIX` socket. `DUNEOS_SURVEY_PASSIVE` is an extension verb with the §4 reason: `wpa_ctrl` has no request that listens without probing, and Linux does it with `iw dev wlan0 scan passive`, which is wired to it. No `/dev/log` for the same `AF_UNIX` reason. `telnetd -l` accepts only `/bin/sh`, the built-in shell, because another program cannot own a socket as its console.
+
+`kb_iomatrix` stays YAML (`/data/kb_iomatrix/config.yaml`, then `/etc/kb_iomatrix/config.yaml`), by §4's exception: no Linux tool configures the latch mode of each modifier of a GPIO key matrix, since Linux keeps keymaps and sticky keys in the keyboard layout (kbd, XKB). It is now editable on the device (`restart kb_iomatrix` applies an edit), as §3 asks.
+
+`/run` replaces `/tmp/state` ([ADR 027](027-ambient-system-state.md)), and `apps/system/btn_gpio`, a stub that nothing started, is removed.
+
+## Addendum - `run` is gone, an app starts by its name (SHELL-RUN-01)
+
+`run` has no Linux counterpart and is removed: `NAME` runs an app in the foreground, `NAME &` makes it a job of the shell that read the line (`jobs`, `wait [%N|PID]`, `kill`), and `start-stop-daemon -S -b -x PATH [-- ARGS...]` is the detached launch. `$PATH` defaults to `/bin:/sd/bin:/sd/apps`; a word containing `/` is a path in every shell, with `.dap` added when missing, and an unknown name answers `NAME: not found` (127).
+
+Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&` is refused on `a && b`, on built-ins, functions, scripts and groups; a background pipeline is refused on boards without PSRAM; at most 3 jobs (`shell: too many jobs`); the job end report appears at the next prompt, not asynchronously; `dbt shell` reads the status of `cmd &` through its end mark only.
+
+## Addendum - `wpa_supplicant -B` is refused, a second copy refuses to run (FIT-01)
+
+`-B` was accepted and ignored, which breaks rule 1: a Linux flag that means something else here, or nothing, must not be accepted. DuneOS has no `fork` and no way for a running program to leave its parent, so a daemon cannot detach. `wpa_supplicant -B` now answers `wpa_supplicant: -B is not supported, use 'wpa_supplicant &'` with status 1 before it touches a file or the radio, and the usage line no longer names it. `wpa_supplicant &` is a job of the shell that read the line; `start-stop-daemon -S -b -x wpa_supplicant` is the launch that outlives it (a telnet session's jobs end with the session). A real detach is a kernel call like `daemon(3)` that would also serve `hostapd -B`; it changes the ABI and the supervisor, and it is a roadmap row, not part of this change.
+
+A second `wpa_supplicant` refuses to run: when another live program of that name exists it prints `wpa_supplicant: already running` on fd 2 and to the kernel ring and exits 1 before writing any state file. A stopped service record does not count. The shell does not refuse two instances of a program; the daemon refuses, because the control mailbox and the radio have one owner. The other daemons and the process id in the message follow with MULTI-RUN-01.

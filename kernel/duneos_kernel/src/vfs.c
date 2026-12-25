@@ -1,6 +1,7 @@
 #include "duneos/vfs.h"
 #include "duneos/vfs_errno.h"
 #include "duneos/klog.h"
+#include "duneos/hal_usb.h"
 #include "duneos/liveness_guard.h"
 #include "duneos/msc_guard.h"
 #include "duneos/sd_admin.h"
@@ -141,7 +142,7 @@ int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb)
         return 0;
     }
 #endif
-    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0 ||
+    if (strncmp(path, "/tmp", 4) == 0 || strncmp(path, "/dev", 4) == 0 || path_under(path, "/run") ||
         path_under(path, "/proc") || path_under(path, "/sys"))
         return -ENODEV;
 
@@ -813,6 +814,10 @@ static int sd_mount_sequence(bool boot)
         static const int sibling_cs[] = DUNEOS_SD_SIBLING_CS_PINS;
         for (size_t i = 0; i < sizeof(sibling_cs) / sizeof(sibling_cs[0]); i++) {
             gpio_num_t pin = (gpio_num_t)sibling_cs[i];
+            if (duneos_hal_usb_pin_shared(sibling_cs[i])) {
+                klog_w(TAG, "SD: sibling CS %d is a pad of the USB connector, left alone", sibling_cs[i]);
+                continue;
+            }
             esp_err_t e = gpio_reset_pin(pin);
             if (e == ESP_OK)
                 e = gpio_set_level(pin, 1);
@@ -1255,6 +1260,10 @@ extern void drv_usb_preinit(void);
 /* SPEC-usb-01: reads and consumes the one-shot RTC USB-mode flag. True = bring
  * up TinyUSB (mode A); false = leave the internal PHY on USB-Serial-JTAG. */
 extern bool drv_usb_boot_wants_tinyusb(void);
+#ifdef DUNEOS_USB_OTG_PHY
+/* Mode B on a chip whose connector is shared with USB-Serial-JTAG: the shell's console. */
+extern void drv_usb_mode_b_console(void);
+#endif
 #endif
 
 #ifdef SDPROBE_FAIL_CMD25
@@ -1294,6 +1303,10 @@ int duneos_vfs_init(void)
      * on power-on reset, so a cold power cycle always returns to mode A. */
     if (drv_usb_boot_wants_tinyusb())
         drv_usb_preinit();
+#ifdef DUNEOS_USB_OTG_PHY
+    else
+        drv_usb_mode_b_console();
+#endif
 #else
     drv_usb_preinit();
 #endif

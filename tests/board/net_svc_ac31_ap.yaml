@@ -17,6 +17,9 @@ steps:
     command: mkdir /data/hostapd
     status: any
   - kind: run
+    command: '[ -e /data/hostapd/hostapd.conf.keep ] || mv /data/hostapd/hostapd.conf /data/hostapd/hostapd.conf.keep'
+    status: any
+  - kind: run
     command: echo interface=ap0 > /data/hostapd/hostapd.conf
     status: 0
   - kind: run
@@ -29,11 +32,11 @@ steps:
     command: echo hw_mode=g >> /data/hostapd/hostapd.conf
     status: 0
   - kind: run
-    command: run -b hostapd
+    command: hostapd > /dev/null 2>&1 &
   - kind: sleep
     seconds: 6
   - kind: run
-    command: run -b web_hello
+    command: web_hello > /dev/null 2>&1 &
   - kind: sleep
     seconds: 3
   - kind: run

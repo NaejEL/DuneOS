@@ -39,7 +39,7 @@ static int errno_of(esp_err_t err)
     }
 }
 
-/* The link is brought up on first use: the update path must work with wifi_daemon stopped,
+/* The link is brought up on first use: the update path must work with wpa_supplicant stopped,
  * and on a board whose WiFi never started. */
 static int ready(unsigned idx)
 {

@@ -28,7 +28,7 @@ ALLOWED_FILES = {
     "tools/dbt/cli.py", "tools/dbt/tui.py",
 }
 PC_SIDE_TESTS = re.compile(r"tools/dbt/tests/test_(serial_ports|board_reset|flash_reset_per_class|"
-                           r"net_ram_04_tooling)\.py")
+                           r"net_ram_04_tooling|serialtarget)\.py")
 
 
 def git(*args):

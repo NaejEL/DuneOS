@@ -32,7 +32,7 @@ sources:
   - $SDK/ui/ui_vkbd.c
   - $SDK/ui/ui_vkbd_draw.c
   # Counts the remembered networks for the Network panel.
-  - $SDK/net/known_yaml.c
+  - $SDK/net/wpa_conf.c
   # The one-network-daemon-at-a-time rule of a board without PSRAM.
   - $SDK/net/net_exclusive.c
   - $SDK/net/net_exclusive_sys.c

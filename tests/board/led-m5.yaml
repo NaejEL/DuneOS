@@ -13,7 +13,7 @@
 #   - the two `MemFreeBytes` lines around the twenty `frames 10` runs differ by at most 256 B;
 #   - the two `bala_leds watch 60` lines: dt_max_us with the bars on at most 1000 us above the one
 #     with --off, both at most 15000, overruns=0 on both; frames with the bars on 25 fps +- 2;
-#   - the math lines fill the M5Stack Core column of docs/dev/sdk/led.md, in cycles per pixel at the
+#   - the math lines fill the M5Stack Core column of sdk/led/README.md, in cycles per pixel at the
 #     CPU clock of the M5's sdkconfig.
 # The frames printed by `bala_leds demo` for fault, fallen, wheel, balance, battery and lost do not depend
 # on the theme, so they are pinned to the host known answers (tests/host/test_bala_cli.c); the others
@@ -40,37 +40,37 @@ steps:
 
   # (b)
   - kind: run
-    command: run ledbench frames 200
+    command: ledbench frames 200
     status: 0
     timeout: 60
     expect:
       - 'ledstrip frames=200 fps=([2-9]\d\d|\d{4,})\.'
   - kind: run
-    command: run ledbench capped 120
+    command: ledbench capped 120
     status: 0
     timeout: 60
     expect:
       - 'ledstrip capped frames=120 fps=(5[7-9]\.|6[0-2]\.|63\.0)'
   - kind: run
-    command: run ledbench cap
+    command: ledbench cap
     status: 0
     timeout: 30
     expect:
       - 'ledstrip cap scale=\d+ est_ma=\d+ max_ma=\d+'
   - kind: run
-    command: run ledbench busy
+    command: ledbench busy
     status: 0
     timeout: 30
     expect:
       - 'ledstrip busy errno=EBUSY'
   - kind: run
-    command: run ledbench rmt
+    command: ledbench rmt
     status: 0
     timeout: 60
     expect:
       - 'rmt strip rc=0'
   - kind: run
-    command: run ledbench math
+    command: ledbench math
     status: 0
     timeout: 300
     expect:
@@ -106,7 +106,7 @@ steps:
     count: 20
     steps:
       - kind: run
-        command: run ledbench frames 10
+        command: ledbench frames 10
         status: 0
         timeout: 30
         expect:
@@ -117,7 +117,7 @@ steps:
 
   # (c) the 12 lines of the demo; each frame is 10 pixels x 3 bytes in hex
   - kind: run
-    command: run bala_leds demo --hold 200
+    command: bala_leds demo --hold 200
     status: 0
     timeout: 60
     expect:
@@ -136,13 +136,13 @@ steps:
 
   # (d) the jitter of the control loop with and without lights, 60 s each
   - kind: run
-    command: run bala_leds watch 60 --off
+    command: bala_leds watch 60 --off
     status: 0
     timeout: 90
     expect:
       - 'leds watch frames=0 dt_max_us=(0|[1-9]\d{0,3}|1[0-4]\d{3}|15000) overruns=0 i2c_err=0$'
   - kind: run
-    command: run bala_leds watch 60
+    command: bala_leds watch 60
     status: 0
     timeout: 90
     expect:
@@ -153,7 +153,7 @@ steps:
     command: echo ready > /tmp/bala.txt
     status: 0
   - kind: run
-    command: run -b bala
+    command: bala > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 20
@@ -169,7 +169,7 @@ steps:
   # 64 KB pool: the loader refuses it with ENOMEM and one `alloc failed` line, which is the outcome
   # the spec foresees for this step. Either answer passes; a hang or a crash does not.
   - kind: run
-    command: run ledbench busy
+    command: ledbench busy
     status: any
     timeout: 30
     expect:
@@ -182,13 +182,13 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run ledbench busy
+    command: ledbench busy
     status: 0
     timeout: 30
     expect:
       - 'ledstrip busy errno=EBUSY'
   - kind: run
-    command: run -b bala
+    command: bala > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -198,7 +198,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run ledbench busy
+    command: ledbench busy
     status: 0
     timeout: 30
     expect:

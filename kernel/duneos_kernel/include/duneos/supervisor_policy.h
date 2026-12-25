@@ -143,8 +143,7 @@ duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int co
  * designed teardown, a debug line. An app that ends on its own, or whose stop
  * was forced, left them open: a warning.
  */
-duneos_exit_log_t duneos_supervisor_fd_reclaim_log_level(bool stopped, bool was_pending,
-                                                         bool forced);
+duneos_exit_log_t duneos_supervisor_fd_reclaim_log_level(bool was_pending, bool forced);
 
 /*
  * A stop is a request, completed at a safe point (TWDT-01, ADR 060). The
@@ -325,6 +324,6 @@ bool duneos_recover_limbo_expired(uint32_t since_ms, uint32_t now_ms,
 bool duneos_recover_screen_dismissed(int exit_code);
 
 /* Whether a running slot counts as the app on screen for limbo: one that holds the
- * FB permission. A daemon an app started (wifi_daemon, hostapd) is RESTART_NO like a
+ * FB permission. A daemon an app started (wpa_supplicant, hostapd) is RESTART_NO like a
  * foreground child, so the restart policy cannot tell them apart. */
 bool duneos_recover_slot_is_foreground(bool active, uint32_t perms);

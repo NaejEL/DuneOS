@@ -263,6 +263,8 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
         assert grouped == (name == "m5stack-cardputer"), name
         if grouped:
             continue
+        if name == "guition-jc4880p443c":
+            continue  # the Guition's usb section is the intended change of PORT-P4-11 (test_bspgen_usb_otg_port.py)
         header = (now / "board_config.h").read_text(encoding="utf-8")
         assert not re.search(r"DUNEOS_SHARED_|_SHARED_ID", header), name
 
@@ -288,7 +290,7 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
         compared += 1
     assert "m5stack-cardputer" in boards
     assert not refused_by_base, refused_by_base
-    assert compared == len(boards) - 1, (compared, sorted(boards))
+    assert compared == len(boards) - 2, (compared, sorted(boards))
 
 
 def test_the_boards_that_share_pins_between_sections_are_not_refused(regenerated_root):
@@ -371,6 +373,6 @@ def test_the_board_script_parses_and_covers_the_runs():
     assert doc
     text = script.read_text(encoding="utf-8")
     for needle in ("i2cdetect -y 0", "test_pinmux hold /dev/uart1", "test_pinmux open /dev/i2c-0",
-                   "run -b radar", "run -b i2cscope", "test_pinmux logic 1 2",
+                   "radar > /dev/null 2>&1 &", "i2cscope > /dev/null 2>&1 &", "test_pinmux logic 1 2",
                    "test_pinmux cycle 50", "killall test_pinmux"):
         assert needle in text, needle

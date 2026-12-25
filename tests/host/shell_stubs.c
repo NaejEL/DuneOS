@@ -44,11 +44,16 @@ static int in_heap(const void *p)
     return 0;
 }
 
+int g_malloc_fail;   /* N > 0: the Nth allocation from now, and every one after it, fails */
+
 void *t_malloc(size_t n)
 {
+    if (g_malloc_fail > 0 && --g_malloc_fail == 0) g_malloc_fail = -1;
+    if (g_malloc_fail < 0) return NULL;
     size_t *h = malloc(n + sizeof(size_t) * 2);
     if (!h) return NULL;
     h[0] = n;
+    h[1] = 0;
     g_live++;
     g_bytes += n;
     if (g_bytes > g_peak) { g_peak = g_bytes; if (getenv("PEAKTRACE")) { fprintf(stderr, "peak %zu +%zu live=%d\n", g_peak, n, g_live); } }
@@ -57,13 +62,30 @@ void *t_malloc(size_t n)
     return h + 2;
 }
 
+/* The variable table is a long-lived block of the shell, not a leak a test can mistake for
+ * one: it counts in g_vars_live and not in g_live. */
+int g_vars_live;
+int g_vars_fail;   /* 1: the variable table cannot be taken, whatever the heap says */
+
+void *t_vars_alloc(size_t n)
+{
+    if (g_vars_fail) return NULL;
+    void *p = t_malloc(n);
+    if (!p) return NULL;
+    ((size_t *)p)[-1] = 1;
+    g_live--;
+    g_vars_live++;
+    return p;
+}
+
 void t_free(void *p)
 {
     if (!p) return;
     for (int i = 0; i < HEAP_TRACK; i++) if (g_blk[i].p == p) g_blk[i].p = NULL;
     g_bytes -= ((size_t *)p)[-2];
+    if (((size_t *)p)[-1]) g_vars_live--;
+    else g_live--;
     free((size_t *)p - 2);
-    g_live--;
 }
 
 /* ----- the filesystem: a sandbox directory -------------------------------- */
@@ -93,6 +115,27 @@ int t_stat(const char *path, struct stat *st)
 {
     char b[512];
     return stat(real(path, b, sizeof(b)), st);
+}
+
+/* The shipped help.txt as the flash image carries it, for the app a host build names. */
+int stub_install_help(const char *app)
+{
+    FILE *in = fopen("../../apps/system/shell_core/help.txt", "r");
+    if (!in) return -1;
+    char p[512], d[320];
+    snprintf(d, sizeof(d), "/share");
+    mkdir(real(d, p, sizeof(p)), 0777);
+    snprintf(d, sizeof(d), "/share/%s", app);
+    mkdir(real(d, p, sizeof(p)), 0777);
+    snprintf(d, sizeof(d), "/share/%s/help.txt", app);
+    FILE *out = fopen(real(d, p, sizeof(p)), "w");
+    if (!out) { fclose(in); return -1; }
+    char buf[512];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
+    fclose(in);
+    fclose(out);
+    return 0;
 }
 
 int t_unlink(const char *path)
@@ -175,12 +218,16 @@ ch_t g_ch[MAX_CH];
 int  g_next_pid = 100;
 char g_job_out[2048];
 int  g_job_outlen;
+char g_job_err[256];
 int  g_stops[32], g_nstops;
 int  g_wait_calls;
 int  g_spawn_fail;
 int  g_job_end_after;
 int  g_live_at_spawn;
 int  g_spawn_log[32], g_nlog;
+int  g_last_upstream;
+int  g_kills[32], g_kill_sigs[32], g_nkills;
+int  g_select_after, g_select_fail;
 char g_spawn_paths[32][128];
 int (*g_sh_hook)(int argc, char **argv);
 int  g_sh_hang;
@@ -208,6 +255,7 @@ void ch_reset(void)
 {
     memset(g_ch, 0, sizeof(g_ch));
     g_job_outlen = 0;
+    g_job_err[0] = '\0';
     g_nstops = 0;
     g_wait_calls = 0;
     g_live_at_spawn = 0;
@@ -219,11 +267,15 @@ void ch_reset(void)
     g_next_pid = 100;
     g_launches = 0;
     g_sh_hang = 0;
+    g_last_upstream = 0;
+    g_nkills = 0;
+    g_select_after = g_select_fail = 0;
 }
 
 int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)
 {
-    (void)upstream; (void)pipe_out;
+    (void)pipe_out;
+    g_last_upstream = upstream;
     const char *base = strrchr(path, '/');
     snprintf(g_child, sizeof(g_child), "%.60s", base ? base + 1 : path);
     char *dot = strstr(g_child, ".dap");
@@ -274,6 +326,9 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
         memcpy(c->out, g_job_out, (size_t)g_job_outlen);
         c->outlen = g_job_outlen;
         g_job_outlen = 0;
+        snprintf(c->err, sizeof(c->err), "%s", g_job_err);
+        c->errlen = (int)strlen(c->err);
+        g_job_err[0] = '\0';
         c->end_after = g_job_end_after;
         g_job_end_after = 0;
     }
@@ -369,6 +424,21 @@ int duneos_child_wait(int pid, int *code, void (*sink)(const char *, int, void *
     return duneos_child_wait_err(pid, code, sink, ctx, NULL, NULL, timeout_ms);
 }
 
+int t_kill(int pid, int sig)
+{
+    if (g_nkills < 32) { g_kills[g_nkills] = pid; g_kill_sigs[g_nkills++] = sig; }
+    child_end(pid, 128 + sig);
+    return 0;
+}
+
+int t_select(int n, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
+{
+    (void)n; (void)r; (void)w; (void)e; (void)tv;
+    if (g_select_fail) return -1;
+    if (g_select_after > 0 && --g_select_after == 0) return 1;
+    return 0;
+}
+
 int duneos_child_stop(int pid)
 {
     if (g_nstops < 32) g_stops[g_nstops++] = pid;
@@ -378,6 +448,8 @@ int duneos_child_stop(int pid)
 
 void shell_stubs_reset(void)
 {
+    g_malloc_fail = 0;
+    g_vars_fail = 0;
     g_exited = 0;
     g_exit_code = 0;
     g_efault = 0;

@@ -37,6 +37,11 @@ int duneos_child_getppid(const duneos_child_t *c)
     return c->ppid > 0 ? c->ppid : DUNEOS_PID_BOOT;
 }
 
+bool duneos_child_wants_cappool(const duneos_child_t *c, bool has_own_pool)
+{
+    return c && !has_own_pool && !c->background;
+}
+
 duneos_child_t *duneos_child_reserve(duneos_child_table_t *t, const void *parent, int *err)
 {
     duneos_child_t *free_slot = NULL;

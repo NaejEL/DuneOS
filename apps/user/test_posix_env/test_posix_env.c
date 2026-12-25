@@ -2,7 +2,7 @@
  * test_posix_env — board check for POSIX-04: getenv/setenv/unsetenv, the
  * environment a child inherits, its 512 byte bound, and the allocator.
  *
- *   run test_posix_env            every check, ends with the count
+ *   test_posix_env            every check, ends with the count
  *   (spawned by itself)           test_posix_env child  — the child side
  */
 
@@ -61,7 +61,7 @@ static int write_args(const char *mode)
  * loads is it. */
 static int spawn_self(const char *mode, int *pid)
 {
-    static const char *const dirs[] = { "/sd/apps/", "/sd/bin/", "/bin/" };
+    static const char *const dirs[] = { "/bin/", "/sd/bin/", "/sd/apps/" };
     int rc = -ENOENT;
     for (unsigned i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
         char path[64];

@@ -471,11 +471,10 @@ def test_reboot_and_usbmode_are_in_flash(name):
 
 
 # These profiles have a shell and no usbmode on purpose: their boards enable no TinyUSB CDC
-# port (the plain ESP32s have no USB peripheral at all, the Guition's console is USB-Serial/JTAG),
+# port (the plain ESP32s have no USB peripheral at all),
 # so the group skips usbmode there (it declares `usb_cdc`). The exemption is checked against
 # board.yaml below so it cannot outlive that fact.
-USBMODE_EXEMPT = {"guition-jc4880p443c-default": "guition-jc4880p443c",
-                  "kincony-a16-default": "kincony-A16",
+USBMODE_EXEMPT = {"kincony-a16-default": "kincony-A16",
                   "m5stack-core-default": "m5stack-core",
                   "m5stack-core-netram": "m5stack-core",
                   "m5stack-core-led": "m5stack-core"}

@@ -6,7 +6,7 @@
  * liveness guard fires, and the manifest sets neither wdt_timeout_ms nor
  * heap_size. TinyUSB and MTP keep answering.
  *
- * Expected after `run test_block` from usb_shell: no echo. `dbt reboot
+ * Expected after `test_block` from usb_shell: no echo. `dbt reboot
  * --download` still reaches the ROM port with no physical action, and a plain
  * `dbt reboot` brings DuneOS back.
  *

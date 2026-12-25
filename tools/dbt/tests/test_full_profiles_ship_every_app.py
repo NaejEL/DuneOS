@@ -46,11 +46,14 @@ def _is_fixture(name: str) -> bool:
 FIXTURE_REASON = "test or QEMU fixture: no user runs it, the gates do"
 EXCLUDED = {
     "uart_shell": "alternative console shell: full boots usb_shell (BRICK-01 recovery path)",
-    "telnet_shell": "alternative console shell: a network login service of cardputer-net",
+    "telnetd": "alternative console shell: a network login service of cardputer-net",
     "jtag_shell": "alternative console shell: needs a usb_jtag board",
     "poll_smoke": "board check for poll(), side-loaded with `dbt deploy` and deleted after the run",
-    "btn_gpio": "retired by INPUT-ISR-01: the kernel arms the buttons (ADR 069); delete this row with apps/system/btn_gpio",
     "ap_smoke": "board check for the soft-AP, side-loaded with `dbt deploy` and deleted after the run",
+    "rx": "serial deploy tool: only a board with a UART console and no USB file transfer carries it",
+    "rb": "serial deploy tool: only a board with a UART console and no USB file transfer carries it",
+    "stty": "serial deploy tool: only a board with a UART console and no USB file transfer carries it",
+    "sha256sum": "serial deploy tool: only a board with a UART console and no USB file transfer carries it",
 }
 # Producers of /dev/input/event0 for one board topology: the marker capability
 # `input` has no board key, so dbt cannot tell a keyboard board from a button one.

@@ -195,9 +195,9 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
     assert "poll_smoke must be on the SD card first" in header
     shape = [(s["kind"], s.get("command") or s.get("seconds")) for s in steps]
     assert shape == [
-        ("wait_prompt", None), ("run", "run -b poll_smoke"), ("sleep", 7),
+        ("wait_prompt", None), ("run", "poll_smoke > /dev/null 2>&1 &"), ("sleep", 7),
         ("run", "stop poll_smoke"), ("klog", None), ("reboot", None),
-        ("run", "run -b poll_smoke"), ("sleep", 18), ("run", "stop poll_smoke"),
+        ("run", "poll_smoke > /dev/null 2>&1 &"), ("sleep", 18), ("run", "stop poll_smoke"),
         ("klog", None)]
     klogs = [s for s in steps if s["kind"] == "klog"]
     safe = "'poll_smoke' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms"
@@ -215,13 +215,13 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
 def test_posix_rerun_script_runs_each_keeper_twice_with_free_between(tmp_path):
     steps, text = _script(tmp_path, "tests/board/posix-rerun.yaml")
     apps = ["threads", "sync", "fdio", "signals", "timeconv", "spawn", "sockets"]
-    runs = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("run ")]
-    assert runs == [f"run posixts_{a}" for a in apps for _ in range(4 if a == "spawn" else 2)]
+    runs = [s["command"] for s in steps if s["kind"] == "run" and s["command"].startswith("posixts_")]
+    assert runs == [f"posixts_{a}" for a in apps for _ in range(4 if a == "spawn" else 2)]
     shape = [s["command"].replace("cat /proc/meminfo", "free") if s["kind"] == "run" else s["kind"] for s in steps]
     for i, cmd in enumerate(shape):
-        if cmd.startswith("run posixts_"):
+        if cmd.startswith("posixts_"):
             assert shape[i + 1] == "free"
-    spawn = [i for i, c in enumerate(shape) if c == "run posixts_spawn"]
+    spawn = [i for i, c in enumerate(shape) if c == "posixts_spawn"]
     assert spawn[1] + 1 < spawn[2] and spawn[2] + 1 < spawn[3]
     assert steps[spawn[1] + 1]["command"] == "cat /proc/meminfo"
     cap = steps[spawn[1] + 1]["capture"]["spawn_2"]
@@ -236,7 +236,7 @@ def test_posix_rerun_script_runs_each_keeper_twice_with_free_between(tmp_path):
     assert shape[:3] == ["reboot", "sleep", "free"]
     sleep = [s for s in steps if s["kind"] == "sleep"]
     assert len(sleep) == 2 and sleep[0]["seconds"] >= 30 and sleep[1]["seconds"] > 120
-    assert "wifi_daemon" in text.split("steps:")[0]
+    assert "wpa_supplicant" in text.split("steps:")[0]
 
 
 def test_every_app_mutex_entry_point_records_what_it_makes():
@@ -257,7 +257,7 @@ def test_every_app_mutex_entry_point_records_what_it_makes():
 
 # --- D4: board-script patterns ----------------------------------------------
 
-# `run ledbench ring` as the T-Embed printed it on 2026-12-21 (SD card, ledbench from the branch).
+# `ledbench ring` as the T-Embed printed it on 2026-12-21 (SD card, ledbench from the branch).
 LEDRING_1221 = """\
 ledring geometry size=8 offset=0 dir=cw
 ledring observers n=4 write=EBADF
@@ -286,7 +286,7 @@ def _judge(step, output):
 
 def _ring_step(tmp_path, script="tests/board/ledring.yaml"):
     steps, _ = _script(tmp_path, script)
-    return next(s for s in steps if s["kind"] == "run" and s["command"] == "run ledbench ring")
+    return next(s for s in steps if s["kind"] == "run" and s["command"] == "ledbench ring")
 
 
 def test_the_ledring_step_accepts_the_real_1221_output_with_every_expect(tmp_path):
@@ -441,16 +441,16 @@ def test_posix_suite_bounds_the_loss_outside_the_network_and_settles_before_its_
     shape = [s.get("command", s["kind"]).replace("cat /proc/meminfo", "free") for s in steps]
     loss = shape.index("loss")
     assert steps[loss]["limit"] == 1024
-    assert shape.index("run posixts_ifaces") > loss
+    assert shape.index("posixts_ifaces") > loss
     last_free = len(shape) - 1 - shape[::-1].index("free")
     sleeps = [i for i, s in enumerate(steps) if s["kind"] == "sleep"]
     assert sleeps and sleeps[-1] < last_free
     assert steps[sleeps[-1]]["seconds"] > 2 * 60
-    assert shape.index("run posixts_sockets") < sleeps[-1]
+    assert shape.index("posixts_sockets") < sleeps[-1]
     captured = [i for i, s in enumerate(steps) if s["kind"] == "run" and s.get("capture")]
     first_free = shape.index("free")
-    pass_one = [c for c in shape[first_free + 1:captured[0]] if c.startswith("run ")]
-    pass_two = [c for c in shape[captured[0] + 1:captured[1]] if c.startswith("run ")]
+    pass_one = [c for c in shape[first_free + 1:captured[0]] if c.startswith("posixts_")]
+    pass_two = [c for c in shape[captured[0] + 1:captured[1]] if c.startswith("posixts_")]
     assert pass_two and sorted(pass_one) == sorted(pass_two)
 
 

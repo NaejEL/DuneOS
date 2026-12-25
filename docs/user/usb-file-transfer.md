@@ -7,6 +7,13 @@ app can still launch or write a file.
 
 `dbt` can also write the card for you over MTP: see [Putting apps on the SD card from your PC](deploying.md).
 
+This works on the M5Stack CardPuter, the LilyGo T-Embed CC1101 and the Guition JC4880P443C.
+On the Guition use the USB-C connector you flash it through; the other one, the "high
+speed" connector, carries no DuneOS function and only powers the board. The Guition's
+connector is shared with the chip's USB-Serial/JTAG unit, which DuneOS gives back to the
+chip every time the board restarts (see [Flashing](flashing.md)): you plug in one cable and
+get the shell, the card and flashing.
+
 What you see is a device called "DuneOS Storage" with one storage, "SD card". You can browse
 folders, copy files both ways, create folders and delete files and folders. Renaming and
 moving are not supported: copy the file under its new name, then delete the old one.
@@ -41,3 +48,8 @@ macOS has no built-in MTP support. Install a third-party client such as
   first enters download mode by itself, or run `dbt reboot --download`. By hand: `reboot
   download` from the shell, or in the worst case the knob held at reset on the
   T-Embed (see [Flashing](flashing.md)).
+- The Guition is a full-speed USB device: expect copies of a few hundred KB/s, not the
+  megabytes per second of a card reader.
+- Pulling the cable while the battery keeps the board on does not end the session on the
+  board's side: the next connection starts a new one. Until then `sd eject` can answer
+  busy.

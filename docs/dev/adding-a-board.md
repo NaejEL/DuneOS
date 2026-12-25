@@ -167,6 +167,18 @@ carries a display and an SD card on one host.
 | `sd_card` | mapping | `interface: spi` (the default), `spi_id:` (references a `spi[].id`), `cd_pin:` (`-1` if none), optional `freq_khz:` (20000 default, or 40000: the SD host clock, which is not the bus's `max_freq_hz`). `interface: sdmmc` (cpu `esp32p4` only) replaces `spi_id` with `slot:` (0 or 1), `width:` (1 or 4), `clk_pin:`, `cmd_pin:`, `d0_pin:` (and `d1_pin:`..`d3_pin:` at width 4), and `ldo_chan:` (1..4) with `ldo_mv: 3300` when the card is powered from an on-chip LDO channel; bspgen refuses a missing or repeated pin, a width other than 1 or 4, an SPI key, and `has_sd: false` beside the section. Any other section's `cs_pin` declared on the SD's SPI host (the display's host included, in either declaration form) is driven high before the SD mount. |
 | `has_sd` | bool | Default `true`; set `false` on boards with no card slot, or whose slot the kernel cannot drive yet (the kernel mounts a card over SPI only, so an SDMMC slot declares `has_sd: false`). |
 
+### USB
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `usb.mode` | string | `otg` (TinyUSB owns the connector), `jtag` (USB-Serial/JTAG console only). |
+| `usb.vid`, `usb.pid` | int | The identifiers of the running board; the S3 boards use `0x303A` / `0x4DAE`, which `dbt` selects on. |
+| `usb.mtp` | mapping | `backend: sd` serves `/sd` over MTP. `usb.msc` replaces it and is exclusive. |
+| `usb.cdc` | mapping | `enabled: true` adds the serial port the `usb_shell` uses. |
+| `usb.otg_port` | mapping | ESP32-P4 only, and required by `usb.mode: otg` there: `speed: full` and `phy: 0`, each cited. The P4 has two full-speed PHYs (PHY 0 on GPIO24/25, PHY 1 on GPIO26/27) and a high-speed controller; USB-Serial/JTAG is on PHY 0 by default, so the board must say which port its connector is. bspgen refuses any other value, the key on another cpu, `mode: otg` without it, and another section that claims GPIO24 or GPIO25. It emits `DUNEOS_USB_OTG_PHY` and puts the CDC bulk transfer at one packet. |
+
+A board with `usb.otg_port` shares its connector between the OTG controller and the chip's USB-Serial/JTAG unit: the kernel takes PHY 0 for TinyUSB and gives it back before every restart ([USB MTP](usb-mtp.md)). It keeps `console: none` and starts both `usb_shell` (`restart: always`) and `jtag_shell` in its profile.
+
 ### Capability facts in `/board.info`
 
 Four keys of the kernel's `/board.info` come straight from board.yaml, with no
@@ -275,7 +287,7 @@ generated header and drive the chip in userspace.
 
 | Section | Key fields |
 | --- | --- |
-| `leds` | list of `id` (unique), `pin`, `type` (`gpio`, `ws2812` or `sk6812`), `active_high` (a plain LED's polarity; a strip has none, so `false` on a strip is refused), and for a strip `size` (1 to 512 pixels, default 1), `order` (the wire order of the colours: `grb` by default, or `rgb`, `brg`, `rbg`, `gbr`, `bgr`), `max_brightness` (1 to 255, default 255) and `max_ma` (the current budget in milliamps, 1 to 65535, default 100). Each strip entry gives the board a `/dev/ledstrip<N>` node, numbered in declaration order, up to four strips. The strip's data pin must not be claimed by another section. A strip may also list `segments:` (up to 8, each `name` `[a-z][a-z0-9_]*`, `start`, `len`, `reverse`; segments stay inside `size` and do not overlap): a board fact for apps, which get `DUNEOS_LEDSTRIP_SEG_<NAME>_START`, `_LEN` and `_REVERSE`; the kernel ignores them. RGBW chips are not supported. A strip that circles the encoder adds `ring: {around: encoder, offset: 0, direction: cw}` (`offset` is the pixel under the zero detent, `direction` the way the pixels count; `cw` or `ccw`; one ring per encoder, at most 16 pixels), which turns on the kernel's input feedback. See [LED strips and colour maths](sdk/led.md). |
+| `leds` | list of `id` (unique), `pin`, `type` (`gpio`, `ws2812` or `sk6812`), `active_high` (a plain LED's polarity; a strip has none, so `false` on a strip is refused), and for a strip `size` (1 to 512 pixels, default 1), `order` (the wire order of the colours: `grb` by default, or `rgb`, `brg`, `rbg`, `gbr`, `bgr`), `max_brightness` (1 to 255, default 255) and `max_ma` (the current budget in milliamps, 1 to 65535, default 100). Each strip entry gives the board a `/dev/ledstrip<N>` node, numbered in declaration order, up to four strips. The strip's data pin must not be claimed by another section. A strip may also list `segments:` (up to 8, each `name` `[a-z][a-z0-9_]*`, `start`, `len`, `reverse`; segments stay inside `size` and do not overlap): a board fact for apps, which get `DUNEOS_LEDSTRIP_SEG_<NAME>_START`, `_LEN` and `_REVERSE`; the kernel ignores them. RGBW chips are not supported. A strip that circles the encoder adds `ring: {around: encoder, offset: 0, direction: cw}` (`offset` is the pixel under the zero detent, `direction` the way the pixels count; `cw` or `ccw`; one ring per encoder, at most 16 pixels), which turns on the kernel's input feedback. See [LED strips and colour maths](../../sdk/led/README.md). |
 | `gpio_expanders` | list of `type` (`sx1509`, `pcf8574`, `mcp23017`), `i2c_addr`, `i2c_id`, `pins`, `direction` (`input`/`output`). |
 | `kconfig` | list of raw `CONFIG_*=...` lines, emitted verbatim. The untyped escape hatch for Kconfig bspgen does not model — prefer a typed key (e.g. `main_task_stack`) when one exists, since only those are validated. |
 

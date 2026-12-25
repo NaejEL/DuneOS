@@ -99,6 +99,14 @@ if(CONFIG_DUNEOS_DRV_FB_DSI)
     )
 endif()
 
+# The connector shared by USB-Serial-JTAG and the full-speed OTG controller (hal_usb.h): the PHY
+# selector, the words that survive a reset and the low-power watchdog. Empty unless the board
+# declares usb.otg_port (DUNEOS_USB_OTG_PHY).
+if(CONFIG_DUNEOS_DRV_USB_CDC)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb.c"
+         "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_pin.c")
+endif()
+
 list(APPEND DUNEOS_KERNEL_REQUIRES
     riscv               # the RISC-V counterpart of the `xtensa` component
     esp_hw_support
@@ -121,6 +129,7 @@ if(IDF_TARGET STREQUAL "esp32p4")
         esp_lcd         # hal_dsi_display.c: DSI bus, DBI command channel, DPI panel
         esp_driver_ppa  # hal_dsi_display.c: the rotating copy
         esp_mm          # hal_dsi_display.c: esp_cache_msync
+        esp_driver_usb_serial_jtag  # drv_usb.c: the shell's console in mode B
     )
 endif()
 

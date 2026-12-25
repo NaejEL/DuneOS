@@ -6,12 +6,16 @@ apps_flash:
 # cannot run (no SD card, display, battery or input device).
 - {group: cli-core}
 - uart_shell
-- wifi_daemon
+- wpa_supplicant
+- wpa_migrate
+- ntpd
 - networking
 init_flash:
 - path: /bin/uart_shell.dap
   restart: always
-- path: /bin/wifi_daemon.dap
+- path: /bin/wpa_supplicant.dap
+  restart: always
+- path: /bin/ntpd.dap
   restart: always
 - path: /bin/networking.dap
   restart: no

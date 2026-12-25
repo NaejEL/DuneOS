@@ -3,7 +3,7 @@
  *
  *   companion list     one line per companion: running and pinned version, the catalogue
  *                      image on this device, recovery, verdict
- *   companion check    list, publish it as /tmp/companions, and say whether the last update
+ *   companion check    list, publish it as /run/companions, and say whether the last update
  *                      took (the one-shot of init.yaml)
  *   companion update [ID] [--dry-run] [--yes] [--force --reason "<why>"]
  *                      with no ID, the first companion
@@ -39,7 +39,7 @@ extern int duneos_supervisor_stop_by_name(const char *name);
 #define CATALOGUE_MAX    4096
 #define LOG_PATH         "/sd/var/log/companion.log"
 #define PENDING_PATH     "/companion.pending"
-#define PUBLISH_PATH     "/tmp/companions"
+#define PUBLISH_PATH     "/run/companions"
 #define RESTART_WAIT_S   6
 
 static const char *const FIRMWARE_DIRS[] = { "/lib/firmware", "/sd/lib/firmware" };
@@ -465,7 +465,7 @@ static int cmd_apply(const fwupd_args_t *a)
 
     /* The radio is the companion's job and an update is traffic on the same link: stop the
      * daemon that owns it. The reboot below brings it back. */
-    duneos_supervisor_stop_by_name("wifi_daemon");
+    duneos_supervisor_stop_by_name("wpa_supplicant");
 
     stream_ctx_t ctx = { .dev = dev, .img = open(r.path, O_RDONLY) };
     if (ctx.img < 0) {

@@ -54,7 +54,7 @@ Whichever link driver starts first starts lwIP, once: the WiFi and the Ethernet 
 
 ## One network daemon at a time
 
-A board with no PSRAM (the CardPuter) cannot hold `wifi_daemon` and `hostapd`: they share the
+A board with no PSRAM (the CardPuter) cannot hold `wpa_supplicant` and `hostapd`: they share the
 radio, and their code does not fit the exec pool together with a foreground app. As NetworkManager
 does for a Wi-Fi device, the rule is kept by the programs a person uses, not by the kernel or the
 daemons: Settings (access point) and the `wifi` and `wifiscan` apps (station) start a daemon only
@@ -65,7 +65,7 @@ starts the other; if it does not leave, nothing starts and the app says so. `net
 nothing. `netx_*` is pure: a host test fakes the slot list, the stop, the launch and `/board.info`.
 
 The shell stays free, as `ifup`, `hostapd` and `wpa_supplicant` do on Linux. Starting both by hand
-(`run -b wifi_daemon`, `run -b hostapd`) is allowed and at your own risk: on a board without PSRAM an
+(`wpa_supplicant &`, `hostapd &`) is allowed and at your own risk: on a board without PSRAM an
 app may then fail to load.
 
 The loader places apps of at most `DUNEOS_EXEC_POOL_TOP_MAX` bytes (daemons, services, commands) at
@@ -74,28 +74,47 @@ app is resident does not split the room that app leaves.
 
 ## Boards without a network layer
 
-`ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints `no default route`. `lo` is listed whenever the stack runs.
+`ifconfig` runs on every board. Where the kernel has no network layer (no WiFi and no Ethernet), `socket()` fails with `EAFNOSUPPORT`, the interface list is empty and the command prints nothing for them. `lo` is listed whenever the stack runs.
 
 ## Services
 
-Addressing, the access point and the DHCP server are three small programs that read plain
-text files, the way their Linux namesakes do. Each documents the subset it accepts, and
-refuses a key outside it by name instead of ignoring it.
+Addressing, the access point and the DHCP server are small programs that read plain
+text files, the way their Linux namesakes do. Each has a page that documents the subset it
+accepts, and refuses a key outside it by name instead of ignoring it.
 
 | Program | Reads | Does |
 | --- | --- | --- |
-| `networking` | `/etc/network/interfaces` | applies the stanzas with `ifup`, then as each interface first appears; exits when all are applied |
-| `ifup`, `ifdown` | the same file | address, route, metric and method of one interface, or `-a` for every `auto` one |
-| `hostapd` | `/etc/hostapd/hostapd.conf` | runs the soft access point `ap0` from the file |
-| `dnsmasq` | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
-| `hostapd_cli` | `/tmp/state/hostapd` | `status`, `all_sta`, `enable`, `disable`, `reload` |
+| [`networking`](../../apps/system/networking/README.md) | `/etc/network/interfaces` | applies each stanza when its interface first appears; exits when all are applied |
+| [`ifup`](../../apps/system/bin/ifup/README.md), [`ifdown`](../../apps/system/bin/ifdown/README.md) | the same file | address, route, metric and method of one interface, or `-a` for every `auto` one |
+| [`hostapd`](../../apps/system/hostapd/README.md) | `/etc/hostapd/hostapd.conf` | runs the soft access point `ap0` from the file; [`hostapd_cli`](../../apps/system/bin/hostapd_cli/README.md) drives it |
+| [`dnsmasq`](../../apps/system/dnsmasq/README.md) | `/etc/dnsmasq.conf` | serves DHCP on an interface that `ifup` addressed |
+| [`wpa_supplicant`](../../apps/system/wpa_supplicant/README.md) | `/etc/wpa_supplicant/wpa_supplicant.conf` | keeps the station association and the saved networks; [`wpa_cli`](../../apps/system/bin/wpa_cli/README.md) drives it |
+| [`ntpd`](../../apps/system/ntpd/README.md) | `/etc/ntp.conf` | sets the clock over SNTP when the board has a default route |
+| [`telnetd`](../../apps/system/telnetd/README.md) | none | the shell over TCP |
 
 A file in `/data/<name>/` replaces the one in `/etc` as a whole (`/data/network/interfaces`,
 `/data/hostapd/hostapd.conf`, `/data/dnsmasq/dnsmasq.conf`). `/data` is the board's
 internal flash, not the SD card, and is not visible over MTP. Write the files on the device
-with `edit` or `echo ... >`. See the references: [interfaces](reference/interfaces.md),
-[hostapd.conf](reference/hostapd-conf.md), [dnsmasq.conf](reference/dnsmasq-conf.md),
-[hostapd_cli](reference/hostapd-cli.md) and [wget](reference/wget.md).
+with `edit` or `echo ... >`.
+
+### The files under `/run`
+
+The services and the kernel publish their state as files under `/run`. It is a second mount of
+the same RAM store as `/tmp`, so it costs no extra RAM and is empty after every boot.
+
+| File | Written by | Holds |
+| --- | --- | --- |
+| `/run/wifi` | `wpa_supplicant` | the WiFi state that Settings and the status bars read (binary) |
+| `/run/net_status` | `wpa_supplicant` | text `ip=`, `gw=`, `netmask=`, `ssid=`, `rssi=`, for the WiFi app |
+| `/run/wpa_req`, `/run/wpa_reply` | `wpa_cli` and apps, `wpa_supplicant` | a request and its answer, see [the control interface](../../apps/system/wpa_supplicant/control-interface.md) |
+| `/run/hostapd`, `/run/dnsmasq` | `hostapd`, `dnsmasq` | their state |
+| `/run/network/ifstate` | `ifup`, `ifdown`, `networking` | the configured interfaces |
+| `/run/ntpd_streak` | `ntpd` | two counters of failures in a row, so that a repeated failure is logged only a few times |
+| `/run/kbd` | `kb_iomatrix` | the keyboard modifiers that are on (binary) |
+| `/run/companions` | `companion check` | the companion chips found |
+| `/run/recover` | the kernel | text `app=`, `error=`: the app the [`recover`](../../apps/user/recover/README.md) screen reports |
+| `/run/stack` | the kernel | the boot stack record (binary) |
+| `/run/netmem`, `/run/lwipstats` | the kernel | the network memory ledger and, in calibration builds, lwIP's pools |
 
 ### Boot flow
 
@@ -107,7 +126,7 @@ stanza (and any `auto` interface not registered yet) when the interface first ap
 registry keeps the configuration across link loss. An image of your own opts in with
 `path: /bin/networking.dap`, `restart: no`.
 
-`hostapd` and `dnsmasq` are started by hand (`run -b hostapd`) or from your own `init.yaml`.
+`hostapd` and `dnsmasq` are started by hand (`hostapd &`) or from your own `init.yaml`.
 `hostapd` uses 192.168.4.1/24 and a built-in pool of .2 to .9 until `ifup` gives `ap0` a
 static address, then restarts the link with that address alone. `dnsmasq` never sets an
 address: it waits for the `inet static` one, and says `EADDRNOTAVAIL` when the interface has
@@ -117,7 +136,7 @@ a built-in or DHCP-client address.
 
 Each is a file written on the device. None of them contains a real passphrase.
 
-**Station only.** Nothing to write: `wifi_daemon` keeps the association and the kernel's DHCP
+**Station only.** Nothing to write: `wpa_supplicant` keeps the association and the kernel's DHCP
 client addresses `wlan0`. To pin the metric:
 
 ```text
@@ -126,7 +145,7 @@ iface wlan0 inet dhcp
     metric 600
 ```
 
-**Access point only, hostapd alone** (`/data/hostapd/hostapd.conf`), then `run -b hostapd`.
+**Access point only, hostapd alone** (`/data/hostapd/hostapd.conf`), then `hostapd &`.
 The address is the built-in 192.168.4.1/24 with a DHCP pool of .2 to .9:
 
 ```text
@@ -170,7 +189,7 @@ iface eth0 inet static
 
 ### `ifdown wlan0`
 
-`ifdown wlan0` clears `IFF_UP`: `wifi_daemon` publishes the link down and stops reconnecting.
+`ifdown wlan0` clears `IFF_UP`: `wpa_supplicant` publishes the link down and stops reconnecting.
 `ifup wlan0` sets it up again; reconnecting is `wpa_cli reconnect`.
 
 ### Who can read the passphrase
@@ -178,5 +197,5 @@ iface eth0 inet static
 `/data/hostapd/hostapd.conf` holds the passphrase in clear text. It is readable by every app
 whose manifest declares `FS_READ` (`cat`, `grep`, `edit`, the shells, Settings, hostapd) and
 writable by every app with `FS_WRITE`. It is not served over MTP and is never on the SD card.
-`/data/wifi/known.yaml` has the same exposure. A per-path permission for `/data` secrets is
+`/data/wpa_supplicant/wpa_supplicant.conf` has the same exposure. A per-path permission for `/data` secrets is
 not there yet.

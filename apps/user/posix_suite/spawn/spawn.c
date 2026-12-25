@@ -163,7 +163,7 @@ PSX_CASE_BOARD(spawn_exit_status, "posix_spawnp,waitpid,wait,getpid,getppid",
 PSX_CASE_BOARD(spawn_by_path, "posix_spawn,waitpid",
                "spawns a DuneOS app image; a host has none")
 {
-    static const char *const dirs[] = { "/sd/apps/", "/sd/bin/", "/bin/" };
+    static const char *const dirs[] = { "/bin/", "/sd/bin/", "/sd/apps/" };
     char path[PATH_CHARS];
     pid_t pid = 0;
     int rc = ENOENT;

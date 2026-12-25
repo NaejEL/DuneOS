@@ -115,6 +115,10 @@ associations ([[ADR-015]], [[ADR-023]], [[ADR-026]]).
 
 The battery is no longer an ambient blob: `/tmp/battery` and `AMBIENT_BATTERY_PATH` are removed, and the status bar and every reader take it from `/sys/class/power_supply/battery/` ([ADR 084](084-sysfs-and-proc-attribute-tree.md)). The Wi-Fi and keyboard blobs stay.
 
+## Addendum 2026-12-23: the state moved to `/run`
+
+The ambient files left `/tmp/state/` for `/run/`, as Linux keeps runtime state: `/run/wifi`, `/run/kbd`, `/run/stack`, `/run/netmem`, `/run/lwipstats`, and the text files `/run/net_status` and `/run/companions`, which used to sit loose in `/tmp`. The services' own state follows: `/run/hostapd`, `/run/dnsmasq`, `/run/network/ifstate`, and the control channel `/run/wpa_req` and `/run/wpa_reply` ([ADR 044](044-daemon-control-plane.md)). `/run` is a second mount of the same tmpfs backend as `/tmp`, over one store, so it adds no RAM and one mount-table entry; its files are the same files, and a daemon's write-once rule (ADR 034 addendum) is unchanged. `ambient.h` is the single source of the paths (`AMBIENT_*_PATH`). The binary formats and their reasons are unchanged, only the path moved. Nothing reads `/tmp/state` any more, and no compatibility path exists.
+
 ## Cross-references
 
 - [[ADR-005]] — path conventions (`/tmp` tmpfs vs `/etc` config split).

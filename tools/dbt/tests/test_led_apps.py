@@ -75,24 +75,24 @@ def test_both_apps_ship_in_the_two_full_profiles():
 def test_the_board_script_is_the_one_the_spec_names():
     script = yaml.safe_load((REPO_ROOT / "tests" / "board" / "ledstrip.yaml").read_text())
     commands = [s.get("command") for s in script["steps"] if s["kind"] == "run"]
-    for needle in ("ls /dev", "run ledbench frames 200", "run ledbench capped 120", "run ledbench cap",
-                   "run ledbench busy", "run ledbench rmt", "run ledbench math"):
+    for needle in ("ls /dev", "ledbench frames 200", "ledbench capped 120", "ledbench cap",
+                   "ledbench busy", "ledbench rmt", "ledbench math"):
         assert needle in commands
-    assert commands.count("run ledbench frames 10") == 20
+    assert commands.count("ledbench frames 10") == 20
     assert commands.count("cat /proc/meminfo") == 2
 
 
 def test_the_doc_snippet_is_the_one_the_host_test_compiles():
-    doc = (REPO_ROOT / "docs" / "dev" / "sdk" / "led.md").read_text()
+    doc = (REPO_ROOT / "sdk" / "led" / "README.md").read_text()
     section = doc.split("## A status LED in a few lines", 1)[1]
     block = re.search(r"```c\n(.*?)```", section, flags=re.S).group(1)
     assert block == (REPO_ROOT / "tests" / "host" / "led_snippet.inc").read_text()
     assert len([ln for ln in block.splitlines() if not ln.startswith("#include")]) <= 15
 
 
-def test_the_doc_is_in_the_nav_and_names_the_board_keys():
-    nav = (REPO_ROOT / "mkdocs.yml").read_text()
-    assert "dev/sdk/led.md" in nav and "user/led-strip.md" in nav
+def test_the_doc_sits_beside_the_code_and_names_the_board_keys():
+    assert (REPO_ROOT / "sdk" / "led" / "README.md").is_file()
+    assert (REPO_ROOT / "apps" / "user" / "leds" / "README.md").is_file()
     board_doc = (REPO_ROOT / "docs" / "dev" / "adding-a-board.md").read_text()
     for key in ("sk6812", "max_brightness", "max_ma", "order"):
         assert key in board_doc

@@ -114,9 +114,22 @@ dependencies:
     license: MIT
     notice: LICENSES/MIT.txt
     patches: none
-    consumers: ["kernel/duneos_kernel/src/osal_freertos.c"]
-    port_layer: ["kernel/duneos_kernel/src/osal_freertos.c", "kernel/duneos_kernel/include/duneos/osal.h"]
+    consumers: ["kernel/duneos_kernel/src/osal_freertos_esp.c"]
+    port_layer: ["kernel/duneos_kernel/src/osal_freertos_esp.c", "kernel/duneos_kernel/include/duneos/backend/esp_idf/**"]
     switch: upstream FreeRTOS-Kernel at the first non-Espressif FreeRTOS target (ADR 078, class C)
+
+  - name: freertos-kernel
+    class: C
+    upstream: https://github.com/FreeRTOS/FreeRTOS-Kernel
+    version: V11.3.3
+    commit: 89592801dd8b73329a7583719b7e3567b50910e5
+    license: MIT
+    notice: LICENSES/MIT.txt
+    patches: none
+    path: third_party/freertos-kernel
+    consumers: ["tests/host/Makefile"]
+    port_layer: ["kernel/duneos_kernel/src/osal_freertos.c", "tests/host/freertos_posix/**"]
+    switch: built by the host conformance run only (the GCC/Posix port); the first non-Espressif FreeRTOS target compiles it into its image (ADR 078, class C)
 
   - name: esp32-wifi-lib
     class: B

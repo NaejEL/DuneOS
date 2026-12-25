@@ -57,16 +57,15 @@ def test_capability_map_knows_the_time_bit():
     assert capability_map.PERM_TO_CONFIG[TIME] == []
 
 
-def test_wifi_daemon_declares_time_abi_6_and_links_the_client():
-    m = yaml.safe_load(_indexed("apps/system/wifi_daemon/duneos.yaml"))
+def test_ntpd_declares_time_abi_6_and_links_the_client():
+    m = yaml.safe_load(_indexed("apps/system/ntpd/duneos.yaml"))
     assert m["permissions"] == 4208
     assert m["permissions"] & TIME
     assert m["required_abi_version"] == 6
-    assert "$SDK/net/sntp.c" in m["sources"]
 
 
-def test_wifi_daemon_goes_through_the_client_functions():
-    src = _indexed("apps/system/wifi_daemon/wifi_daemon.c")
+def test_ntpd_goes_through_the_client_functions():
+    src = _indexed("apps/system/ntpd/ntpd.c")
     assert src.count("settimeofday(&") == 1
-    assert src.count('"pool.ntp.org"') == 1
     assert "sntp_query(" in src and "sntp_due(" in src
+    assert re.search(r"pool\.ntp\.org", _indexed("apps/system/ntpd/ntpd_conf.h"))

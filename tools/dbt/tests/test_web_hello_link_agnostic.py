@@ -1,7 +1,7 @@
 """NET-SVC-01 AC23 - web_hello serves the network whatever the link.
 
 An app that serves the network leaves the link to the services (hostapd, ifupdown,
-wifi_daemon): it names no `duneos_wifi_` call, no interface of one link (`wlan0`), no
+wpa_supplicant): it names no `duneos_wifi_` call, no interface of one link (`wlan0`), no
 address of the soft-AP's network, and it makes no socket call of its own, because the
 SDK httpd does. Read from the git index (LEG-38).
 """

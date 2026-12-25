@@ -50,151 +50,151 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: run posixts_libc
+    command: posixts_libc
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_libc \d+ \d+$'
   - kind: run
-    command: run posixts_libcfmt
+    command: posixts_libcfmt
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_libcfmt \d+ \d+$'
   - kind: run
-    command: run posixts_mathexp
+    command: posixts_mathexp
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathexp \d+ \d+$'
   - kind: run
-    command: run posixts_mathpow
+    command: posixts_mathpow
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathpow \d+ \d+$'
   - kind: run
-    command: run posixts_mathsin
+    command: posixts_mathsin
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathsin \d+ \d+$'
   - kind: run
-    command: run posixts_mathatan
+    command: posixts_mathatan
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathatan \d+ \d+$'
   - kind: run
-    command: run posixts_mathhyp
+    command: posixts_mathhyp
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathhyp \d+ \d+$'
   - kind: run
-    command: run posixts_mathahyp
+    command: posixts_mathahyp
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathahyp \d+ \d+$'
   - kind: run
-    command: run posixts_mathsinf
+    command: posixts_mathsinf
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathsinf \d+ \d+$'
   - kind: run
-    command: run posixts_mathhypf
+    command: posixts_mathhypf
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathhypf \d+ \d+$'
   - kind: run
-    command: run posixts_mathspecial
+    command: posixts_mathspecial
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathspecial \d+ \d+$'
   - kind: run
-    command: run posixts_mathgamma
+    command: posixts_mathgamma
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathgamma \d+ \d+$'
   - kind: run
-    command: run posixts_mathlgamma
+    command: posixts_mathlgamma
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathlgamma \d+ \d+$'
   - kind: run
-    command: run posixts_mathexpf
+    command: posixts_mathexpf
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathexpf \d+ \d+$'
   - kind: run
-    command: run posixts_mathspecialf
+    command: posixts_mathspecialf
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathspecialf \d+ \d+$'
   - kind: run
-    command: run posixts_mathround
+    command: posixts_mathround
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathround \d+ \d+$'
   - kind: run
-    command: run posixts_matharith
+    command: posixts_matharith
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_matharith \d+ \d+$'
   - kind: run
-    command: run posixts_timeconv
+    command: posixts_timeconv
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_timeconv \d+ \d+$'
   - kind: run
-    command: run posixts_time
+    command: posixts_time
     status: any
     timeout: 90
     expect:
       - '^POSIXTS-END posixts_time \d+ \d+$'
   - kind: run
-    command: run posixts_fs
+    command: posixts_fs
     status: any
     timeout: 90
     expect:
       - '^POSIXTS-END posixts_fs \d+ \d+$'
   - kind: run
-    command: run posixts_fdio
+    command: posixts_fdio
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_fdio \d+ \d+$'
   - kind: run
-    command: run posixts_threads
+    command: posixts_threads
     status: any
     timeout: 120
     expect:
       - '^POSIXTS-END posixts_threads \d+ \d+$'
   - kind: run
-    command: run posixts_sync
+    command: posixts_sync
     status: any
     timeout: 90
     expect:
       - '^POSIXTS-END posixts_sync \d+ \d+$'
   - kind: run
-    command: run posixts_signals
+    command: posixts_signals
     status: any
     timeout: 90
     expect:
       - '^POSIXTS-END posixts_signals \d+ \d+$'
   - kind: run
-    command: run posixts_spawn
+    command: posixts_spawn
     status: any
     timeout: 120
     expect:
@@ -205,151 +205,151 @@ steps:
     capture:
       outside_net_1: '^MemFreeBytes:\s+(\d+) B'
   - kind: run
-    command: run posixts_libc
+    command: posixts_libc
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_libc \d+ \d+$'
   - kind: run
-    command: run posixts_libcfmt
+    command: posixts_libcfmt
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_libcfmt \d+ \d+$'
   - kind: run
-    command: run posixts_mathexp
+    command: posixts_mathexp
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathexp \d+ \d+$'
   - kind: run
-    command: run posixts_mathpow
+    command: posixts_mathpow
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathpow \d+ \d+$'
   - kind: run
-    command: run posixts_mathsin
+    command: posixts_mathsin
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathsin \d+ \d+$'
   - kind: run
-    command: run posixts_mathatan
+    command: posixts_mathatan
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathatan \d+ \d+$'
   - kind: run
-    command: run posixts_mathhyp
+    command: posixts_mathhyp
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathhyp \d+ \d+$'
   - kind: run
-    command: run posixts_mathahyp
+    command: posixts_mathahyp
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathahyp \d+ \d+$'
   - kind: run
-    command: run posixts_mathsinf
+    command: posixts_mathsinf
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathsinf \d+ \d+$'
   - kind: run
-    command: run posixts_mathhypf
+    command: posixts_mathhypf
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathhypf \d+ \d+$'
   - kind: run
-    command: run posixts_mathspecial
+    command: posixts_mathspecial
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathspecial \d+ \d+$'
   - kind: run
-    command: run posixts_mathgamma
+    command: posixts_mathgamma
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathgamma \d+ \d+$'
   - kind: run
-    command: run posixts_mathlgamma
+    command: posixts_mathlgamma
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathlgamma \d+ \d+$'
   - kind: run
-    command: run posixts_mathexpf
+    command: posixts_mathexpf
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathexpf \d+ \d+$'
   - kind: run
-    command: run posixts_mathspecialf
+    command: posixts_mathspecialf
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathspecialf \d+ \d+$'
   - kind: run
-    command: run posixts_mathround
+    command: posixts_mathround
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_mathround \d+ \d+$'
   - kind: run
-    command: run posixts_matharith
+    command: posixts_matharith
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_matharith \d+ \d+$'
   - kind: run
-    command: run posixts_timeconv
+    command: posixts_timeconv
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_timeconv \d+ \d+$'
   - kind: run
-    command: run posixts_time
+    command: posixts_time
     status: any
     timeout: 90
     expect:
       - '^POSIXTS-END posixts_time \d+ \d+$'
   - kind: run
-    command: run posixts_fs
+    command: posixts_fs
     status: any
     timeout: 90
     expect:
       - '^POSIXTS-END posixts_fs \d+ \d+$'
   - kind: run
-    command: run posixts_fdio
+    command: posixts_fdio
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_fdio \d+ \d+$'
   - kind: run
-    command: run posixts_threads
+    command: posixts_threads
     status: any
     timeout: 120
     expect:
       - '^POSIXTS-END posixts_threads \d+ \d+$'
   - kind: run
-    command: run posixts_sync
+    command: posixts_sync
     status: any
     timeout: 90
     expect:
       - '^POSIXTS-END posixts_sync \d+ \d+$'
   - kind: run
-    command: run posixts_signals
+    command: posixts_signals
     status: any
     timeout: 90
     expect:
       - '^POSIXTS-END posixts_signals \d+ \d+$'
   - kind: run
-    command: run posixts_spawn
+    command: posixts_spawn
     status: any
     timeout: 120
     expect:
@@ -364,13 +364,13 @@ steps:
     to: outside_net_2
     max: 1024
   - kind: run
-    command: run posixts_ifaces
+    command: posixts_ifaces
     status: any
     timeout: 60
     expect:
       - '^POSIXTS-END posixts_ifaces \d+ \d+$'
   - kind: run
-    command: run posixts_sockets
+    command: posixts_sockets
     status: any
     timeout: 120
     expect:

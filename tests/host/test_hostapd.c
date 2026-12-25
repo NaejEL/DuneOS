@@ -42,6 +42,7 @@ static struct {
     int  first_publish_len;
     uint32_t now;
     char logs[4096];
+    int  log_lines;
     char out[4096];
 } F;
 
@@ -142,6 +143,7 @@ static uint32_t f_now(void *ctx)
 static void f_log(void *ctx, const char *line)
 {
     (void)ctx;
+    F.log_lines++;
     log_add(F.logs, sizeof(F.logs), line);
 }
 
@@ -531,6 +533,30 @@ static void test_ac8_retry_schedule_and_ebusy(void)
     CHECK_INT(F.start_calls, 1);
 }
 
+static void test_a_start_that_keeps_failing_logs_a_bounded_number_of_lines(void)
+{
+    reset();
+    F.start_rc = -ENOMEM;
+    put_file(HOSTAPD_DATA_CONF, OPEN_CONF);
+    hostapd_init(&H, &ENV, NULL);
+    for (int i = 0; i < 1000; i++) {
+        F.now += 60000;
+        hostapd_tick(&H);
+    }
+    CHECK(F.start_calls > 900);
+    CHECK_INT(F.log_lines, LOG_REPEAT_LIMIT);
+
+    F.start_rc = 0;
+    F.now += 60000;
+    hostapd_tick(&H);
+    CHECK(has(F.state, "state=ENABLED\nerror=none\n"));
+
+    hostapd_verb(&H, "DISABLE");
+    F.start_rc = -EIO;
+    hostapd_verb(&H, "ENABLE");
+    CHECK_INT(F.log_lines, LOG_REPEAT_LIMIT + 1);
+}
+
 static void test_ac9_addressing(void)
 {
     reset();
@@ -696,6 +722,7 @@ int main(void)
     test_ac7_verbs();
     test_ac7_every_verb_changes_seq();
     test_ac8_retry_schedule_and_ebusy();
+    test_a_start_that_keeps_failing_logs_a_bounded_number_of_lines();
     test_ac9_addressing();
     test_ac10_the_passphrase_stays_out();
     test_ac10_a_changed_passphrase_restarts();

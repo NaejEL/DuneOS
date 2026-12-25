@@ -142,6 +142,9 @@ idf_component_register(
     SRCS
         ${DUNEOS_KERNEL_SRCS}
     INCLUDE_DIRS
+        # First: it shadows include/duneos/osal_backend.h with the FreeRTOS one (osal.h is
+        # hermetic and takes its backend header from the include path).
+        "include/duneos/backend/esp_idf"
         "include"
         "${DUNEOS_BOARD_CONFIG_DIR}"
     PRIV_INCLUDE_DIRS

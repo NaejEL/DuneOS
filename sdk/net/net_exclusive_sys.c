@@ -1,8 +1,8 @@
 #include "duneos/net_exclusive.h"
 
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
-#include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -11,8 +11,6 @@
 extern int usleep(unsigned int usec);
 
 extern int duneos_supervisor_stop_by_name(const char *name);
-
-#define SLOTS_MAX 16
 
 typedef struct {
     netx_say_fn say;
@@ -24,11 +22,8 @@ static sys_ctx_t s_sys;
 static bool sys_running(const char *name, void *ctx)
 {
     (void)ctx;
-    static duneos_slot_info_t slots[SLOTS_MAX];
-    int n = duneos_supervisor_list_slots(slots, SLOTS_MAX);
-    for (int i = 0; i < n; i++)
-        if (slots[i].active && strcmp(slots[i].name, name) == 0) return true;
-    return false;
+    /* A slot list that cannot be read (no memory) counts as running: never start a second daemon on a guess. */
+    return duneos_app_slot(name, NULL) != -ENOENT;
 }
 
 static int sys_stop(const char *name, void *ctx)

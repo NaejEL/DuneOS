@@ -1,0 +1,89 @@
+# The shell side of the Guition's USB run: `dbt shell script tests/board/guition-usb.yaml --usb <path>`
+# with the board on 303a:4dae (find it by its MAC and its USB path, not by its tty name).
+# The PC side (deploy with `0 failed`, a 20 MiB copy both ways, an interrupted copy) is run by the
+# orchestrator beside this script, and its figures go in the spec.
+# Needs the sysbin of `guition-jc4880p443c-default` and a card in the slot. It never plays a sound
+# and never touches the high-speed connector.
+description: The shell on the one connector, the card used by the board, /dev/uart1 free of the USB pad, and a clean klog over three reboots.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  # B0 / R7: the figures to record.
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: klog
+    status: 0
+    expect:
+      - 'eFuse USB_PHY_SEL=0'
+      - 'TinyUSB device stack started'
+      - 'USB-Serial-JTAG pad enabled=0'
+  # R3: the board uses its card while the PC copies.
+  # `df` proves the card is mounted without listing the owner's files.
+  - kind: run
+    command: df /sd
+    status: 0
+    expect:
+      - '% +/sd$'
+  - kind: run
+    command: echo guition-usb-ok > /sd/guition-usb.txt
+    status: 0
+  - kind: run
+    command: cat /sd/guition-usb.txt
+    status: 0
+    expect:
+      - '^guition-usb-ok$'
+  - kind: run
+    command: rm /sd/guition-usb.txt
+    status: 0
+  - kind: run
+    command: iw dev wlan0 scan
+    status: 0
+    timeout: 60
+  # R5: a stream over 64 KB read whole through the shell (the same 40 KB file twice: no single file
+  # of the image is over 64 KB), then a line of exactly 64 bytes echoed at once.
+  # `wc` pads its number with spaces.
+  - kind: run
+    command: wc -c /bin/wpa_supplicant.dap
+    status: 0
+    expect:
+      - '^ *[0-9]+'
+  - kind: run
+    command: cat /bin/wpa_supplicant.dap /bin/wpa_supplicant.dap | wc -c
+    status: 0
+    timeout: 60
+    expect:
+      - '^ *[0-9]+$'
+  - kind: run
+    command: echo 0123456789012345678901234567890123456789012345678901234567
+    status: 0
+    expect:
+      - '^0123456789012345678901234567890123456789012345678901234567$'
+  # R6: the USB-Serial/JTAG pad is mapped to GPIO26/27 in this mode and must be off: the port opens and takes a write.
+  - kind: run
+    command: ls /dev/uart1
+    status: 0
+  - kind: run
+    command: echo uart1-ok > /dev/uart1
+    status: 0
+  - kind: klog
+    alerts: none
+    save: guition-usb-klog-before.txt
+  # B4: three reboots, each back at the prompt with a clean klog of its own boot.
+  - kind: repeat
+    count: 3
+    steps:
+      - kind: reboot
+        timeout: 120
+      - kind: run
+        command: echo after-reboot
+        status: 0
+        expect:
+          - '^after-reboot$'
+      - kind: klog
+        this_boot: true
+        alerts: none
+  - kind: run
+    command: free
+    status: 0

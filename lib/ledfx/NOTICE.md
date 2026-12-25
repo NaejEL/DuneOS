@@ -7,7 +7,7 @@ Parts of this directory are reimplementations of ideas and constants from FastLE
 
 - the `lib8tion` function family (`scale8`, `scale8_video`, `qadd8`, `qsub8`, `lerp`,
   the easing and wave helpers, `beat`/`beatsin`, the rainbow HSV mapping), rewritten
-  with different rounding where `docs/dev/sdk/led.md` says so;
+  with different rounding where `sdk/led/README.md` says so;
 - the built-in palettes `rainbow`, `party`, `ocean`, `forest`, `cloud`, `lava` and
   `heat` (colour stops of FastLED's predefined palettes);
 - the current model of the power limiter (16, 11 and 15 mA per full red, green and

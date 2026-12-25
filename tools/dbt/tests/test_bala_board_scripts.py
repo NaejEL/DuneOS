@@ -69,8 +69,14 @@ def _segment_violation(command: str) -> str | None:
     return f"runs bala with {rest[0]!r}"
 
 
+def _without_redirections(command: str) -> str:
+    command = re.sub(r"\s*\d*>&\d+", "", command)
+    return re.sub(r"\s*\d*>>?\s*\S+", "", command)
+
+
 def violation(command: str) -> str | None:
     """Why `command` could enable the motors, or None. Every segment of a pipeline or chain is judged."""
+    command = _without_redirections(command)
     words = _words(command)
     if ("bala_leds" in words or "bala" in words) and any("enable" in w for w in words):
         return "mentions enable next to bala"
@@ -82,23 +88,24 @@ def violation(command: str) -> str | None:
 
 
 @pytest.mark.parametrize("command", [
-    "bala", "bala probe", "bala probe --watch 5", "run -b bala", "run -b bala probe --timing 100",
-    "stop bala", "killall bala", "ps", "run -b bala --remote", "bala --remote --port 8080", "bala_leds demo", "run bala_leds demo --hold 200", "run bala_leds watch 60",
-    "run bala_leds watch 60 --off", "run bala_leds watch 5 --gauge",
-    "run bala_leds demo && run bala_leds watch 5", "bala probe; ps",
+    "bala", "bala probe", "bala probe --watch 5", "bala &", "bala probe --timing 100 &",
+    "bala > /dev/null 2>&1 &", "stop bala", "killall bala", "ps", "bala --remote &",
+    "bala --remote --port 8080", "bala_leds demo", "bala_leds demo --hold 200", "bala_leds watch 60",
+    "bala_leds watch 60 --off", "bala_leds watch 5 --gauge",
+    "bala_leds demo && bala_leds watch 5", "bala probe; ps",
 ])
 def test_the_allowed_forms_pass(command):
     assert violation(command) is None
 
 
 @pytest.mark.parametrize("command", [
-    "bala enable", "run -b bala enable", "bala --motors", "run bala go", "bala probe enable",
+    "bala enable", "bala enable &", "bala --motors", "bala go", "bala probe enable",
     "echo enable | bala", "bala --remote enable", "bala --remote --enable", "bala --remote --port",
     "bala --remote --port 80 --motors",
     "bala leds", "bala leds demo", "bala leds watch 5", "bala_leds", "bala_leds enable",
-    "run bala_leds demo enable", "run bala_leds drive", "run bala_leds watch 5 --enable", "bala demo",
-    "run bala_leds demo && bala go", "run bala_leds watch 5; bala_leds drive", "bala probe || run bala go",
-    "run bala_leds demo | bala go", "run bala_leds demo & bala go",
+    "bala_leds demo enable", "bala_leds drive", "bala_leds watch 5 --enable", "bala demo",
+    "bala_leds demo && bala go", "bala_leds watch 5; bala_leds drive", "bala probe || bala go",
+    "bala_leds demo | bala go", "bala_leds demo & bala go", "bala go > /dev/null 2>&1 &",
 ])
 def test_the_forbidden_forms_are_caught(command):
     assert violation(command) is not None
@@ -135,7 +142,7 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     commands = [s["command"] for s in steps if s["kind"] == "run"]
     assert "bala probe" in commands
     assert "bala probe --timing 1000" in commands
-    assert "stop launcher" in commands and "run -b bala" in commands
+    assert "stop launcher" in commands and "bala > /dev/null 2>&1 &" in commands
     assert "stop bala" in commands and "killall bala" in commands
     assert "start launcher" in commands
     assert [s["kind"] for s in steps].count("reboot") == 4
@@ -146,7 +153,7 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     assert any(s["kind"] == "sleep" and s["seconds"] == 60 for s in steps)
 
 
-_BUILTINS = {"cd", "pwd", "echo", "run", "test", "set", "exit", "help", "true", "false"}
+_BUILTINS = {"cd", "pwd", "echo", "test", "set", "exit", "help", "true", "false"}
 
 
 def _needed_programs(command: str):
@@ -155,11 +162,7 @@ def _needed_programs(command: str):
         words = shlex.split(part)
         if not words:
             continue
-        if words[0] == "run":
-            rest = [w for w in words[1:] if not w.startswith("-")]
-            if rest:
-                yield rest[0]
-        elif words[0] not in _BUILTINS:
+        if words[0] not in _BUILTINS:
             yield words[0]
 
 
@@ -216,7 +219,7 @@ def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it
     first_bala = next(i for i, c in enumerate(cmds) if c.startswith("bala "))
     assert cmds.index("stop launcher") < first_bala
     assert cmds.index("cat /proc/meminfo") < cmds.index("stop launcher")
-    assert cmds.index("echo ready > /tmp/bala.txt") < cmds.index("run -b bala")
+    assert cmds.index("echo ready > /tmp/bala.txt") < cmds.index("bala > /dev/null 2>&1 &")
 
 
 def test_the_identification_code_is_not_in_the_device_image():

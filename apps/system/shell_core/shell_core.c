@@ -17,6 +17,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdarg.h>
+#ifdef SHELL_TTY
+#include <termios.h>
+#endif
 
 #ifndef SHELL_BANNER
 #define SHELL_BANNER "DuneOS shell"
@@ -53,9 +56,43 @@ static int sh_read_byte(char *c)
  * (it would stall the child's output behind it): that backend has no Ctrl-C. */
 static int s_console_blocks;
 
+/* A shell that defines SHELL_TTY watches its console for Ctrl-C only while ISIG is set,
+ * as on Linux: a receiver puts the line in raw mode and owns every byte. */
+#ifdef SHELL_TTY
+static struct termios s_tty_saved;
+
+extern int ioctl(int fd, unsigned long request, ...);
+
+/* The line goes through ioctl, not tcgetattr/tcsetattr: those two wrappers are separate
+ * libdune members that only this code would pull into the image. On a console that is no
+ * terminal every call fails and nothing is changed. */
+static __attribute__((noinline)) void sh_tty_line(int set)
+{
+    ioctl(s_fd_r, set ? TCSETS : TCGETS, &s_tty_saved);
+}
+
+static void sh_tty_save(void)    { sh_tty_line(0); }
+static void sh_tty_restore(void) { sh_tty_line(1); }
+
+static void sh_tty_claim(void)
+{
+    sh_tty_line(0);
+    s_tty_saved.c_lflag |= ISIG;
+    sh_tty_line(1);
+}
+
+static int sh_isig(void)
+{
+    struct termios t;
+    return ioctl(s_fd_r, TCGETS, &t) != 0 || (t.c_lflag & ISIG);
+}
+#else
+static inline int sh_isig(void) { return 1; }
+#endif
+
 static int sh_poll_ctrl_c(void)
 {
-    if (s_console_blocks) return 0;
+    if (s_console_blocks || !sh_isig()) return 0;
     char chunk[16];
     int  n = (int)read(s_fd_r, chunk, sizeof(chunk));
     if (n <= 0) return 0;
@@ -131,6 +168,11 @@ static void build_prompt(char *out, size_t sz)
 static int         shell_completions(const char *line, int len, int *tok_start, int *base_off);
 static int         shell_comp_lcp(char *out, int outsz);
 static const char *shell_comp_name(int i, int *isdir);
+static void        shell_comp_release(void);
+static int         shell_idle(void);
+static void        shell_before_prompt(void);
+static int         shell_input_wait(int fd, int *printed);
+static void        jobs_end(void);
 
 /* Repaint the whole edit line in place: carriage-return to column 0, clear to
  * end of line, write prompt + buffer, then park the cursor at `pos`. Single-row
@@ -166,7 +208,7 @@ static void complete_line(const char *prompt, char *buf, int *np, int *pp, int m
     int n = *np, pos = *pp;
     int tok_start, base_off;
     int cnt = shell_completions(buf, pos, &tok_start, &base_off);
-    if (cnt <= 0) return;
+    if (cnt <= 0) { shell_comp_release(); return; }
 
     int typed = pos - (tok_start + base_off);
     char lcp[128];
@@ -201,6 +243,7 @@ static void complete_line(const char *prompt, char *buf, int *np, int *pp, int m
         }
         raw_write("\r\n", 2);
     }
+    shell_comp_release();
     refresh_line(prompt, buf, n, pos);
 }
 
@@ -226,6 +269,13 @@ static void load_history(char *buf, int max, int idx, int *np, int *pp)
     *np = *pp = (int)strlen(buf);
 }
 
+static void buf_cut(char *buf, int *n, int from, int to)
+{
+    memmove(buf + from, buf + to, *n - to);
+    *n -= to - from;
+    buf[*n] = '\0';
+}
+
 /*
  * read_line: blocking readline-style editor (emacs key bindings).
  * Prints `prompt`, edits in place, and returns the line length on Enter
@@ -237,7 +287,7 @@ static void load_history(char *buf, int max, int idx, int *np, int *pp)
  * Ctrl-K kill to EOL;  Ctrl-U kill to start;  Ctrl-W kill word;
  * Ctrl-L clear screen;  ↑ ↓ history;  Tab completion;  Ctrl-C cancel.
  */
-static int read_line(char *buf, int max, const char *prompt, int *cancel)
+static __attribute__((noinline)) int read_line(char *buf, int max, const char *prompt, int *cancel)
 {
     int n = 0, pos = 0;
     *cancel = 0;
@@ -251,6 +301,10 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
 
     for (;;) {
         char c;
+        int printed = 0;
+        if (s_console_blocks && s_ahead.len == 0 && !shell_input_wait(s_fd_r, &printed)) {
+            continue;
+        }
         int r = s_ahead.len > 0 ? sh_read_byte(&c) : (int)read(s_fd_r, &c, 1);
 #ifdef SHELL_EOF_ON_ZERO
         /* On a socket, read()==0 is the peer closing; -1 (EWOULDBLOCK) is the
@@ -258,6 +312,7 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
         if (r == 0) { buf[0] = '\0'; return -1; }
 #endif
         if (r <= 0) {
+            if (shell_idle()) idle_ticks = 0;
             if (n == 0 && ++idle_ticks >= IDLE_REPRMT) return 0;  /* late host: reprint */
             usleep(1000);
             continue;
@@ -268,36 +323,35 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
         if (c == '\x03') { raw_write("^C\r\n", 4); buf[0] = '\0'; *cancel = 1; return 0; }  /* Ctrl-C */
         if (c == '\t')   { complete_line(prompt, buf, &n, &pos, max); continue; }
 
-        if (c == 0x01) { pos = 0; refresh_line(prompt, buf, n, pos); continue; }            /* Ctrl-A */
-        if (c == 0x05) { pos = n; refresh_line(prompt, buf, n, pos); continue; }            /* Ctrl-E */
-        if (c == 0x02) { if (pos > 0) pos--; refresh_line(prompt, buf, n, pos); continue; } /* Ctrl-B */
-        if (c == 0x06) { if (pos < n) pos++; refresh_line(prompt, buf, n, pos); continue; } /* Ctrl-F */
+        if (c == 0x01) { pos = 0; goto redraw; }                                            /* Ctrl-A */
+        if (c == 0x05) { pos = n; goto redraw; }                                            /* Ctrl-E */
+        if (c == 0x02) { if (pos > 0) pos--; goto redraw; }                                 /* Ctrl-B */
+        if (c == 0x06) { if (pos < n) pos++; goto redraw; }                                 /* Ctrl-F */
 
         if (c == 0x7f || c == 0x08) {        /* Backspace / Ctrl-H: delete left */
             if (pos > 0) {
-                memmove(buf + pos - 1, buf + pos, n - pos);
-                n--; pos--; buf[n] = '\0';
-                refresh_line(prompt, buf, n, pos);
+                buf_cut(buf, &n, pos - 1, pos);
+                pos--;
+                goto redraw;
             }
             continue;
         }
         if (c == 0x04) {                     /* Ctrl-D: delete under cursor (no EOF) */
             if (pos < n) {
-                memmove(buf + pos, buf + pos + 1, n - pos - 1);
-                n--; buf[n] = '\0';
-                refresh_line(prompt, buf, n, pos);
+                buf_cut(buf, &n, pos, pos + 1);
+                goto redraw;
             }
             continue;
         }
         if (c == 0x0b) {                     /* Ctrl-K: kill to end of line */
-            if (pos < n) { n = pos; buf[n] = '\0'; refresh_line(prompt, buf, n, pos); }
+            if (pos < n) { buf_cut(buf, &n, pos, n); goto redraw; }
             continue;
         }
         if (c == 0x15) {                     /* Ctrl-U: kill to start of line */
             if (pos > 0) {
-                memmove(buf, buf + pos, n - pos);
-                n -= pos; pos = 0; buf[n] = '\0';
-                refresh_line(prompt, buf, n, pos);
+                buf_cut(buf, &n, 0, pos);
+                pos = 0;
+                goto redraw;
             }
             continue;
         }
@@ -306,16 +360,14 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
             while (pos > 0 && buf[pos - 1] == ' ') pos--;
             while (pos > 0 && buf[pos - 1] != ' ') pos--;
             if (end > pos) {
-                memmove(buf + pos, buf + end, n - end);
-                n -= (end - pos); buf[n] = '\0';
-                refresh_line(prompt, buf, n, pos);
+                buf_cut(buf, &n, pos, end);
+                goto redraw;
             }
             continue;
         }
         if (c == 0x0c) {                     /* Ctrl-L: clear screen, redraw at top */
             raw_write("\x1b[H\x1b[2J", 7);
-            refresh_line(prompt, buf, n, pos);
-            continue;
+            goto redraw;
         }
 
         if (c == '\x1b') {                   /* arrows, Home/End, Delete */
@@ -326,14 +378,10 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
             if (b >= '0' && b <= '9') {       /* extended: ESC [ <num> ~ */
                 int num = b - '0', d;
                 while ((d = esc_byte()) >= '0' && d <= '9') num = num * 10 + (d - '0');
-                if      (num == 3 && pos < n) {                       /* Delete */
-                    memmove(buf + pos, buf + pos + 1, n - pos - 1);
-                    n--; buf[n] = '\0';
-                }
+                if      (num == 3 && pos < n) buf_cut(buf, &n, pos, pos + 1);   /* Delete */
                 else if (num == 1 || num == 7) pos = 0;               /* Home */
                 else if (num == 4 || num == 8) pos = n;               /* End  */
-                refresh_line(prompt, buf, n, pos);
-                continue;
+                goto redraw;
             }
             switch (b) {
             case 'C': if (pos < n) pos++; break;                      /* → */
@@ -357,20 +405,27 @@ static int read_line(char *buf, int max, const char *prompt, int *cancel)
                 break;
             default: break;
             }
-            refresh_line(prompt, buf, n, pos);
-            continue;
+            goto redraw;
         }
 
         if (c >= 0x20 && c < 0x7f && n < max - 1) {   /* printable: insert at cursor */
             memmove(buf + pos + 1, buf + pos, n - pos);
             buf[pos] = c;
             n++; pos++; buf[n] = '\0';
-            refresh_line(prompt, buf, n, pos);
+            goto redraw;
         }
+        continue;
+
+    redraw:
+        refresh_line(prompt, buf, n, pos);
     }
 }
 
 /* ----- include shared command dispatch ----------------------------------- */
+
+#ifdef SHELL_TTY
+#define SHELL_HAS_TTY
+#endif
 
 #include "shell_cmds.c"
 
@@ -389,6 +444,9 @@ static void shell_run(int fd_r, int fd_w)
     s_console_blocks = 1;
 #endif
     shell_set_console(fd_r, fd_w);
+#ifdef SHELL_TTY
+    sh_tty_claim();
+#endif
 
 #ifdef SHELL_FLUSH_ON_START
     /* Drain stale RX bytes buffered before the shell started.
@@ -407,6 +465,7 @@ static void shell_run(int fd_r, int fd_w)
     char *blk = NULL;               /* a block still open, only while there is one */
     int   blen = 0;
     while (1) {
+        shell_before_prompt();
         if (blk) sh_strlcpy(prompt, SHELL_PROMPT2, sizeof(prompt));
         else     build_prompt(prompt, sizeof(prompt));
         int cancel;
@@ -417,4 +476,6 @@ static void shell_run(int fd_r, int fd_w)
         history_push(line);
         shell_feed(&blk, &blen, line);
     }
+    /* A session that ends (telnet) takes its jobs with it: the service lives on. */
+    jobs_end();
 }

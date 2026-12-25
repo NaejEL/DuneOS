@@ -1,0 +1,5 @@
+name: stty
+version: "0.1.0"
+required_abi_version: 1
+permissions: 34           # UART | FS_READ — the line, and /tmp/.exec_args
+description: "stty [-F DEVICE] [SPEED | raw | sane | -a]: show or set a serial line."

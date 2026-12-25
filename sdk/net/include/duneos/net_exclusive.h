@@ -3,7 +3,7 @@
 /*
  * One network daemon at a time on a board without PSRAM.
  *
- * The CardPuter cannot hold wifi_daemon and hostapd together in its exec pool, and
+ * The CardPuter cannot hold wpa_supplicant and hostapd together in its exec pool, and
  * they share one radio. Linux enforces nothing here (ifup, hostapd and
  * wpa_supplicant run side by side); NetworkManager does, in the program the person
  * uses. So the rule lives in the apps that start a daemon: Settings for the access
@@ -18,7 +18,7 @@
 #include <stddef.h>
 
 typedef enum {
-    NETX_STATION,        /* wifi_daemon */
+    NETX_STATION,        /* wpa_supplicant */
     NETX_ACCESS_POINT,   /* hostapd */
 } netx_role_t;
 

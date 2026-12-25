@@ -6,6 +6,11 @@ of every .rela.text. The loader's Xtensa switch stores only for the types in
 APPLIED_RELOCS and ignores these two explicitly, so those entries
 cost flash and a read at load time for nothing.
 
+A SLOT0_OP entry is dropped too when the loader would write back the bytes already
+in the image: its target is in the section it patches (so the offset `ld -r` wrote
+cannot move) and `slot0_apply`, the port of the loader's reloc_slot0.c, leaves the
+instruction unchanged at two load addresses. Anything else stays.
+
 Every other type the loader does not apply is refused by the loader (LOADER-02),
 so `unsupported_relocs` reports them here, on the PC, before the image ships.
 """
@@ -36,6 +41,8 @@ IGNORED_RELOCS = frozenset({0, 11})  # R_XTENSA_NONE, R_XTENSA_ASM_EXPAND
 RISCV_ACCEPTED_RELOCS = frozenset({0, 1, 16, 17, 18, 19, 23, 24, 25, 26, 27, 28, 43, 44, 45, 51})
 
 SHF_ALLOC = 2
+SHT_SYMTAB = 2
+SLOT0_OP = 20
 _LOADED_PREFIXES = (b".text", b".literal", b".rodata", b".data", b".bss")
 
 
@@ -46,6 +53,114 @@ def _shdrs(data: bytes):
         raise ValueError("unexpected section header size")
     return [list(struct.unpack_from("<10I", data, shoff + i * SHDR_SIZE))
             for i in range(shnum)]
+
+
+def _s32(v: int) -> int:
+    v &= 0xFFFFFFFF
+    return v - (1 << 32) if v & 0x80000000 else v
+
+
+def slot0_apply(insn: bytes, pc: int, target: int):
+    """Port of duneos_reloc_slot0_op() (kernel/duneos_loader/src/reloc_slot0.c): the three
+    instruction bytes after the loader patched them for `target`, or None when the loader
+    refuses the entry or leaves it unhandled (a case this module never proves)."""
+    b = bytearray(insn[:3])
+    opcode = b[0] & 0x0F
+    if opcode == 0x1:
+        aligned = (pc + 3) & ~3
+        diff = _s32(target - aligned)
+        offset = int(diff / 4)
+        if offset * 4 != diff or not -32768 <= offset <= 32767:
+            return None
+        b[1] = offset & 0xFF
+        b[2] = (offset >> 8) & 0xFF
+    elif opcode == 0x5:
+        aligned = (pc + 4) & ~3
+        offset = _s32(target - aligned) >> 2
+        if not -(1 << 17) <= offset <= (1 << 17) - 1:
+            return None
+        b[0] = (b[0] & 0x3F) | ((offset & 0x3) << 6)
+        b[1] = (offset >> 2) & 0xFF
+        b[2] = (offset >> 10) & 0xFF
+    elif opcode == 0x6:
+        offset = _s32(target - (pc + 4))
+        bits54 = b[0] & 0x30
+        if bits54 == 0x00 and -(1 << 17) <= offset <= (1 << 17) - 1:
+            b[0] = (b[0] & 0x3F) | ((offset & 0x3) << 6)
+            b[1] = (offset >> 2) & 0xFF
+            b[2] = (offset >> 10) & 0xFF
+        elif bits54 == 0x10 and -2048 <= offset <= 2047:
+            b[1] = (b[1] & 0x0F) | ((offset & 0x0F) << 4)
+            b[2] = (offset >> 4) & 0xFF
+        elif bits54 == 0x20 and -128 <= offset <= 127:
+            b[2] = offset & 0xFF
+        else:
+            return None
+    elif opcode == 0x7:
+        offset = _s32(target - (pc + 4))
+        if not -128 <= offset <= 127:
+            return None
+        b[2] = offset & 0xFF
+    else:
+        return None
+    return bytes(b)
+
+
+_PROOF_BASES = (0, 0x40000)
+
+
+def slot0_is_resolved(insn: bytes, r_offset: int, target_off: int) -> bool:
+    """True when the loader, applying SLOT0_OP at two load addresses of a section that
+    starts on a word boundary, writes back exactly the bytes `insn` already holds."""
+    if len(insn) < 3:
+        return False
+    return all(slot0_apply(insn, base + r_offset, base + target_off) == bytes(insn[:3])
+               for base in _PROOF_BASES)
+
+
+def _section_names(data, shdrs):
+    strsh, = struct.unpack_from("<H", data, 0x32)
+    if strsh >= len(shdrs):
+        return [b""] * len(shdrs)
+    stroff = shdrs[strsh][4]
+    out = []
+    for sh in shdrs:
+        start = stroff + sh[0]
+        out.append(data[start:data.index(b"\0", start)])
+    return out
+
+
+def _resolved_slot0_entries(data, shdrs):
+    """{(rela section index, entry index)} of the SLOT0_OP entries proved useless."""
+    names = _section_names(data, shdrs)
+    proved = set()
+    for ri, sh in enumerate(shdrs):
+        typ, off, size, link, info, entsize = sh[1], sh[4], sh[5], sh[6], sh[7], sh[9]
+        if typ != SHT_RELA or entsize != RELA_SIZE or size % RELA_SIZE:
+            continue
+        if info >= len(shdrs) or link >= len(shdrs) or shdrs[link][1] != SHT_SYMTAB:
+            continue
+        target = shdrs[info]
+        if (target[1] in (SHT_NULL, SHT_NOBITS) or not target[2] & SHF_ALLOC
+                or not names[info].startswith(_LOADED_PREFIXES) or target[8] % 4):
+            continue
+        symtab = shdrs[link]
+        body = data[target[4]:target[4] + target[5]]
+        for e in range(size // RELA_SIZE):
+            r_offset, rinfo, addend = struct.unpack_from("<IIi", data, off + e * RELA_SIZE)
+            if (rinfo & 0xFF) != SLOT0_OP or r_offset + 3 > len(body):
+                continue
+            sym = rinfo >> 8
+            if (sym + 1) * 16 > symtab[5]:
+                continue
+            st_value, = struct.unpack_from("<I", data, symtab[4] + sym * 16 + 4)
+            st_shndx, = struct.unpack_from("<H", data, symtab[4] + sym * 16 + 14)
+            if st_shndx != info:
+                continue
+            target_off = (st_value + addend) & 0xFFFFFFFF
+            if slot0_is_resolved(body[r_offset:r_offset + 3], r_offset, target_off):
+                proved.add((ri, e))
+    return proved
 
 
 def prune_noop_relocs(data: bytes, dropped_types=IGNORED_RELOCS):
@@ -60,6 +175,7 @@ def prune_noop_relocs(data: bytes, dropped_types=IGNORED_RELOCS):
         return data, 0
 
     shdrs = _shdrs(data)
+    proved = _resolved_slot0_entries(data, shdrs)
     dropped = 0
     bodies = {}
     for i, sh in enumerate(shdrs):
@@ -69,9 +185,9 @@ def prune_noop_relocs(data: bytes, dropped_types=IGNORED_RELOCS):
         body = data[off:off + size]
         if typ == SHT_RELA and entsize == RELA_SIZE and size % RELA_SIZE == 0:
             kept = bytearray()
-            for e in range(0, size, RELA_SIZE):
+            for n, e in enumerate(range(0, size, RELA_SIZE)):
                 rinfo, = struct.unpack_from("<I", body, e + 4)
-                if (rinfo & 0xFF) in dropped_types:
+                if (rinfo & 0xFF) in dropped_types or (i, n) in proved:
                     dropped += 1
                 else:
                     kept += body[e:e + RELA_SIZE]

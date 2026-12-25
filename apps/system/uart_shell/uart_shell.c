@@ -1,4 +1,5 @@
 #define SHELL_BANNER "DuneOS uart_shell"
+#define SHELL_TTY "/dev/uart0"
 /* Drain stale RX bytes from boot noise before starting the shell.
  * Safe because hal_uart_read uses a 100 ms timeout, not portMAX_DELAY. */
 #define SHELL_FLUSH_ON_START

@@ -61,13 +61,13 @@ local selection, so nobody's setup leaks into git:
 | `flash kernel` | Build + flash the kernel (wraps `idf.py`) in `build-<board>/`, one directory and `sdkconfig` per board | `--build-only`, `--flash-only`, `--monitor` |
 | `reboot` | Reboot a running DuneOS board over USB: shell command, then the 1200/2400-baud touch ([build and flash](../build-and-flash.md#native-usb-recovery-touch)) | `--download`, `--port` / `--usb`, `--wait-prompt` |
 | `shell <verb>` | Drive a running board's serial shell with no person: `run`, `wait`, `klog`, `script` ([below](#shell-subcommands)) | `--port` / `--usb`, `--timeout`, `--interrupt-after` |
-| `flash sd [path]` | Build every app and deploy to an SD card | `--to`, `--mtp [bus:devnum or serial]`, `--force` |
+| `flash sd [path]` | Build every app and deploy to an SD card | `--to`, `--mtp [bus:devnum or serial]`, `--serial [port]`, `--port`, `--baud`, `--force` |
 | `new <name>` | Scaffold a new app (`.c` + `duneos.yaml`) from a template | *(positional)* `name` |
 | `build` | Build the app in the current directory → `<app>.dap` | — |
 | `info` | Show the built ELF's manifest, memory footprint, undefined symbols and relocations | — |
-| `deploy [path]` | Copy the built app to an SD card | `--elf`, `--bin`, `--to`, `--mtp`, `--force` |
+| `deploy [path]` | Copy the built app to an SD card | `--elf`, `--bin`, `--to`, `--mtp`, `--serial [port]`, `--port`, `--baud`, `--force` |
 | `clean` | Remove the current app's build artefacts | — |
-| `buildall [path]` | Build every app under `apps/system` + `apps/user` (deploy if `path`, `--to` or `--mtp` is given) | `--clean`, `--to`, `--mtp`, `--force` |
+| `buildall [path]` | Build every app under `apps/system` + `apps/user` (deploy if `path`, `--to` or `--mtp` is given) | `--clean`, `--to`, `--mtp`, `--serial [port]`, `--force` |
 | `cleanall` | Remove build artefacts for all apps | — |
 | `qemu` | Boot the image under QEMU and assert the boot + `.dap` load sequence | `--board`, `--build-dir`, `--timeout`, `--no-build`, `--payload`, `--quiet`, `--gdb-port`, `--no-gdb-diag` |
 | `test` | Run the pre-PR gates the machine can run | `--fuzz`, `--qemu`, `--allow-missing` |
@@ -145,7 +145,7 @@ LittleFS image, described by a **profile** under `profiles/`:
 | `system check` | Validate the profile against the board + app permissions |
 | `system build` | Build every app declared in the profile |
 | `system flash` | Rebuild the profile's apps, stage `apps_flash` + `init_flash`, flash the `sysbin` partition |
-| `system deploy [sd]` | Deploy the profile's `apps_sd` onto an SD card (`--to`, `--mtp`, `--force`; see [deploying](../../user/deploying.md)) |
+| `system deploy [sd]` | Deploy the profile's `apps_sd` onto an SD card (`--to`, `--mtp`, `--serial [port]`, `--port`, `--baud`, `--force`; see [deploying](../../user/deploying.md)) |
 | `system size` | Report kernel + sysbin + SD size projections vs partition limits |
 | `system diff <other>` | Compare the active profile against another profile |
 
@@ -202,3 +202,20 @@ and tells you what to type instead:
 
 Pick the profile first with `dbt system use <name>` (or pass `--profile`).
 Recovery images are profiles too: `dbt system flash --profile <board>-recovery`.
+
+## Serial SD target
+
+`tools/dbt/sdtarget.py` picks the card's route. A board with USB file transfer tries MTP first
+(ADR 052). A board that declares neither `usb.mtp` nor `usb.msc` and has `console: uart`
+(`serialtarget.serial_capable`) goes, in this order, to an explicit path, a mounted card,
+`.duneos_sd`, then the serial target, and is never sent to an MTP device. `--serial [PORT]`
+forces the serial target on any board, as does `--baud N` alone; `--port` / `--baud` set the
+port and the rate (default 460800).
+
+`tools/dbt/serialtarget.py` reuses the `dbt shell` session and its port lock. It reads
+`/board.info` and refuses another board, refuses a board with no card mounted, then sends every
+file the manifest does not vouch for in one `rb` session (`tools/dbt/xymodem.py` is the YMODEM
+sender). Only files `rb` reported received are checked or removed; a file it never received is left as it was, and the file that stopped a batch is sent last in the retry (after `rm -f <name>.part` for it). The typed line chains with `&&`, so a failed `cd /sd` never runs `rb -y` elsewhere. The line returns to 115200 when `rb` ends; when nothing answers at the fast rate the
+board is cancelled there and the transfer is asked again at 115200. Each file is compared with
+the board's `sha256sum`, a mismatch is removed and sent once more, and dbt never lists a folder
+of the card. The `icons.pack` files are sent, the single images they hold are not.

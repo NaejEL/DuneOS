@@ -60,7 +60,8 @@ name() {
 - Up to 16 functions can exist at once, and their bodies share about 3 KB. Past
   either limit the shell prints `NAME: function table full` and keeps the earlier
   definitions.
-- Functions defined at the prompt, or by `source`, stay until you reboot. A
+- Functions defined at the prompt, or by `source`, stay until you reboot on a board
+  without PSRAM, and last for one line on [the others](#the-two-kinds-of-boards). A
   script run by name leaves none behind.
 
 ## case
@@ -102,15 +103,15 @@ A script is a text file. Run one by its name, exactly as you run an app:
 
 ```text
 $ backup.sh /sd/photos 'my folder'
-$ run backup.sh /sd/photos
+$ ./backup.sh /sd/photos
 ```
 
-The shell looks in `/bin`, then `/sd/bin`, then `/sd/apps`, and a name with a slash
+The shell looks in the directories of `$PATH` (by default `/bin`, `/sd/bin`, `/sd/apps`), and a name with a slash
 (`./backup.sh`, `/sd/work/backup.sh`) is used as written. The name must end in
 `.sh`. A script can be at most 3071 bytes. Inside it, `$1` and the others are the
 arguments you gave, `exit N` ends it with status `N`, and `return` does the same.
 The script's status is the status of its last command (or the number it exited
-with), so `$?` tells you how it went. Variables a script sets stay set afterwards.
+with), so `$?` tells you how it went.
 
 `source FILE [ARGUMENTS]` (or `. FILE`) runs a file the same way, from any path.
 
@@ -119,7 +120,7 @@ and `$(...)` together can be three levels deep. `source` and scripts by name do
 not nest inside each other, and `$(...)` nests twice. One level deeper, the shell
 prints `shell: nested too deep` and stops that command with status 1.
 
-## Subshells and background jobs
+## Subshells
 
 `( list )` runs the list in a subshell: the variables, functions, working directory and `exit`
 it makes are its own, and `$?` afterwards is the list's status.
@@ -131,11 +132,55 @@ $ x=1; (x=2; cd /tmp; echo $x); echo $x; pwd
 /sd
 ```
 
-A subshell is not concurrent: it runs to its end before the next statement, in the same `sh`,
-and counts as one of the three nesting levels. In a pipeline it can only be the first stage.
-`cmd &` starts an external command or pipeline as a job, `$!` is its pid, `jobs` lists the jobs and
-`wait [%N|PID]` waits for them. [Running apps](running-apps.md#jobs-jobs-wait) describes jobs in full.
-`tests/board/script04.sh` checks all of it on a board.
+A subshell is not concurrent: it runs to its end before the next statement, and counts as one of
+the three nesting levels. In a pipeline it can only be the first stage. The CardPuter and the
+M5Stack Core have no subshells, see [the two kinds of boards](#the-two-kinds-of-boards).
+
+## Background jobs
+
+[The shell](shell.md#run-something-in-the-background) explains `&`, `jobs` and `wait`. In a script:
+
+```text
+sleep 5 &
+first=$!
+sleep 8 &
+wait $first
+echo "the first one ended with $?"
+wait
+```
+
+- `$!` is the process number of the last job. `wait` waits for every job; `wait %1` or `wait PID` for
+  one, and sets `$?` to its status, or to 127 when there is no such job.
+- Only an app can be a job. `script.sh &`, `f &`, `( ... ) &`, a word of the shell with `&` and
+  `a && b &` print a message and start nothing.
+- `ls | wc -l > /tmp/count &` makes a job of a whole pipeline, on a board with PSRAM only.
+- In a script on such a board, a job cannot have a `2>`.
+- On a board with PSRAM, a script, or a line that the interpreter runs, waits for its jobs before it
+  ends. So the prompt does not come back until they are done. Start a long-lived program from a script
+  with [`start-stop-daemon`](../../apps/system/bin/start-stop-daemon/README.md).
+- There is no `fg`, `bg`, Ctrl-Z, `kill %1` nor `trap`.
+
+## Pipes and redirections into /tmp
+
+A pipe of two to four commands of `/bin` (`klog | grep wifi`, `cat file | wc -c`) streams:
+the commands run at the same time and each one's output feeds the next through a small
+buffer, so such a pipe has no size limit and uses no `/tmp`.
+
+Pipes that mix in a shell word (`echo hi | wc`), a command named by a variable or a
+`$(...)`, a `<` or `>` in the middle, or more than four stages work another way: each stage
+runs to the end and passes its data through a scratch file in `/tmp`, which lives in RAM.
+On a board without PSRAM, such as the CardPuter, the size of such a pipe is capped by the
+free RAM, about 24 KB there. A pipe that does not fit prints
+`shell: write to redirection target failed (/tmp full?)`, the later commands are not
+started, and the scratch file is removed, so the shell keeps working.
+
+A `cmd > /tmp/file` or `cmd >> /tmp/file` that runs out of memory is cleaned up the same
+way: `>` removes the partial file (`shell: /tmp/file removed (out of memory)`), and `>>`
+cuts the file back to the size it had before. A redirection to the SD card or to `/data`
+behaves like on a desktop: a partial file stays.
+
+Without `2>`, the error output of a command reaches the console even when `>` or a pipe
+takes its standard output, so a failing `ls /nonexistent | wc -l` still shows its message.
 
 ## echo
 
@@ -157,13 +202,12 @@ off again (the default). Anything that is not made only of `n`, `e` and `E` afte
 Any other file descriptor number (`3>`, `4<`, `2>&3`) is refused with
 `shell: unsupported redirection '3>'`, status 2, and nothing runs. Error messages of the `/bin`
 commands go to the error output, so `ls /nonexistent > /tmp/o` still prints the error on the console
-and leaves `/tmp/o` empty. The messages of a built-in (`cd:`, `test:`) stay on the console, and a
-background job cannot take `2>`.
+and leaves `/tmp/o` empty. The messages of a built-in (`cd:`, `test:`) stay on the console.
 
 ## Environment
 
 `PATH` lists the directories searched for a command, separated by `:`. It defaults to
-`/bin:/sd/bin`. `HOME` defaults to `/`, and `cd` with no argument goes there.
+`/bin:/sd/bin:/sd/apps`. `HOME` defaults to `/`, and `cd` with no argument goes there.
 `export NAME=value` (or `export NAME` for a variable already set) hands the variable to the apps the
 shell starts, `unset NAME` removes it, and `env` lists what apps will inherit.
 
@@ -193,26 +237,24 @@ Nothing is cut silently: a command line of more words than the shell holds, a `f
 fit, a glob with too many matches, or an app given more arguments than it can take, stops with
 `shell: too many words (max N)` (status 2) or `<command>: too many arguments` (status 1).
 
+## The two kinds of boards
+
+- **With PSRAM** (the T-Embed, the Guition board), the shell runs simple lines itself and gives the others
+  (`if`, `for`, `$(...)`, `( ... )`, a `.sh` file) to a separate program,
+  [`sh`](../../apps/system/bin/sh/README.md). The variables and the `cd` of such a line stay for the next one,
+  but its functions do not: put functions in a script. A script run by its name keeps everything to itself:
+  the variables it sets and the folder it goes to are gone when it ends. `source FILE` keeps them. When `sh` is not
+  installed, such a line prints `sh: command not found` (127).
+- **Without PSRAM** (the CardPuter, the M5Stack Core), the shell runs scripts itself. Functions you define at the prompt
+  stay, and so do the variables a script sets. There is no `sh` command, no `( ... )`, and a pipeline cannot be a job.
+
 ## What is different from a desktop shell
 
-- On a board with PSRAM (the T-Embed) the shell is a line runner: a line you type that needs the
-  interpreter (`if`, `for`, `$(...)`, `( ... )`, a `.sh` file, `&` in a list) is run by `/bin/sh`.
-  Its variables and `cd` stay for the next line; its functions last for that line only, so put
-  functions in a script, and a script run by name is a subshell: the variables it sets, the
-  functions it defines and the directory it changes to are gone when it ends. `source FILE` keeps
-  them. A board without PSRAM (the CardPuter) has no `/bin/sh`: its shell
-  runs scripts itself, functions and a script's variables persist, and `( ... )`, `jobs`, `wait`,
-  `$!` and a `&` anywhere but at the end of one plain command are not available there.
-- `sh FILE [ARGS]` and `sh -c TEXT` run a file or text directly. Without `sh` installed a line that
-  needs it prints `sh: command not found` (127).
-- A command word with a `/` runs an app by path: `./tool`, `../y/tool`, `/sd/apps/tool`
-  (`.dap` is added).
 - Word splitting happens only for `"$@"` and the words of `for`; `$VAR` is a single
   word.
 - Command lines and statements are limited to about 255 characters.
-- Only an external command or pipeline runs in the background: `script.sh &`, `f &`, `( ... ) &`
-  and a builtin with `&` are refused. There is no `fg`, `bg` or `kill %N`.
-- A subshell runs in the same task, so it is not concurrent and `trap` does not exist.
+- At most three jobs, and `exit` ends them. `nohup` and `setsid` do not exist: use `start-stop-daemon`.
+- `cmd &; next` is accepted, where Linux reports a syntax error.
 
 A runnable example is `boards/m5stack-cardputer/etc/script01.sh`: copy it to
-`/sd/bin` and run `script01.sh a 'b c'`; every line it prints starts with `PASS`.
+`/sd/bin` and type `script01.sh a 'b c'`; every line it prints starts with `PASS`.

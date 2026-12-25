@@ -24,3 +24,5 @@ capabilities:
   - usb_cdc
 sources:
   - $SDK/re/glob.c
+data:
+  - { src: $ROOT/apps/system/shell_core/help.txt }

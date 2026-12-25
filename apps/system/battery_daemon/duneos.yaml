@@ -13,4 +13,4 @@ capabilities:
 optional_capabilities:
   - charger
 sources:
-  - $SDK/log/dlog.c
+  - $SDK/log/dlog_ring.c

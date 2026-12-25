@@ -27,20 +27,16 @@ static inline int shell_blank(char c) { return c == ' ' || c == '\t'; }
 
 static inline int is_name_char(char c)
 {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-           (c >= '0' && c <= '9') || c == '_';
+    return (unsigned)((c | 0x20) - 'a') < 26u || (unsigned)(c - '0') < 10u || c == '_';
 }
 
 /* If `s` begins with the word `k`, the text after it (past blanks), else NULL. */
 static inline const char *shell_kw(const char *s, const char *k)
 {
-    size_t l = strlen(k);
-    if (strncmp(s, k, l) == 0 && (s[l] == '\0' || shell_blank(s[l]))) {
-        const char *r = s + l;
-        while (shell_blank(*r)) r++;
-        return r;
-    }
-    return NULL;
+    while (*k && *s == *k) { s++; k++; }
+    if (*k || (*s && !shell_blank(*s))) return NULL;
+    while (shell_blank(*s)) s++;
+    return s;
 }
 
 /* `NAME()`, blanks allowed inside and after, then nothing or `{`: 1 with the
@@ -135,9 +131,10 @@ static inline int shell_word_kind(const char *q, const char *end, int *len)
     if (!end) end = q + strlen(q);
     *len = 0;
     for (unsigned i = 0; i < sizeof(t) / sizeof(t[0]); i++) {
-        int l = (int)strlen(t[i].w);
-        if (end - q >= l && memcmp(q, t[i].w, (size_t)l) == 0 &&
-            (q + l == end || shell_blank(q[l]) || q[l] == '\\')) {
+        const char *w = t[i].w;
+        int l = 0;
+        while (w[l] && q + l < end && q[l] == w[l]) l++;
+        if (!w[l] && (q + l == end || shell_blank(q[l]) || q[l] == '\\')) {
             *len = l;
             return t[i].k;
         }

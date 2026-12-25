@@ -64,6 +64,32 @@ def wifi_min_free_internal(board: dict | None) -> int:
     return WIFI_MIN_FREE_INTERNAL if declared is None else int(declared)
 
 
+LOADER_KCONFIG = "kernel/duneos_loader/Kconfig"
+
+
+def exec_overflow_floor_net(root: Path | None = None) -> int:
+    """What the loader keeps free beside a running radio when it lends an exec overflow
+    (DUNEOS_EXEC_OVERFLOW_FLOOR_NET), read from its Kconfig so the model cannot drift."""
+    text = (Path(root if root is not None else Path(__file__).resolve().parents[2])
+            / LOADER_KCONFIG).read_text(encoding="utf-8")
+    match = re.search(r"config DUNEOS_EXEC_OVERFLOW_FLOOR_NET\b.*?\n\s+default\s+(\d+)", text, re.S)
+    if match is None:
+        raise ValueError(f"{LOADER_KCONFIG}: no DUNEOS_EXEC_OVERFLOW_FLOOR_NET")
+    return int(match.group(1))
+
+
+def _lends_heap(cap: dict) -> bool:
+    """The ESP32-S3 loader: an overflow range is a block of the internal heap, refused under a
+    floor. The plain ESP32 path (a keep rule, word stores) checks no floor."""
+    return bool(cap.get("exec_overflow_max")) and not cap.get("exec_keep")
+
+
+def overflow_floor(cap: dict, radio_up: bool) -> int:
+    """The floor the loader applies (loader.c exec_overflow_floor): the WiFi start watermark
+    with the radio down, DUNEOS_EXEC_OVERFLOW_FLOOR_NET with it up."""
+    return exec_overflow_floor_net() if radio_up else cap.get("wifi_min_free", WIFI_MIN_FREE_INTERNAL)
+
+
 def pool_external_min(root: Path | None = None) -> int:
     """The size above which a heap pool of a PSRAM board is placed in PSRAM
     (HEAP-PSRAM-01), read from the kernel header so the model cannot drift from it.
@@ -258,16 +284,19 @@ def services(profile: dict) -> list[str]:
 WIFI_UP_LABEL = "S3 WiFi up (the launcher loads beside the WiFi stack)"
 
 
+NTPD_Q_LABEL = "S3q WiFi up + `ntpd -q` (the wifi app in the launcher's place)"
+
+
 def ships_wifi(profile: dict) -> bool:
-    return any(Path(p).name.startswith("wifi_daemon") for p in
+    return any(Path(p).name.startswith("wpa_supplicant") for p in
                [e.get("path", "") for e in profile.get("init_flash", [])]
                + profile_groups.apps_flash(profile))
 
 
 def boots_wifi(profile: dict) -> bool:
-    """Case (a): wifi_daemon is a boot service, so duneos_wifi_init() runs with the
+    """Case (a): wpa_supplicant is a boot service, so duneos_wifi_init() runs with the
     boot set resident and must pass its pre-flight."""
-    return "wifi_daemon" in services(profile)
+    return "wpa_supplicant" in services(profile)
 
 
 NETWORK_KEYS = ("modes", "tcp_connections", "sockets", "ap_stations", "with")
@@ -322,7 +351,7 @@ def _ships(profile: dict, names: tuple[str, ...]) -> bool:
 
 
 def network_modes(profile: dict) -> list[str]:
-    """The modes a profile can bring up: the inference of what it ships (wifi_daemon
+    """The modes a profile can bring up: the inference of what it ships (wpa_supplicant
     gives `sta`, an AP app `ap`, both `apsta`) plus the declaration, which only adds.
     A station and an AP together are `apsta`, whose own figure is charged."""
     decl = network_decl(profile)
@@ -376,13 +405,13 @@ def s4_candidates(profile: dict, is_bin=None) -> list[str]:
 DAEMON_LABEL = "NET daemon"
 # One radio, one network daemon at a time on a board without PSRAM (BENCH-FIX-01): the
 # daemon and the mode whose cost it brings. hostapd counts as an access-point app.
-NETWORK_DAEMONS = {"wifi_daemon": "sta", "hostapd": "ap"}
+NETWORK_DAEMONS = {"wpa_supplicant": "sta", "hostapd": "ap"}
 # What can be on screen beside a resident daemon; `recover` is the fallback screen.
 FOREGROUND_APPS = ("launcher", "settings", "wifi", "recover")
 
 
 def daemon_stages(profile: dict, sizes: dict[str, int] | None = None) -> list[tuple[str, list[str], bool]]:
-    """One gating stage per network daemon: the boot services (logd included), the daemon,
+    """One gating stage per network daemon: the boot services (syslogd included), the daemon,
     and the largest of the foreground apps the profile ships. hostapd is staged for every
     profile with a launcher: the documentation has the person copy it to the card (it is
     optional there: a tree that has not built it skips it). Without `sizes` every foreground
@@ -421,17 +450,27 @@ def scenarios(profile: dict, sizes: dict[str, int] | None = None,
     if ships_wifi(profile) and "launcher" in s1:
         # Case (b): WiFi started from the wifi app, the user goes home, and the
         # launcher (never resident while a child runs, ADR 031) loads again with
-        # wifi_daemon and the WiFi stack still up.
+        # wpa_supplicant and the WiFi stack still up.
         out.append((WIFI_UP_LABEL,
-                    s1 + (["wifi_daemon"] if "wifi_daemon" not in s1 else []), True))
+                    s1 + (["wpa_supplicant"] if "wpa_supplicant" not in s1 else []), True))
+    if (ships_wifi(profile) and "ntpd" not in s1
+            and "ntpd" in profile_groups.apps_flash(profile) + profile_groups.apps_sd(profile)):
+        # Without a resident ntpd the daemon runs `ntpd -q` right after the link comes up,
+        # while the wifi app that joined it is still the foreground child: the launcher is
+        # not resident then (ADR 031). Not gating: a pool that cannot take it leaves the
+        # clock unset, which the report must say.
+        wifi_app = [] if "wifi" in s1 or "wifi" not in profile_groups.apps_flash(profile) else ["wifi"]
+        base = [n for n in s1 if n != "launcher"] if wifi_app else s1
+        out.append((NTPD_Q_LABEL, base + wifi_app
+                    + ([] if "wpa_supplicant" in s1 else ["wpa_supplicant"]) + ["ntpd"], False))
     if network_modes(profile):
         out.append((network_label(profile),
-                    s1 + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1
+                    s1 + (["wpa_supplicant"] if ships_wifi(profile) and "wpa_supplicant" not in s1
                           else []), True))
     if network_modes(profile) and service_apps(profile):
         out.append((service_label(profile),
                     [n for n in s1 if n != "launcher"]
-                    + (["wifi_daemon"] if ships_wifi(profile) and "wifi_daemon" not in s1 else [])
+                    + (["wpa_supplicant"] if ships_wifi(profile) and "wpa_supplicant" not in s1 else [])
                     + [a for a in service_apps(profile) if a not in s1], True))
     if ships_sh(profile):
         # SCRIPT-04: a resident shell hands a line to /bin/sh, which then starts a
@@ -569,7 +608,7 @@ def _ap_is_hostapd_only(profile: dict) -> bool:
 
 def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = False,
                   built_apps: dict[str, AppRam] | None = None, modes: list[str] | None = None,
-                  unmeasured_ok: bool = False):
+                  unmeasured_ok: bool = False, handoff: bool = False):
     """The NET scenario: what the declared modes and units hold, against what is left of
     the measured boot, and the largest block each mode leaves. A figure that is only an
     estimate is charged and labelled; a mode or unit with none is `cost unknown`."""
@@ -630,8 +669,8 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     free0 = _boot_free(cap)
     owned: tuple[str, ...] = ()
     handed_off = None
-    if serving:
-        owned = ("wifi_daemon",) if modes else ()
+    if serving or handoff:
+        owned = ("wpa_supplicant",) if modes and serving else ()
         present = {a.name for a in apps}
         handed_off = {n: built_apps[n] for n in (cap.get("wifi_baseline") or {}).get("apps") or []
                       if n not in present and n in built_apps}
@@ -639,10 +678,16 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
     have_free = None if free0 is None else free0 - cost
     need_free = sum(v for _, v in items) + floor_free
     exec_rows: list = []
+    overflowed: list = []
     spill = 0
-    if serving and not cap.get("exec_in_data_pool"):
-        exec_rows, spill, _held = _exec_rows(cap, apps)
+    if not cap.get("exec_in_data_pool"):
+        placed, spill, _held, overflowed = _exec_place(cap, apps)
+        if serving:
+            exec_rows = placed
         need_free += spill
+        if spill and _lends_heap(cap):
+            # The loader refuses an overflow that leaves the heap under the radio-up floor.
+            need_free += max(0, exec_overflow_floor_net() - floor_free)
 
     named = sorted(items, key=lambda kv: -kv[1])
     per_unit = [kv for kv in named if not kv[0].startswith("mode ")]
@@ -668,6 +713,12 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
         who_largest = f"modes {'+'.join(modes)}"
     rows.append((f"Network floor: internal largest{tag}", floor_largest, have_largest,
                  who_largest))
+    if overflowed and not cap.get("exec_keep") and have_largest is not None:
+        # One range of the heap is one contiguous block: the biggest app beside the network must
+        # find it in the largest block the stack leaves.
+        block = max(_round4(a.exec) for a in overflowed)
+        rows.append((f"Network floor: exec overflow block{tag}", block, have_largest,
+                     f"{max(overflowed, key=lambda a: a.exec).name} in one block of the internal heap"))
     if serving:
         rows += _remote_target_rows(cap, have_free, items, spill, have_largest, tag)
     return rows
@@ -706,6 +757,11 @@ def exec_in_data_pool(board_yaml: Path) -> bool:
 
 
 def _exec_rows(cap: dict, apps: list[AppRam]):
+    """The three figures of `_exec_place`; see there."""
+    return _exec_place(cap, apps)[:3]
+
+
+def _exec_place(cap: dict, apps: list[AppRam]):
     """(rows, 8-bit bytes the scenario may hold, 8-bit bytes its apps hold resident) of the exec
     pool check. With one pool the apps' code is summed against it less its margin. With the
     plain ESP32's IRAM-only range plus overflow ranges, each app is placed whole, in the order
@@ -722,10 +778,10 @@ def _exec_rows(cap: dict, apps: list[AppRam]):
     top = _top(apps, lambda a: a.exec)
     margin = cap["margins"]["exec"]
     if cap["exec_pool"] is None:
-        return [("exec pool", need, None, top)], 0, 0
+        return [("exec pool", need, None, top)], 0, 0, []
     bound = cap.get("exec_overflow_max") or 0
     if not bound:
-        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0, 0
+        return [("exec pool", need, cap["exec_pool"] - margin, top)], 0, 0, []
 
     keep = cap.get("exec_keep") or 0
     iram_have = cap["exec_pool"] - (0 if keep else margin)
@@ -757,7 +813,7 @@ def _exec_rows(cap: dict, apps: list[AppRam]):
         rows.append((f"exec pool placement of {a.name}", a.exec, max(free1, bound - ov),
                      f"{a.name} fits no range whole (IRAM-only extent {free1} B, overflow bound "
                      f"{bound} B with {ov} B taken)"))
-    return rows, (charge if over or keep else 0), ov
+    return rows, (charge if over or keep else 0), ov, over
 
 
 def _top(apps: list[AppRam], pick) -> str:
@@ -765,7 +821,8 @@ def _top(apps: list[AppRam], pick) -> str:
     return ", ".join(f"{n} {v} B" for v, n in rows)
 
 
-def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | None, int | None, str]]:
+def _scenario_checks(cap: dict, apps: list[AppRam],
+                     radio_up: bool = False) -> list[tuple[str, int | None, int | None, str]]:
     """(resource, need, have, contributors); have None when not measured."""
     m = cap["margins"]
     psram = bool(cap.get("psram"))
@@ -798,6 +855,12 @@ def _scenario_checks(cap: dict, apps: list[AppRam]) -> list[tuple[str, int | Non
         rows.append(("internal RAM + arena", need, have,
                      _top(apps, lambda a: a.data + a.heap + a.stack)
                      + (f", load transient of {peak_app.name} {peak} B" if peak_app else "")))
+
+    if spill and _lends_heap(cap):
+        floor = overflow_floor(cap, radio_up)
+        rows.append(("internal heap kept by the exec overflow", floor + spill + peak,
+                     free, f"floor {floor} B ({'radio up' if radio_up else 'WiFi start watermark'}) + "
+                     f"overflow {spill} B + load transient {peak} B"))
 
     # The arena serves the data pool, heap pool and stack of a no-PSRAM board; the
     # load's transient buffers come from the heap. With no arena (PSRAM board) the
@@ -859,8 +922,9 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             rows = _network_rows(profile, cap, apps, serving=label.startswith(SERVICE_LABEL),
                                  built_apps=built)
         else:
-            rows = _scenario_checks(_with_wifi_stack(cap) if label == WIFI_UP_LABEL else cap,
-                                    apps)
+            wifi_up = label in (WIFI_UP_LABEL, NTPD_Q_LABEL)
+            rows = _scenario_checks(_with_wifi_stack(cap) if wifi_up else cap, apps,
+                                    radio_up=wifi_up or boots_wifi(profile))
         if label == "S1 boot" and boots_wifi(profile):
             rows += _wifi_rows(cap, apps)
         if label == "S1 boot":
@@ -907,7 +971,8 @@ def check_scenarios(profile: dict, cap: dict, built: dict, unbuilt: list[str],
             if gating:
                 failures += 1
             else:
-                out("      does not fit — the launcher will hand off")
+                out("      does not fit — " + ("`ntpd -q` cannot load there: the clock stays unset"
+                                    if label == NTPD_Q_LABEL else "the launcher will hand off"))
         elif not gating:
             out("      fits")
     for ack in cap.get("known_shortfalls") or []:
@@ -1019,10 +1084,10 @@ class ExecPool:
         return max((n for _o, n in self.free_list), default=0)
 
 
-EXEC_BOOT = [("load", n) for n in ("kb_iomatrix", "usb_shell", "logd", "splash", "networking")] + [
+EXEC_BOOT = [("load", n) for n in ("kb_iomatrix", "usb_shell", "syslogd", "splash", "networking")] + [
     ("unload", "splash"), ("unload", "networking"), ("load", "launcher")]
 
-# Settings starts hostapd and the wifi app starts wifi_daemon; the app that started a daemon
+# Settings starts hostapd and the wifi app starts wpa_supplicant; the app that started a daemon
 # leaves it resident. Going to another app is: the one on screen leaves, the next loads.
 _TO_SETTINGS = [("unload", "launcher"), ("load", "settings")]
 _SETTINGS_HOME = [("unload", "settings"), ("load", "launcher")]
@@ -1030,21 +1095,21 @@ _TO_WIFI = [("unload", "launcher"), ("load", "wifi")]
 _WIFI_HOME = [("unload", "wifi"), ("load", "launcher")]
 
 _SEQ_A = _TO_SETTINGS + [("load", "hostapd")] + _SETTINGS_HOME + _TO_SETTINGS
-_SEQ_B = _TO_WIFI + [("load", "wifi_daemon")] + _WIFI_HOME + _TO_SETTINGS + _SETTINGS_HOME
+_SEQ_B = _TO_WIFI + [("load", "wpa_supplicant")] + _WIFI_HOME + _TO_SETTINGS + _SETTINGS_HOME
 
 EXEC_SEQUENCES = {
     "a": _SEQ_A,
     "b": _SEQ_B,
     "c": _SEQ_A + [("unload", "settings"), ("load", "wifi"), ("unload", "hostapd"),
-                   ("load", "wifi_daemon"), ("unload", "wifi"), ("load", "settings"),
+                   ("load", "wpa_supplicant"), ("unload", "wifi"), ("load", "settings"),
                    ("unload", "settings"), ("load", "launcher")],
-    "d": _SEQ_B + _TO_SETTINGS + [("unload", "wifi_daemon"), ("load", "hostapd")]
+    "d": _SEQ_B + _TO_SETTINGS + [("unload", "wpa_supplicant"), ("load", "hostapd")]
          + _SETTINGS_HOME + _TO_WIFI + _WIFI_HOME,
 }
 
 # What the bench did: both daemons resident, Settings asked back.
 EXEC_BENCH = (_TO_SETTINGS + [("load", "hostapd"), ("unload", "settings"), ("load", "wifi"),
-                              ("load", "wifi_daemon"), ("unload", "wifi"), ("load", "settings")])
+                              ("load", "wpa_supplicant"), ("unload", "wifi"), ("load", "settings")])
 
 
 def init_sequence(profile: dict) -> list[tuple[str, bool]]:
@@ -1110,7 +1175,7 @@ def _daemon_rows(profile: dict, cap: dict, apps: list[AppRam], label: str,
     if daemon == "hostapd" and not cap.get("exec_in_data_pool"):
         rows += sequence_rows(profile, cap, sizes)
     rows += _network_rows(profile, cap, apps, modes=[NETWORK_DAEMONS[daemon]],
-                          unmeasured_ok=True)
+                          unmeasured_ok=True, handoff=True, built_apps=built)
     return rows
 
 

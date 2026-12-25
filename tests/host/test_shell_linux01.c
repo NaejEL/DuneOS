@@ -83,6 +83,8 @@ static void reset(void)
     s_cmds_run = s_funcs_def = 0;
     s_state_out[0] = '\0';
 #endif
+    free(s_vars);
+    s_vars = NULL;
     s_nvars = 0;
     s_status = 0;
     unsetenv("LX_EXPORTED");
@@ -413,7 +415,7 @@ static void test_stage_diagnostics_follow_its_stderr(void)
 static void test_exported_variable_reassigned_and_defaults(void)
 {
     reset();
-    CHECK_STR(run("echo $PATH $HOME"), "/bin:/sd/bin /\n");
+    CHECK_STR(run("echo $PATH $HOME"), "/bin:/sd/bin:/sd/apps /\n");
     run("export LX_EXPORTED=1");
     run("LX_EXPORTED=2");
     run("ext");

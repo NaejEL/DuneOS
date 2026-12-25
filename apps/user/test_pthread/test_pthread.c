@@ -5,7 +5,7 @@
  * task with its caller: only the QEMU payload does since SHELL-SPAWN-01). A shell
  * runs it as a child in its own task. How it's launched decides the path:
  *
- *   Spawned   : `run test_pthread` typed at usb_shell
+ *   Spawned   : `test_pthread` typed at usb_shell
  *     Expected: "SPAWNED mode — thread ran=1" + exit 0
  *
  *   Captured  : through duneos_loader_run_captured

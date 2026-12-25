@@ -1,7 +1,7 @@
 /*
  * Board check for poll() on a /dev node. Three 5 s windows: a key press (or a
  * dial notch) must return 1 with POLLIN, an idle window must return 0. Then one
- * wait with no timeout, so `run -b poll_smoke` followed by `killall poll_smoke`
+ * wait with no timeout, so `poll_smoke &` followed by `killall poll_smoke`
  * shows a stop reaching an app that is blocked in poll().
  */
 

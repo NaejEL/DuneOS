@@ -10,7 +10,7 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: run -b wifi_daemon
+    command: wpa_supplicant > /dev/null 2>&1 &
   - kind: sleep
     seconds: 20
   - kind: run
@@ -18,11 +18,11 @@ steps:
     status: 0
     timeout: 20
   - kind: run
-    command: run -b web_hello
+    command: web_hello > /dev/null 2>&1 &
   - kind: sleep
     seconds: 3
   - kind: run
-    command: run web_hello
+    command: web_hello
     status: any
     timeout: 20
     expect:

@@ -4,13 +4,17 @@
  * ESP-IDF types stay completely inside this translation unit.
  */
 #include "duneos/hal_uart.h"
+#include "duneos/hal_usb.h"
 #include "duneos/klog.h"
 
 #include "driver/uart.h"
+#include "hal/uart_periph.h"
 #include "driver/uart_vfs.h"
 #include "esp_err.h"
 
+#include "freertos/FreeRTOS.h"
 #include <stdlib.h>
+#include <stdint.h>
 #include <errno.h>
 
 static const char *TAG = "duneos/hal_uart";
@@ -19,6 +23,8 @@ static const char *TAG = "duneos/hal_uart";
 
 struct duneos_hal_uart {
     uart_port_t port;
+    int raw_tx;
+    int raw_rx;
 };
 
 duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
@@ -31,6 +37,11 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
         .flow_ctrl  = UART_HW_FLOWCTRL_DISABLE,
         .source_clk = UART_SCLK_DEFAULT,
     };
+
+    if (duneos_hal_usb_pin_bus(cfg->tx_pin) || duneos_hal_usb_pin_bus(cfg->rx_pin)) {
+        klog_e(TAG, "UART%d: GPIO%d/%d is the live USB bus", cfg->port, cfg->tx_pin, cfg->rx_pin);
+        return NULL;
+    }
 
     size_t rx_buf = cfg->rx_buf_size ? cfg->rx_buf_size : DEFAULT_RX_BUF_SIZE;
 
@@ -48,9 +59,20 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
         return NULL;
     }
 
+    /* The connector's pads are routed by hand: ESP-IDF's uart_set_pin() would clear the pad
+     * bit of the OTG controller that owns them (usb_boot_mode.h, capability 5). */
+    const bool tx_raw = duneos_hal_usb_pin_shared(cfg->tx_pin);
+    const bool rx_raw = duneos_hal_usb_pin_shared(cfg->rx_pin);
     err = uart_set_pin((uart_port_t)cfg->port,
-                       cfg->tx_pin, cfg->rx_pin,
+                       tx_raw ? UART_PIN_NO_CHANGE : cfg->tx_pin,
+                       rx_raw ? UART_PIN_NO_CHANGE : cfg->rx_pin,
                        UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    if (tx_raw)
+        duneos_hal_usb_pin_raw_out_signal(cfg->tx_pin,
+                                          UART_PERIPH_SIGNAL(cfg->port, SOC_UART_PERIPH_SIGNAL_TX));
+    if (rx_raw)
+        duneos_hal_usb_pin_raw_in_signal(cfg->rx_pin,
+                                         UART_PERIPH_SIGNAL(cfg->port, SOC_UART_PERIPH_SIGNAL_RX));
     if (err != ESP_OK) {
         uart_driver_delete((uart_port_t)cfg->port);
         return NULL;
@@ -66,16 +88,54 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
         return NULL;
     }
     h->port = (uart_port_t)cfg->port;
+    h->raw_tx = tx_raw ? cfg->tx_pin : -1;
+    h->raw_rx = rx_raw ? cfg->rx_pin : -1;
 
     klog_i(TAG, "UART%d ready TX=%d RX=%d baud=%lu",
            cfg->port, cfg->tx_pin, cfg->rx_pin, (unsigned long)cfg->baud_rate);
     return h;
 }
 
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+int duneos_hal_uart_loop_proof(duneos_hal_uart_t *h, size_t n)
+{
+    uint8_t out[256];
+    uint8_t in[256];
+    if (!h || h->raw_tx < 0 || h->raw_rx < 0 || n == 0 || n > sizeof(out)) {
+        errno = EINVAL;
+        return -1;
+    }
+    const uint32_t rx_sig = UART_PERIPH_SIGNAL(h->port, SOC_UART_PERIPH_SIGNAL_RX);
+    for (size_t i = 0; i < n; i++)
+        out[i] = (uint8_t)(i ^ 0x5A);
+
+    uart_flush_input(h->port);
+    duneos_hal_usb_pin_raw_in_signal(h->raw_tx, rx_sig);
+    uart_write_bytes(h->port, out, n);
+    uart_wait_tx_done(h->port, pdMS_TO_TICKS(500));
+    int got = uart_read_bytes(h->port, in, n, pdMS_TO_TICKS(500));
+    duneos_hal_usb_pin_raw_in_signal(h->raw_rx, rx_sig);
+    uart_flush_input(h->port);
+    if (got < 0) { errno = EIO; return -1; }
+
+    int same = 0;
+    for (int i = 0; i < got; i++)
+        same += in[i] == out[i];
+    return same;
+}
+#endif
+
 void duneos_hal_uart_deinit(duneos_hal_uart_t *h)
 {
     if (!h) return;
     uart_driver_delete(h->port);
+    /* uart_release_pin() only lets go of the pads uart_set_pin() reserved. */
+    if (h->raw_tx >= 0)
+        duneos_hal_usb_pin_raw_release(h->raw_tx, 0);
+    if (h->raw_rx >= 0) {
+        duneos_hal_usb_pin_raw_in_signal_detach(UART_PERIPH_SIGNAL(h->port, SOC_UART_PERIPH_SIGNAL_RX));
+        duneos_hal_usb_pin_raw_release(h->raw_rx, 0);
+    }
     free(h);
 }
 

@@ -4,6 +4,13 @@ DuneOS is a thin layer on top of ESP-IDF and FreeRTOS. Its job is to turn a
 bare ESP32-S3 into something that behaves like a small application platform:
 you build apps separately, drop them on storage, and launch them at runtime.
 
+Under that sits a real system: a POSIX subset (files, threads, time, sockets)
+through the C library and `libdune.a`, a small kernel reached through a versioned
+function-pointer ABI, and boards described in YAML that a generator turns into
+C. There is no Linux and no MMU; FreeRTOS schedules, and everything else is
+DuneOS. An app is a relocatable ELF object that the kernel relocates and runs on
+demand, the same idea as the Flipper Zero's `.fap` apps.
+
 ## The layer stack
 
 ```mermaid
@@ -70,7 +77,12 @@ apps. The loader resolves relocations itself at load time; on Xtensa that means
 and `R_XTENSA_NONE` / `R_XTENSA_ASM_EXPAND` (ignored). Any other type is
 refused: the loader logs its type, section and offset and returns `-ENOTSUP`
 rather than leave a wrong address in the image, and `dbt build` reports the
-same image on the PC first. The pure ELF32 reader is
+same image on the PC first. `dbt build` also drops, on Xtensa, the `SLOT0_OP`
+entries the loader would apply to no effect: those whose target is in the section
+they patch and whose instruction already holds the offset `ld -r` wrote (it never
+changes, the section loads in one piece), each proved against the loader's own
+fix-up arithmetic before it goes; the older `.dap` files, which keep them, still
+load. The pure ELF32 reader is
 shared between the loader and the apps as a single source unit under `lib/elf/`
 ([ADR 043](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/043-shared-pure-units.md)).
 
@@ -128,8 +140,14 @@ return `int`/`-errno`; see [The ABI](abi.md).
 ## Portability layers
 
 `duneos/osal.h` is the seam between the kernel core and the scheduler and
-allocator. It has two backends: `osal_freertos.c` (the backend every ESP32 board uses)
-and `osal_pthread.c` (the host build used by the C test suites). The core
+allocator. It includes no RTOS or SDK header: what a backend decides (the critical-section
+type, the static TCB, the core count and the inline wrappers of the hot paths) comes from
+`duneos/osal_backend.h`, which the build resolves from the include path. The ESP-IDF kernel
+component puts `include/duneos/backend/esp_idf/` ahead of `include/`, so a board build gets
+FreeRTOS's types and inlines, and everything else gets plain prototypes. The backends are
+`osal_freertos.c` with `osal_freertos_esp.c` (the one every ESP32 board uses: the first calls
+only what upstream FreeRTOS-Kernel has, the second adds ESP-IDF's core pinning, heap,
+timers and watchdog record) and `osal_pthread.c` (the host build used by the C test suites). The core
 (`supervisor.c`, `task.c`, `symbols.c`, `vfs_dev.c`) includes neither
 `freertos/*.h` nor `esp_heap_caps.h`. The WiFi driver (`drv_wifi.c`,
 `wifi_netif.c`, `drv_raw80211.c`) includes no ESP-IDF header either: it reaches the
@@ -147,7 +165,10 @@ beyond the target's falls back to "any core", and so on. `osal.h` cites the clau
 `tests/host/osal_conformance_suite.c` holds the tests, one or more per clause. It includes only `duneos/osal.h` and a
 small runner header, so the same file can run against any backend; each test is tagged `portable` (every backend runs
 it) or `scheduler` (priority preemption, time slicing, a second core: a backend may skip these, and the runner prints
-each skipped test by name). `make -C tests/host test` runs it on the host backend as `test_osal_conformance`. When you
+each skipped test by name). `make -C tests/host test` runs it on the host backend as `test_osal_conformance`, and again,
+`scheduler` tests included and nothing skipped, on the standard FreeRTOS part over upstream FreeRTOS-Kernel's GCC/Posix
+port (the pinned `third_party/freertos-kernel` submodule, built for this run only) as `test_osal_conformance_freertos`;
+a checkout without the submodule fails that test and names it. When you
 add a clause, add a test that names it; `tools/dbt/tests/test_osal_contract_coverage.py` fails on a clause with no test
 and on a test that names no clause. A backend that deviates says so in the ADR, clause by clause.
 

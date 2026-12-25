@@ -2,12 +2,12 @@
  * test_input — presses keys without a person, for the headless board runs
  * (tests/board/bench-fix-01.yaml). Test only: no release image ships it.
  *
- *   run test_input next next validate back
+ *   test_input next next validate back
  *
  * Each word is an intent (prev, next, validate, back, menu). The board's own topology
  * says which key or axis produces it, so the same words work on a keyboard board and on
- * a rotary board (a keyboard board gets the arrows, Enter and Esc libinput maps); the event goes through INPUT_INJECT_EVENT, the way kb_iomatrix and
- * btn_gpio feed the ring.
+ * a rotary board (a keyboard board gets the arrows, Enter and Esc libinput maps); the event goes through INPUT_INJECT_EVENT, the way kb_iomatrix
+ * feeds the ring.
  */
 
 #include <fcntl.h>

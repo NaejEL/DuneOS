@@ -7,20 +7,22 @@ description: "T-Embed release image — flash-minimal: launcher, settings, wifi,
 # usb_shell is this board's console on the CDC port and its recovery path
 # (BRICK-01: `reboot download`, restart: always); it is also what
 # /init.yaml.safe starts when the recovery pin is held.
-# wifi_daemon is staged for the wifi app but not started at boot, as in t-embed-gfx.
+# wpa_supplicant is staged for the wifi app but not started at boot, as in t-embed-gfx.
 apps_flash:
 - usb_shell
 - splash
 - launcher
 - recover
 - iconcache
-- logd
+- syslogd
 - battery_daemon
 - bqinfo
 - bqprov
 - settings
 - wifi
-- wifi_daemon
+- wpa_supplicant
+- wpa_migrate
+- ntpd
 # edit (37 KB) and the network commands stay off the image: they ride on the SD of t-embed-full.
 - {group: cli-core, exclude: [edit, hostapd_cli, ifup, ifdown, wget]}
 - networking
@@ -28,7 +30,7 @@ apps_flash:
 init_flash:
 - path: /bin/splash.dap
   restart: no
-- path: /bin/logd.dap
+- path: /bin/syslogd.dap
   restart: always
 - path: /bin/usb_shell.dap
   restart: always

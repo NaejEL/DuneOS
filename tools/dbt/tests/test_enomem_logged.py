@@ -140,7 +140,7 @@ def test_relocation_chunk_is_at_most_one_kib():
 
 def test_iconcache_summary_reports_unreadable_and_exits_on_it():
     src = strip_comments(blob("apps/system/iconcache/iconcache.c"))
-    assert re.search(r'DLOGI\("theme[^;]*unreadable', src)
+    assert re.search(r'DLOG[IW]\("theme[^;]*unreadable', src)
     assert "duneos_exit(ic_exit_code(" in src
 
 

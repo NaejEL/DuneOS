@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /*
@@ -61,6 +62,11 @@ void duneos_liveness_guard_leave(int token);
  * DUNEOS_STOP_DEFER_MAX_MS: records "stop/<app>" as the section that expired and
  * reboots. Does not return. */
 void duneos_liveness_guard_expire(const char *app) __attribute__((noreturn));
+
+/* True once this guard has started a reboot, from its checker task or from
+ * duneos_liveness_guard_expire() on any task: a shutdown handler tells a fault
+ * restart from one somebody asked for with it. */
+bool duneos_liveness_guard_rebooting(void);
 
 /* The name of the section whose expiry rebooted the board, once, or NULL when
  * the previous reset was not one. */

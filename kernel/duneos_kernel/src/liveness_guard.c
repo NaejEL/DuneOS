@@ -30,6 +30,7 @@ static duneos_liveness_t s_live;
 static osal_spinlock_t   s_mux = OSAL_SPINLOCK_INIT;
 static bool              s_started;
 static const char       *s_fired_name;
+static volatile bool     s_rebooting;
 
 /* Survives esp_restart(); the magic tells a real record from power-on garbage. */
 static RTC_NOINIT_ATTR struct {
@@ -61,6 +62,7 @@ static void checker_task(void *arg)
         s_report.name[REPORT_NAME_MAX - 1] = '\0';
         s_report.magic = REPORT_MAGIC;
         osal_panic_print("[KERN] liveness: section '%s' made no progress, rebooting\n", name);
+        s_rebooting = true;
         esp_restart();
     }
 }
@@ -116,9 +118,15 @@ void duneos_liveness_guard_expire(const char *app)
     s_report.magic = REPORT_MAGIC;
     osal_panic_print("[KERN] liveness: stop of '%s' stuck in a kernel section, rebooting\n",
                      app ? app : "?");
+    s_rebooting = true;
     esp_restart();
     for (;;) {
     }
+}
+
+bool duneos_liveness_guard_rebooting(void)
+{
+    return s_rebooting;
 }
 
 const char *duneos_liveness_guard_take_boot_report(void)

@@ -44,6 +44,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/init.c"
     "src/api.c"
     "src/osal_freertos.c"
+    "src/osal_freertos_esp.c"
     "src/fs_perm.c"
     "src/entropy.c"
     "src/settime.c"

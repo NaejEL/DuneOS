@@ -6,7 +6,9 @@ description: "Full-featured image — graphical launcher home, sideloadable apps
 # needs. These boot from /bin so the device comes up to the launcher even with
 # no SD card inserted.
 apps_flash:
-- wifi_daemon
+- wpa_supplicant
+- wpa_migrate
+- ntpd
 - networking
 - splash
 - kb_iomatrix
@@ -14,7 +16,7 @@ apps_flash:
 - launcher
 - recover
 - iconcache
-- logd
+- syslogd
 # settings and the wifi app it hands off to stay in flash: the launcher lists
 # flash and SD apps together, so they are there with or without a card.
 - settings
@@ -24,15 +26,17 @@ apps_flash:
 # CLI coreutils — land in /bin so the shell is useful with no SD card.
 # grep/sed/find share the ADR 036 regex engine; the rest follow ADR 033.
 # Flash minimal, assets on SD: the diagnostics, the display tools and edit ride on the SD
-# (the group entry of apps_sd below), and so do the network commands; the sysbin margin is the limit.
-- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot, edit, hostapd_cli, ifup, ifdown, wget]}
+# (the group entry of apps_sd below); the sysbin margin is the limit.
+- {group: cli-core, exclude: [iw, wpa_cli, ping, evtest, gpio, i2c, i2cdetect, du, battery, shot, edit]}
+# A program that must outlive its shell (a `&` job ends with it).
+- start-stop-daemon
 
 # Boot order: splash draws once and exits (releasing the display); kb_iomatrix
 # (keyboard) and usb_shell (CDC console for USB-MSC sideloading + logs) come up
 # in parallel; the launcher waits for splash to exit (after: splash) so the
 # display is free, then takes over as the home screen.
 #
-# wifi_daemon is intentionally NOT auto-started here: the WiFi runtime costs
+# wpa_supplicant is intentionally NOT auto-started here: the WiFi runtime costs
 # ~40-50 KiB of DRAM, and on the no-PSRAM CardPuter that DRAM is the scarce
 # resource (contiguous app arena). The .dap stays staged in /bin so a future
 # "WiFi on demand" path can launch it when a network app actually needs it.
@@ -43,7 +47,7 @@ init_flash:
   restart: always
 - path: /bin/usb_shell.dap
   restart: always
-- path: /bin/logd.dap
+- path: /bin/syslogd.dap
   restart: always
 - path: /bin/splash.dap
   restart: no
@@ -69,7 +73,7 @@ apps_sd:
 - drview
 - snake
 - tetris
-# WIFISCAN-01: read-only scanner; starts wifi_daemon on demand like wifi.
+# WIFISCAN-01: read-only scanner; starts wpa_supplicant on demand like wifi.
 - wifiscan
 # FULL-01: "full" means every app of the repo that runs on this board
 # (tools/dbt/tests/test_full_profiles_ship_every_app.py names what is missing).

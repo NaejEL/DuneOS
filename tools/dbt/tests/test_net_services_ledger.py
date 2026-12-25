@@ -34,14 +34,14 @@ def capacity(driving=None, sta=40000, extra=""):
 
 def serving_profile(with_apps=("bala",)):
     prof = profile(["launcher", "a"])
-    prof["apps_flash"] = ["wifi_daemon", "bala"]
+    prof["apps_flash"] = ["wpa_supplicant", "bala"]
     prof["network"] = {"modes": ["sta"], "sockets": 1, "tcp_connections": 2,
                        "with": list(with_apps)}
     return prof
 
 
 def elfs():
-    return {n: app_elf() for n in ("launcher", "a", "wifi_daemon", "bala")}
+    return {n: app_elf() for n in ("launcher", "a", "wpa_supplicant", "bala")}
 
 
 def scenario(out):
@@ -95,7 +95,7 @@ def test_the_service_without_its_figure_fails_as_cost_unknown(tmp_path):
 
 
 def test_a_service_that_pushes_the_floor_under_fails_and_one_byte_less_passes(tmp_path):
-    # Two apps are charged (launcher excluded, so a + bala; wifi_daemon's resident cost is inside
+    # Two apps are charged (launcher excluded, so a + bala; wpa_supplicant's resident cost is inside
     # the measured mode figure, NET-RAM-04), each data 500 + stack 4096 + slot 2048 of the 105256
     # measured; the mode and the units take the rest.
     left = 105256 - 2 * (500 + 4096 + 2048)

@@ -157,7 +157,7 @@ static void complete_input(void)
 {
     int tok_start, base_off;
     int cnt = shell_completions(s_inbuf, s_in.len, &tok_start, &base_off);
-    if (cnt <= 0) return;
+    if (cnt <= 0) { shell_comp_release(); return; }
 
     int typed = s_in.len - (tok_start + base_off);   /* base chars already typed */
 
@@ -193,8 +193,10 @@ static void complete_input(void)
             if (col < MAXCOLS) row[col++] = ' ';
         }
         if (col > 0) { row[col] = '\0'; ui_textview_push(&s_tv, row); }
+        shell_comp_release();
         redraw_all();
     } else {
+        shell_comp_release();
         ui_input_draw(s_ui, &s_in);
         ui_flush(s_ui);
     }
@@ -235,6 +237,13 @@ void app_main(void)
 
     for (;;) {
         input_event_t ev;
+        int printed;
+        /* read() blocks: with a job alive the wait goes a slice at a time, so its output
+         * shows without a key press. */
+        if (!shell_input_wait(s_input, &printed)) {
+            if (printed) { sh_flush(); redraw_all(); }
+            continue;
+        }
         if (read(s_input, &ev, sizeof(ev)) != (int)sizeof(ev)) continue;
         if (ev.type != INPUT_EV_KEY || ev.value == INPUT_VAL_RELEASE) continue;
 
@@ -270,6 +279,8 @@ void app_main(void)
             s_in.prompt = blk ? SHELL_PROMPT2 : "$ ";
 
             sh_flush();   /* push any trailing partial row from streamed output */
+            shell_before_prompt();
+            sh_flush();
             redraw_all();
             break;
         }
@@ -280,6 +291,7 @@ void app_main(void)
     }
 
 done:
+    jobs_end();
     free(blk);
     ui_destroy(s_ui);
     gfx_close(s_gfx);

@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * Ambient system state published to tmpfs — ADR 027.
+ * Ambient system state published to /run (tmpfs) — ADR 027.
  *
  * Producers (one per signal) write the whole struct in a single write(); readers
  * read it in a single read(). A missing file means "feature off" — a reader that
@@ -20,14 +20,16 @@
 
 #include <stdint.h>
 
-#define AMBIENT_WIFI_PATH     "/tmp/state/wifi"   /* ambient_wifi_t  */
-#define AMBIENT_KBD_PATH      "/tmp/state/kbd"    /* ambient_kbd_t   */
-#define AMBIENT_STACK_PATH    "/tmp/state/stack"  /* ambient_stack_t */
-#define AMBIENT_NETMEM_PATH   "/tmp/state/netmem" /* netmem_record_t (<duneos/netmem.h>) */
-#define AMBIENT_LWIPSTATS_PATH "/tmp/state/lwipstats" /* text, calibration build only (probe build) */
+/* Runtime state lives under /run, as on Linux: a second mount of /tmp's store (no RAM of its own). */
+#define AMBIENT_STATE_DIR     "/run"
 
-/* The /tmp/state directory producers create before their first write. */
-#define AMBIENT_STATE_DIR     "/tmp/state"
+#define AMBIENT_WIFI_PATH     "/run/wifi"         /* ambient_wifi_t  */
+#define AMBIENT_KBD_PATH      "/run/kbd"          /* ambient_kbd_t   */
+#define AMBIENT_STACK_PATH    "/run/stack"        /* ambient_stack_t */
+#define AMBIENT_RECOVER_PATH  "/run/recover"      /* text app=/error=, the kernel's, for recover.dap */
+#define AMBIENT_NETMEM_PATH   "/run/netmem"       /* netmem_record_t (<duneos/netmem.h>) */
+#define AMBIENT_LWIPSTATS_PATH "/run/lwipstats"   /* text, calibration build only (probe build) */
+#define AMBIENT_NET_STATUS_PATH  "/run/net_status"  /* text ip=/gw=/netmask=/ssid=/rssi= */
 
 enum {
     AMBIENT_WIFI_DOWN       = 0,

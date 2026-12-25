@@ -7,10 +7,10 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: run -b wifi_daemon
+    command: wpa_supplicant > /dev/null 2>&1 &
     status: 0
   - kind: run
-    command: run -b ap_smoke net-ram-peer --open
+    command: ap_smoke net-ram-peer --open > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 120
@@ -55,7 +55,7 @@ steps:
   - kind: run
     command: killall ap_smoke
   - kind: run
-    command: stop wifi_daemon
+    command: stop wpa_supplicant
     status: 0
   - kind: klog
     this_boot: true

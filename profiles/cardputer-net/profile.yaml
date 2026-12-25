@@ -14,26 +14,33 @@ description: "Headless/network — USB-CDC console + telnet shell + coreutils, n
 # (see docs/backlog.md).
 
 apps_flash:
-- wifi_daemon
+- wpa_supplicant
+- wpa_migrate
+- ntpd
 - networking
 - usb_shell
-- telnet_shell
-- logd
+- telnetd
+- syslogd
 # The shell's commands come from profiles/groups/cli-core.yaml. edit and shot need the display
 # and the keyboard this image does not drive.
 - {group: cli-core, exclude: [edit, shot]}
+# A telnet session's `&` jobs end with it: a program that must stay starts with this.
+- start-stop-daemon
 
 # No splash/launcher: this is a console+network image, not the graphical home.
 init_flash:
 - path: /bin/usb_shell.dap
   restart: always
-- path: /bin/wifi_daemon.dap
+- path: /bin/wpa_migrate.dap
+  restart: no
+- path: /bin/wpa_supplicant.dap
   restart: always
+  after: wpa_migrate
 - path: /bin/networking.dap
   restart: no
-- path: /bin/logd.dap
+- path: /bin/syslogd.dap
   restart: always
-- path: /bin/telnet_shell.dap
+- path: /bin/telnetd.dap
   restart: always
 
 apps_sd: []

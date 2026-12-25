@@ -26,8 +26,11 @@ USER_ALLOWED = {"splash", "launcher", "settings", "wifi", "bqinfo", "bqprov", "r
 # The network commands ship on the SD card of the -full profiles; a release image carries no
 # network service and no configuration file, and keeps its flash margin.
 NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget"}
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "wpa_cli", "sh"} | NET_COMMANDS,
-                "t-embed-release": {"edit"} | NET_COMMANDS}
+# start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
+# rx, rb, stty, sha256sum: serial deploy tools, carried only by a board with a UART console and no USB file transfer.
+SERIAL_DEPLOY = {"rx", "rb", "stty", "sha256sum"}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "wpa_cli", "sh", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY,
+                "t-embed-release": {"edit", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 

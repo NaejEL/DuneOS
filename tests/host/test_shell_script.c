@@ -461,7 +461,7 @@ static void test_script_lookup(void)
     CHECK_STR(run("low.sh"), "from sdbin\n");
     put_file("/bin/low.sh", "echo from bin\n");
     CHECK_STR(run("low.sh"), "from bin\n");
-    CHECK_STR(run("run low.sh"), "from bin\n");
+    CHECK_STR(run("run low.sh"), "run: command not found\n");
     CHECK_STR(run("LOW.SH; echo $?"), "LOW.SH: command not found\n127\n");
 
     CHECK_STR(run("nothere.sh; echo $?"), "nothere.sh: command not found\n127\n");
@@ -498,7 +498,7 @@ static void test_script_run(void)
     put_dir("/bin");
     put_file("/bin/args.sh", "#!/bin/sh\necho \"$#:$1:$2\"\n");
     CHECK_STR(run("args.sh a 'b c'"), "2:a:b c\n");
-    CHECK_STR(run("run args.sh x y"), "2:x:y\n");
+    CHECK_STR(run("args.sh x y"), "2:x:y\n");
     CHECK_STR(run("echo \"$#\""), "0\n");
 
     put_file("/bin/ex.sh", "echo before\nexit 7\necho after\n");
@@ -533,7 +533,6 @@ static void test_script_run(void)
     put_file("/bin/ret.sh", "echo r1\nreturn 3\necho r2\n");
     CHECK_STR(run("ret.sh; echo $?"), "r1\n3\n");
 
-    CHECK_STR(run("run -b args.sh; echo $?"), "run: a script cannot run in the background\n1\n");
 #ifdef SHELL_SH
     CHECK_STR(run("args.sh &; echo $?"), "shell: only an external command or pipeline can run in the background\n1\n");
 #endif
@@ -680,10 +679,6 @@ static void test_job_launch(void)
     forget_funcs();
     CHECK_INT(g_live, base);
 
-    reset();
-    CHECK_STR(run("run -b job; echo $?"), "run: cannot load '/bin/job.dap'\n1\n");
-    CHECK(s_jobs == NULL);
-    CHECK_INT(g_spawns, 0);
 }
 
 static void test_job_redirect(void)
@@ -696,7 +691,7 @@ static void test_job_redirect(void)
     CHECK_STR(run("echo again"), "again\n");
     CHECK_STR(slurp("/tmp/jo"), "hello\n");
     child_end(100, 0);
-    CHECK_STR(run("echo x"), "x\n[1] Done job > /tmp/jo\n");
+    CHECK_STR(run("echo x"), "x\n[1]+  Done                       job > /tmp/jo\n");
     forget_funcs();
     CHECK_INT(g_live, base);
     CHECK_INT(g_efault, 0);
@@ -739,10 +734,10 @@ static void test_job_jobs_and_wait(void)
     int base = g_live;
     run("job a &");
     run("job b &");
-    CHECK_STR(run("jobs"), "[1] 100 Running job a\n[2] 101 Running job b\n");
+    CHECK_STR(run("jobs"), "[1]-  Running                    job a &\n[2]+  Running                    job b &\n");
     child_end(100, 5);
     CHECK_STR(run("wait %1; echo $?"), "5\n");
-    CHECK_STR(run("jobs"), "[2] 101 Running job b\n");
+    CHECK_STR(run("jobs"), "[2]+  Running                    job b &\n");
     child_end(101, 7);
     CHECK_STR(run("wait $!; echo $?"), "7\n");
     CHECK(s_jobs == NULL);
@@ -773,9 +768,9 @@ static void test_job_jobs_and_wait(void)
     CHECK_INT(g_efault, 0);
 
     run("job a &");
-    CHECK_STR(run("jobs"), "[1] 107 Running job a\n");
+    CHECK_STR(run("jobs"), "[1]+  Running                    job a &\n");
     child_end(107, 2);
-    CHECK_STR(run("jobs"), "[1] 107 Exit 2 job a\n");
+    CHECK_STR(run("jobs"), "[1]+  Done(2)                    job a\n");
     CHECK_STR(run("jobs"), "");
     forget_funcs();
     CHECK_INT(g_live, base);
@@ -788,7 +783,7 @@ static void test_job_reaping(void)
     run("job a &");
     CHECK_INT(g_live, base + 1);
     child_end(100, 0);
-    CHECK_STR(run("echo x"), "x\n[1] Done job a\n");
+    CHECK_STR(run("echo x"), "x\n[1]+  Done                       job a\n");
     CHECK(ch_find(100) == NULL);
     CHECK_INT(ch_live(), 0);
     forget_funcs();
@@ -799,14 +794,14 @@ static void test_job_reaping(void)
     CHECK_STR(run("echo x"), "x\n");
     CHECK_INT(ch_live(), 1);
     child_end(102, 0);
-    CHECK_STR(run("echo y"), "y\n[1] Done job a | job b\n");
+    CHECK_STR(run("echo y"), "y\n[1]+  Done                       job a | job b\n");
     CHECK_INT(ch_live(), 0);
     forget_funcs();
     CHECK_INT(g_live, base);
 
     run("job a &");
     child_end(103, 3);
-    CHECK_STR(run("echo x"), "x\n[1] Exit 3 job a\n");
+    CHECK_STR(run("echo x"), "x\n[1]+  Done(3)                    job a\n");
     CHECK_STR(run("echo y"), "y\n");
 
     s_prompt_mode = 0;
@@ -867,7 +862,7 @@ static void test_job_output(void)
     g_out[0] = '\0';
     sh_finish(0);
     CHECK_INT(g_exited, 1);
-    CHECK(out_has_in_order(g_out, flood + 1400, "[1] Done job\n"));
+    CHECK(out_has_in_order(g_out, flood + 1400, "  Done                       job\n"));
     CHECK(s_jobs == NULL);
     CHECK_INT(ch_live(), 0);
     forget_funcs();
@@ -977,16 +972,18 @@ static void test_subshell_depth_and_ram(void)
 
     char *t = malloc(64);
     strcpy(t, "y=7; echo $y");
+    size_t b0 = g_bytes;
     g_peak = g_bytes;
     exec_line(t);
-    size_t plain = g_peak - g_bytes;
+    size_t plain = g_peak - b0;
     free(t);
     reset();
     t = malloc(64);
     strcpy(t, "(y=7; echo $y)");
+    b0 = g_bytes;
     g_peak = g_bytes;
     exec_line(t);
-    size_t sub = g_peak - g_bytes;
+    size_t sub = g_peak - b0;
     free(t);
     CHECK(sub <= plain + 1024);
     if (getenv("DBG")) fprintf(stderr, "plain %zu sub %zu (limit +1024), table %zu\n", plain, sub,

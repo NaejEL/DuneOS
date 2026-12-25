@@ -29,3 +29,7 @@ Why not lwIP's SNTP in the kernel (`esp_netif_sntp`): the packet and schedule lo
 - **`esp_netif_sntp` in the kernel**, started by a wrapper `wifi_daemon` calls: rejected above.
 - **No new bit, gate on NET:** rejected, it widens the power to every network app.
 - **Extend `duneos_time_api_t`:** rejected, it changes an ABI struct for what a symbol-table row does.
+
+## Addendum 2026-12-23: `ntpd` replaces the SNTP step of the WiFi daemon
+
+SNTP left `wifi_daemon` (now `wpa_supplicant`) and is the separate `ntpd`, with BusyBox's flags (`-n`, `-q`, `-p SERVER`) and the `server HOST [iburst]` subset of `/etc/ntp.conf` (override `/data/ntpd/ntp.conf`); with no server given it asks `pool.ntp.org` as before. It holds the TIME permission, `wpa_supplicant` no longer does. It syncs whenever any interface has a default route, so an Ethernet board syncs too, which the consequence above ("Ethernet boards do not sync") listed as a limit. That path is covered by host tests only: no bench board has an Ethernet link. Where RAM does not allow a resident daemon (boards with no PSRAM), `wpa_supplicant` runs `ntpd -q` after each link-up and every hour while connected. The SNTP client (`sntp.c`) and its scheduler moved with it; `settimeofday` and the TIME bit are unchanged.

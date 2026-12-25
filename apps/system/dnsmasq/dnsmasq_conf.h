@@ -15,7 +15,7 @@
 #define DM_FILE_MAX     1024
 #define DM_PATH_DATA    "/data/dnsmasq/dnsmasq.conf"
 #define DM_PATH_ETC     "/etc/dnsmasq.conf"
-#define DM_STATE_PATH   "/tmp/state/dnsmasq"
+#define DM_STATE_PATH   "/run/dnsmasq"
 
 typedef struct {
     char     iface[DM_IFNAME_MAX];
@@ -39,7 +39,7 @@ typedef struct {
     void *ctx;
     /* 0 and *out filled when the interface is registered, -ENODEV when not. */
     int  (*iface)(void *ctx, const char *name, dm_iface_t *out);
-    /* 1 when ifupdown applied the interface (it is in /tmp/state/ifstate), 0 when not: the
+    /* 1 when ifupdown applied the interface (it is in /run/network/ifstate), 0 when not: the
      * kernel's built-in access-point addressing is a static address as well. */
     int  (*configured)(void *ctx, const char *name);
     int  (*dhcp_start)(void *ctx, const char *name, uint32_t first, uint32_t last, bool router);

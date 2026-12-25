@@ -77,6 +77,33 @@ def test_sentinel_echo_and_spoof(monkeypatch, tmp_path, capsys):
     assert marks[0] != marks[1]
 
 
+def test_job_text_on_the_line_of_the_end_mark_still_gives_the_status(
+        monkeypatch, tmp_path, capsys):
+    """A background job printed a partial line just before the end mark: the mark is
+    not at the start of a line, and the status must still be read."""
+    _setup(monkeypatch, tmp_path, lambda c: Reply("hello\n[1] 42 job says hi", 5))
+    code, out, err = _shell(capsys, "run", "sleep 1 &")
+    assert code == 5 and "[exit 5]" in err
+    assert out == "hello\n[1] 42 job says hi\n"
+    assert "__DBT_" not in out
+
+
+def test_status_followed_by_job_text_on_the_same_line(monkeypatch, tmp_path, capsys):
+    """The board's own line `__DBT_nonce:3` can be followed, before its newline, by a
+    job's text: the digits end at the first non-digit."""
+    _bench, board, _clock = _setup(monkeypatch, tmp_path, lambda c: Reply("a\n", 3))
+    real_emit = board._emit
+
+    def emit(text, at=None):
+        if ":3\r\n" in text:
+            text = text.replace(":3\r\n", ":3Done\r\n")
+        real_emit(text, at)
+    board._emit = emit
+    code, out, err = _shell(capsys, "run", "x")
+    assert code == 3 and "[exit 3]" in err
+    assert out == "a\n"
+
+
 def test_timeout_interrupts(monkeypatch, tmp_path, capsys):
     def handler(cmd):
         return Reply("partial\n", hang=True)
@@ -99,7 +126,7 @@ def test_interrupt_after(monkeypatch, tmp_path, capsys):
     _bench, board, clock = _setup(monkeypatch, tmp_path,
                                   lambda c: Reply("tick\n", hang=True),
                                   interrupt_status=130)
-    code, _out, err = _shell(capsys, "run", "run poll_smoke", "--interrupt-after", "18")
+    code, _out, err = _shell(capsys, "run", "poll_smoke", "--interrupt-after", "18")
     assert board.writes.count(b"\x03") == 1
     assert clock.now >= 18
     assert "[exit 130]" in err and code == 1

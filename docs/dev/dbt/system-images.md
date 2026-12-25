@@ -206,7 +206,7 @@ Every other member (the file, text, process and service tools, `gpio`, `ifconfig
 
 On a board with PSRAM the resident shell hands every line that needs more than a simple
 command to `/bin/sh`. `dbt system check` refuses a profile that starts a shell
-(`usb_shell`, `uart_shell`, `jtag_shell`, `telnet_shell`) on such a board without `sh` in
+(`usb_shell`, `uart_shell`, `jtag_shell`, `telnetd`) on such a board without `sh` in
 `apps_flash`; the group carries it.
 
 ### The recovery-path rule
@@ -237,7 +237,7 @@ The failure is one line naming the profile and the board. Staging an image with
 ### Process commands
 
 A profile whose `apps_flash` holds a system shell (`usb_shell`, `uart_shell`,
-`jtag_shell` or `telnet_shell`) must also list `ps`, `kill`, `stop` and
+`jtag_shell` or `telnetd`) must also list `ps`, `kill`, `stop` and
 `services` (and `start`, which `stop` implies). `system.process_tools_error()`
 names the profile and each missing command, and `dbt system check` fails on it.
 `system build` and `system flash` do not enforce it: a missing `ps` costs
@@ -277,7 +277,7 @@ python tools/dbt.py system diff <other>      # compare the active profile to ano
 | `check` | Validates the profile against the board and the apps' declared permissions (see below). Exits non-zero on hard errors. |
 | `build` | Compiles every app in `apps_flash` + `apps_sd` for the profile's board. Refuses to run if `.duneos_board` does not match the profile — run `use` first. |
 | `flash` | Rebuilds the profile's apps (unless `--no-build`), stages the tree, packs the LittleFS image, warns if the on-device kernel is stale, and writes it to the `sysbin` partition with `esptool`. |
-| `deploy [sd_path]` | Copies `apps_sd` onto the SD card (a directory, `--to <path>`, or the board over MTP with `--mtp [bus:devnum or serial]`; with none of them it auto-detects, see [deploying](../../user/deploying.md)), writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). A file whose size and SHA-256 match the `.dbt-deploy.json` kept on the card is skipped unless `--force`; the command prints `N sent, N skipped, N failed` and exits non-zero on any failure (`tools/dbt/sdtarget.py`). |
+| `deploy [sd_path]` | Copies `apps_sd` onto the SD card (a directory, `--to <path>`, the board over MTP with `--mtp [bus:devnum or serial]`, or a board with no USB file transfer over its serial shell with `--serial [port]` and `--baud` (`rb` at 460800 by default); with none of them it auto-detects, see [deploying](../../user/deploying.md)), writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). A file whose size and SHA-256 match the `.dbt-deploy.json` kept on the card is skipped unless `--force`; the command prints `N sent, N skipped, N failed` and exits non-zero on any failure (`tools/dbt/sdtarget.py`). |
 | `size` | Prints the kernel size, the **block-accurate** `sysbin` usage and the SD size. Exits non-zero when the image overflows or leaves less than the free-space margin. |
 | `diff <other>` | Shows which apps and init entries differ between the active profile and another — useful before switching builds. |
 
@@ -374,7 +374,7 @@ the missing apps, when a new app is added and a full profile does not ship it.
 
 Left out on purpose, each with its reason in that test: the test and QEMU
 fixtures (`test_*`, `qemu_*`), the alternative console shells (`uart_shell`,
-`telnet_shell`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
+`telnetd`, `jtag_shell`: full boots `usb_shell`), `kb_iomatrix` on a board
 with no keyboard matrix. `t-embed-gfx`
 stays the narrow portability probe; `t-embed-full` is its superset.
 
@@ -475,7 +475,7 @@ addendum) puts a per-app heap pool above 8 KiB in PSRAM on a PSRAM board. The ga
 **over-counts** internal RAM on a PSRAM board; read a shortfall on one as an upper bound.
 
 WiFi has two cases, because the launcher is never resident while a child app runs
-([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wifi_daemon`
+([ADR 031](../../adr/031-navigation-stack-handoff.md) handoff). (a) A profile with `wpa_supplicant`
 among its boot services: S1 also gates INTERNAL free (55 KiB, or the board's `wifi_min_free_internal`) and largest block (16 KiB)
 against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `WIFI_INIT_MIN_FREE_INTERNAL`, `WIFI_INIT_MIN_LARGEST_BLOCK`). The anchor is
@@ -483,8 +483,8 @@ against the floor `duneos_wifi_init()` refuses below (`drv_wifi.c`
 `internal_largest`, the resident `apps`). An app in the profile but not in that boot is
 charged its slot and every pool as if all of it landed in the general heap; for the measured
 set itself the prediction is the measurement, and the headroom is printed.
-(b) A profile that ships `wifi_daemon` and the launcher: scenario **S3 WiFi up** is the
-launcher loading again, after the user left the wifi app, beside the running `wifi_daemon`
+(b) A profile that ships `wpa_supplicant` and the launcher: scenario **S3 WiFi up** is the
+launcher loading again, after the user left the wifi app, beside the running `wpa_supplicant`
 and WiFi stack. Its capacity is the board's, less `network.modes.sta.internal_bytes`, with the
 largest block replaced by `network.modes.sta.internal_largest_after`. Each network figure
 carries its source: `measured` (`free` with WiFi connected), `map`, `computed` or `estimate`.
@@ -498,8 +498,8 @@ an acknowledged shortfall.
 ### One network daemon at a time
 
 On a board with no PSRAM the radio and the exec pool hold one network daemon, so
-`dbt system size` adds a stage per daemon (`NET daemon wifi_daemon (sta)` and
-`NET daemon hostapd (ap)`): the boot services (`logd` included), the daemon with its mode's
+`dbt system size` adds a stage per daemon (`NET daemon wpa_supplicant (sta)` and
+`NET daemon hostapd (ap)`): the boot services (`syslogd` included), the daemon with its mode's
 network cost, and the largest of `launcher`, `settings`, `wifi` and `recover` that the profile
 ships. `hostapd` is staged for every profile with a launcher, whether or not the profile ships it,
 because the documentation has a person copy it to the card; a tree that has not built it prints
@@ -522,10 +522,10 @@ host test replays the same trace (`tests/host/fixtures/exec_replay.txt`) through
 
 The hostapd stage also replays four sequences, the profile's own boot first (`init_flash` order, the
 services that leave included): launcher, Settings, access point on, launcher, Settings; the wifi
-app starting `wifi_daemon`; Open Wi-Fi after the access point; and the access point after the
+app starting `wpa_supplicant`; Open Wi-Fi after the access point; and the access point after the
 station. One row names the tightest load, and a load that finds no extent is a row of its own. The
 order matters: `splash` and `networking` load and leave, so a service that stays and loads between
-them keeps their holes apart (the CardPuter profiles start `kb_iomatrix`, `usb_shell` and `logd`
+them keeps their holes apart (the CardPuter profiles start `kb_iomatrix`, `usb_shell` and `syslogd`
 first).
 
 ### Acknowledged shortfalls

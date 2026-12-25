@@ -64,6 +64,10 @@ before it reaches a PR.
     `dependencies.lock`. Revert it before committing — the churn is expected,
     the commit is not.
 
+A change that touches a wiki page, a README under `apps/` or `sdk/`, or a menu entry
+adds one more check: `pip install -r docs/requirements.txt`, then
+`mkdocs build --strict`. CI runs it on every pull request that touches those files.
+
 How the gates work — exit codes, the "unavailable is never a pass" rule,
 `--allow-missing`, the fuzzer, and what a green QEMU run does and does not prove
 — is [Testing & gates](dbt/testing.md). How to *write* a test and where it
@@ -99,6 +103,20 @@ belongs is
     tree. Running the suite before `git commit` measures the *previous* tree.
     The sequence is `git add` (or commit), then run the gates, then read the
     result.
+
+## Where documentation goes
+
+- **How to use an app or a command** goes in its own `README.md`, next to its
+  `duneos.yaml`. Its first sentence is its line in the catalogue, its
+  `category` is its group, and a folder under `apps/system/bin/` is a command.
+- **The API of a library** goes in `sdk/<area>/README.md`.
+- **A guide** stays in `docs/` and has an entry in the menu of `mkdocs.yml`;
+  the build fails on a page that has none.
+- **How the system works inside** goes on a developer page under `docs/dev/`.
+- **Planning records** (ticket identifiers, phases, hardware test runs) go in
+  the roadmap, the specs, the decision records and the changelog, not on a
+  published page.
+- **Documentation never goes into a `.dap` or the flash image.**
 
 ## Where the design intent lives
 

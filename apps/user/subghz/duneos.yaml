@@ -12,7 +12,7 @@ heap_size: 131072
 # Princeton / CAME / Nice FLO / Linear / GateTX / Holtek remotes, labels KeeLoq),
 # Read RAW, Saved (send, info, rename, delete), Frequency Analyzer, Spectrum,
 # Add Manually and Settings (SUBGHZ-04). FS_WRITE saves a capture or a key.
-# `run subghz selftest | noisetest | txtest` are the headless board checks. A
+# `subghz selftest | noisetest | txtest` are the headless board checks. A
 # board without a CC1101 skips it at build time by capability. libcc1101.c is
 # pulled by the radio capability, not listed here.
 requires:

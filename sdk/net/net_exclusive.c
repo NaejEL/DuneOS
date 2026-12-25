@@ -6,7 +6,7 @@
 
 const char *netx_daemon_name(netx_role_t role)
 {
-    return role == NETX_ACCESS_POINT ? "hostapd" : "wifi_daemon";
+    return role == NETX_ACCESS_POINT ? "hostapd" : "wpa_supplicant";
 }
 
 bool netx_info_has_psram(const char *info)

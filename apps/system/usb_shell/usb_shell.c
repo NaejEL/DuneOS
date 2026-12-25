@@ -12,10 +12,17 @@
 #define SHELL_FLUSH_ON_START
 #include "../shell_core/shell_core.c"
 
+#include <errno.h>
+
 void app_main(void)
 {
     int fd = shell_open_above_stdio("/dev/ttyGS0", O_RDWR, 0);
     if (fd < 0) {
+        /* ENODEV: the board came up in USB-Serial-JTAG mode, where jtag_shell is the shell.
+         * Staying put keeps `restart: always` from relaunching a shell that cannot open. */
+        if (errno == ENODEV) {
+            for (;;) usleep(1000000);
+        }
         duneos_exit(1);
         return;
     }

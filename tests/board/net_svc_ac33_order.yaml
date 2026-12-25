@@ -14,6 +14,9 @@ steps:
     command: mkdir /data/network
     status: any
   - kind: run
+    command: '[ -e /data/hostapd/hostapd.conf.keep ] || mv /data/hostapd/hostapd.conf /data/hostapd/hostapd.conf.keep'
+    status: any
+  - kind: run
     command: echo interface=ap0 > /data/hostapd/hostapd.conf
     status: 0
   - kind: run
@@ -26,13 +29,16 @@ steps:
     command: echo hw_mode=g >> /data/hostapd/hostapd.conf
     status: 0
   - kind: run
+    command: '[ -e /data/network/interfaces.keep ] || mv /data/network/interfaces /data/network/interfaces.keep'
+    status: any
+  - kind: run
     command: echo iface ap0 inet static > /data/network/interfaces
     status: 0
   - kind: run
     command: echo address 192.168.5.1/24 >> /data/network/interfaces
     status: 0
   - kind: run
-    command: run -b hostapd
+    command: hostapd > /dev/null 2>&1 &
   - kind: sleep
     seconds: 6
   - kind: run
@@ -61,3 +67,9 @@ steps:
   - kind: run
     command: rm /data/hostapd/hostapd.conf
     status: 0
+  - kind: run
+    command: '[ -e /data/hostapd/hostapd.conf.keep ] && mv /data/hostapd/hostapd.conf.keep /data/hostapd/hostapd.conf'
+    status: any
+  - kind: run
+    command: '[ -e /data/network/interfaces.keep ] && mv /data/network/interfaces.keep /data/network/interfaces'
+    status: any

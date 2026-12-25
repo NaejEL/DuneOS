@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from dbt import rambudget  # noqa: E402
 from test_rambudget import stage_elfs, stage_profile, stage_run, stage_section  # noqa: E402
 
-SIZES = {"kb_iomatrix": 2804, "usb_shell": 23372, "logd": 1368, "launcher": 20244,
+SIZES = {"kb_iomatrix": 2804, "usb_shell": 23372, "syslogd": 1368, "launcher": 20244,
          "settings": 27636, "hostapd": 5876, "splash": 5604}
 
 
@@ -42,5 +42,5 @@ def test_the_boot_is_the_profiles_init_order_with_the_launcher_last():
     split = rambudget.profile_boot(splash_first(stage_profile()), SIZES)
     joined = rambudget.profile_boot(stage_profile(), SIZES)
     assert split[0] == ("load", "splash")
-    assert joined.index(("load", "splash")) > joined.index(("load", "logd"))
+    assert joined.index(("load", "splash")) > joined.index(("load", "syslogd"))
     assert split[-1] == joined[-1] == ("load", "launcher")

@@ -330,8 +330,8 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
             now = tmp_path / "now" / board / fname
             before = tmp_path / "before" / board / fname
             assert now.exists() == before.exists(), (board, fname)
-            if not now.exists() or board in ring_boards:
-                continue
+            if not now.exists() or board in ring_boards or board == "guition-jc4880p443c":
+                continue  # the Guition's usb section is the intended change of PORT-P4-11 (test_bspgen_usb_otg_port.py)
             assert masked_output(fname, _without_kernel_buttons(now.read_bytes())) == masked_output(fname, before.read_bytes()), (board, fname)
     assert ring_boards == [T_EMBED]
     assert "esp32s3-devkitc" in plain and len(plain) >= 5

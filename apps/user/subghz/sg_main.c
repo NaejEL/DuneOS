@@ -3,7 +3,7 @@
  * Flipper Zero's Sub-GHz app (Read, Read RAW, Saved, Frequency Analyzer,
  * Spectrum, Add Manually, Settings). See sg_screens.c.
  *
- * `run subghz selftest | noisetest | txtest` are the headless board checks
+ * `subghz selftest | noisetest | txtest` are the headless board checks
  * (sg_tests.c): GDO2 driven through the chip and recorded, ten seconds of
  * receive in noise, and a timed transmission.
  */

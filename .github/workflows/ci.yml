@@ -24,14 +24,22 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
           exit 1
+      # The OSAL conformance suite runs on upstream FreeRTOS-Kernel's GCC/Posix port
+      # (test_osal_conformance_freertos): a checkout without the submodule is a red job
+      # that names it, never a skipped test.
+      - name: Check the FreeRTOS-Kernel submodule
+        run: |
+          test -f third_party/freertos-kernel/tasks.c || {
+            echo "::error::third_party/freertos-kernel is not checked out"; exit 1; }
       - name: Run host unit tests
         run: make -C tests/host test
 
@@ -48,6 +56,9 @@ jobs:
       # and the self-proof step after it.
       - name: Run dbt Python unit tests
         run: |
+          # lrzsz: test_xymodem_pty.py drives the real sx and sb against the host rb and rx.
+          sudo apt-get update
+          sudo apt-get install -y lrzsz
           python -m pip install --upgrade pip
           # pyyaml: duneos-bspgen.py sys.exit()s at import time without it,
           # which would abort collection rather than fail a test.
@@ -193,13 +204,20 @@ jobs:
           # NET-SEND-01 added 4 (the TCP_SNDLOWAT row is the record, the lwIP component carries it exactly once, the parser sees a missing or different definition, the send sweep scripts cover every chunk and mode) and raised it by 4; its host suites have no CI floor.
           # FLASH-LOOKUP-01 added 2 (test_readdir_no_stat.py: no listing calls stat() before it reads d_type, with its planted case) and raised it by 2; test_flash_lookup is a host C suite, which has no CI floor.
           # Train 2026-12-24 added 5 (test_app_data_deploy.py: the deploy sweep removes only recorded programs, on a directory and over MTP, never a path outside bin and apps, nothing after a failed deploy) and set the floor to what runs here: 4567 collected, less the 27 this job skips (16 with nothing to check, 11 for want of a cross compiler).
+          # LINUX-03 and SHELL-RUN-01, merged, added 53 net (the retired service names, no log on flash, the ring-only daemons, ntpd out of the WiFi daemon; the no-`run` guard, the one search order, the board script's bins; the per-file cases of the new bins) and raised it by 53: 4620 collected, 4604 ran where the cross compilers are, less the 11 this job skips for want of one.
+          # WIKI-01 added 27 (the generator's first sentence, group, letter groups, link rewriting and error rules, on fake trees, one pass over the real tree, the excluded-guide link and the page title) and raised it by 27: 4647 collected, 4631 ran where the cross compilers are, less the 11 this job skips for want of one.
+          # PORT-P4-11 added 57 collected tests net (4567 on the base commit, 4624 with this change: the otg_port keys and refusals, the facts cited, the restart-path order, the fault reboot that keeps the crash guard, the commissioning marker, the reset path of dbt, the Guition board script and profile, the commissioning variants of the USB driver compiled by the host gcc) and raised the floor by 57, to 4624 less the 27 this job skips; its usb_boot_mode suites are host C suites, which have no CI floor.
           # IDF-611-01 added 41 (eleven in test_ram04_bspgen.py: a quad flash drops the octal driver, an octal or undeclared one keeps it, the refusals, an old build directory; one in test_kernel_build_dir_flow.py; one in test_qemu.py: the emulator of the selected ESP-IDF's own tools directory; 26 in tools/dbt/tests/test_idf_611_toolchain.py and test_sd_host_invariants.py: the 6.1.x gate and its refusals, the activation layouts, a stale build directory, the full flash, the CI and QEMU pins, the companion's own ESP-IDF, the board scripts, the DSI callback, no SDMMC wrap, the Kconfig defaults, the lock file, the log writer, the build step refusing a stale directory, the radio settings of sdkconfig.defaults on a chip without a radio, FatFs buffers in PSRAM, an ESP-IDF behind a symlink, the app compiler of the selected ESP-IDF) and set it to what runs here: 4608 collected, less the same 27 this job skips; test_console_log is a host C suite, which has no CI floor.
           # BENCH-FIX-01 added 23 (test_action_menu_redraw.py, test_supervisor_launch_result.py, test_net_daemon_single_start.py and the hostapd stage rows of test_rambudget.py) and raised it by 23; its host suites have no CI floor.
           # STOP-FORCE-01 added 14 (test_kernel_sections.py: every export has a class, each class goes through its section, no task is deleted without the check, each defect proven on a copy in memory) and raised it by 14; its other suites are host C suites, which have no CI floor.
           # STOP-FORCE-01 fix round 2 added 5 (test_kernel_sections.py: the launching exports are wrapped, a launch with no section is found, the exports taking the supervisor lock are not pure, a section ends as a safe point only at depth 0, the load ends without one) and raised it by 5.
           # STOP-FORCE-01 verifier round 1 added 9 (test_kernel_sections.py: /dev reads run in a section unless the driver declares read_waits, a launch and a spawn are one section, the timer's refused post goes through the policy, a wrapper is compiled where its export is) and raised it by 9.
           # STOP-FORCE-01 verifier round 2 added 3 (test_kernel_sections.py: an ignored stop is ended at the outermost section end only, with its two planted cases) and raised it by 3.
-          FLOOR=4635
+          # The merge of the 2026-12-24 train (BENCH-FIX-01, STOP-FORCE-01) into train 2 adds 60: those 54 and the 6 per-file cases of the two new apps (recover, test_input) and of the new scripts: 4786 collected, 4770 ran where the cross compilers are, less the 11 this job skips for want of one.
+          # SERIAL-RX-01 added 107 collected tests net (the interruption table, the .part and manifest cases and the earlier ones: the serial target, the sender against the host rb and rx on a pseudo-terminal, the first-transfer script, the per-file cases of the four commands; the four lrzsz cases run here because this job installs lrzsz) and raised it by 107; its host suites (test_xymodem, test_sha256, test_stty_cli, test_shell_tty) are host C suites, which have no CI floor.
+          # FIT-01 added 16 (test_relocprune.py 13: every dropped instruction form, the kept cases, the second pass, a RISC-V image, the loader's own arithmetic at two load addresses; test_shell_help_data.py 3) and raised it by 16; test_shell_fit01 and test_wpa_daemon are host C suites, which have no CI floor.
+          # FIT-01 review added 3 (test_stackusage_tables.py), the exec overflow 3 (test_exec_overflow_s3.py); round 3 review added 8 (test_stackusage_tables.py 4: recursion through a followed table, a cut result never stored, a table of another object, a cycle already known; test_exec_overflow_s3.py 6: the daemon stage, the block row, the two floors, the refusal, the loader glue and its mutation check).
+          FLOOR=4934
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -352,10 +370,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -424,10 +443,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -484,10 +504,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -524,6 +545,20 @@ jobs:
           done
           exit $rc
 
+  # The wiki is built on every pull request, never deployed: docs.yml deploys on main only,
+  # so without this a broken link or a page missing from the menu reached main first.
+  wiki-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r docs/requirements.txt
+      - name: Build the wiki (strict)
+        run: mkdocs build --strict
+
   apps-build:
     needs: discover
     runs-on: ubuntu-latest
@@ -539,10 +574,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -588,10 +624,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done
@@ -634,10 +671,11 @@ jobs:
           git config --global --add safe.directory '*'
           # A timed-out attempt can leave a submodule cloned but not checked out, which the
           # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit.
+          # tree where every submodule is at its recorded commit. Not --recursive:
+          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
-            if git submodule update --init --recursive --depth 1 --jobs 4 \
-               && ! git submodule status --recursive | grep -q '^[-+U]'; then exit 0; fi
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
             echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
             rm -rf .git/modules; sleep 20
           done

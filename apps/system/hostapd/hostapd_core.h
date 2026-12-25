@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #include "duneos/hostapd_conf.h"
+#include "duneos/logfmt.h"
 #include "duneos/wifi.h"
 
 typedef struct {
@@ -44,6 +45,7 @@ typedef struct {
     bool     desired;
     bool     retry_pending;
     unsigned retry_idx;
+    log_repeat_t fails;       /* start failures logged since the last start that worked */
     uint32_t retry_at;
     uint32_t status_at;
     int      err;

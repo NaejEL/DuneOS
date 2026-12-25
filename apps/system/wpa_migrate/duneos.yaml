@@ -1,0 +1,11 @@
+name: wpa_migrate
+version: "0.1.0"
+required_abi_version: 6
+# FS_READ (32) + FS_WRITE (64): reads the old known.yaml files, writes the new conf.
+permissions: 96
+stack_size: 6144
+sources:
+  - $SDK/net/known_yaml.c
+  - $SDK/net/wpa_conf.c
+launchable: false
+description: "One-time move of the saved WiFi networks from known.yaml to wpa_supplicant.conf."

@@ -135,12 +135,139 @@ static void test_usbmode_arg(void)
     CHECK(!duneos_usbmode_parse_arg(0, &mode));
 }
 
+/* ----- PORT-P4-11: the P4's own register, mask and guards ---------------- */
+
+static void test_p4_download_mask(void)
+{
+    uint32_t sys_ctrl = 0x00000003u;
+    g_reset_calls = 0; g_reset_snapshot = 0; g_reset_target = &sys_ctrl;
+
+    duneos_download_perform_mask(&sys_ctrl, DUNEOS_P4_FORCE_DOWNLOAD_BOOT, mock_reset);
+
+    CHECK_INT(g_reset_calls, 1);
+    CHECK_INT(DUNEOS_P4_FORCE_DOWNLOAD_BOOT, 4);
+    CHECK_INT(g_reset_snapshot, 0x00000007u);
+    CHECK_INT(sys_ctrl, 0x00000007u);
+    CHECK(!(DUNEOS_P4_FORCE_DOWNLOAD_BOOT & DUNEOS_RTC_FORCE_DOWNLOAD_BOOT));
+}
+
+#ifndef DUNEOS_USB_BOOT_REASONS
+/* The ESP32-S3 configuration: the whole half-word is the mode, as it was before the P4 kept a
+ * reason in bits 8-15. */
+static void test_s3_mode_flag(void)
+{
+    CHECK_INT(DUNEOS_USB_BOOT_MODE_MASK, 0x0000FFFFu);
+    CHECK_INT(duneos_usb_boot_mode(0), DUNEOS_USB_BOOT_MODE_A);
+    CHECK_INT(duneos_usb_boot_encode(DUNEOS_USB_BOOT_MODE_B), 0x55B00001u);
+    CHECK_INT(duneos_usb_boot_mode(duneos_usb_boot_encode(DUNEOS_USB_BOOT_MODE_B)),
+              DUNEOS_USB_BOOT_MODE_B);
+    CHECK_INT(duneos_usb_boot_mode(DUNEOS_USB_BOOT_MAGIC | 0x0100u), DUNEOS_USB_BOOT_MODE_A);
+}
+#else
+static void test_p4_mode_flag(void)
+{
+    uint32_t store11 = 0;
+    CHECK_INT(duneos_usb_boot_mode(store11), DUNEOS_USB_BOOT_MODE_A);
+    CHECK(duneos_usb_boot_bringup(store11));
+
+    store11 = duneos_usb_boot_encode_reason(DUNEOS_USB_BOOT_MODE_B,
+                                            DUNEOS_USB_REASON_CRASH_GUARD);
+    CHECK_INT(duneos_usb_boot_mode(store11), DUNEOS_USB_BOOT_MODE_B);
+    CHECK_INT(duneos_usb_boot_reason(store11), DUNEOS_USB_REASON_CRASH_GUARD);
+
+    uint32_t wb = 9;
+    CHECK_INT(duneos_usb_boot_consume(store11, &wb), DUNEOS_USB_BOOT_MODE_B);
+    CHECK_INT(wb, 0);
+    CHECK_INT(duneos_usb_boot_reason(duneos_usb_boot_encode(DUNEOS_USB_BOOT_MODE_B)),
+              DUNEOS_USB_REASON_USER);
+}
+#endif
+
+static void test_crash_guard(void)
+{
+    uint32_t reg = 0, wb;
+
+    CHECK_INT(duneos_usb_guard_boot(reg, &wb), DUNEOS_USB_BOOT_MODE_A);
+    reg = duneos_usb_guard_arm(wb);
+
+    CHECK_INT(duneos_usb_guard_boot(reg, &wb), DUNEOS_USB_BOOT_MODE_A);
+    reg = duneos_usb_guard_arm(wb);
+
+    CHECK_INT(duneos_usb_guard_boot(reg, &wb), DUNEOS_USB_BOOT_MODE_B);
+    CHECK_INT(wb, 0);
+    CHECK_INT(duneos_usb_guard_boot(wb, &wb), DUNEOS_USB_BOOT_MODE_A);
+
+    reg = duneos_usb_guard_arm(0);
+    duneos_usb_guard_boot(reg, &wb);
+    reg = duneos_usb_guard_clear();
+    CHECK_INT(duneos_usb_guard_boot(reg, &wb), DUNEOS_USB_BOOT_MODE_A);
+    reg = duneos_usb_guard_arm(wb);
+    CHECK_INT(duneos_usb_guard_boot(reg, &wb), DUNEOS_USB_BOOT_MODE_A);
+
+    reg = duneos_usb_guard_arm(0);
+    duneos_usb_guard_boot(reg, &wb);
+    reg = duneos_usb_guard_arm(wb);
+    reg = duneos_usb_guard_clear();
+    CHECK_INT(duneos_usb_guard_boot(reg, &wb), DUNEOS_USB_BOOT_MODE_A);
+    reg = duneos_usb_guard_arm(wb);
+    CHECK_INT(duneos_usb_guard_boot(reg, &wb), DUNEOS_USB_BOOT_MODE_A);
+
+    CHECK_INT(duneos_usb_guard_boot(0xDEADBEEFu, &wb), DUNEOS_USB_BOOT_MODE_A);
+    CHECK_INT(duneos_usb_guard_boot(0, 0), DUNEOS_USB_BOOT_MODE_A);
+}
+
+static void test_commissioning_decision(void)
+{
+    CHECK_INT(duneos_usb_commission_decide(true, 0), DUNEOS_USB_COMMISSION_KEEP);
+    CHECK_INT(duneos_usb_commission_decide(true, 90000), DUNEOS_USB_COMMISSION_KEEP);
+    CHECK_INT(duneos_usb_commission_decide(false, 29999), DUNEOS_USB_COMMISSION_KEEP);
+    CHECK_INT(duneos_usb_commission_decide(false, 30000), DUNEOS_USB_COMMISSION_FALLBACK);
+    CHECK_INT(duneos_usb_commission_decide(false, 60000), DUNEOS_USB_COMMISSION_FALLBACK);
+    CHECK_INT(duneos_usb_commission_hold_over(DUNEOS_USB_COMMISSION_HOLD_MS - 1), 0);
+    CHECK_INT(duneos_usb_commission_hold_over(DUNEOS_USB_COMMISSION_HOLD_MS), 1);
+    CHECK_INT(DUNEOS_USB_COMMISSION_HOLD_MS > DUNEOS_USB_COMMISSION_WDT_MS, 1);
+}
+
+static void test_pin_calls_on_the_connector(void)
+{
+    CHECK_INT(duneos_usb_gpio_on_connector(23), 0);
+    CHECK_INT(duneos_usb_gpio_on_connector(24), 1);
+    CHECK_INT(duneos_usb_gpio_on_connector(27), 1);
+    CHECK_INT(duneos_usb_gpio_on_connector(28), 0);
+
+    /* Swapped PHYs: ESP-IDF's pin functions would hit the OTG controller's pad. */
+    for (int gpio = 24; gpio <= 27; gpio++)
+        CHECK_INT(duneos_usb_pin_needs_raw(true, gpio), 1);
+    CHECK_INT(duneos_usb_pin_needs_raw(true, 23), 0);
+    CHECK_INT(duneos_usb_pin_needs_raw(true, 28), 0);
+    CHECK_INT(duneos_usb_pin_needs_raw(true, 0), 0);
+    /* Default wiring (mode B): the ESP-IDF functions mean what they do. */
+    for (int gpio = 24; gpio <= 27; gpio++)
+        CHECK_INT(duneos_usb_pin_needs_raw(false, gpio), 0);
+
+    /* GPIO24/25 are the live D- and D+ while swapped: refused, never configured. */
+    CHECK_INT(duneos_usb_pin_is_bus(true, 24), 1);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 25), 1);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 26), 0);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 27), 0);
+    CHECK_INT(duneos_usb_pin_is_bus(false, 24), 0);
+}
+
 int main(void)
 {
+    test_p4_download_mask();
+#ifdef DUNEOS_USB_BOOT_REASONS
+    test_p4_mode_flag();
+#else
+    test_s3_mode_flag();
+#endif
+    test_crash_guard();
+    test_commissioning_decision();
     test_download();
     test_bringup_decision();
     test_one_shot();
     test_reboot_arg();
     test_usbmode_arg();
+    test_pin_calls_on_the_connector();
     return t_report("test_usb_boot_mode");
 }

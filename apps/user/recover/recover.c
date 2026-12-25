@@ -14,26 +14,21 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "duneos/ambient.h"
 #include "duneos/gfx.h"
 #include "duneos/input.h"
 #include "duneos/libdune.h"
 
-#define STATE_PATH "/tmp/state/recover"
-#define SLOTS_MAX  12
-
 extern int duneos_supervisor_stop_by_name(const char *name);
 
-static const char *const k_daemons[] = { "wifi_daemon", "hostapd", "dnsmasq" };
+static const char *const k_daemons[] = { "wpa_supplicant", "hostapd", "dnsmasq" };
 
 static void stop_loose_daemons(void)
 {
-    static duneos_slot_info_t slots[SLOTS_MAX];
-    int n = duneos_supervisor_list_slots(slots, SLOTS_MAX);
-    for (int i = 0; i < n; i++) {
-        if (!slots[i].active || slots[i].restart_policy != DUNEOS_RESTART_NO) continue;
-        for (unsigned d = 0; d < sizeof(k_daemons) / sizeof(k_daemons[0]); d++)
-            if (strcmp(slots[i].name, k_daemons[d]) == 0)
-                duneos_supervisor_stop_by_name(slots[i].name);
+    for (unsigned d = 0; d < sizeof(k_daemons) / sizeof(k_daemons[0]); d++) {
+        duneos_slot_info_t s;
+        if (duneos_app_slot(k_daemons[d], &s) == 0 && s.restart_policy == DUNEOS_RESTART_NO)
+            duneos_supervisor_stop_by_name(k_daemons[d]);
     }
 }
 
@@ -92,7 +87,7 @@ static void state_value(const char *text, const char *key, char *out, size_t cap
 void app_main(void)
 {
     char text[128] = "", app[64], err[16];
-    int fd = open(STATE_PATH, O_RDONLY);
+    int fd = open(AMBIENT_RECOVER_PATH, O_RDONLY);
     if (fd >= 0) {
         int n = (int)read(fd, text, sizeof(text) - 1);
         text[n > 0 ? n : 0] = '\0';

@@ -20,7 +20,7 @@
 #define IFU_FILE_MAX     1536    /* bytes read from one interfaces file */
 #define IFU_DATA_PATH    "/data/network/interfaces"
 #define IFU_ETC_PATH     "/etc/network/interfaces"
-#define IFU_STATE_PATH   "/tmp/state/ifstate"
+#define IFU_STATE_PATH   "/run/network/ifstate"
 
 typedef enum { IFU_STATIC = 0, IFU_DHCP, IFU_MANUAL, IFU_LOOPBACK } ifu_method_t;
 

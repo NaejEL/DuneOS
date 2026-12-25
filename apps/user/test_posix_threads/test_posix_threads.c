@@ -2,11 +2,11 @@
  * test_posix_threads — board check for POSIX-03: cond vars, rwlocks, once, keys,
  * thread attributes, semaphores, clocks, and the stop matrix.
  *
- *   run test_posix_threads                     every check, ends with the count
- *   run -b test_posix_threads block <mode>     blocks on its own task for 30+ s
+ *   test_posix_threads                     every check, ends with the count
+ *   test_posix_threads block <mode> &   blocks on its own task for 30+ s
  *                                              in <mode>, then `kill` it:
  *                                              cond | sem | join | clock_nanosleep | sleep
- *   run test_posix_threads exit-main           pthread_exit(NULL) from app_main
+ *   test_posix_threads exit-main           pthread_exit(NULL) from app_main
  */
 
 #include <errno.h>

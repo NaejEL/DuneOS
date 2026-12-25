@@ -1,11 +1,11 @@
 /*
  * wifiscan — read-only WiFi scanner and 2.4 GHz channel analyser (WIFISCAN-01).
  *
- * wifi_daemon owns the radio (ADR 044). This app only sends it the SURVEY verb
- * and reads what it publishes in /tmp/state/wifi_survey, so it needs no NET
- * permission and never competes with the daemon's link. Delivery is
- * fire-and-forget: one verb at most is outstanding, and one that brought no new
- * seq within RESEND_MS is sent again.
+ * wpa_supplicant owns the radio (ADR 044). This app only sends it SCAN_RESULTS
+ * (or DUNEOS_SURVEY_PASSIVE) and reads the answer from /run/wpa_reply, so it
+ * needs no NET permission and never competes with the daemon's link. Delivery
+ * is fire-and-forget: one request at most is outstanding, and one that brought
+ * no new seq within RESEND_MS is sent again.
  *
  * Views: AP list (one row per BSSID), channel view (AP count and strongest RSSI
  * per channel 1-13) and detail (one AP in full). Everything is reachable by
@@ -27,6 +27,8 @@
 #include "duneos/net_exclusive.h"
 #include "duneos/ui.h"
 #include "duneos/ui_action_menu.h"
+#include "duneos/wpa_client.h"
+#include "duneos/wpa_scan.h"
 
 #include "wifiscan_hint.h"
 #include "wifiscan_model.h"
@@ -34,8 +36,7 @@
 extern int usleep(unsigned int usec);
 
 #define APP_TITLE    "WiFi scan"
-#define DAEMON_NAME  "wifi_daemon"
-#define SURVEY_PATH  "/tmp/state/wifi_survey"
+#define DAEMON_NAME  WPA_DAEMON_NAME
 
 #define CELL         8           /* glyph cell, px */
 #define TICK_US      150000
@@ -64,7 +65,8 @@ static duneos_input_t s_dev;
 static uint16_t       s_sw, s_sh;
 static int            s_bar_h;
 
-static uint8_t           s_blob[2 + WS_MAX_AP * sizeof(duneos_wifi_bss_t)];
+static char              s_reply[WPA_REPLY_MAX + 1];
+static wpa_bss_row_t     s_rows_in[WS_MAX_AP];
 static duneos_wifi_bss_t s_ap[WS_MAX_AP];
 static int               s_nap;
 static uint8_t           s_seq;
@@ -115,12 +117,7 @@ static uint64_t now_ms(void)
 
 static int daemon_running(void)
 {
-    duneos_slot_info_t slots[8];
-    int n = duneos_supervisor_list_slots(slots, 8);
-    for (int i = 0; i < n; i++)
-        if (slots[i].active && strcmp(slots[i].name, DAEMON_NAME) == 0)
-            return 1;
-    return 0;
+    return duneos_app_running(DAEMON_NAME);
 }
 
 /* Started on demand like the wifi app does, and never stopped here: another
@@ -153,24 +150,23 @@ static void send_survey(void)
     s_pending = true;
     s_sent_ms = now_ms();
     if (ensure_daemon() != 0) {
-        snprintf(s_note, sizeof(s_note), "wifi_daemon did not start");
+        snprintf(s_note, sizeof(s_note), "wpa_supplicant did not start");
         return;
     }
-    const char *verb = s_passive ? "SURVEY PASSIVE" : "SURVEY";
-    if (duneos_send(DAEMON_NAME, verb, strlen(verb) + 1) != 0)
-        snprintf(s_note, sizeof(s_note), "wifi_daemon unreachable");
+    const char *verb = s_passive ? "DUNEOS_SURVEY_PASSIVE" : "SCAN_RESULTS";
+    if (wpa_client_send(verb) != 0)
+        snprintf(s_note, sizeof(s_note), "wpa_supplicant unreachable");
 }
 
 /* ----- published state ----------------------------------------------------- */
 
 static int read_survey(uint8_t *seq, duneos_wifi_bss_t *out)
 {
-    int fd = open(SURVEY_PATH, O_RDONLY);
-    if (fd < 0) return -1;
-    int len = (int)read(fd, s_blob, sizeof(s_blob));
-    close(fd);
-    if (len < 0) return -1;
-    return ws_parse(s_blob, (size_t)len, seq, out, WS_MAX_AP);
+    int rseq = wpa_client_reply(s_reply, sizeof(s_reply));
+    if (rseq < 0 || strncmp(s_reply, "bssid /", 7) != 0) return -1;
+    int n = wpa_scan_parse(s_reply, s_rows_in, WS_MAX_AP, 0);
+    *seq = (uint8_t)rseq;
+    return ws_from_rows(s_rows_in, n, out, WS_MAX_AP);
 }
 
 /* ----- rendering ------------------------------------------------------------ */

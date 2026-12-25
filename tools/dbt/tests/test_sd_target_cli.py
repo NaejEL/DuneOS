@@ -19,6 +19,11 @@ from dbt.tests import test_release_sd_tree as rel  # noqa: E402
 from dbt.tests.test_sd_target import DEV, FakeMtp, FakeProvider  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _no_selected_board(monkeypatch):
+    monkeypatch.setattr(sdtarget, "default_board", lambda: None)
+
+
 @pytest.fixture
 def fake(monkeypatch):
     backend = FakeMtp()

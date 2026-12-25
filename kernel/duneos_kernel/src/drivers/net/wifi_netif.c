@@ -26,6 +26,7 @@
 
 static osal_spinlock_t       s_mux            = OSAL_SPINLOCK_INIT;
 static bool                  s_connecting     = false;
+static bool                  s_connect_assoc;   /* the pending attempt has associated */
 static wifi_connect_result_t s_connect_result = WIFI_CONNECT_NONE;
 static bool                  s_have_ip        = false;   /* level-triggered IP flag */
 static osal_sem_t            s_connect_sem    = NULL;    /* per-connect-attempt signal */
@@ -38,7 +39,7 @@ static int                   s_h = -1;
  * socket an app left, a DHCP release, an ARP) for as long as the netif exists, and
  * esp_wifi_internal_tx() posts each one to a queue the radio owns: once esp_wifi_deinit() has
  * freed that queue the post is a send on a stale handle (xQueueGenericSend, the fault of a
- * stopped wifi_daemon). The path is closed before the radio goes down and reopens on the next
+ * stopped wpa_supplicant). The path is closed before the radio goes down and reopens on the next
  * association; a frame refused while it is closed is a dropped frame, as on a link that is down.
  * Declared next to s_attached so the three bytes share one word. */
 static bool                  s_tx_closed;
@@ -147,10 +148,13 @@ static void on_wifi_event(int event, void *ctx)
          * again, which is harmless. */
         hal_wifi_set_rx_cb(wlan_rx_cb, NULL);
         tx_set_closed(false);
+        osal_critical_enter(&s_mux);
+        s_connect_assoc = true;
+        osal_critical_exit(&s_mux);
         netdev_set_carrier(s_h, true);
         return;
     }
-    if (event != HAL_WIFI_EVENT_STA_DISCONNECTED) return;
+    if (event != HAL_WIFI_EVENT_STA_DISCONNECTED && event != HAL_WIFI_EVENT_STA_LEFT) return;
 
     s_info.ssid[0] = '\0';
     s_info.rssi    = 0;
@@ -159,7 +163,10 @@ static void on_wifi_event(int event, void *ctx)
     bool signal_fail = false;
     osal_critical_enter(&s_mux);
     s_have_ip = false;
-    if (s_connecting && s_connect_result == WIFI_CONNECT_NONE) {
+    /* Our own leaving of the previous network says nothing about an attempt that has not
+     * associated yet. */
+    if (s_connecting && s_connect_result == WIFI_CONNECT_NONE &&
+        (event != HAL_WIFI_EVENT_STA_LEFT || s_connect_assoc)) {
         s_connect_result = WIFI_CONNECT_FAIL;
         signal_fail = true;
     }
@@ -237,6 +244,7 @@ void wifi_netif_connect_begin(void)
 {
     osal_critical_enter(&s_mux);
     s_connecting     = true;
+    s_connect_assoc  = false;
     s_connect_result = WIFI_CONNECT_NONE;
     osal_critical_exit(&s_mux);
     osal_sem_take(s_connect_sem, 0);
