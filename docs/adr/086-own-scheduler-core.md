@@ -35,3 +35,7 @@ DuneOS targets several chip families, and each brings its own FreeRTOS: ESP-IDF'
 - **ThreadX** (MIT). Its multi-core ports cover none of our chips.
 - **One shared ready queue.** Simpler to balance, but every switch checks affinity and tasks migrate silently.
 - **Earliest deadline first, cooperative threads.** Not needed for two or three hard tasks; cooperative threads give unbounded latency.
+
+## Addendum, 2026-12-25: how the core is proven
+
+The core ships with its proof, in `tests/host/sched/`: an explorer that re-runs 18 scenarios along every order of the simulator's choice points (sleep sets, an optional preemption bound, state-fingerprint pruning), with invariant checks after every step; a build that makes the scheduler's shared state unreachable without the lock, so that an unlocked access faults and is reported (the unlocked reads that `dsched_internal.h` lists are counted, not reported); 20 recorded mutations of the core, each of which a suite must catch; and the measured figures in `project/sched-figures.md`. The explorer's reductions are sound only for the independence relation it uses (actions on different cores are independent when both are core-local, or one is core-local and the other takes the lock; everything else is dependent), and a search that a bound cut is printed `bounded`, never `exhaustive`. The proof covers the simulator's model of a core: it does not model cache effects, interrupt nesting beyond the port's rules, or a real Xtensa or RISC-V memory order. Those stay open until a port runs the core on a board.

@@ -715,3 +715,20 @@ jobs:
             python tools/dbt.py system size --profile "$profile" || rc=1
           done
           exit $rc
+
+  # The proof of the scheduler core (lib/sched): every interleaving of the scenarios the explorer can
+  # reach, and the 20 recorded mutations, each of which must make a suite fail. Host only, no image.
+  sched-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Explore the interleavings (exhaustive on 2 cores where required, 3 cores bounded, random)
+        run: make -C tests/host sched-explore
+      - name: Mutations of the core must all be caught
+        run: make -C tests/host sched-mutants
+      - name: An access to scheduler state without the lock must be reported
+        run: make -C tests/host sched-guard

@@ -58,6 +58,28 @@ host libc, where `make -C tests/host test` runs them as an oracle that the cases
 assert POSIX behaviour. How to run the suite on a board and where its results
 land is on the [POSIX conformance](dev/posix-conformance.md) page.
 
+### The scheduler core's explorer
+
+`lib/sched` is DuneOS's own scheduler, and it runs on the PC through a simulator of virtual cores
+(`tests/host/sched/sim/`). Its tests do not rely on luck: `tests/host/sched/explore/` re-runs a
+scenario along every order the simulator can take at each interrupt-off, interrupt-on, lock,
+unlock, switch, directed interrupt and timer, checks the scheduler's invariants after every step,
+and prints either `exhaustive` or `bounded`. A scenario is called exhaustive only when no bound, cap
+or depth limit cut the search. A failure prints a schedule string; replay it with
+`test_dsched_explore_2 replay <scenario> <string>` (`EX_TRACE=1` prints the trace).
+
+- `make -C tests/host test` runs the quick pass: 2 cores, at most 2 forced preemptions.
+- `make -C tests/host sched-explore` runs the long pass: exhaustive on 2 cores where the search
+  ends, 3 cores with at most 3 preemptions, and 100000 random schedules per scenario.
+- `make -C tests/host sched-guard` runs the same scenarios in a build that protects the
+  scheduler's shared state with page protection and reports an access made without the lock
+  (x86-64 Linux only).
+- `make -C tests/host sched-mutants` applies 20 recorded edits to a copy of the core, one at a time;
+  a mutation that no suite catches fails the run. A new check of the core earns its place by
+  catching a mutation it was written against.
+- `make -C tests/host sched-figures` rewrites `project/sched-figures.md` (object sizes, code size
+  and the cost of a locked section); it needs the ESP-IDF toolchains and `clang`.
+
 ### An opt-in corpus run
 
 `make -C tests/host irdb-corpus IRDB_DIR=/path/to/Flipper-IRDB` passes every `.ir`

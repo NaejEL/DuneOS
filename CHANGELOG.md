@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Added
+
+- DuneOS's own scheduler core (`lib/sched`, ADR 086), run on the PC only: no image links it and `DUNEOS_ABI_VERSION` is unchanged. Its tests include an explorer of interleavings (`make -C tests/host sched-explore`), a page-protection build that reports an access without the scheduler lock (`sched-guard`), 20 recorded mutations that each must be caught (`sched-mutants`), and the measured sizes and locked-section costs in `project/sched-figures.md` (`sched-figures`). The explorer found one real race in the first version of the core (a task suspended between interrupt-off and the lock reached the block call), fixed before delivery.
+
 ### Changed
 
 - `gpio` is `gpioinfo`, `gpioget` and `gpioset` (libgpiod v2 syntax), `i2c read` and `i2c write` are `i2cget`, `i2cset` and `i2ctransfer` (i2c-tools syntax and statuses), `i2c watch` is `i2c_watch`, and `battery` is gone (`cat /sys/class/power_supply/battery/capacity`); the old names answer `not found`. `exit` with no number ends with the status of the last command, except in a shell started by `init.yaml`. Every image carries `/etc/os-release`. The companion tool keeps its pending marker in `/data/companion/pending`. The names that stay have their reason in ADR 083.
