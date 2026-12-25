@@ -530,8 +530,11 @@ static bool in_queue(unsigned c, const dsched_task_t *t)
     return false;
 }
 
+static unsigned scan_tick;
+
 const char *sim_check_invariants(void)
 {
+    scan_tick++;
     for (unsigned i = 0; i < SIM_MAX_TASKS; i++) {
         if (!pool[i].used) {
             continue;
@@ -543,9 +546,12 @@ const char *sim_check_invariants(void)
                     return "poisoned task block written";
                 }
             }
-            for (size_t b = 0; b < sizeof pool[i].stack; b++) {
-                if (pool[i].stack[b] != POISON) {
-                    return "poisoned stack written";
+            /* The 16 KiB stack costs most of a step to scan: every 16th step is enough to see a write to it, which stays. */
+            if ((scan_tick & 15u) == 0u) {
+                for (size_t b = 0; b < sizeof pool[i].stack; b++) {
+                    if (pool[i].stack[b] != POISON) {
+                        return "poisoned stack written";
+                    }
                 }
             }
         }

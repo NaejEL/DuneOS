@@ -91,9 +91,6 @@ static bool exempt(const void *a, bool write)
             if (c == sim_core() && in(a, &k->cur, sizeof k->cur)) {
                 return true;                                   /* U1: a core reads its own */
             }
-            if (in(a, &k->stamp_us, sizeof k->stamp_us) || in(a, &k->idle_us, sizeof k->idle_us)) {
-                return true;                                   /* U5 */
-            }
         }
         return !write && (FIELD(a, &dsched_g, dsched_sys_t, hooks) || FIELD(a, &dsched_g, dsched_sys_t, stats));   /* U3, U4 */
     }
@@ -106,8 +103,7 @@ static bool exempt(const void *a, bool write)
         }
         return !write && (FIELD(a, t, dsched_task_t, name) || FIELD(a, t, dsched_task_t, stack_base) ||
                           FIELD(a, t, dsched_task_t, stack_size) ||                                     /* U2 */
-                          FIELD(a, t, dsched_task_t, consumed_us) || FIELD(a, t, dsched_task_t, on_core) ||
-                          FIELD(a, t, dsched_task_t, cls.overruns));   /* U5 */
+                          FIELD(a, t, dsched_task_t, on_core));
     }
     return false;
 }

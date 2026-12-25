@@ -31,9 +31,9 @@ static double now_s(void)
 
 static int report(const ex_scenario_t *sc, const char *mode, const ex_result_t *r, bool quiet)
 {
-    char done_text[40];
+    char done_text[48];
     const char *p = strchr(mode, '<');
-    snprintf(done_text, sizeof done_text, "complete at bound %c", p != NULL ? p[2] : '?');
+    snprintf(done_text, sizeof done_text, "complete at bound %c%s", p != NULL ? p[2] : '?', r->fair ? ", fair" : "");
     if (r->failed) {
         printf("FAIL %-44s %uc %s: %s\n  replay: %.600s\n  trace tail:\n%s", sc->name, NC, mode, r->message, r->replay, r->trace_tail);
         return 1;

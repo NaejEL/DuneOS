@@ -39,6 +39,7 @@ static struct {
     jmp_buf         out;
     bool            pruned;
     bool            cut;           /* a bound other than the preemption bound removed a choice (fairness run, depth) */
+    bool            fair_cut;      /* a schedule that starves an enabled core for FAIR_RUN steps was left out (weak fairness) */
     bool            cut_pre;       /* the preemption bound removed a choice, or a repeated state was pruned under it */
     bool            failed;
     char            msg[200];
@@ -273,13 +274,14 @@ static bool is_preempt(const node_t *nd, unsigned core)
 }
 
 /* With kernel code taking virtual time a core that waits for another (delete of a task running elsewhere) never repeats a
- * state, so the depth-first order would stay on it. After this many steps in a row it leaves, and the search says bounded. */
+ * state, so the depth-first order would stay on it. After this many steps in a row it leaves; the line then says `fair`: every schedule in which no enabled core is starved ran. */
 #define FAIR_RUN 192u
 
 static bool allowed(const node_t *nd, unsigned idx, bool *cut)
 {
     if (X.kfair && nd->has_last && nd->last_enabled && nd->run >= FAIR_RUN && nd->acts[idx].core == nd->last_core && nd->n > 1) {
-        *cut = true;
+        (void)cut;
+        X.fair_cut = true;
         return false;
     }
     if (X.opts.max_preempt < 0) {
@@ -299,6 +301,13 @@ static uint32_t rng_next(void)
     x ^= x >> 17;
     x ^= x << 5;
     return X.rng = x;
+}
+
+/* A schedule that calls the core on a handle the scenario's own task already gave back: no rule covers it, so the run is dropped. */
+void ex_discard_run(void)
+{
+    X.pruned = true;
+    longjmp(X.out, 1);
 }
 
 static void fail_now(const char *msg)
@@ -550,6 +559,7 @@ void ex_dfs(const ex_scenario_t *sc, const ex_opts_t *o, ex_result_t *r)
     X.random = false;
     X.cut = false;
     X.cut_pre = false;
+    X.fair_cut = false;
     X.prefix_len = 0;
     double t0 = now_s();
     bool capped = false;
@@ -593,6 +603,7 @@ void ex_dfs(const ex_scenario_t *sc, const ex_opts_t *o, ex_result_t *r)
         }
     }
     r->complete = !capped && !X.cut;
+    r->fair = X.fair_cut;
     r->exhaustive = r->complete && !X.cut_pre;
 }
 

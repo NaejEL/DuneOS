@@ -50,6 +50,7 @@ typedef struct {
     uint64_t pruned;              /* runs cut at once because every enabled action was asleep */
     uint64_t steps;
     bool     exhaustive;       /* every schedule of the reduced search ran: no preemption bound removed a choice, no cap, no cut */
+    bool     fair;             /* with kernel cost: schedules that starve an enabled core for 192 steps in a row were left out */
     bool     complete;         /* every schedule within the preemption bound ran (what a bounded search can claim) */
     bool     failed;
     char     message[200];
@@ -65,6 +66,7 @@ void ex_random(const ex_scenario_t *sc, uint64_t runs, uint32_t seed, ex_result_
 /* Reports a crash (a use after free) with the schedule that led to it and stops with status 1. */
 void ex_crash_report(void);
 void ex_crash_install(void);
+void ex_discard_run(void);   /* from the core's check hook: drop this schedule (a delete on a handle already reaped) */
 /* One run of the schedule string `replay`; true when it ends in a failure. */
 bool ex_replay(const ex_scenario_t *sc, const char *replay, ex_result_t *r);
 

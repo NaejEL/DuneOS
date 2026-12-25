@@ -30,7 +30,8 @@ LIB = ["dsched.c", "dsched_timer.c", "dsched_class.c", "dsched_sync.c", "dsched_
 # set exists only from 3 cores (on 2 a task is pinned or free), so some faults are invisible below that.
 SUITES = [("core", 2), ("timer", 2), ("task", 2), ("trace", 2), ("sync", 2), ("mutex", 2), ("service", 2), ("critical", 2),
           ("budget", 2), ("fair", 2), ("place", 2), ("proof", 2), ("proof", 4), ("place", 4), ("core", 4),
-          ("review", 2), ("review", 4), ("audit", 2), ("audit", 4), ("s2review", 2), ("s2review", 4)]
+          ("review", 2), ("review", 4), ("audit", 2), ("audit", 4), ("s2review", 2), ("s2review", 4),
+          ("core2", 2), ("core2", 4), ("fuzz", 2), ("fuzz", 4)]
 EXPLORER_CORES = (2, 3)
 
 # (number, description, [(file, old, new)], guard)
@@ -73,17 +74,20 @@ mut(5, "timeout and give both wake the waiter", [("dsched.c",
     "    if (t->state != DSCHED_ST_BLOCKED) {\n        return false;\n    }\n    dsched_unwait_locked(t);",
     "    dsched_unwait_locked(t);")])
 mut(6, "delete returns before the other core has left the task", [("dsched.c",
-    "        if (t->on_core == 0u) {\n            break;\n        }", "        if (1) {\n            break;\n        }")])
+    "    while (dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch) {", "    while (0 && dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch) {")])
+
 mut(7, "a give wakes a suspended task", [
     ("dsched.c", "    if (t->state != DSCHED_ST_BLOCKED) {\n        return false;\n    }\n    dsched_unwait_locked(t);",
      "    if (t->state != DSCHED_ST_BLOCKED && t->state != DSCHED_ST_SUSPENDED) {\n        return false;\n    }\n    dsched_unwait_locked(t);"),
-    ("dsched.c", "    } else if (t->state == DSCHED_ST_BLOCKED) {\n        dsched_unwait_locked(t);\n    }\n    dsched_sync_task_stopped_locked(t);\n    t->state = DSCHED_ST_SUSPENDED;",
+    ("dsched.c", "    } else if (t->state == DSCHED_ST_BLOCKED) {\n        dsched_unwait_locked(t);\n    }\n    t->state = DSCHED_ST_SUSPENDED;",
      "    }\n    t->state = DSCHED_ST_SUSPENDED;")])
+
 mut(8, "inherited level kept after a waiter leaves", [("dsched_sync.c",
     "    (void)t;\n    DSCHED_ASSERT_LOCKED();\n    owner_update_locked(mutex_of(wq));", "    (void)t;\n    (void)wq;\n    DSCHED_ASSERT_LOCKED();")])
 mut(9, "inherited task not re-sorted on its home core", [("dsched.c",
-    "    } else if (t->state == DSCHED_ST_READY) {\n        dsched_rq_remove_locked(t);\n        dsched_rq_insert_locked(t, false);\n        dsched_place_notify_locked(t);",
-    "    } else if (t->state == DSCHED_ST_READY) {\n        dsched_place_notify_locked(t);")])
+    "        dsched_rq_remove_locked(t);\n        dsched_rq_insert_locked(t, false);\n        dsched_place_notify_locked(t);\n    }\n}",
+    "        dsched_place_notify_locked(t);\n    }\n}")])
+
 mut(10, "all inheritance dropped at the first unlock", [("dsched_sync.c",
     "        uint8_t inh = inherited_locked(prev);\n        if (inh != prev->inh) {", "        uint8_t inh = 0;\n        if (inh != prev->inh) {")])
 mut(11, "steal ignores the allowed set", [("dsched_class.c",
@@ -124,10 +128,12 @@ mut(20, "a multi-wake reads the link of the waiter it just woke", [("dsched_sync
     "        n = next;\n    }\n    g->bits &= ~clear;", "        n = n->next;\n        (void)next;\n    }\n    g->bits &= ~clear;")])
 
 mut(21, "delete hands a task that ended itself back twice", [("dsched.c",
-    "        if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {", "        if (0) {")])
+    "    if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {\n        dsched_unlock(s);\n        return -DSCHED_EINVAL;\n    }\n    DSCHED_CHECK_DELETE_BEGUN(t);",
+    "    DSCHED_CHECK_DELETE_BEGUN(t);")])
+
 mut(22, "a preempted round-robin task gets a new slice", [("dsched.c",
-    "            } else if (k->slice_end != UINT64_MAX) {\n                t->slice_left = slice_units(k->slice_end, now);\n            }\n        }\n        k->slice_end = UINT64_MAX;",
-    "            } else if (k->slice_end != UINT64_MAX) {\n                t->slice_left = 0u;\n            }\n        }\n        k->slice_end = UINT64_MAX;")])
+    "                t->slice_left = slice_units(k->slice_end, now);\n                if (t->slice_left == 0u) {\n                    t->flags",
+    "                t->slice_left = 0u;\n                if (t->slice_left == 0u) {\n                    t->flags")])
 
 mut(23, "a core is not told of an earlier window end of a task that joins its queue", [("dsched.c",
     "if (dsched_needs_switch_locked(c) || slice || earlier) {", "if (dsched_needs_switch_locked(c) || slice) {")])
@@ -149,11 +155,12 @@ mut(27, "a window ending inside a block promotes a task that sits in a wait list
 mut(28, "debt of a long history not limited", [("dsched_class.c",
     "    } else if (d > (int64_t)lim) {\n        t->cls.vtime = ref + lim;\n    }", "    }")])
 mut(29, "an any task requeued on its home core is not offered to an idle core", [("dsched.c",
-    "            } else if (t->flags & DSCHED_TF_ANY) {\n                dsched_place_kick_idle_locked(t);\n            }", "            }")])
+    "#if DSCHED_NUM_CORES > 1\n    dsched_place_offer_locked(c);\n#endif\n    if (n != t) {", "    if (n != t) {")])
+
 mut(30, "a wake tells one idle core only", [("dsched_class.c",
-    "            dsched_g.stats.ipis++;\n            dsched_port_ipi(c);\n        }\n    }\n#else\n    (void)t;",
-    "            dsched_g.stats.ipis++;\n            dsched_port_ipi(c);\n        }\n        break;\n    }\n#else\n    (void)t;")])
-# five of my own, where the proof looked weakest
+    "                dsched_g.stats.ipis++;\n                dsched_port_ipi(c);\n            }\n        }\n        return;",
+    "                dsched_g.stats.ipis++;\n                dsched_port_ipi(c);\n            }\n            break;\n        }\n        return;")])
+
 mut(36, "equal-level waiters wake newest first", [("dsched.c",
     "while (n != &wq->head && DSCHED_TASK_OF_LINK(n)->level < t->level) {", "while (n != &wq->head && DSCHED_TASK_OF_LINK(n)->level <= t->level) {")])
 mut(37, "the last guard word of a stack is not checked", [("dsched.c",
@@ -185,14 +192,26 @@ mut(41, "a chain longer than the limit keeps a level it no longer has to give", 
 
 
 mut(42, "a round-robin task preempted before its slice was updated gets a new slice", [("dsched.c",
-    "                    t->slice_left = slice_units(k->slice_end, now);\n                }\n            }\n            dsched_rq_insert_locked(t, front);",
-    "                    t->slice_left = 0u;\n                }\n            }\n            dsched_rq_insert_locked(t, front);")])
-
+    "                t->slice_left = slice_units(k->slice_end, now);\n                if (t->slice_left == 0u) {\n                    front = false;",
+    "                t->slice_left = 0u;\n                if (t->slice_left == 0u) {\n                    front = false;")])
 
 mut(43, "no directed interrupt to start a slice after a remote wake", [("dsched.c",
     "if (dsched_needs_switch_locked(c) || slice || earlier) {", "if (dsched_needs_switch_locked(c) || earlier) {")])
 mut(44, "no clamp of the credit of a task that goes home", [("dsched_class.c",
     "    if (t->home != c && t->state == DSCHED_ST_READY) {\n        credit_clamp(t, t->home, now);", "    if (0 && t->state == DSCHED_ST_READY) {\n        credit_clamp(t, t->home, now);")])
+
+
+# One deliberate fault for each finding of REVIEW-2, made on the fixed code.
+mut(45, "delete does not claim its victim before it waits for the core to let go", [("dsched.c",
+    "    t->state = DSCHED_ST_ZOMBIE;\n    if (t->on_core != 0u) {\n        wait_off_core_locked(&s, t);", "    if (t->on_core != 0u) {\n        wait_off_core_locked(&s, t);")])
+mut(46, "a mutex given back with no other waiter keeps its depth", [("dsched_sync.c",
+    "        m->owner = NULL;\n        m->depth = 0;\n        return;", "        m->owner = NULL;\n        return;")])
+mut(47, "no offer of an any task to an idle core when a wake makes it the head", [("dsched.c",
+    "#if DSCHED_NUM_CORES > 1\n    dsched_place_offer_locked(c);\n    if (c != dsched_this_core()) {", "#if DSCHED_NUM_CORES > 1\n    if (c != dsched_this_core()) {")])
+mut(48, "a resumed ordinary task keeps what a long stop earned", [("dsched.c",
+    "    dsched_class_wake_locked(t, dsched_port_now_us());\n    t->state = DSCHED_ST_READY;", "    t->state = DSCHED_ST_READY;")])
+mut(49, "the remaining slice is rounded up", [("dsched.c",
+    "(end - now) / DSCHED_SLICE_UNIT_US : 0u;", "(end - now + DSCHED_SLICE_UNIT_US - 1u) / DSCHED_SLICE_UNIT_US : 0u;")])
 
 
 def apply(libdir, edits):

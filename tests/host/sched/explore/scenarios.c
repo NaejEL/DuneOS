@@ -806,6 +806,15 @@ static const char *s20_final(void)
 
 static struct { dsched_task_t *v; dsched_task_t *svc; int dead; int ret; bool deleted; } g21;
 
+/* The core calls this when delete has found its victim neither free nor a zombie. A victim already reaped reads as poison:
+ * that schedule deleted a dead handle, which nothing promises anything about. */
+void dsched_check_delete_begun(const dsched_task_t *t)
+{
+    if (t->state > DSCHED_ST_ZOMBIE) {
+        ex_discard_run();
+    }
+}
+
 static void s21_body(void *x) { (void)x; sim_work(15); }
 static void s21_kill(void *x)
 {
@@ -1147,8 +1156,8 @@ static bool h_take(int who, uint64_t timeout)
     return r == 0;
 }
 
-static void h_v(void *x) { (void)x; (void)h_take(0, DSCHED_FOREVER); for (;;) { sim_work(400); } }
-static void h_x(void *x) { (void)x; (void)h_take(1, DSCHED_FOREVER); for (;;) { sim_work(400); } }
+static void h_v(void *x) { (void)x; (void)h_take(0, DSCHED_FOREVER); for (;;) { (void)dsched_task_suspend(NULL); } }
+static void h_x(void *x) { (void)x; (void)h_take(1, DSCHED_FOREVER); for (;;) { (void)dsched_task_suspend(NULL); } }
 
 static void h_giver(void *x)
 {
@@ -1225,8 +1234,11 @@ static const char *h_final(void)
         if (gh.m->depth != 0u || gh.m->owner != NULL || !dsched_waitq_empty(&gh.m->wq)) {
             return "the mutex is not free with nobody waiting at the end";
         }
-        int waiters = (gh.gone ? 0 : 1) + (gh.x != X_NONE ? 1 : 0);
-        return taken == waiters ? NULL : "a task that asked for the mutex never got it";
+        bool v_ok = gh.gone || gh.got[0] == 1;
+        bool x_ok = gh.x == X_NONE || gh.got[1] == 1;
+        static char why[96];
+        snprintf(why, sizeof why, "a task that asked for the mutex never got it, or got it twice (v %d, x %d, deleted %d)", gh.got[0], gh.got[1], gh.gone ? 1 : 0);
+        return v_ok && x_ok && gh.got[0] <= 1 && gh.got[1] <= 1 ? NULL : why;
     }
     unsigned left = gh.obj == OBJ_SEM ? gh.s->count : (unsigned)gh.q->count;
     return (unsigned)taken + left == 1u ? NULL : "the one unit that was made was lost or counted twice around the stop";
@@ -1302,6 +1314,9 @@ static const char *s49_final(void) { return h_final(); }
 /* The same, with kernel code taking `kc` microseconds per locked section, so that a timer can come due inside a call. */
 #define SCK(i, nm, cores, lim, ex, hk, acc, kc) \
     { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc, false }
+/* The same with kernel cost, for `full` only. */
+#define SCKF(i, nm, cores, lim, ex, hk, acc, kc) \
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc, true }
 /* A variant that only `full` runs. */
 #define SCF(i, nm, cores, lim, ex, hk, acc) \
     { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, true }
@@ -1341,7 +1356,7 @@ const ex_scenario_t ex_scenarios[] = {
     SC(32, "32 the same with a higher waiter",           2, 1500, false, NULL, false),
     SC(33, "33 mutex handed to a waiter that is suspended", 2, 1500, false, NULL, false),
     SCF(34, "34 the same with a lower waiter",            2, 1500, false, NULL, false),
-    SC(35, "35 the same with a higher waiter",           2, 1500, false, NULL, false),
+    SCF(35, "35 the same with a higher waiter",           2, 1500, false, NULL, false),
     SC(36, "36 token handed to a waiter that is deleted", 2, 1500, false, NULL, false),
     SCF(37, "37 the same with another waiter",            2, 1500, false, NULL, false),
     SC(38, "38 token handed to a waiter that is suspended", 2, 1500, false, NULL, false),
@@ -1350,11 +1365,11 @@ const ex_scenario_t ex_scenarios[] = {
     SCF(41, "41 the same with another waiter",            2, 1500, false, NULL, false),
     SC(42, "42 queue item handed to a waiter that is suspended", 2, 1500, false, NULL, false),
     SCF(43, "43 the same with another waiter",            2, 1500, false, NULL, false),
-    SCK(44, "44 mutex handed to a deleted waiter, kernel cost", 2, 1500, false, NULL, false, 1),
-    SCK(45, "45 mutex handed to a suspended waiter, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(44, "44 mutex handed to a deleted waiter, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(45, "45 mutex handed to a suspended waiter, kernel cost", 2, 1500, false, NULL, false, 1),
     SC(46, "46 delete against self-exit, aligned, no cost", 2, 1500, false, &s46_hooks, false),
     SCK(47, "47 delete against self-exit, aligned, with cost", 2, 1500, false, &s46_hooks, false, 1),
-    SCK(48, "48 delete against self-exit, a core stalled for 25 us", 2, 1500, false, &s46_hooks, false, 25),
-    SCK(49, "49 mutex handed to a deleted waiter, a core stalled for 25 us", 2, 1500, false, NULL, false, 25),
+    SCKF(48, "48 delete against self-exit, a core stalled for 25 us", 2, 1500, false, &s46_hooks, false, 25),
+    SCKF(49, "49 mutex handed to a deleted waiter, a core stalled for 25 us", 2, 1500, false, NULL, false, 25),
 };
 const unsigned ex_scenario_count = sizeof ex_scenarios / sizeof ex_scenarios[0];
