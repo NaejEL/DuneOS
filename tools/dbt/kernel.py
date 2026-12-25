@@ -35,7 +35,7 @@ def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
 
 NO_PSRAM_EXEC_ENV = "DUNEOS_NO_PSRAM_EXEC"
 NO_PSRAM_EXEC_VARIANT = "no-psram-exec"
-NO_PSRAM_EXEC_OVERLAY = "sdkconfig.no-psram-exec"
+NO_PSRAM_EXEC_OVERLAY = "kconfig/sdkconfig.no-psram-exec"
 
 
 def _board_psram_app_exec(board_cfg: dict) -> bool:
@@ -43,12 +43,12 @@ def _board_psram_app_exec(board_cfg: dict) -> bool:
 
 
 # NET-RAM-01: a kernel variant with a named knob set, in its own build directory.
-# `probe` is the calibration build (sdkconfig.net-ram-probe: lwIP and memp statistics);
+# `probe` is the calibration build (kconfig/sdkconfig.net-ram-probe: lwIP and memp statistics);
 # any other name is a tracked tests/board/net_tune/<name>.defaults overlay.
 NET_TUNE_PROBE = "probe"
 NET_TUNE_PROBE_ENV = "DUNEOS_NET_RAM_PROBE"
 NET_TUNE_ENV = "DUNEOS_NET_TUNE"
-NET_TUNE_PROBE_OVERLAY = "sdkconfig.net-ram-probe"
+NET_TUNE_PROBE_OVERLAY = "kconfig/sdkconfig.net-ram-probe"
 NET_TUNE_DIR = "tests/board/net_tune"
 
 
@@ -67,10 +67,16 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
     return rel, {NET_TUNE_ENV: rel}
 
 
+# SD-LOST-WRITE-01: the probe kernel (a CMD25 refused on purpose) in its own build directory, so
+# the ordinary one never carries it. The environment is what the kernel's CMake reads at configure.
+SD_PROBE_ENV = "DUNEOS_SD_PROBE"
+SD_PROBE_VARIANT = "sd-probe"
+
+
 # The OSAL conformance suite on the target: its own build directory, build-<board>.conformance/.
 CONFORMANCE_ENV = "DUNEOS_OSAL_CONFORMANCE"
 CONFORMANCE_VARIANT = "conformance"
-CONFORMANCE_OVERLAY = "sdkconfig.osal-conformance"
+CONFORMANCE_OVERLAY = "kconfig/sdkconfig.osal-conformance"
 
 
 # MEASURE-01: the measurement kernel and the 240 MHz trial, each in its own build directory. Like
@@ -78,12 +84,12 @@ CONFORMANCE_OVERLAY = "sdkconfig.osal-conformance"
 MEASURE_ENV = "DUNEOS_MEASURE"
 MEASURE_GPIO_ENV = "DUNEOS_MEASURE_GPIO_OVERLAY"
 CPU_TRIAL_ENV = "DUNEOS_CPU_TRIAL"
-MEASURE_OVERLAY = "sdkconfig.measure"
-CPU_TRIAL_OVERLAYS = {"240": "sdkconfig.cpu240", "240dfs": "sdkconfig.cpu240-dfs"}
+MEASURE_OVERLAY = "kconfig/sdkconfig.measure"
+CPU_TRIAL_OVERLAYS = {"240": "kconfig/sdkconfig.cpu240", "240dfs": "kconfig/sdkconfig.cpu240-dfs"}
 MEASURE_GPIO_OVERLAY_NAME = "measure-gpio.defaults"
 
 _OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, CONFORMANCE_ENV,
-                MEASURE_ENV, MEASURE_GPIO_ENV, CPU_TRIAL_ENV)
+                MEASURE_ENV, MEASURE_GPIO_ENV, CPU_TRIAL_ENV, SD_PROBE_ENV)
 
 
 def measure_variant(measure: bool, cpu_trial: str | None) -> str | None:
@@ -140,6 +146,8 @@ def _overlay_env(fn):
         trial = getattr(args, "cpu_trial", None)
         if trial:
             os.environ[CPU_TRIAL_ENV] = trial
+        if getattr(args, "sd_probe", False):
+            os.environ[SD_PROBE_ENV] = "1"
         try:
             return fn(args)
         finally:
@@ -204,6 +212,10 @@ def cmd_flash_kernel(args) -> None:
     measure = getattr(args, "measure", False)
     cpu_trial = getattr(args, "cpu_trial", None)
     gpio_pin = getattr(args, "measure_gpio", None)
+    sd_probe = getattr(args, "sd_probe", False)
+    if sd_probe and (net_tune or no_psram_exec or conformance or measure or cpu_trial):
+        sys.exit("ERROR: --sd-probe is its own variant; combine it with none of --net-tune, "
+                 "--no-psram-exec, --conformance, --measure or --cpu-trial.")
     if conformance and (net_tune or no_psram_exec or measure or cpu_trial):
         sys.exit("ERROR: --conformance is its own variant; it does not combine with "
                  "--net-tune, --no-psram-exec, --measure or --cpu-trial.")
@@ -215,7 +227,7 @@ def cmd_flash_kernel(args) -> None:
                  "it needs --measure.")
     if cpu_trial is not None and cpu_trial not in CPU_TRIAL_OVERLAYS:
         sys.exit(f"ERROR: --cpu-trial takes {' or '.join(CPU_TRIAL_OVERLAYS)}, not '{cpu_trial}'.")
-    variant = (CONFORMANCE_VARIANT if conformance else
+    variant = (SD_PROBE_VARIANT if sd_probe else CONFORMANCE_VARIANT if conformance else
                NO_PSRAM_EXEC_VARIANT if no_psram_exec
                else (f"net-{net_tune}" if net_tune else measure_variant(measure, cpu_trial)))
     build_dir = kernel_build_dir(board, variant)

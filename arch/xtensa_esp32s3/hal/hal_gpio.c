@@ -462,6 +462,7 @@ int duneos_hal_gpio_count(void)
 int duneos_hal_gpio_set_dir(int gpio_num, duneos_gpio_dir_t dir)
 {
     const bool out = dir == DUNEOS_GPIO_DIR_OUTPUT;
+    if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (config_pin(gpio_num, !out, out, false, false, GPIO_INTR_DISABLE) != 0) {
         errno = EINVAL; return -1;
     }
@@ -474,6 +475,7 @@ int duneos_hal_gpio_set_pull(int gpio_num, duneos_gpio_pull_t pull)
         pull != DUNEOS_GPIO_PULL_DOWN && pull != DUNEOS_GPIO_PULL_UPDOWN) {
         errno = EINVAL; return -1;
     }
+    if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (!pin_valid(gpio_num)) { errno = EINVAL; return -1; }
 
     PIN_LOCK();
@@ -488,6 +490,7 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
         pull != DUNEOS_GPIO_PULL_DOWN) {
         errno = EINVAL; return -1;
     }
+    if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (!pin_valid(gpio_num)) { errno = EINVAL; return -1; }
     const int g = gpio_num;
 
@@ -557,6 +560,7 @@ int duneos_hal_gpio_set_intr(int gpio_num, duneos_gpio_intr_type_t intr_type,
     default: errno = EINVAL; return -1;
     }
 
+    if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (service_ensure() != 0) { errno = EIO; return -1; }
     if (config_pin(gpio_num, true, false, false, false, type) != 0) { errno = EINVAL; return -1; }
     handler_set(gpio_num, isr, arg);

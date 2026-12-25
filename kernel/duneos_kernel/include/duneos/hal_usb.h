@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /*
@@ -39,20 +40,37 @@ bool duneos_hal_usb_restart_is_fault(void);
 
 /* The low-power watchdog, set to reset the RTC domain (which gives the PHY back). */
 void duneos_hal_usb_lpwdt_arm(uint32_t timeout_ms);
-void duneos_hal_usb_lpwdt_disarm(void);
+void duneos_hal_usb_lpwdt_feed(void);
+
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+/* The commissioning build's flight recorder (hal_usb.c): sample once a second, read the
+ * report in the next boot, line by line (false at the end). The kept memory survives a reset. */
+void duneos_hal_usb_diag_reset(void);
+void duneos_hal_usb_diag_sample(uint32_t t_ms, bool mounted);
+bool duneos_hal_usb_diag_valid(void);
+bool duneos_hal_usb_diag_line(uint32_t n, char *buf, size_t size);
+#endif
 
 /*
  * The ESP32-P4's GPIO24-27 are the connector's pads: with the PHYs swapped (mode A), ESP-IDF's
  * pin functions write the OTG controller's pad bits from those pin numbers and stop its
  * enumeration (usb_boot_mode.h, capability 5). A pin path asks duneos_hal_usb_pin_shared() and,
  * when it is true, writes the IO MUX field and nothing of a USB controller (arch/.../ll_pad.h).
- * Without usb.otg_port it is false.
+ * Without usb.otg_port both predicates are false.
  */
 #include "board_config.h"
 #ifdef DUNEOS_USB_OTG_PHY
+/* True for GPIO24-27 while the PHYs are swapped: write only the IO MUX field of the pad. */
 bool duneos_hal_usb_pin_shared(int gpio);
+/* True for GPIO24/25 while the PHYs are swapped: the live D- and D+, no pin request may take them. */
+bool duneos_hal_usb_pin_bus(int gpio);
 #else
 static inline bool duneos_hal_usb_pin_shared(int gpio)
+{
+    (void)gpio;
+    return false;
+}
+static inline bool duneos_hal_usb_pin_bus(int gpio)
 {
     (void)gpio;
     return false;

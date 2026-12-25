@@ -70,6 +70,7 @@ static void usb_bit_write(int g)
 #endif
 }
 bool duneos_hal_usb_pin_shared(int g) { return fake_phys_swapped && g >= 24 && g <= 27; }
+bool duneos_hal_usb_pin_bus(int g) { return fake_phys_swapped && (g == 24 || g == 25); }
 void gpio_ll_set_input_signal_from(gpio_dev_t *h, uint32_t sig, bool m) { (void)h; (void)sig; (void)m; }
 
 /* the pad model */
@@ -783,12 +784,25 @@ static void test_no_pad_call_writes_a_usb_bit_while_the_phys_are_swapped(void)
         for (int g = 24; g <= 27; g++) {
             fresh();
             fake_phys_swapped = swapped;
-            CHECK_INT(duneos_hal_gpio_set_dir(g, DUNEOS_GPIO_DIR_OUTPUT), 0);
-            CHECK_INT(duneos_hal_gpio_set_dir(g, DUNEOS_GPIO_DIR_INPUT), 0);
-            CHECK_INT(duneos_hal_gpio_set_pull(g, DUNEOS_GPIO_PULL_NONE), 0);
-            CHECK_INT(duneos_hal_gpio_set_pull(g, DUNEOS_GPIO_PULL_UP), 0);
-            CHECK_INT(duneos_hal_gpio_release(g, DUNEOS_GPIO_PULL_UP), 0);
-            CHECK_INT(duneos_hal_gpio_release(g, DUNEOS_GPIO_PULL_NONE), 0);
+            const bool bus = swapped && (g == 24 || g == 25);
+            const int want = bus ? -1 : 0;
+            CHECK_INT(duneos_hal_gpio_set_dir(g, DUNEOS_GPIO_DIR_OUTPUT), want);
+            CHECK_INT(duneos_hal_gpio_set_dir(g, DUNEOS_GPIO_DIR_INPUT), want);
+            CHECK_INT(duneos_hal_gpio_set_pull(g, DUNEOS_GPIO_PULL_NONE), want);
+            CHECK_INT(duneos_hal_gpio_set_pull(g, DUNEOS_GPIO_PULL_UP), want);
+            CHECK_INT(duneos_hal_gpio_release(g, DUNEOS_GPIO_PULL_UP), want);
+            CHECK_INT(duneos_hal_gpio_release(g, DUNEOS_GPIO_PULL_NONE), want);
+            CHECK_INT(duneos_hal_gpio_set_intr(g, DUNEOS_GPIO_INTR_POSEDGE, handler, NULL), want);
+            if (bus) {
+                CHECK_INT(errno, EBUSY);
+                CHECK_INT(usb_bit_writes, 0);
+                CHECK_INT(fake_io_mux.gpio[g].mcu_sel, 0);
+                CHECK_INT(pad[g].oe, 0);
+                CHECK_INT(pad[g].ie, 0);
+                CHECK_INT(pad[g].pu, 0);
+                CHECK_INT(pad[g].intr_ena, 0);
+                continue;
+            }
             if (swapped) {
                 CHECK_INT(usb_bit_writes, 0);
                 CHECK_INT(fake_io_mux.gpio[g].mcu_sel, PIN_FUNC_GPIO);

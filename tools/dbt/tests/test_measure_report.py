@@ -391,8 +391,8 @@ def test_the_kconfig_symbols_default_to_off_and_only_the_overlays_set_them():
     for sym in ("DUNEOS_DIAG_MEASURE", "DUNEOS_DIAG_CPU_DFS"):
         block = kc.split(f"config {sym}\n")[1].split("\nconfig ")[0]
         assert "default n" in block or "default y" not in block
-    assert (REPO_ROOT / "sdkconfig.measure").read_text().count("CONFIG_DUNEOS_DIAG_MEASURE=y") == 1
-    assert "CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y" in (REPO_ROOT / "sdkconfig.cpu240").read_text()
+    assert (REPO_ROOT / "kconfig/sdkconfig.measure").read_text().count("CONFIG_DUNEOS_DIAG_MEASURE=y") == 1
+    assert "CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y" in (REPO_ROOT / "kconfig/sdkconfig.cpu240").read_text()
     assert "CONFIG_DUNEOS_DIAG_MEASURE" not in (REPO_ROOT / "sdkconfig.defaults").read_text()
 
 
@@ -400,9 +400,9 @@ def test_the_expected_frequency_is_stated_by_the_overlays_not_by_a_default_that_
     kc = (REPO_ROOT / "kernel/duneos_kernel/Kconfig").read_text()
     block = kc.split("config DUNEOS_MEASURE_EXPECT_MHZ\n")[1].split("\nconfig ")[0]
     assert "default 160" in block and "default 360 if IDF_TARGET_ESP32P4" in block
-    for name in ("sdkconfig.cpu240", "sdkconfig.cpu240-dfs"):
+    for name in ("kconfig/sdkconfig.cpu240", "kconfig/sdkconfig.cpu240-dfs"):
         assert "CONFIG_DUNEOS_MEASURE_EXPECT_MHZ=240" in (REPO_ROOT / name).read_text()
-    assert "EXPECT_MHZ" not in (REPO_ROOT / "sdkconfig.measure").read_text()
+    assert "EXPECT_MHZ" not in (REPO_ROOT / "kconfig/sdkconfig.measure").read_text()
 
 
 def _function(text, start, end):

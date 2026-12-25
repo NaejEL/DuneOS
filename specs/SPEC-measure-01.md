@@ -1,7 +1,7 @@
 Status: APPROVED (owner, 2026-12-24)
 Blocking questions: none
 Priority: 2
-Files scope: specs/SPEC-measure-01.md, sdkconfig.measure, sdkconfig.cpu240, sdkconfig.cpu240-dfs, platform/esp_idf/setup.cmake, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/src/diag/**, tools/dbt/kernel.py, tools/dbt/cli.py, tools/measure-report.py, tools/dbt/tests/**, tests/host/**, tests/board/measure*.yaml, tests/board/measure/**, project/latency-ledger.md, project/cpu240-study.md, project/roadmap/board-runs-pending.md, docs/dev/build-and-flash.md, ROADMAP.md, .github/workflows/ci.yml
+Files scope: specs/SPEC-measure-01.md, kconfig/sdkconfig.measure, kconfig/sdkconfig.cpu240, kconfig/sdkconfig.cpu240-dfs, platform/esp_idf/setup.cmake, kernel/duneos_kernel/Kconfig, kernel/duneos_kernel/CMakeLists.txt, kernel/duneos_kernel/sources.cmake, kernel/duneos_kernel/src/diag/**, tools/dbt/kernel.py, tools/dbt/cli.py, tools/measure-report.py, tools/dbt/tests/**, tests/host/**, tests/board/measure*.yaml, tests/board/measure/**, project/latency-ledger.md, project/cpu240-study.md, project/roadmap/board-runs-pending.md, docs/dev/build-and-flash.md, ROADMAP.md, .github/workflows/ci.yml
 Depends on: none (it is stage 1 of the scheduler design and CP-0 of SPEC-core-place-01)
 Delivered when: the verifier approves AC1-AC12 and the board runs of AC13 are recorded (they need a person at the bench and are pooled with the train).
 

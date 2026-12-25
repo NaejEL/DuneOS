@@ -15,7 +15,8 @@ and be warned about, not hidden, on a board without it.
 
 BLE-01 measures the cost before anything is promised:
 `docs/audit-ble-cost-2026-12.md` holds the procedure, the overlay
-(`sdkconfig.ble-probe`) and a 16-row table — {BT not compiled, BT compiled but
+(`sdkconfig.ble-probe`, since removed from the tree: the last commit that holds the measurement
+build is `61dfe079fbd4e4171ee22272d5febe2632c7ad6b`) and a 16-row table — {BT not compiled, BT compiled but
 not initialised, controller enabled, controller + NimBLE host scanning} ×
 {WiFi off, WiFi associated} × {CardPuter, T-Embed} — with `internal_free` and
 `internal_largest` per row. This ADR fixes, before the figures exist, how they

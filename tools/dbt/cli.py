@@ -787,6 +787,10 @@ def main(argv=None) -> None:
         "--cpu-trial", dest="cpu_trial", choices=("240", "240dfs"), default=None,
         help="MEASURE-01 trial kernel at 240 MHz (240dfs: esp_pm dynamic frequency) in "
              "build-<board>.cpu240/ or .cpu240dfs/; combines with --measure")
+    p_flash_kernel.add_argument(
+        "--sd-probe", dest="sd_probe", action="store_true",
+        help="SD lost-write probe kernel in build-<board>.sd-probe/ (one CMD25 refused on purpose, "
+             "tests/board/sd-lost-write.yaml); never a shipped configuration")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

@@ -1,5 +1,5 @@
 /*
- * MEASURE-01 measurement build — compiled only with CONFIG_DUNEOS_DIAG_MEASURE (sdkconfig.measure,
+ * MEASURE-01 measurement build — compiled only with CONFIG_DUNEOS_DIAG_MEASURE (kconfig/sdkconfig.measure,
  * reached through `dbt flash kernel --measure`, in build-<board>.measure/). Never a shipped
  * configuration. specs/SPEC-measure-01.md has the criteria, project/latency-ledger.md the
  * procedure and the results.
@@ -57,7 +57,7 @@
 #include "measure_sched.h"
 
 #if !configGENERATE_RUN_TIME_STATS || !configUSE_TRACE_FACILITY
-#error "the measurement build needs FreeRTOS run-time statistics (sdkconfig.measure)"
+#error "the measurement build needs FreeRTOS run-time statistics (kconfig/sdkconfig.measure)"
 #endif
 
 #define TAG "meas"

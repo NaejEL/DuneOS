@@ -434,7 +434,7 @@ config DUNEOS_USB_COMMISSION
         has not configured the bus within 30 s, whatever the reason, sends the
         board back into USB-Serial-JTAG (mode B), and the low-power watchdog,
         set to reset the RTC domain, backs it up at 60 s. Set by the
-        commissioning variants of dbt flash kernel --net-tune only (sdkconfig.usb-fallback).
+        commissioning variants of dbt flash kernel --net-tune only (kconfig/sdkconfig.usb-fallback).
 
 config DUNEOS_USB_COMMISSION_DETACHED
     bool "Commissioning: keep the device detached on purpose"
@@ -451,7 +451,7 @@ config DUNEOS_USB_COMMISSION_NO_TIMER
     help
         Proves the watchdog: nothing but the 60 s low-power watchdog can bring
         the connector back. Only with the device kept detached: with a host the
-        software timer is what disarms the watchdog.
+        software timer feeds the watchdog and ends the run at the hold limit.
 
 endmenu
 
@@ -534,7 +534,7 @@ config DUNEOS_HEAP_REGION_DUMP
     help
         One klog line per heap region (start, size, free, largest block,
         capabilities) at kernel-ready and once the boot set is launched, to
-        itemise a board's idle internal RAM. Set by sdkconfig.net-ram-probe
+        itemise a board's idle internal RAM. Set by kconfig/sdkconfig.net-ram-probe
         only; the code behind it is compiled only in that build.
 
 config DUNEOS_KLOG_RING_RTC
@@ -579,27 +579,6 @@ endmenu
 
 menu "DuneOS diagnostics"
 
-config DUNEOS_DIAG_BLE_PROBE
-    bool "BLE-01 heap-cost probe (measurement build only)"
-    depends on BT_NIMBLE_ENABLED
-    default n
-    help
-        Measures the internal heap with the BT controller and the NimBLE host
-        in each state of the BLE-01 matrix and writes the figures to klog and
-        /run/ble_probe. Set only by sdkconfig.ble-probe, which the root
-        CMakeLists.txt applies when DUNEOS_BLE_PROBE=1 is in the environment.
-        Procedure: docs/audit-ble-cost-2026-12.md. Never enable it in a
-        shipped configuration.
-
-config DUNEOS_DIAG_BLE_PROBE_DELAY_S
-    int "Seconds after boot before the probe measures"
-    depends on DUNEOS_DIAG_BLE_PROBE
-    default 60
-    range 5 600
-    help
-        Time left to the operator to bring WiFi up (or leave it off) before
-        the probe classifies the WiFi state and enters the BT states.
-
 config DUNEOS_DIAG_OSAL_CONFORMANCE
     bool "OSAL conformance suite on the target (diagnostic build only)"
     default n
@@ -607,7 +586,7 @@ config DUNEOS_DIAG_OSAL_CONFORMANCE
         Runs tests/host/osal_conformance_suite.c, the suite the host backends run, on this board's
         FreeRTOS backend and cores, at boot: one result line per test on the console and in klog,
         then a last line with the totals. Writes no file, opens no device, drives no pin. Set only
-        by sdkconfig.osal-conformance, which platform/esp_idf/setup.cmake applies when
+        by kconfig/sdkconfig.osal-conformance, which platform/esp_idf/setup.cmake applies when
         DUNEOS_OSAL_CONFORMANCE=1 is in the environment (`dbt flash kernel --conformance`, in its
         own build directory). Never enable it in a shipped configuration: it replaces the kernel's
         stack-overflow handler and loads the cores with test tasks.
@@ -629,7 +608,7 @@ config DUNEOS_DIAG_MEASURE
         idle time and the cycles a fixed computation gets at an app's priority, each flash write
         and erase and the time they stop the cores, and where every task and interrupt runs.
         Results: /run/measure, /run/measure_census and klog; control: /tmp/measure.ctl.
-        Set only by sdkconfig.measure, which platform/esp_idf/setup.cmake applies when
+        Set only by kconfig/sdkconfig.measure, which platform/esp_idf/setup.cmake applies when
         DUNEOS_MEASURE=1 is in the environment (`dbt flash kernel --measure`, in its own build
         directory). Never enable it in a shipped configuration: it adds interrupts, tasks and run-time
         statistics.
@@ -700,7 +679,7 @@ config DUNEOS_MEASURE_EXPECT_MHZ
     help
         The report compares it with the CPU clock measured against esp_timer over 200 ms and says
         ok=0 when they differ by more than 1 %: a 240 MHz kernel that came up at 160 MHz cannot be
-        taken for one. sdkconfig.cpu240 and sdkconfig.cpu240-dfs state 240; with dynamic
+        taken for one. kconfig/sdkconfig.cpu240 and kconfig/sdkconfig.cpu240-dfs state 240; with dynamic
         frequency the clock moves and the check does not apply.
 
 config DUNEOS_DIAG_CPU_DFS
@@ -709,7 +688,7 @@ config DUNEOS_DIAG_CPU_DFS
     default n
     help
         Calls esp_pm_configure() at boot: the CPU runs at 240 MHz while a task runs and drops to
-        the minimum when every core is idle. Set only by sdkconfig.cpu240-dfs, which
+        the minimum when every core is idle. Set only by kconfig/sdkconfig.cpu240-dfs, which
         platform/esp_idf/setup.cmake applies when DUNEOS_CPU_TRIAL=240dfs is in the environment
         (`dbt flash kernel --cpu-trial 240dfs`). Never enable it in a shipped configuration.
 

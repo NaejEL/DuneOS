@@ -223,6 +223,34 @@ static void test_commissioning_decision(void)
     CHECK_INT(duneos_usb_commission_decide(false, 29999), DUNEOS_USB_COMMISSION_KEEP);
     CHECK_INT(duneos_usb_commission_decide(false, 30000), DUNEOS_USB_COMMISSION_FALLBACK);
     CHECK_INT(duneos_usb_commission_decide(false, 60000), DUNEOS_USB_COMMISSION_FALLBACK);
+    CHECK_INT(duneos_usb_commission_hold_over(DUNEOS_USB_COMMISSION_HOLD_MS - 1), 0);
+    CHECK_INT(duneos_usb_commission_hold_over(DUNEOS_USB_COMMISSION_HOLD_MS), 1);
+    CHECK_INT(DUNEOS_USB_COMMISSION_HOLD_MS > DUNEOS_USB_COMMISSION_WDT_MS, 1);
+}
+
+static void test_pin_calls_on_the_connector(void)
+{
+    CHECK_INT(duneos_usb_gpio_on_connector(23), 0);
+    CHECK_INT(duneos_usb_gpio_on_connector(24), 1);
+    CHECK_INT(duneos_usb_gpio_on_connector(27), 1);
+    CHECK_INT(duneos_usb_gpio_on_connector(28), 0);
+
+    /* Swapped PHYs: ESP-IDF's pin functions would hit the OTG controller's pad. */
+    for (int gpio = 24; gpio <= 27; gpio++)
+        CHECK_INT(duneos_usb_pin_needs_raw(true, gpio), 1);
+    CHECK_INT(duneos_usb_pin_needs_raw(true, 23), 0);
+    CHECK_INT(duneos_usb_pin_needs_raw(true, 28), 0);
+    CHECK_INT(duneos_usb_pin_needs_raw(true, 0), 0);
+    /* Default wiring (mode B): the ESP-IDF functions mean what they do. */
+    for (int gpio = 24; gpio <= 27; gpio++)
+        CHECK_INT(duneos_usb_pin_needs_raw(false, gpio), 0);
+
+    /* GPIO24/25 are the live D- and D+ while swapped: refused, never configured. */
+    CHECK_INT(duneos_usb_pin_is_bus(true, 24), 1);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 25), 1);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 26), 0);
+    CHECK_INT(duneos_usb_pin_is_bus(true, 27), 0);
+    CHECK_INT(duneos_usb_pin_is_bus(false, 24), 0);
 }
 
 int main(void)
@@ -240,5 +268,6 @@ int main(void)
     test_one_shot();
     test_reboot_arg();
     test_usbmode_arg();
+    test_pin_calls_on_the_connector();
     return t_report("test_usb_boot_mode");
 }

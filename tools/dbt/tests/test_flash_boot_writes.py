@@ -16,7 +16,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 VFS_C = "kernel/duneos_kernel/src/vfs.c"
 
-ALLOWED_WRITERS = {"duneos_vfs_provision_flash": 1, "board_info_open": 1}
+# sd_probe_run writes under /sd/duneos-test only and exists only in the --sd-probe kernel
+# (SDPROBE_FAIL_CMD25); it is the one writer here that is not a flash writer.
+ALLOWED_WRITERS = {"duneos_vfs_provision_flash": 1, "board_info_open": 1, "sd_probe_run": 1}
 BOARD_INFO_H = "kernel/duneos_kernel/src/board_info.h"
 
 WRITABLE_FLAGS = re.compile(r"\bO_(WRONLY|RDWR|CREAT|TRUNC|APPEND)\b")

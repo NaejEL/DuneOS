@@ -1,6 +1,6 @@
 /*
  * OSAL conformance on the target — compiled only into the opt-in diagnostic build
- * (`dbt flash kernel --conformance`, sdkconfig.osal-conformance). It runs the same suite the
+ * (`dbt flash kernel --conformance`, kconfig/sdkconfig.osal-conformance). It runs the same suite the
  * host runs (tests/host/osal_conformance_suite.c, compiled in place and not copied), scheduler
  * tests included, on this board's backend and cores, and prints one line per test and a last
  * line with the totals. It writes no file, opens no device and drives no pin.

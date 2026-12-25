@@ -18,7 +18,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import kernel, qemu  # noqa: E402
 from dbt.builddir import kernel_build_dir  # noqa: E402
 
-OVERLAY = "sdkconfig.osal-conformance"
+OVERLAY = "kconfig/sdkconfig.osal-conformance"
 SYMBOL = "CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE"
 SUITE = "tests/host/osal_conformance_suite.c"
 FAULTS = "tests/host/test_osal_conformance_faults.c"
@@ -88,7 +88,7 @@ def test_the_kconfig_default_is_off_and_nothing_shipped_turns_it_on():
     for path in tracked():
         if path in allowed or not path or path.startswith(("docs/", "tools/dbt/tests/", "project/")):
             continue
-        if path.endswith((".yaml", ".defaults", ".board")) or path.startswith("sdkconfig"):
+        if path.endswith((".yaml", ".defaults", ".board")) or path.startswith(("sdkconfig", "kconfig/")):
             assert SYMBOL not in blob(path), f"{path} turns the diagnostic build on"
 
 

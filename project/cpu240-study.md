@@ -19,8 +19,8 @@ of this trial.
 
 | Flag | Overlay | What it sets |
 |---|---|---|
-| `--cpu-trial 240` | `sdkconfig.cpu240` | `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y`: fixed 240 MHz from boot |
-| `--cpu-trial 240dfs` | `sdkconfig.cpu240-dfs` | the same, plus `CONFIG_PM_ENABLE=y` and a boot call to `esp_pm_configure()` (max 240, min 160 by `CONFIG_DUNEOS_CPU_TRIAL_MIN_MHZ`, no light sleep): ESP-IDF runs 240 MHz while a task is runnable and the minimum when every core idles |
+| `--cpu-trial 240` | `kconfig/sdkconfig.cpu240` | `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y`: fixed 240 MHz from boot |
+| `--cpu-trial 240dfs` | `kconfig/sdkconfig.cpu240-dfs` | the same, plus `CONFIG_PM_ENABLE=y` and a boot call to `esp_pm_configure()` (max 240, min 160 by `CONFIG_DUNEOS_CPU_TRIAL_MIN_MHZ`, no light sleep): ESP-IDF runs 240 MHz while a task is runnable and the minimum when every core idles |
 
 Each builds in `build-<board>.cpu240/` or `.cpu240dfs/` and combines with `--measure`
 (`build-<board>.measure-cpu240/`). Neither can be chosen by a profile, a board file or a release.

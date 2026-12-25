@@ -18,14 +18,14 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
+           test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_touch test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3  test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness test_idle_guard \
-           test_msc_guard test_mtp test_sd_admin test_sd_wake test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_wake test_sd_lostwrite test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single \
@@ -1020,13 +1020,7 @@ test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/std
 test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
 
-# BLE-01: the measurement probe's state sequencing and result record, from the
-# SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
-# so only ble_probe.c touches the BT stack.
 DIAG_DIR := $(KSRC)/diag
-test_ble_probe_model: test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c \
-                      $(DIAG_DIR)/ble_probe_model.h tassert.h
-	$(CC) $(CFLAGS) -I$(DIAG_DIR) test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c -o $@
 
 # MEASURE-01: histogram percentiles, interrupt-off run tracking and the report lines, from the
 # SHIPPED sources. -Werror keeps them free of ESP-IDF; only measure.c touches the SDK.
@@ -1711,6 +1705,10 @@ test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
 # SD-WAKE-01: the recovery of a card cut in the middle of a block, against a fake card.
 test_sd_wake: test_sd_wake.c $(KSRC)/sd_wake.c $(KINC)/duneos/sd_wake.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_wake.c $(KSRC)/sd_wake.c -o $@
+
+# A failed CMD25 is not acknowledged: ESP-IDF's replayed sequence over the shipped header.
+test_sd_lostwrite: test_sd_lostwrite.c $(KINC)/duneos/sd_lostwrite.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_lostwrite.c -o $@
 
 # SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
 # SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.
