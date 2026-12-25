@@ -160,7 +160,8 @@
  *     take the first "any" task of that queue is told, unless the queue's own core is about to take it. A
  *     decision "the home core will take it" is therefore taken again at every change that could undo it. The offer
  *     walks the queue up to the first "any" task, so its cost is the length of the ready queue, and only when
- *     some other core is idle.
+ *     some other core is idle. A core that steals the first "any" task of another core's queue offers that queue
+ *     again, for the next one (dsched_switch()).
  *
 
  * ---- Who calls what -------------------------------------------------------------------------

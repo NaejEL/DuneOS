@@ -498,12 +498,17 @@ OSAL_TEST(C8, portable, auto_reload_timer_repeats_at_its_period)
     p.sem = osal_sem_create_counting(16, 0);
     osal_timer_t t = osal_timer_create("c8auto", 25, true, timer_cb, &p);
     OSAL_CHECK(t != NULL);
+    uint32_t t0 = osal_uptime_ms();
     OSAL_CHECK_INT(osal_timer_start(t), 0);
     osal_delay_ms(220);
     p.stop = 1;
     OSAL_CHECK(p.fired >= 3);
-    for (int i = 1; i < p.fired && i < 8; i++) {
-        OSAL_CHECK(p.fired_at[i] - p.fired_at[i - 1] >= 24);
+    /* Measured from the start, not from the previous callback: a callback that a busy host delays by a few
+     * milliseconds shortens the gap that follows it, whatever the timer does. A timer that is never early
+     * against its own schedule has no such gap to measure; one with a period too short is early by the third
+     * callback. */
+    for (int i = 0; i < p.fired && i < 8; i++) {
+        OSAL_CHECK(p.fired_at[i] - t0 >= (uint32_t)(25 * (i + 1) - 1));
     }
 }
 

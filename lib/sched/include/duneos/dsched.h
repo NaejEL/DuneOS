@@ -280,7 +280,7 @@ bool dsched_reap_one(void);
 /* --- Time and accounting (dsched_timer.c, dsched_class.c) ------------------------------------ */
 
 uint64_t dsched_now_us(void);                                      /* any */
-uint64_t dsched_task_consumed_us(const dsched_task_t *t);          /* any: up to its last switch */
+uint64_t dsched_task_consumed_us(const dsched_task_t *t);          /* any: what it has run, the part now running included */
 uint64_t dsched_core_idle_us(unsigned core);                       /* any */
 uint32_t dsched_task_overruns(const dsched_task_t *t);             /* any */
 

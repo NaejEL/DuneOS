@@ -214,6 +214,10 @@ mut(49, "the remaining slice is rounded up", [("dsched.c",
     "(end - now) / DSCHED_SLICE_UNIT_US : 0u;", "(end - now + DSCHED_SLICE_UNIT_US - 1u) / DSCHED_SLICE_UNIT_US : 0u;")])
 
 
+mut(50, "the next any task of a robbed queue is not offered after a steal", [("dsched.c",
+    "    if (stolen && n->home != c) {\n        dsched_place_offer_locked(n->home);\n    }\n", "")])
+
+
 def apply(libdir, edits):
     for fname, old, new in edits:
         p = os.path.join(libdir, fname)

@@ -124,6 +124,67 @@ static void test_round_robin_equals_both_run_under_a_preemptor_woken_by_interrup
     CHECK(dsched_task_consumed_us(y) >= 800000u);
 }
 
+/* ---- Round robin: a task preempted inside its slice goes on before its equal, with what was left of the slice ---- */
+
+static uint64_t pf_y_first;
+static dsched_sem_t pf_s;
+
+static void pf_y(void *a)
+{
+    (void)a;
+    pf_y_first = sim_now();
+    spin_main(NULL);
+}
+static void pf_h_sleeper(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(1000);
+    sim_work(10);
+    for (;;) {
+        (void)dsched_task_suspend(NULL);
+    }
+}
+static void pf_h_isr(void *a)
+{
+    (void)a;
+    (void)dsched_sem_take(&pf_s, DSCHED_FOREVER);
+    sim_work(10);
+    for (;;) {
+        (void)dsched_task_suspend(NULL);
+    }
+}
+static void pf_kick(void *a) { (void)a; (void)dsched_sem_give(&pf_s, NULL); }
+
+static void test_a_round_robin_task_preempted_by_a_sleeper_waking_goes_on_before_its_equal(void)
+{
+    sim_begin(1, NULL);
+    pf_y_first = 0;
+    sp("x", spin_main, NULL, 5, DSCHED_RR, 0);
+    sp("y", pf_y, NULL, 5, DSCHED_RR, 0);
+    sp("h", pf_h_sleeper, NULL, 20, DSCHED_FIFO, 0);
+    sim_finish(30000);
+    CHECK(pf_y_first >= 9000u);
+    if (pf_y_first < 9000u) {
+        fprintf(stderr, "  the equal ran at %llu us, 1 ms into the slice of the preempted task\n", (unsigned long long)pf_y_first);
+    }
+}
+
+static void test_a_round_robin_task_preempted_by_an_interrupt_waking_goes_on_before_its_equal(void)
+{
+    sim_begin(1, NULL);
+    pf_y_first = 0;
+    dsched_sem_init(&pf_s, 1, 0);
+    sp("x", spin_main, NULL, 5, DSCHED_RR, 0);
+    sp("y", pf_y, NULL, 5, DSCHED_RR, 0);
+    sp("h", pf_h_isr, NULL, 20, DSCHED_FIFO, 0);
+    sim_at(1000, 0, pf_kick, NULL);
+    sim_finish(30000);
+    CHECK(pf_y_first >= 9000u);
+    if (pf_y_first < 9000u) {
+        fprintf(stderr, "  the equal ran at %llu us, 1 ms into the slice of the preempted task\n", (unsigned long long)pf_y_first);
+    }
+}
+
 /* ---- An ordinary task with a long history is not made to wait for the whole of it ---- */
 
 static dsched_sem_t oh_s;
@@ -207,6 +268,35 @@ static void test_two_any_tasks_woken_together_run_on_two_idle_cores(void)
         sim_finish(1000000);
         CHECK(tw_at[0] != 0u && tw_at[0] <= 4000u);
         CHECK(tw_at[1] != 0u && tw_at[1] <= 4000u);
+    }
+}
+
+/* ---- Three "any" tasks woken in a row, with three idle cores: the first stolen leaves the others to the next thief ---- */
+
+static dsched_sem_t th_s;
+static uint64_t th_at[3];
+
+static void th_task(void *a) { (void)dsched_sem_take(&th_s, DSCHED_FOREVER); sim_work(1000); th_at[(intptr_t)a] = sim_now(); sim_work(3000000); }
+static void th_give(void *a) { (void)a; (void)dsched_sem_give(&th_s, NULL); (void)dsched_sem_give(&th_s, NULL); (void)dsched_sem_give(&th_s, NULL); }
+
+static void test_three_any_tasks_woken_together_run_on_three_idle_cores(void)
+{
+    if (!(NC >= 4)) {
+        return;
+    }
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        sim_begin(seed, NULL);
+        dsched_sem_init(&th_s, 9, 0);
+        th_at[0] = th_at[1] = th_at[2] = 0;
+        for (intptr_t i = 0; i < 3; i++) {
+            sp("a", th_task, (void *)i, 5, DSCHED_FIFO, DSCHED_CORE_ANY);
+        }
+        sp("hog", ap_hog, NULL, 20, DSCHED_FIFO, LC);
+        sim_at(2000, LC, th_give, NULL);
+        sim_finish(1000000);
+        for (unsigned i = 0; i < 3; i++) {
+            CHECK(th_at[i] != 0u && th_at[i] <= 4000u);
+        }
     }
 }
 
@@ -639,9 +729,12 @@ int main(void)
     test_an_owner_waiting_in_the_ready_queue_runs_ahead_of_tasks_the_waiter_outranks();
     test_round_robin_equals_both_run_under_a_preemptor_faster_than_a_slice();
     test_round_robin_equals_both_run_under_a_preemptor_woken_by_interrupts();
+    test_a_round_robin_task_preempted_by_a_sleeper_waking_goes_on_before_its_equal();
+    test_a_round_robin_task_preempted_by_an_interrupt_waking_goes_on_before_its_equal();
     test_an_ordinary_task_with_sixty_seconds_of_history_answers_within_a_fraction_of_a_second();
     test_an_any_task_preempted_on_its_home_core_finishes_on_an_idle_one();
     test_two_any_tasks_woken_together_run_on_two_idle_cores();
+    test_three_any_tasks_woken_together_run_on_three_idle_cores();
     test_a_demoted_hard_task_woken_from_another_core_runs_again_when_its_window_ends();
     test_a_demoted_hard_task_resumed_from_another_core_runs_again_when_its_window_ends();
     test_a_demoted_hard_task_with_an_inherited_level_runs_again_when_its_window_ends();

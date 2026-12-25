@@ -252,6 +252,9 @@ static int run_seed(uint32_t s)
     return 0;
 }
 
+/* Seeds that found a fault once, run on every pass whatever range was asked for. */
+static const uint32_t kept_seeds[] = { 2346u, 3386u, 3915u };
+
 int main(int argc, char **argv)
 {
     uint32_t n = argc > 1 ? (uint32_t)atoi(argv[1]) : 25u;
@@ -259,6 +262,9 @@ int main(int argc, char **argv)
     unsigned fails = 0;
     for (uint32_t s = first; s < first + n; s++) {
         fails += (unsigned)run_seed(s);
+    }
+    for (unsigned i = 0; i < sizeof kept_seeds / sizeof kept_seeds[0]; i++) {
+        fails += (unsigned)run_seed(kept_seeds[i]);
     }
     printf("%u cores: %u seeds from %u\n", (unsigned)NC, (unsigned)n, (unsigned)first);
     CHECK_INT(fails, 0);
