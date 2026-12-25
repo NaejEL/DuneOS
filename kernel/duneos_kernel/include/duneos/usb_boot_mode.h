@@ -206,35 +206,27 @@ static inline bool duneos_usb_commission_hold_over(uint32_t elapsed_ms)
 /* -------------------------------------------------------------------------
  * Capability 5 — pin calls on the shared connector's pads (ESP32-P4)
  *
- * ESP-IDF's gpio_ll_func_sel() and gpio_ll_pullup_dis() assume the default PHY wiring: a call
- * on GPIO24/25 writes USB-Serial-JTAG's pad and pull-up bits, one on GPIO26/27 writes the OTG
- * controller's (soc/gpio_ll.h, esp32p4). With the PHYs swapped it is the other way round, so
- * configuring GPIO26/27 (UART1, a /dev/gpiochip0 request, a driver to come) switched off the
- * pad of the OTG controller that now sits on PHY 0, and the enumeration died halfway.
+ * ESP-IDF's gpio_ll_func_sel() and gpio_ll_pullup_dis() (esp32p4) assume the default PHY wiring:
+ * a call on GPIO24/25 writes USB-Serial-JTAG's pad and pull-up bits, one on GPIO26/27 writes the
+ * OTG controller's. With the PHYs swapped it is the other way round: configuring GPIO26/27 (UART1,
+ * a /dev/gpiochip0 request) switches off, even for a microsecond, the pad of the OTG controller
+ * that now sits on PHY 0; its receiver reads SE0, which is a bus reset, and the enumeration is
+ * lost. So while the PHYs are swapped no ESP-IDF pin function may touch GPIO24-27: the kernel
+ * configures them with its own register writes (hal_usb.h, duneos_hal_usb_pin_raw_*).
  * ---------------------------------------------------------------------- */
 
 #define DUNEOS_USB_CONNECTOR_GPIO_FIRST 24
 #define DUNEOS_USB_CONNECTOR_GPIO_LAST  27
-
-typedef struct {
-    bool pad_enable;
-    bool pull_override;
-    bool dp_pullup;
-} duneos_usb_pad_t;
 
 static inline bool duneos_usb_gpio_on_connector(int gpio)
 {
     return gpio >= DUNEOS_USB_CONNECTOR_GPIO_FIRST && gpio <= DUNEOS_USB_CONNECTOR_GPIO_LAST;
 }
 
-/* What a controller's pad bits must hold after a pin call that ESP-IDF resolved to it by pin
- * number. Swapped PHYs and a pin of the connector: the call hit the wrong controller, so the
- * bits go back to what they were. Otherwise the call meant what it did. */
-static inline duneos_usb_pad_t
-duneos_usb_pad_after_pin_call(bool phys_swapped, int gpio, duneos_usb_pad_t before,
-                              duneos_usb_pad_t after)
+/* A pin the kernel must configure itself, not through ESP-IDF. */
+static inline bool duneos_usb_pin_needs_raw(bool phys_swapped, int gpio)
 {
-    return phys_swapped && duneos_usb_gpio_on_connector(gpio) ? before : after;
+    return phys_swapped && duneos_usb_gpio_on_connector(gpio);
 }
 
 /* -------------------------------------------------------------------------

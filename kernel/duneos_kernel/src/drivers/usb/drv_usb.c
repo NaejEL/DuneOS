@@ -352,7 +352,7 @@ static void commission_cb(void *arg)
     (void)arg;
     uint32_t elapsed_ms = (uint32_t)((esp_timer_get_time() - s_commission_start_us) / 1000);
     bool configured = tud_mounted();
-    duneos_hal_usb_diag_sample(elapsed_ms, configured ? 1u : 0u);
+    duneos_hal_usb_diag_sample(elapsed_ms, configured);
     /* A configured host no longer disarms anything: the low-power watchdog is fed for as long
      * as this timer lives, and the connector goes back at the hold limit whatever happened. */
     if (configured)
@@ -360,6 +360,21 @@ static void commission_cb(void *arg)
     if (duneos_usb_commission_decide(configured, elapsed_ms) == DUNEOS_USB_COMMISSION_FALLBACK ||
         duneos_usb_commission_hold_over(elapsed_ms))
         restart_in_mode_b(DUNEOS_USB_REASON_UNCONFIGURED);
+}
+
+/* Every 2 ms for the first 3 s: the enumeration is over in a few hundred milliseconds. */
+static esp_timer_handle_t s_fast_timer;
+
+static void fast_sample_cb(void *arg)
+{
+    (void)arg;
+    uint32_t elapsed_ms = (uint32_t)((esp_timer_get_time() - s_commission_start_us) / 1000);
+    if (elapsed_ms >= 3000) {
+        esp_timer_stop(s_fast_timer);
+        return;
+    }
+    if (s_tinyusb_up)
+        duneos_hal_usb_diag_sample(elapsed_ms, tud_mounted());
 }
 #endif
 
@@ -385,6 +400,9 @@ static void p4_before_tinyusb(void)
     const esp_timer_create_args_t c_args = { commission_cb, NULL, ESP_TIMER_TASK, "usb_commission", false };
     if (esp_timer_create(&c_args, &s_commission_timer) == ESP_OK)
         esp_timer_start_periodic(s_commission_timer, 1000000);
+    const esp_timer_create_args_t f_args = { fast_sample_cb, NULL, ESP_TIMER_TASK, "usb_fast", false };
+    if (esp_timer_create(&f_args, &s_fast_timer) == ESP_OK)
+        esp_timer_start_periodic(s_fast_timer, 2000);
 #endif
 #endif
 

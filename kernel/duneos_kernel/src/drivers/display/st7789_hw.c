@@ -54,6 +54,11 @@ esp_err_t st7789_hw_init(void)
 {
     if (s_init_done) return ESP_OK;
 
+    /* ESP-IDF's gpio_config() would switch off a USB pad (usb_boot_mode.h, capability 5). */
+    if (duneos_hal_usb_pin_shared(DUNEOS_DISPLAY_DC_PIN) ||
+        (DUNEOS_DISPLAY_RST_PIN >= 0 && duneos_hal_usb_pin_shared(DUNEOS_DISPLAY_RST_PIN)))
+        return ESP_ERR_NOT_SUPPORTED;
+
     /* Configure output GPIOs: DC (mandatory), RST (optional). The backlight
      * line belongs to the backlight driver (ADR 056). */
     uint64_t pin_mask = (1ULL << DUNEOS_DISPLAY_DC_PIN);
@@ -67,15 +72,7 @@ esp_err_t st7789_hw_init(void)
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type    = GPIO_INTR_DISABLE,
     };
-    duneos_usb_pin_guard_t dc_guard = duneos_hal_usb_pin_guard_begin(DUNEOS_DISPLAY_DC_PIN);
-#if DUNEOS_DISPLAY_RST_PIN >= 0
-    duneos_usb_pin_guard_t rst_guard = duneos_hal_usb_pin_guard_begin(DUNEOS_DISPLAY_RST_PIN);
-#endif
     gpio_config(&gcfg);
-#if DUNEOS_DISPLAY_RST_PIN >= 0
-    duneos_hal_usb_pin_guard_end(rst_guard);
-#endif
-    duneos_hal_usb_pin_guard_end(dc_guard);
 
 #if !DUNEOS_DISPLAY_BUS_SHARED
     spi_bus_config_t bus = {

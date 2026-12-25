@@ -8,6 +8,7 @@
 #include "duneos/klog.h"
 
 #include "driver/uart.h"
+#include "hal/uart_periph.h"
 #include "driver/uart_vfs.h"
 #include "esp_err.h"
 
@@ -49,13 +50,20 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
         return NULL;
     }
 
-    duneos_usb_pin_guard_t tx_guard = duneos_hal_usb_pin_guard_begin(cfg->tx_pin);
-    duneos_usb_pin_guard_t rx_guard = duneos_hal_usb_pin_guard_begin(cfg->rx_pin);
+    /* The connector's pads are routed by hand: ESP-IDF's uart_set_pin() would clear the pad
+     * bit of the OTG controller that owns them (usb_boot_mode.h, capability 5). */
+    const bool tx_raw = duneos_hal_usb_pin_shared(cfg->tx_pin);
+    const bool rx_raw = duneos_hal_usb_pin_shared(cfg->rx_pin);
     err = uart_set_pin((uart_port_t)cfg->port,
-                       cfg->tx_pin, cfg->rx_pin,
+                       tx_raw ? UART_PIN_NO_CHANGE : cfg->tx_pin,
+                       rx_raw ? UART_PIN_NO_CHANGE : cfg->rx_pin,
                        UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-    duneos_hal_usb_pin_guard_end(rx_guard);
-    duneos_hal_usb_pin_guard_end(tx_guard);
+    if (tx_raw)
+        duneos_hal_usb_pin_raw_out_signal(cfg->tx_pin,
+                                          UART_PERIPH_SIGNAL(cfg->port, SOC_UART_PERIPH_SIGNAL_TX));
+    if (rx_raw)
+        duneos_hal_usb_pin_raw_in_signal(cfg->rx_pin,
+                                         UART_PERIPH_SIGNAL(cfg->port, SOC_UART_PERIPH_SIGNAL_RX));
     if (err != ESP_OK) {
         uart_driver_delete((uart_port_t)cfg->port);
         return NULL;

@@ -768,13 +768,15 @@ static int sd_mount_sequence(bool boot)
         static const int sibling_cs[] = DUNEOS_SD_SIBLING_CS_PINS;
         for (size_t i = 0; i < sizeof(sibling_cs) / sizeof(sibling_cs[0]); i++) {
             gpio_num_t pin = (gpio_num_t)sibling_cs[i];
-            duneos_usb_pin_guard_t guard = duneos_hal_usb_pin_guard_begin(sibling_cs[i]);
+            if (duneos_hal_usb_pin_shared(sibling_cs[i])) {
+                klog_w(TAG, "SD: sibling CS %d is a pad of the USB connector, left alone", sibling_cs[i]);
+                continue;
+            }
             esp_err_t e = gpio_reset_pin(pin);
             if (e == ESP_OK)
                 e = gpio_set_level(pin, 1);
             if (e == ESP_OK)
                 e = gpio_set_direction(pin, GPIO_MODE_OUTPUT);
-            duneos_hal_usb_pin_guard_end(guard);
             if (e != ESP_OK)
                 klog_w(TAG, "SD: cannot hold sibling CS %d high: %s",
                        sibling_cs[i], esp_err_to_name(e));

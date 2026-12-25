@@ -13,6 +13,7 @@
 #ifdef DUNEOS_USB_OTG_PHY
 
 #include "duneos/hal_usb.h"
+#include "duneos/usb_boot_mode.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -28,6 +29,11 @@
 #include "soc/lp_system_struct.h"
 #include "soc/lp_wdt_reg.h"
 #include "soc/usb_wrap_struct.h"
+#include "soc/gpio_sig_map.h"
+#include "soc/gpio_struct.h"
+#include "soc/io_mux_reg.h"
+#include "soc/io_mux_struct.h"
+#include "hal/gpio_ll.h"
 #include "soc/rtc.h"
 #include "soc/soc.h"
 #include "soc/usb_serial_jtag_struct.h"
@@ -80,44 +86,58 @@ static bool phys_swapped(void)
     return LP_SYS.usb_ctrl.sw_hw_usb_phy_sel && LP_SYS.usb_ctrl.sw_usb_phy_sel;
 }
 
-static duneos_usb_pad_t otg_pad(void)
+bool duneos_hal_usb_pin_shared(int gpio)
 {
-    return (duneos_usb_pad_t){ USB_WRAP.otg_conf.usb_pad_enable, USB_WRAP.otg_conf.pad_pull_override,
-                               USB_WRAP.otg_conf.dp_pullup };
+    return duneos_usb_pin_needs_raw(phys_swapped(), gpio);
 }
 
-static duneos_usb_pad_t jtag_pad(void)
+/* gpio_ll_func_sel() would clear the pad-enable bit of a controller: write the mux field alone. */
+static void pin_as_gpio(int gpio)
 {
-    return (duneos_usb_pad_t){ USB_SERIAL_JTAG.conf0.usb_pad_enable, USB_SERIAL_JTAG.conf0.pad_pull_override,
-                               USB_SERIAL_JTAG.conf0.dp_pullup };
+    IO_MUX.gpio[gpio].mcu_sel = PIN_FUNC_GPIO;
 }
 
-duneos_usb_pin_guard_t duneos_hal_usb_pin_guard_begin(int gpio)
+void duneos_hal_usb_pin_raw_pull(int gpio, int pull)
 {
-    return (duneos_usb_pin_guard_t){ gpio, otg_pad(), jtag_pad() };
+    /* gpio_ll_pullup_dis() sets the OTG controller's pull-up override: never go through it. */
+    IO_MUX.gpio[gpio].fun_wpu = pull == 1;
+    IO_MUX.gpio[gpio].fun_wpd = pull == 2;
 }
 
-void duneos_hal_usb_pin_guard_end(duneos_usb_pin_guard_t g)
+void duneos_hal_usb_pin_raw_input(int gpio, int pull)
 {
-    if (!duneos_usb_gpio_on_connector(g.gpio))
-        return;
-    bool swapped = phys_swapped();
-    duneos_usb_pad_t otg = duneos_usb_pad_after_pin_call(swapped, g.gpio, g.otg, otg_pad());
-    duneos_usb_pad_t jtag = duneos_usb_pad_after_pin_call(swapped, g.gpio, g.jtag, jtag_pad());
+    pin_as_gpio(gpio);
+    duneos_hal_usb_pin_raw_pull(gpio, pull);
+    gpio_ll_output_disable(&GPIO, gpio);
+    gpio_ll_input_enable(&GPIO, gpio);
+}
 
-    /* Field by field and only where it changed: TinyUSB writes the same registers. */
-    if (USB_WRAP.otg_conf.usb_pad_enable != otg.pad_enable)
-        USB_WRAP.otg_conf.usb_pad_enable = otg.pad_enable;
-    if (USB_WRAP.otg_conf.pad_pull_override != otg.pull_override)
-        USB_WRAP.otg_conf.pad_pull_override = otg.pull_override;
-    if (USB_WRAP.otg_conf.dp_pullup != otg.dp_pullup)
-        USB_WRAP.otg_conf.dp_pullup = otg.dp_pullup;
-    if (USB_SERIAL_JTAG.conf0.usb_pad_enable != jtag.pad_enable)
-        USB_SERIAL_JTAG.conf0.usb_pad_enable = jtag.pad_enable;
-    if (USB_SERIAL_JTAG.conf0.pad_pull_override != jtag.pull_override)
-        USB_SERIAL_JTAG.conf0.pad_pull_override = jtag.pull_override;
-    if (USB_SERIAL_JTAG.conf0.dp_pullup != jtag.dp_pullup)
-        USB_SERIAL_JTAG.conf0.dp_pullup = jtag.dp_pullup;
+void duneos_hal_usb_pin_raw_output(int gpio)
+{
+    pin_as_gpio(gpio);
+    duneos_hal_usb_pin_raw_pull(gpio, 0);
+    gpio_ll_input_disable(&GPIO, gpio);
+    gpio_ll_output_enable(&GPIO, gpio);
+}
+
+void duneos_hal_usb_pin_raw_release(int gpio, int pull)
+{
+    gpio_ll_set_output_signal_matrix_source(&GPIO, gpio, SIG_GPIO_OUT_IDX, false);
+    duneos_hal_usb_pin_raw_input(gpio, pull);
+}
+
+void duneos_hal_usb_pin_raw_out_signal(int gpio, uint32_t signal)
+{
+    pin_as_gpio(gpio);
+    gpio_ll_set_output_signal_matrix_source(&GPIO, gpio, signal, false);
+    gpio_ll_output_enable(&GPIO, gpio);
+}
+
+void duneos_hal_usb_pin_raw_in_signal(int gpio, uint32_t signal)
+{
+    pin_as_gpio(gpio);
+    gpio_ll_input_enable(&GPIO, gpio);
+    gpio_ll_set_input_signal_matrix_source(&GPIO, signal, gpio, false);
 }
 
 bool duneos_hal_usb_efuse_phy_sel(void)
@@ -187,10 +207,10 @@ void duneos_hal_usb_lpwdt_disarm(void)
  * seconds). Read back in mode B.
  */
 #define DWC2_FS_BASE 0x50040000u
-#define DIAG_NREG    26
+#define DIAG_NREG    36
 #define DIAG_RECS    48
 #define DIAG_KEEP    16
-#define DIAG_MAGIC   0xD1A60C0Fu
+#define DIAG_MAGIC   0xD1A60C10u
 
 typedef struct {
     uint32_t t_ms;
@@ -202,14 +222,24 @@ static RTC_NOINIT_ATTR struct {
     uint32_t count;
     uint32_t pending_ms;
     uint32_t pending_flag;
+    uint32_t mounts;
+    uint32_t umounts;
+    uint32_t t_mount_ms;
+    uint32_t t_umount_ms;
+    uint32_t sof_samples;
+    uint32_t prev_dsts;
+    uint32_t prev_mounted;
     diag_rec_t rec[DIAG_RECS];
 } s_diag;
 
+/* Fields 0-2 and 3-6 are not registers; the rest are the DWC2's, then the pads'. cmp is the
+ * part of a field that decides whether a sample is worth keeping: the frame number and the
+ * SOF bit move every millisecond and are recorded, not compared. */
 static const struct {
     const char *name;
     uint32_t off;
-    uint32_t mask;
-} s_diag_regs[DIAG_NREG - 3] = {
+    uint32_t cmp;
+} s_diag_regs[] = {
     { "GOTGCTL", 0x000, ~0u },   { "GAHBCFG", 0x008, ~0u },  { "GUSBCFG", 0x00C, ~0u },
     { "GRSTCTL", 0x010, ~0u },   { "GINTSTS", 0x014, ~(1u << 3) },
     { "GINTMSK", 0x018, ~0u },   { "DCFG", 0x800, ~0u },      { "DCTL", 0x804, ~0u },
@@ -222,14 +252,28 @@ static const struct {
     { "I2CTL", 0x940, ~(1u << 16) }, { "O2CTL", 0xB40, ~(1u << 16) },
     { "PCGCCTL", 0xE00, ~0u },
 };
-static const char *const s_diag_head[3] = { "FLAGS", "LPUSB", "JTAGC0" };
+#define DIAG_NDWC2   (sizeof(s_diag_regs) / sizeof(s_diag_regs[0]))
+/* v[0..12]: mounted, mounts, unmounts, last mount ms, last unmount ms, LP usb_ctrl, USJ conf0,
+ * USB_WRAP otg_conf, IO_MUX 24-27, samples whose frame number moved */
+#define DIAG_NHEAD   13
+_Static_assert(DIAG_NHEAD + 23 == DIAG_NREG, "DIAG_NREG follows the tables");
+static const char *const s_diag_head[DIAG_NHEAD] = {
+    "MOUNTED", "MOUNTS", "UMOUNTS", "TMOUNT", "TUMOUNT", "LPUSB", "JTAGC0", "OTGCONF",
+    "MUX24", "MUX25", "MUX26", "MUX27", "SOFSMP",
+};
 
 static inline uint32_t dwc2_rd(uint32_t off)
 {
     return *(volatile uint32_t *)(DWC2_FS_BASE + off);
 }
 
-/* The absolute index of the i-th kept entry of a ring whose first `keep` entries never wrap. */
+static uint32_t diag_cmp_mask(unsigned i)
+{
+    if (i == DIAG_NHEAD - 1)
+        return 0;
+    return i < DIAG_NHEAD ? ~0u : s_diag_regs[i - DIAG_NHEAD].cmp;
+}
+
 static uint32_t ring_abs(uint32_t count, uint32_t keep, uint32_t recs, uint32_t i)
 {
     uint32_t first_wrapped = count > recs ? count - (recs - keep) : keep;
@@ -257,7 +301,7 @@ void duneos_hal_usb_diag_reset(void)
     s_diag.magic = DIAG_MAGIC;
 }
 
-void duneos_hal_usb_diag_sample(uint32_t t_ms, uint32_t flags)
+void duneos_hal_usb_diag_sample(uint32_t t_ms, bool mounted)
 {
     if (s_diag.magic != DIAG_MAGIC)
         duneos_hal_usb_diag_reset();
@@ -267,18 +311,43 @@ void duneos_hal_usb_diag_sample(uint32_t t_ms, uint32_t flags)
     s_diag.pending_flag = 1;
 
     diag_rec_t now = { .t_ms = t_ms };
-    now.v[0] = flags;
-    now.v[1] = LP_SYS.usb_ctrl.val;
-    now.v[2] = USB_SERIAL_JTAG.conf0.val;
-    for (unsigned i = 0; i < DIAG_NREG - 3; i++)
-        now.v[3 + i] = dwc2_rd(s_diag_regs[i].off) & s_diag_regs[i].mask;
+    now.v[5] = LP_SYS.usb_ctrl.val;
+    now.v[6] = USB_SERIAL_JTAG.conf0.val;
+    now.v[7] = USB_WRAP.otg_conf.val;
+    for (unsigned i = 0; i < 4; i++)
+        now.v[8 + i] = *(volatile uint32_t *)&IO_MUX.gpio[24 + i];
+    for (unsigned i = 0; i < DIAG_NDWC2; i++)
+        now.v[DIAG_NHEAD + i] = dwc2_rd(s_diag_regs[i].off);
 
     s_diag.pending_flag = 0;
+
+    if (mounted != (s_diag.prev_mounted != 0)) {
+        if (mounted) {
+            s_diag.mounts++;
+            s_diag.t_mount_ms = t_ms;
+        } else {
+            s_diag.umounts++;
+            s_diag.t_umount_ms = t_ms;
+        }
+        s_diag.prev_mounted = mounted;
+    }
+    uint32_t dsts = now.v[DIAG_NHEAD + 8] & 0x003FFF00u;
+    if (s_diag.count != 0 && dsts != s_diag.prev_dsts)
+        s_diag.sof_samples++;
+    s_diag.prev_dsts = dsts;
+    now.v[0] = mounted ? 1u : 0u;
+    now.v[1] = s_diag.mounts;
+    now.v[2] = s_diag.umounts;
+    now.v[3] = s_diag.t_mount_ms;
+    now.v[4] = s_diag.t_umount_ms;
+    now.v[12] = s_diag.sof_samples;
 
     bool changed = s_diag.count == 0;
     if (!changed) {
         const diag_rec_t *last = rec_at(ring_kept(s_diag.count, DIAG_RECS) - 1);
-        changed = memcmp(last->v, now.v, sizeof(now.v)) != 0 || t_ms - last->t_ms >= 15000u;
+        for (unsigned i = 0; i < DIAG_NREG && !changed; i++)
+            changed = ((last->v[i] ^ now.v[i]) & diag_cmp_mask(i)) != 0;
+        changed = changed || t_ms - last->t_ms >= 15000u;
     }
     if (changed) {
         s_diag.rec[ring_slot(s_diag.count, DIAG_KEEP, DIAG_RECS)] = now;
@@ -294,11 +363,11 @@ bool duneos_hal_usb_diag_valid(void)
 
 static int fmt_rec(const diag_rec_t *r, const diag_rec_t *prev, char *buf, size_t size)
 {
-    int len = snprintf(buf, size, "%s t=%us", prev ? "chg" : "all", (unsigned)(r->t_ms / 1000u));
+    int len = snprintf(buf, size, "%s t=%ums", prev ? "chg" : "all", (unsigned)r->t_ms);
     for (unsigned i = 0; i < DIAG_NREG && len > 0 && (size_t)len < size; i++) {
         if (prev && prev->v[i] == r->v[i])
             continue;
-        const char *name = i < 3 ? s_diag_head[i] : s_diag_regs[i - 3].name;
+        const char *name = i < DIAG_NHEAD ? s_diag_head[i] : s_diag_regs[i - DIAG_NHEAD].name;
         len += snprintf(buf + len, size - len, " %s=%x", name, (unsigned)r->v[i]);
     }
     return len;
