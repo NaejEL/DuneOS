@@ -12,6 +12,7 @@ surface:
   gpio_ll_get_io_config: [esp32, esp32s3, esp32p4]
   gpio_ll_get_level: [esp32, esp32s3, esp32p4]
   gpio_ll_input_enable: [esp32, esp32s3, esp32p4]
+  gpio_ll_set_drive_capability: [esp32p4]
   ledc_ll_bind_channel_timer: [esp32, esp32s3, esp32p4]
   ledc_ll_enable_bus_clock: [esp32, esp32s3, esp32p4]
   ledc_ll_enable_channel_power: [esp32, esp32s3, esp32p4]

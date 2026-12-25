@@ -35,6 +35,7 @@ list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/reloc/loader_reloc_ris
 
 list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/reloc"
+    "${CMAKE_CURRENT_LIST_DIR}/../xtensa_esp32s3/hal"  # ll_idf.h, the thin layer under the LL headers (ADR 085)
     "${CMAKE_CURRENT_LIST_DIR}/../../lib/elf/include"  # duneos/elf.h, the R_RISCV_* numbers
 )
 
