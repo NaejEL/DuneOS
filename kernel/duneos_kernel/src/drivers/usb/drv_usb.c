@@ -663,10 +663,22 @@ void drv_usb_mode_b_console(void)
     klog_w(TAG, "USB mode B (USB-Serial-JTAG): %s", mode_b_reason_text(s_mode_b_reason));
 #ifdef CONFIG_DUNEOS_USB_COMMISSION
     if (duneos_hal_usb_diag_valid()) {
-        char line[150];
+        char line[420];
         klog_w(TAG, "usb diag of the previous run (fields shown when they change):");
-        for (uint32_t n = 0; duneos_hal_usb_diag_line(n, line, sizeof(line)); n++)
-            klog_w(TAG, "diag %s", line);
+        for (uint32_t n = 0; duneos_hal_usb_diag_line(n, line, sizeof(line)); n++) {
+            /* klog keeps about 100 characters of a line: cut at a space, never in a value. */
+            const char *p = line;
+            while (strlen(p) > 96) {
+                size_t cut = 96;
+                while (cut > 1 && p[cut] != ' ')
+                    cut--;
+                klog_w(TAG, "diag %.*s", (int)cut, p);
+                p += cut;
+                while (*p == ' ')
+                    p++;
+            }
+            klog_w(TAG, "diag %s", p);
+        }
         duneos_hal_usb_diag_reset();
     }
 #endif

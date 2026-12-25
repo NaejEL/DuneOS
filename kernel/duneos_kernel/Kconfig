@@ -453,6 +453,24 @@ config DUNEOS_USB_COMMISSION_NO_TIMER
         the connector back. Only with the device kept detached: with a host the
         software timer is what disarms the watchdog.
 
+config DUNEOS_USB_EP0_STATUS_FIX
+    bool "Commissioning: arm the EP0 OUT status stage on the setup buffer"
+    depends on DUNEOS_USB_COMMISSION
+    default n
+    help
+        TinyUSB 0.19 arms the control status stage with no buffer and the DWC2 driver
+        then loads DOEPDMA0 with 0. This build routes dcd_edpt_xfer through a wrapper
+        that passes the setup buffer instead (hal_usb.c). Tests whether that is what
+        stops the controller answering.
+
+config DUNEOS_USB_DMA_CACHE_FIX
+    bool "Commissioning: clean and invalidate OUT buffers before the controller may write them"
+    depends on DUNEOS_USB_COMMISSION
+    default n
+    help
+        Wraps dcd_edpt_xfer and dcd_event_setup_received (hal_usb.c) to maintain the data
+        cache before every OUT transfer and before the setup packet is read.
+
 endmenu
 
 menu "DuneOS kernel memory"
