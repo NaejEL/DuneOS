@@ -81,8 +81,9 @@ with `&` goes on, and what you type while a command runs waits for the next prom
 A command normally stops at once, and after one second at the latest. A program that catches `SIGINT` or
 `SIGTERM` runs its handler first, but if it does not stop within that second it is ended anyway.
 
-Ctrl-C does nothing in `g_shell`, and not yet in the USB and telnet shells' commands that read input. Stop the
-command from another shell instead:
+Ctrl-C does nothing in `g_shell`. In the USB and telnet shells it stops a command that is printing or waiting
+for time, but not yet one that waits for typed input. From another shell, stop a command that Ctrl-C does not
+reach:
 
 ```text
 $ killall ping

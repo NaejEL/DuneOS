@@ -438,6 +438,9 @@ test_tty_jtag: test_tty_jtag.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(K
 	    $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
 	    $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c -o $@
 
+# Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
+all: test_n_tty test_tty_session test_tty_jtag
+
 SH_DIR := $(ROOT)/apps/system/bin/sh
 
 test_sh_rights: test_sh_rights.c $(SH_DIR)/sh_rights.h $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h tassert.h

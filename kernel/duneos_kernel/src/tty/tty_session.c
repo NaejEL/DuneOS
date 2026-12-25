@@ -163,9 +163,9 @@ int duneos_tty_read_stdin(duneos_tty_t *t, void *buf, size_t n, bool nonblock)
 
     for (;;) {
         after_pump(t, pump(t, true), owner);
+        if (t->host->stop_pending()) return -EINTR;
         size_t got = queue_read(t, buf, n);
         if (got) return (int)got;
-        if (t->host->stop_pending()) return -EINTR;
         if (nonblock) return -EAGAIN;
         if (!t->port) return 0;
         (void)t->port->wait(t->drv, DUNEOS_TTY_SLICE_MS);
@@ -181,8 +181,8 @@ int duneos_tty_wait_stdin(duneos_tty_t *t, uint32_t ms)
     uint32_t left = ms;
     for (;;) {
         after_pump(t, pump(t, true), owner);
-        if (n_tty_len(&t->line) > 0) return 1;
         if (t->host->stop_pending()) return -EINTR;
+        if (n_tty_len(&t->line) > 0) return 1;
         if (left == 0 || !t->port) return 0;
         uint32_t step = left < DUNEOS_TTY_SLICE_MS ? left : DUNEOS_TTY_SLICE_MS;
         (void)t->port->wait(t->drv, step);

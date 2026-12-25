@@ -270,3 +270,17 @@ def test_port_lost_mid_run_is_reported(monkeypatch, tmp_path, capsys):
     board.read = read
     code, _out, err = _shell(capsys, "run", "long")
     assert code == 125 and "lost the port" in err
+
+
+def test_send_types_into_the_running_command(monkeypatch, tmp_path):
+    clock = Clock()
+    board = FakeBoard(clock, lambda c: Reply("tick\n", hang=True), interrupt_status=130)
+    Bench(monkeypatch, tmp_path, board, [CDC32], clock)
+    seams = shell.make_seams()
+    locate = shell.make_locator(type("A", (), {"usb": None, "port": None})(), seams)
+    with shell.Session(locate, seams) as session:
+        session.open()
+        result = session.run("sleep 100", 30, 5, send=(2.0, b"zzzz"))
+    assert result.status == 130
+    assert board.writes.count(b"zzzz") == 1
+    assert board.writes.index(b"zzzz") < board.writes.index(b"\x03")

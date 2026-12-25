@@ -68,6 +68,10 @@ static const duneos_tty_host_ops_t k_host = {
     .self = h_self, .role = h_role, .interrupt = h_interrupt, .stop_pending = h_stop,
     .stdin_nonblock = h_nb,
 };
+static volatile int g_bad_ptr;
+bool duneos_supervisor_check_user_ptr(const void *p, size_t n) { (void)p; (void)n; return !g_bad_ptr; }
+bool duneos_supervisor_check_app_writable_ptr(const void *p, size_t n) { (void)p; (void)n; return !g_bad_ptr; }
+
 static duneos_tty_t g_tty = DUNEOS_TTY_INIT(&k_host);
 duneos_tty_t *duneos_console_tty(void) { return &g_tty; }
 
@@ -89,6 +93,26 @@ static void test_claim_and_termios(void)
     t_self = 1;
     CHECK_INT(duneos_tty_jtag_ioctl(TIOCSCTTY, NULL), -EPERM);
     t_self = 0;
+}
+
+static void test_a_bad_pointer_is_a_fault(void)
+{
+    struct termios t;
+    CHECK_INT(duneos_tty_jtag_ioctl(TIOCSCTTY, NULL), 0);
+    g_bad_ptr = 1;
+    CHECK_INT(duneos_tty_jtag_ioctl(TCGETS, &t), -EFAULT);
+    CHECK_INT(duneos_tty_jtag_ioctl(TCSETS, &t), -EFAULT);
+    g_bad_ptr = 0;
+    CHECK_INT(duneos_tty_jtag_ioctl(TCGETS, &t), 0);
+}
+
+static void test_a_held_byte_keeps_its_place(void)
+{
+    char b[8];
+    typed("abcdef", 6);
+    CHECK_INT(duneos_tty_jtag_wait(20), 1);
+    CHECK_INT(duneos_tty_jtag_read(b, sizeof(b)), 6);
+    CHECK(memcmp(b, "abcdef", 6) == 0);
 }
 
 static void test_reads_never_wait_in_the_driver(void)
@@ -165,6 +189,8 @@ int main(void)
     alarm(60);
     srand(11);
     test_claim_and_termios();
+    test_a_bad_pointer_is_a_fault();
+    test_a_held_byte_keeps_its_place();
     test_reads_never_wait_in_the_driver();
     test_deleted_reader();
     test_flush_and_release();

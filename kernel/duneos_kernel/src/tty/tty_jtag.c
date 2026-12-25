@@ -1,6 +1,7 @@
 #include "duneos/tty_jtag.h"
 
 #include "duneos/platform.h"
+#include "duneos/supervisor.h"
 #include "duneos/tty.h"
 #include "../drivers/termios_dev.h"
 
@@ -24,8 +25,8 @@ static int jtag_take(void *drv, void *buf, size_t n)
         out[k++] = (uint8_t)s_held;
         s_held = -1;
     }
-    osal_critical_exit(&s_held_lock);
     if (k < n) k += (size_t)duneos_platform_jtag_take(out + k, n - k);
+    osal_critical_exit(&s_held_lock);
     return (int)k;
 }
 
@@ -62,14 +63,16 @@ static int jtag_flush_rx(void *ctx)
     uint8_t scrap[16];
     osal_critical_enter(&s_held_lock);
     s_held = -1;
-    osal_critical_exit(&s_held_lock);
     while (duneos_platform_jtag_take(scrap, sizeof(scrap)) > 0) {}
+    osal_critical_exit(&s_held_lock);
     duneos_tty_flush(duneos_console_tty());
     return 0;
 }
 
 static const duneos_termios_ops_t s_termios_ops = {
-    .flush_rx = jtag_flush_rx,
+    .flush_rx     = jtag_flush_rx,
+    .arg_readable = duneos_supervisor_check_user_ptr,
+    .arg_writable = duneos_supervisor_check_app_writable_ptr,
 };
 
 static int jtag_ioctl(void *drv, int cmd, void *arg)

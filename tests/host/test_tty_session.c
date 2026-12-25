@@ -325,6 +325,22 @@ static void test_stop_ends_a_blocked_read(void)
     CHECK(took >= 25 && took <= 30 + DUNEOS_TTY_SLICE_MS + 20);
 }
 
+static void test_a_stopped_read_leaves_what_was_typed_after(void)
+{
+    fresh(0, 0);
+    spawn(0, 1, false);
+    t_self = 1;
+    g_stop[1] = 1;
+    port_put("next", 4);
+    char buf[8];
+    CHECK_INT(duneos_tty_read_stdin(&g_tty, buf, sizeof(buf), false), -EINTR);
+    CHECK_INT(duneos_tty_wait_stdin(&g_tty, 10), -EINTR);
+    g_stop[1] = 0;
+    t_self = 0;
+    CHECK_INT(duneos_tty_read_dev(&g_tty, buf, sizeof(buf)), 4);
+    CHECK(memcmp(buf, "next", 4) == 0);
+}
+
 static void test_nonblock_and_data(void)
 {
     fresh(0, 0);
@@ -771,6 +787,7 @@ int main(void)
     test_no_interrupt_with_isig_off();
     test_typed_ahead_is_kept();
     test_stop_ends_a_blocked_read();
+    test_a_stopped_read_leaves_what_was_typed_after();
     test_nonblock_and_data();
     test_every_byte_passes();
     test_no_owner_is_transparent();

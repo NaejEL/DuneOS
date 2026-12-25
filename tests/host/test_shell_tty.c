@@ -42,7 +42,6 @@
 
 static struct termios g_line;
 static int g_claims, g_claim_refused;
-static int g_read_hook;            /* 1: the first read of the console changes the line, as a killed receiver leaves it */
 
 int ioctl(int fd, unsigned long req, ...)
 {
@@ -72,19 +71,6 @@ static ssize_t console_write(int fd, const void *b, size_t n)
     return (ssize_t)n;
 }
 #define write(f, b, n) console_write(f, b, n)
-
-static ssize_t hooked_read(int fd, void *b, size_t n)
-{
-    if (g_read_hook) {
-        g_read_hook = 0;
-        g_line.c_lflag &= ~(tcflag_t)ISIG;
-        g_line.c_cflag = (g_line.c_cflag & ~(tcflag_t)CBAUD) | B460800;
-        g_line.c_ospeed = 460800;
-    }
-    return t_read(fd, b, n);
-}
-#undef read
-#define read(f, b, n) hooked_read(f, b, n)
 
 #include "shell_core.c"
 
@@ -226,6 +212,30 @@ static void test_the_list_ends_at_the_stopped_command(void)
     CHECK_INT(s_status, 0);
 }
 
+static void test_a_ctrl_c_in_a_substitution_runs_nothing_after(void)
+{
+    base_line();
+    console_reset("", 0);
+    char a[] = "job x$(job)";
+    g_wait_intr = 1;
+    int before = g_spawns;
+    shell_feed(&(char *){NULL}, &(int){0}, a);
+    CHECK_INT(g_spawns - before, 1);                        /* the outer command never starts */
+    CHECK_INT(s_status, 130);
+
+    char b[] = "v=$(job)";
+    g_wait_intr = 1;
+    shell_feed(&(char *){NULL}, &(int){0}, b);
+    CHECK_INT(s_status, 130);
+
+    char c[] = "job > /tmp/o$(job)";
+    g_wait_intr = 1;
+    before = g_spawns;
+    shell_feed(&(char *){NULL}, &(int){0}, c);
+    CHECK_INT(g_spawns - before, 1);
+    CHECK_INT(s_status, 130);
+}
+
 static void test_a_shell_claims_its_console(void)
 {
     base_line();
@@ -252,16 +262,46 @@ static void test_a_refused_claim_still_gives_a_prompt(void)
     g_claim_refused = 0;
 }
 
+static void command_changes_the_line(void)
+{
+    g_line.c_lflag &= ~(tcflag_t)ISIG;
+    g_line.c_cflag = (g_line.c_cflag & ~(tcflag_t)CBAUD) | B460800;
+    g_line.c_ospeed = 460800;
+}
+
 static void test_killed_command_gives_the_line_back(void)
 {
     base_line();
     console_reset("", 0);
-    g_wait_intr = 1;
-    g_read_hook = 0;
     struct termios before = g_line;
+    g_wait_intr = 2;
+    g_wait_hook = command_changes_the_line;
     CHECK_INT(run_job(0), 130);
     CHECK_INT(g_line.c_lflag, before.c_lflag);
     CHECK_INT(g_line.c_cflag, before.c_cflag);
+    CHECK_INT(g_line.c_ospeed, 115200);
+}
+
+static void test_the_prompt_brings_the_speed_home(void)
+{
+    base_line();
+    console_reset("", 0);
+    tcflag_t home = g_line.c_cflag;
+    command_changes_the_line();
+    sh_tty_home();
+    CHECK_INT(g_line.c_ospeed, 115200);
+    CHECK_INT(g_line.c_cflag, home);
+    CHECK((g_line.c_lflag & ISIG) == 0);       /* only the speed: the rest is the command's */
+}
+
+static void test_a_command_that_ends_keeps_its_line(void)
+{
+    base_line();
+    console_reset("", 0);
+    g_wait_hook = command_changes_the_line;
+    CHECK_INT(run_job(1), 0);
+    CHECK_INT(g_line.c_ospeed, 460800);
+    CHECK((g_line.c_lflag & ISIG) == 0);
 }
 
 int main(void)
@@ -277,9 +317,12 @@ int main(void)
     test_the_shell_reads_no_console_byte();
     test_a_ctrl_c_ends_the_wait_once();
     test_the_list_ends_at_the_stopped_command();
+    test_a_ctrl_c_in_a_substitution_runs_nothing_after();
     test_a_shell_claims_its_console();
     test_a_refused_claim_still_gives_a_prompt();
     test_killed_command_gives_the_line_back();
+    test_a_command_that_ends_keeps_its_line();
+    test_the_prompt_brings_the_speed_home();
 
     nftw(g_root, rm_cb, 16, FTW_DEPTH | FTW_PHYS);
     return t_report("test_shell_tty");

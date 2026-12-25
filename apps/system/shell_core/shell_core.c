@@ -86,12 +86,27 @@ static __attribute__((noinline)) void sh_tty_line(int set)
 static void sh_tty_save(void)    { sh_tty_line(0); }
 static void sh_tty_restore(void) { sh_tty_line(1); }
 
+/* The framing and speed the shell claimed the line at, which it brings back at the prompt after a Ctrl-C cut a
+ * line such as `stty 460800 && rb; stty 115200`: the command that would have restored it never ran. */
+static tcflag_t s_tty_home_c;
+static speed_t  s_tty_home_s;
+
+static void sh_tty_home(void)
+{
+    sh_tty_line(0);
+    s_tty_saved.c_cflag = s_tty_home_c;
+    s_tty_saved.c_ispeed = s_tty_saved.c_ospeed = s_tty_home_s;
+    sh_tty_line(1);
+}
+
 /* The shell asks for its console as the terminal. A refused claim (another shell has it) leaves
  * a shell that still gives a prompt. */
 static void sh_tty_claim(void)
 {
     ioctl(s_fd_r, TIOCSCTTY, 0);
     sh_tty_line(0);
+    s_tty_home_c = s_tty_saved.c_cflag;
+    s_tty_home_s = s_tty_saved.c_ospeed;
     s_tty_saved.c_lflag |= ISIG;
     s_tty_saved.c_iflag |= ICRNL;
     if (!s_tty_saved.c_cc[VINTR]) s_tty_saved.c_cc[VINTR] = 3;
@@ -487,6 +502,9 @@ static void shell_run(int fd_r, int fd_w)
         if (n == 0) continue;   /* empty line / idle reprint — read_line already redrew */
         history_push(line);
         shell_feed(&blk, &blen, line);
+#ifdef SHELL_TTY
+        if (s_sigint) sh_tty_home();
+#endif
     }
     /* A session that ends (telnet) takes its jobs with it: the service lives on. */
     jobs_end();

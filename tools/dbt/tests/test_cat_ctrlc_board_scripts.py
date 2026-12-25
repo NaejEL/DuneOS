@@ -72,7 +72,8 @@ def test_every_command_is_one_the_shell_runs(name, tmp_path):
         first = cmd.split()[0]
         words = cmd.split()
         ends_alone = first == "sleep" and len(words) == 2 and words[1].isdigit() and int(words[1]) <= 30
-        if first in WAITS and "&" not in cmd and not ends_alone:
+        reads_a_file = any(w.startswith("/") for w in words[1:]) and "-f" not in words
+        if first in WAITS and "&" not in cmd and not ends_alone and not reads_a_file:
             assert step["status"] == 130 and step["interrupt_after"], \
                 f"{name}: `{cmd}` waits and is never interrupted"
 
@@ -83,3 +84,14 @@ def test_a_script_keeps_clear_of_the_owners_data(name):
                      if not line.lstrip().startswith("#"))
     for word in FORBIDDEN:
         assert word not in body, f"{name}: {word}"
+
+
+def test_a_run_step_can_type_into_the_running_command(tmp_path):
+    path = tmp_path / "s.yaml"
+    path.write_text("steps:\n  - kind: run\n    command: sleep 3\n    send:\n      after: 1\n"
+                    "      text: \"ab\"\n      repeat: 3\n", encoding="utf-8")
+    assert shell.parse_script(path)[0]["send"] == (1.0, b"ababab")
+    path.write_text("steps:\n  - kind: run\n    command: sleep 3\n    send: {text: ''}\n",
+                    encoding="utf-8")
+    with pytest.raises(shell.ScriptError):
+        shell.parse_script(path)

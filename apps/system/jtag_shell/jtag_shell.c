@@ -33,7 +33,10 @@ void app_main(void)
     }
 
     int fd = shell_open_above_stdio("/dev/usbserjtag", O_RDWR, 0);
-    if (fd < 0) fd = shell_open_above_stdio("/dev/secondary", O_RDWR, 0);
+    if (fd < 0) {
+        fd = shell_open_above_stdio("/dev/secondary", O_RDWR, 0);
+        if (fd >= 0) setenv("TTY", "/dev/secondary", 1);
+    }
     if (fd < 0) {
         duneos_exit(1);
         return;
