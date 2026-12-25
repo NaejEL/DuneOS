@@ -893,7 +893,19 @@ static void s23_setup(void)
     spawn("set", s23_set, NULL, 10, 0);
 }
 
-static const char *s23_final(void) { return g23.done ? NULL : "the waiter never came back"; }
+static const char *s23_final(void)
+{
+    if (!g23.done) {
+        return "the waiter never came back";
+    }
+    const uint8_t *m = (const uint8_t *)(const void *)g23.g;
+    for (size_t i = 0; i < sizeof *g23.g; i++) {
+        if (m[i] != 0xDDu) {
+            return "the setter wrote into an event group its waiter had destroyed";
+        }
+    }
+    return NULL;
+}
 
 /* ----------------------------------------------------------------------------------------- 24 */
 

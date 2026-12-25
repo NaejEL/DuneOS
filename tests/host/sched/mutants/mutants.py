@@ -84,15 +84,15 @@ mut(9, "inherited task not re-sorted on its home core", [("dsched.c",
     "    } else if (t->state == DSCHED_ST_READY) {\n        dsched_rq_remove_locked(t);\n        dsched_rq_insert_locked(t, false);\n        dsched_place_notify_locked(t);",
     "    } else if (t->state == DSCHED_ST_READY) {\n        dsched_place_notify_locked(t);")])
 mut(10, "all inheritance dropped at the first unlock", [("dsched_sync.c",
-    "        uint8_t inh = inherited_locked(self);\n        if (inh != self->inh) {", "        uint8_t inh = 0;\n        if (inh != self->inh) {")])
+    "        uint8_t inh = inherited_locked(prev);\n        if (inh != prev->inh) {", "        uint8_t inh = 0;\n        if (inh != prev->inh) {")])
 mut(11, "steal ignores the allowed set", [("dsched_class.c",
     "            if ((p->flags & DSCHED_TF_ANY) && (p->allowed & (1u << c))) {", "            if ((p->flags & DSCHED_TF_ANY)) {")])
 mut(12, "steal without removing from the home queue", [("dsched_class.c",
     "    if (t != NULL) {\n        dsched_rq_remove_locked(t);\n        credit_clamp(t, c, dsched_port_now_us());",
     "    if (t != NULL) {\n        credit_clamp(t, c, dsched_port_now_us());")])
 mut(13, "stopped timer still fires", [("dsched_service.c",
-    "    disarm_locked(tm);\n    dsched_unlock(s);\n    return 0;\n}\n\nbool dsched_timer_active",
-    "    (void)tm;\n    dsched_unlock(s);\n    return 0;\n}\n\nbool dsched_timer_active")])
+    "    disarm_locked(tm);\n    /* A callback the service took before this stop",
+    "    (void)tm;\n    /* A callback the service took before this stop")])
 mut(14, "a field written outside the lock", [("dsched.c",
     "        dsched_list_remove(&found->link);\n        found->state = DSCHED_ST_FREE;\n    }\n    dsched_unlock(s);\n    if (found == NULL) {\n        return false;\n    }",
     "        dsched_list_remove(&found->link);\n    }\n    dsched_unlock(s);\n    if (found == NULL) {\n        return false;\n    }\n    found->state = DSCHED_ST_FREE;")],
@@ -115,13 +115,12 @@ mut(18, "budget not charged across a move", [("dsched_class.c",
     "    charge(dsched_core(c), t, now);\n    if (is_hard(t)) {", "    charge(dsched_core(t->home), t, now);\n    if (is_hard(t)) {")])
 mut(19, "waking task keeps its old consumed time", [("dsched_class.c",
     "    window_check(t, now);\n    credit_clamp(t, t->home, now);\n}", "    window_check(t, now);\n}")])
-mut(20, "a multi-wake holds a stale waiter after releasing the lock", [("dsched_sync.c",
-    "    for (;;) {\n        dsched_task_t *w = satisfied_waiter_locked(g);\n        if (w == NULL) {\n            break;\n        }\n        uint32_t snapshot = g->bits;",
-    "    dsched_task_t *stale = satisfied_waiter_locked(g);\n    for (;;) {\n        dsched_task_t *w = stale;\n        if (w == NULL) {\n            break;\n        }\n        uint32_t snapshot = g->bits;"),
-    ("dsched_sync.c", "        any_higher = any_higher || out;\n        dsched_relock(&s);",
-     "        any_higher = any_higher || out;\n        stale = satisfied_waiter_locked(g);\n        dsched_relock(&s);")])
-
-
+# 20 was "a multi-wake keeps a stale waiter after releasing the lock". The core no longer releases the lock inside a
+# multi-wake (dsched_evgrp_set wakes every waiter in one hold, because a woken waiter may destroy the group), so the
+# edit has no place to stand. The promise is the same and is attacked where it is made: a relock between two wakes,
+# with the next waiter's pointer kept across it.
+mut(20, "a multi-wake keeps the next waiter across a relock", [("dsched_sync.c",
+    "        n = next;\n    }\n    g->bits &= ~clear;", "        dsched_relock(&s);\n        n = next;\n    }\n    g->bits &= ~clear;")])
 mut(21, "delete hands a task that ended itself back twice", [("dsched.c",
     "        if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {", "        if (0) {")])
 mut(22, "a preempted round-robin task gets a new slice", [("dsched.c",
@@ -165,6 +164,21 @@ mut(39, "a timeout ends one microsecond early", [("dsched_sync.c",
     "return timeout_us >= DSCHED_FOREVER - now ? DSCHED_FOREVER : now + timeout_us - 1u;")])
 mut(40, "a thief takes the lowest task it may run", [("dsched_class.c",
     "if (best == NULL || p->level > best->level) {", "if (best == NULL || p->level < best->level) {")])
+
+
+mut(31, "a stop that cannot recall a claimed callback says it did", [("dsched_service.c",
+    "        r = -DSCHED_EBUSY;", "        r = 0;")])
+mut(32, "the event group is written after the lock was opened and its waiter ran", [("dsched_sync.c",
+    "    g->bits &= ~clear;\n    dsched_unlock(s);", "    dsched_relock(&s);\n    g->bits &= ~clear;\n    dsched_unlock(s);")])
+mut(33, "bits of a clearing waiter go before the next waiter is judged", [("dsched_sync.c",
+    "                clear |= w->wait_arg & WA_MASK;", "                g->bits &= ~(w->wait_arg & WA_MASK);\n                snapshot = g->bits;")])
+mut(34, "a result handed to a waiter that is stopped or deleted is dropped", [
+    ("dsched_sync.c", "    DSCHED_ASSERT_LOCKED();\n    revoke_locked(t, true);", "    DSCHED_ASSERT_LOCKED();"),
+    ("dsched_sync.c", "    DSCHED_ASSERT_LOCKED();\n    revoke_locked(t, false);", "    DSCHED_ASSERT_LOCKED();")])
+mut(35, "the service writes into a timer after its callback", [("dsched_service.c",
+    "            s_running = NULL;", "            tm->tq.spare = 0;\n            s_running = NULL;")])
+mut(41, "a chain longer than the limit keeps a level it no longer has to give", [("dsched_sync.c",
+    "    if (inh > o->inh && s_chain >= DSCHED_MUTEX_CHAIN_MAX) {", "    if (s_chain >= DSCHED_MUTEX_CHAIN_MAX) {")])
 
 
 def apply(libdir, edits):
