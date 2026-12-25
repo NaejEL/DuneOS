@@ -1,6 +1,6 @@
 # SCHED-01 S4: the explorer of interleavings (AC17-AC19). Uses the variables of core.mk.
 #
-#   make test            builds test_dsched_explore_{1,2,3} and runs `fast` (bounded)
+#   make test            builds test_dsched_explore_{1,2,3} and runs the smoke pass (four short scenarios)
 #   make sched-explore   the long run of AC17: every schedule up to 2 preemptions on 2 cores where required, at most 2 on 3, plus random schedules
 #   make sched-guard     AC19: the same scenarios under the page guard, which reports an access without the lock
 

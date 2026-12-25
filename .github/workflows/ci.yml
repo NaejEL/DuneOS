@@ -129,6 +129,7 @@ jobs:
           # PHASE-28-5 added 28 (the boot core names no SDK, one app_main, the root CMake dispatch, the plugin contract, dbt delegation, ESP-IDF root discovery) and raised it by 25; the three that run cmake skip where it is absent. Its boot-core and console suites are host C suites, which have no CI floor.
           # RAM-GC-01 added 17 (the section flags, the gc link and its script, the libdune cache key, builds of a fixture app) and raised it by 11; the six that build an app skip where the cross toolchain is absent.
           # PURELIBC-DUP-01 added 3 (a member the first link holds in part is kept there, not linked twice; the unchanged case; a real build of an app that needs setenv and mktime) and raised it by 3; the build one skips where the cross toolchain is absent.
+          # SCHED-01 S5 added 4 (the bounded explorer and the guard run in CI on every push, with no condition and no path filter, and make test runs the explorer as a smoke pass) and raised it by 4.
           # SDK-SLIM-01 added 2 (the Xtensa size flags on an Xtensa app, absent on a RISC-V one) and raised it by 2; its new host suite (the status bar's pixels) has no CI floor.
           # LAUNCHER-03 added 6 (the launcher core names no display, ui or input header and proves it can fail, has no duneos.yaml, defines the catalogue functions alone, is named only by the carousel front) and raised it by 6; test_launcher_core is a host C suite, which has no CI floor.
           # SDK-SLIM-02 added 11 (the font defined once in a .c file and never static, the theme file's bytes, version and determinism, its staging per board, no app includes the theme table) and raised it by 11; its pinning and theme suites are host C suites, which have no CI floor.
@@ -220,7 +221,7 @@ jobs:
           # FIT-01 review added 3 (test_stackusage_tables.py), the exec overflow 3 (test_exec_overflow_s3.py); round 3 review added 8 (test_stackusage_tables.py 4: recursion through a followed table, a cut result never stored, a table of another object, a cycle already known; test_exec_overflow_s3.py 6: the daemon stage, the block row, the two floors, the refusal, the loader glue and its mutation check).
           # LINUX-05A added 34 net (the old-name gate, the os-release file, the seven new commands' per-file cases, the exit_shell step, the pending marker): 4760 collected on the merged tree (4726 on its parent), less the 27 this job skips (16 with nothing to check, 11 for want of a cross compiler).
           # PWR-03 merged on train 4 added 48 collected tests net (5073 on train 4 at f23149c9, 5121 with this change: its 30, the wake_pin capability 4, the two boards with no wake button 2, the wake key left to its driver 1, the RAM script 2, 9 per-file cases of the power bin and its script) and raised the floor by 48; its host suites (test_pm_lock, test_screen_idle, test_mtp, test_boot_core) are host C suites, which have no CI floor.
-          FLOOR=5057
+          FLOOR=5061
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
