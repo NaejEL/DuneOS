@@ -467,34 +467,54 @@ dsched_task_t *dsched_place_steal_locked(unsigned c)
 }
 #endif
 
-/* Every idle core that may take t is told: a core that is already on its way to another task of the
- * queue finds nothing to steal and goes back to sleep, but a second wake in a row must not count on the
- * core the first one told. Nothing for the home core, which the caller handles. */
-void dsched_place_kick_idle_locked(dsched_task_t *t)
+/* A task of the "any" kind that waits in its home queue must not wait while a core that may take it sleeps.
+ * What is offered is the first such task of the queue; every idle core it may run on is told, because a core
+ * already on its way to another task finds nothing to steal and goes back to sleep, and two wakes in a row
+ * must not count on the core the first one told. It is not offered to nobody while the home core is about
+ * to take it itself: that is true now, and is asked again at every change of the queue or of the current
+ * task, which is where it could stop being true. */
+void dsched_place_offer_locked(unsigned home)
 {
 #if DSCHED_NUM_CORES > 1
-    if (!(t->flags & DSCHED_TF_ANY)) {
-        return;
-    }
-    const dsched_core_t *h = dsched_core(t->home);
-    if (DSCHED_TASK_OF_LINK(h->rq.next) == t && (h->cur == NULL || dsched_needs_switch_locked(t->home))) {
-        return;
-    }
-    unsigned me = dsched_this_core();
+    const dsched_core_t *h = dsched_core(home);
+    bool idle = false;
     for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
         const dsched_core_t *k = dsched_core(c);
-        if (c == t->home || !(t->allowed & (1u << c)) || !k->started || k->cur == NULL || !is_idle(k->cur)) {
-            continue;
-        }
-        if (c == me) {
-            dsched_port_switch_request();
-        } else {
-            dsched_g.stats.ipis++;
-            dsched_port_ipi(c);
+        if (c != home && k->started && k->cur != NULL && is_idle(k->cur)) {
+            idle = true;
         }
     }
+    if (!idle) {
+        return;
+    }
+    for (const dsched_node_t *n = h->rq.next; n != &h->rq; n = n->next) {
+        const dsched_task_t *p = DSCHED_TASK_OF_LINK(n);
+        if (is_idle(p)) {
+            return;
+        }
+        if (!(p->flags & DSCHED_TF_ANY)) {
+            continue;
+        }
+        if (n == h->rq.next && h->started && dsched_needs_switch_locked(home)) {
+            return;
+        }
+        unsigned me = dsched_this_core();
+        for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
+            const dsched_core_t *k = dsched_core(c);
+            if (c == home || !(p->allowed & (1u << c)) || !k->started || k->cur == NULL || !is_idle(k->cur)) {
+                continue;
+            }
+            if (c == me) {
+                dsched_port_switch_request();
+            } else {
+                dsched_g.stats.ipis++;
+                dsched_port_ipi(c);
+            }
+        }
+        return;
+    }
 #else
-    (void)t;
+    (void)home;
 #endif
 }
 
@@ -510,69 +530,47 @@ void dsched_place_notify_locked(dsched_task_t *t)
         }
     }
     dsched_notify_locked(t->home);
-    dsched_place_kick_idle_locked(t);
 }
 
 /* --- Readings --------------------------------------------------------------------------------------- */
 
 /* Up to now, the interval being run included, so that the consumed time of every task plus the idle time
- * of every core is the time that passed. Read without the lock (U5), so a 64-bit value is read in two halves
- * and the reading repeated until nothing moved under it, and the interval is never negative. */
-static uint64_t read64(const dsched_u64_t *p)
-{
-    const volatile uint32_t *w = (const volatile uint32_t *)(const void *)p;
-    uint32_t lo;
-    uint32_t hi;
-    uint32_t hi2;
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
-    const unsigned lo_i = 1u;
-#else
-    const unsigned lo_i = 0u;
-#endif
-    do {
-        hi = w[1u - lo_i];
-        lo = w[lo_i];
-        hi2 = w[1u - lo_i];
-    } while (hi != hi2);
-    return ((uint64_t)hi << 32) | lo;
-}
-
+ * of every core is the time that passed. Under the lock: the 64-bit values are written in two halves, and a
+ * reading that keeps no lock can tear, or miss a carry. */
 uint64_t dsched_task_consumed_us(const dsched_task_t *t)
 {
-    for (;;) {
-        unsigned oc = t->on_core;
-        uint64_t v = read64(&t->consumed_us);
-        uint64_t st = oc != 0u ? read64((const dsched_u64_t *)(const void *)&dsched_core(oc - 1u)->stamp_us) : 0u;
+    dsched_irq_t s = dsched_lock();
+    uint64_t v = t->consumed_us;
+    if (t->on_core != 0u && !is_idle(t)) {
+        uint64_t st = dsched_core(t->on_core - 1u)->stamp_us;
         uint64_t now = dsched_port_now_us();
-        if (oc != t->on_core || v != read64(&t->consumed_us)) {
-            continue;
-        }
-        if (oc != 0u && !is_idle(t) && now > st) {
+        if (now > st) {
             v += now - st;
         }
-        return v;
     }
+    dsched_unlock(s);
+    return v;
 }
 
 uint64_t dsched_core_idle_us(unsigned core)
 {
     const dsched_core_t *k = dsched_core(core);
-    for (;;) {
-        const dsched_task_t *cur = k->cur;
-        uint64_t v = read64((const dsched_u64_t *)(const void *)&k->idle_us);
-        uint64_t st = read64((const dsched_u64_t *)(const void *)&k->stamp_us);
+    dsched_irq_t s = dsched_lock();
+    uint64_t v = k->idle_us;
+    if (k->cur != NULL && is_idle(k->cur)) {
         uint64_t now = dsched_port_now_us();
-        if (cur != k->cur || v != read64((const dsched_u64_t *)(const void *)&k->idle_us)) {
-            continue;
+        if (now > k->stamp_us) {
+            v += now - k->stamp_us;
         }
-        if (cur != NULL && is_idle(cur) && now > st) {
-            v += now - st;
-        }
-        return v;
     }
+    dsched_unlock(s);
+    return v;
 }
 
 uint32_t dsched_task_overruns(const dsched_task_t *t)
 {
-    return t->cls.overruns;
+    dsched_irq_t s = dsched_lock();
+    uint32_t n = t->cls.overruns;
+    dsched_unlock(s);
+    return n;
 }
