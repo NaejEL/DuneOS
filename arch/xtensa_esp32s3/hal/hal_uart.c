@@ -80,6 +80,26 @@ struct duneos_hal_uart {
 
 /* The port ESP-IDF's console writes to, once its handle is open and use_as_console was asked. */
 static duneos_hal_uart_t *s_console;
+/* Tasks inside a console call. It lives outside the handle: a task that loaded s_console just
+ * before deinit nulled it must be able to announce itself without touching memory deinit frees. */
+static int s_console_users;
+
+static duneos_hal_uart_t *console_enter(void)
+{
+    __atomic_add_fetch(&s_console_users, 1, __ATOMIC_ACQ_REL);
+    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
+    if (!h || osal_in_isr()) {
+        __atomic_sub_fetch(&s_console_users, 1, __ATOMIC_ACQ_REL);
+        errno = ENODEV;
+        return NULL;
+    }
+    return h;
+}
+
+static void console_leave(void)
+{
+    __atomic_sub_fetch(&s_console_users, 1, __ATOMIC_ACQ_REL);
+}
 
 /* ESP-IDF's console file ends a line the way CONFIG_LIBC_STDOUT_LINE_ENDING says. */
 #if defined(CONFIG_LIBC_STDOUT_LINE_ENDING_LF)
@@ -281,11 +301,9 @@ int duneos_hal_uart_write(duneos_hal_uart_t *h, const void *buf, size_t len)
 
 int duneos_hal_uart_console_write(const void *buf, size_t len)
 {
-    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
-    if (!h || osal_in_isr()) {
-        errno = ENODEV;
+    duneos_hal_uart_t *h = console_enter();
+    if (!h)
         return -1;
-    }
     const uint8_t *src = buf;
     uint8_t stage[64];
     size_t used = 0;
@@ -306,6 +324,7 @@ int duneos_hal_uart_console_write(const void *buf, size_t len)
     if (used)
         tx_put(h, stage, used);
     (void)osal_mutex_unlock(h->tx_lock);
+    console_leave();
     return (int)len;
 }
 
@@ -338,40 +357,47 @@ static size_t stdin_convert(duneos_hal_uart_t *h, uint8_t *b, size_t n)
 
 int duneos_hal_uart_console_read(void *buf, size_t len, bool nonblock)
 {
-    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
-    if (!h || osal_in_isr()) {
-        errno = ENODEV;
+    duneos_hal_uart_t *h = console_enter();
+    if (!h)
         return -1;
+    int rc;
+    if (len == 0) {
+        rc = 0;
+        goto out;
     }
-    if (len == 0)
-        return 0;
     for (;;) {
         size_t n = ring_pop(h, buf, len);
         if (n) {
             n = stdin_convert(h, buf, n);
-            if (n)
-                return (int)n;
+            if (n) {
+                rc = (int)n;
+                break;
+            }
             continue;
         }
         if (nonblock) {
             errno = EWOULDBLOCK;
-            return -1;
+            rc = -1;
+            break;
         }
         (void)osal_sem_take(h->rx_data, RX_WAIT_MS);
         if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {
             errno = ENODEV;
-            return -1;
+            rc = -1;
+            break;
         }
     }
+out:
+    console_leave();
+    return rc;
 }
 
 int duneos_hal_uart_console_wait(uint32_t timeout_ms)
 {
-    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
-    if (!h || osal_in_isr()) {
-        errno = ENODEV;
+    duneos_hal_uart_t *h = console_enter();
+    if (!h)
         return -1;
-    }
+    int rc;
     uint32_t start = osal_uptime_ms();
     for (;;) {
         osal_critical_enter(&h->lock);
@@ -379,13 +405,23 @@ int duneos_hal_uart_console_wait(uint32_t timeout_ms)
         osal_critical_exit(&h->lock);
         if (have) {
             (void)osal_sem_give(h->rx_data);
-            return 1;
+            rc = 1;
+            break;
         }
         uint32_t waited = osal_uptime_ms() - start;
-        if (waited >= timeout_ms)
-            return 0;
-        (void)osal_sem_take(h->rx_data, timeout_ms - waited);
+        if (waited >= timeout_ms) {
+            rc = 0;
+            break;
+        }
+        (void)osal_sem_take(h->rx_data, timeout_ms - waited < RX_WAIT_MS ? timeout_ms - waited : RX_WAIT_MS);
+        if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {
+            errno = ENODEV;
+            rc = -1;
+            break;
+        }
     }
+    console_leave();
+    return rc;
 }
 
 /* The FIFO and the shifter are both empty. The status word follows the FIFO by a few APB cycles,
@@ -697,8 +733,13 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
 void duneos_hal_uart_deinit(duneos_hal_uart_t *h)
 {
     if (!h) return;
-    if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) == h)
+    if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) == h) {
         __atomic_store_n(&s_console, NULL, __ATOMIC_RELEASE);
+        /* Tasks already inside a console call hold this handle: each sees the port gone within
+         * one RX_WAIT_MS slice. Wait for all of them before the semaphores and the structure go. */
+        while (__atomic_load_n(&s_console_users, __ATOMIC_ACQUIRE) != 0)
+            osal_delay_ms(1);
+    }
     /* A writer in the middle of a write holds the lock: wait for it. */
     (void)osal_mutex_lock(h->tx_lock);
     (void)osal_mutex_unlock(h->tx_lock);
