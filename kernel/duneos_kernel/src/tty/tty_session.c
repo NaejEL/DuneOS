@@ -42,6 +42,17 @@ static unsigned pump(duneos_tty_t *t, bool sigs)
     return flags;
 }
 
+/* The port and its driver are read once, under the lock: a release by another task between a
+ * test and a call must not leave a call through NULL. -ENXIO when the terminal has no port now. */
+static int port_wait(duneos_tty_t *t, uint32_t ms)
+{
+    osal_critical_enter(&t->lock);
+    const duneos_tty_port_ops_t *p = t->port;
+    void *d = t->drv;
+    osal_critical_exit(&t->lock);
+    return p ? p->wait(d, ms) : -ENXIO;
+}
+
 static size_t queue_read(duneos_tty_t *t, void *buf, size_t n)
 {
     osal_critical_enter(&t->lock);
@@ -137,8 +148,7 @@ int duneos_tty_read_dev(duneos_tty_t *t, void *buf, size_t n)
         after_pump(t, pump(t, sigs), owner);
         size_t got = queue_read(t, buf, n);
         if (got) return (int)got;
-        if (pass || !t->port) return 0;
-        if (t->port->wait(t->drv, DUNEOS_TTY_SLICE_MS) <= 0) return 0;
+        if (pass || port_wait(t, DUNEOS_TTY_SLICE_MS) <= 0) return 0;
     }
 }
 
@@ -167,8 +177,7 @@ int duneos_tty_read_stdin(duneos_tty_t *t, void *buf, size_t n, bool nonblock)
         size_t got = queue_read(t, buf, n);
         if (got) return (int)got;
         if (nonblock) return -EAGAIN;
-        if (!t->port) return 0;
-        (void)t->port->wait(t->drv, DUNEOS_TTY_SLICE_MS);
+        if (port_wait(t, DUNEOS_TTY_SLICE_MS) == -ENXIO) return 0;
     }
 }
 
@@ -183,17 +192,21 @@ int duneos_tty_wait_stdin(duneos_tty_t *t, uint32_t ms)
         after_pump(t, pump(t, true), owner);
         if (t->host->stop_pending()) return -EINTR;
         if (n_tty_len(&t->line) > 0) return 1;
-        if (left == 0 || !t->port) return 0;
+        if (left == 0) return 0;
         uint32_t step = left < DUNEOS_TTY_SLICE_MS ? left : DUNEOS_TTY_SLICE_MS;
-        (void)t->port->wait(t->drv, step);
+        if (port_wait(t, step) == -ENXIO) return 0;
         left -= step;
     }
 }
 
 int duneos_tty_ioctl(duneos_tty_t *t, int cmd, void *arg)
 {
-    if (!t->owner || !t->port || !t->port->ioctl) return -ENOTTY;
-    return t->port->ioctl(t->drv, cmd, arg);
+    osal_critical_enter(&t->lock);
+    const duneos_tty_port_ops_t *p = t->owner ? t->port : NULL;
+    void *d = t->drv;
+    osal_critical_exit(&t->lock);
+    if (!p || !p->ioctl) return -ENOTTY;
+    return p->ioctl(d, cmd, arg);
 }
 
 int duneos_tty_owner_wait(duneos_tty_t *t)

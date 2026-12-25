@@ -524,6 +524,28 @@ static void *reader(void *arg)
     return NULL;
 }
 
+static void *one_read(void *arg)
+{
+    t_self = (int)(intptr_t)arg;
+    char buf[8];
+    (void)duneos_tty_read_stdin(&g_tty, buf, sizeof(buf), false);
+    return NULL;
+}
+
+static void test_a_release_leaves_no_reader_inside(void)
+{
+    for (int run = 0; run < 50; run++) {
+        fresh(0, ISIG);
+        spawn(0, 1, false);
+        pthread_t th;
+        pthread_create(&th, NULL, one_read, (void *)(intptr_t)1);
+        usleep((useconds_t)(rand() % 4000));
+        duneos_tty_release(&g_tty, TASK(0));
+        pthread_join(th, NULL);
+        CHECK(g_tty.port == NULL);
+    }
+}
+
 static void test_deleted_reader(void)
 {
     fresh(0, ISIG);
@@ -807,6 +829,7 @@ int main(void)
     test_select_reports_the_terminal();
     test_ioctl_reaches_the_port();
     test_deleted_reader();
+    test_a_release_leaves_no_reader_inside();
     test_no_allocation();
     test_dev_active_follows_the_line();
     test_a_device_read_waits_one_slice();
