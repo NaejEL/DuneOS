@@ -35,6 +35,7 @@ extern "C" {
 
 /* --- Compile-time defaults (ADR 086, spec section 3) ---------------------------------------- */
 
+#define DSCHED_SLICE_UNIT_US     64u
 #ifndef DSCHED_SLICE_US
 #define DSCHED_SLICE_US          10000u   /* RR and ordinary slice */
 #endif
@@ -185,7 +186,8 @@ typedef struct dsched_task {
     uint8_t         home;                         /* dsched.c: the core whose queue holds it when READY */
     uint8_t         allowed;                      /* dsched_class.c: set of cores, bit n = core n */
     uint8_t         on_core;                      /* dsched.c: 0 = on no core, else core + 1: it is current there */
-    uint8_t         pad;
+    uint8_t         slice_left;                   /* dsched.c: what a preempted RR or ordinary task has left of its slice, in
+                                                   * DSCHED_SLICE_UNIT_US, 0 = a whole one; saturates at 255 */
     dsched_u64_t    consumed_us;                  /* dsched_class.c */
     dsched_cls_t    cls;                          /* dsched_class.c */
 } dsched_task_t;

@@ -44,6 +44,30 @@
  * R8  Unlock before interrupts come back on (dsched_unlock() restores the state after the lock),
  *     because the switch, the timer and the directed interrupt all take the lock.
  *
+ * ---- After a relock: what may have appeared -----------------------------------------------------
+ *
+ * dsched_relock() opens the lock and the interrupts of this core: every other core, and this core's own
+ * handlers, run. A function that relocks keeps only what no other call can change, and looks again at
+ * everything else. For a task `t` other than the caller, at each relock site:
+ *
+ *   site                      before the relock          what may be true after                       what the code does
+ *   task_suspend (stop wait)  SUSPENDED, on_core != 0    SUSPENDED, off the core; READY (a resume,    leaves the loop at the first
+ *                                                        queued or current again); BLOCKED; ZOMBIE    state that is not "SUSPENDED and
+ *                                                        (it ended itself); FREE (deleted)            still on a core"; returns 0
+ *   task_delete (stop wait)   SUSPENDED, on_core != 0    the same, so also ZOMBIE and FREE            ZOMBIE or FREE: unlock, -EINVAL, the
+ *                                                                                                     storage is handed back once, by the
+ *                                                                                                     reaper or by the other deleter; READY
+ *                                                                                                     or BLOCKED: stops it again
+ *   on_timer (expiry loop)    an entry was removed       the queue head is another entry or none;     reads the head again; keeps no
+ *                             and its task woken         the task just woken was stopped, deleted,    pointer to the woken task
+ *                                                        or ran and blocked again
+ *   multi-wake in sync        a waiter was woken         the next waiter left (timeout, stop, delete) reads the list head again (R5)
+ *   evgrp / sem / queue /     (dsched_sync.c)            the object may have been destroyed by the    reads nothing of the object after a
+ *   mutex after a wake                                   woken task                                   relock that a waiter's return can end
+ *
+ * A task's own state after a relock is never assumed either: it can be SUSPENDED by a stop that landed
+ * while its interrupts were on (dsched_block_locked() accepts it and asks for the switch that parks it).
+ *
  * ---- Where a task is -------------------------------------------------------------------------
  *
  * I1  A task is in exactly one place: the ready queue of its home core (READY, on_core 0); a wait
@@ -111,6 +135,9 @@
 #define DSCHED_WK_NONE     0u      /* a sleep: no list, a deadline only */
 #define DSCHED_WK_OBJ      1u      /* semaphore, queue, event group */
 #define DSCHED_WK_MUTEX    2u      /* a dsched_mutex_t: dsched_sync.c follows the owner */
+#define DSCHED_WK_HANDED   0x80u   /* or-ed into wait_kind by dsched_sync.c: a waker handed this task its result and took it
+                                    * out of the list; `wait` still names the object until the task takes the result.
+                                    * The task is in no wait list: dsched.c never removes it from one. */
 
 /* --- State ----------------------------------------------------------------------------------- */
 
@@ -300,6 +327,9 @@ dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now);
 /* t was just queued READY in its home queue. Decides who must be told: its home, or an idle allowed core
  * that may take it (calls dsched_notify_locked()). */
 void dsched_place_notify_locked(dsched_task_t *t);
+/* The idle-core half of dsched_place_notify_locked(): tell an idle core that may take `t` (an ANY task
+ * requeued on its own home core by a switch). Never notifies the home core. N > 1 only. */
+void dsched_place_kick_idle_locked(dsched_task_t *t);
 #if DSCHED_NUM_CORES > 1
 /* Core c would run its idle task: a task marked ANY from another core's queue that c may run, removed
  * from that queue, or NULL. */
@@ -318,6 +348,9 @@ void dsched_sync_level_changed_locked(dsched_task_t *t);
 /* t is deleted or ended while holding mutexes: they stay held (C2), their owner pointer is cleared and the
  * waiters keep waiting; t->held is emptied. */
 void dsched_sync_task_gone_locked(dsched_task_t *t);
+/* Called by stop_locked() for any task about to become SUSPENDED (a task other than the caller: ready, running
+ * on another core, or blocked), before its state changes. */
+void dsched_sync_task_stopped_locked(dsched_task_t *t);
 
 /* --- dsched_service.c (S2). S1 supplies empty stubs ---------------------------------------- */
 
