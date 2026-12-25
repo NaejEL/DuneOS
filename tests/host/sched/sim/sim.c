@@ -57,10 +57,10 @@ typedef struct {
 } vcore_t;
 
 typedef struct {
-    dsched_task_t t;
-    _Alignas(16) uint8_t stack[SIM_STACK_BYTES];
+    _Alignas(4096) dsched_task_t t;
     bool used;
     bool poisoned;
+    _Alignas(4096) uint8_t stack[SIM_STACK_BYTES];
 } slot_t;
 
 typedef struct { uint64_t at; unsigned core; void (*fn)(void *); void *arg; bool done; } event_t;
@@ -91,6 +91,24 @@ static struct {
 } S;
 
 static slot_t pool[SIM_MAX_TASKS];
+
+void (*sim_guard_hook)(bool open);
+static void guard(bool open)
+{
+    if (sim_guard_hook != NULL) {
+        sim_guard_hook(open);
+    }
+}
+
+static bool holds_lock(unsigned c)
+{
+#if DSCHED_NUM_CORES > 1
+    return S.lock_holder == (int)c;
+#else
+    (void)c;
+    return S.core[0].masked;
+#endif
+}
 static sim_ctx_t *ctx_of_sp(void *sp) { return sp; }
 
 /* --- Trace -------------------------------------------------------------------------------------- */
@@ -153,6 +171,19 @@ static void violation(const char *what)
     }
 }
 
+void sim_report(const char *msg) { violation(msg); }
+
+unsigned sim_tasks(dsched_task_t **out, unsigned max)
+{
+    unsigned n = 0;
+    for (unsigned i = 0; i < SIM_MAX_TASKS && n < max; i++) {
+        if (pool[i].used && !pool[i].poisoned) {
+            out[n++] = &pool[i].t;
+        }
+    }
+    return n;
+}
+
 /* --- Parking ------------------------------------------------------------------------------------ */
 
 static void park(op_t op)
@@ -179,6 +210,9 @@ dsched_irq_t dsched_port_irq_off(void)
     vcore_t *k = me();
     dsched_irq_t old = k->masked ? 1u : 0u;
     k->masked = true;
+#if DSCHED_NUM_CORES == 1
+    guard(true);
+#endif
     return old;
 }
 
@@ -187,6 +221,9 @@ void dsched_port_irq_restore(dsched_irq_t state)
     park(OP_RESTORE);
     me()->masked = state != 0u;
     if (state == 0u) {
+#if DSCHED_NUM_CORES == 1
+        guard(false);
+#endif
         park(OP_WINDOW);
     }
 }
@@ -204,6 +241,7 @@ void dsched_port_lock(void)
         violation("lock taken while held");
     }
     S.lock_holder = (int)S.cur;
+    guard(true);
 }
 
 void dsched_port_unlock(void)
@@ -213,6 +251,7 @@ void dsched_port_unlock(void)
         violation("unlock by a core that does not hold the lock");
     }
     S.lock_holder = -1;
+    guard(false);
 }
 
 void dsched_port_ipi(unsigned core)
@@ -315,21 +354,25 @@ static void fill_poison(slot_t *s)
 
 void sim_poison(dsched_task_t *t)
 {
+    guard(true);
     for (unsigned i = 0; i < SIM_MAX_TASKS; i++) {
         if (&pool[i].t == t) {
             fill_poison(&pool[i]);
             tracef("poison %u", i);
-            return;
+            break;
         }
     }
+    guard(S.cur_ctx != NULL && holds_lock(S.cur));
 }
 
 static void hook_dead(dsched_task_t *t)
 {
+    guard(true);
     if (S.user_hooks != NULL && S.user_hooks->task_dead != NULL) {
         S.user_hooks->task_dead(t);
     }
     sim_poison(t);
+    guard(holds_lock(S.cur));
 }
 
 dsched_task_t *sim_spawn_cfg(const dsched_task_cfg_t *cfg)
@@ -347,7 +390,9 @@ dsched_task_t *sim_spawn_cfg(const dsched_task_cfg_t *cfg)
     c.stack = s->stack;
     c.stack_size = sizeof s->stack;
     s->poisoned = false;
+    guard(true);
     int r = dsched_task_init(&s->t, &c);
+    guard(S.cur_ctx != NULL && holds_lock(S.cur));
     if (r != 0) {
         s->used = false;
         return NULL;
@@ -539,6 +584,23 @@ const char *sim_check_invariants(void)
     return NULL;
 }
 
+const char *sim_check_stuck(void)
+{
+    for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
+        const vcore_t *k = &S.core[c];
+        const dsched_core_t *dc = &dsched_g.core[c];
+        const sim_ctx_t *a = k->in_handler ? &k->kctx : k->base;
+        if (!dc->started || k->in_handler || a == NULL || a->op != OP_IDLE || any_pending(k)) {
+            continue;
+        }
+        const dsched_task_t *head = DSCHED_TASK_OF_LINK(dc->rq.next);
+        if (head->level > 0u) {
+            return "a core sleeps with a ready task in its queue and no interrupt on its way";
+        }
+    }
+    return NULL;
+}
+
 /* --- Choosing ----------------------------------------------------------------------------------- */
 
 static uint32_t rng_next(void)
@@ -693,12 +755,16 @@ static void run_activity(unsigned c)
     if (op != OP_NONE) {
         tracef("c%u %s", c, op_name[op]);
     }
+    guard(holds_lock(c));
     swapcontext(&S.driver, &a->uc);
+    guard(true);
     S.cur_ctx = NULL;
     if (k->in_handler && k->handler_done) {
         finish_handler(c);
     }
 }
+
+static bool local_op(op_t op) { return op == OP_IRQOFF || op == OP_RESTORE || op == OP_UNLOCK || op == OP_IDLE; }
 
 static unsigned collect(sim_action_t *acts)
 {
@@ -708,10 +774,13 @@ static unsigned collect(sim_action_t *acts)
         if (deliverable(k)) {
             acts[n].kind = SIM_DELIVER;
             acts[n].core = c;
+            acts[n].local = true;
             n++;
         } else if (steppable(k)) {
+            const sim_ctx_t *a = k->in_handler ? &k->kctx : k->base;
             acts[n].kind = SIM_STEP;
             acts[n].core = c;
+            acts[n].local = local_op(a->op);
             n++;
         }
     }
@@ -830,6 +899,11 @@ sim_stop_t sim_run_until(uint64_t limit_us)
             }
             continue;
         }
+        const char *stuck = sim_check_stuck();
+        if (stuck != NULL) {
+            violation(stuck);
+            return SIM_STOP_VIOLATION;
+        }
         if (S.now >= limit_us) {
             return SIM_STOP_TIME;
         }
@@ -848,6 +922,7 @@ sim_stop_t sim_run_until(uint64_t limit_us)
 
 void sim_reset(const sim_cfg_t *cfg)
 {
+    guard(true);
     free(S.trace);
     free(S.sched);
     memset(&S, 0, sizeof S);

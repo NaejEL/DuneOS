@@ -45,6 +45,8 @@ typedef enum { SIM_STEP = 0, SIM_DELIVER } sim_action_kind_t;
 typedef struct {
     sim_action_kind_t kind;
     unsigned          core;
+    bool              local;   /* touches nothing another core's step can see, apart from the pending flags of its own core:
+                                * two local actions, or a local one and a locked-section step, on different cores commute */
 } sim_action_t;
 
 /* Returns the index of the action to run, below n. n >= 1. Called at every point, also for n == 1,
@@ -101,6 +103,16 @@ void sim_work(uint64_t us);
 /* An external interrupt: fn(arg) runs as an interrupt handler of `core`, when its interrupts are on. */
 void sim_irq(unsigned core, void (*fn)(void *), void *arg);
 void sim_at(uint64_t time_us, unsigned core, void (*fn)(void *), void *arg);
+
+/* The explorer's hooks. guard(open) is called whenever the running activity changes what it may touch:
+ * closed (false) while it holds no lock, so that a page guard can catch an unlocked access. NULL = none. */
+extern void (*sim_guard_hook)(bool open);
+/* A finding made outside the simulator (the page guard): kept as the first violation. */
+void sim_report(const char *msg);
+/* Every task block in use and not poisoned. Returns how many (at most max). */
+unsigned sim_tasks(dsched_task_t **out, unsigned max);
+/* True when the run is stuck with a core asleep while its own ready queue holds a task: a lost wake-up. */
+const char *sim_check_stuck(void);
 
 /* Fills the storage of a task that has ended with 0xDD and arms the check that nothing writes it again.
  * The default task_dead hook does this; a test that deletes a task calls it right after the delete. */
