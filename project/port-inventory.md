@@ -109,6 +109,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/riscv32/arch.cmake` | cfg, isa | arch.cmake | keep | the RISC-V module (ADR 072): compiles the portable HAL files of `arch/xtensa_esp32s3/hal/` plus `reloc/loader_reloc_riscv.c`; `hal_wifi.c` only when a board enables the native WiFi driver |
 | `arch/riscv32/hal/hal_dsi_display.c` | api, inc, rtos | HAL | keep | the DSI bus, DPI scan-out and its vsync buffer flip (a FreeRTOS semaphore from the refresh ISR), PHY LDO and PPA behind `duneos/hal_dsi_display.h` (ADR 075); P4-only, every failure an -errno |
 | `arch/riscv32/hal/hal_usb.c` | api, inc | HAL | keep | the ESP32-P4's PHY selector, the two words that survive a reset, the low-power watchdog and the core reset behind `duneos/hal_usb.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
+| `arch/riscv32/hal/hal_usb_pin.c` | inc | HAL | keep | the ESP32-P4's pads 24 to 27 configured by plain register writes while the USB PHYs are swapped, behind `duneos/hal_usb_pin.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
 | `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
 | `arch/xtensa_esp32/hal/hal_eth.c` | api, inc, rtos | HAL | port | RMII EMAC; P4 EMAC clock and PHY pins differ |
 | `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |

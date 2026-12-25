@@ -291,7 +291,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
   switching it back on: a pad off for a few microseconds is already read by the receiver as a bus
   reset, the controller drops its address and the host, which saw nothing, talks to a device that
   no longer answers. So while the PHYs are swapped **the pad is never off, not for a microsecond**:
-  no ESP-IDF pin function is called on GPIO24-27. The kernel asks `duneos_hal_usb_pin_shared()`
+  no ESP-IDF pin function is called on GPIO 24 to 27. The kernel asks `duneos_hal_usb_pin_shared()`
   (`duneos/hal_usb.h`) and, when it is true, configures the pin with `duneos_hal_usb_pin_raw_*`
   (`hal_usb_pin.c`), plain writes of the IO MUX, the GPIO matrix and the output enable that touch
   no USB bit. GPIO24/25 are the live D- and D+: a pin request on them is refused with `EBUSY`. Mode
