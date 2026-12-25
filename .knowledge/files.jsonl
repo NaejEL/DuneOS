@@ -696,7 +696,7 @@
 {"lang": "cpp", "lines": 208, "path": "arch/xtensa_esp32/hal/hal_eth.c", "sha256": "3c587f44a8305961691a5debf5010b6ea62a27c9cd62321f90d5c8ab3344fb75", "size": 6572}
 {"lang": "cpp", "lines": 22, "path": "arch/xtensa_esp32/hal/hal_exec_ram.c", "sha256": "396915a513ddc993485f9fabbf70a2ec0a45d2c5f2bf8c22dac7d95f9ea43a35", "size": 728}
 {"lang": "cpp", "lines": 82, "path": "arch/xtensa_esp32/hal/hal_phy.c", "sha256": "e002f5928c99e03dc6bd745b93b7ff427352a217f8231edf46fae6acf89d95f9", "size": 2366}
-{"lang": "other", "lines": 196, "path": "arch/xtensa_esp32s3/arch.cmake", "sha256": "570f827734c4f9b4d93cf44fd451220ee5aa28bdb38f85ba4d7caaea38dddb67", "size": 10018}
+{"lang": "other", "lines": 196, "path": "arch/xtensa_esp32s3/arch.cmake", "sha256": "676b3424907df80c76baf87c32158d6c4d0ce8d81fe329f799981ace33ce7bda", "size": 10000}
 {"lang": "cpp", "lines": 132, "path": "arch/xtensa_esp32s3/hal/hal_adc.c", "sha256": "893d0f32f7fc16d3e8dd7e1b466e0f8b6d708f975e46cdf5ae22301330ea8be5", "size": 4136}
 {"lang": "cpp", "lines": 111, "path": "arch/xtensa_esp32s3/hal/hal_companion_hosted.c", "sha256": "3af7a7592d5b6858fe7bdcf08a3937c06d38eb863610af88577c890bd4db397c", "size": 3837}
 {"lang": "cpp", "lines": 287, "path": "arch/xtensa_esp32s3/hal/hal_encoder.c", "sha256": "cc188bd74b91dbedb06fd1642debb66fe54823360b25d1f1fa42b1cdd5b01306", "size": 10330}
@@ -716,7 +716,7 @@
 {"lang": "cpp", "lines": 120, "path": "arch/xtensa_esp32s3/hal/hal_pwm_probe.c", "sha256": "b1f159638e6374974daa8895c96da56dbbb2489fc7b9b181a88dce10c3b347b6", "size": 4580}
 {"lang": "cpp", "lines": 11, "path": "arch/xtensa_esp32s3/hal/hal_random.c", "sha256": "d49ade073ff1df5fe660ebf0033af047acd0ea92677848f5b40c65817bcbb435", "size": 240}
 {"lang": "cpp", "lines": 39, "path": "arch/xtensa_esp32s3/hal/hal_raw80211.c", "sha256": "3a9f860d0951a05274e797791d7226fd42410d2cbea88c3786bb000f2f0a5962", "size": 1169}
-{"lang": "cpp", "lines": 113, "path": "arch/xtensa_esp32s3/hal/hal_sleep.c", "sha256": "e16c01ccb223b534be61cbfeb21b77739af085d097a2ff221647fcdefdab3505", "size": 3819}
+{"lang": "cpp", "lines": 114, "path": "arch/xtensa_esp32s3/hal/hal_sleep.c", "sha256": "e63e88ad0dd0b0d4c0ac7b6d7a8fa9136e164f301946bbf3c9199bead155eb43", "size": 3839}
 {"lang": "cpp", "lines": 138, "path": "arch/xtensa_esp32s3/hal/hal_spi.c", "sha256": "a2caf7c52d56a9effedf3827222c5f57b2eb4353ec2ba1ffa0eb6e1bddae2be8", "size": 4209}
 {"lang": "cpp", "lines": 20, "path": "arch/xtensa_esp32s3/hal/hal_time.c", "sha256": "090944c880851e73c987087b4076665f04b4ac7cc2175d740581081927b44bae", "size": 472}
 {"lang": "cpp", "lines": 144, "path": "arch/xtensa_esp32s3/hal/hal_uart.c", "sha256": "387d64d7d4a9200a023c5744a6f5c7cb8cbaeeec7e079ad6241c407bdb2ee270", "size": 4668}

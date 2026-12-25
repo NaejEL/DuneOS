@@ -12,6 +12,7 @@
 #include <errno.h>
 
 #include "duneos/hal_gpio.h"
+#include "ll_idf.h"
 #include "esp_sleep.h"
 #include "esp_system.h"
 #include "hal/rtc_io_ll.h"
