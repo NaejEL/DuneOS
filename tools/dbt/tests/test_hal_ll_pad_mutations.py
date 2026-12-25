@@ -118,16 +118,16 @@ def build_uart(work, src_dir):
 BUILDERS = {"pad": build_pad, "gpio": build_gpio, "uart": build_uart}
 
 
-def run_all(base, name, text):
+def run_all(base, name, text, kinds=("pad", "gpio", "uart")):
     src = base / name / "inc"
     src.mkdir(parents=True)
     (src / "ll_pad.h").write_text(text)
-    return {kind: fn(base / name / kind_dir(kind), src) for kind, fn in BUILDERS.items()
-            for _ in [(base / name / kind_dir(kind)).mkdir(parents=True, exist_ok=True)]}
-
-
-def kind_dir(kind):
-    return f"w_{kind}"
+    out = {}
+    for kind in kinds:
+        work = base / name / f"w_{kind}"
+        work.mkdir(parents=True)
+        out[kind] = BUILDERS[kind](work, src)
+    return out
 
 
 @pytest.fixture(scope="module")
@@ -139,8 +139,9 @@ def results(tmp_path_factory):
         assert text.count(old) == 1, f"{name}: the mutated text is not in ll_pad.h exactly once"
         jobs[name] = text.replace(old, new)
     out = {"baseline": run_all(base, "baseline", text)}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        futures = {n: pool.submit(run_all, base, n, t) for n, t in jobs.items()}
+    # The UART test is timed: only the mutations that name it run it, two builds at a time.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        futures = {n: pool.submit(run_all, base, n, t, ("pad",) + MUTATIONS[n][2]) for n, t in jobs.items()}
         out.update({n: f.result() for n, f in futures.items()})
     return out
 
