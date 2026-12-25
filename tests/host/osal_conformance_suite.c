@@ -1470,6 +1470,8 @@ typedef struct {
     bool          recursive;
     osal_sem_t    held;
     osal_sem_t    go;
+    osal_sem_t    waiter_done;
+    volatile int  waiter_rc;
     volatile int  hog_stop;
     volatile int  hog_count;
 } boost_t;
@@ -1501,6 +1503,17 @@ static void boost_hog(void *raw)
     osal_task_suspend(NULL);
 }
 
+/* On two cores the hog and the waiter sit near the top of the priorities, the hog just below the
+ * waiter, both above every service and driver task of a live system and under the RTOS's own
+ * tasks. Nothing a service wakes on the holder's core during the round then makes that core
+ * choose again by itself, which would hide a backend that never asks it to: the hog keeps the
+ * core against anything lower. The round is short, so the idle and task watchdogs are not
+ * reached. On one core the hog stays under the runner, or nothing could give the holder its go. */
+#if OSAL_NUM_CORES >= 2
+#define BOOST_HOG_PRIO ((uint8_t)(osal_max_priority() - 5))
+#else
+#define BOOST_HOG_PRIO ((uint8_t)(PRIO_HELPER + 1))
+#endif
 #define BOOST_WAIT_MS 500
 
 static int boost_lock(boost_t *b, uint32_t ms)
@@ -1517,27 +1530,38 @@ static void boost_unlock(boost_t *b)
     }
 }
 
+static void boost_waiter(void *raw)
+{
+    boost_t *b = raw;
+    b->waiter_rc = boost_lock(b, BOOST_WAIT_MS);
+    if (b->waiter_rc == 0) {
+        boost_unlock(b);
+    }
+    osal_sem_give(b->waiter_done);
+    osal_task_suspend(NULL);
+}
+
 static void boost_round(bool recursive)
 {
     boost_t b = { .m = recursive ? NULL : osal_mutex_create(),
                   .rm = recursive ? osal_rmutex_create() : NULL, .recursive = recursive,
-                  .held = osal_sem_create_binary(), .go = osal_sem_create_binary() };
-    OSAL_CHECK((recursive ? b.rm != NULL : b.m != NULL) && b.held && b.go);
+                  .held = osal_sem_create_binary(), .go = osal_sem_create_binary(),
+                  .waiter_done = osal_sem_create_binary(), .waiter_rc = -1 };
+    OSAL_CHECK((recursive ? b.rm != NULL : b.m != NULL) && b.held && b.go && b.waiter_done);
     osal_task_t owner = spawn_small("c10bo", boost_owner, &b, FAR_CORE);
     OSAL_CHECK_INT(osal_sem_take(b.held, 2000), 0);
 
-    osal_task_t hog = spawn("c10bh", boost_hog, &b, PRIO_HELPER + 1, FAR_CORE);
+    osal_task_t hog = spawn("c10bh", boost_hog, &b, BOOST_HOG_PRIO, FAR_CORE);
     OSAL_CHECK(osal_conf_wait_flag(&b.hog_count, 1000));
     OSAL_CHECK_INT(osal_sem_give(b.go), 0);
 
-    int rc = boost_lock(&b, BOOST_WAIT_MS);
+    osal_task_t waiter = spawn("c10bw", boost_waiter, &b, (uint8_t)(BOOST_HOG_PRIO + 1), NEAR_CORE);
+    OSAL_CHECK_INT(osal_sem_take(b.waiter_done, BOOST_WAIT_MS + 2000), 0);
+    int rc = b.waiter_rc;
     if (osal_conf_mutex_inherits()) {
         OSAL_CHECK_INT(rc, 0);
     } else {
         OSAL_CHECK(rc == 0 || rc == -ETIMEDOUT);
-    }
-    if (rc == 0) {
-        boost_unlock(&b);
     }
 
     b.hog_stop = 1;
@@ -1545,6 +1569,7 @@ static void boost_round(bool recursive)
         OSAL_CHECK_INT(boost_lock(&b, 2000), 0);
         boost_unlock(&b);
     }
+    osal_task_delete(waiter);
     osal_task_delete(hog);
     osal_task_delete(owner);
     if (recursive) {
@@ -1554,6 +1579,7 @@ static void boost_round(bool recursive)
     }
     osal_sem_destroy(b.held);
     osal_sem_destroy(b.go);
+    osal_sem_destroy(b.waiter_done);
 }
 
 /* The holder is lower than a hog on its own core, so only a donated priority lets it run to

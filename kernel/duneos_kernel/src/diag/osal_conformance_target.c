@@ -50,11 +50,18 @@ extern volatile bool osal_freertos_diag_delete_stops_first;
 
 /* The seeded fault, run once on the target: the donation of C10 made but the holder's core not
  * asked to switch. The suite's own test must fail on it, or its pass above proves nothing. Not
- * counted in the totals (osal_conf_run_one leaves them alone). */
+ * counted in the totals (osal_conf_run_one leaves them alone). The suite's hog sits above every
+ * service and driver task, so only a task of the RTOS itself (esp_timer, WiFi, ipc) woken on the
+ * holder's core during the wait makes that core choose again and hides the fault: a rare event,
+ * hence a few tries, never a result that depends on which services the boot started. */
+#define BOOST_FAULT_TRIES 4
 static bool boost_fault_caught(void)
 {
     osal_freertos_diag_boost_yield = false;
-    int r = osal_conf_run_one("C10", "a_waiter_boosts_a_holder_starved_on_the_holders_core");
+    int r = 0;
+    for (int i = 0; i < BOOST_FAULT_TRIES && r != 1; i++) {
+        r = osal_conf_run_one("C10", "a_waiter_boosts_a_holder_starved_on_the_holders_core");
+    }
     osal_freertos_diag_boost_yield = true;
     klog_i(TAG, FAULT_MARK " no_boost_yield %s", r == 1 ? "CAUGHT" : "MISSED");
     printf(FAULT_MARK " no_boost_yield %s\n", r == 1 ? "CAUGHT" : "MISSED");
