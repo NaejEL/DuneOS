@@ -71,7 +71,7 @@ The chip calls `dsched_start()` on each core, `dsched_on_timer()`, `dsched_on_ip
 | 64-95 | Hard, app (32 levels) | FIFO or RR, always with a budget |
 | 128-159 | Hard, radio | FIFO, trusted, no budget |
 
-Compile-time defaults: 10 ms slice, FIFO/RR budget of 950 ms per 1000 ms, mutex chain limit of 16.
+Compile-time defaults: 10 ms slice, FIFO/RR budget of 950 ms per 1000 ms, mutex chain limit of 4.
 
 ### 4. Behaviour
 
@@ -122,7 +122,7 @@ Simulator tests run for 1, 2 and 4 virtual cores unless stated, all through `mak
   - The owner takes the highest waiter's level, on another core and through a chain of 3 mutexes.
   - It keeps the right level when it releases one of two contended mutexes.
   - It drops when a waiter times out, is suspended or is deleted.
-  - A chain of more than 16 stops there and is counted.
+  - A chain of more than 4 stops there and is counted.
 - [ ] AC8 — `test_dsched_service`: one-shot, reload, stop and re-arm. A stopped timer never fires afterwards, even if it was expiring on another core.
 - [ ] AC9 — A semaphore given inside a critical section, itself nested in another, wakes a higher task only at the outermost exit, on 1 and 2 cores.
 - [ ] AC10 — `test_osal_conformance_dsched_1`, `_2` and `_4` run the unchanged suite on the PC port: 50, 53 and 53 tests, `0 failed, 0 skipped`. Each binary passes 20 runs in a row; the log is given.
@@ -214,7 +214,7 @@ Simulator tests run for 1, 2 and 4 virtual cores unless stated, all through `mak
   Delivered sizes are pinned by `_Static_assert` on 32-bit builds. A row more than 25 % over its estimate is explained. The table names the compilers (`clang` for Cortex-M33). A missing compiler is an error that names it, never an empty cell.
 - [ ] AC22 — With 32 ready tasks, 32 timers and 32 waiters, the instrumented build gives, per call, the longest locked section in list nodes visited and in loads and stores.
   - No call visits more than 96 nodes (one pass over each of three lists), mutex chains apart.
-  - Chains are reported by depth, 1 to 16.
+  - Chains are reported by depth, 1 to 4.
   - The file converts the worst case to Xtensa cycles from the disassembly, marked as an estimate, next to the design's 620.
 - [ ] AC23 — With `DSCHED_NUM_CORES=1`, for all three instruction sets, the objects contain no reference to `dsched_port_lock`, `_unlock`, `_ipi` or `_core_id`, no atomic instruction and no steal function. Code and per-core record are smaller than with 2 cores.
 - [ ] AC24 — No image changes and the gates pass:
