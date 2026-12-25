@@ -25,7 +25,6 @@ endif()
 list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap_map.c"  # the S3's idle RAM; empty on every other chip
-    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep (ADR 067); the neutral power code reaches ESP-IDF's sleep API only here
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
@@ -71,6 +70,39 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_LEDSTRIP)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ledstrip.c")
+endif()
+
+# HAL-LL-01 stage LL-7 comparison builds, never a shipped image: DUNEOS_HAL_GPIO_BACKEND=idf in the
+# environment of the configure builds the previous GPIO-driver backend (hal_gpio_idf.c) instead of
+# hal_gpio.c, DUNEOS_HAL_GPIO_PROBE=1 adds the register read-back probe (hal_gpio_probe.c).
+# Same recording and warning as the PWM ones below.
+if("$ENV{DUNEOS_HAL_GPIO_BACKEND}" STREQUAL "idf")
+    set(_hal_gpio_idf ON)
+else()
+    set(_hal_gpio_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_GPIO_PROBE} AND NOT "$ENV{DUNEOS_HAL_GPIO_PROBE}" STREQUAL "0")
+    set(_hal_gpio_probe ON)
+else()
+    set(_hal_gpio_probe OFF)
+endif()
+if(NOT "${_hal_gpio_idf}/${_hal_gpio_probe}" STREQUAL "${DUNEOS_HAL_GPIO_BUILT}")
+    message(STATUS "DUNEOS_HAL_GPIO idf/probe: ${DUNEOS_HAL_GPIO_BUILT} -> ${_hal_gpio_idf}/${_hal_gpio_probe}")
+endif()
+set(DUNEOS_HAL_GPIO_BUILT "${_hal_gpio_idf}/${_hal_gpio_probe}" CACHE INTERNAL "GPIO backend and probe of the last configure")
+if(_hal_gpio_idf OR _hal_gpio_probe)
+    message(WARNING "DUNEOS_HAL_GPIO: this is a comparison build, not a shipped image")
+endif()
+if(_hal_gpio_idf)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_idf.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c")
+    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
+    # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
+endif()
+if(_hal_gpio_probe)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_probe.c")
 endif()
 
 # HAL-LL-01 comparison builds, never a shipped image, read from the environment of the configure
@@ -180,8 +212,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     xtensa              # kernel/duneos_kernel/src/supervisor.c:55
     esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq; hal/hal_sleep.c — esp_sleep.h
     esp_driver_uart     # hal/hal_uart.c:9
-    esp_driver_gpio     # hal/hal_gpio.c:9
-    esp_hal_gpio        # hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
+    esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_driver_spi      # hal/hal_spi.c:9
     esp_driver_i2s      # hal/hal_i2s.c:8
@@ -194,6 +225,11 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_timer           # hal/hal_time.c:10
     esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
 )                       # targets; the RMII impl is plain-ESP32 only
+
+# hal_gpio.c is written on hal/gpio_ll.h (esp_hal_gpio); the GPIO driver is only the comparison backend.
+if(_hal_gpio_idf)
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_gpio)  # hal/hal_gpio_idf.c:9
+endif()
 
 # hal_i2c.c is written on hal/i2c_ll.h (esp_hal_i2c); the I2C driver is only the comparison backend.
 if(_hal_i2c_idf)

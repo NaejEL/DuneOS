@@ -74,6 +74,23 @@ TESTS += test_hal_ll_pwm
 # register-level fake of the I2C block, once per chip shape
 TESTS += test_hal_ll_i2c_esp32 test_hal_ll_i2c_s3 test_hal_ll_i2c_p4
 
+# HAL-LL-01 LL-7: the shipped hal_gpio.c, staged so that its quoted includes reach ll_gpio_fake/,
+# against a recording fake of the GPIO block on the three chip layouts
+GPIO_HAL    := $(ROOT)/arch/xtensa_esp32s3/hal
+GPIO_CHIPS  := esp32 esp32s3 esp32p4
+TESTS += $(addprefix test_hal_ll_gpio_,$(GPIO_CHIPS))
+
+gpio_stage/hal_gpio.c: $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h
+	mkdir -p gpio_stage
+	cp $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h gpio_stage/
+
+test_hal_ll_gpio_esp32: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32 -Ill_gpio_fake -I$(KINC) test_hal_ll_gpio.c -o $@
+test_hal_ll_gpio_esp32s3: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32S3 -Ill_gpio_fake -I$(KINC) test_hal_ll_gpio.c -o $@
+test_hal_ll_gpio_esp32p4: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32P4 -Ill_gpio_fake -I$(KINC) test_hal_ll_gpio.c -o $@
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
@@ -2060,7 +2077,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -rf posix_suite/scratch
+	rm -rf posix_suite/scratch gpio_stage
 	rm -f frt_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker

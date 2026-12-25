@@ -33,6 +33,22 @@ No board pays RAM. The boards with a PWM backlight also stop allocating the driv
 | median idle INTERNAL free over 3 boots | not measured | not measured | board run, `tests/board/hal-ll-pwm.yaml` |
 | flash growth at most 1 KiB | 5568 B less | 8346 B less | met |
 
+## LL-7 (GPIO), before and after, per board
+
+"Before" is the parent commit 2ef6277d, "after" the LL-7 branch, both built on ESP-IDF 6.1.1 from clean worktrees, 2026-12-25. Bytes of the ELF's loaded sections.
+
+| Board | IRAM before / after | DRAM data+bss before / after | Flash text+rodata before / after | Flash change | `_heap_start` (and `_iram_end` on the ESP32) |
+| --- | --- | --- | --- | --- | --- |
+| CardPuter | 57303 / 57223 | 61535 / 61519 | 1150562 / 1151594 | +1032 | -16 |
+| T-Embed (build of 9a24c3c4) | 65483 / 65403 | 69275 / 69259 | 1176758 / 1177354 | +596 | -16 |
+| M5Stack Core | 56683 / 56635 | 55079 / 55079 | 1050106 / 1052402 | +2296 | 0 (`_iram_end` -48: 48 B of IRAM remainder gained) |
+| kincony-A16 (build of 9a24c3c4) | 55891 / 55843 | 53827 / 53827 | 1003606 / 1004542 | +936 | 0 (`_iram_end` -48) |
+| Guition (build of 9a24c3c4) | 64742 / 64722 | 62022 / 62022 | 1014440 / 1015382 | +942 | 0 |
+
+Static data is 16 B lower than the base on the two S3 boards (the lock and the table pointer are one 12 B object, and two read-only tables, `s_cjson_hooks` in the loader and `s_string_desc` in the USB driver, left `.data` for flash) and equal on the others. The run-time heap is unchanged by construction: the handler table is `GPIO_NUM_MAX` entries of 8 B, allocated on the first interrupt request exactly as ESP-IDF's service allocated it. The three entry points of ESP-IDF's interrupt service are wrapped onto the one table in every image. The comparison backend and the probe are in no image.
+
+Flash grows by 0.6 to 2.3 KB, the Core most. By symbol on the Core: `config_pin` +446, `duneos_hal_gpio_release` +286, `service_ensure` +269, `rtc_deinit` +247, `isr_loop` +245, `output_enable`/`output_disable` +169/+164, the four pull helpers (`pullup_en`, `pullup_dis`, `pulldown_en`, `pulldown_dis`) +572 together, `rtcio_ll_function_select` +158, `pin_intr_enable_on_core` +153, against -108 to -297 for the ESP-IDF functions that left (`gpio_isr_loop`, `gpio_set_pull_mode`, `gpio_reset_pin`, `gpio_isr_handler_add`/`_remove`, `gpio_isr_register`, `gpio_install_isr_service`, `gpio_intr_service`: about -1800 B). The driver's `gpio.c` is still linked beside ours, for what stays on ESP-IDF's GPIO driver: `sleep_modes.c` (`gpio_pullup_en`, `gpio_hold_en` and the pull calls: it stays as long as ESP-IDF's sleep code does), `sdspi_host.c` (`gpio_config`, `gpio_set_level`, `gpio_get_level`, `gpio_intr_enable`), `spi_common.c` (`gpio_func_sel`, `gpio_iomux_*`, `gpio_matrix_*`), `i2c_common.c` and `i2c_master.c`, `rmt_tx.c`, `uart.c` and `phy_common.c` (`gpio_config`). The growth will not go away with the SPI and RMT stages alone: I2C, UART and the PHY layer are on the list too, and `sleep_modes.c` is ESP-IDF's own. Only when the last of those has left does `gpio.c` leave and the stage become a net saving. What could be cut now without weakening a check: the four pull helpers can become one routine taking the two bits, about 300 B on the ESP32 (the host tests pin the order of the pull writes, so a reordering is caught); this is not done in this stage.
+
 ## What the stages can win back on the M5Stack Core
 
 ESP-IDF 6.1.1 costs the Core 2576 B of heap. LL-1 returns nothing there. **LL-5 (I2C), LL-6 (UART) and LL-4 (RMT) together return about 2584 B at idle, computed**, which is the whole cost with 8 B to spare, and about 3144 B while an app holds the LED bars. LL-5 and LL-6 alone return 2496 B. All three are needed to reach the figure, and the UART's part needs the console to leave ESP-IDF's driver (it can, see below).
