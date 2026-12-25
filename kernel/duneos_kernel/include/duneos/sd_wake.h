@@ -48,8 +48,9 @@ typedef struct {
 
 /* Whether the mount goes on to the bring-up after a run that said rc. Only a busy line is
  * ever refused. A line that read nothing but 0x00 on a power-on boot is not a busy card:
- * the card was powered a moment ago and does not drive its data-out before the first
- * CMD0, so an undriven line may read low; no write of ours is in progress. Anywhere else
+ * a card powered a moment ago does not drive its data-out before the first CMD0, so an
+ * undriven line may read low. The EN pin reports the same reset with the card still
+ * powered; only a line at 0x00 for over 1 s then gets this CMD0. Anywhere else
  * (a warm boot, a remount) the card may be programming and no command is sent. */
 bool sd_wake_mount_may_proceed(int rc, const sd_wake_result_t *r, bool power_on_boot);
 

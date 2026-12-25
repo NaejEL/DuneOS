@@ -804,7 +804,8 @@ static int sd_wake_card(bool force_full, sd_wake_result_t *r)
             gpio_set_direction((gpio_num_t)DUNEOS_SD_CS_PIN, GPIO_MODE_OUTPUT);
             /* A card does not drive its data-out until the first CMD0: without a pull-up the
              * undriven line may read 0x00, which is the card's busy level. */
-            gpio_set_pull_mode((gpio_num_t)DUNEOS_SD_MISO_PIN, GPIO_PULLUP_ONLY);
+            if (gpio_set_pull_mode((gpio_num_t)DUNEOS_SD_MISO_PIN, GPIO_PULLUP_ONLY) != ESP_OK)
+                klog_w(TAG, "SD MISO: no internal pull-up on this pin, the board needs one");
             sd_wake_io_t io = { &h, sd_wake_io_clocks, sd_wake_io_xfer };
             rc = sd_wake_run(&io, force_full, r);
             if (r->full && rc == 0)
