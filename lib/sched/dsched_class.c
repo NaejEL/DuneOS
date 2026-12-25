@@ -2,7 +2,8 @@
  * dsched_class.c — classes, budgets, weights, placement, accounting (ADR 086, SPEC-SCHED-01 S3).
  *
  * Three kinds of task, told apart by their level (dsched.h):
- *   trusted  levels 2-31, 40, 128-159: FIFO or RR, no budget, never demoted.
+ *   trusted  every other level from 2 up (services 2-31, timer service 40, radio 128-159): FIFO or RR, no
+ *            budget, never demoted. Levels between the named ranges are accepted as trusted.
  *   hard     levels 64-95: FIFO or RR with a budget per window. A task that spends it is demoted: it runs
  *            as an ordinary task, behind every ordinary task that is not demoted, until its window ends.
  *   ordinary level 1: ordered by weighted consumed time (cls.vtime), Linux's weights.
@@ -63,15 +64,10 @@ int dsched_class_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg)
         if (cfg->nice < -20 || cfg->nice > 19) {
             return -DSCHED_EINVAL;
         }
-    } else if (lv >= DSCHED_LEVEL_SERVICE_MIN && lv <= DSCHED_LEVEL_SERVICE_MAX) {
-        trusted = true;
-    } else if (lv == DSCHED_LEVEL_TIMER_SERVICE || (lv >= DSCHED_LEVEL_RADIO_MIN && lv <= DSCHED_LEVEL_RADIO_MAX)) {
-        trusted = cfg->policy == DSCHED_FIFO;
-        if (!trusted) {
-            return -DSCHED_EINVAL;
-        }
     } else if (lv >= DSCHED_LEVEL_HARD_MIN && lv <= DSCHED_LEVEL_HARD_MAX) {
         hard = true;
+    } else if (lv >= DSCHED_LEVEL_SERVICE_MIN) {
+        trusted = true;
     } else {
         return -DSCHED_EINVAL;
     }
@@ -344,6 +340,8 @@ dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now)
                 }
             } else if (!is_demoted(t) && t->cls.left_us == 0u) {
                 demote(t);
+                t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
+                dsched_port_switch_request();
                 over = t;
             }
         }
@@ -374,7 +372,7 @@ static dsched_task_t *find_steal(unsigned c)
     dsched_task_t *best = NULL;
     for (unsigned o = 0; o < DSCHED_NUM_CORES; o++) {
         const dsched_core_t *k = dsched_core(o);
-        if (o == c || !k->started) {
+        if (o == c) {
             continue;
         }
         for (dsched_node_t *n = k->rq.next; n != &k->rq; n = n->next) {
@@ -448,27 +446,25 @@ void dsched_place_notify_locked(dsched_task_t *t)
 /* --- Readings --------------------------------------------------------------------------------------- */
 
 /* Up to now, the interval being run included, so that the consumed time of every task plus the idle time
- * of every core is the time that passed. */
+ * of every core is the time that passed. Read without the lock (U5): a statistic, and it can be asked
+ * from outside any critical section; a 64-bit value may be torn on a 32-bit chip while the task runs. */
 uint64_t dsched_task_consumed_us(const dsched_task_t *t)
 {
-    dsched_irq_t s = dsched_lock();
     uint64_t v = t->consumed_us;
-    if (t->on_core != 0u && !is_idle(t)) {
-        v += dsched_port_now_us() - dsched_core((unsigned)t->on_core - 1u)->stamp_us;
+    unsigned oc = t->on_core;
+    if (oc != 0u && !is_idle(t)) {
+        v += dsched_port_now_us() - dsched_core(oc - 1u)->stamp_us;
     }
-    dsched_unlock(s);
     return v;
 }
 
 uint64_t dsched_core_idle_us(unsigned core)
 {
-    dsched_irq_t s = dsched_lock();
     const dsched_core_t *k = dsched_core(core);
     uint64_t v = k->idle_us;
     if (k->cur != NULL && is_idle(k->cur)) {
         v += dsched_port_now_us() - k->stamp_us;
     }
-    dsched_unlock(s);
     return v;
 }
 
