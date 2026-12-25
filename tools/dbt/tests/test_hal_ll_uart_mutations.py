@@ -64,7 +64,7 @@ MUTATIONS = {
     'failed_takeover_keeps_new_rate': ('(void)baud_apply(h->hw, ll_clk_src_hz(h->old_src, false), h->old_baud);', '(void)0;'),
     'failed_takeover_keeps_new_clock': ('uart_ll_set_sclk(h->hw, (soc_module_clk_t)h->old_src);', '(void)0;'),
     'restore_after_success_too': ('if (h->old_baud && !h->intr_up_ok)', 'if (h->old_baud)'),
-    'pads_before_interrupt': ('        pins_release(h);\n        LL_PERIPH', '        LL_PERIPH'),
+    'pads_before_interrupt': ('        pins_release(h);\n        LL_PERIPH', '        (void)pins_release;\n        LL_PERIPH'),
     'console_pads_released': ('    if (h->console) {\n        if (h->old_baud', '    if (h->console) {\n        pins_release(h);\n        if (h->old_baud'),
     'zero_len_read_blocks': ('    if (len == 0)\n        return 0;\n    for (;;) {', '    for (;;) {'),
 }
