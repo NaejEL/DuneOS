@@ -20,7 +20,7 @@
 #include "esp_private/gpio.h"
 #include "hal/gpio_ll.h"
 
-static inline void ll_pad_mcu_sel_only(int gpio, uint32_t func)
+static inline __attribute__((always_inline)) void ll_pad_mcu_sel_only(int gpio, uint32_t func)
 {
 #if CONFIG_IDF_TARGET_ESP32P4
     IO_MUX.gpio[gpio].mcu_sel = func;
@@ -29,27 +29,27 @@ static inline void ll_pad_mcu_sel_only(int gpio, uint32_t func)
 #endif
 }
 
-static inline void ll_pad_func_sel(gpio_dev_t *g, int gpio, uint32_t func)
+static inline __attribute__((always_inline)) void ll_pad_func_sel(gpio_dev_t *g, uint8_t gpio, uint32_t func)
 {
     if (duneos_hal_usb_pin_shared(gpio))
         ll_pad_mcu_sel_only(gpio, func);
     else
-        gpio_ll_func_sel(g, (uint8_t)gpio, func);
+        gpio_ll_func_sel(g, gpio, func);
 }
 
-static inline void ll_pad_pullup_dis(gpio_dev_t *g, int gpio)
+static inline __attribute__((always_inline)) void ll_pad_pullup_dis(gpio_dev_t *g, uint32_t gpio)
 {
     if (duneos_hal_usb_pin_shared(gpio)) {
 #if CONFIG_IDF_TARGET_ESP32P4
         IO_MUX.gpio[gpio].fun_wpu = 0;
 #endif
     } else {
-        gpio_ll_pullup_dis(g, (uint32_t)gpio);
+        gpio_ll_pullup_dis(g, gpio);
     }
 }
 
 /* gpio_matrix_output(): function GPIO, the signal on the output, the output enabled last. */
-static inline void ll_pad_matrix_out(int gpio, uint32_t signal_idx)
+static inline __attribute__((always_inline)) void ll_pad_matrix_out(int gpio, uint32_t signal_idx)
 {
     if (duneos_hal_usb_pin_shared(gpio)) {
         gpio_dev_t *g = GPIO_LL_GET_HW(0);
@@ -61,7 +61,7 @@ static inline void ll_pad_matrix_out(int gpio, uint32_t signal_idx)
     }
 }
 
-static inline void ll_pad_iomux_out(int gpio, int func)
+static inline __attribute__((always_inline)) void ll_pad_iomux_out(int gpio, int func)
 {
     if (duneos_hal_usb_pin_shared(gpio))
         ll_pad_mcu_sel_only(gpio, (uint32_t)func);
@@ -69,7 +69,7 @@ static inline void ll_pad_iomux_out(int gpio, int func)
         (void)gpio_iomux_output((gpio_num_t)gpio, func);
 }
 
-static inline void ll_pad_iomux_in(int gpio, int func, uint32_t signal_idx)
+static inline __attribute__((always_inline)) void ll_pad_iomux_in(int gpio, int func, uint32_t signal_idx)
 {
     if (duneos_hal_usb_pin_shared(gpio)) {
         gpio_dev_t *g = GPIO_LL_GET_HW(0);

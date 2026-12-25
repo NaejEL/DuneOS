@@ -20,15 +20,15 @@ KINC = ROOT / "kernel" / "duneos_kernel" / "include"
 SHIPPED = HAL / "ll_pad.h"
 CFLAGS = ["-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-D_POSIX_C_SOURCE=200809L"]
 
-ALWAYS_LL_FUNC = ("    if (duneos_hal_usb_pin_shared(gpio))\n        ll_pad_mcu_sel_only(gpio, func);\n    else\n        gpio_ll_func_sel(g, (uint8_t)gpio, func);",
-                  "    gpio_ll_func_sel(g, (uint8_t)gpio, func);")
+ALWAYS_LL_FUNC = ("    if (duneos_hal_usb_pin_shared(gpio))\n        ll_pad_mcu_sel_only(gpio, func);\n    else\n        gpio_ll_func_sel(g, gpio, func);",
+                  "    gpio_ll_func_sel(g, gpio, func);")
 
 # name: (text in ll_pad.h, replacement, the host tests besides the pad test that must catch it)
 MUTATIONS = {
     "func_sel_always_the_ll_call": (*ALWAYS_LL_FUNC, ("gpio", "uart")),
     "func_sel_shared_goes_to_the_ll_call": (
         "    if (duneos_hal_usb_pin_shared(gpio))\n        ll_pad_mcu_sel_only(gpio, func);",
-        "    if (duneos_hal_usb_pin_shared(gpio))\n        gpio_ll_func_sel(g, (uint8_t)gpio, func);", ("gpio", "uart")),
+        "    if (duneos_hal_usb_pin_shared(gpio))\n        gpio_ll_func_sel(g, gpio, func);", ("gpio", "uart")),
     "mcu_sel_only_calls_the_ll_call": (
         "    IO_MUX.gpio[gpio].mcu_sel = func;\n#else", "    gpio_ll_func_sel(GPIO_LL_GET_HW(0), (uint8_t)gpio, func);\n#else", ("gpio", "uart")),
     "mcu_sel_only_wrong_field": (
@@ -37,11 +37,11 @@ MUTATIONS = {
         "    if (duneos_hal_usb_pin_shared(gpio))\n        ll_pad_mcu_sel_only(gpio, func);",
         "    if (!duneos_hal_usb_pin_shared(gpio))\n        ll_pad_mcu_sel_only(gpio, func);", ("gpio", "uart")),
     "pullup_always_the_ll_call": (
-        "    if (duneos_hal_usb_pin_shared(gpio)) {\n#if CONFIG_IDF_TARGET_ESP32P4\n        IO_MUX.gpio[gpio].fun_wpu = 0;\n#endif\n    } else {\n        gpio_ll_pullup_dis(g, (uint32_t)gpio);\n    }",
-        "    gpio_ll_pullup_dis(g, (uint32_t)gpio);", ("gpio",)),
+        "    if (duneos_hal_usb_pin_shared(gpio)) {\n#if CONFIG_IDF_TARGET_ESP32P4\n        IO_MUX.gpio[gpio].fun_wpu = 0;\n#endif\n    } else {\n        gpio_ll_pullup_dis(g, gpio);\n    }",
+        "    gpio_ll_pullup_dis(g, gpio);", ("gpio",)),
     "pullup_shared_goes_to_the_ll_call": (
         "#if CONFIG_IDF_TARGET_ESP32P4\n        IO_MUX.gpio[gpio].fun_wpu = 0;\n#endif\n    } else {",
-        "        gpio_ll_pullup_dis(g, (uint32_t)gpio);\n    } else {", ("gpio",)),
+        "        gpio_ll_pullup_dis(g, gpio);\n    } else {", ("gpio",)),
     "pullup_shared_leaves_the_pull_up": (
         "        IO_MUX.gpio[gpio].fun_wpu = 0;\n#endif\n    } else {", "        IO_MUX.gpio[gpio].fun_wpu = 1;\n#endif\n    } else {", ("gpio",)),
     "matrix_out_always_the_driver": (

@@ -228,7 +228,7 @@ def test_the_pad_header_asks_the_connector_predicate_before_every_raw_call():
     text = strip_comments(read_index()["arch/xtensa_esp32s3/hal/ll_pad.h"])
     for fn in ("ll_pad_func_sel", "ll_pad_pullup_dis", "ll_pad_matrix_out", "ll_pad_iomux_out",
                "ll_pad_iomux_in"):
-        body = re.search(rf"static inline \w+ {fn}\(.*?\n}}\n", text, re.S).group(0)
+        body = re.search(rf"static inline __attribute__\(\(always_inline\)\) \w+ {fn}\(.*?\n}}\n", text, re.S).group(0)
         assert "duneos_hal_usb_pin_shared(gpio)" in body, fn
 
 
