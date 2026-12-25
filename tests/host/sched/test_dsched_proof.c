@@ -95,6 +95,35 @@ static void test_round_robin_equals_both_run_under_a_preemptor_faster_than_a_sli
     }
 }
 
+/* ---- Round robin: equals share the core under a preemptor that an interrupt wakes more often than a slice ---- */
+
+static dsched_sem_t ri_s;
+
+static void ri_high(void *a)
+{
+    (void)a;
+    for (;;) {
+        (void)dsched_sem_take(&ri_s, DSCHED_FOREVER);
+        sim_work(50);
+    }
+}
+static void ri_kick(void *a) { (void)a; (void)dsched_sem_give(&ri_s, NULL); }
+
+static void test_round_robin_equals_both_run_under_a_preemptor_woken_by_interrupts(void)
+{
+    sim_begin(1, NULL);
+    dsched_sem_init(&ri_s, 1, 0);
+    dsched_task_t *x = sp("x", spin_main, NULL, 5, DSCHED_RR, 0);
+    dsched_task_t *y = sp("y", spin_main, NULL, 5, DSCHED_RR, 0);
+    sp("h", ri_high, NULL, 20, DSCHED_FIFO, 0);
+    for (uint64_t t = 3000; t < 2000000; t += 4000) {
+        sim_at(t, 0, ri_kick, NULL);
+    }
+    sim_finish(2000000);
+    CHECK(dsched_task_consumed_us(x) >= 800000u);
+    CHECK(dsched_task_consumed_us(y) >= 800000u);
+}
+
 /* ---- An ordinary task with a long history is not made to wait for the whole of it ---- */
 
 static dsched_sem_t oh_s;
@@ -492,6 +521,7 @@ int main(void)
 {
     test_an_owner_waiting_in_the_ready_queue_runs_ahead_of_tasks_the_waiter_outranks();
     test_round_robin_equals_both_run_under_a_preemptor_faster_than_a_slice();
+    test_round_robin_equals_both_run_under_a_preemptor_woken_by_interrupts();
     test_an_ordinary_task_with_sixty_seconds_of_history_answers_within_a_fraction_of_a_second();
     test_an_any_task_preempted_on_its_home_core_finishes_on_an_idle_one();
     test_two_any_tasks_woken_together_run_on_two_idle_cores();

@@ -184,6 +184,11 @@ mut(41, "a chain longer than the limit keeps a level it no longer has to give", 
     "    if (inh > o->inh && s_chain >= DSCHED_MUTEX_CHAIN_MAX) {", "    if (s_chain >= DSCHED_MUTEX_CHAIN_MAX) {")])
 
 
+mut(42, "a round-robin task preempted before its slice was updated gets a new slice", [("dsched.c",
+    "                    t->slice_left = slice_units(k->slice_end, now);\n                }\n            }\n            dsched_rq_insert_locked(t, front);",
+    "                    t->slice_left = 0u;\n                }\n            }\n            dsched_rq_insert_locked(t, front);")])
+
+
 def apply(libdir, edits):
     for fname, old, new in edits:
         p = os.path.join(libdir, fname)
