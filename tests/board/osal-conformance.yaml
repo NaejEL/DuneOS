@@ -17,6 +17,8 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
+    # Without `starved` and `stack overflow`: clauses carry those words in their names.
+    alerts_pattern: 'backtrace|guru|panic|corrupt|liveness|task watchdog|alloc failed'
     save: osal-conformance-klog.txt
     timeout: 60
     expect:
