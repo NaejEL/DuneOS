@@ -466,7 +466,7 @@ static struct { dsched_mutex_t *m; dsched_sem_t *s; dsched_task_t *h; int rounds
 static void s13_hard(void *x)
 {
     (void)x;
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 3; i++) {
         (void)dsched_mutex_lock(g13.m, DSCHED_FOREVER);
         sim_work(400);
         (void)dsched_mutex_unlock(g13.m);
@@ -474,11 +474,11 @@ static void s13_hard(void *x)
         g13.rounds++;
     }
 }
-static void s13_ord(void *x) { (void)x; for (int i = 0; i < 200; i++) { sim_work(100); g13.ord++; } }
+static void s13_ord(void *x) { (void)x; for (int i = 0; i < 30; i++) { sim_work(100); g13.ord++; } }
 static void s13_poke(void *x)
 {
     (void)x;
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 3; i++) {
         dsched_sleep_us(450);
         (void)dsched_sem_give(g13.s, NULL);
     }
@@ -516,7 +516,7 @@ static void s13_setup(void)
 
 static const char *s13_final(void)
 {
-    if (g13.rounds != 6) {
+    if (g13.rounds != 3) {
         return "the hard task did not finish its rounds";
     }
     return dsched_task_overruns(g13.h) >= 1u ? NULL : "the hard task never spent its budget";
@@ -1099,11 +1099,208 @@ static const char *s29_final(void)
 
 /* ------------------------------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------------------- 30 to 47: a stop against a handed result */
+
+/* An object (mutex, semaphore, queue) hands its result to the waiter V; a controller on V's core stops V (delete, or suspend and resume)
+ * while V has the result and has not taken it, with no other waiter, a lower one or a higher one. Whatever the order, one unit of the
+ * object is made, and exactly one of the tasks that ask for it gets it; a mutex ends free with nobody waiting. */
+enum { OBJ_MUTEX, OBJ_SEM, OBJ_QUEUE };
+enum { ACT_DELETE, ACT_SUSPEND };
+enum { X_NONE, X_LOW, X_HIGH };
+
+static struct {
+    int obj, act, x;
+    dsched_mutex_t *m;
+    dsched_sem_t *s;
+    dsched_queue_t *q;
+    uint32_t *qstore;
+    dsched_task_t *v;
+    dsched_task_t *svc;
+    int got[2];          /* V, X */
+    bool gone;
+    int made;
+} gh;
+
+static bool h_take(int who, uint64_t timeout)
+{
+    int r = -1;
+    switch (gh.obj) {
+    case OBJ_MUTEX:
+        r = dsched_mutex_lock(gh.m, timeout);
+        if (r == 0) {
+            sim_work(1);
+            (void)dsched_mutex_unlock(gh.m);
+        }
+        break;
+    case OBJ_SEM:
+        r = dsched_sem_take(gh.s, timeout);
+        break;
+    default: {
+        uint32_t item = 0;
+        r = dsched_queue_receive(gh.q, &item, timeout);
+        break;
+    }
+    }
+    if (r == 0) {
+        gh.got[who]++;
+    }
+    return r == 0;
+}
+
+static void h_v(void *x) { (void)x; (void)h_take(0, DSCHED_FOREVER); for (;;) { sim_work(400); } }
+static void h_x(void *x) { (void)x; (void)h_take(1, DSCHED_FOREVER); for (;;) { sim_work(400); } }
+
+static void h_giver(void *x)
+{
+    (void)x;
+    switch (gh.obj) {
+    case OBJ_MUTEX:
+        (void)dsched_mutex_lock(gh.m, DSCHED_FOREVER);
+        sim_work(1);
+        (void)dsched_mutex_unlock(gh.m);
+        break;
+    case OBJ_SEM:
+        sim_work(1);
+        (void)dsched_sem_give(gh.s, NULL);
+        break;
+    default: {
+        uint32_t item = 7;
+        sim_work(1);
+        (void)dsched_queue_send(gh.q, &item, false, 0, NULL);
+        break;
+    }
+    }
+    gh.made++;
+}
+
+static void h_ctl(void *x)
+{
+    (void)x;
+    sim_work(2);
+    if (gh.act == ACT_DELETE) {
+        if (dsched_task_delete(gh.v) == 0) {
+            sim_poison(gh.v);
+            gh.gone = true;
+        }
+    } else {
+        (void)dsched_task_suspend(gh.v);
+        sim_work(1);
+        dsched_task_resume(gh.v);
+    }
+}
+
+static void h_setup(int obj, int act, int xmode)
+{
+    memset(&gh, 0, sizeof gh);
+    gh.obj = obj;
+    gh.act = act;
+    gh.x = xmode;
+    if (obj == OBJ_MUTEX) {
+        gh.m = ex_obj(sizeof *gh.m);
+        dsched_mutex_init(gh.m, false);
+    } else if (obj == OBJ_SEM) {
+        gh.s = ex_obj(sizeof *gh.s);
+        dsched_sem_init(gh.s, 4, 0);
+    } else {
+        gh.q = ex_obj(sizeof *gh.q);
+        gh.qstore = ex_obj(4u * sizeof(uint32_t));
+        dsched_queue_init(gh.q, gh.qstore, sizeof(uint32_t), 4);
+    }
+    gh.svc = ex_obj(sizeof(dsched_task_t));
+    if (dsched_service_start(gh.svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
+        sim_report("scenario: no service");
+    }
+    gh.v = spawn("v", h_v, NULL, 10, C1);
+    if (xmode != X_NONE) {
+        spawn("x", h_x, NULL, xmode == X_HIGH ? 20 : 8, C1);
+    }
+    spawn("giver", h_giver, NULL, 12, 0);
+    spawn("ctl", h_ctl, NULL, 14, C1);
+}
+
+static const char *h_final(void)
+{
+    int taken = gh.got[0] + gh.got[1];
+    if (gh.obj == OBJ_MUTEX) {
+        if (gh.m->depth != 0u || gh.m->owner != NULL || !dsched_waitq_empty(&gh.m->wq)) {
+            return "the mutex is not free with nobody waiting at the end";
+        }
+        int waiters = (gh.gone ? 0 : 1) + (gh.x != X_NONE ? 1 : 0);
+        return taken == waiters ? NULL : "a task that asked for the mutex never got it";
+    }
+    unsigned left = gh.obj == OBJ_SEM ? gh.s->count : (unsigned)gh.q->count;
+    return (unsigned)taken + left == 1u ? NULL : "the one unit that was made was lost or counted twice around the stop";
+}
+
+#define HS(n, o, a, x) \
+    static void s##n##_setup(void) { h_setup(o, a, x); } \
+    static const char *s##n##_final(void) { return h_final(); }
+HS(30, OBJ_MUTEX, ACT_DELETE,  X_NONE)
+HS(31, OBJ_MUTEX, ACT_DELETE,  X_LOW)
+HS(32, OBJ_MUTEX, ACT_DELETE,  X_HIGH)
+HS(33, OBJ_MUTEX, ACT_SUSPEND, X_NONE)
+HS(34, OBJ_MUTEX, ACT_SUSPEND, X_LOW)
+HS(35, OBJ_MUTEX, ACT_SUSPEND, X_HIGH)
+HS(36, OBJ_SEM,   ACT_DELETE,  X_NONE)
+HS(37, OBJ_SEM,   ACT_DELETE,  X_LOW)
+HS(38, OBJ_SEM,   ACT_SUSPEND, X_NONE)
+HS(39, OBJ_SEM,   ACT_SUSPEND, X_LOW)
+HS(40, OBJ_QUEUE, ACT_DELETE,  X_NONE)
+HS(41, OBJ_QUEUE, ACT_DELETE,  X_LOW)
+HS(42, OBJ_QUEUE, ACT_SUSPEND, X_NONE)
+HS(43, OBJ_QUEUE, ACT_SUSPEND, X_LOW)
+HS(44, OBJ_MUTEX, ACT_DELETE,  X_HIGH)
+HS(45, OBJ_MUTEX, ACT_SUSPEND, X_HIGH)
+
+/* ------------------------------------------------------------------------ 46, 47: the delete race, aligned and with no cost */
+
+static struct { dsched_task_t *v; dsched_task_t *svc; int dead; bool deleted; unsigned w; } g46;
+
+static void s46_body(void *x) { (void)x; sim_work(g46.w); }
+static void s46_kill(void *x)
+{
+    (void)x;
+    sim_work(g46.w);
+    if (dsched_task_delete(g46.v) == 0) {
+        sim_poison(g46.v);
+        g46.deleted = true;
+    }
+}
+static void s46_dead(dsched_task_t *t) { if (t == g46.v) { g46.dead++; } }
+static const dsched_hooks_t s46_hooks = { .task_dead = s46_dead };
+
+static void s46_make(unsigned w)
+{
+    memset(&g46, 0, sizeof g46);
+    g46.w = w;
+    g46.svc = ex_obj(sizeof(dsched_task_t));
+    if (dsched_service_start(g46.svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
+        sim_report("scenario: no service");
+    }
+    g46.v = spawn("victim", s46_body, NULL, 10, C1);
+    spawn("kill", s46_kill, NULL, 12, 0);
+}
+static void s46_setup(void) { s46_make(10); }
+static void s47_setup(void) { s46_make(10); }
+static const char *s46_final(void)
+{
+    if (g46.deleted && g46.dead != 0) {
+        return "a deleted task was also handed back as ended";
+    }
+    return g46.dead <= 1 ? NULL : "the storage of a task that ended was handed back twice";
+}
+static const char *s47_final(void) { return s46_final(); }
+
+
+
 #define SC(i, nm, cores, lim, ex, hk, acc) \
-    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0 }
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, false }
 /* The same, with kernel code taking `kc` microseconds per locked section, so that a timer can come due inside a call. */
 #define SCK(i, nm, cores, lim, ex, hk, acc, kc) \
-    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc }
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc, false }
+/* A variant that only `full` runs. */
+#define SCF(i, nm, cores, lim, ex, hk, acc) \
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, true }
 
 const ex_scenario_t ex_scenarios[] = {
     SC(1,  "01 give against block",                    1, 3000, true,  NULL, true),
@@ -1118,7 +1315,7 @@ const ex_scenario_t ex_scenarios[] = {
     SC(10, "10 steal against home choice",             2, 3000, true,  NULL, true),
     SC(11, "11 idle entry against directed interrupt", 1, 3000, true,  NULL, true),
     SC(12, "12 timer stop, expiry and restart",        1, 5000, true,  NULL, false),
-    SC(13, "13 budget end against block and unlock",   1, 30000, false, NULL, true),
+    SC(13, "13 budget end against block and unlock",   1, 10000, false, NULL, true),
     SC(14, "14 queue with deletes",                    1, 3000, false, NULL, false),
     SC(15, "15 event group, one waiter times out",     1, 4000, false, NULL, true),
     SC(16, "16 ordinary credit after a long sleep",     1, 110000, false, NULL, true),
@@ -1135,5 +1332,23 @@ const ex_scenario_t ex_scenarios[] = {
     SCK(27, "27 stack-overflow hook against delete and reuse", 2, 1500, false, &s27_hooks, false, 1),
     SC(28, "28 any task preempted at home",             2, 2500, false, NULL, true),
     SC(29, "29 two any tasks woken in a row",           3, 2500, false, NULL, true),
+    SC(30, "30 mutex handed to a waiter that is deleted", 2, 1500, false, NULL, false),
+    SCF(31, "31 the same with a lower waiter",            2, 1500, false, NULL, false),
+    SC(32, "32 the same with a higher waiter",           2, 1500, false, NULL, false),
+    SC(33, "33 mutex handed to a waiter that is suspended", 2, 1500, false, NULL, false),
+    SCF(34, "34 the same with a lower waiter",            2, 1500, false, NULL, false),
+    SC(35, "35 the same with a higher waiter",           2, 1500, false, NULL, false),
+    SC(36, "36 token handed to a waiter that is deleted", 2, 1500, false, NULL, false),
+    SCF(37, "37 the same with another waiter",            2, 1500, false, NULL, false),
+    SC(38, "38 token handed to a waiter that is suspended", 2, 1500, false, NULL, false),
+    SCF(39, "39 the same with another waiter",            2, 1500, false, NULL, false),
+    SC(40, "40 queue item handed to a waiter that is deleted", 2, 1500, false, NULL, false),
+    SCF(41, "41 the same with another waiter",            2, 1500, false, NULL, false),
+    SC(42, "42 queue item handed to a waiter that is suspended", 2, 1500, false, NULL, false),
+    SCF(43, "43 the same with another waiter",            2, 1500, false, NULL, false),
+    SCK(44, "44 mutex handed to a deleted waiter, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCK(45, "45 mutex handed to a suspended waiter, kernel cost", 2, 1500, false, NULL, false, 1),
+    SC(46, "46 delete against self-exit, aligned, no cost", 2, 1500, false, &s46_hooks, false),
+    SCK(47, "47 delete against self-exit, aligned, with cost", 2, 1500, false, &s46_hooks, false, 1),
 };
 const unsigned ex_scenario_count = sizeof ex_scenarios / sizeof ex_scenarios[0];

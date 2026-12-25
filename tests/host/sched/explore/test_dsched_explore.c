@@ -1,7 +1,8 @@
 /*
  * test_dsched_explore — runs the scenarios of scenarios.c through the explorer.
  *
- *   test_dsched_explore fast             make test: at most 2 forced preemptions, capped runs
+ *   test_dsched_explore fast             make test: every schedule with at most 2 forced preemptions on 2 cores (`complete at bound 2`,
+ *                                        `cut` fails); time-capped on 3 cores and in the guard build
  *   test_dsched_explore full             sched-explore: on 2 cores the scenarios AC17 names are enumerated completely up to 2 forced
  *                                        preemptions, then up to 3 if that ends in 30 minutes; 3 cores: up to 2 preemptions.
  *                                        EX_UNBOUNDED=1 runs the unbounded search instead, with its budget (EX_MUST_SECONDS)
@@ -13,21 +14,34 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "explore.h"
 
 #define NC DSCHED_SIM_CORES
 
+static double g_secs;
+
+static double now_s(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+
 static int report(const ex_scenario_t *sc, const char *mode, const ex_result_t *r, bool quiet)
 {
+    char done_text[40];
+    const char *p = strchr(mode, '<');
+    snprintf(done_text, sizeof done_text, "complete at bound %c", p != NULL ? p[2] : '?');
     if (r->failed) {
         printf("FAIL %-44s %uc %s: %s\n  replay: %.600s\n  trace tail:\n%s", sc->name, NC, mode, r->message, r->replay, r->trace_tail);
         return 1;
     }
     if (!quiet) {
-        printf("ok   %-44s %uc %-8s %8llu schedules (%llu cut by sleep sets, %llu steps/run) %s\n", sc->name, NC, mode,
+        printf("ok   %-44s %uc %-8s %8llu schedules (%llu cut by sleep sets, %llu steps/run) %s %.1fs\n", sc->name, NC, mode,
                (unsigned long long)r->runs, (unsigned long long)r->pruned,
-               (unsigned long long)(r->steps / (r->runs + r->pruned + 1u)), r->exhaustive ? "exhaustive" : (r->complete ? "complete within the bound" : "bounded"));
+               (unsigned long long)(r->steps / (r->runs + r->pruned + 1u)), r->exhaustive ? "exhaustive" : (r->complete ? done_text : "cut"), g_secs);
     }
     return 0;
 }
@@ -63,6 +77,9 @@ int main(int argc, char **argv)
     for (unsigned i = 0; i < ex_scenario_count; i++) {
         const ex_scenario_t *sc = &ex_scenarios[i];
         if (getenv("EX_SKIP") != NULL && atoi(getenv("EX_SKIP")) == (int)i + 1) {
+            continue;
+        }
+        if (sc->full_only && strcmp(mode, "full") != 0 && strcmp(mode, "random") != 0) {
             continue;
         }
         if (NC < sc->min_cores || (getenv("EX_ONLY") != NULL && atoi(getenv("EX_ONLY")) != (int)i + 1)) {
@@ -105,8 +122,25 @@ int main(int argc, char **argv)
                 }
                 continue;
             }
+            /* fast: the search of every scenario on 2 cores must finish at bound 2, in the time that scenario needs
+             * (one with kernel cost takes longer); a `cut` fails. On 3 cores and in the guard build the run is time-capped and
+             * a cut is only printed. The mutation run stays capped: a core broken enough to blow the search up is caught anyway. */
+            bool strict = strcmp(mode, "fast") == 0 && NC == 2;
+#ifdef EX_GUARD
+            strict = false;
+#endif
+            if (strict) {
+                o.max_runs = 0;
+                o.max_seconds = sc->kcost_us != 0u ? 240 : 90;
+            }
+            double t0 = now_s();
             ex_dfs(sc, &o, r);
+            g_secs = now_s() - t0;
             rc |= report(sc, "dfs<=2p", r, strcmp(mode, "mutant") == 0);
+            if (strict && !r->failed && !r->complete) {
+                printf("FAIL %s: cut before every schedule up to 2 preemptions ran\n", sc->name);
+                rc = 1;
+            }
             if (rc != 0 && strcmp(mode, "mutant") == 0) {
                 break;
             }
