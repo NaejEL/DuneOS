@@ -2,7 +2,8 @@
  * Comparison probe of HAL-LL-01 (chosen at configure time by the environment, arch.cmake): never in
  * a shipped image. After the backlight driver, it drives the HAL through 0, 1, 50 and 100 %,
  * reads the LEDC registers back with the LL getters, and samples the pad for 100 ms at 50 %.
- * The same file measures either backend, so the two transcripts differ only in the first line.
+ * The LEDC-driver backend it was written to compare with is gone (LL-5); the saved transcripts of
+ * LL-1 stay the reference.
  */
 #include "sdkconfig.h"
 #include "board_config.h"
@@ -31,8 +32,6 @@
 #define PROBE_SHARE_TOL   2
 
 static const char *TAG = "duneos/pwm_probe";
-
-extern const char duneos_hal_pwm_idf_marker __attribute__((weak));
 
 static void read_back(const char *step)
 {
@@ -90,7 +89,7 @@ static void probe_run(void)
     uint32_t freq = (uint32_t)DUNEOS_DISPLAY_BL_PWM_FREQ_HZ;
 
     klog_i(TAG, "backend=%s, esp-idf 6.1.1, pin %d, %u Hz",
-           &duneos_hal_pwm_idf_marker ? "idf" : "ll", DUNEOS_DISPLAY_BL_PIN, (unsigned)freq);
+           "ll", DUNEOS_DISPLAY_BL_PIN, (unsigned)freq);
     /* The backlight driver already routed this pad: without the release both backends would report
      * a second user, the LL one in klog and the LEDC driver on the console. */
     ll_gpio_release(DUNEOS_DISPLAY_BL_PIN);

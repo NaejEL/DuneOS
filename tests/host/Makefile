@@ -67,6 +67,10 @@ TESTS += test_pinmux test_drv_i2c_ungrouped
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm
 
+# HAL-LL-01 LL-5: the I2C transfer engine of hal_i2c.c (ll_i2c_xfer.h), the shipped text, against a
+# register-level fake of the I2C block, once per chip shape
+TESTS += test_hal_ll_i2c_esp32 test_hal_ll_i2c_s3 test_hal_ll_i2c_p4
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
@@ -779,6 +783,15 @@ test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
 
 test_hal_ll_pwm: test_hal_ll_pwm.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_pwm_div.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/arch/xtensa_esp32s3/hal test_hal_ll_pwm.c -o $@
+
+HAL_LL_I2C_DEPS := test_hal_ll_i2c.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_i2c_xfer.h \
+                   fake_i2c/hal/i2c_ll.h fake_i2c/hal/i2c_types.h fake_i2c/soc/soc_caps.h tassert.h
+test_hal_ll_i2c_esp32: $(HAL_LL_I2C_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_ESP32 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
+test_hal_ll_i2c_s3: $(HAL_LL_I2C_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_S3 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
+test_hal_ll_i2c_p4: $(HAL_LL_I2C_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_P4 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
