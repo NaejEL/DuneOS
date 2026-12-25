@@ -1198,7 +1198,7 @@ static void h_ctl(void *x)
     }
 }
 
-static void h_setup(int obj, int act, int xmode)
+static void h_setup(int obj, int act, int xmode, int ctl_core)
 {
     memset(&gh, 0, sizeof gh);
     gh.obj = obj;
@@ -1224,7 +1224,7 @@ static void h_setup(int obj, int act, int xmode)
         spawn("x", h_x, NULL, xmode == X_HIGH ? 20 : 8, C1);
     }
     spawn("giver", h_giver, NULL, 12, 0);
-    spawn("ctl", h_ctl, NULL, 14, C1);
+    spawn("ctl", h_ctl, NULL, 14, ctl_core);
 }
 
 static const char *h_final(void)
@@ -1245,7 +1245,7 @@ static const char *h_final(void)
 }
 
 #define HS(n, o, a, x) \
-    static void s##n##_setup(void) { h_setup(o, a, x); } \
+    static void s##n##_setup(void) { h_setup(o, a, x, C1); } \
     static const char *s##n##_final(void) { return h_final(); }
 HS(30, OBJ_MUTEX, ACT_DELETE,  X_NONE)
 HS(31, OBJ_MUTEX, ACT_DELETE,  X_LOW)
@@ -1304,10 +1304,98 @@ static const char *s46_final(void)
 static const char *s47_final(void) { return s46_final(); }
 static void s48_setup(void) { s46_make(30); }
 static const char *s48_final(void) { return s46_final(); }
-static void s49_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_HIGH); }
+static void s49_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_HIGH, C1); }
 static const char *s49_final(void) { return h_final(); }
 
 
+
+/* ------------------------------------------------------------------------ 50 to 91: the same stops in both placements, with and without kernel cost.
+ * 30 to 43 put the stopper on the victim's core with no cost. The stopper on the other core is what a stop from another CPU is; the cost makes
+ * a lock hold take time, so that a task can find a result it has been given back. `ctl` is on core 0 (the giver's) or on the victim's core. */
+static void s50_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_NONE, 0); }
+static const char *s50_final(void) { return h_final(); }
+static void s51_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_LOW, 0); }
+static const char *s51_final(void) { return h_final(); }
+static void s52_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_HIGH, 0); }
+static const char *s52_final(void) { return h_final(); }
+static void s53_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_NONE, 0); }
+static const char *s53_final(void) { return h_final(); }
+static void s54_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_LOW, 0); }
+static const char *s54_final(void) { return h_final(); }
+static void s55_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_HIGH, 0); }
+static const char *s55_final(void) { return h_final(); }
+static void s56_setup(void) { h_setup(OBJ_SEM, ACT_DELETE, X_NONE, 0); }
+static const char *s56_final(void) { return h_final(); }
+static void s57_setup(void) { h_setup(OBJ_SEM, ACT_DELETE, X_LOW, 0); }
+static const char *s57_final(void) { return h_final(); }
+static void s58_setup(void) { h_setup(OBJ_SEM, ACT_SUSPEND, X_NONE, 0); }
+static const char *s58_final(void) { return h_final(); }
+static void s59_setup(void) { h_setup(OBJ_SEM, ACT_SUSPEND, X_LOW, 0); }
+static const char *s59_final(void) { return h_final(); }
+static void s60_setup(void) { h_setup(OBJ_QUEUE, ACT_DELETE, X_NONE, 0); }
+static const char *s60_final(void) { return h_final(); }
+static void s61_setup(void) { h_setup(OBJ_QUEUE, ACT_DELETE, X_LOW, 0); }
+static const char *s61_final(void) { return h_final(); }
+static void s62_setup(void) { h_setup(OBJ_QUEUE, ACT_SUSPEND, X_NONE, 0); }
+static const char *s62_final(void) { return h_final(); }
+static void s63_setup(void) { h_setup(OBJ_QUEUE, ACT_SUSPEND, X_LOW, 0); }
+static const char *s63_final(void) { return h_final(); }
+static void s64_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_NONE, C1); }
+static const char *s64_final(void) { return h_final(); }
+static void s65_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_LOW, C1); }
+static const char *s65_final(void) { return h_final(); }
+static void s66_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_HIGH, C1); }
+static const char *s66_final(void) { return h_final(); }
+static void s67_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_NONE, C1); }
+static const char *s67_final(void) { return h_final(); }
+static void s68_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_LOW, C1); }
+static const char *s68_final(void) { return h_final(); }
+static void s69_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_HIGH, C1); }
+static const char *s69_final(void) { return h_final(); }
+static void s70_setup(void) { h_setup(OBJ_SEM, ACT_DELETE, X_NONE, C1); }
+static const char *s70_final(void) { return h_final(); }
+static void s71_setup(void) { h_setup(OBJ_SEM, ACT_DELETE, X_LOW, C1); }
+static const char *s71_final(void) { return h_final(); }
+static void s72_setup(void) { h_setup(OBJ_SEM, ACT_SUSPEND, X_NONE, C1); }
+static const char *s72_final(void) { return h_final(); }
+static void s73_setup(void) { h_setup(OBJ_SEM, ACT_SUSPEND, X_LOW, C1); }
+static const char *s73_final(void) { return h_final(); }
+static void s74_setup(void) { h_setup(OBJ_QUEUE, ACT_DELETE, X_NONE, C1); }
+static const char *s74_final(void) { return h_final(); }
+static void s75_setup(void) { h_setup(OBJ_QUEUE, ACT_DELETE, X_LOW, C1); }
+static const char *s75_final(void) { return h_final(); }
+static void s76_setup(void) { h_setup(OBJ_QUEUE, ACT_SUSPEND, X_NONE, C1); }
+static const char *s76_final(void) { return h_final(); }
+static void s77_setup(void) { h_setup(OBJ_QUEUE, ACT_SUSPEND, X_LOW, C1); }
+static const char *s77_final(void) { return h_final(); }
+static void s78_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_NONE, 0); }
+static const char *s78_final(void) { return h_final(); }
+static void s79_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_LOW, 0); }
+static const char *s79_final(void) { return h_final(); }
+static void s80_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_HIGH, 0); }
+static const char *s80_final(void) { return h_final(); }
+static void s81_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_NONE, 0); }
+static const char *s81_final(void) { return h_final(); }
+static void s82_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_LOW, 0); }
+static const char *s82_final(void) { return h_final(); }
+static void s83_setup(void) { h_setup(OBJ_MUTEX, ACT_SUSPEND, X_HIGH, 0); }
+static const char *s83_final(void) { return h_final(); }
+static void s84_setup(void) { h_setup(OBJ_SEM, ACT_DELETE, X_NONE, 0); }
+static const char *s84_final(void) { return h_final(); }
+static void s85_setup(void) { h_setup(OBJ_SEM, ACT_DELETE, X_LOW, 0); }
+static const char *s85_final(void) { return h_final(); }
+static void s86_setup(void) { h_setup(OBJ_SEM, ACT_SUSPEND, X_NONE, 0); }
+static const char *s86_final(void) { return h_final(); }
+static void s87_setup(void) { h_setup(OBJ_SEM, ACT_SUSPEND, X_LOW, 0); }
+static const char *s87_final(void) { return h_final(); }
+static void s88_setup(void) { h_setup(OBJ_QUEUE, ACT_DELETE, X_NONE, 0); }
+static const char *s88_final(void) { return h_final(); }
+static void s89_setup(void) { h_setup(OBJ_QUEUE, ACT_DELETE, X_LOW, 0); }
+static const char *s89_final(void) { return h_final(); }
+static void s90_setup(void) { h_setup(OBJ_QUEUE, ACT_SUSPEND, X_NONE, 0); }
+static const char *s90_final(void) { return h_final(); }
+static void s91_setup(void) { h_setup(OBJ_QUEUE, ACT_SUSPEND, X_LOW, 0); }
+static const char *s91_final(void) { return h_final(); }
 
 #define SC(i, nm, cores, lim, ex, hk, acc) \
     { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, false }
@@ -1371,5 +1459,47 @@ const ex_scenario_t ex_scenarios[] = {
     SCK(47, "47 delete against self-exit, aligned, with cost", 2, 1500, false, &s46_hooks, false, 1),
     SCKF(48, "48 delete against self-exit, a core stalled for 25 us", 2, 1500, false, &s46_hooks, false, 25),
     SCKF(49, "49 mutex handed to a deleted waiter, a core stalled for 25 us", 2, 1500, false, NULL, false, 25),
+    SC(50, "50 mutex deleted, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(51, "51 mutex deleted, a lower waiter too, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(52, "52 mutex deleted, a higher waiter too, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(53, "53 mutex suspended, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(54, "54 mutex suspended, a lower waiter too, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(55, "55 mutex suspended, a higher waiter too, stopper on the other core", 2, 1500, false, NULL, false),
+    SC(56, "56 token deleted, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(57, "57 token deleted, a lower waiter too, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(58, "58 token suspended, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(59, "59 token suspended, a lower waiter too, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(60, "60 queue item deleted, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(61, "61 queue item deleted, a lower waiter too, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(62, "62 queue item suspended, stopper on the other core", 2, 1500, false, NULL, false),
+    SCF(63, "63 queue item suspended, a lower waiter too, stopper on the other core", 2, 1500, false, NULL, false),
+    SCKF(64, "64 mutex deleted, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(65, "65 mutex deleted, a lower waiter too, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(66, "66 mutex deleted, a higher waiter too, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(67, "67 mutex suspended, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(68, "68 mutex suspended, a lower waiter too, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(69, "69 mutex suspended, a higher waiter too, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(70, "70 token deleted, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(71, "71 token deleted, a lower waiter too, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(72, "72 token suspended, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(73, "73 token suspended, a lower waiter too, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(74, "74 queue item deleted, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(75, "75 queue item deleted, a lower waiter too, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(76, "76 queue item suspended, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(77, "77 queue item suspended, a lower waiter too, stopper on the victim's core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCK(78, "78 mutex deleted, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(79, "79 mutex deleted, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(80, "80 mutex deleted, a higher waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCK(81, "81 mutex suspended, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(82, "82 mutex suspended, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(83, "83 mutex suspended, a higher waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCK(84, "84 token deleted, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(85, "85 token deleted, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(86, "86 token suspended, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(87, "87 token suspended, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCK(88, "88 queue item deleted, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(89, "89 queue item deleted, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(90, "90 queue item suspended, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(91, "91 queue item suspended, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
 };
 const unsigned ex_scenario_count = sizeof ex_scenarios / sizeof ex_scenarios[0];

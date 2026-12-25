@@ -218,6 +218,34 @@ mut(50, "the next any task of a robbed queue is not offered after a steal", [("d
     "    if (stolen && n->home != c) {\n        dsched_place_offer_locked(n->home);\n    }\n", "")])
 
 
+# The 24 mutations of REVIEW-3 (its numbers 101 to 124 are 51 to 74 here); the ones the suites did not kill are killed by the tests named in the commit that added them.
+C, S, T, Y, V = "dsched_class.c", "dsched.c", "dsched_timer.c", "dsched_sync.c", "dsched_service.c"
+mut(51,"a new ordinary task is not clamped",[(C,"        credit_clamp(t, t->home, dsched_port_now_us());\n        if (t->cls.vtime != before) {","        if (t->cls.vtime != before) {")])
+mut(52,"window grid drifts: next window counted from now",[(C,"    if (end <= now) {\n        end = now + t->cls.period_us;","    if (1) {\n        end = now + t->cls.period_us;")])
+mut(53,"mutexes of a deleted task keep a pointer to it",[(Y,"        m->owner = NULL;\n        m->next_held = NULL;\n        m = next;","        m->next_held = NULL;\n        m = next;")])
+mut(54,"queue wake of a stopped receiver not passed on",[(Y,"    } else if ((arg & WA_H_Q) != 0u) {\n        wake_first_locked(wq, WA_H_Q, NULL);\n    }","    }")])
+mut(55,"stop wait watches cur only, not the epoch",[(S,"dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch","dsched_g.core[c].cur == t && ((void)epoch, 1)")])
+mut(56,"a level lowered on a running task does not tell its core",[(S,"    } else if (t->on_core != 0u) {\n        dsched_notify_locked((unsigned)t->on_core - 1u);","    } else if (t->on_core != 0u) {\n        ;")])
+mut(57,"a task woken before its switch keeps its place ahead of its equals",[(S,"        t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);\n        if (outranks != NULL) {","        if (outranks != NULL) {")])
+mut(58,"periodic timer re-armed from now",[(V,"        uint64_t next = tm->tq.deadline + tm->period_us;\n        if (next <= now) {","        uint64_t next = now + tm->period_us;\n        if (next <= now) {")])
+mut(59,"timer expiries all under one lock hold",[(T,"        dsched_relock(&s);\n    }\n\n","    }\n\n")])
+mut(60,"directed interrupt does not re-arm the timer",[(S,"        dsched_port_switch_request();\n    }\n    dsched_timer_rearm_locked(c);\n    dsched_unlock(s);\n}\n\nvoid *dsched_switch","        dsched_port_switch_request();\n    }\n    dsched_unlock(s);\n}\n\nvoid *dsched_switch")])
+mut(61,"demoted tasks are not behind the ordinary ones",[(C,"    if (da != db) {","    if (0 && da != db) {")])
+mut(62,"window not checked at switch-in",[(C,"    dsched_core(c)->stamp_us = now;\n    window_check(t, now);","    dsched_core(c)->stamp_us = now;\n    (void)t;")])
+mut(63,"timeout of a semaphore starts again at each wake",[(Y,"        if (!timed) {\n            deadline = deadline_from(timeout_us);\n            timed = true;\n        }\n        dsched_task_t *self = self_locked();\n        park_locked(&s, self, &sem->wq,","        deadline = deadline_from(timeout_us);\n        timed = false;\n        dsched_task_t *self = self_locked();\n        park_locked(&s, self, &sem->wq,")])
+mut(64,"budget spent at a switch-out gives a whole window",[(C,"            t->cls.left_us = 1u;","            t->cls.left_us = t->cls.budget_us;")])
+mut(65,"delete does not hand the mutexes back (gone hook skipped)",[(S,"    dsched_sync_task_gone_locked(t);\n    t->state = DSCHED_ST_FREE;","    t->state = DSCHED_ST_FREE;")])
+mut(66,"yield does not go behind the equals once preempted by nobody",[(S,"        t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);\n        dsched_port_switch_request();","        dsched_port_switch_request();")])
+mut(67,"an ended task still on its core is reaped",[(S,"        if (z->on_core == 0u) {\n            found = z;","        if (1) {\n            found = z;")])
+mut(68,"service does not see a task that ended on another core",[(S,"        } else if (t->state == DSCHED_ST_ZOMBIE && dsched_node_linked(&t->link)) {\n            dsched_service_kick_locked();","        } else if (0) {")])
+mut(69,"credit of a task stolen counts on its home (time on the thief not charged to vtime)",[(C,"    if (t->policy == DSCHED_ORDINARY) {\n        t->cls.vtime","    if (t->policy == DSCHED_ORDINARY && t->home == (uint8_t)(k - dsched_g.core)) {\n        t->cls.vtime")])
+mut(70,"inheritance limit one shorter",[(Y,"s_chain >= DSCHED_MUTEX_CHAIN_MAX","s_chain >= DSCHED_MUTEX_CHAIN_MAX - 1u")])
+mut(71,"queue: the sender that fills it wakes no second sender",[(Y,"            if (q->count < q->length) {\n                wake_first_locked(&q->sq, WA_H_Q, NULL);\n            }","")])
+mut(72,"slice kept across a block",[(S,"            if (t->state != DSCHED_ST_READY) {\n                t->slice_left = 0u;\n            } else if","            if (t->state != DSCHED_ST_READY) {\n                ;\n            } else if")])
+mut(73,"stack hook: task let go before the hook",[(S,"            dsched_unlock(s);\n            const dsched_hooks_t *h","            t->on_core = 0u;\n            dsched_unlock(s);\n            const dsched_hooks_t *h")])
+mut(74,"event group timeout clears the bits",[(Y,"            seen = g->bits;\n            r = -DSCHED_ETIMEDOUT;","            seen = g->bits;\n            if (clear_on_exit) {\n                g->bits &= ~bits;\n            }\n            r = -DSCHED_ETIMEDOUT;")])
+
+
 def apply(libdir, edits):
     for fname, old, new in edits:
         p = os.path.join(libdir, fname)

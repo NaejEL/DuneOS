@@ -988,6 +988,10 @@ bool sim_step_once(void)
         run_activity(acts[idx].core);
     }
     const char *v = sim_check_invariants();
+    if (v == NULL && S.lock_holder == -1) {
+        /* Not only when everything is quiet: a core that spins (a stop waiting for a core, at no cost) keeps the run from ever being quiet. */
+        v = sim_check_stuck();
+    }
     if (v != NULL) {
         violation(v);
     }
