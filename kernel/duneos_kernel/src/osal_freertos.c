@@ -166,6 +166,13 @@ void osal_task_delete(osal_task_t handle)
 void osal_task_suspend(osal_task_t handle)
 {
     vTaskSuspend((TaskHandle_t)handle);
+#if OSAL_PORT_MULTICORE
+    /* C20: the RTOS only asks the other core to switch away; the call returns once
+     * the task runs on no core and stays suspended. */
+    if (handle && (TaskHandle_t)handle != xTaskGetCurrentTaskHandle()) {
+        OSAL_PORT_TASK_SETTLE_SUSPENDED((TaskHandle_t)handle);
+    }
+#endif
 }
 
 void osal_task_resume(osal_task_t handle)
@@ -187,6 +194,15 @@ int osal_mutex_lock(osal_mutex_t mutex)
     }
     return (xSemaphoreTake((SemaphoreHandle_t)mutex, portMAX_DELAY) == pdTRUE)
                ? 0 : -EBUSY;
+}
+
+int osal_mutex_lock_timeout(osal_mutex_t mutex, uint32_t timeout_ms)
+{
+    if (!mutex) {
+        return -EINVAL;
+    }
+    return (xSemaphoreTake((SemaphoreHandle_t)mutex, osal_ticks(timeout_ms)) == pdTRUE)
+               ? 0 : -ETIMEDOUT;
 }
 
 int osal_mutex_trylock(osal_mutex_t mutex)
@@ -222,6 +238,14 @@ void osal_mutex_destroy(osal_mutex_t mutex)
 osal_sem_t osal_sem_create_binary(void)
 {
     return (osal_sem_t)xSemaphoreCreateBinary();
+}
+
+osal_sem_t osal_sem_create_binary_static(osal_static_sem_t *storage)
+{
+    if (!storage) {
+        return NULL;
+    }
+    return (osal_sem_t)xSemaphoreCreateBinaryStatic(storage);
 }
 
 osal_sem_t osal_sem_create_counting(uint32_t max_count, uint32_t initial_count)
@@ -355,8 +379,9 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 
 /* --- Timers ---------------------------------------------------------------- */
 
+/* The handle is the RTOS's: the timer's ID points at the callback and its argument, which
+ * a dynamic timer allocates and a static one keeps in its caller's storage. */
 typedef struct {
-    TimerHandle_t   handle;
     osal_timer_cb_t cb;
     void           *arg;
 } osal_timer_impl_t;
@@ -379,13 +404,13 @@ osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_r
     }
     impl->cb  = cb;
     impl->arg = arg;
-    impl->handle = xTimerCreate(name, pdMS_TO_TICKS(period_ms),
-                                auto_reload ? pdTRUE : pdFALSE, impl, timer_trampoline);
-    if (!impl->handle) {
+    TimerHandle_t handle = xTimerCreate(name, pdMS_TO_TICKS(period_ms),
+                                        auto_reload ? pdTRUE : pdFALSE, impl, timer_trampoline);
+    if (!handle) {
         osal_mem_free(impl);
         return NULL;
     }
-    return impl;
+    return (osal_timer_t)handle;
 }
 
 int osal_timer_start(osal_timer_t timer)
@@ -393,7 +418,39 @@ int osal_timer_start(osal_timer_t timer)
     if (!timer) {
         return -EINVAL;
     }
-    return (xTimerStart(((osal_timer_impl_t *)timer)->handle, 0) == pdPASS) ? 0 : -ENOSPC;
+    return (xTimerStart((TimerHandle_t)timer, 0) == pdPASS) ? 0 : -ENOSPC;
+}
+
+/* The callback itself is the timer's ID: a static timer has no argument, so its storage is
+ * the RTOS's StaticTimer_t and nothing else. */
+static void static_timer_trampoline(TimerHandle_t t)
+{
+    osal_timer_cb_t cb = (osal_timer_cb_t)pvTimerGetTimerID(t);
+    cb(NULL);
+}
+
+osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool auto_reload,
+                                      osal_timer_cb_t cb, osal_static_timer_t *storage)
+{
+    if (!cb || !storage) {
+        return NULL;
+    }
+    return (osal_timer_t)xTimerCreateStatic(name, pdMS_TO_TICKS(period_ms),
+                                            auto_reload ? pdTRUE : pdFALSE, (void *)cb,
+                                            static_timer_trampoline, &storage->timer);
+}
+
+int osal_timer_start_from_isr(osal_timer_t timer, bool *higher_prio_task_woken)
+{
+    if (!timer) {
+        return -EINVAL;
+    }
+    BaseType_t woken = pdFALSE;
+    BaseType_t ok = xTimerStartFromISR((TimerHandle_t)timer, &woken);
+    if (higher_prio_task_woken) {
+        *higher_prio_task_woken = (woken == pdTRUE);
+    }
+    return ok == pdPASS ? 0 : -ENOSPC;
 }
 
 /* --- Recursive mutexes ----------------------------------------------------- */

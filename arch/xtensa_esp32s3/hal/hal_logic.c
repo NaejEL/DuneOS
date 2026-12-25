@@ -12,7 +12,7 @@
  */
 #include "duneos/hal_logic.h"
 
-#include "freertos/FreeRTOS.h"
+#include "duneos/osal.h"
 #include "esp_cpu.h"
 #include "esp_private/esp_clk.h"
 #include "soc/soc.h"
@@ -20,7 +20,7 @@
 
 #include <errno.h>
 
-static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
+static osal_spinlock_t s_mux = OSAL_SPINLOCK_INIT;
 
 /* Per-channel decode of which input register and bit to test. */
 typedef struct {
@@ -81,7 +81,7 @@ int duneos_hal_logic_capture(const duneos_hal_logic_cfg_t *cfg,
 
     /* --- Burst: interrupts off on this core, tight transition recorder. --- */
     int n = 0;
-    portENTER_CRITICAL(&s_mux);
+    osal_critical_enter(&s_mux);
     uint32_t c0   = esp_cpu_get_cycle_count();
     uint32_t last = read_mask(map, cfg->n);
     out[0].t_us   = 0;
@@ -103,7 +103,7 @@ int duneos_hal_logic_capture(const duneos_hal_logic_cfg_t *cfg,
             if ((idle_cyc && since_change > idle_cyc) || since_start > cap_cyc) break;
         }
     }
-    portEXIT_CRITICAL(&s_mux);
+    osal_critical_exit(&s_mux);
 
     return n;
 }
@@ -121,14 +121,14 @@ uint32_t duneos_hal_logic_sample_khz(void)
     const uint32_t cpm = cyc_per_us();
     volatile uint32_t sink = 0;
 
-    portENTER_CRITICAL(&s_mux);
+    osal_critical_enter(&s_mux);
     uint32_t c0 = esp_cpu_get_cycle_count();
     uint32_t iters = 0;
     while ((esp_cpu_get_cycle_count() - c0) < (cpm * 1000)) { /* ~1 ms */
         sink ^= read_mask(map, 2);
         iters++;
     }
-    portEXIT_CRITICAL(&s_mux);
+    osal_critical_exit(&s_mux);
     (void)sink;
 
     cached = iters; /* iters in ~1 ms == samples per ms == kHz */

@@ -67,7 +67,7 @@ def test_the_encoder_callback_reaches_none_of_it():
 
 def test_the_input_push_called_from_the_encoder_isr_reaches_none_of_it():
     bodies = function_bodies(strip_comments(blob(INPUT)))
-    pushers = {n: b for n, b in bodies.items() if "portYIELD_FROM_ISR" in b}
+    pushers = {n: b for n, b in bodies.items() if "osal_yield_from_isr" in b}
     assert pushers
     for name, body in pushers.items():
         assert MOVED_CALL.search(body) is None, name

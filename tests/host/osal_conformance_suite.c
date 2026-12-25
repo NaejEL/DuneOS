@@ -1048,3 +1048,272 @@ OSAL_TEST(C17, scheduler, a_task_pinned_to_the_last_core_runs_there)
     OSAL_CHECK_INT(p.core, OSAL_NUM_CORES - 1);
 }
 #endif
+
+/* --- C20, C21 ---------------------------------------------------------- */
+
+typedef struct {
+    volatile int stage;
+    osal_sem_t   sem;
+} blocked_t;
+
+static void blocked_taker(void *raw)
+{
+    blocked_t *b = raw;
+    b->stage = 1;
+    osal_sem_take(b->sem, OSAL_WAIT_FOREVER);
+    b->stage = 2;
+    for (;;) {
+        osal_task_suspend(NULL);
+    }
+}
+
+OSAL_TEST(C20, portable, a_stopped_task_runs_nothing_when_suspend_returns)
+{
+    victim_t v = { 0 };
+    osal_task_t h = spawn_any("c20stop", yielding_victim, &v);
+    OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
+    osal_delay_ms(20);
+    osal_task_suspend(h);
+    int at_return = v.counter;
+    osal_delay_ms(80);
+    OSAL_CHECK_INT(v.counter, at_return);
+
+    osal_task_resume(h);
+    osal_delay_ms(60);
+    OSAL_CHECK(v.counter > at_return);
+    osal_task_delete(h);
+}
+
+static void busy_between_calls_victim(void *raw)
+{
+    victim_t *v = raw;
+    osal_task_sem();
+    v->started = 1;
+    for (;;) {
+        const uint32_t from = osal_uptime_ms();
+        while (osal_uptime_ms() - from < 15) {
+        }
+        v->counter++;
+        osal_task_yield();
+    }
+}
+
+/* The victim spends 15 ms between two OSAL calls: a stop that returned at once would
+ * leave it running to the end of that stretch, and its counter would still move. */
+OSAL_TEST(C20, portable, a_task_busy_between_os_calls_has_stopped_when_suspend_returns)
+{
+    victim_t v = { 0 };
+    osal_task_t h = spawn_any("c20spin", busy_between_calls_victim, &v);
+    OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
+    osal_delay_ms(5);
+    osal_task_suspend(h);
+    int at_return = v.counter;
+    osal_delay_ms(60);
+    OSAL_CHECK_INT(v.counter, at_return);
+    osal_task_resume(h);
+    osal_delay_ms(60);
+    OSAL_CHECK(v.counter > at_return);
+    osal_task_delete(h);
+}
+
+OSAL_TEST(C20, portable, a_task_stopped_in_a_delay_is_deleted_at_once)
+{
+    victim_t v = { 0 };
+    unsigned released = osal_conf_task_sem_released();
+    osal_task_t h = spawn_any("c20delay", counting_victim, &v);
+    OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
+    osal_delay_ms(20);
+    osal_task_suspend(h);
+    int at_return = v.counter;
+    osal_task_delete(h);
+    OSAL_CHECK_INT(osal_conf_task_sem_released() - released, 1);
+    osal_delay_ms(40);
+    OSAL_CHECK_INT(v.counter, at_return);
+}
+
+OSAL_TEST(C20, portable, a_task_blocked_in_a_wait_is_stopped_and_can_be_resumed)
+{
+    blocked_t b = { 0, NULL };
+    b.sem = osal_sem_create_binary();
+    OSAL_CHECK(b.sem != NULL);
+    osal_task_t h = spawn_any("c20block", blocked_taker, &b);
+    OSAL_CHECK(osal_conf_wait_flag(&b.stage, 1000));
+    osal_delay_ms(20);
+
+    osal_task_suspend(h);
+    OSAL_CHECK_INT(osal_sem_give(b.sem), 0);
+    osal_delay_ms(60);
+    OSAL_CHECK_INT(b.stage, 1);
+
+    osal_task_resume(h);
+    for (int i = 0; i < 1000 && b.stage != 2; i++) {
+        osal_delay_ms(1);
+    }
+    OSAL_CHECK_INT(b.stage, 2);
+    osal_task_delete(h);
+    osal_sem_destroy(b.sem);
+}
+
+OSAL_TEST(C20, portable, suspending_a_task_already_suspended_returns)
+{
+    susp_t s = { 0, 0 };
+    osal_task_t h = spawn_any("c20twice", self_suspend_task, &s);
+    OSAL_CHECK(osal_conf_wait_flag(&s.stage, 1000));
+    osal_delay_ms(40);
+    osal_task_suspend(h);
+    OSAL_CHECK_INT(s.stage, 1);
+    osal_task_resume(h);
+    for (int i = 0; i < 1000 && s.stage != 2; i++) {
+        osal_delay_ms(1);
+    }
+    OSAL_CHECK_INT(s.stage, 2);
+}
+
+#if OSAL_NUM_CORES >= 2
+OSAL_TEST(C20, scheduler, a_busy_task_on_the_other_core_is_off_when_suspend_returns)
+{
+    victim_t v = { 0 };
+    osal_task_t h = spawn("c20core", spinning_victim, &v, PRIO_HELPER, OSAL_NUM_CORES - 1);
+    OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
+    osal_delay_ms(20);
+    osal_task_suspend(h);
+    int at_return = v.counter;
+    for (int i = 0; i < 100; i++) {
+        OSAL_CHECK_INT(v.counter, at_return);
+    }
+    osal_task_resume(h);
+    osal_delay_ms(40);
+    OSAL_CHECK(v.counter > at_return);
+    osal_task_delete(h);
+}
+#endif
+
+typedef struct {
+    volatile int payload[8];
+    osal_sem_t   sem;
+    osal_queue_t queue;
+    volatile int ok;
+} publish_t;
+
+static void publisher(void *raw)
+{
+    publish_t *p = raw;
+    for (int i = 0; i < 8; i++) {
+        p->payload[i] = 100 + i;
+    }
+    osal_sem_give(p->sem);
+    osal_task_suspend(NULL);
+}
+
+OSAL_TEST(C21, portable, a_give_publishes_the_writes_made_before_it)
+{
+    publish_t p = { { 0 }, NULL, NULL, 0 };
+    p.sem = osal_sem_create_binary();
+    OSAL_CHECK(p.sem != NULL);
+    osal_task_t h = spawn_any("c21give", publisher, &p);
+    OSAL_CHECK_INT(osal_sem_take(p.sem, 2000), 0);
+    int sum = 0;
+    for (int i = 0; i < 8; i++) {
+        sum += p.payload[i];
+    }
+    OSAL_CHECK_INT(sum, 8 * 100 + 28);
+    osal_task_delete(h);
+    osal_sem_destroy(p.sem);
+}
+
+/* --- the calls the driver purge added (OSAL-05D) ------------------------- */
+
+typedef struct {
+    osal_mutex_t m;
+    osal_sem_t   held;
+    osal_sem_t   release;
+} holder_t;
+
+static void mutex_holder(void *raw)
+{
+    holder_t *h = raw;
+    osal_mutex_lock(h->m);
+    osal_sem_give(h->held);
+    osal_sem_take(h->release, OSAL_WAIT_FOREVER);
+    osal_mutex_unlock(h->m);
+    osal_task_delete(NULL);
+}
+
+OSAL_TEST(C10, portable, a_timed_lock_times_out_then_succeeds_once_released)
+{
+    holder_t h = { osal_mutex_create(), osal_sem_create_binary(), osal_sem_create_binary() };
+    OSAL_CHECK(h.m && h.held && h.release);
+    OSAL_CHECK_INT(osal_mutex_lock_timeout(h.m, 10), 0);
+    OSAL_CHECK_INT(osal_mutex_unlock(h.m), 0);
+
+    spawn_any("c10timed", mutex_holder, &h);
+    OSAL_CHECK_INT(osal_sem_take(h.held, 2000), 0);
+
+    uint32_t t0 = osal_uptime_ms();
+    OSAL_CHECK_INT(osal_mutex_lock_timeout(h.m, 30), -ETIMEDOUT);
+    uint32_t waited = osal_uptime_ms() - t0;
+    OSAL_CHECK(waited >= 29 && waited < 1000);
+    OSAL_CHECK_INT(osal_mutex_lock_timeout(h.m, 0), -ETIMEDOUT);
+
+    osal_sem_give(h.release);
+    OSAL_CHECK_INT(osal_mutex_lock_timeout(h.m, 2000), 0);
+    OSAL_CHECK_INT(osal_mutex_unlock(h.m), 0);
+    OSAL_CHECK_INT(osal_mutex_lock_timeout(NULL, 1), -EINVAL);
+    osal_delay_ms(20);
+    osal_mutex_destroy(h.m);
+    osal_sem_destroy(h.held);
+    osal_sem_destroy(h.release);
+}
+
+OSAL_TEST(C11, portable, a_static_binary_semaphore_starts_empty_and_gives_once)
+{
+    static osal_static_sem_t storage;
+    OSAL_CHECK(osal_sem_create_binary_static(NULL) == NULL);
+    osal_sem_t s = osal_sem_create_binary_static(&storage);
+    OSAL_CHECK(s != NULL);
+    OSAL_CHECK_INT(osal_sem_take(s, 0), -ETIMEDOUT);
+    OSAL_CHECK_INT(osal_sem_give(s), 0);
+    OSAL_CHECK_INT(osal_sem_give(s), -EOVERFLOW);
+    OSAL_CHECK_INT(osal_sem_take(s, 0), 0);
+    OSAL_CHECK_INT(osal_sem_take(s, 0), -ETIMEDOUT);
+}
+
+static timer_probe_t *s_static_probe;
+
+static void static_timer_cb(void *arg)
+{
+    timer_cb(arg == NULL ? s_static_probe : arg);
+}
+
+OSAL_TEST(C8, portable, a_static_timer_fires_and_starts_from_the_isr_form)
+{
+    static osal_static_timer_t storage;
+    timer_probe_t p = { .sem = osal_sem_create_binary() };
+    s_static_probe = &p;
+    OSAL_CHECK(osal_timer_create_static("c8static", 20, false, static_timer_cb, NULL) == NULL);
+    osal_timer_t t = osal_timer_create_static("c8static", 20, false, static_timer_cb, &storage);
+    OSAL_CHECK(t != NULL);
+
+    bool woken = true;
+    uint32_t t0 = osal_uptime_ms();
+    OSAL_CHECK_INT(osal_timer_start_from_isr(t, &woken), 0);
+    OSAL_CHECK_INT(osal_sem_take(p.sem, 2000), 0);
+    OSAL_CHECK(p.fired_at[0] - t0 >= 19);
+    OSAL_CHECK_INT(p.fired, 1);
+    OSAL_CHECK_INT(osal_timer_start_from_isr(t, NULL), 0);
+    OSAL_CHECK_INT(osal_sem_take(p.sem, 2000), 0);
+    OSAL_CHECK_INT(osal_timer_start_from_isr(NULL, &woken), -EINVAL);
+    osal_sem_destroy(p.sem);
+}
+
+OSAL_TEST(C9, portable, the_safe_section_nests_with_the_task_section_and_excludes)
+{
+    osal_spinlock_t lock = OSAL_SPINLOCK_INIT;
+    osal_critical_enter_safe(&lock);
+    osal_critical_enter(&lock);
+    osal_critical_exit(&lock);
+    osal_critical_exit_safe(&lock);
+    osal_critical_enter_safe(&lock);
+    osal_critical_exit_safe(&lock);
+    OSAL_CHECK(!osal_in_isr());
+}

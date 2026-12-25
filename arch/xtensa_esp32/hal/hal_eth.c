@@ -23,7 +23,7 @@
 #include "esp_netif.h"
 #include "esp_event.h"
 #include "esp_mac.h"
-#include "freertos/FreeRTOS.h"
+#include "duneos/osal.h"
 
 #include <errno.h>
 #include <string.h>
@@ -37,7 +37,7 @@ static duneos_hal_eth_link_cb_t s_link_cb  = NULL;
 /* Link state lives here so kernel callers (drv_eth.c) need no RTOS primitive:
  * written from the event task, read via duneos_hal_eth_get_link(), guarded by
  * a spinlock for a consistent snapshot. */
-static portMUX_TYPE          s_link_mux    = portMUX_INITIALIZER_UNLOCKED;
+static osal_spinlock_t        s_link_mux    = OSAL_SPINLOCK_INIT;
 static bool                  s_link_up     = false;
 static uint32_t              s_link_mbps   = 0;
 static bool                  s_link_fd     = false;
@@ -64,11 +64,11 @@ static void _on_eth_event(void *arg, esp_event_base_t base,
         return;
     }
 
-    portENTER_CRITICAL(&s_link_mux);
+    osal_critical_enter(&s_link_mux);
     s_link_up   = up;
     s_link_mbps = mbps;
     s_link_fd   = full_duplex;
-    portEXIT_CRITICAL(&s_link_mux);
+    osal_critical_exit(&s_link_mux);
 
     if (s_link_cb) s_link_cb(up, mbps, full_duplex);
 }
@@ -177,11 +177,11 @@ int duneos_hal_eth_get_mac(uint8_t mac[6])
 
 int duneos_hal_eth_get_link(bool *up, uint32_t *speed_mbps, bool *full_duplex)
 {
-    portENTER_CRITICAL(&s_link_mux);
+    osal_critical_enter(&s_link_mux);
     bool     u = s_link_up;
     uint32_t m = s_link_mbps;
     bool     d = s_link_fd;
-    portEXIT_CRITICAL(&s_link_mux);
+    osal_critical_exit(&s_link_mux);
 
     if (up)          *up          = u;
     if (speed_mbps)  *speed_mbps  = m;

@@ -31,8 +31,7 @@
 #include "duneos/hal_gpio.h"
 #include "input/enc_decode.h"
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
+#include "duneos/osal.h"
 
 #include <stdlib.h>
 #include <errno.h>
@@ -46,7 +45,7 @@ struct duneos_hal_encoder_s {
     int                     pin_b;
     duneos_hal_encoder_cb_t cb;
     void                   *ctx;
-    TaskHandle_t            task;
+    osal_task_t             task;
 };
 
 /*
@@ -81,7 +80,7 @@ static void enc_poll_task(void *arg)
             for (; detents > 0; detents--) enc->cb(1, enc->ctx);
             for (; detents < 0; detents++) enc->cb(-1, enc->ctx);
         }
-        vTaskDelay(pdMS_TO_TICKS(2));
+        osal_delay_ms(2);
     }
 }
 
@@ -102,7 +101,15 @@ duneos_hal_encoder_t *duneos_hal_encoder_open(const duneos_hal_encoder_config_t 
     duneos_hal_gpio_set_dir(cfg->pin_b, DUNEOS_GPIO_DIR_INPUT);
     duneos_hal_gpio_set_pull(cfg->pin_b, DUNEOS_GPIO_PULL_UP);
 
-    if (xTaskCreate(enc_poll_task, "enc_fallback", 1024, enc, 6, &enc->task) != pdPASS) {
+    const osal_task_config_t poll_cfg = {
+        .name       = "enc_fallback",
+        .func       = enc_poll_task,
+        .arg        = enc,
+        .stack_size = 1024,
+        .priority   = 6,
+        .core_id    = OSAL_CORE_ANY,
+    };
+    if (osal_task_create(&poll_cfg, &enc->task) != 0) {
         free(enc);
         errno = ENOMEM;
         return NULL;
@@ -114,7 +121,7 @@ __attribute__((weak))
 void duneos_hal_encoder_close(duneos_hal_encoder_t *enc)
 {
     if (!enc) return;
-    vTaskDelete(enc->task);
+    osal_task_delete(enc->task);
     free(enc);
 }
 

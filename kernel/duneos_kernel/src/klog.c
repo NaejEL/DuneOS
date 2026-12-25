@@ -13,7 +13,7 @@
  * Readers track their own absolute position; if they fall too far behind
  * they start from the oldest available byte.
  *
- * Thread / ISR safety: a portMUX spinlock guards the ring so klog_write can
+ * Thread / ISR safety: an OSAL spinlock guards the ring so klog_write can
  * be called from any task context without initialization ceremony.
  */
 

@@ -45,7 +45,7 @@ def test_sh_defines_none_of_the_shared_pipeline_functions():
 def test_the_sh_manifest():
     m = _text("apps/system/bin/sh/duneos.yaml")
     assert re.search(r"^name:\s*sh\s*$", m, flags=re.M)
-    assert re.search(r"^permissions:\s*96\s*$", m, flags=re.M)
+    assert re.search(r"^permissions:\s*24575\s*$", m, flags=re.M)
     heap = re.search(r"^heap_size:\s*(\d+)", m, flags=re.M)
     assert heap is None or int(heap.group(1)) == 0
     assert int(re.search(r"^stack_size:\s*(\d+)", m, flags=re.M).group(1)) <= 11264

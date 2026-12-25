@@ -608,7 +608,8 @@ def _ap_is_hostapd_only(profile: dict) -> bool:
 
 def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = False,
                   built_apps: dict[str, AppRam] | None = None, modes: list[str] | None = None,
-                  unmeasured_ok: bool = False, handoff: bool = False):
+                  unmeasured_ok: bool = False, handoff: bool = False,
+                  placement_overflow: int = 0):
     """The NET scenario: what the declared modes and units hold, against what is left of
     the measured boot, and the largest block each mode leaves. A figure that is only an
     estimate is charged and labelled; a mode or unit with none is `cost unknown`."""
@@ -684,8 +685,8 @@ def _network_rows(profile: dict, cap: dict, apps: list[AppRam], serving: bool = 
         placed, spill, _held, overflowed = _exec_place(cap, apps)
         if serving:
             exec_rows = placed
-        need_free += spill
-        if spill and _lends_heap(cap):
+        need_free += spill + max(0, placement_overflow - spill)
+        if (spill or placement_overflow) and _lends_heap(cap):
             # The loader refuses an overflow that leaves the heap under the radio-up floor.
             need_free += max(0, exec_overflow_floor_net() - floor_free)
 
@@ -1006,8 +1007,12 @@ class ExecPool:
     from the low end the loader used before. tests/host/test_exec_replay.c runs the shipped
     C on the same trace and test_rambudget.py checks both give the same offsets."""
 
-    def __init__(self, size: int, zoned: bool = True, top: int | None = None):
+    def __init__(self, size: int, zoned: bool = True, top: int | None = None, overflow: int = 0):
         self.size = size & ~(EXEC_ALIGN - 1)
+        # EXEC-OVERFLOW-S3: a load no extent serves takes one range of the heap sized to it, held
+        # until its block is freed, at most `overflow` bytes in all and two ranges. Offsets past
+        # the pool's end name those ranges. `ov_peak` is what the heap lent at the most.
+        self.overflow, self.ov, self.ov_held, self.ov_peak, self.ov_next = overflow, {}, 0, 0, self.size
         self.zoned = zoned
         self.top = exec_pool_constant("DUNEOS_EXEC_POOL_TOP_MAX") if top is None else top
         self.free_list = [[0, self.size]] if self.size else []
@@ -1056,10 +1061,23 @@ class ExecPool:
             off = self._alloc_top(length)
             if off is not None:
                 return off
-        return self._alloc_low(length)
+        off = self._alloc_low(length)
+        if off is None and self.overflow and len(self.ov) < 2 and length <= self.overflow - self.ov_held:
+            off = self.ov_next
+            self.ov_next += EXEC_ALIGN * 1024
+            self.ov[off] = length
+            self.ov_held += length
+            self.ov_peak = max(self.ov_peak, self.ov_held)
+        return off
+
+    def overflow_room(self) -> int:
+        return 0 if len(self.ov) >= 2 else self.overflow - self.ov_held
 
     def release(self, off: int, length: int) -> None:
         length = self._round(length)
+        if off in self.ov:
+            self.ov_held -= self.ov.pop(off)
+            return
         at = 0
         while at < len(self.free_list) and self.free_list[at][0] < off:
             at += 1
@@ -1132,36 +1150,57 @@ def profile_boot(profile: dict, sizes: dict[str, int]) -> list[tuple[str, str]]:
     return boot
 
 
+def _overflow_bound(cap: dict) -> int:
+    """What the replayed pool may lend from the heap: the ESP32-S3's overflow (the plain ESP32's
+    word-store path keeps its own rule in `_exec_place`)."""
+    return int(cap.get("exec_overflow_max") or 0) if _lends_heap(cap) else 0
+
+
 def daemon_placement(profile: dict, cap: dict, sizes: dict[str, int], daemon: str,
-                     foreground: list[str]):
+                     foreground: list[str], peaks: list[int] | None = None):
     """The exec placement row of a daemon stage: boot as the profile boots, then for each
     foreground app that is not the launcher: the launcher leaves, the app loads, starts the
     daemon, leaves, the launcher returns, then asks for the app again. The row is the
-    largest extent that load finds against the app's code, or the app that finds none."""
+    largest extent that load finds against the app's code, or the app that finds none. On a
+    board with an exec overflow a load no extent serves takes a range of the heap instead
+    (the row says so, and `peaks` collects what the heap lent at the most, which the stage
+    charges to its internal free and its floor)."""
     pool_size = cap.get("exec_pool")
     if pool_size is None or daemon not in sizes:
         return None
     boot = profile_boot(profile, sizes)
+    bound = _overflow_bound(cap)
     worst = None
     for fg in foreground:
         if fg == "launcher" or fg not in sizes:
             continue
         ops = boot + [("unload", "launcher"), ("load", fg), ("load", daemon), ("unload", fg),
                       ("load", "launcher"), ("unload", "launcher")]
-        pool = ExecPool(pool_size)
+        pool = ExecPool(pool_size, overflow=bound)
         refused = exec_replay(pool, sizes, ops)
+        lent = pool.ov_peak
+        room = 0
         if refused is None:
-            largest = pool.largest()
-            if largest < sizes[fg]:
-                refused = ("load", fg)
+            room = pool.largest()
+            if room < sizes[fg]:
+                probe = pool.alloc(sizes[fg])
+                if probe is None:
+                    refused = ("load", fg)
+                else:
+                    lent = max(lent, pool.ov_peak)
+                    room = max(room, pool.overflow_room() + ExecPool._round(sizes[fg]))
+        if peaks is not None:
+            peaks.append(lent)
         if refused is not None:
             lost = refused[1]
             return (f"exec placement of {lost} beside {daemon}", sizes[lost], pool.largest(),
                     f"{lost} finds no extent whole while {fg} is asked back with {daemon} "
-                    f"resident: largest {pool.largest()} B")
-        if worst is None or pool.largest() - sizes[fg] < worst[2] - worst[1]:
-            worst = (f"exec placement of {fg} beside {daemon}", sizes[fg], pool.largest(),
-                     f"the largest extent when {fg} is asked back")
+                    f"resident: largest {pool.largest()} B"
+                    + (f", overflow bound {bound} B exhausted" if bound else ""))
+        via = f" (an overflow range of the heap held {lent} B at the most)" if lent else ""
+        if worst is None or room - sizes[fg] < worst[2] - worst[1]:
+            worst = (f"exec placement of {fg} beside {daemon}", sizes[fg], room,
+                     f"the largest extent when {fg} is asked back{via}")
     return worst
 
 
@@ -1169,17 +1208,19 @@ def _daemon_rows(profile: dict, cap: dict, apps: list[AppRam], label: str,
                  sizes: dict[str, int], built: dict[str, AppRam], foreground: list[str]):
     daemon = next(d for d in NETWORK_DAEMONS if f" {d} " in label)
     rows = list(_scenario_checks(cap, apps))
-    placement = daemon_placement(profile, cap, sizes, daemon, foreground)
+    peaks: list[int] = []
+    placement = daemon_placement(profile, cap, sizes, daemon, foreground, peaks)
     if placement is not None and not cap.get("exec_in_data_pool"):
         rows.append(placement)
     if daemon == "hostapd" and not cap.get("exec_in_data_pool"):
-        rows += sequence_rows(profile, cap, sizes)
+        rows += sequence_rows(profile, cap, sizes, peaks)
     rows += _network_rows(profile, cap, apps, modes=[NETWORK_DAEMONS[daemon]],
-                          unmeasured_ok=True, handoff=True, built_apps=built)
+                          unmeasured_ok=True, handoff=True, built_apps=built,
+                          placement_overflow=max(peaks, default=0))
     return rows
 
 
-def sequence_rows(profile: dict, cap: dict, sizes: dict[str, int]):
+def sequence_rows(profile: dict, cap: dict, sizes: dict[str, int], peaks: list[int] | None = None):
     """The access-point and Wi-Fi sequences (a) to (d) of the spec, the profile's own boot
     included, replayed through the pool. A load that finds no extent is a row of its own; when every sequence
     passes, one row names the tightest load. A sequence needing an app that is not built is
@@ -1192,22 +1233,31 @@ def sequence_rows(profile: dict, cap: dict, sizes: dict[str, int]):
         steps = profile_boot(profile, sizes) + ops
         if not all(n in sizes for _op, n in steps):
             continue
-        pool = ExecPool(pool_size)
+        bound = _overflow_bound(cap)
+        pool = ExecPool(pool_size, overflow=bound)
         placed: dict[str, int] = {}
         for op, name in steps:
             if op == "unload":
                 pool.release(placed.pop(name), sizes[name])
                 continue
             before = pool.largest()
+            room = before
+            if before < sizes[name]:
+                room = max(before, pool.overflow_room())
             off = pool.alloc(sizes[name])
             if off is None:
                 rows.append((f"exec placement, sequence {key}", sizes[name], before,
-                             f"{name} finds no extent whole: largest {before} B"))
+                             f"{name} finds no extent whole: largest {before} B"
+                             + (f", overflow bound {bound} B exhausted" if bound else "")))
                 break
             placed[name] = off
-            if tightest is None or before - sizes[name] < tightest[2] - tightest[1]:
+            via = off >= pool.size
+            if tightest is None or room - sizes[name] < tightest[2] - tightest[1]:
                 tightest = (f"exec placement, sequences a-d (tightest: {name})", sizes[name],
-                            before, "the largest extent when it loads")
+                            room, "the largest extent when it loads"
+                            + (" (an overflow range of the heap)" if via else ""))
+        if peaks is not None:
+            peaks.append(pool.ov_peak)
     if not rows and tightest is not None:
         rows.append(tightest)
     return rows

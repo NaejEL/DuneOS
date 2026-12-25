@@ -19,8 +19,7 @@
 #include <string.h>
 
 #include "driver/gpio.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
+#include "duneos/osal.h"
 #include "esp_attr.h"
 #include "esp_rom_sys.h"
 #include "soc/efuse_reg.h"
@@ -114,7 +113,7 @@ void duneos_hal_usb_core_reset(void)
 
 bool duneos_hal_usb_restart_is_fault(void)
 {
-    const char *name = pcTaskGetName(NULL);
+    const char *name = osal_task_name(NULL);
     return name != NULL && strcmp(name, LIVENESS_TASK_NAME) == 0;
 }
 

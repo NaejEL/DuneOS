@@ -1,10 +1,9 @@
 name: jtag_shell
 version: "0.1.0"
 required_abi_version: 7
-# UART (2) for /dev/usbserjtag + FS_READ (32) + FS_WRITE (64), the same mask
-# as usb_shell: the apps it launches declare their own permissions; the
-# shell's is not transitive.
-permissions: 98
+# Every permission bit but FIRMWARE, as usb_shell (ADR 047 addendum): the apps it launches
+# declare their own permissions; the shell's is not transitive.
+permissions: 24575
 # Override as for usb_shell: the shared interpreter is recursive, so dbt cannot
 # size it (ADR 029). Kept as it was; usb_shell's measured value is in ADR 059.
 stack_size: 20480
