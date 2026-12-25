@@ -551,6 +551,17 @@ endmenu
 
 menu "DuneOS diagnostics"
 
+config DUNEOS_SD_PROBE_FAIL_CMD25
+    bool "SD lost-write probe (board runs only, never a release build)"
+    default n
+    help
+        Fails the first CMD25 after a mount that found and deleted
+        /sd/duneos-test/.fail-cmd25: the command is refused before it reaches the
+        card, so nothing on the card is touched, and the write that follows must
+        fail all the way up (tests/board/sd-lost-write.yaml). The symbol and its
+        code are absent from a build that leaves this off, which `nm` confirms.
+        Set it by appending the line to build-<board>/sdkconfig.
+
 config DUNEOS_DIAG_BLE_PROBE
     bool "BLE-01 heap-cost probe (measurement build only)"
     depends on BT_NIMBLE_ENABLED

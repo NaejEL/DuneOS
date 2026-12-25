@@ -7,6 +7,10 @@ change ([release process](docs/dev/release.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- A write the SD card refused is no longer reported as done: ESP-IDF 6.1.1 returned success for a failed multi-block write when the follow-up status command answered, so FatFS and `cp` believed it. The kernel now answers that follow-up with the original error. ABI unchanged.
+
 ### Changed
 
 - DuneOS builds with ESP-IDF v6.1.1 (6.0.1 before). `dbt` accepts only a 6.1.x tree and finds it without `export.sh` (a git clone with its tools directory, or the installer layout with its own activation script); a `build-<board>/` directory configured by another version stops the build with the directory to remove; a kernel flash always writes every region. The ESP-IDF log no longer goes through stdout, which 6.1 puts on fd 1 where a command's output is bound, so a kernel error stays on the console. The Guition's display flip waits on the VSYNC callback, the SD card and the companion share the SDMMC controller without a wrapper, the FatFs buffers stay in PSRAM on a board that has it (`FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS` on there, off elsewhere), and the OWE soft AP is off. The ESP32-C6 companion image is still built with 6.0.1.

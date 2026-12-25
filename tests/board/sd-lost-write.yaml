@@ -1,0 +1,26 @@
+# Probe build only (CONFIG_DUNEOS_SD_PROBE_FAIL_CMD25=y appended to build-<board>/sdkconfig; the
+# shipped image must not carry `s_probe_fail_cmd25`, check with nm). One CMD25 is refused before it
+# reaches the card, nothing else on the card is touched. Run:
+#   python3 tools/dbt.py shell script tests/board/sd-lost-write.yaml --usb <port> --log sd-lost-write.log
+# The marker is consumed at the next mount, so the script reboots once.
+description: A refused multi-block write makes cp exit non-zero, then the next write works.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: mkdir /sd/duneos-test
+  - kind: run
+    command: touch /sd/duneos-test/.fail-cmd25
+    status: 0
+  - kind: run
+    command: reboot
+  - kind: wait_prompt
+    timeout: 90
+  - kind: run
+    command: cp /init.yaml /sd/duneos-test/big.bin
+    status: 1
+  - kind: run
+    command: cp /init.yaml /sd/duneos-test/ok.bin
+    status: 0
+  - kind: run
+    command: rm /sd/duneos-test/big.bin /sd/duneos-test/ok.bin

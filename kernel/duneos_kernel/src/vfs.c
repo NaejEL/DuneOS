@@ -5,6 +5,7 @@
 #include "duneos/msc_guard.h"
 #include "duneos/sd_admin.h"
 #include "duneos/sd_ioctl.h"
+#include "duneos/sd_lostwrite.h"
 
 #include "duneos/hal_flash.h"
 #include "duneos/osal.h"
@@ -394,7 +395,7 @@ static __attribute__((noinline)) void sd_note_transaction(sdmmc_command_t *cmd, 
  * FatFS folds this into EIO (the -EBUSY of Q3 is not reachable from here, see
  * docs/dev/usb-msc-shared-spi.md (d)). The check follows the lock: a task
  * already waiting when the host took over must not run its command. */
-static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
+static esp_err_t sd_transaction_inner(int slot, sdmmc_command_t *cmd)
 {
     if (cmd->opcode == MMC_SEND_STATUS && s_after_read_ok == osal_task_current()) {
         s_after_read_ok = NULL;
@@ -429,6 +430,45 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
                           ? osal_task_current() : NULL;
 
     if (s_sd_bus && !holder) osal_sem_give(s_sd_bus);
+    return err;
+}
+
+/* A failed CMD25 must not be acknowledged (sd_lostwrite.h): ESP-IDF 6.1.1 reuses its error
+ * for the ACMD22 that follows, so a card that answers that one makes the write look done.
+ * The memo is per task; the table is touched under a spinlock, never across a bus access. */
+static sdlw_t           s_lostwrite;
+static osal_spinlock_t  s_lostwrite_mux = OSAL_SPINLOCK_INIT;
+
+#ifdef CONFIG_DUNEOS_SD_PROBE_FAIL_CMD25
+/* Board-run probe, never a shipped build: one CMD25 is refused before it reaches the card
+ * (the card is not touched), to prove a failed multi-block write reaches the caller. */
+static volatile bool s_probe_fail_cmd25;
+#endif
+
+static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
+{
+    const void *task = osal_task_current();
+    osal_critical_enter(&s_lostwrite_mux);
+    int refused = sdlw_before(&s_lostwrite, task, (uint8_t)cmd->opcode, osal_uptime_ms());
+    osal_critical_exit(&s_lostwrite_mux);
+    if (refused) return (esp_err_t)refused;
+
+#ifdef CONFIG_DUNEOS_SD_PROBE_FAIL_CMD25
+    esp_err_t err;
+    if (cmd->opcode == MMC_WRITE_BLOCK_MULTIPLE && s_probe_fail_cmd25) {
+        s_probe_fail_cmd25 = false;
+        klog_w(TAG, "SD probe: this CMD25 is refused on purpose, the card is not touched");
+        err = ESP_ERR_TIMEOUT;
+    } else {
+        err = sd_transaction_inner(slot, cmd);
+    }
+#else
+    esp_err_t err = sd_transaction_inner(slot, cmd);
+#endif
+
+    osal_critical_enter(&s_lostwrite_mux);
+    sdlw_after(&s_lostwrite, task, (uint8_t)cmd->opcode, (int)err, osal_uptime_ms());
+    osal_critical_exit(&s_lostwrite_mux);
     return err;
 }
 
@@ -742,6 +782,12 @@ static int sd_mount_card(bool boot)
     }
 
     sd_adopt_card(card);
+#ifdef CONFIG_DUNEOS_SD_PROBE_FAIL_CMD25
+    if (unlink(SD_MOUNT_POINT "/duneos-test/.fail-cmd25") == 0) {
+        s_probe_fail_cmd25 = true;
+        klog_w(TAG, "SD probe armed: the next CMD25 fails");
+    }
+#endif
     return 0;
 }
 
