@@ -14,6 +14,12 @@
  * budget. The end of the window is kept on 48 bits (window_end_us and window_end_hi) and compared with a
  * signed 48-bit difference, so a window may be as long as 2^31 us and a task asleep for hours finds it over.
  *
+ * A demoted task is watched for the end of its window wherever it is. Running or queued (at level 1 or at an
+ * inherited level): the core's timer. Blocked in a wait list: its timeout entry is armed at the end of the
+ * window when that comes first, and the task is woken as if by a timeout; the object loops of dsched_sync.c
+ * ask again with their own deadline, so it comes back in the list at its restored level. A task in a wait
+ * list never changes level through a window.
+ *
  * The demotion is made by the timer (dsched_class_tick_locked), never at a switch-out: that is where the
  * hook is called from, once per overrun, with the lock released. A task whose budget is spent at a
  * switch-out because the timer was late is left with 1 us, and the next tick demotes it.
@@ -206,17 +212,23 @@ static void restore_hard(dsched_task_t *t)
     t->cls.flags = (uint8_t)(t->cls.flags & ~(DSCHED_CF_DEMOTED | CLS_WAS_RR));
 }
 
-/* t is in no queue (current, or being woken): its level is set here. */
+/* t is in no queue and no wait list (current, or being woken): its level is set here. */
 static void promote_direct(dsched_task_t *t)
 {
     restore_hard(t);
     t->level = t->base > t->inh ? t->base : t->inh;
 }
 
+/* t is in a ready queue, or current on a core. */
 static void promote_queued(dsched_task_t *t)
 {
     restore_hard(t);
     dsched_setlevel_locked(t);
+}
+
+static inline bool in_wait_list(const dsched_task_t *t)
+{
+    return t->state == DSCHED_ST_BLOCKED && t->wait != NULL;
 }
 
 static void demote(dsched_task_t *t)
@@ -274,16 +286,21 @@ static bool min_vtime(unsigned c, const dsched_task_t *self, uint64_t now, uint6
     return have;
 }
 
-/* A task that was away, is new, or comes from another core's queue gets at most one slice of credit. */
+/* A task that was away, is new, or comes from another core's queue is within one slice of its weight of
+ * the others, above and below: credit for having slept is limited, and so is the debt of a long history,
+ * which would otherwise keep a shell off the core for as long as the history is long. */
 static void credit_clamp(dsched_task_t *t, unsigned c, uint64_t now)
 {
     uint64_t ref;
     if (t->policy != DSCHED_ORDINARY || is_demoted(t) || !min_vtime(c, t, now, &ref)) {
         return;
     }
-    uint64_t floor = ref - weighted(t, DSCHED_SLICE_US);
-    if (vless(t->cls.vtime, floor)) {
-        t->cls.vtime = floor;
+    uint64_t lim = weighted(t, DSCHED_SLICE_US);
+    int64_t d = (int64_t)(t->cls.vtime - ref);
+    if (d < -(int64_t)lim) {
+        t->cls.vtime = ref - lim;
+    } else if (d > (int64_t)lim) {
+        t->cls.vtime = ref + lim;
     }
 }
 
@@ -302,9 +319,19 @@ void dsched_class_switch_out_locked(unsigned c, dsched_task_t *t, uint64_t now)
     charge(dsched_core(c), t, now);
     if (is_hard(t)) {
         if (window_lapsed(t, now)) {
-            window_check(t, now);
+            if (in_wait_list(t)) {
+                dsched_wake_locked(t, DSCHED_WAKE_TIMEOUT, NULL);
+            } else {
+                window_check(t, now);
+            }
         } else if (!is_demoted(t) && t->cls.left_us == 0u) {
             t->cls.left_us = 1u;
+        } else if (is_demoted(t) && in_wait_list(t)) {
+            uint64_t end = window_end_abs(t, now);
+            if (t->tq.state != DSCHED_TQ_ARMED || end < t->tq.deadline) {
+                dsched_tq_remove_locked(&t->tq);
+                dsched_tq_insert_locked(&t->tq, end);
+            }
         }
     }
     if (t->home != c && t->state == DSCHED_ST_READY) {
@@ -326,6 +353,23 @@ void dsched_class_wake_locked(dsched_task_t *t, uint64_t now)
 
 /* --- The timer ------------------------------------------------------------------------------------ */
 
+/* A demoted hard task of the ready queue, whatever level it has been given. */
+static dsched_task_t *demoted_in_rq(const dsched_core_t *k, const dsched_task_t *after, uint64_t now, bool lapsed_only)
+{
+    bool past = after == NULL;
+    for (const dsched_node_t *n = k->rq.next; n != &k->rq; n = n->next) {
+        dsched_task_t *p = DSCHED_TASK_OF_LINK(n);
+        if (!past) {
+            past = p == after;
+            continue;
+        }
+        if (!is_idle(p) && is_hard(p) && is_demoted(p) && (!lapsed_only || window_lapsed(p, now))) {
+            return p;
+        }
+    }
+    return NULL;
+}
+
 uint64_t dsched_class_next_event_locked(unsigned c, uint64_t now)
 {
     const dsched_core_t *k = dsched_core(c);
@@ -337,14 +381,10 @@ uint64_t dsched_class_next_event_locked(unsigned c, uint64_t now)
             next = k->stamp_us + t->cls.left_us;
         }
     }
-    const dsched_node_t *n;
-    const dsched_task_t *p;
-    FOR_ORDINARY(k, n, p) {
-        if (is_demoted(p) && is_hard(p)) {
-            uint64_t e = window_end_abs(p, now);
-            if (e < next) {
-                next = e;
-            }
+    for (const dsched_task_t *p = demoted_in_rq(k, NULL, now, false); p != NULL; p = demoted_in_rq(k, p, now, false)) {
+        uint64_t e = window_end_abs(p, now);
+        if (e < next) {
+            next = e;
         }
     }
     return next;
@@ -360,9 +400,13 @@ dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now)
         if (!is_idle(t) && is_hard(t)) {
             if (window_lapsed(t, now)) {
                 bool was = is_demoted(t);
-                refill(t, now);
-                if (was) {
-                    promote_queued(t);
+                if (was && in_wait_list(t)) {
+                    dsched_wake_locked(t, DSCHED_WAKE_TIMEOUT, NULL);
+                } else {
+                    refill(t, now);
+                    if (was) {
+                        promote_queued(t);
+                    }
                 }
             } else if (!is_demoted(t) && t->cls.left_us == 0u) {
                 demote(t);
@@ -372,17 +416,7 @@ dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now)
             }
         }
     }
-    for (;;) {
-        dsched_node_t *n;
-        dsched_task_t *p;
-        FOR_ORDINARY(k, n, p) {
-            if (is_demoted(p) && is_hard(p) && window_lapsed(p, now)) {
-                break;
-            }
-        }
-        if (p == NULL) {
-            break;
-        }
+    for (dsched_task_t *p = demoted_in_rq(k, NULL, now, true); p != NULL; p = demoted_in_rq(k, NULL, now, true)) {
         refill(p, now);
         promote_queued(p);
     }
@@ -433,23 +467,17 @@ dsched_task_t *dsched_place_steal_locked(unsigned c)
 }
 #endif
 
-void dsched_place_notify_locked(dsched_task_t *t)
+/* Every idle core that may take t is told: a core that is already on its way to another task of the
+ * queue finds nothing to steal and goes back to sleep, but a second wake in a row must not count on the
+ * core the first one told. Nothing for the home core, which the caller handles. */
+void dsched_place_kick_idle_locked(dsched_task_t *t)
 {
-    if (t->cls.flags & CLS_NEW) {
-        t->cls.flags = (uint8_t)(t->cls.flags & ~CLS_NEW);
-        uint64_t before = t->cls.vtime;
-        credit_clamp(t, t->home, dsched_port_now_us());
-        if (t->cls.vtime != before) {
-            dsched_rq_remove_locked(t);
-            dsched_rq_insert_locked(t, false);
-        }
-    }
-    dsched_notify_locked(t->home);
 #if DSCHED_NUM_CORES > 1
     if (!(t->flags & DSCHED_TF_ANY)) {
         return;
     }
-    if (DSCHED_TASK_OF_LINK(dsched_core(t->home)->rq.next) == t && dsched_needs_switch_locked(t->home)) {
+    const dsched_core_t *h = dsched_core(t->home);
+    if (DSCHED_TASK_OF_LINK(h->rq.next) == t && (h->cur == NULL || dsched_needs_switch_locked(t->home))) {
         return;
     }
     unsigned me = dsched_this_core();
@@ -464,34 +492,84 @@ void dsched_place_notify_locked(dsched_task_t *t)
             dsched_g.stats.ipis++;
             dsched_port_ipi(c);
         }
-        break;
     }
+#else
+    (void)t;
 #endif
+}
+
+void dsched_place_notify_locked(dsched_task_t *t)
+{
+    if (t->cls.flags & CLS_NEW) {
+        t->cls.flags = (uint8_t)(t->cls.flags & ~CLS_NEW);
+        uint64_t before = t->cls.vtime;
+        credit_clamp(t, t->home, dsched_port_now_us());
+        if (t->cls.vtime != before) {
+            dsched_rq_remove_locked(t);
+            dsched_rq_insert_locked(t, false);
+        }
+    }
+    dsched_notify_locked(t->home);
+    dsched_place_kick_idle_locked(t);
 }
 
 /* --- Readings --------------------------------------------------------------------------------------- */
 
 /* Up to now, the interval being run included, so that the consumed time of every task plus the idle time
- * of every core is the time that passed. Read without the lock (U5): a statistic, and it can be asked
- * from outside any critical section; a 64-bit value may be torn on a 32-bit chip while the task runs. */
+ * of every core is the time that passed. Read without the lock (U5), so a 64-bit value is read in two halves
+ * and the reading repeated until nothing moved under it, and the interval is never negative. */
+static uint64_t read64(const dsched_u64_t *p)
+{
+    const volatile uint32_t *w = (const volatile uint32_t *)(const void *)p;
+    uint32_t lo;
+    uint32_t hi;
+    uint32_t hi2;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    const unsigned lo_i = 1u;
+#else
+    const unsigned lo_i = 0u;
+#endif
+    do {
+        hi = w[1u - lo_i];
+        lo = w[lo_i];
+        hi2 = w[1u - lo_i];
+    } while (hi != hi2);
+    return ((uint64_t)hi << 32) | lo;
+}
+
 uint64_t dsched_task_consumed_us(const dsched_task_t *t)
 {
-    uint64_t v = t->consumed_us;
-    unsigned oc = t->on_core;
-    if (oc != 0u && !is_idle(t)) {
-        v += dsched_port_now_us() - dsched_core(oc - 1u)->stamp_us;
+    for (;;) {
+        unsigned oc = t->on_core;
+        uint64_t v = read64(&t->consumed_us);
+        uint64_t st = oc != 0u ? read64((const dsched_u64_t *)(const void *)&dsched_core(oc - 1u)->stamp_us) : 0u;
+        uint64_t now = dsched_port_now_us();
+        if (oc != t->on_core || v != read64(&t->consumed_us)) {
+            continue;
+        }
+        if (oc != 0u && !is_idle(t) && now > st) {
+            v += now - st;
+        }
+        return v;
     }
-    return v;
 }
 
 uint64_t dsched_core_idle_us(unsigned core)
 {
     const dsched_core_t *k = dsched_core(core);
-    uint64_t v = k->idle_us;
-    if (k->cur != NULL && is_idle(k->cur)) {
-        v += dsched_port_now_us() - k->stamp_us;
+    for (;;) {
+        const dsched_task_t *cur = k->cur;
+        uint64_t v = read64((const dsched_u64_t *)(const void *)&k->idle_us);
+        uint64_t st = read64((const dsched_u64_t *)(const void *)&k->stamp_us);
+        uint64_t now = dsched_port_now_us();
+        if (cur != k->cur || v != read64((const dsched_u64_t *)(const void *)&k->idle_us)) {
+            continue;
+        }
+        if (cur != NULL && is_idle(cur) && now > st) {
+            v += now - st;
+        }
+        return v;
     }
-    return v;
 }
 
 uint32_t dsched_task_overruns(const dsched_task_t *t)
