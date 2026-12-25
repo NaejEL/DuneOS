@@ -304,6 +304,8 @@ void dsched_place_notify_locked(dsched_task_t *t);
 /* Core c would run its idle task: a task marked ANY from another core's queue that c may run, removed
  * from that queue, or NULL. */
 dsched_task_t *dsched_place_steal_locked(unsigned c);
+/* true when dsched_place_steal_locked(c) would return a task. Reads only. */
+bool dsched_place_stealable_locked(unsigned c);
 #endif
 
 /* --- dsched_sync.c (S2). S1 supplies empty stubs ------------------------------------------- */

@@ -83,6 +83,12 @@ dsched_task_t *dsched_place_steal_locked(unsigned c)
     (void)c;
     return NULL;
 }
+
+bool dsched_place_stealable_locked(unsigned c)
+{
+    (void)c;
+    return false;
+}
 #endif
 
 uint64_t dsched_task_consumed_us(const dsched_task_t *t)  { return t->consumed_us; }
