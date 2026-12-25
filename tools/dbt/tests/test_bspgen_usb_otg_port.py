@@ -145,9 +145,15 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
         if name == GUITION:
             continue
         now, then = tmp_path / "now" / name, tmp_path / "then" / name
+        # wake_pin is a key newer than the base generator, which refuses it; what it emits is
+        # tested in test_bspgen_power.py.
+        source = tmp_path / "boards" / name / "board.yaml"
+        source.parent.mkdir(parents=True)
+        source.write_bytes(re.sub(rb"^[ \t]+wake_pin:\n(?:[ \t]+(?:pin|active_low):.*\n)+", b"",
+                                  yaml_path.read_bytes(), flags=re.M))
         for gen, dest in ((REPO_ROOT / "tools" / "duneos-bspgen.py", now), (base_bspgen, then)):
             dest.mkdir(parents=True)
-            subprocess.run([sys.executable, str(gen), str(yaml_path), "--out",
+            subprocess.run([sys.executable, str(gen), str(source), "--out",
                             str(dest / "board_config.h")], check=True, capture_output=True)
         for fname in GENERATED:
             a, b = now / fname, then / fname

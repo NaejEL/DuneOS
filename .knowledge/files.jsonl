@@ -689,7 +689,7 @@
 {"lang": "other", "lines": 169, "path": "arch/riscv32/arch.cmake", "sha256": "13e7b6d4349f7396821d9c75a4bc28b7a1057c998df11a597184387fb14d34a8", "size": 7829}
 {"lang": "cpp", "lines": 307, "path": "arch/riscv32/hal/hal_dsi_display.c", "sha256": "582fd71ed4ceb17b707a04ce55be15d5440d74f07389a8bd3d793805e30998ea", "size": 8921}
 {"lang": "cpp", "lines": 35, "path": "arch/riscv32/hal/hal_sleep.c", "sha256": "794a2758cc5b41a25689b60b4f8760b465ce711811f06f7b88e98b6721742784", "size": 751}
-{"lang": "cpp", "lines": 120, "path": "arch/riscv32/hal/hal_usb.c", "sha256": "72d72c9c3799e12aa9e6d1cc12e877a802811b405d4232050aaab3d36c864e72", "size": 3586}
+{"lang": "cpp", "lines": 120, "path": "arch/riscv32/hal/hal_usb.c", "sha256": "ebd958ae7a62cef48e00ceb52a0e766f001f4a91a0846ffe952ee9c70c9bb8e6", "size": 3630}
 {"lang": "cpp", "lines": 294, "path": "arch/riscv32/reloc/loader_reloc_riscv.c", "sha256": "035a5cd5341d790d27b87ca6916b177ee6ad89a3dd2305cf6207593cbe8871b5", "size": 8721}
 {"lang": "cpp", "lines": 74, "path": "arch/riscv32/reloc/loader_reloc_riscv.h", "sha256": "d6b36081eb40320f8febcdfa83f71856e500a5a775ce88df597102baf4123c4a", "size": 3368}
 {"lang": "other", "lines": 45, "path": "arch/xtensa_esp32/arch.cmake", "sha256": "0bb3e37868ce7e50c75c2654f0f39ce901a98d5b3269563938a51e9ec5d8b06a", "size": 1983}
@@ -1347,7 +1347,7 @@
 {"lang": "yaml", "lines": 35, "path": "profiles/t-embed-recovery/profile.yaml", "sha256": "8e27508d8ed4166a9ab57530f8a289b932cc4374a8471c1ef4ef58d9d981f1b0", "size": 1162}
 {"lang": "yaml", "lines": 47, "path": "profiles/t-embed-release/profile.yaml", "sha256": "594687cebb8f867c8713327849c8598c91265c98106c44d8ec7c3694f59aedb0", "size": 1388}
 {"lang": "markdown", "lines": 367, "path": "project/hal-ll-ledger.md", "sha256": "cdb06798e1083e2047d35705e12434705d2fa0fa744b31c4e96031f0c5a105d2", "size": 28489}
-{"lang": "yaml", "lines": 49, "path": "project/hal-ll-surface.yaml", "sha256": "7367e7fda87d2251c955f2bfa32c884f2811f7031d8caa9a24caa1d7d5e7d6af", "size": 2591}
+{"lang": "yaml", "lines": 50, "path": "project/hal-ll-surface.yaml", "sha256": "3f4ab4403c83b7682a249ec85d71b9c9593688807b2e8bbd41983de33a10198e", "size": 2633}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "20f50e50bf1f565e0b05480e4a7421e39ee7adc97d0c21eaab99dcb7ce553f29", "size": 3430}
 {"lang": "markdown", "lines": 309, "path": "project/idf-6.1.1-kconfig.md", "sha256": "ab62cd42a06a83a5e71e18828522a4d1de87628978ba1ced067edb632f9ed7da", "size": 42316}
 {"lang": "markdown", "lines": 124, "path": "project/idf-6.1.1-trial.md", "sha256": "29427d3c0221f47ca04b7567a431723933ebe8edfe86e85684b72e7fed2824c4", "size": 10751}
@@ -2499,7 +2499,7 @@
 {"lang": "python", "lines": 47, "path": "tools/dbt/tests/test_bspgen_stamp.py", "sha256": "ef770e8999d61ec603ac0f05b032cbc2b103d45240ffcb71a746f65ef058bfca", "size": 1831}
 {"lang": "python", "lines": 145, "path": "tools/dbt/tests/test_bspgen_uart.py", "sha256": "707e07575a562ca214fc36afa020e2af2fa06cae9d8ef7dd43d8b6a77e412ef3", "size": 5651}
 {"lang": "python", "lines": 89, "path": "tools/dbt/tests/test_bspgen_unknown_keys.py", "sha256": "1622160d989cf25d86f95d3b943d12032ee3fdfedd099cc86229f3873d4c4198", "size": 3015}
-{"lang": "python", "lines": 158, "path": "tools/dbt/tests/test_bspgen_usb_otg_port.py", "sha256": "f777588157b3ce78d6f5a46259ded4b57b29176178ad9cd89cde113a38f5c580", "size": 5580}
+{"lang": "python", "lines": 164, "path": "tools/dbt/tests/test_bspgen_usb_otg_port.py", "sha256": "9352842ffd8f41f08edfbba2dba42e2043332858745c1786d7bc80a3758e8473", "size": 5982}
 {"lang": "python", "lines": 189, "path": "tools/dbt/tests/test_bspgen_wifi_hosted.py", "sha256": "29f62da9c3448f8f1da54fc69b3604215dc01cce19e60723204f722b2d0178cb", "size": 7799}
 {"lang": "python", "lines": 62, "path": "tools/dbt/tests/test_bspgen_wifi_min_free.py", "sha256": "08c3b4eca12ea9b585c0856e3bbb1083540b85ad32f5d264b8638bdc7ee58584", "size": 1874}
 {"lang": "python", "lines": 339, "path": "tools/dbt/tests/test_build_skip_reporting.py", "sha256": "cdc7760ec6949547cc4189343afd488bf2ebe634b8bf74f5df0ef4d5c6c6c983", "size": 12068}
