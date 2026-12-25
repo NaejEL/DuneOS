@@ -128,7 +128,9 @@ void dsched_sync_task_gone_locked(dsched_task_t *t)
         m = next;
     }
     t->held = NULL;
+    /* t is in no queue (current, or stopped), so its level can fall without a re-sort */
     t->inh = 0;
+    t->level = t->base;
 }
 
 /* --- Waiting --------------------------------------------------------------------------------- */
