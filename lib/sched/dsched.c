@@ -549,6 +549,8 @@ void dsched_task_resume(dsched_task_t *t)
  * ends it (a resume ignores it, a second delete or a suspend says -EINVAL, its own task_exit leaves it out of
  * the zombie list, so the reaper never frees it). The deleter alone hands the storage back, once the task is
  * off its core, and until then reads no other core's task but this one, which is its own to read. */
+#define DSCHED_REAP_POLL_US 100u
+
 int dsched_task_delete(dsched_task_t *t)
 {
     dsched_irq_t s = dsched_lock();
@@ -574,6 +576,19 @@ int dsched_task_delete(dsched_task_t *t)
     t->state = DSCHED_ST_FREE;
     dsched_unlock(s);
     return 0;
+}
+
+void dsched_task_wait_dead(const dsched_task_t *t)
+{
+    for (;;) {
+        dsched_irq_t s = dsched_lock();
+        bool dead = t->state != DSCHED_ST_ZOMBIE;
+        dsched_unlock(s);
+        if (dead) {
+            return;
+        }
+        dsched_sleep_us(DSCHED_REAP_POLL_US);
+    }
 }
 
 void dsched_yield(void)

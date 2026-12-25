@@ -632,6 +632,57 @@ static void test_a_set_that_wakes_many_in_batches_wakes_every_waiter(void)
     }
 }
 
+static dsched_task_t *ed_victim;
+static unsigned ed_early, ed_dead_before_return, ed_calls;
+static int ed_rc;
+static uint32_t ed_jit;
+
+static void ed_ender(void *a)
+{
+    (void)a;
+    dsched_sleep_us(50);
+    dsched_task_exit();
+}
+
+static void ed_deleter(void *a)
+{
+    (void)a;
+    dsched_sleep_us(100 + (uint64_t)ed_jit);
+    unsigned before = sf_dead_n;
+    ed_rc = dsched_task_delete(ed_victim);
+    if (ed_rc != 0) {
+        ed_calls++;
+        ed_early += ed_victim->state == DSCHED_ST_ZOMBIE;
+        dsched_service_start(&sf_svc, sf_svc_stack, sizeof sf_svc_stack, "timer");
+        dsched_task_wait_dead(ed_victim);
+        ed_dead_before_return += sf_dead_n > before && sf_dead_t == ed_victim;
+    }
+    for (;;) {
+        dsched_sleep_us(1000);
+    }
+}
+
+/* A delete aimed at a task that is ending itself on another core is refused, and the caller, whose task block and
+ * stack are its own, must not reuse them until the reaper let go: dsched_task_wait_dead returns after the task is
+ * reaped. Without it the victim was still on its core or in the zombie list when the delete returned. */
+static void test_a_delete_of_a_task_that_ends_itself_can_wait_until_it_is_reaped(void)
+{
+    ed_early = ed_dead_before_return = ed_calls = 0;
+    for (uint32_t s = 1; s <= 200; s++) {
+        begin_random(s, s & 1u, &sf_hooks);
+        ed_jit = s % 20u;
+        sf_dead_n = 0;
+        sf_dead_t = NULL;
+        ed_victim = sim_spawn("ender", ed_ender, NULL, 5, DSCHED_FIFO, 1);
+        sim_spawn("deleter", ed_deleter, NULL, 5, DSCHED_FIFO, 0);
+        sim_run_until(5000);
+        CHECK(sim_violation() == NULL);
+    }
+    CHECK(ed_calls > 0u);
+    CHECK(ed_early > 0u);
+    CHECK_INT((int)ed_dead_before_return, (int)ed_calls);
+}
+
 /* A core's idle task has no frame to resume either, and neither has the service task: the hook is told, then the
  * core stops (a panic). On each core; the idle task of the other cores is not the victim. */
 static void test_a_stack_fault_of_an_idle_task_is_fatal_on_either_core(void)
@@ -689,6 +740,7 @@ int main(void)
 #endif
     test_a_task_stopped_by_the_stack_limit_never_runs_again_on_either_core();
     test_a_set_that_wakes_many_in_batches_wakes_every_waiter();
+    test_a_delete_of_a_task_that_ends_itself_can_wait_until_it_is_reaped();
     test_a_stack_fault_of_an_idle_task_is_fatal_on_either_core();
     test_a_stack_fault_of_the_service_task_is_fatal();
 #endif
