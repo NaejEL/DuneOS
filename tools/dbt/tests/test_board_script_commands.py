@@ -70,7 +70,8 @@ def command_words(command: str) -> set[str]:
 def _flash_apps(profile: str) -> set[str]:
     path = REPO_ROOT / "profiles" / profile / "profile.yaml"
     assert path.is_file(), f"no profile {profile}"
-    return set(profile_groups.apps_flash(yaml.safe_load(path.read_text())))
+    cfg = yaml.safe_load(path.read_text())
+    return set(profile_groups.apps_flash(cfg)) | set(profile_groups.apps_sd(cfg))
 
 
 def test_the_scripts_that_name_profiles_are_found():
@@ -93,7 +94,7 @@ def test_every_command_of_a_script_is_in_its_profiles(path, profiles):
     words -= BUILTINS
     for profile in profiles:
         missing = sorted(words - _flash_apps(profile))
-        assert not missing, f"{path}: {missing} are not in the flash image of {profile}"
+        assert not missing, f"{path}: {missing} are on neither the flash image nor the SD card of {profile}"
 
 
 def _board_of(profile: str) -> dict:
