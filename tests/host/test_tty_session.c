@@ -489,6 +489,16 @@ static void test_select_reports_the_terminal(void)
     CHECK(duneos_tty_stdin_select(1, &r, NULL, NULL, &tv, &rc));
     CHECK_INT(rc, -1);
     CHECK_INT(errno, EINTR);
+
+    g_stop[1] = 0;
+    port_put("q", 1);
+    FD_ZERO(&r); FD_SET(0, &r);
+    CHECK(duneos_tty_stdin_select(1, &r, NULL, NULL, &tv, &rc));
+    CHECK_INT(rc, 1);
+    duneos_tty_flush(&g_tty);
+    FD_ZERO(&r); FD_SET(0, &r);
+    CHECK(duneos_tty_stdin_select(1, &r, NULL, NULL, &tv, &rc));
+    CHECK_INT(rc, 0);                                       /* what was queued is gone */
 }
 
 static void test_ioctl_reaches_the_port(void)
