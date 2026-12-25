@@ -81,6 +81,8 @@ typedef enum {
     /* The link ended with "station leaving", the reason our own disconnect gives. The event
      * comes late, from the event task: often after the next attempt has begun. */
     HAL_WIFI_EVENT_STA_LEFT,
+    /* The attempt ended without having heard the network. */
+    HAL_WIFI_EVENT_STA_NOT_FOUND,
 } hal_wifi_event_t;
 
 typedef void (*hal_wifi_event_cb_t)(int event, void *ctx);
@@ -113,6 +115,9 @@ int hal_wifi_scan(hal_wifi_ap_info_t *out, size_t max, int *count);
  * event callback.
  */
 int hal_wifi_connect_sta(const char *ssid, const char *psk);
+
+/* One more attempt on the network of the last hal_wifi_connect_sta(). Allowed from the event callback. */
+int hal_wifi_connect_again(void);
 
 /* Disconnect the station interface and stop the radio's STA activity. */
 int hal_wifi_disconnect(void);

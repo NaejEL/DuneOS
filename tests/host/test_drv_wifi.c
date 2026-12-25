@@ -295,6 +295,8 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk)
     return -EIO;
 }
 
+int hal_wifi_connect_again(void) { return 0; }
+
 int hal_wifi_disconnect(void)
 {
     touch();

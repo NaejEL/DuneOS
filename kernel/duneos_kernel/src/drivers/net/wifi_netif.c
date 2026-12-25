@@ -27,6 +27,8 @@
 static osal_spinlock_t       s_mux            = OSAL_SPINLOCK_INIT;
 static bool                  s_connecting     = false;
 static bool                  s_connect_assoc;   /* the pending attempt has associated */
+#define CONNECT_LOOK_AGAIN 2
+static uint8_t               s_connect_tries;
 static wifi_connect_result_t s_connect_result = WIFI_CONNECT_NONE;
 static bool                  s_have_ip        = false;   /* level-triggered IP flag */
 static osal_sem_t            s_connect_sem    = NULL;    /* per-connect-attempt signal */
@@ -154,19 +156,27 @@ static void on_wifi_event(int event, void *ctx)
         netdev_set_carrier(s_h, true);
         return;
     }
-    if (event != HAL_WIFI_EVENT_STA_DISCONNECTED && event != HAL_WIFI_EVENT_STA_LEFT) return;
+    if (event != HAL_WIFI_EVENT_STA_DISCONNECTED && event != HAL_WIFI_EVENT_STA_LEFT &&
+        event != HAL_WIFI_EVENT_STA_NOT_FOUND) return;
 
     s_info.ssid[0] = '\0';
     s_info.rssi    = 0;
     tx_set_closed(true);
 
-    bool signal_fail = false;
+    bool signal_fail = false, again = false;
     osal_critical_enter(&s_mux);
     s_have_ip = false;
+    /* The first scan after the radio restarts can miss a network that is there (seen when
+     * leaving a network and choosing it again at once): look again before giving up. */
+    if (event == HAL_WIFI_EVENT_STA_NOT_FOUND && s_connecting && s_connect_tries > 0 &&
+        s_connect_result == WIFI_CONNECT_NONE) {
+        s_connect_tries--;
+        again = true;
+    }
     /* Our own leaving of the previous network says nothing about an attempt that has not
      * associated yet. */
-    if (s_connecting && s_connect_result == WIFI_CONNECT_NONE &&
-        (event == HAL_WIFI_EVENT_STA_DISCONNECTED || s_connect_assoc)) {
+    if (!again && s_connecting && s_connect_result == WIFI_CONNECT_NONE &&
+        (event != HAL_WIFI_EVENT_STA_LEFT || s_connect_assoc)) {
         s_connect_result = WIFI_CONNECT_FAIL;
         signal_fail = true;
     }
@@ -177,6 +187,14 @@ static void on_wifi_event(int event, void *ctx)
     netdev_set_carrier(s_h, false);
 
     osal_sem_take(s_netif_sem, 0);
+    if (again && hal_wifi_connect_again() != 0) {
+        osal_critical_enter(&s_mux);
+        if (s_connecting && s_connect_result == WIFI_CONNECT_NONE) {
+            s_connect_result = WIFI_CONNECT_FAIL;
+            signal_fail = true;
+        }
+        osal_critical_exit(&s_mux);
+    }
     if (signal_fail) osal_sem_give(s_connect_sem);
 }
 
@@ -245,6 +263,7 @@ void wifi_netif_connect_begin(void)
     osal_critical_enter(&s_mux);
     s_connecting     = true;
     s_connect_assoc  = false;
+    s_connect_tries  = CONNECT_LOOK_AGAIN;
     s_connect_result = WIFI_CONNECT_NONE;
     osal_critical_exit(&s_mux);
     osal_sem_take(s_connect_sem, 0);
