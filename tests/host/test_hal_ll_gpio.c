@@ -23,13 +23,9 @@
 #define HAL_GPIO_SRC "gpio_stage/hal_gpio.c"
 #endif
 
-#include "hal/gpio_ll.h"
-#include "hal/rtc_io_ll.h"
-#include "hal/rtc_io_periph.h"
-#include "ll_idf.h"
-#include "esp_log.h"
-#include "esp_rom_gpio.h"
-#include "esp_sleep.h"
+/* The shipped file, under test: its includes bring in the fake LL headers, whose functions are
+ * defined below. */
+#include HAL_GPIO_SRC
 
 /* --- the recorder --------------------------------------------------------------------------- */
 
@@ -207,9 +203,6 @@ static void rtc_map_init(void)
     for (int i = 0; i < SOC_RTCIO_PIN_COUNT; i++) rtc_io_num_map[i] = (int8_t)i;
 #endif
 }
-
-/* The shipped file, under test. */
-#include HAL_GPIO_SRC
 
 /* --- helpers -------------------------------------------------------------------------------- */
 
