@@ -372,7 +372,7 @@ static dsched_task_t *find_steal(unsigned c)
     dsched_task_t *best = NULL;
     for (unsigned o = 0; o < DSCHED_NUM_CORES; o++) {
         const dsched_core_t *k = dsched_core(o);
-        if (o == c || !k->started) {
+        if (o == c) {
             continue;
         }
         for (dsched_node_t *n = k->rq.next; n != &k->rq; n = n->next) {
