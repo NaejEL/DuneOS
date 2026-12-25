@@ -76,6 +76,36 @@ if(CONFIG_DUNEOS_DRV_LEDSTRIP)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ledstrip.c")
 endif()
 
+# HAL-LL-01 LL-6 comparison builds, never a shipped image: DUNEOS_HAL_UART_BACKEND=idf in the
+# environment of the configure builds the previous UART-driver backend (hal_uart_idf.c) instead of
+# hal_uart.c, DUNEOS_HAL_UART_PROBE=1 adds the register read-back probe (hal_uart_probe.c). The
+# environment is re-read on every configure and recorded in the cache, as the PWM one is.
+if("$ENV{DUNEOS_HAL_UART_BACKEND}" STREQUAL "idf")
+    set(_hal_uart_idf ON)
+else()
+    set(_hal_uart_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_UART_PROBE} AND NOT "$ENV{DUNEOS_HAL_UART_PROBE}" STREQUAL "0")
+    set(_hal_uart_probe ON)
+else()
+    set(_hal_uart_probe OFF)
+endif()
+if(NOT "${_hal_uart_idf}/${_hal_uart_probe}" STREQUAL "${DUNEOS_HAL_UART_BUILT}")
+    message(STATUS "DUNEOS_HAL_UART idf/probe: ${DUNEOS_HAL_UART_BUILT} -> ${_hal_uart_idf}/${_hal_uart_probe}")
+endif()
+set(DUNEOS_HAL_UART_BUILT "${_hal_uart_idf}/${_hal_uart_probe}" CACHE INTERNAL "UART backend and probe of the last configure")
+if(_hal_uart_idf OR _hal_uart_probe)
+    message(WARNING "DUNEOS_HAL_UART: this is a comparison build, not a shipped image")
+endif()
+if(_hal_uart_idf)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart_idf.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c")
+endif()
+if(_hal_uart_probe)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart_probe.c")
+endif()
+
 # HAL-LL-01 comparison builds, never a shipped image: DUNEOS_HAL_PWM_BACKEND=idf in the environment
 # of the configure builds the previous LEDC-driver backend (hal_pwm_idf.c) instead of hal_pwm.c,
 # DUNEOS_HAL_PWM_PROBE=1 adds the register read-back probe (hal_pwm_probe.c). The environment is
@@ -107,36 +137,6 @@ if(CONFIG_DUNEOS_DRV_BACKLIGHT)
     if(_hal_pwm_probe)
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_pwm_probe.c")
     endif()
-endif()
-
-# HAL-LL-01 LL-6 comparison builds, never a shipped image: DUNEOS_HAL_UART_BACKEND=idf in the
-# environment of the configure builds the previous UART-driver backend (hal_uart_idf.c) instead of
-# hal_uart.c, DUNEOS_HAL_UART_PROBE=1 adds the register read-back probe (hal_uart_probe.c). The
-# environment is re-read on every configure and recorded in the cache, as the PWM one is.
-if("$ENV{DUNEOS_HAL_UART_BACKEND}" STREQUAL "idf")
-    set(_hal_uart_idf ON)
-else()
-    set(_hal_uart_idf OFF)
-endif()
-if(DEFINED ENV{DUNEOS_HAL_UART_PROBE} AND NOT "$ENV{DUNEOS_HAL_UART_PROBE}" STREQUAL "0")
-    set(_hal_uart_probe ON)
-else()
-    set(_hal_uart_probe OFF)
-endif()
-if(NOT "${_hal_uart_idf}/${_hal_uart_probe}" STREQUAL "${DUNEOS_HAL_UART_BUILT}")
-    message(STATUS "DUNEOS_HAL_UART idf/probe: ${DUNEOS_HAL_UART_BUILT} -> ${_hal_uart_idf}/${_hal_uart_probe}")
-endif()
-set(DUNEOS_HAL_UART_BUILT "${_hal_uart_idf}/${_hal_uart_probe}" CACHE INTERNAL "UART backend and probe of the last configure")
-if(_hal_uart_idf OR _hal_uart_probe)
-    message(WARNING "DUNEOS_HAL_UART: this is a comparison build, not a shipped image")
-endif()
-if(_hal_uart_idf)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart_idf.c")
-else()
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c")
-endif()
-if(_hal_uart_probe)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart_probe.c")
 endif()
 
 # OSAL-04: the portable WiFi driver reaches IDF's lwIP start and the raw 802.11
@@ -196,9 +196,8 @@ endif()
 list(APPEND DUNEOS_KERNEL_REQUIRES
     xtensa              # kernel/duneos_kernel/src/supervisor.c:55
     esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq; hal/hal_sleep.c — esp_sleep.h
-    esp_hal_uart        # hal/hal_uart.c (hal/uart_ll.h, hal/uart_periph.h)
-    esp_driver_uart     # hal/hal_uart_idf.c:9, the comparison backend; ESP-IDF's console file still calls it
-    esp_driver_gpio     # hal/hal_gpio.c:9
+    esp_hal_uart        # hal/hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
+        esp_driver_gpio     # hal/hal_gpio.c:9
     esp_hal_gpio        # hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_driver_i2c      # hal/hal_i2c.c:9
     esp_driver_spi      # hal/hal_spi.c:9
@@ -212,6 +211,11 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_timer           # hal/hal_time.c:10
     esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
 )                       # targets; the RMII impl is plain-ESP32 only
+
+# hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.
+if(_hal_uart_idf)
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_uart)  # hal/hal_uart_idf.c:10
+endif()
 
 # hal_pwm.c is written on hal/ledc_ll.h (esp_hal_ledc); the LEDC driver is only the comparison backend.
 if(_hal_pwm_idf)

@@ -126,7 +126,9 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_sleep.c` | api, cfg, inc | HAL | port | deep sleep (ADR 067): ext1 wake on one RTC GPIO with its RTC pull, RTC peripherals and slow memory kept on, timer wake, wake-cause read; the P4 has deep sleep with a different RTC GPIO map and `lp` domains, rewrite the pin arming |
 | `arch/xtensa_esp32s3/hal/hal_spi.c` | api, inc | HAL | port | `spi_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
-| `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc | HAL | port | `hal/uart_ll.h` on the ESP32, S3 and P4 (LL-6); copy |
+| `arch/xtensa_esp32s3/hal/hal_uart.c` | api, cfg, inc | HAL | port | `hal/uart_ll.h` on the ESP32, S3 and P4 (LL-6); copy |
+| `arch/xtensa_esp32s3/hal/hal_uart_idf.c` | api, inc | HAL | port | the previous UART-driver backend, built only for the comparison; deleted by a later stage |
+| `arch/xtensa_esp32s3/hal/hal_uart_probe.c` | api, cfg, inc | HAL | port | comparison probe: reads the UART registers back and times a line; never shipped |
 | `arch/xtensa_esp32s3/hal/ll_idf.h` | api, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation; another SDK writes its own |
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
@@ -142,6 +144,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `CMakeLists.txt` | isa | none | keep | only the default board name `esp32s3-devkitc`; the SDK comes from the board's `sdk:` |
 | `platform/esp_idf/duneos_entry/CMakeLists.txt` | cfg | none | keep | `idf_component_register` of the entry component; the P4 reuses it as is |
 | `platform/esp_idf/duneos_entry/platform.c` | api, cfg, inc | none | keep | reset reason, boot-stack size and the USB-Serial-JTAG console; same API on the P4 |
+| `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; refuses a read-mode open of the UART console file (the port belongs to `hal_uart.c`) |
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
@@ -233,6 +236,8 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_spi.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_time.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_uart.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_uart_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_uart_probe.c`
 - [ ] `arch/xtensa_esp32s3/hal/ll_idf.h`
 - [ ] `arch/xtensa_esp32s3/hal/hal_raw80211.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`

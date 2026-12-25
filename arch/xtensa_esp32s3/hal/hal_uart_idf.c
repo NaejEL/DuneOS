@@ -1,6 +1,6 @@
 /*
  * UART HAL backend on ESP-IDF's uart driver: the comparison backend of HAL-LL-01 (ADR 085),
- * built only when DUNEOS_HAL_UART_BACKEND=idf is in the environment of the configure, never in a
+ * built only when the comparison variable of arch.cmake asks for it, never in a
  * shipped image. The shipped one is hal_uart.c, on hal/uart_ll.h.
  */
 #include "duneos/hal_uart.h"
