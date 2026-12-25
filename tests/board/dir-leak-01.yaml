@@ -4,10 +4,10 @@
 #   python3 tools/dbt.py shell script tests/board/dir-leak-01.yaml --usb <port> --log dir-leak-01.log
 # A directory an app leaves open (killed, stopped or exited between opendir and closedir) is closed when
 # the app ends. Thirty start/stop pairs of the launcher (its scan of /sd) and thirty find runs killed
-# while they walk /sd. The script fails by itself without the fix: `sd status` must report `open: 0`
+# while they walk /sd. The script fails by itself without the fix: `sd info` must report `open: 0`
 # (a leaked handle keeps the SD ledger raised for ever, so one lost directory is enough) and MemFreeBytes
-# must not drop by more than 1024 B (each lost directory was about 600 B). The saved klog carries the
-# "reclaimed" lines of the forced stops.
+# must not drop by more than 1024 B (each lost directory was about 600 B). The klog must carry at
+# least one "left N dir(s) open — reclaimed" line, the proof that the reap ran.
 description: Open-then-kill loops over directory scans, then the memory and the SD ledger are checked.
 steps:
   - kind: wait_prompt
@@ -273,10 +273,12 @@ steps:
     to: after
     max: 1024
   - kind: run
-    command: sd status
+    command: sd info
     status: 0
     expect:
       - '^open: +0$'
   - kind: klog
     alerts: any
     save: dir-leak-01-klog.txt
+    expect:
+      - "left \\d+ dir\\(s\\) open — reclaimed"

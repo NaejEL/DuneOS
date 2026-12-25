@@ -1843,16 +1843,10 @@ static void supervisor_task(void *arg)
                 klog_w(TAG, "'%s' leaked %d fd(s) — reclaimed", name, leaked);
         }
 
-        {
-            int dirs = dirs_reaped;
-            if (dirs) {
-                if (duneos_supervisor_fd_reclaim_log_level(was_pending, msg.forced)
-                    == DUNEOS_EXIT_LOG_DEBUG)
-                    klog_d(TAG, "'%s' stopped holding %d dir(s) — reclaimed", name, dirs);
-                else
-                    klog_w(TAG, "'%s' leaked %d dir(s) — reclaimed", name, dirs);
-            }
-        }
+        /* Always at warning level, unlike the fds: a directory closed here was never given
+         * back by the app, however it ended, and the line is the trace that the reap ran. */
+        if (dirs_reaped)
+            klog_w(TAG, "'%s' left %d dir(s) open — reclaimed", name, dirs_reaped);
 
         /* Free the exiting app FIRST, so by the time the observer launches
          * dependent services (Phase 25.4 `after:`) the slot is fully free
