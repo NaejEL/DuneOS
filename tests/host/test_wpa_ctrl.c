@@ -191,6 +191,16 @@ static void test_a_session_join_is_never_saved(void)
     CHECK_STR(run(&c, &o, "SAVE_CONFIG"), "OK");
     CHECK_INT(f.saves, 1);
     CHECK_INT(c.net[0].persisted, 0);
+    /* Joining it while another network is up forgets the temporary ones, never this one. */
+    CHECK_INT(wpa_ctrl_forget_temp_but(&c, 0), 0);
+    CHECK_STR(c.net[0].ssid, "Cafe");
+    CHECK_STR(run(&c, &o, "ADD_NETWORK"), "1");
+    run(&c, &o, "SET_NETWORK 1 ssid \"Bar\"");
+    run(&c, &o, "SET_NETWORK 1 key_mgmt NONE");
+    run(&c, &o, "SET_NETWORK 1 duneos_temp 1");
+    CHECK_INT(wpa_ctrl_forget_temp_but(&c, 1), 1);
+    CHECK_STR(c.net[1].ssid, "Bar");
+    CHECK_INT(wpa_conf_count(&c), 1);
     CHECK_INT(wpa_ctrl_forget_temp(&c), 1);
     CHECK_INT(wpa_conf_count(&c), 0);
 }

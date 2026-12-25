@@ -26,6 +26,7 @@
 
 static osal_spinlock_t       s_mux            = OSAL_SPINLOCK_INIT;
 static bool                  s_connecting     = false;
+static bool                  s_connect_assoc;   /* the pending attempt has associated */
 static wifi_connect_result_t s_connect_result = WIFI_CONNECT_NONE;
 static bool                  s_have_ip        = false;   /* level-triggered IP flag */
 static osal_sem_t            s_connect_sem    = NULL;    /* per-connect-attempt signal */
@@ -147,10 +148,13 @@ static void on_wifi_event(int event, void *ctx)
          * again, which is harmless. */
         hal_wifi_set_rx_cb(wlan_rx_cb, NULL);
         tx_set_closed(false);
+        osal_critical_enter(&s_mux);
+        s_connect_assoc = true;
+        osal_critical_exit(&s_mux);
         netdev_set_carrier(s_h, true);
         return;
     }
-    if (event != HAL_WIFI_EVENT_STA_DISCONNECTED) return;
+    if (event != HAL_WIFI_EVENT_STA_DISCONNECTED && event != HAL_WIFI_EVENT_STA_LEFT) return;
 
     s_info.ssid[0] = '\0';
     s_info.rssi    = 0;
@@ -159,7 +163,10 @@ static void on_wifi_event(int event, void *ctx)
     bool signal_fail = false;
     osal_critical_enter(&s_mux);
     s_have_ip = false;
-    if (s_connecting && s_connect_result == WIFI_CONNECT_NONE) {
+    /* Our own leaving of the previous network says nothing about an attempt that has not
+     * associated yet. */
+    if (s_connecting && s_connect_result == WIFI_CONNECT_NONE &&
+        (event != HAL_WIFI_EVENT_STA_LEFT || s_connect_assoc)) {
         s_connect_result = WIFI_CONNECT_FAIL;
         signal_fail = true;
     }
@@ -237,6 +244,7 @@ void wifi_netif_connect_begin(void)
 {
     osal_critical_enter(&s_mux);
     s_connecting     = true;
+    s_connect_assoc  = false;
     s_connect_result = WIFI_CONNECT_NONE;
     osal_critical_exit(&s_mux);
     osal_sem_take(s_connect_sem, 0);

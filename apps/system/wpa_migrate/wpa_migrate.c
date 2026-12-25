@@ -71,10 +71,13 @@ static int write_back(const char *path, wpa_save_fn save, wpa_conf_t *c, int mov
     return rc;
 }
 
+/* Static: read() takes no buffer of the kernel heap, which is where malloc goes when the daemon
+ * and not a shell starts this program. */
+static wpa_conf_t s_conf;
+
 int wpa_save_snapshot(const char *snap, const char *conf, wpa_save_fn save)
 {
-    wpa_conf_t *c = malloc(sizeof *c);
-    if (!c) return -ENOMEM;
+    wpa_conf_t *c = &s_conf;
     int fd = open(snap, O_RDONLY);
     int rc = -EIO;
     if (fd >= 0) {
@@ -84,7 +87,6 @@ int wpa_save_snapshot(const char *snap, const char *conf, wpa_save_fn save)
         close(fd);
     }
     wpa_conf_wipe(c, sizeof *c);
-    free(c);
     return rc;
 }
 
@@ -93,9 +95,9 @@ int wpa_migrate(const wpa_mig_paths_t *p, wpa_save_fn save, wpa_log_fn log, void
     if (file_exists(p->conf)) return 0;
 
     known_net_t *nets = malloc(sizeof(known_net_t) * KNOWN_YAML_MAX_NETS);
-    wpa_conf_t *c = malloc(sizeof *c);
+    wpa_conf_t *c = &s_conf;
     int n = 0, nk = 0, moved = 0, skipped = 0, rc = 0;
-    if (!nets || !c) {
+    if (!nets) {
         rc = -ENOMEM;
         goto out;
     }
@@ -135,8 +137,7 @@ int wpa_migrate(const wpa_mig_paths_t *p, wpa_save_fn save, wpa_log_fn log, void
 
 out:
     if (nets) wpa_conf_wipe(nets, sizeof(known_net_t) * KNOWN_YAML_MAX_NETS);
-    if (c) wpa_conf_wipe(c, sizeof *c);
+    wpa_conf_wipe(c, sizeof *c);
     free(nets);
-    free(c);
     return rc != 0 ? rc : moved;
 }

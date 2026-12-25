@@ -75,13 +75,8 @@ steps:
     expect:
       - '^PONG$'
   - kind: run
-    command: f1() { f2; }
-    status: 0
-  - kind: run
-    command: f2() { local a=one; local b=$(echo two); echo "$a $b"; }
-    status: 0
-  - kind: run
-    command: f1
+    # One line: on a board with PSRAM a line with functions runs in its own sh and they end with it.
+    command: f1() { f2; }; f2() { local a=one; local b=$(echo two); echo "$a $b"; }; f1
     status: 0
     expect:
       - '^one two$'
@@ -102,8 +97,10 @@ steps:
     command: wpa_cli scan_results > /dev/null
     status: 0
     timeout: 30
+  - kind: sleep
+    seconds: 40
   - kind: run
-    command: wpa_cli select_network 0
+    command: wpa_cli select_network $(wpa_cli status | sed -n 's/^id=//p')
     status: 0
     expect:
       - '^OK$'
