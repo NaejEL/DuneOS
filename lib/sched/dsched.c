@@ -632,6 +632,8 @@ dsched_stats_t dsched_stats(void)
 void dsched_init(const dsched_hooks_t *hooks)
 {
     zero(&dsched_g, sizeof dsched_g);
+    dsched_sync_reset();
+    dsched_service_reset();
     dsched_g.hooks = hooks != NULL ? hooks : &no_hooks;
     dsched_list_init(&dsched_g.zombies);
     dsched_list_init(&dsched_g.fired);

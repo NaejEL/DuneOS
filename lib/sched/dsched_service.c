@@ -15,6 +15,11 @@ static dsched_waitq_t s_service_wq;
  * once the callback has started. Under the lock (R1). */
 static const dsched_timer_t *s_running;
 
+void dsched_service_reset(void)
+{
+    s_running = NULL;
+}
+
 /* --- Timers ---------------------------------------------------------------------------------- */
 
 void dsched_timer_init(dsched_timer_t *tm, dsched_timer_cb_t cb, void *arg)

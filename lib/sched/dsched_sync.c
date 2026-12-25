@@ -81,6 +81,11 @@ static uint8_t inherited_locked(const dsched_task_t *o)
  * lock (R1). */
 static unsigned s_chain;
 
+void dsched_sync_reset(void)
+{
+    s_chain = 0;
+}
+
 static void owner_update_locked(dsched_mutex_t *m)
 {
     dsched_task_t *o = m->owner;
