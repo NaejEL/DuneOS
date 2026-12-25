@@ -120,13 +120,15 @@ mut(19, "waking task keeps its old consumed time", [("dsched_class.c",
 # multi-wake (dsched_evgrp_set wakes every waiter in one hold, because a woken waiter may destroy the group), so the
 # edit has no place to stand. The promise is the same and is attacked where it is made: a relock between two wakes,
 # with the next waiter's pointer kept across it.
-mut(20, "a multi-wake keeps the next waiter across a relock", [("dsched_sync.c",
-    "        n = next;\n    }\n    g->bits &= ~clear;", "        dsched_relock(&s);\n        n = next;\n    }\n    g->bits &= ~clear;")])
+mut(20, "a multi-wake reads the link of the waiter it just woke", [("dsched_sync.c",
+    "        n = next;\n    }\n    g->bits &= ~clear;", "        n = n->next;\n        (void)next;\n    }\n    g->bits &= ~clear;")])
+
 mut(21, "delete hands a task that ended itself back twice", [("dsched.c",
     "        if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {", "        if (0) {")])
 mut(22, "a preempted round-robin task gets a new slice", [("dsched.c",
-    "                    t->slice_left = slice_units(k->slice_end, now);\n                }\n            }\n            dsched_rq_insert_locked(t, front);",
-    "                    t->slice_left = 0u;\n                }\n            }\n            dsched_rq_insert_locked(t, front);")])
+    "            } else if (k->slice_end != UINT64_MAX) {\n                t->slice_left = slice_units(k->slice_end, now);\n            }\n        }\n        k->slice_end = UINT64_MAX;",
+    "            } else if (k->slice_end != UINT64_MAX) {\n                t->slice_left = 0u;\n            }\n        }\n        k->slice_end = UINT64_MAX;")])
+
 mut(23, "a core is not told of an earlier window end of a task that joins its queue", [("dsched.c",
     "if (dsched_needs_switch_locked(c) || slice || earlier) {", "if (dsched_needs_switch_locked(c) || slice) {")])
 mut(24, "stack-overflow hook runs after the unlock of the switch", [

@@ -875,7 +875,7 @@ static struct { dsched_evgrp_t *g; bool done; } g23;
 static void s23_w(void *x)
 {
     (void)x;
-    (void)dsched_evgrp_wait(g23.g, 1u, false, false, DSCHED_FOREVER, NULL);
+    (void)dsched_evgrp_wait(g23.g, 1u, true, false, DSCHED_FOREVER, NULL);
     dsched_evgrp_deinit(g23.g);
     ex_unguarded_begin();
     memset(g23.g, 0xDD, sizeof *g23.g);

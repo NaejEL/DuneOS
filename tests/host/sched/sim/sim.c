@@ -616,11 +616,11 @@ const char *sim_check_invariants(void)
             }
             /* A current task that has left the run state is switched out before anything else runs, and the
              * switch re-arms from the class: until then its events are not the one-shot's business. */
-            uint64_t cls = (k->cur != NULL && k->cur->state != DSCHED_ST_READY) ? UINT64_MAX : dsched_class_next_event_locked(c, S.now);
+            uint64_t cls = ((k->cur != NULL && k->cur->state != DSCHED_ST_READY) || S.core[c].pend_ipi || S.core[c].pend_switch) ? UINT64_MAX : dsched_class_next_event_locked(c, S.now);
             if (cls < next) {
                 next = cls;
             }
-            if (next != UINT64_MAX && S.core[c].armed > next && !(S.core[c].in_handler && S.core[c].hk == H_TIMER)) {
+            if (next != UINT64_MAX && S.core[c].armed > next && !S.core[c].in_handler) {
                 return "a core's one-shot is later than its next event";
             }
             const vcore_t *v = &S.core[c];

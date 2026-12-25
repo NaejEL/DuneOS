@@ -210,6 +210,28 @@ static void test_a_demoted_hard_task_woken_from_another_core_runs_again_when_its
     }
 }
 
+/* ---- A demoted hard task resumed from another core is not left to wait for a core that never looks ---- */
+
+static dsched_task_t *dr_hard;
+static uint64_t dr_got;
+
+static void dr_main(void *a) { (void)a; sim_work(2500); (void)dsched_task_suspend(NULL); sim_work(10); dr_got = sim_now(); }
+static void dr_resume(void *a) { (void)a; dsched_task_resume(dr_hard); }
+
+static void test_a_demoted_hard_task_resumed_from_another_core_runs_again_when_its_window_ends(void)
+{
+    if (!(NC == 2)) {
+        return;
+    }
+    sim_begin(1, NULL);
+    dr_got = 0;
+    dr_hard = hard("hard", dr_main, LC, 80, 2000, 10000);
+    sp("svc", dw_svc, NULL, 5, DSCHED_FIFO, LC);
+    sim_at(4000, 0, dr_resume, NULL);
+    sim_finish(3000000);
+    CHECK(dr_got != 0u && dr_got <= 11000u);
+}
+
 /* ---- A demoted hard task queued with an inherited level, or blocked on a mutex, is promoted at its window end ---- */
 
 static dsched_mutex_t dn_m;
@@ -474,6 +496,7 @@ int main(void)
     test_an_any_task_preempted_on_its_home_core_finishes_on_an_idle_one();
     test_two_any_tasks_woken_together_run_on_two_idle_cores();
     test_a_demoted_hard_task_woken_from_another_core_runs_again_when_its_window_ends();
+    test_a_demoted_hard_task_resumed_from_another_core_runs_again_when_its_window_ends();
     test_a_demoted_hard_task_with_an_inherited_level_runs_again_when_its_window_ends();
     test_a_demoted_hard_task_blocked_on_a_mutex_raises_its_owner_when_its_window_ends();
     test_a_window_ending_inside_the_block_of_a_demoted_hard_task_keeps_the_wait_list_and_the_owner_right();
