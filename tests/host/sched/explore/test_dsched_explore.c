@@ -1,7 +1,8 @@
 /*
  * test_dsched_explore — runs the scenarios of scenarios.c through the explorer.
  *
- *   test_dsched_explore fast             make test: every schedule with at most 2 forced preemptions on 2 cores (`complete at bound 2`,
+ *   test_dsched_explore                  make test: four short scenarios, 1 s each at most (a smoke test of the explorer)
+ *   test_dsched_explore fast             sched-explore-fast (CI, before a change of lib/sched): every schedule with at most 2 forced preemptions on 2 cores (`complete at bound 2`,
  *                                        `cut` fails); time-capped on 3 cores and in the guard build
  *   test_dsched_explore full             sched-explore: on 2 cores the scenarios AC17 names are enumerated completely up to 2 forced
  *                                        preemptions, then up to 3 if that ends in 30 minutes; 3 cores: up to 2 preemptions.
@@ -46,6 +47,13 @@ static int report(const ex_scenario_t *sc, const char *mode, const ex_result_t *
     return 0;
 }
 
+/* What `make test` runs with no argument: four short scenarios, a couple of seconds each at most, so that the
+ * explorer is built and works on every run. The bounded pass is `fast`, in CI and before a change of lib/sched. */
+static bool in_smoke(unsigned n)
+{
+    return n == 1u || n == 3u || n == 6u || n == 28u;
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -54,7 +62,7 @@ int main(int argc, char **argv)
 #else
     ex_crash_install();
 #endif
-    const char *mode = argc > 1 ? argv[1] : "fast";
+    const char *mode = argc > 1 ? argv[1] : "smoke";
     int rc = 0;
     if (strcmp(mode, "list") == 0) {
         for (unsigned i = 0; i < ex_scenario_count; i++) {
@@ -82,6 +90,9 @@ int main(int argc, char **argv)
         if (sc->full_only && strcmp(mode, "full") != 0 && strcmp(mode, "random") != 0) {
             continue;
         }
+        if (strcmp(mode, "smoke") == 0 && !in_smoke(i + 1u)) {
+            continue;
+        }
         if (NC < sc->min_cores || (getenv("EX_ONLY") != NULL && atoi(getenv("EX_ONLY")) != (int)i + 1)) {
             continue;
         }
@@ -91,7 +102,7 @@ int main(int argc, char **argv)
         } else {
             /* Sleep sets drop orders that differ only in commuting steps; with a preemption bound the dropped order may be
              * the one inside the bound, so a bounded search runs without them (explore.h). */
-            ex_opts_t o = { .max_preempt = 2, .sleep_sets = false, .max_runs = 20000, .max_seconds = 3 };
+            ex_opts_t o = { .max_preempt = 2, .sleep_sets = false, .max_runs = 20000, .max_seconds = strcmp(mode, "smoke") == 0 ? 1 : 3 };
             if (strcmp(mode, "full") == 0) {
                 bool must = NC == 2 && sc->exhaustive_2core;
                 const char *ms = getenv("EX_MUST_SECONDS");

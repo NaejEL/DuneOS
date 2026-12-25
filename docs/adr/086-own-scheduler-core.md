@@ -22,7 +22,7 @@ DuneOS targets several chip families, and each brings its own FreeRTOS: ESP-IDF'
 - One scheduler to understand on every chip, and one more piece of concurrent code that is ours to keep correct. The explorer and the mutations are part of its price and run in CI.
 - No image changes with this stage, and the ABI is untouched.
 - An OSAL priority keeps its meaning (a fixed level). Moving apps to the ordinary class, the `rt` permission and the POSIX face come later and will amend [ADR 004](004-task-priorities.md).
-- "Any" tasks give up strict priority order across cores.
+- "Any" tasks give up strict priority order across cores, but not progress: a core that runs a task taken from another core's queue shares with what that queue holds. At the end of its slice it puts the task back at the tail of its home queue and takes the first "any" task it may run (an equal gets its turn within one slice, `DSCHED_SLICE_US`), and a higher "any" task that waits in that queue takes the core from it as soon as the core takes its interrupt, which the offer sends when the task is queued or becomes the first one. The price is one walk of the other cores' queues up to their first "any" task each time the core's current task is stolen, and when a queue changes while another core runs a stolen task.
 - The PC cannot show missing memory barriers, real latency or switch cost. No latency figure is promised until it is measured on a chip.
 - A hard task delays the timer service, and with it the supervisor's timers, for up to its budget.
 
@@ -35,6 +35,16 @@ DuneOS targets several chip families, and each brings its own FreeRTOS: ESP-IDF'
 - **ThreadX** (MIT). Its multi-core ports cover none of our chips.
 - **One shared ready queue.** Simpler to balance, but every switch checks affinity and tasks migrate silently.
 - **Earliest deadline first, cooperative threads.** Not needed for two or three hard tasks; cooperative threads give unbounded latency.
+
+## Addendum, 2026-12-25 (third review): what a stop, a delete and an event group guarantee
+
+- **A stopped or claimed task takes nothing.** Between the stop and the moment its core takes the interrupt a task still runs. Every call that takes something (a token, a mutex, an item, event bits) and every delete and suspend starts with `dsched_gate_locked()` and repeats it after each wait: a task that is not READY asks for its switch there. A task deleted on another core could otherwise take, as a zombie, the result that the delete had just given back.
+- **A delete or a suspend waits with this core's interrupts off** and the lock open to the others, until the victim's core has switched or the victim was resumed. A task deleted while it deletes another can therefore not be switched away in the middle; the one that claimed first finishes and the other is claimed, so no victim stays claimed by nobody. The wait is as long as the victim's core takes to answer an interrupt.
+- **Event groups.** `dsched_evgrp_set` reads the group once, in its first hold: the waiters its bits satisfy get their result and move to a list on the caller's stack; nothing of the group is read afterwards (a woken waiter may destroy it). They are woken `DSCHED_EVGRP_WAKES` (8) at a time, the lock released between two batches, this core's interrupts off throughout. A hold is therefore at most eight wakes plus the walk of the waiters, and the call's interrupts-off time is linear in the satisfied waiters. A wake costs one pass over the woken task's ready queue (sorted insertion, the offer): the 96-node figure of the spec holds per section only for a queue of that length, and the figures (`project/sched-figures.md`) now count node visits, not distinct nodes.
+- **The next timer event of a core is kept, not searched for.** A core keeps a lower bound of the next window end of its demoted tasks; a tick walks the queue once, refills at most four ended windows, and makes the bound exact. A wake no longer walks the demoted tasks.
+- **A hardware stack stop.** `dsched_stack_fault()`, called by a port from its fault handler when the hardware stopped a push at the stack limit, marks the core. The next switch of that core does not save the stack pointer it is given, calls the stack-overflow hook once with the task, and ends the task as if it had called `task_exit` (its mutexes and results go back, the service task reaps it). The idle task and the service task cannot end: the hook names them, then the core stops. The guard is `DSCHED_STACK_GUARD_WORDS` words (16 bytes) at the bottom of each stack; a port programs its limit register at `stack_base + DSCHED_STACK_GUARD_BYTES` or above.
+- A token handed to a waiter that is stopped before it ran goes back to the semaphore even if a second give filled the count meanwhile: the count may pass `max` until it is taken, and a give that said 0 is never lost.
+- Weighted time is rounded up, so that a run shorter than one unit of a heavy task's weight still counts.
 
 ## Addendum, 2026-12-25: how the core is proven
 

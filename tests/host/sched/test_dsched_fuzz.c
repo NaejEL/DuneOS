@@ -7,7 +7,7 @@
  * has no waiter, a token and a waiter never exist together. Half of the seeds give kernel code a cost in virtual
  * time, which is what lets a window end, a timeout or a stop land inside a call, and half give the tasks budgets.
  *
- *   test_dsched_fuzz_N [seeds [first]]    default 25 seeds from 1; prints one line per failing seed
+ *   test_dsched_fuzz_N [seeds [first]]    default 5 seeds from 1 and the kept ones (every seed that found a fault once); prints one line per failing seed
  *
  * `make sched-fuzz` runs a long pass. The same seed gives the same run. */
 #include <stdio.h>
@@ -257,7 +257,7 @@ static const uint32_t kept_seeds[] = { 2346u, 3386u, 3915u };
 
 int main(int argc, char **argv)
 {
-    uint32_t n = argc > 1 ? (uint32_t)atoi(argv[1]) : 25u;
+    uint32_t n = argc > 1 ? (uint32_t)atoi(argv[1]) : 5u;
     uint32_t first = argc > 2 ? (uint32_t)atoi(argv[2]) : 1u;
     unsigned fails = 0;
     for (uint32_t s = first; s < first + n; s++) {
