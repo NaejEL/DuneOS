@@ -459,7 +459,12 @@ static esp_err_t sd_transaction_guarded(int slot, sdmmc_command_t *cmd)
     if (cmd->opcode == MMC_WRITE_BLOCK_MULTIPLE && s_probe_fail_cmd25) {
         s_probe_fail_cmd25 = false;
         klog_w(TAG, "SD probe: this CMD25 is refused on purpose, the card is not touched");
+#if DUNEOS_SD_SDMMC
+        cmd->error = ESP_ERR_TIMEOUT;   /* the SDMMC host returns 0 and leaves it here */
+        err = ESP_OK;
+#else
         err = ESP_ERR_TIMEOUT;
+#endif
     } else {
         err = sd_transaction_inner(slot, cmd);
     }
@@ -1259,7 +1264,7 @@ extern bool drv_usb_boot_wants_tinyusb(void);
 static void sd_probe_run(void)
 {
     if (!s_sd_mounted || unlink(SD_MOUNT_POINT "/duneos-test/.fail-cmd25") != 0) return;
-    static uint8_t block[1024];
+    static uint8_t block[1024] __attribute__((aligned(64)));
     memset(block, 0x5a, sizeof block);
     const char *path = SD_MOUNT_POINT "/duneos-test/probe.bin";
     for (int round = 0; round < 2; round++) {

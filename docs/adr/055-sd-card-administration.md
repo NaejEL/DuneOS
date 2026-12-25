@@ -97,8 +97,9 @@ sends CMD12 itself (auto stop). The SPI host does not after a rejected block:
 still be in its write-multiple state. A CMD12 after a failed CMD25 on SPI is a follow-up, not
 built here; the next mount's wake sequence (SD-WAKE-01) is what recovers such a card today. Reads, single-block writes and erase return their own
 error and have no second command. The `sdctl_wstat` pairing of CMD13 answers is unchanged. A
-board-run probe (`DUNEOS_SD_PROBE=1` in the environment of the configure, never shipped, refused
-by `dbt release` like the liveness test hook) refuses one CMD25 before the card sees it:
+board-run probe (`dbt flash kernel --sd-probe`, in `build-<board>.sd-probe/`, never shipped;
+`dbt release` also refuses a build carrying it, like the liveness test hook) refuses one CMD25
+before the card sees it, as an error return on SPI and as `ESP_OK` with `cmd->error` set on SDMMC:
 `tests/board/sd-lost-write.yaml`.
 
 ## Addendum — SDMMC boards (PORT-P4-02)

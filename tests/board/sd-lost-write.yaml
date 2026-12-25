@@ -1,7 +1,8 @@
-# Probe kernel only: configure with DUNEOS_SD_PROBE=1 in the environment, e.g.
-#   DUNEOS_SD_PROBE=1 python3 tools/dbt.py flash kernel --build-only
-# and check the shipped image carries nothing of it (`nm` finds no s_probe_fail_cmd25 or
-# sd_probe_run in build-<board>/*.elf). At boot, when /sd/duneos-test/.fail-cmd25 exists, the
+# Probe kernel only, in its own build directory build-<board>.sd-probe/:
+#   python3 tools/dbt.py flash kernel --sd-probe --build-only
+# The ordinary build-<board>/ carries nothing of it (`nm` finds no s_probe_fail_cmd25 or
+# sd_probe_run in its elf). Run it on the CardPuter (SPI) and on the Guition (SDMMC), where the
+# probe answers ESP_OK with cmd->error set, as the host does. At boot, when /sd/duneos-test/.fail-cmd25 exists, the
 # kernel deletes it and writes /sd/duneos-test/probe.bin in one 1024-byte write() (two sectors, so
 # FatFS issues one CMD25): the first attempt is refused before it reaches the card and must fail,
 # the second must work, then the file is removed. Nothing else on the card is touched.

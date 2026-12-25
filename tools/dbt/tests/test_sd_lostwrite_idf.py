@@ -84,6 +84,11 @@ def test_pinned_idf_host_behaviour_is_unchanged():
     if not (components / "sdmmc/sdmmc_cmd.c").exists():
         pytest.skip("components/sdmmc not found in the installed ESP-IDF")
     gone = missing_pinned(lambda f: (components / f).read_text())
-    spi = (components / "esp_driver_sdspi/src/sdspi_host.c").read_text()
     assert not gone, f"ESP-IDF's SD host changed, re-read sd_lostwrite.h against it: {gone}"
-    assert "cmd->error" not in spi, "the SPI host now writes cmd->error: sdlw_result's SPI case moved"
+    for name in ("sdspi_host.c", "sdspi_transaction.c"):
+        spi = (components / "esp_driver_sdspi/src" / name).read_text()
+        for field in ("cmd->error", "cmdinfo->error"):
+            assert field not in spi, (
+                f"the SPI host ({name}) now writes {field}: sdlw_result's SPI case moved")
+    sdmmc = (components / "esp_driver_sdmmc/src/sd_trans_sdmmc.c").read_text()
+    assert "cmdinfo->error" in sdmmc or "cmd->error" in sdmmc
