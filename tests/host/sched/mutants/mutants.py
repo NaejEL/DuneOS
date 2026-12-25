@@ -155,7 +155,7 @@ mut(27, "a window ending inside a block promotes a task that sits in a wait list
 mut(28, "debt of a long history not limited", [("dsched_class.c",
     "    } else if (d > (int64_t)lim) {\n        t->cls.vtime = ref + lim;\n    }", "    }")])
 mut(29, "an any task requeued on its home core is not offered to an idle core", [("dsched.c",
-    "#if DSCHED_NUM_CORES > 1\n    dsched_place_offer_locked(c);\n#endif\n    if (n != t) {", "    if (n != t) {")])
+    "    dsched_place_offer_locked(c);\n    if (stolen && n->home != c) {", "    if (stolen && n->home != c) {")])
 
 mut(30, "a wake tells one idle core only", [("dsched_class.c",
     "                dsched_g.stats.ipis++;\n                dsched_port_ipi(c);\n            }\n        }\n        return;",
