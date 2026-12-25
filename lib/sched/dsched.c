@@ -48,6 +48,8 @@ void dsched_rq_insert_locked(dsched_task_t *t, bool front)
             n = n->next;
         }
         n = n->prev;
+    } else if (h->next != h && DSCHED_TASK_OF_LINK(h->next)->level < t->level) {
+        n = h;
     } else {
         n = h->prev;
         while (n != h) {
