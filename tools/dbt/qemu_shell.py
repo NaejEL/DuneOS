@@ -29,6 +29,7 @@ from .constants import DUNEOS_ROOT
 
 APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail")
 BOOT_S = 90.0
+CMD_START_S = 8.0
 RB_BAUDS = (460800, 115200)
 RB_FILES = ((1, 5000), (2, 70000))
 
@@ -184,13 +185,13 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         _until(port, b"]$ ", 10)
         expect("after a flood", _command(port, "echo after-flood"), b"after-flood\r\n")
         port.write(b"cat\r")
-        time.sleep(3)
+        time.sleep(CMD_START_S)
         port.write(b"\x03")
         _until(port, b"]$ ", 10)
         expect("after cat", _command(port, "echo after-cat"), b"after-cat\r\n")
         _command(port, "echo hello > /data/t")
         port.write(b"tail -f /data/t\r")
-        time.sleep(3)
+        time.sleep(CMD_START_S)
         port.write(b"\x03")
         _until(port, b"]$ ", 10)
         expect("after tail", _command(port, "echo after-tail"), b"after-tail\r\n")

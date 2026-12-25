@@ -28,7 +28,7 @@ WORST_PEAK = {
     "m5stack-core": 4288,
     # The emulator, not hardware: `dbt qemu` shell session of 2026-12-25 (BootStackPeak, one boot).
     "esp32s3-qemu": 4496,
-    "esp32s3-qemu-psram": 4496,
+    "esp32s3-qemu-psram": 4556,
 }
 
 
