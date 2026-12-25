@@ -134,14 +134,25 @@ static const char *s4_final(void)
 
 /* ------------------------------------------------------------------------------------------ 5 */
 
-static struct { dsched_sem_t *s; dsched_task_t *v; int got; int r; } g5;
+static struct { dsched_sem_t *s; dsched_task_t *v; int got; int r; bool frozen, bad; } g5;
 
-static void s5_victim(void *a) { (void)a; g5.r = dsched_sem_take(g5.s, DSCHED_FOREVER); g5.got++; }
+static void s5_victim(void *a)
+{
+    (void)a;
+    g5.r = dsched_sem_take(g5.s, DSCHED_FOREVER);
+    if (g5.frozen) {
+        g5.bad = true;
+    }
+    g5.got++;
+}
 static void s5_ctl(void *a)
 {
     (void)a;
     (void)dsched_task_suspend(g5.v);
+    g5.frozen = true;
     (void)dsched_sem_give(g5.s, NULL);
+    sim_work(50);
+    g5.frozen = false;
     dsched_task_resume(g5.v);
 }
 static void s5_giver(void *a) { (void)a; (void)dsched_sem_give(g5.s, NULL); }
@@ -158,6 +169,9 @@ static void s5_setup(void)
 
 static const char *s5_final(void)
 {
+    if (g5.bad) {
+        return "a suspended task ran";
+    }
     if (g5.got != 1 || g5.r != 0) {
         return "the suspended and resumed task did not take the count exactly once";
     }
@@ -652,6 +666,72 @@ static const char *s16_final(void)
     return g16.a_at_20 - g16.a_at_wake >= 8 ? NULL : msg;
 }
 
+/* ----------------------------------------------------------------------------------------- 17 */
+
+static struct { dsched_mutex_t *m; int done; } g17;
+
+static void s17_low(void *x) { (void)x; (void)dsched_mutex_lock(g17.m, DSCHED_FOREVER); sim_work(800); (void)dsched_mutex_unlock(g17.m); g17.done++; }
+static void s17_mid(void *x) { (void)x; dsched_sleep_us(100); sim_work(2000); g17.done++; }
+static void s17_high(void *x)
+{
+    (void)x;
+    dsched_sleep_us(300);
+    (void)dsched_mutex_lock(g17.m, DSCHED_FOREVER);
+    (void)dsched_mutex_unlock(g17.m);
+    g17.done++;
+}
+
+static void s17_setup(void)
+{
+    memset(&g17, 0, sizeof g17);
+    g17.m = ex_obj(sizeof *g17.m);
+    dsched_mutex_init(g17.m, false);
+    spawn("low", s17_low, NULL, 5, 0);
+    spawn("mid", s17_mid, NULL, 10, 0);
+    spawn("high", s17_high, NULL, 20, C1);
+}
+
+static const char *s17_final(void)
+{
+    return g17.done == 3 ? NULL : "the owner that was preempted and then boosted did not finish";
+}
+
+/* ----------------------------------------------------------------------------------------- 18 */
+
+static struct { dsched_mutex_t *m1, *m2; int done; } g18;
+
+static void s18_low(void *x)
+{
+    (void)x;
+    (void)dsched_mutex_lock(g18.m1, DSCHED_FOREVER);
+    (void)dsched_mutex_lock(g18.m2, DSCHED_FOREVER);
+    sim_work(100);
+    dsched_sleep_us(500);
+    (void)dsched_mutex_unlock(g18.m1);
+    sim_work(200);
+    (void)dsched_mutex_unlock(g18.m2);
+    g18.done++;
+}
+static void s18_h1(void *x) { (void)x; dsched_sleep_us(50); (void)dsched_mutex_lock(g18.m1, DSCHED_FOREVER); (void)dsched_mutex_unlock(g18.m1); g18.done++; }
+static void s18_h2(void *x) { (void)x; dsched_sleep_us(60); (void)dsched_mutex_lock(g18.m2, DSCHED_FOREVER); (void)dsched_mutex_unlock(g18.m2); g18.done++; }
+
+static void s18_setup(void)
+{
+    memset(&g18, 0, sizeof g18);
+    g18.m1 = ex_obj(sizeof *g18.m1);
+    g18.m2 = ex_obj(sizeof *g18.m2);
+    dsched_mutex_init(g18.m1, false);
+    dsched_mutex_init(g18.m2, false);
+    spawn("low", s18_low, NULL, 5, 0);
+    spawn("h1", s18_h1, NULL, 20, C1);
+    spawn("h2", s18_h2, NULL, 15, 0);
+}
+
+static const char *s18_final(void)
+{
+    return g18.done == 3 ? NULL : "two mutexes held, one released: someone did not finish";
+}
+
 /* ------------------------------------------------------------------------------------------ */
 
 #define SC(i, nm, cores, lim, ex, hk, acc) \
@@ -674,5 +754,7 @@ const ex_scenario_t ex_scenarios[] = {
     SC(14, "14 queue with deletes",                    1, 3000, false, NULL, false),
     SC(15, "15 event group, one waiter times out",     1, 4000, false, NULL, true),
     SC(16, "16 ordinary credit after a long sleep",     1, 110000, false, NULL, true),
+    SC(17, "17 owner preempted, then boosted",          1, 6000, false, NULL, true),
+    SC(18, "18 two mutexes held, one released",         1, 6000, false, NULL, true),
 };
 const unsigned ex_scenario_count = sizeof ex_scenarios / sizeof ex_scenarios[0];

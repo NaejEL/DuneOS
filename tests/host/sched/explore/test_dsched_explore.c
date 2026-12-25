@@ -74,6 +74,9 @@ int main(int argc, char **argv)
             }
             ex_dfs(sc, &o, r);
             rc |= report(sc, strcmp(mode, "full") == 0 ? (o.max_preempt < 0 ? "dfs" : "dfs<=3p") : "dfs<=2p", r, strcmp(mode, "mutant") == 0);
+            if (rc != 0 && strcmp(mode, "mutant") == 0) {
+                break;
+            }
             if (strcmp(mode, "full") == 0 && NC == 2 && sc->exhaustive_2core && !r->exhaustive && !r->failed) {
                 printf("NOTE %s was required exhaustive on 2 cores and is bounded\n", sc->name);
             }
