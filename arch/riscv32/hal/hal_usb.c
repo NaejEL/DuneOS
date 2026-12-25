@@ -21,14 +21,13 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_attr.h"
-#include "esp_cache.h"
-#include "esp_timer.h"
 #include "esp_rom_sys.h"
 #include "soc/efuse_reg.h"
 #include "soc/efuse_struct.h"
 #include "soc/lp_system_reg.h"
 #include "soc/lp_system_struct.h"
 #include "soc/lp_wdt_reg.h"
+#include "soc/usb_wrap_struct.h"
 #include "soc/rtc.h"
 #include "soc/soc.h"
 #include "soc/usb_serial_jtag_struct.h"
@@ -74,6 +73,51 @@ void duneos_hal_usb_phy_release(void)
     LP_SYS.usb_ctrl.sw_usb_phy_sel = 0;
     LP_SYS.usb_ctrl.sw_hw_usb_phy_sel = 0;
     USB_SERIAL_JTAG.conf0.usb_pad_enable = 1;
+}
+
+static bool phys_swapped(void)
+{
+    return LP_SYS.usb_ctrl.sw_hw_usb_phy_sel && LP_SYS.usb_ctrl.sw_usb_phy_sel;
+}
+
+static duneos_usb_pad_t otg_pad(void)
+{
+    return (duneos_usb_pad_t){ USB_WRAP.otg_conf.usb_pad_enable, USB_WRAP.otg_conf.pad_pull_override,
+                               USB_WRAP.otg_conf.dp_pullup };
+}
+
+static duneos_usb_pad_t jtag_pad(void)
+{
+    return (duneos_usb_pad_t){ USB_SERIAL_JTAG.conf0.usb_pad_enable, USB_SERIAL_JTAG.conf0.pad_pull_override,
+                               USB_SERIAL_JTAG.conf0.dp_pullup };
+}
+
+duneos_usb_pin_guard_t duneos_hal_usb_pin_guard_begin(int gpio)
+{
+    return (duneos_usb_pin_guard_t){ gpio, otg_pad(), jtag_pad() };
+}
+
+void duneos_hal_usb_pin_guard_end(duneos_usb_pin_guard_t g)
+{
+    if (!duneos_usb_gpio_on_connector(g.gpio))
+        return;
+    bool swapped = phys_swapped();
+    duneos_usb_pad_t otg = duneos_usb_pad_after_pin_call(swapped, g.gpio, g.otg, otg_pad());
+    duneos_usb_pad_t jtag = duneos_usb_pad_after_pin_call(swapped, g.gpio, g.jtag, jtag_pad());
+
+    /* Field by field and only where it changed: TinyUSB writes the same registers. */
+    if (USB_WRAP.otg_conf.usb_pad_enable != otg.pad_enable)
+        USB_WRAP.otg_conf.usb_pad_enable = otg.pad_enable;
+    if (USB_WRAP.otg_conf.pad_pull_override != otg.pull_override)
+        USB_WRAP.otg_conf.pad_pull_override = otg.pull_override;
+    if (USB_WRAP.otg_conf.dp_pullup != otg.dp_pullup)
+        USB_WRAP.otg_conf.dp_pullup = otg.dp_pullup;
+    if (USB_SERIAL_JTAG.conf0.usb_pad_enable != jtag.pad_enable)
+        USB_SERIAL_JTAG.conf0.usb_pad_enable = jtag.pad_enable;
+    if (USB_SERIAL_JTAG.conf0.pad_pull_override != jtag.pull_override)
+        USB_SERIAL_JTAG.conf0.pad_pull_override = jtag.pull_override;
+    if (USB_SERIAL_JTAG.conf0.dp_pullup != jtag.dp_pullup)
+        USB_SERIAL_JTAG.conf0.dp_pullup = jtag.dp_pullup;
 }
 
 bool duneos_hal_usb_efuse_phy_sel(void)
@@ -138,45 +182,27 @@ void duneos_hal_usb_lpwdt_disarm(void)
 
 /*
  * The commissioning build's flight recorder: the OTG controller's and the PHY selector's
- * registers, once a second, kept only when they changed, and an event log fed by the
- * controller's interrupt and by every SETUP packet TinyUSB receives (request header only,
- * never data), in memory a reset leaves alone. The first records and events are never
- * overwritten (the enumeration), the others wrap (the last seconds). Read back in mode B.
+ * registers, once a second, kept only when they changed, in memory a reset leaves alone.
+ * The first records are never overwritten (the enumeration), the others wrap (the last
+ * seconds). Read back in mode B.
  */
 #define DWC2_FS_BASE 0x50040000u
 #define DIAG_NREG    26
 #define DIAG_RECS    48
 #define DIAG_KEEP    16
-#define DIAG_EVS     80
-#define DIAG_EV_KEEP 56
-#define DIAG_MAGIC   0xD1A60C0Eu
+#define DIAG_MAGIC   0xD1A60C0Fu
 
 typedef struct {
     uint32_t t_ms;
     uint32_t v[DIAG_NREG];
 } diag_rec_t;
 
-typedef struct {
-    uint32_t t_100us;
-    uint32_t kind;
-    uint32_t w[6];
-} diag_ev_t;
-
-#define EV_ISR   1u
-#define EV_SETUP 2u
-
 static RTC_NOINIT_ATTR struct {
     uint32_t magic;
     uint32_t count;
     uint32_t pending_ms;
     uint32_t pending_flag;
-    uint32_t ev_count;
-    uint32_t isr_count;
-    uint32_t setup_count;
-    uint32_t last_isr_100us;
-    uint32_t last_setup_100us;
     diag_rec_t rec[DIAG_RECS];
-    diag_ev_t ev[DIAG_EVS];
 } s_diag;
 
 static const struct {
@@ -203,11 +229,6 @@ static inline uint32_t dwc2_rd(uint32_t off)
     return *(volatile uint32_t *)(DWC2_FS_BASE + off);
 }
 
-static inline uint32_t now_100us(void)
-{
-    return (uint32_t)(esp_timer_get_time() / 100);
-}
-
 /* The absolute index of the i-th kept entry of a ring whose first `keep` entries never wrap. */
 static uint32_t ring_abs(uint32_t count, uint32_t keep, uint32_t recs, uint32_t i)
 {
@@ -228,22 +249,6 @@ static uint32_t ring_kept(uint32_t count, uint32_t recs)
 static const diag_rec_t *rec_at(uint32_t i)
 {
     return &s_diag.rec[ring_slot(ring_abs(s_diag.count, DIAG_KEEP, DIAG_RECS, i), DIAG_KEEP, DIAG_RECS)];
-}
-
-static const diag_ev_t *ev_at(uint32_t i)
-{
-    return &s_diag.ev[ring_slot(ring_abs(s_diag.ev_count, DIAG_EV_KEEP, DIAG_EVS, i), DIAG_EV_KEEP, DIAG_EVS)];
-}
-
-static void ev_add(uint32_t kind, uint32_t w0, uint32_t w1, uint32_t w2, uint32_t w3, uint32_t w4, uint32_t w5)
-{
-    if (s_diag.magic != DIAG_MAGIC)
-        return;
-    diag_ev_t *e = &s_diag.ev[ring_slot(s_diag.ev_count, DIAG_EV_KEEP, DIAG_EVS)];
-    e->t_100us = now_100us();
-    e->kind = kind;
-    e->w[0] = w0; e->w[1] = w1; e->w[2] = w2; e->w[3] = w3; e->w[4] = w4; e->w[5] = w5;
-    s_diag.ev_count++;
 }
 
 void duneos_hal_usb_diag_reset(void)
@@ -284,7 +289,7 @@ void duneos_hal_usb_diag_sample(uint32_t t_ms, uint32_t flags)
 bool duneos_hal_usb_diag_valid(void)
 {
     return s_diag.magic == DIAG_MAGIC &&
-           (s_diag.count > 0 || s_diag.ev_count > 0 || s_diag.pending_flag);
+           (s_diag.count > 0 || s_diag.pending_flag);
 }
 
 static int fmt_rec(const diag_rec_t *r, const diag_rec_t *prev, char *buf, size_t size)
@@ -299,46 +304,17 @@ static int fmt_rec(const diag_rec_t *r, const diag_rec_t *prev, char *buf, size_
     return len;
 }
 
-static int fmt_ev(const diag_ev_t *e, char *buf, size_t size)
-{
-    uint32_t t = e->t_100us;
-    if (e->kind == EV_SETUP)
-        return snprintf(buf, size,
-                        "ev %u.%04us SETUP type=%02x req=%02x val=%04x idx=%04x len=%04x "
-                        "O0DMA=%x O0TSIZ=%x O0CTL=%x I0DMA=%x",
-                        (unsigned)(t / 10000), (unsigned)(t % 10000),
-                        (unsigned)(e->w[0] & 0xFF), (unsigned)((e->w[0] >> 8) & 0xFF),
-                        (unsigned)(e->w[0] >> 16), (unsigned)(e->w[1] & 0xFFFF),
-                        (unsigned)(e->w[1] >> 16), (unsigned)e->w[2], (unsigned)e->w[3],
-                        (unsigned)e->w[4], (unsigned)e->w[5]);
-    return snprintf(buf, size, "ev %u.%04us IRQ GINTSTS=%x DAINT=%x O0INT=%x I0INT=%x O0DMA=%x O0CTL=%x",
-                    (unsigned)(t / 10000), (unsigned)(t % 10000), (unsigned)e->w[0], (unsigned)e->w[1],
-                    (unsigned)e->w[2], (unsigned)e->w[3], (unsigned)e->w[4], (unsigned)e->w[5]);
-}
-
 #define DIAG_DIFFS    10
-#define DIAG_EV_HEAD  20
-#define DIAG_EV_TAIL  12
 
 /*
- * Lines of the report, in order: a summary, the first record whole, the last changes, the last
- * record whole, then the first and the last events. A line can be long: the caller cuts it.
- * Event times are on the boot clock (ms.tenths), record times count from the start of the
+ * Lines of the report, in order: the first record whole, the last changes, the last record
+ * whole. A line can be long: the caller cuts it. Times count from the start of the
  * commissioning timer.
  */
 bool duneos_hal_usb_diag_line(uint32_t n, char *buf, size_t size)
 {
     uint32_t kept = ring_kept(s_diag.count, DIAG_RECS);
-    uint32_t ekept = ring_kept(s_diag.ev_count, DIAG_EVS);
 
-    if (n-- == 0) {
-        snprintf(buf, size, "irq=%u setup=%u last_irq=%u.%04us last_setup=%u.%04us records=%u events=%u",
-                 (unsigned)s_diag.isr_count, (unsigned)s_diag.setup_count,
-                 (unsigned)(s_diag.last_isr_100us / 10000), (unsigned)(s_diag.last_isr_100us % 10000),
-                 (unsigned)(s_diag.last_setup_100us / 10000), (unsigned)(s_diag.last_setup_100us % 10000),
-                 (unsigned)s_diag.count, (unsigned)s_diag.ev_count);
-        return true;
-    }
     if (kept) {
         if (n-- == 0) {
             fmt_rec(rec_at(0), NULL, buf, size);
@@ -361,74 +337,8 @@ bool duneos_hal_usb_diag_line(uint32_t n, char *buf, size_t size)
                  (unsigned)(s_diag.pending_ms / 1000u));
         return true;
     }
-    uint32_t head = ekept < DIAG_EV_HEAD ? ekept : DIAG_EV_HEAD;
-    uint32_t tail = ekept - head < DIAG_EV_TAIL ? ekept - head : DIAG_EV_TAIL;
-    if (n < head) {
-        fmt_ev(ev_at(n), buf, size);
-        return true;
-    }
-    n -= head;
-    if (n < tail) {
-        fmt_ev(ev_at(ekept - tail + n), buf, size);
-        return true;
-    }
     return false;
 }
-
-void __real_dcd_int_handler(uint8_t rhport);
-void __real_dcd_event_setup_received(uint8_t rhport, const uint8_t *setup, bool in_isr);
-
-void __wrap_dcd_int_handler(uint8_t rhport)
-{
-    s_diag.isr_count++;
-    s_diag.last_isr_100us = now_100us();
-    ev_add(EV_ISR, dwc2_rd(0x014), dwc2_rd(0x818), dwc2_rd(0xB08), dwc2_rd(0x908), dwc2_rd(0xB14),
-           dwc2_rd(0xB00));
-    __real_dcd_int_handler(rhport);
-}
-
-static const uint8_t *s_setup_buf;
-
-void __wrap_dcd_event_setup_received(uint8_t rhport, const uint8_t *setup, bool in_isr)
-{
-    uint32_t w0, w1;
-    s_setup_buf = setup;
-#ifdef CONFIG_DUNEOS_USB_DMA_CACHE_FIX
-    esp_cache_msync((void *)setup, 64, ESP_CACHE_MSYNC_FLAG_TYPE_DATA | ESP_CACHE_MSYNC_FLAG_DIR_M2C);
-#endif
-    memcpy(&w0, setup, 4);
-    memcpy(&w1, setup + 4, 4);
-    s_diag.setup_count++;
-    s_diag.last_setup_100us = now_100us();
-    ev_add(EV_SETUP, w0, w1, dwc2_rd(0xB14), dwc2_rd(0xB10), dwc2_rd(0xB00), dwc2_rd(0x914));
-    __real_dcd_event_setup_received(rhport, setup, in_isr);
-}
-
-#if defined(CONFIG_DUNEOS_USB_EP0_STATUS_FIX) || defined(CONFIG_DUNEOS_USB_DMA_CACHE_FIX)
-bool __real_dcd_edpt_xfer(uint8_t rhport, uint8_t ep_addr, uint8_t *buffer, uint16_t total_bytes);
-
-bool __wrap_dcd_edpt_xfer(uint8_t rhport, uint8_t ep_addr, uint8_t *buffer, uint16_t total_bytes)
-{
-#ifdef CONFIG_DUNEOS_USB_EP0_STATUS_FIX
-    /* The EP0 OUT status stage is armed with no buffer, and TinyUSB 0.19 then loads DOEPDMA0
-     * with 0: a SETUP arriving before the status packet is written to address 0. Arm it on the
-     * setup buffer, as upstream does later (hathach/tinyusb#4333). */
-    if (ep_addr == 0x00 && buffer == NULL && s_setup_buf != NULL)
-        buffer = (uint8_t *)s_setup_buf;
-#endif
-#ifdef CONFIG_DUNEOS_USB_DMA_CACHE_FIX
-    /* An OUT buffer is cleaned then invalidated before the controller may write it: a dirty
-     * line evicted during the transfer would otherwise overwrite what it received. */
-    if (!(ep_addr & 0x80) && buffer != NULL && total_bytes != 0) {
-        size_t len = ((size_t)total_bytes + 63u) & ~(size_t)63u;
-        esp_cache_msync(buffer, len,
-                        ESP_CACHE_MSYNC_FLAG_TYPE_DATA | ESP_CACHE_MSYNC_FLAG_DIR_C2M |
-                        ESP_CACHE_MSYNC_FLAG_DIR_M2C);
-    }
-#endif
-    return __real_dcd_edpt_xfer(rhport, ep_addr, buffer, total_bytes);
-}
-#endif
 
 #endif /* CONFIG_DUNEOS_USB_COMMISSION */
 

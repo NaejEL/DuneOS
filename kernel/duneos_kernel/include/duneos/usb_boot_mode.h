@@ -204,6 +204,40 @@ static inline bool duneos_usb_commission_hold_over(uint32_t elapsed_ms)
 }
 
 /* -------------------------------------------------------------------------
+ * Capability 5 — pin calls on the shared connector's pads (ESP32-P4)
+ *
+ * ESP-IDF's gpio_ll_func_sel() and gpio_ll_pullup_dis() assume the default PHY wiring: a call
+ * on GPIO24/25 writes USB-Serial-JTAG's pad and pull-up bits, one on GPIO26/27 writes the OTG
+ * controller's (soc/gpio_ll.h, esp32p4). With the PHYs swapped it is the other way round, so
+ * configuring GPIO26/27 (UART1, a /dev/gpiochip0 request, a driver to come) switched off the
+ * pad of the OTG controller that now sits on PHY 0, and the enumeration died halfway.
+ * ---------------------------------------------------------------------- */
+
+#define DUNEOS_USB_CONNECTOR_GPIO_FIRST 24
+#define DUNEOS_USB_CONNECTOR_GPIO_LAST  27
+
+typedef struct {
+    bool pad_enable;
+    bool pull_override;
+    bool dp_pullup;
+} duneos_usb_pad_t;
+
+static inline bool duneos_usb_gpio_on_connector(int gpio)
+{
+    return gpio >= DUNEOS_USB_CONNECTOR_GPIO_FIRST && gpio <= DUNEOS_USB_CONNECTOR_GPIO_LAST;
+}
+
+/* What a controller's pad bits must hold after a pin call that ESP-IDF resolved to it by pin
+ * number. Swapped PHYs and a pin of the connector: the call hit the wrong controller, so the
+ * bits go back to what they were. Otherwise the call meant what it did. */
+static inline duneos_usb_pad_t
+duneos_usb_pad_after_pin_call(bool phys_swapped, int gpio, duneos_usb_pad_t before,
+                              duneos_usb_pad_t after)
+{
+    return phys_swapped && duneos_usb_gpio_on_connector(gpio) ? before : after;
+}
+
+/* -------------------------------------------------------------------------
  * Userspace command argument parsing (reboot, usbmode)
  * ---------------------------------------------------------------------- */
 

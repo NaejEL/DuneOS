@@ -4,6 +4,7 @@
  * ESP-IDF types stay completely inside this translation unit.
  */
 #include "duneos/hal_uart.h"
+#include "duneos/hal_usb.h"
 #include "duneos/klog.h"
 
 #include "driver/uart.h"
@@ -48,9 +49,13 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
         return NULL;
     }
 
+    duneos_usb_pin_guard_t tx_guard = duneos_hal_usb_pin_guard_begin(cfg->tx_pin);
+    duneos_usb_pin_guard_t rx_guard = duneos_hal_usb_pin_guard_begin(cfg->rx_pin);
     err = uart_set_pin((uart_port_t)cfg->port,
                        cfg->tx_pin, cfg->rx_pin,
                        UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    duneos_hal_usb_pin_guard_end(rx_guard);
+    duneos_hal_usb_pin_guard_end(tx_guard);
     if (err != ESP_OK) {
         uart_driver_delete((uart_port_t)cfg->port);
         return NULL;

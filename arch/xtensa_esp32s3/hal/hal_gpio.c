@@ -4,6 +4,7 @@
  * ESP-IDF types stay completely inside this translation unit.
  */
 #include "duneos/hal_gpio.h"
+#include "duneos/hal_usb.h"
 #include "duneos/klog.h"
 
 #include "driver/gpio.h"
@@ -34,7 +35,10 @@ int duneos_hal_gpio_set_dir(int gpio_num, duneos_gpio_dir_t dir)
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type    = GPIO_INTR_DISABLE,
     };
-    if (gpio_config(&cfg) != ESP_OK) { errno = EINVAL; return -1; }
+    duneos_usb_pin_guard_t guard = duneos_hal_usb_pin_guard_begin(gpio_num);
+    esp_err_t err = gpio_config(&cfg);
+    duneos_hal_usb_pin_guard_end(guard);
+    if (err != ESP_OK) { errno = EINVAL; return -1; }
     return 0;
 }
 
@@ -48,7 +52,10 @@ int duneos_hal_gpio_set_pull(int gpio_num, duneos_gpio_pull_t pull)
     case DUNEOS_GPIO_PULL_UPDOWN: mode = GPIO_PULLUP_PULLDOWN; break;
     default: errno = EINVAL; return -1;
     }
-    if (gpio_set_pull_mode((gpio_num_t)gpio_num, mode) != ESP_OK) {
+    duneos_usb_pin_guard_t guard = duneos_hal_usb_pin_guard_begin(gpio_num);
+    esp_err_t err = gpio_set_pull_mode((gpio_num_t)gpio_num, mode);
+    duneos_hal_usb_pin_guard_end(guard);
+    if (err != ESP_OK) {
         errno = EINVAL; return -1;
     }
     return 0;
@@ -63,7 +70,10 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
     const gpio_num_t pin = (gpio_num_t)gpio_num;
     /* gpio_reset_pin() selects the GPIO function but leaves a peripheral's output
      * signal wired through the matrix, so a UART TX would keep driving the pad. */
-    if (gpio_reset_pin(pin) != ESP_OK) { errno = EINVAL; return -1; }
+    duneos_usb_pin_guard_t guard = duneos_hal_usb_pin_guard_begin(gpio_num);
+    esp_err_t reset = gpio_reset_pin(pin);
+    duneos_hal_usb_pin_guard_end(guard);
+    if (reset != ESP_OK) { errno = EINVAL; return -1; }
     esp_rom_gpio_connect_out_signal(pin, SIG_GPIO_OUT_IDX, false, false);
     gpio_config_t cfg = {
         .pin_bit_mask = (1ULL << gpio_num),
@@ -72,7 +82,10 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
         .pull_down_en = pull == DUNEOS_GPIO_PULL_DOWN ? GPIO_PULLDOWN_ENABLE : GPIO_PULLDOWN_DISABLE,
         .intr_type    = GPIO_INTR_DISABLE,
     };
-    if (gpio_config(&cfg) != ESP_OK) { errno = EINVAL; return -1; }
+    guard = duneos_hal_usb_pin_guard_begin(gpio_num);
+    esp_err_t cfg_err = gpio_config(&cfg);
+    duneos_hal_usb_pin_guard_end(guard);
+    if (cfg_err != ESP_OK) { errno = EINVAL; return -1; }
     return 0;
 }
 
@@ -132,7 +145,10 @@ int duneos_hal_gpio_set_intr(int gpio_num, duneos_gpio_intr_type_t intr_type,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type    = idf_intr,
     };
-    if (gpio_config(&gcfg) != ESP_OK) { errno = EINVAL; return -1; }
+    duneos_usb_pin_guard_t guard = duneos_hal_usb_pin_guard_begin(gpio_num);
+    esp_err_t cfg_err = gpio_config(&gcfg);
+    duneos_hal_usb_pin_guard_end(guard);
+    if (cfg_err != ESP_OK) { errno = EINVAL; return -1; }
 
     if (gpio_isr_handler_add((gpio_num_t)gpio_num, isr, arg) != ESP_OK) {
         errno = EIO; return -1;

@@ -51,3 +51,35 @@ void duneos_hal_usb_diag_sample(uint32_t t_ms, uint32_t flags);
 bool duneos_hal_usb_diag_valid(void);
 bool duneos_hal_usb_diag_line(uint32_t n, char *buf, size_t size);
 #endif
+
+/*
+ * Every call that configures a pin the ESP32-P4's connector may use (GPIO24-27) goes between
+ * these two, for the pin it names: ESP-IDF's pin functions write the USB pad and pull-up bits
+ * of the controller their pin number belongs to by default, which is the wrong one once the
+ * PHYs are swapped (usb_boot_mode.h, capability 5). `end` writes the bits back. Anything else
+ * is a no-op, and so is every board without usb.otg_port. The pad is off for the length of the
+ * call in between, tens of microseconds: a driver that can write IO_MUX itself should not
+ * touch the pad bits at all.
+ */
+#include "board_config.h"
+#ifdef DUNEOS_USB_OTG_PHY
+#include "duneos/usb_boot_mode.h"
+typedef struct {
+    int              gpio;
+    duneos_usb_pad_t otg;
+    duneos_usb_pad_t jtag;
+} duneos_usb_pin_guard_t;
+duneos_usb_pin_guard_t duneos_hal_usb_pin_guard_begin(int gpio);
+void duneos_hal_usb_pin_guard_end(duneos_usb_pin_guard_t guard);
+#else
+typedef struct { int unused; } duneos_usb_pin_guard_t;
+static inline duneos_usb_pin_guard_t duneos_hal_usb_pin_guard_begin(int gpio)
+{
+    (void)gpio;
+    return (duneos_usb_pin_guard_t){ 0 };
+}
+static inline void duneos_hal_usb_pin_guard_end(duneos_usb_pin_guard_t guard)
+{
+    (void)guard;
+}
+#endif

@@ -228,6 +228,31 @@ static void test_commissioning_decision(void)
     CHECK_INT(DUNEOS_USB_COMMISSION_HOLD_MS > DUNEOS_USB_COMMISSION_WDT_MS, 1);
 }
 
+static void test_pin_calls_on_the_connector(void)
+{
+    const duneos_usb_pad_t on  = { true, false, true };
+    const duneos_usb_pad_t off = { false, true, false };
+
+    CHECK_INT(duneos_usb_gpio_on_connector(23), 0);
+    CHECK_INT(duneos_usb_gpio_on_connector(24), 1);
+    CHECK_INT(duneos_usb_gpio_on_connector(27), 1);
+    CHECK_INT(duneos_usb_gpio_on_connector(28), 0);
+
+    /* Swapped PHYs: ESP-IDF hit the wrong controller, the bits go back. */
+    duneos_usb_pad_t r = duneos_usb_pad_after_pin_call(true, 26, on, off);
+    CHECK_INT(r.pad_enable && !r.pull_override && r.dp_pullup, 1);
+    r = duneos_usb_pad_after_pin_call(true, 27, on, off);
+    CHECK_INT(r.pad_enable, 1);
+    r = duneos_usb_pad_after_pin_call(true, 24, on, off);
+    CHECK_INT(r.pad_enable, 1);
+    /* Default wiring: the call meant what it did (mode B, USB-Serial-JTAG on PHY 0). */
+    r = duneos_usb_pad_after_pin_call(false, 25, on, off);
+    CHECK_INT(r.pad_enable, 0);
+    /* Not a pin of the connector: nothing to undo. */
+    r = duneos_usb_pad_after_pin_call(true, 12, on, off);
+    CHECK_INT(r.pad_enable, 0);
+}
+
 int main(void)
 {
     test_p4_download_mask();
@@ -243,5 +268,6 @@ int main(void)
     test_one_shot();
     test_reboot_arg();
     test_usbmode_arg();
+    test_pin_calls_on_the_connector();
     return t_report("test_usb_boot_mode");
 }

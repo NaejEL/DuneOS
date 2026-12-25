@@ -137,11 +137,6 @@ def test_the_commissioning_builds_are_reachable_through_dbt_and_match_the_overla
         "usb-fallback-watchdog": ["CONFIG_DUNEOS_USB_COMMISSION=y",
                                   "CONFIG_DUNEOS_USB_COMMISSION_DETACHED=y",
                                   "CONFIG_DUNEOS_USB_COMMISSION_NO_TIMER=y"],
-        "usb-fallback-fifo": ["CONFIG_DUNEOS_USB_COMMISSION=y", "CONFIG_TINYUSB_MODE_SLAVE=y"],
-        "usb-fallback-ep0fix": ["CONFIG_DUNEOS_USB_COMMISSION=y",
-                                "CONFIG_DUNEOS_USB_EP0_STATUS_FIX=y"],
-        "usb-fallback-cachefix": ["CONFIG_DUNEOS_USB_COMMISSION=y",
-                                  "CONFIG_DUNEOS_USB_DMA_CACHE_FIX=y"],
     }
     for name, lines in expected.items():
         rel, env = kernel.net_tune_overlay(name)

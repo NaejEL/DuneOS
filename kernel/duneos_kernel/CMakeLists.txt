@@ -209,17 +209,6 @@ if(CONFIG_DUNEOS_DRV_USB_MSC)
         "-Wl,--wrap=tud_msc_write10_cb")
 endif()
 
-# The commissioning build's USB flight recorder and its two experiments (hal_usb.c) sit between
-# TinyUSB's DWC2 driver and the rest of the stack, without touching the pinned component.
-if(CONFIG_DUNEOS_USB_COMMISSION)
-    target_link_libraries(${COMPONENT_LIB} INTERFACE
-        "-Wl,--wrap=dcd_int_handler"
-        "-Wl,--wrap=dcd_event_setup_received")
-    if(CONFIG_DUNEOS_USB_EP0_STATUS_FIX OR CONFIG_DUNEOS_USB_DMA_CACHE_FIX)
-        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=dcd_edpt_xfer")
-    endif()
-endif()
-
 # ieee80211_raw_frame_sanity_check in hal_raw80211.c shadows the symbol from
 # the closed-source WiFi library — requires muldefs to resolve the conflict.
 if(CONFIG_DUNEOS_DRV_RAW80211)

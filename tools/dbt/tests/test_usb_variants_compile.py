@@ -16,8 +16,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 USB_DIR = "kernel/duneos_kernel/src/drivers/usb/"
 DRV_USB = USB_DIR + "drv_usb.c"
-VARIANTS = ("usb-fallback", "usb-fallback-detached", "usb-fallback-watchdog",
-            "usb-fallback-fifo", "usb-fallback-ep0fix", "usb-fallback-cachefix")
+VARIANTS = ("usb-fallback", "usb-fallback-detached", "usb-fallback-watchdog")
 
 SDK = """
 #pragma once
