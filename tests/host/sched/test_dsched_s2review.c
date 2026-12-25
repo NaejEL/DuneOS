@@ -87,8 +87,8 @@ static void t_ctl(void *a)
 static void test_a_callback_never_starts_after_stop_returned_zero(void)
 {
     t_late = t_ran = t_busy = t_zero = 0;
-    for (uint32_t seed = 1; seed <= 1500; seed++) {
-        begin_biased(seed, LAST_CORE, true);
+    for (uint32_t seed = 1; seed <= 3000; seed++) {
+        begin_biased(seed, seed % 2 == 0 ? 0u : LAST_CORE, true);
         t_stopped = false;
         dsched_timer_init(&tt, t_cb, NULL);
         s2_spawn("arm", t_arm, NULL, 30, LAST_CORE);
@@ -97,9 +97,46 @@ static void test_a_callback_never_starts_after_stop_returned_zero(void)
         CHECK(sim_violation() == NULL);
     }
     CHECK_INT(t_late, 0);
-    if (NC >= 2) {
-        CHECK(t_busy > 0);
-        CHECK(t_zero > 0);
+    CHECK_INT(t_busy + t_zero, 3000);
+}
+
+/* A callback that is running on the service when another task stops its timer: -EBUSY, and it finishes. */
+static dsched_timer_t rb_tm;
+static int rb_r = 99, rb_done;
+
+static void rb_cb(void *a)
+{
+    (void)a;
+    sim_work(200);
+    rb_done++;
+}
+
+static void rb_arm(void *a)
+{
+    (void)a;
+    dsched_timer_init(&rb_tm, rb_cb, NULL);
+    CHECK_INT(dsched_timer_start(&rb_tm, 100, 0), 0);
+}
+
+static void rb_ctl(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(250);
+    rb_r = dsched_timer_stop(&rb_tm);
+}
+
+static void test_a_stop_during_the_callback_says_it_is_running(void)
+{
+    for (uint32_t seed = 1; seed <= SEEDS; seed++) {
+        rb_r = 99;
+        rb_done = 0;
+        s2_begin(seed);
+        s2_spawn("arm", rb_arm, NULL, 10, 0);
+        s2_spawn("ctl", rb_ctl, NULL, 50, LAST_CORE);
+        sim_run_until(5000);
+        CHECK_INT(rb_r, -DSCHED_EBUSY);
+        CHECK_INT(rb_done, 1);
+        CHECK(!dsched_timer_active(&rb_tm));
     }
 }
 
@@ -599,6 +636,7 @@ static void test_a_wake_for_a_deleted_receiver_goes_to_the_next_receiver(void)
 int main(void)
 {
     test_a_callback_never_starts_after_stop_returned_zero();
+    test_a_stop_during_the_callback_says_it_is_running();
     test_a_callback_stops_its_own_timer_with_zero();
     test_a_stop_from_an_interrupt_during_the_callback_reports_it();
     test_a_timer_freed_in_its_own_callback_is_not_written_again();

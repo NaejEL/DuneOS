@@ -11,8 +11,10 @@
  * the waker handed the task its result. The mark lives in the task, not in task.wake, because
  * dsched_task_resume() overwrites the reason.
  *
- * Known limit, shared with FreeRTOS: a queue waiter that was woken and is deleted before it runs
- * leaves its item in the queue with the next waiter asleep, until the next send or receive.
+ * A task woken with a result keeps `wait` on the list that woke it, with DSCHED_WK_HANDED in wait_kind,
+ * until it takes the result. A task stopped or deleted in between gives the result back (revoke_locked()):
+ * the token or the mutex goes to the next waiter, or into the object; a queue wake goes to the next waiter
+ * of the same list.
  */
 #include "dsched_internal.h"
 
@@ -20,6 +22,8 @@
 #define WA_ALL     (1u << 24)
 #define WA_CLEAR   (1u << 25)
 #define WA_DONE    (1u << 26)
+#define WA_H_SEM   (1u << 28)   /* handed: the result came from a semaphore, or */
+#define WA_H_Q     (1u << 29)   /* from a queue (a hint, not an item); with a mutex neither bit is set */
 #define WA_GONE    (1u << 27)   /* the event group was destroyed under the waiter: touch nothing of it */
 
 static dsched_task_t *self_locked(void)
@@ -55,6 +59,9 @@ static dsched_mutex_t *mutex_of(dsched_waitq_t *wq)
 {
     return DSCHED_CONTAINER(dsched_mutex_t, wq, wq);
 }
+
+static void wake_first_locked(dsched_waitq_t *wq, uint32_t arg, bool *outranks);
+static void mutex_pass_locked(dsched_mutex_t *m, dsched_task_t *prev);
 
 static uint8_t inherited_locked(const dsched_task_t *o)
 {
@@ -121,14 +128,49 @@ static void held_remove_locked(dsched_task_t *o, dsched_mutex_t *m)
     m->next_held = NULL;
 }
 
+/* `t` was handed a result and has not taken it, and is being stopped or deleted: the result goes back.
+ * `recompute`: t stays alive, so what it inherits is recomputed when it gives up a mutex. */
+static void revoke_locked(dsched_task_t *t, bool recompute)
+{
+    if ((t->wait_kind & DSCHED_WK_HANDED) == 0u) {
+        return;
+    }
+    dsched_waitq_t *wq = t->wait;
+    uint8_t kind = (uint8_t)(t->wait_kind & ~DSCHED_WK_HANDED);
+    uint32_t arg = t->wait_arg;
+    t->wait = NULL;
+    t->wait_kind = DSCHED_WK_NONE;
+    t->wait_arg = 0;
+    if (kind == DSCHED_WK_MUTEX) {
+        dsched_mutex_t *m = mutex_of(wq);
+        if (m->owner == t && m->depth == 1u) {
+            held_remove_locked(t, m);
+            mutex_pass_locked(m, recompute ? t : NULL);
+        }
+    } else if ((arg & WA_H_SEM) != 0u) {
+        dsched_sem_t *sem = DSCHED_CONTAINER(dsched_sem_t, wq, wq);
+        if (dsched_waitq_empty(&sem->wq)) {
+            if (sem->count < sem->max) {
+                sem->count++;
+            }
+        } else {
+            wake_first_locked(&sem->wq, WA_DONE | WA_H_SEM, NULL);
+        }
+    } else if ((arg & WA_H_Q) != 0u) {
+        wake_first_locked(wq, WA_H_Q, NULL);
+    }
+}
+
 void dsched_sync_task_stopped_locked(dsched_task_t *t)
 {
-    (void)t;
+    DSCHED_ASSERT_LOCKED();
+    revoke_locked(t, true);
 }
 
 void dsched_sync_task_gone_locked(dsched_task_t *t)
 {
     DSCHED_ASSERT_LOCKED();
+    revoke_locked(t, false);
     for (dsched_mutex_t *m = t->held; m != NULL;) {
         dsched_mutex_t *next = m->next_held;
         m->owner = NULL;
@@ -155,6 +197,10 @@ static void park_locked(dsched_irq_t *s, dsched_task_t *self, dsched_waitq_t *wq
     }
     dsched_unlock(*s);
     *s = dsched_lock();
+    if ((self->wait_kind & DSCHED_WK_HANDED) != 0u) {
+        self->wait = NULL;
+        self->wait_kind = DSCHED_WK_NONE;
+    }
 }
 
 static bool take_done_locked(dsched_task_t *self)
@@ -162,6 +208,13 @@ static bool take_done_locked(dsched_task_t *self)
     bool done = (self->wait_arg & WA_DONE) != 0u;
     self->wait_arg = 0;
     return done;
+}
+
+/* A wake that hands `t` a result: the task stays tied to the list it was woken from. */
+static void hand_mark_locked(dsched_task_t *t, dsched_waitq_t *wq, uint8_t kind)
+{
+    t->wait = wq;
+    t->wait_kind = (uint8_t)(kind | DSCHED_WK_HANDED);
 }
 
 static void wake_first_locked(dsched_waitq_t *wq, uint32_t arg, bool *outranks)
@@ -174,7 +227,9 @@ static void wake_first_locked(dsched_waitq_t *wq, uint32_t arg, bool *outranks)
         return;
     }
     w->wait_arg = arg;
-    dsched_wake_locked(w, DSCHED_WAKE_EVENT, outranks);
+    if (dsched_wake_locked(w, DSCHED_WAKE_EVENT, outranks)) {
+        hand_mark_locked(w, wq, DSCHED_WK_OBJ);
+    }
 }
 
 /* --- Semaphore ------------------------------------------------------------------------------- */
@@ -220,7 +275,7 @@ int dsched_sem_give(dsched_sem_t *sem, bool *woke_higher)
     int r = 0;
     bool out = false;
     if (!dsched_waitq_empty(&sem->wq)) {
-        wake_first_locked(&sem->wq, WA_DONE, &out);
+        wake_first_locked(&sem->wq, WA_DONE | WA_H_SEM, &out);
     } else if (sem->count >= sem->max) {
         r = -DSCHED_EOVERFLOW;
     } else {
@@ -307,6 +362,31 @@ int dsched_mutex_lock(dsched_mutex_t *m, uint64_t timeout_us)
     }
 }
 
+/* The mutex `m`, whose owner `prev` let go of it, goes to its first waiter, or is free. `prev` inherits
+ * again from what it still holds. */
+static void mutex_pass_locked(dsched_mutex_t *m, dsched_task_t *prev)
+{
+    dsched_task_t *w = dsched_waitq_first(&m->wq);
+    if (w == NULL) {
+        m->owner = NULL;
+        return;
+    }
+    /* Ownership moves before the wake, so the hook the wake runs sees the new owner and recomputes what
+     * it inherits from the waiters that remain. */
+    acquire_locked(m, w);
+    w->wait_arg = WA_DONE;
+    if (dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL)) {
+        hand_mark_locked(w, &m->wq, DSCHED_WK_MUTEX);
+    }
+    if (prev != NULL) {
+        uint8_t inh = inherited_locked(prev);
+        if (inh != prev->inh) {
+            prev->inh = inh;
+            dsched_setlevel_locked(prev);
+        }
+    }
+}
+
 int dsched_mutex_unlock(dsched_mutex_t *m)
 {
     dsched_irq_t s = dsched_lock();
@@ -320,21 +400,7 @@ int dsched_mutex_unlock(dsched_mutex_t *m)
         return 0;
     }
     held_remove_locked(self, m);
-    dsched_task_t *w = dsched_waitq_first(&m->wq);
-    if (w == NULL) {
-        m->owner = NULL;
-    } else {
-        /* Ownership moves before the wake, so the hook the wake runs sees the new owner and
-         * recomputes what it inherits from the waiters that remain. */
-        acquire_locked(m, w);
-        w->wait_arg = WA_DONE;
-        dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);
-        uint8_t inh = inherited_locked(self);
-        if (inh != self->inh) {
-            self->inh = inh;
-            dsched_setlevel_locked(self);
-        }
-    }
+    mutex_pass_locked(m, self);
     dsched_unlock(s);
     return 0;
 }
@@ -395,9 +461,9 @@ int dsched_queue_send(dsched_queue_t *q, const void *item, bool front, uint64_t 
                 copy_bytes(slot_locked(q, q->count), item, q->item_size);
             }
             q->count++;
-            wake_first_locked(&q->rq, 0, &out);
+            wake_first_locked(&q->rq, WA_H_Q, &out);
             if (q->count < q->length) {
-                wake_first_locked(&q->sq, 0, NULL);
+                wake_first_locked(&q->sq, WA_H_Q, NULL);
             }
             r = 0;
             break;
@@ -410,7 +476,9 @@ int dsched_queue_send(dsched_queue_t *q, const void *item, bool front, uint64_t 
             deadline = deadline_from(timeout_us);
             timed = true;
         }
-        park_locked(&s, self_locked(), &q->sq, DSCHED_WK_OBJ, deadline, 0);
+        dsched_task_t *self = self_locked();
+        park_locked(&s, self, &q->sq, DSCHED_WK_OBJ, deadline, 0);
+        self->wait_arg = 0;
     }
     dsched_unlock(s);
     if (woke_higher != NULL) {
@@ -430,9 +498,9 @@ int dsched_queue_receive(dsched_queue_t *q, void *item, uint64_t timeout_us)
             copy_bytes(item, slot_locked(q, 0), q->item_size);
             q->head = (uint16_t)(q->head + 1u == q->length ? 0u : q->head + 1u);
             q->count--;
-            wake_first_locked(&q->sq, 0, NULL);
+            wake_first_locked(&q->sq, WA_H_Q, NULL);
             if (q->count > 0u) {
-                wake_first_locked(&q->rq, 0, NULL);
+                wake_first_locked(&q->rq, WA_H_Q, NULL);
             }
             r = 0;
             break;
@@ -445,7 +513,9 @@ int dsched_queue_receive(dsched_queue_t *q, void *item, uint64_t timeout_us)
             deadline = deadline_from(timeout_us);
             timed = true;
         }
-        park_locked(&s, self_locked(), &q->rq, DSCHED_WK_OBJ, deadline, 0);
+        dsched_task_t *self = self_locked();
+        park_locked(&s, self, &q->rq, DSCHED_WK_OBJ, deadline, 0);
+        self->wait_arg = 0;
     }
     dsched_unlock(s);
     return r;
@@ -474,18 +544,18 @@ static bool cond_met(uint32_t have, uint32_t arg)
     return (arg & WA_ALL) != 0u ? (have & mask) == mask : (have & mask) != 0u;
 }
 
-/* The waiters the new bits satisfy are judged on one value, the group's after the OR; their clear_on_exit
- * bits go in one step, and they leave the group's list for a list of this call before any is woken, so
- * that the relock between two wakes finds the group untouched: a woken waiter may destroy it. Nothing
- * of the group is read or written after the last move. */
+/* The waiters the new bits satisfy are judged on one value, the group's after the OR, and their
+ * clear_on_exit bits go in one step, as FreeRTOS does. All the wakes are made in one hold of the lock
+ * and nothing of the group is read after the scan: a woken waiter may destroy it as soon as the lock is
+ * released. The hold is as long as the number of waiters the bits satisfy; R5's relock between wakes
+ * would leave the waiters on a list of this call's stack, and a setter deleted meanwhile would strand
+ * them. */
 int dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher)
 {
     if ((bits & ~DSCHED_EVGRP_BITS) != 0u) {
         return -DSCHED_EINVAL;
     }
     bool any_higher = false;
-    dsched_waitq_t batch;
-    dsched_waitq_init(&batch);
     uint32_t clear = 0;
     dsched_irq_t s = dsched_lock();
     g->bits |= bits;
@@ -498,23 +568,13 @@ int dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher)
                 clear |= w->wait_arg & WA_MASK;
             }
             w->wait_arg = (snapshot & WA_MASK) | WA_DONE;
-            dsched_list_remove(n);
-            dsched_list_add_tail(&batch.head, n);
-            w->wait = &batch;
+            bool out = false;
+            dsched_wake_locked(w, DSCHED_WAKE_EVENT, &out);
+            any_higher = any_higher || out;
         }
         n = next;
     }
     g->bits &= ~clear;
-    for (;;) {
-        dsched_task_t *w = dsched_waitq_first(&batch);
-        if (w == NULL) {
-            break;
-        }
-        bool out = false;
-        dsched_wake_locked(w, DSCHED_WAKE_EVENT, &out);
-        any_higher = any_higher || out;
-        dsched_relock(&s);
-    }
     dsched_unlock(s);
     if (woke_higher != NULL) {
         *woke_higher = any_higher;
@@ -594,30 +654,15 @@ int dsched_evgrp_wait(dsched_evgrp_t *g, uint32_t bits, bool clear_on_exit, bool
     return r;
 }
 
-/* As FreeRTOS does, a group destroyed with waiters releases them, and they return a timeout with no bits.
- * They are moved to a list of this call first: once woken they may run on another core and the group's
- * storage is theirs to reuse. */
+/* As FreeRTOS does, a group destroyed with waiters releases them, and they return a timeout with no
+ * bits. They are all woken in this hold: once it ends the group's storage is theirs. */
 void dsched_evgrp_deinit(dsched_evgrp_t *g)
 {
-    dsched_waitq_t batch;
-    dsched_waitq_init(&batch);
     dsched_irq_t s = dsched_lock();
-    for (dsched_node_t *n = g->wq.head.next; n != &g->wq.head;) {
-        dsched_node_t *next = n->next;
-        dsched_task_t *w = DSCHED_TASK_OF_LINK(n);
+    while (!dsched_waitq_empty(&g->wq)) {
+        dsched_task_t *w = dsched_waitq_first(&g->wq);
         w->wait_arg = WA_GONE;
-        dsched_list_remove(n);
-        dsched_list_add_tail(&batch.head, n);
-        w->wait = &batch;
-        n = next;
-    }
-    for (;;) {
-        dsched_task_t *w = dsched_waitq_first(&batch);
-        if (w == NULL) {
-            break;
-        }
         dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);
-        dsched_relock(&s);
     }
     dsched_unlock(s);
 }

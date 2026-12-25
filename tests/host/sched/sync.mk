@@ -16,5 +16,17 @@ endef
 SCHED_CRIT_TESTS := $(foreach n,1 2 4,test_dsched_critical_$(n))
 $(foreach n,1 2 4,$(eval $(call SCHED_CRITTEST,$(n))))
 
-TESTS += $(SCHED_S2_TESTS) $(SCHED_CRIT_TESTS)
-all: $(SCHED_S2_TESTS) $(SCHED_CRIT_TESTS)
+# The OSAL's timers over the scheduler, in virtual time: the backend and the allocator of the host run.
+define SCHED_OSALTEST
+test_osal_dsched_period_$(1): sched/test_osal_dsched_period.c sched/sim/sim.c $(KSRC)/osal_dsched.c \
+        freertos_posix/osal_port_posix.c $(SCHED_SRC) $(SCHED_HDR) sched/sched_s2.h \
+        sched/osal/duneos/osal_backend.h
+	$$(CC) $$(CFLAGS) $(SCHED_CF) -DDSCHED_SIM_CORES=$(1) -Isched/osal -I$(KINC) $(SCHED_INC) \
+	    sched/test_osal_dsched_period.c sched/sim/sim.c $(KSRC)/osal_dsched.c \
+	    freertos_posix/osal_port_posix.c $(SCHED_SRC) -o $$@
+endef
+SCHED_OSAL_TESTS := $(foreach n,1 2 4,test_osal_dsched_period_$(n))
+$(foreach n,1 2 4,$(eval $(call SCHED_OSALTEST,$(n))))
+
+TESTS += $(SCHED_S2_TESTS) $(SCHED_CRIT_TESTS) $(SCHED_OSAL_TESTS)
+all: $(SCHED_S2_TESTS) $(SCHED_CRIT_TESTS) $(SCHED_OSAL_TESTS)
