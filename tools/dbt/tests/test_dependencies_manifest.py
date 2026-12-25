@@ -20,7 +20,7 @@ EXPECTED = {
     "cjson", "littlefs", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
     "esp-idf-freertos", "freertos-kernel", "esp32-wifi-lib", "esp-phy-lib", "esp-coex-lib", "wpa_supplicant",
     "tinyusb", "esp_tinyusb", "esp_hosted", "esp_wifi_remote", "wifi_remote_over_eppp",
-    "eppp_link", "esp_serial_slave_link",
+    "eppp_link", "esp_serial_slave_link", "pico-sdk", "tinyusb-hathach",
 }
 
 

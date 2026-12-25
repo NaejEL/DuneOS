@@ -6,6 +6,9 @@ extern const uint32_t __data_load;
 extern uint32_t __bss_start;
 extern uint32_t __bss_end;
 
+extern void (*__init_array_start[])(void);
+extern void (*__init_array_end[])(void);
+
 void bare_start(void) __attribute__((noreturn));
 
 /* Entered from the boot ROM (a RAM image, or the flash stage) and again, with the stack reset,
@@ -20,5 +23,7 @@ void Reset_Handler(void)
         *dst++ = *src++;
     for (uint32_t *dst = &__bss_start; dst < &__bss_end;)
         *dst++ = 0;
+    for (void (**ctor)(void) = __init_array_start; ctor < __init_array_end; ctor++)
+        (*ctor)();
     bare_start();
 }

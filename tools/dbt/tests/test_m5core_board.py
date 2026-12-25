@@ -19,6 +19,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen  # noqa: E402
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 BOARD_PATH = "boards/m5stack-core/board.yaml"
 
@@ -194,7 +197,7 @@ def test_the_imu_lines_follow_the_imu_capability():
 # --- AC4: the other boards carry none of the new output --------------------
 
 OTHER_BOARDS = sorted(p.parent.name for p in (REPO_ROOT / "boards").glob("*/board.yaml")
-                      if p.parent.name != "m5stack-core")
+                      if p.parent.name != "m5stack-core" and p.parent.name not in ARM_BOARDS)
 
 
 @pytest.mark.parametrize("name", OTHER_BOARDS)

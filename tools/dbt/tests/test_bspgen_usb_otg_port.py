@@ -15,6 +15,9 @@ from pathlib import Path
 
 import pytest
 import yaml
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GUITION = "guition-jc4880p443c"
@@ -142,7 +145,7 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
     checked = 0
     for yaml_path in sorted((REPO_ROOT / "boards").glob("*/board.yaml")):
         name = yaml_path.parent.name
-        if name == GUITION:
+        if name == GUITION or name in ARM_BOARDS:
             continue
         now, then = tmp_path / "now" / name, tmp_path / "then" / name
         for gen, dest in ((REPO_ROOT / "tools" / "duneos-bspgen.py", now), (base_bspgen, then)):

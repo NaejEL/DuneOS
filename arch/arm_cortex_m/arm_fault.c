@@ -2,8 +2,18 @@
 
 #include "hardware/regs/sio.h"
 
+/* The scheduler port answers a stack-limit violation of a task (it only marks the task and pends the switch); a build
+ * without the port has no such function. Returning resumes at the EXC_RETURN the stub tail-called with. */
+__attribute__((weak)) int dsched_arm_stack_fault(uint32_t exc_return)
+{
+    (void)exc_return;
+    return 0;
+}
+
 void arm_fault_c(const uint32_t *frame, uint32_t exc_return, uint32_t ipsr)
 {
+    if (dsched_arm_stack_fault(exc_return))
+        return;
     arm_fault_t f;
     f.core = *(volatile uint32_t *)(uintptr_t)(SIO_BASE + SIO_CPUID_OFFSET);
     f.exc = ipsr & 0x1ffu;

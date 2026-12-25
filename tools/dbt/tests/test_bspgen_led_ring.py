@@ -20,6 +20,9 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen  # noqa: E402
 from dbt.tests.bspgen_stamp import mask, masked_output  # noqa: E402
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 
 def _load_bspgen():
@@ -302,6 +305,8 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
     boards = tmp_path / "boards"
     for rel in _tracked_board_files():
         name = Path(rel).parent.name
+        if name in ARM_BOARDS:
+            continue  # an Arm chip: the generators before the feature do not know it
         raw = _index_bytes(rel)
         if re.search(rb"^\s+segments:|^\s+pin_groups:", raw, re.M):
             continue  # a key newer than the ring: the generators before the feature refuse it

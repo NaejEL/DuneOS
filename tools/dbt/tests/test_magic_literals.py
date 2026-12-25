@@ -45,7 +45,7 @@ def index_boards(tmp_path_factory):
     root = tmp_path_factory.mktemp("boards")
     yamls = [p for p in git("ls-files", "--", "boards").split()
              if p.endswith("/board.yaml")]
-    assert len(yamls) == 10, yamls
+    assert len(yamls) == 11, yamls
     for path in yamls:
         dest = root / Path(path).parent.name
         dest.mkdir()

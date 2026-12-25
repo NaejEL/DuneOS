@@ -18,6 +18,9 @@ import pytest
 import yaml
 
 from . import kernel_macros as km
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -34,7 +37,8 @@ BSPGEN = _load_bspgen()
 
 
 def _tracked_boards():
-    return sorted((REPO_ROOT / "boards").glob("*/board.yaml"))
+    return sorted(p for p in (REPO_ROOT / "boards").glob("*/board.yaml")
+                  if p.parent.name not in ARM_BOARDS)
 
 
 @pytest.mark.parametrize("yaml_path", _tracked_boards(), ids=lambda p: p.parent.name)

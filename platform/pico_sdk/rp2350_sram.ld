@@ -38,6 +38,14 @@ SECTIONS
         . = ALIGN(4);
     } > IMAGE
 
+    .init_array : {
+        . = ALIGN(4);
+        __init_array_start = .;
+        KEEP(*(SORT(.init_array.*)))
+        KEEP(*(.init_array))
+        __init_array_end = .;
+    } > IMAGE
+
     .data : ALIGN(4) {
         __data_start = .;
         *(.data .data.*)

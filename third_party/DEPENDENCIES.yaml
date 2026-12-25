@@ -287,7 +287,7 @@ dependencies:
     port_layer: ["tools/dbt/toolchain/pico_sdk.py", "tools/dbt/toolchain/pins.yaml", "platform/pico_sdk/**", "arch/rp2350/**"]
     switch: fetched and pinned by dbt (release asset, sha256 in pins.yaml); only its register headers and clock set-up are used, never its spinlocks, mutexes, alarms, multicore, stdio, runtime or crt0
 
-  - name: tinyusb
+  - name: tinyusb-hathach
     class: A
     upstream: https://github.com/hathach/tinyusb
     version: "0.18.0"
