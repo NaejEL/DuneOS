@@ -113,7 +113,7 @@ A DuneOS driver needs one semaphore and the shared interrupt (88 + 68 = 156 B); 
 
 1. LL-5 I2C (1412 B), LL-6 UART (1116 B), then LL-4 RMT (88 B at idle, 648 B while a strip is open). The three wait for OSAL-05 stage D.
 2. LL-2 ADC and LL-3 PCNT return RAM on the CardPuter and the T-Embed only; they may start before OSAL-05 is finished.
-3. LL-7 GPIO only if this ledger shows the ESP-IDF GPIO driver can leave an image (it cannot while SPI, SDSPI and the display use it); LL-8 I2S last.
+3. LL-7 GPIO is required (owner, 2026-12-25): the ESP-IDF driver takes FreeRTOS spinlocks. It returns no RAM until SPI, SDSPI and the display have left ESP-IDF too; LL-8 I2S last.
 
 ## Figures: CardPuter (ESP32-S3)
 
