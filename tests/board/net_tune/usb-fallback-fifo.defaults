@@ -1,6 +1,6 @@
 # Commissioning build of a board whose USB connector is shared with USB-Serial-JTAG (never shipped):
 # the host gets 30 s to configure the bus, the connector goes back after 90 s whatever it did, the
 # low-power watchdog backs it up, and a flight recorder is printed by klog in the next mode B boot.
-# dbt flash kernel --build-only --net-tune usb-fallback-slave: the OTG controller in slave (FIFO) mode instead of DMA
+# dbt flash kernel --build-only --net-tune usb-fallback-fifo: the OTG controller in slave (FIFO) mode instead of DMA
 CONFIG_DUNEOS_USB_COMMISSION=y
 CONFIG_TINYUSB_MODE_SLAVE=y

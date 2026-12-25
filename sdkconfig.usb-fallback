@@ -7,7 +7,7 @@
 #   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback
 #   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback-detached
 #   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback-watchdog
-#   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback-slave
+#   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback-fifo
 #   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback-ep0fix
 #   python3 tools/dbt.py flash kernel --build-only --net-tune usb-fallback-cachefix
 CONFIG_DUNEOS_USB_COMMISSION=y
