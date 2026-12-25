@@ -70,8 +70,8 @@
 #define TOP_RANKS       3u
 #define NCORES          SOC_CPU_CORES_NUM
 
-#define CLK_TICKS_PER_US   10u  /* the probe timers count 100 ns, whatever the CPU runs at */
-#define ARM_MARGIN_TICKS   (20u * CLK_TICKS_PER_US)
+#define LATENCY_TICKS_PER_US   10u  /* the probe timers count 100 ns, whatever the CPU runs at */
+#define ARM_MARGIN_TICKS   (20u * LATENCY_TICKS_PER_US)
 #define STAMP_READS        64u
 #define CLOCK_WINDOW_MS    200u
 #define EV_BATCH           16u
@@ -361,7 +361,7 @@ static inline uint64_t clk_read(gptimer_handle_t t)
 
 static uint32_t units_from_ticks(uint64_t ticks)
 {
-    return measure_units_from_ticks(ticks, CLK_TICKS_PER_US);
+    return measure_units_from_ticks(ticks, LATENCY_TICKS_PER_US);
 }
 
 /* The cheapest of STAMP_READS reads, in CPU cycles: what each stamp adds to a figure taken with it. */
@@ -432,7 +432,7 @@ static void floor_update(uint32_t *min_ticks, volatile uint32_t *cycles_out, uin
     uint32_t t = late_ticks > UINT32_MAX ? UINT32_MAX : (uint32_t)late_ticks;
     if (*min_ticks != 0 && t >= *min_ticks) return;
     *min_ticks = t ? t : 1u;
-    *cycles_out = (uint32_t)measure_cycles_from_ticks(t, CLK_TICKS_PER_US, s_mhz);
+    *cycles_out = (uint32_t)measure_cycles_from_ticks(t, LATENCY_TICKS_PER_US, s_mhz);
 }
 
 static void timer_stats_reset(core_state_t *c)
@@ -566,7 +566,7 @@ static esp_err_t clock_timer_start(void)
     gptimer_config_t cfg = {
         .clk_src = GPTIMER_CLK_SRC_DEFAULT,
         .direction = GPTIMER_COUNT_UP,
-        .resolution_hz = CLK_TICKS_PER_US * 1000000u,
+        .resolution_hz = LATENCY_TICKS_PER_US * 1000000u,
     };
     esp_err_t err = gptimer_new_timer(&cfg, &s_clk);
     if (err == ESP_OK) err = gptimer_enable(s_clk);
@@ -776,11 +776,11 @@ static void timer_setup_task(void *arg)
     int core = (int)(intptr_t)arg;
     core_state_t *c = &s_core[core];
 
-    c->period_ticks = CONFIG_DUNEOS_MEASURE_TIMER_PERIOD_US * CLK_TICKS_PER_US;
+    c->period_ticks = CONFIG_DUNEOS_MEASURE_TIMER_PERIOD_US * LATENCY_TICKS_PER_US;
     gptimer_config_t cfg = {
         .clk_src = GPTIMER_CLK_SRC_DEFAULT,
         .direction = GPTIMER_COUNT_UP,
-        .resolution_hz = CLK_TICKS_PER_US * 1000000u,
+        .resolution_hz = LATENCY_TICKS_PER_US * 1000000u,
         .intr_priority = CONFIG_DUNEOS_MEASURE_TIMER_LEVEL,
     };
     gptimer_alarm_config_t alarm = { .alarm_count = c->period_ticks };
