@@ -139,6 +139,8 @@ def cmd_flash_kernel(args) -> None:
     flash_only = getattr(args, "flash_only", False)
     do_monitor = getattr(args, "monitor", False)
     no_psram_exec = getattr(args, "no_psram_exec", False)
+    ram_load = getattr(args, "ram", False)
+    conformance = getattr(args, "conformance", False)
 
     # 1. Ensure board configured (auto-wizard if missing)
     board = ensure_board(console)
@@ -169,6 +171,11 @@ def cmd_flash_kernel(args) -> None:
         plugin.write_toolchain_path_marker(toolchain_root)
 
     board_dir = DUNEOS_ROOT / "boards" / board
+    for flag, wanted, attr in (("--ram", ram_load, "SUPPORTS_RAM_LOAD"),
+                               ("--conformance", conformance, "SUPPORTS_CONFORMANCE")):
+        if wanted and not getattr(plugin, attr, False):
+            sys.exit(f"ERROR: {flag} is not available on {board}: its chip ({cpu}) cannot do it. "
+                     "It exists for the RP2350 bare image.")
     if no_psram_exec and not _board_psram_app_exec(board_cfg):
         sys.exit(f"ERROR: --no-psram-exec has nothing to turn off: "
                  f"boards/{board}/board.yaml does not set psram_app_exec: true.")
@@ -194,7 +201,9 @@ def cmd_flash_kernel(args) -> None:
 
     # 3a. Before the Kconfig comparison: a directory of another SDK version differs in many
     # symbols, and that list would hide the one cause.
-    stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+    uses_sdkconfig = getattr(plugin, "USES_SDKCONFIG", True)
+    stale = (getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
+             if uses_sdkconfig else "")
     if stale:
         sys.exit(f"ERROR: {stale}")
 
@@ -204,7 +213,9 @@ def cmd_flash_kernel(args) -> None:
     # A tuning knob Kconfig refused is kept clamped in the variant's sdkconfig by
     # design (docs/dev/network-memory.md), so the overlay's own symbols are exempt
     # while the overlay is the one that sdkconfig was configured with.
-    if net_tune:
+    if not uses_sdkconfig:
+        pass
+    elif net_tune:
         _enforce_net_tune(board, sdkconfig, extra)
     elif extra:
         enforce_sdkconfig(board, sdkconfig, extra_sources=extra)
@@ -214,13 +225,19 @@ def cmd_flash_kernel(args) -> None:
     # 4. Build
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
-        rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig)
+        build_kwargs = {"conformance": True} if conformance else {}
+        rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
         _msg(console, "[green]✓ Build OK[/green]", "✓ Build OK")
 
     # 5. Flash
     if not build_only:
+        if not uses_sdkconfig:
+            rc = plugin.flash_kernel(build_dir, "", 0, [], ram=ram_load)
+            if rc != 0:
+                sys.exit(f"ERROR: image load failed (exit {rc})")
+            return
         resolved = _resolve_flash_port(args, console)
         port = resolved.device
         for note in resolved.notes:

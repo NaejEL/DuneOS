@@ -109,6 +109,7 @@ nav:
       - Serving the network from an app: dev/serving-the-network.md
       - POSIX conformance: dev/posix-conformance.md
       - Network interfaces: dev/networking.md
+      - RP2350 board, loading and recovery: dev/rp2350-recovery.md
       - Writing a launcher front: dev/writing-a-launcher-front.md
   - SDK libraries: sdk-libraries/index.md
   - Build and release:

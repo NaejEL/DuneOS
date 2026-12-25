@@ -5,7 +5,8 @@ typedef int (*rom_reboot_fn)(uint32_t flags, uint32_t delay_ms, uint32_t p0, uin
 
 void *rp2350_rom_lookup(uint16_t code, uint16_t flags)
 {
-    rom_lookup_fn lookup = (rom_lookup_fn)(uintptr_t)*(volatile uint16_t *)(uintptr_t)RP2350_ROM_LOOKUP_ADDR;
+    volatile uintptr_t addr = RP2350_ROM_LOOKUP_ADDR;
+    rom_lookup_fn lookup = (rom_lookup_fn)(uintptr_t) * (volatile uint16_t *)addr;
     return lookup(code, flags);
 }
 

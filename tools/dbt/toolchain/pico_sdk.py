@@ -174,9 +174,35 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
         return 1
 
 
+def find_boot_drive() -> Path | None:
+    """The mounted USB drive the boot ROM presents (volume label RP2350)."""
+    user = os.environ.get("USER", "")
+    for base in (Path("/run/media") / user, Path("/media") / user, Path("/media"), Path("/mnt"),
+                 Path("/Volumes")):
+        drive = base / "RP2350"
+        if (drive / "INFO_UF2.TXT").exists():
+            return drive
+    return None
+
+
 def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],
-                 sdkconfig: Path | None = None, stream=None) -> int:
-    return _not_yet("loading the image")
+                 sdkconfig: Path | None = None, stream=None, ram: bool = False) -> int:
+    import shutil
+    name = "bare_ram.uf2" if ram else "bare_flash.uf2"
+    image = build_dir / name
+    if not image.exists():
+        print(f"ERROR: {image} is missing: build first.", file=sys.stderr)
+        return 1
+    drive = find_boot_drive()
+    if drive is None:
+        print("ERROR: no drive named RP2350 is mounted. Hold BOOT, press and release RESET, "
+              "then release BOOT (docs/dev/rp2350-recovery.md); or type `bootsel` on the "
+              "running image's console.", file=sys.stderr)
+        return 1
+    shutil.copyfile(image, drive / name)
+    print(f"  copied {name} to {drive}"
+          + (" (RAM only: nothing was written to flash)" if ram else ""))
+    return 0
 
 
 def monitor(port: str, build_dir: Path | None = None, sdkconfig: Path | None = None) -> None:

@@ -775,6 +775,13 @@ def main(argv=None) -> None:
         "--sd-probe", dest="sd_probe", action="store_true",
         help="SD lost-write probe kernel in build-<board>.sd-probe/ (one CMD25 refused on purpose, "
              "tests/board/sd-lost-write.yaml); never a shipped configuration")
+    p_flash_kernel.add_argument(
+        "--ram", action="store_true",
+        help="Load the RAM-only image (nothing is written to flash); only on a board whose chip "
+             "can run from SRAM (the RP2350)")
+    p_flash_kernel.add_argument(
+        "--conformance", action="store_true",
+        help="Add the scheduler port's sources (platform/pico_sdk/conformance.txt) to the bare image")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

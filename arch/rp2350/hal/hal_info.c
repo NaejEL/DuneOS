@@ -11,7 +11,10 @@ void rp2350_info_read(rp2350_info_t *out)
 {
     out->chip_id = RP2350_REG(SYSINFO_BASE + SYSINFO_CHIP_ID_OFFSET);
     out->revision = (out->chip_id & SYSINFO_CHIP_ID_REVISION_BITS) >> SYSINFO_CHIP_ID_REVISION_LSB;
-    out->rom_version = *(volatile uint8_t *)(uintptr_t)BOOTROM_VERSION_ADDR;
+    /* The address sits in ROM at the bottom of the map; kept in a variable so the compiler
+     * does not take the dereference of a low constant for a null pointer. */
+    volatile uintptr_t addr = BOOTROM_VERSION_ADDR;
+    out->rom_version = *(volatile uint8_t *)addr;
     out->reset_bits = RP2350_REG(POWMAN_BASE + POWMAN_CHIP_RESET_OFFSET);
     out->wdt_reason = RP2350_REG(WATCHDOG_BASE + WATCHDOG_REASON_OFFSET);
 }

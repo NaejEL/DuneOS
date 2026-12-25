@@ -144,3 +144,11 @@ def test_toolchain_root_is_the_folder_holding_the_sdk(roots):
     assert pico_sdk.find_toolchain_root() is None
     (roots / "tools" / nf.load_pins()["pico-sdk"]["unpacked"]).mkdir(parents=True)
     assert pico_sdk.find_toolchain_root() == roots / "tools"
+
+
+def test_only_the_rp2350_plugin_offers_ram_load_and_conformance():
+    from dbt.toolchain import esp_idf
+    assert pico_sdk.SUPPORTS_RAM_LOAD and pico_sdk.SUPPORTS_CONFORMANCE
+    assert not pico_sdk.USES_SDKCONFIG
+    assert not getattr(esp_idf, "SUPPORTS_RAM_LOAD", False)
+    assert not getattr(esp_idf, "SUPPORTS_CONFORMANCE", False)
