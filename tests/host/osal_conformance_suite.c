@@ -1524,6 +1524,11 @@ static void boost_hog(void *raw)
  * as a loaded board allows (the uptime has a millisecond grain). */
 #define BOOST_PROMPT_MS 20u
 
+/* The longest wait of a correct run, for the target's report: the limit above is kept only while this stays far
+ * below it. */
+volatile uint32_t osal_conf_boost_worst_wait_ms;
+volatile uint32_t osal_conf_boost_last_wait_ms;
+
 static int boost_lock(boost_t *b, uint32_t ms)
 {
     return b->recursive ? osal_rmutex_lock(b->rm, ms) : osal_mutex_lock_timeout(b->m, ms);
@@ -1568,8 +1573,12 @@ static void boost_round(bool recursive)
     osal_task_t waiter = spawn("c10bw", boost_waiter, &b, (uint8_t)(BOOST_HOG_PRIO + 1), NEAR_CORE);
     OSAL_CHECK_INT(osal_sem_take(b.waiter_done, BOOST_WAIT_MS + 2000), 0);
     int rc = b.waiter_rc;
+    osal_conf_boost_last_wait_ms = b.waiter_ms;
     if (osal_conf_mutex_inherits()) {
         OSAL_CHECK_INT(rc, 0);
+        if (b.waiter_ms > osal_conf_boost_worst_wait_ms) {
+            osal_conf_boost_worst_wait_ms = b.waiter_ms;
+        }
         OSAL_CHECK(b.waiter_ms <= BOOST_PROMPT_MS);
     } else {
         OSAL_CHECK(rc == 0 || rc == -ETIMEDOUT);

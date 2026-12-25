@@ -146,18 +146,22 @@ static void observer_report(void)
 static bool boost_fault_caught(void)
 {
     osal_freertos_diag_boost_yield = false;
-    observer_start();
     int r = 0;
     int tries = 0;
     for (; tries < BOOST_FAULT_TRIES && r != 1; tries++) {
+        observer_start();
         r = osal_conf_run_one("C10", "a_waiter_boosts_a_holder_starved_on_the_holders_core");
+        observer_stop();
+        /* The first try is always reported: what ran on the holder's core while the waiter waited, whether the
+         * fault was caught or not, so that a rescuer is named without waiting for a miss. */
+        if (tries == 0 || r != 1) {
+            klog_i(TAG, FAULT_MARK " try %d: %s, last waiter wait %u ms", tries + 1, r == 1 ? "caught" : "missed",
+                   (unsigned)osal_conf_boost_last_wait_ms);
+            observer_report();
+        }
     }
     osal_freertos_diag_boost_yield = true;
-    observer_stop();
     klog_i(TAG, FAULT_MARK " no_boost_yield %s after %d tries", r == 1 ? "CAUGHT" : "MISSED", tries);
-    if (r != 1) {
-        observer_report();
-    }
     printf(FAULT_MARK " no_boost_yield %s\n", r == 1 ? "CAUGHT" : "MISSED");
     return r == 1;
 }
@@ -259,6 +263,9 @@ static void runner_task(void *arg)
 
     int run, failed, skipped;
     osal_conf_totals(&run, &failed, &skipped);
+#if OSAL_NUM_CORES > 1
+    klog_i(TAG, "C10 worst wait of a correct run: %u ms (limit 20)", (unsigned)osal_conf_boost_worst_wait_ms);
+#endif
     bool boost_caught = boost_fault_caught();
     bool delete_caught = delete_fault_caught();
     if (!boost_caught || !delete_caught) {
