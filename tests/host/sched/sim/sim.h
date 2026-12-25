@@ -37,7 +37,9 @@
 extern "C" {
 #endif
 
+#ifndef SIM_MAX_TASKS
 #define SIM_MAX_TASKS   128u
+#endif
 #define SIM_STACK_BYTES 16384u
 
 typedef enum { SIM_STEP = 0, SIM_DELIVER } sim_action_kind_t;
@@ -45,6 +47,7 @@ typedef enum { SIM_STEP = 0, SIM_DELIVER } sim_action_kind_t;
 typedef struct {
     sim_action_kind_t kind;
     unsigned          core;
+    bool              locked;  /* a step that enters a locked section: independent of local actions of other cores */
     bool              local;   /* touches nothing another core's step can see, apart from the pending flags of its own core:
                                 * two local actions, or a local one and a locked-section step, on different cores commute */
 } sim_action_t;
@@ -107,6 +110,11 @@ void sim_at(uint64_t time_us, unsigned core, void (*fn)(void *), void *arg);
 /* The explorer's hooks. guard(open) is called whenever the running activity changes what it may touch:
  * closed (false) while it holds no lock, so that a page guard can catch an unlocked access. NULL = none. */
 extern void (*sim_guard_hook)(bool open);
+/* The page-aligned array of task blocks, for a page guard. */
+void *sim_task_blocks(size_t *bytes);
+bool  sim_lock_held(void);
+/* A hash of everything the simulator itself keeps that a step can change: time, lock, per-core pending flags and pending operation. */
+uint64_t sim_fingerprint(void);
 /* A finding made outside the simulator (the page guard): kept as the first violation. */
 void sim_report(const char *msg);
 /* Every task block in use and not poisoned. Returns how many (at most max). */

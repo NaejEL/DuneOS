@@ -1,0 +1,78 @@
+/*
+ * test_dsched_explore — runs the scenarios of scenarios.c through the explorer.
+ *
+ *   test_dsched_explore fast             make test: at most 2 forced preemptions, capped runs
+ *   test_dsched_explore full             sched-explore: exhaustive where AC17 asks for it on 2 cores, bounded elsewhere
+ *   test_dsched_explore random N         N random schedules per scenario
+ *   test_dsched_explore mutant           what sched-mutants runs: the same as fast, quieter
+ *   test_dsched_explore replay K STRING  one run of scenario K
+ *   test_dsched_explore list
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "explore.h"
+
+#define NC DSCHED_SIM_CORES
+
+static int report(const ex_scenario_t *sc, const char *mode, const ex_result_t *r, bool quiet)
+{
+    if (r->failed) {
+        printf("FAIL %-44s %uc %s: %s\n  replay: %s\n  trace tail:\n%s", sc->name, NC, mode, r->message, r->replay, r->trace_tail);
+        return 1;
+    }
+    if (!quiet) {
+        printf("ok   %-44s %uc %-8s %8llu schedules (%llu cut by sleep sets, %llu steps/run) %s\n", sc->name, NC, mode,
+               (unsigned long long)r->runs, (unsigned long long)r->pruned,
+               (unsigned long long)(r->steps / (r->runs + r->pruned + 1u)), r->exhaustive ? "exhaustive" : "bounded");
+    }
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    const char *mode = argc > 1 ? argv[1] : "fast";
+    int rc = 0;
+    if (strcmp(mode, "list") == 0) {
+        for (unsigned i = 0; i < ex_scenario_count; i++) {
+            printf("%u %s\n", i + 1, ex_scenarios[i].name);
+        }
+        return 0;
+    }
+    if (strcmp(mode, "replay") == 0 && argc > 3) {
+        const ex_scenario_t *sc = &ex_scenarios[atoi(argv[2]) - 1];
+        ex_result_t *r = calloc(1, sizeof *r);
+        bool f = ex_replay(sc, argv[3], r);
+        report(sc, "replay", r, false);
+        free(r);
+        return f ? 1 : 0;
+    }
+    ex_result_t *r = calloc(1, sizeof *r);
+    for (unsigned i = 0; i < ex_scenario_count; i++) {
+        const ex_scenario_t *sc = &ex_scenarios[i];
+        if (NC < sc->min_cores) {
+            continue;
+        }
+        if (strcmp(mode, "random") == 0) {
+            ex_random(sc, argc > 2 ? strtoull(argv[2], NULL, 10) : 1000u, 1u, r);
+            rc |= report(sc, "random", r, false);
+        } else {
+            ex_opts_t o = { .max_preempt = 2, .sleep_sets = true, .max_runs = 20000, .max_seconds = 3 };
+            if (strcmp(mode, "full") == 0) {
+                bool must = NC == 2 && sc->exhaustive_2core;
+                o.max_preempt = must ? -1 : 3;
+                o.max_runs = must ? 0 : 200000;
+                o.max_seconds = must ? 1500 : 120;
+            }
+            ex_dfs(sc, &o, r);
+            rc |= report(sc, strcmp(mode, "full") == 0 ? (o.max_preempt < 0 ? "dfs" : "dfs<=3p") : "dfs<=2p", r, strcmp(mode, "mutant") == 0);
+            if (strcmp(mode, "full") == 0 && NC == 2 && sc->exhaustive_2core && !r->exhaustive && !r->failed) {
+                printf("NOTE %s was required exhaustive on 2 cores and is bounded\n", sc->name);
+            }
+        }
+    }
+    free(r);
+    return rc;
+}

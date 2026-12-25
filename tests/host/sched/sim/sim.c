@@ -1,6 +1,9 @@
 /*
  * sim.c — the simulator: a port of lib/sched on one host thread (see sim.h for the model).
  */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,11 +60,20 @@ typedef struct {
 } vcore_t;
 
 typedef struct {
-    _Alignas(4096) dsched_task_t t;
     bool used;
     bool poisoned;
-    _Alignas(4096) uint8_t stack[SIM_STACK_BYTES];
+    _Alignas(16) uint8_t stack[SIM_STACK_BYTES];
 } slot_t;
+
+/* Task blocks, one page each and contiguous, so that the explorer's page guard covers them with one call. */
+typedef union { _Alignas(4096) dsched_task_t t; uint8_t page[4096]; } tblk_t;
+static tblk_t tblk[SIM_MAX_TASKS];
+
+void *sim_task_blocks(size_t *bytes)
+{
+    *bytes = sizeof tblk;
+    return tblk;
+}
 
 typedef struct { uint64_t at; unsigned core; void (*fn)(void *); void *arg; bool done; } event_t;
 
@@ -88,6 +100,7 @@ static struct {
     const char      *violation;
     event_t          events[SIM_MAX_EVENTS];
     unsigned         n_events;
+    bool             panic_abort;
 } S;
 
 static slot_t pool[SIM_MAX_TASKS];
@@ -171,6 +184,15 @@ static void violation(const char *what)
     }
 }
 
+bool sim_lock_held(void)
+{
+#if DSCHED_NUM_CORES > 1
+    return S.lock_holder != -1;
+#else
+    return false;
+#endif
+}
+
 void sim_report(const char *msg) { violation(msg); }
 
 unsigned sim_tasks(dsched_task_t **out, unsigned max)
@@ -178,7 +200,7 @@ unsigned sim_tasks(dsched_task_t **out, unsigned max)
     unsigned n = 0;
     for (unsigned i = 0; i < SIM_MAX_TASKS && n < max; i++) {
         if (pool[i].used && !pool[i].poisoned) {
-            out[n++] = &pool[i].t;
+            out[n++] = &tblk[i].t;
         }
     }
     return n;
@@ -315,7 +337,15 @@ void dsched_port_idle_wait(void)
 
 void dsched_port_panic(const char *why)
 {
-    fprintf(stderr, "dsched panic: %s\n", why);
+    if (S.cur_ctx != NULL && !S.panic_abort) {
+        static char msg[160];
+        snprintf(msg, sizeof msg, "panic: %s", why);
+        tracef("c%u PANIC %s", S.cur, why);
+        violation(msg);
+        sim_ctx_t *c = S.cur_ctx;
+        swapcontext(&c->uc, &S.driver);
+    }
+    fprintf(stderr, "dsched panic: %s\nschedule: %s\n", why, sim_schedule());
     fputs(sim_trace(), stderr);
     abort();
 }
@@ -347,7 +377,7 @@ void dsched_check_locked(const char *fn)
 
 static void fill_poison(slot_t *s)
 {
-    memset(&s->t, POISON, sizeof s->t);
+    memset(&tblk[s - pool].t, POISON, sizeof tblk[0].t);
     memset(s->stack, POISON, sizeof s->stack);
     s->poisoned = true;
 }
@@ -356,7 +386,7 @@ void sim_poison(dsched_task_t *t)
 {
     guard(true);
     for (unsigned i = 0; i < SIM_MAX_TASKS; i++) {
-        if (&pool[i].t == t) {
+        if (&tblk[i].t == t) {
             fill_poison(&pool[i]);
             tracef("poison %u", i);
             break;
@@ -379,7 +409,7 @@ dsched_task_t *sim_spawn_cfg(const dsched_task_cfg_t *cfg)
 {
     slot_t *s = NULL;
     for (unsigned i = 0; i < SIM_MAX_TASKS && s == NULL; i++) {
-        if (!pool[i].used || pool[i].t.state == DSCHED_ST_FREE) {
+        if (!pool[i].used || tblk[i].t.state == DSCHED_ST_FREE) {
             s = &pool[i];
         }
     }
@@ -391,14 +421,14 @@ dsched_task_t *sim_spawn_cfg(const dsched_task_cfg_t *cfg)
     c.stack_size = sizeof s->stack;
     s->poisoned = false;
     guard(true);
-    int r = dsched_task_init(&s->t, &c);
+    int r = dsched_task_init(&tblk[s - pool].t, &c);
     guard(S.cur_ctx != NULL && holds_lock(S.cur));
     if (r != 0) {
         s->used = false;
         return NULL;
     }
     s->used = true;
-    return &s->t;
+    return &tblk[s - pool].t;
 }
 
 dsched_task_t *sim_spawn(const char *name, void (*fn)(void *), void *arg, uint8_t level,
@@ -488,8 +518,8 @@ const char *sim_check_invariants(void)
             continue;
         }
         if (pool[i].poisoned) {
-            const uint8_t *p = (const uint8_t *)&pool[i].t;
-            for (size_t b = 0; b < sizeof pool[i].t; b++) {
+            const uint8_t *p = (const uint8_t *)&tblk[i].t;
+            for (size_t b = 0; b < sizeof tblk[i].t; b++) {
                 if (p[b] != POISON) {
                     return "poisoned task block written";
                 }
@@ -510,7 +540,7 @@ const char *sim_check_invariants(void)
         if (!pool[i].used || pool[i].poisoned) {
             continue;
         }
-        const dsched_task_t *t = &pool[i].t;
+        const dsched_task_t *t = &tblk[i].t;
         unsigned n = count_in_rq(t);
         if (t->state == DSCHED_ST_READY && t->on_core == 0u) {
             if (n != 1u) {
@@ -582,6 +612,34 @@ const char *sim_check_invariants(void)
         }
     }
     return NULL;
+}
+
+uint64_t sim_fingerprint(void)
+{
+    uint64_t h = 1469598103934665603ull;
+#define MIX(v) do { h ^= (uint64_t)(v); h *= 1099511628211ull; } while (0)
+    MIX(S.now);
+    MIX(S.lock_holder);
+    for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
+        const vcore_t *k = &S.core[c];
+        const sim_ctx_t *a = k->in_handler ? &k->kctx : k->base;
+        MIX(a != NULL ? (uint64_t)a->op : 99u);
+        MIX(a != NULL ? a->work_left : 0u);
+        if (a != NULL) {
+            for (unsigned r = 0; r < 23u; r++) {
+                MIX(a->uc.uc_mcontext.gregs[r]);
+            }
+            const uint8_t *sp = (const uint8_t *)(uintptr_t)a->uc.uc_mcontext.gregs[REG_RSP];
+            for (unsigned i = 0; i < 256u; i++) {
+                MIX(sp[i]);
+            }
+        }
+        MIX((uint64_t)k->masked | (uint64_t)k->in_handler << 1 | (uint64_t)k->pend_switch << 2 | (uint64_t)k->pend_first << 3 |
+            (uint64_t)k->pend_ipi << 4 | (uint64_t)k->ext_n << 8 | (uint64_t)k->hk << 16);
+        MIX(k->armed);
+    }
+#undef MIX
+    return h;
 }
 
 const char *sim_check_stuck(void)
@@ -775,12 +833,14 @@ static unsigned collect(sim_action_t *acts)
             acts[n].kind = SIM_DELIVER;
             acts[n].core = c;
             acts[n].local = true;
+            acts[n].locked = false;
             n++;
         } else if (steppable(k)) {
             const sim_ctx_t *a = k->in_handler ? &k->kctx : k->base;
             acts[n].kind = SIM_STEP;
             acts[n].core = c;
             acts[n].local = local_op(a->op);
+            acts[n].locked = a->op == OP_LOCK;
             n++;
         }
     }
@@ -929,7 +989,7 @@ void sim_reset(const sim_cfg_t *cfg)
     for (unsigned i = 0; i < SIM_MAX_TASKS; i++) {
         pool[i].used = false;
         pool[i].poisoned = false;
-        memset(&pool[i].t, 0, sizeof pool[i].t);
+        memset(&tblk[i].t, 0, sizeof tblk[i].t);
     }
     S.lock_holder = -1;
     S.rng = (cfg->seed ^ 0x9E3779B9u) | 1u;
