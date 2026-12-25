@@ -832,7 +832,7 @@
 {"lang": "markdown", "lines": 26, "path": "docs/adr/064-signals-are-stop-requests.md", "sha256": "fe58e3154da264783df3dace967e423849dda37c72a31c13a605b5b330f5823c", "size": 3088}
 {"lang": "markdown", "lines": 30, "path": "docs/adr/065-sdk-boundary.md", "sha256": "79307a315416be3140576f94f0359d16615cc88a68d1320f1c98de71b47303ec", "size": 5305}
 {"lang": "markdown", "lines": 31, "path": "docs/adr/066-processes-without-fork.md", "sha256": "0c40098946638639af1e8a5fa752128233a34cc672a0cdc165c10059291b3482", "size": 5199}
-{"lang": "markdown", "lines": 66, "path": "docs/adr/067-wake-locks-and-deep-sleep.md", "sha256": "275aec639c26d6c540cbe9128fb19acac4d78c65501ee7c5bc65ce4c76cabdf6", "size": 11662}
+{"lang": "markdown", "lines": 66, "path": "docs/adr/067-wake-locks-and-deep-sleep.md", "sha256": "aae131ab2cfce21c788712426f71359a24e82efb9ae0d2297b07140340c4f7c1", "size": 11882}
 {"lang": "markdown", "lines": 37, "path": "docs/adr/068-launcher-core-and-fronts.md", "sha256": "6adf17c7a506cb8d16d4ee45527deddddae3ea41cb9382cdaf67b284da4e9d75", "size": 6816}
 {"lang": "markdown", "lines": 41, "path": "docs/adr/069-event-driven-input-and-light-sleep.md", "sha256": "68e2a8d6288fafd75905ecc9327dbefad854df4925466c777d7209ce3588c552", "size": 5646}
 {"lang": "markdown", "lines": 101, "path": "docs/adr/071-subghz-raw-capture.md", "sha256": "56987c7a143a42cb1c20588c4f63db6671bbbb1fbb7e9a41926f42faf6e996df", "size": 10357}
