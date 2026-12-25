@@ -667,6 +667,21 @@ config DUNEOS_MEASURE_DUMP_S
     depends on DUNEOS_DIAG_MEASURE
     default 30
     range 0 3600
+    help
+        The automatic report goes to /run/measure_auto and its own `begin` line says
+        trigger=auto: the report tool never takes it as a run.
+
+config DUNEOS_MEASURE_EXPECT_MHZ
+    int "CPU frequency this build is meant to run at, MHz"
+    depends on DUNEOS_DIAG_MEASURE
+    default 360 if IDF_TARGET_ESP32P4
+    default 160
+    range 1 400
+    help
+        The report compares it with the CPU clock measured against esp_timer over 200 ms and says
+        ok=0 when they differ by more than 1 %: a 240 MHz kernel that came up at 160 MHz cannot be
+        taken for one. sdkconfig.cpu240 and sdkconfig.cpu240-dfs state 240; with dynamic
+        frequency the clock moves and the check does not apply.
 
 config DUNEOS_DIAG_CPU_DFS
     bool "240 MHz trial: dynamic frequency with esp_pm (measurement build only)"

@@ -920,9 +920,10 @@ test_ble_probe_model: test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c \
 
 # MEASURE-01: histogram percentiles, interrupt-off run tracking and the report lines, from the
 # SHIPPED sources. -Werror keeps them free of ESP-IDF; only measure.c touches the SDK.
-MEASURE_SRC := $(DIAG_DIR)/measure_hist.c $(DIAG_DIR)/measure_irq.c $(DIAG_DIR)/measure_fmt.c
+MEASURE_SRC := $(DIAG_DIR)/measure_hist.c $(DIAG_DIR)/measure_irq.c $(DIAG_DIR)/measure_fmt.c \
+               $(DIAG_DIR)/measure_sched.c
 test_measure: test_measure.c measure_golden.h $(MEASURE_SRC) $(DIAG_DIR)/measure_hist.h \
-              $(DIAG_DIR)/measure_irq.h $(DIAG_DIR)/measure_fmt.h tassert.h
+              $(DIAG_DIR)/measure_irq.h $(DIAG_DIR)/measure_fmt.h $(DIAG_DIR)/measure_sched.h tassert.h
 	$(CC) $(CFLAGS) -I$(DIAG_DIR) test_measure.c $(MEASURE_SRC) -o $@
 
 # AUDIO-01: /dev/dsp's OSS negotiation, from the SHIPPED kernel source. -Werror

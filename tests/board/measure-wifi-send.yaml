@@ -48,6 +48,9 @@ steps:
     expect:
       - '^measure: task name=\S+ core=\S+ prio=\d+'
       - '^measure: intr core=\d+ num=\d+ level=\d+'
+      - '^measure: census_end lines=\d+ dropped=0$'
+    expect_not:
+      - '^measure: census_end lines=\d+ dropped=[1-9]'
   - kind: run
     command: echo reset > /tmp/measure.ctl
     status: 0
@@ -73,8 +76,13 @@ steps:
       - '^measure: begin run=\d+ board=\S+ cpu_mhz=\d+'
       - '^measure: hist name=timer_task core=0 '
       - '^measure: cpu core=0 '
-      - '^measure: work core=0 '
-      - '^measure: end$'
+      - '^measure: timer core=0 '
+      - '^measure: clock core=0 expect_mhz=(160|240|360) .* ok=1 freq=(fixed|dfs)$'
+      - '^measure: clock core=1 expect_mhz=(160|240|360) .* ok=1 freq=(fixed|dfs)$'
+      - '^measure: end lines=\d+ dropped=0$'
+    expect_not:
+      - '^measure: clock .* ok=0 '
+      - '^measure: end lines=\d+ dropped=[1-9]'
   - kind: run
     command: echo census > /tmp/measure.ctl
     status: 0
@@ -85,6 +93,9 @@ steps:
     status: 0
     expect:
       - '^measure: task name=\S+ core=\S+ prio=\d+'
+      - '^measure: census_end lines=\d+ dropped=0$'
+    expect_not:
+      - '^measure: census_end lines=\d+ dropped=[1-9]'
   - kind: run
     command: iw dev wlan0 disconnect
     status: 0

@@ -11,6 +11,11 @@
  * stack: it saves a2-a5 in the per-core context, which measure.c lays out as measure_hi5_ctx_t
  * (offsets below). a0 is free here: the level-5 vector saved it in EXCSAVE5.
  *
+ * It also adds the cycles between its first and last instruction to CTX_BUSY (32-bit, wrapping:
+ * the drain task folds it into a 64-bit total at least every few seconds), so the report can say
+ * how much of the core the instrument's own interrupt took. The vector's entry and the rfi are
+ * not in it.
+ *
  * Measurement builds only (CONFIG_DUNEOS_DIAG_MEASURE, Xtensa). It replaces the weak default
  * xt_highint5 of ESP-IDF; ESP32-S3 and ESP32 leave level 5 free unless the interrupt watchdog
  * is set to it (CONFIG_ESP_SYSTEM_CHECK_INT_LEVEL_5).
@@ -27,6 +32,8 @@
 #define CTX_RING      20
 #define CTX_MASK      24
 #define CTX_PERIOD    28
+#define CTX_T_IN      32
+#define CTX_BUSY      36
 
     .section .iram1, "ax"
     .global     xt_highint5
@@ -48,6 +55,7 @@ xt_highint5:
     mov         a5, a0                      /* a5 = this core's context */
 
     rsr         a2, ccount
+    s32i        a2, a5, CTX_T_IN
     rsr         a3, epc5
     rsr         a4, eps5
     extui       a4, a4, 0, 5                /* PS bits: INTLEVEL and EXCM */
@@ -69,6 +77,13 @@ xt_highint5:
     addx8       a2, a2, a0                  /* &ring[slot] (8 bytes each) */
     s32i        a4, a2, 0
     s32i        a3, a2, 4
+
+    rsr         a3, ccount
+    l32i        a4, a5, CTX_T_IN
+    sub         a3, a3, a4
+    l32i        a4, a5, CTX_BUSY
+    add         a4, a4, a3
+    s32i        a4, a5, CTX_BUSY
 
     l32i        a2, a5, CTX_SAVE_A2
     l32i        a3, a5, CTX_SAVE_A3

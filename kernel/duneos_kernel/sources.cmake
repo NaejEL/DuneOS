@@ -326,6 +326,7 @@ if(CONFIG_DUNEOS_DIAG_MEASURE)
     list(APPEND DUNEOS_KERNEL_SRCS "src/diag/measure.c"
                                    "src/diag/measure_hist.c"
                                    "src/diag/measure_irq.c"
+                                   "src/diag/measure_sched.c"
                                    "src/diag/measure_fmt.c")
     if(CONFIG_IDF_TARGET_ARCH_XTENSA)
         list(APPEND DUNEOS_KERNEL_SRCS "src/diag/measure_hi5.S")

@@ -36,7 +36,14 @@ Each builds in `build-<board>.cpu240/` or `.cpu240dfs/` and combines with `--mea
   cost of a change is a PLL-free divider switch on the S3 (microseconds), but code that times itself with the
   cycle counter sees the rate change under it.
 - With DFS the interrupt-to-top-task latency of a *sleeping* core gains the time to leave the minimum
-  frequency; the trial records it (same histograms, kernel `measure-cpu240dfs`).
+  frequency; the trial records it (same histograms, kernel `measure-cpu240dfs`). That kernel prints no figure counted
+  in CPU cycles (interrupt-off streaks, usable CPU, the instrument's own interrupts, flash stop windows): with the
+  clock changing they are not times, and the report tool refuses a report that has them. The latency histograms
+  come from the 10 MHz timers' counter, idle from esp_timer.
+- Nothing proves a kernel runs at 240 MHz except measuring it: each core of a measurement kernel compares its cycle
+  counter with esp_timer over 200 ms and prints `clock ... measured_mhz=... ok=`. `--cpu-trial 240` states 240 as the
+  expected frequency (`CONFIG_DUNEOS_MEASURE_EXPECT_MHZ`), the load scripts require `ok=1`, and the report tool
+  refuses a run whose file name says `measure-cpu240` but whose kernel expected or measured 160.
 
 ## 160 MHz assumptions looked for
 
@@ -62,8 +69,9 @@ all with `--measure`, three runs each, roles idle, WiFi send and display:
 2. App loading time: a fixed app launched from the shell (`time` around `run`), cold, three times.
 3. A redraw: `gfx_demo` seconds per frame set, and the display role's `usable_mhz` and latency during it.
 4. WiFi: `test_netmem` kBps send and receive.
-5. Latency: the timer-to-top-task histogram and the longest interrupt-off section (these are cycle counts, so at
-   240 MHz the same section is shorter in microseconds; the table says which kernel).
+5. Latency: the timer-to-top-task histogram (timed on a clock the CPU frequency does not drive) and the longest
+   interrupt-off section (a cycle count: at 240 MHz the same section is shorter in microseconds; the table says
+   which kernel). The `clock` line's `measured_mhz` is read first: 240 +/- 1 %.
 6. **Current drawn.** Only the T-Embed has a gauge that reports current (the `bqinfo` app reads the BQ27220's
    AverageCurrent; `/sys/class/power_supply/battery/` has status, capacity and voltage but no current in this
    tree). The idle current needs the cable out: `tests/board/measure-current-start.yaml`, a person unplugs for 12

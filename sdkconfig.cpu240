@@ -5,3 +5,6 @@
 # project/cpu240-study.md lists what else assumes 160 MHz and what the board run measures.
 
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# What the measurement build (when there is one) checks the CPU clock against.
+CONFIG_DUNEOS_MEASURE_EXPECT_MHZ=240
