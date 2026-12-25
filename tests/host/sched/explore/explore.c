@@ -426,6 +426,7 @@ static int run_one(const ex_scenario_t *sc, const char *replay)
     memset(&c, 0, sizeof c);
     c.chooser = chooser;
     c.hooks = sc->hooks;
+    c.kernel_cost_us = sc->kcost_us;
     X.replay = replay;
     sim_reset(&c);
     if (setjmp(X.out) != 0) {

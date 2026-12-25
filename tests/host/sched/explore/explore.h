@@ -33,6 +33,7 @@ typedef struct {
     const dsched_hooks_t *hooks;  /* for dsched_init(), or NULL */
     void        (*setup)(void);   /* after sim_reset: reset its own state, make objects and tasks */
     const char *(*final)(void);   /* after the run: NULL when what the scenario promises holds */
+    uint32_t    kcost_us;         /* sim_cfg_t.kernel_cost_us: not 0 = kernel code takes virtual time, so a timer can come due inside a call */
 } ex_scenario_t;
 
 typedef struct {

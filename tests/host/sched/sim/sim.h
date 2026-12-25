@@ -18,7 +18,7 @@
  * the highest pending interrupt on core c (timer, external, directed, switch). A core with a deliverable
  * interrupt has only DELIVER (a pending interrupt cannot wait). The chooser picks one. When no action is
  * enabled, virtual time jumps to the next event: a core's one-shot deadline, the end of a sim_work(), a
- * sim_at(). Kernel code takes no virtual time; only sim_work() and sleeping do.
+ * sim_at(). Kernel code takes no virtual time unless sim_cfg_t.kernel_cost_us says so; otherwise only sim_work() and sleeping do.
  *
  * Every action is appended to a trace. The same seed gives the same trace, byte for byte, and the schedule
  * string (the index chosen at each point with more than one action) given back as `replay` gives the same
@@ -64,6 +64,9 @@ typedef struct {
     const dsched_hooks_t *hooks;       /* given to dsched_init(); task_dead is wrapped so that the storage is poisoned */
     uint32_t              reaper_period_us;   /* not 0: a task of level 40 that calls dsched_reap_one() this often (until the
                                                * service task of S2 does it); it adds timer interrupts, so 0 is the default */
+    uint32_t              kernel_cost_us;     /* not 0: after it takes the lock (one core: masks interrupts) a core spends this long in
+                                               * kernel code before its next step, so a window end, a timeout or a timer can come due inside
+                                               * a call; the other cores run meanwhile. 0 = kernel code takes no virtual time (S1 to S3) */
 } sim_cfg_t;
 
 /* Resets the simulator and calls dsched_init(). Nothing of an earlier run is left. */

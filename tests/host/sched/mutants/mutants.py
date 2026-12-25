@@ -24,9 +24,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HOST = os.path.abspath(os.path.join(HERE, "..", ".."))         # tests/host
 ROOT = os.path.abspath(os.path.join(HOST, "..", ".."))
 CFLAGS = ["-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Wno-error", "-D_POSIX_C_SOURCE=200809L", "-U_FORTIFY_SOURCE",
-          "-D_FORTIFY_SOURCE=3", "-D_DEFAULT_SOURCE", "-DDSCHED_CHECKS", "-DDSCHED_SIM_CORES=2"]
+          "-D_FORTIFY_SOURCE=3", "-D_DEFAULT_SOURCE", "-DDSCHED_CHECKS"]
 LIB = ["dsched.c", "dsched_timer.c", "dsched_class.c", "dsched_sync.c", "dsched_service.c"]
-SUITES = ["core", "timer", "task", "trace", "sync", "mutex", "service", "critical", "budget", "fair", "place"]
+# (suite, cores): the simulator tests on 2 virtual cores, then the ones that need more than two. A restricted allowed
+# set exists only from 3 cores (on 2 a task is pinned or free), so some faults are invisible below that.
+SUITES = [("core", 2), ("timer", 2), ("task", 2), ("trace", 2), ("sync", 2), ("mutex", 2), ("service", 2), ("critical", 2),
+          ("budget", 2), ("fair", 2), ("place", 2), ("proof", 2), ("proof", 4), ("place", 4), ("core", 4)]
+EXPLORER_CORES = (2, 3)
 
 # (number, description, [(file, old, new)], guard)
 M = []
@@ -129,7 +133,7 @@ def run(cmd, timeout, cwd):
         return 124, "timeout\n" + (e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or ""))
 
 
-def build_and_run(work, name, sources, extra, args, guard=False, timeout=240):
+def build_and_run(work, name, sources, extra, args, guard=False, timeout=600):
     """Returns (verdict, text): 'ok', 'fail' (the suite caught something) or 'error' (did not build)."""
     exe = os.path.join(work, name)
     inc = ["-I" + os.path.join(work, "lib/sched/include"), "-I" + os.path.join(work, "lib/sched"),
@@ -150,25 +154,26 @@ def suites(work, guard):
     sched = os.path.join(HOST, "sched")
     jobs = []
     if not guard:
-        for s in SUITES:
+        for s, nc in SUITES:
             src = [os.path.join(sched, "test_dsched_%s.c" % s), os.path.join(sched, "sim/sim.c")]
-            extra = []
+            extra = ["-DDSCHED_SIM_CORES=%d" % nc]
             if s == "critical":
-                extra = ["-I" + os.path.join(sched, "osal"), "-I" + os.path.join(ROOT, "kernel/duneos_kernel/include")]
+                extra += ["-I" + os.path.join(sched, "osal"), "-I" + os.path.join(ROOT, "kernel/duneos_kernel/include")]
             if not os.path.exists(src[0]):
                 continue
-            jobs.append(("test_dsched_" + s, src, extra, [], False))
+            jobs.append(("test_dsched_%s_%d" % (s, nc), src, extra, [], False))
     ex = os.path.join(sched, "explore")
     exsrc = [os.path.join(ex, f) for f in ("explore.c", "scenarios.c", "test_dsched_explore.c")] + [os.path.join(sched, "sim/sim.c")]
     extra = ["-fdata-sections", "-DSIM_MAX_TASKS=24u", "-I" + ex]
     if guard:
-        jobs.append(("explore_guard", exsrc + [os.path.join(ex, "explore_guard.c")], extra + ["-DEX_GUARD"], ["mutant"], True))
+        jobs.append(("explore_guard_2", exsrc + [os.path.join(ex, "explore_guard.c")], extra + ["-DEX_GUARD", "-DDSCHED_SIM_CORES=2"], ["mutant"], True))
     else:
-        jobs.append(("explore", exsrc, extra, ["mutant"], False))
+        for nc in EXPLORER_CORES:
+            jobs.append(("explore_%d" % nc, exsrc, extra + ["-DDSCHED_SIM_CORES=%d" % nc], ["mutant"], False))
     return jobs
 
 
-def check(n, desc, edits, guard, keep, base, explorer_only=False):
+def check(n, desc, edits, guard, keep, base, explorer_only=False, only_suite=""):
     work = tempfile.mkdtemp(prefix="dsched-mut%02d-" % n)
     try:
         shutil.copytree(os.path.join(ROOT, "lib/sched"), os.path.join(work, "lib/sched"), ignore=shutil.ignore_patterns("port"))
@@ -176,6 +181,8 @@ def check(n, desc, edits, guard, keep, base, explorer_only=False):
             apply(os.path.join(work, "lib/sched"), edits)
         for name, src, extra, args, g in suites(work, guard):
             if explorer_only and not name.startswith("explore"):
+                continue
+            if only_suite and only_suite not in name:
                 continue
             verdict, text = build_and_run(work, name, src, extra, args, g)
             if verdict == "error":
@@ -196,6 +203,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--only-suite", default="", help="run only the binaries whose name contains this text (probing a new test)")
     ap.add_argument("--no-baseline", action="store_true")
     ap.add_argument("--explorer-only", action="store_true", help="skip the simulator tests: which mutations the explorer finds by itself")
     a = ap.parse_args()
@@ -209,12 +217,12 @@ def main():
     bad = 0
     if not a.no_baseline:
         for guard in (False, True):
-            n, v, name, text = check(0, "unmutated", [], guard, False, True)
+            n, v, name, text = check(0, "unmutated", [], guard, False, True, False, a.only_suite)
             print("baseline%s: %s %s %s" % (" (guard)" if guard else "", "passes" if v == "SURVIVED" else v, name, text))
             if v != "SURVIVED":
                 return 1
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        futs = {pool.submit(check, n, d, e, g, a.keep, False, a.explorer_only): (n, d) for n, d, e, g in todo}
+        futs = {pool.submit(check, n, d, e, g, a.keep, False, a.explorer_only, a.only_suite): (n, d) for n, d, e, g in todo}
         res = {}
         for f in concurrent.futures.as_completed(futs):
             n, v, name, text = f.result()

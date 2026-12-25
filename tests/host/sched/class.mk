@@ -15,7 +15,7 @@ test_dsched_$(1)_$(2): sched/test_dsched_$(1).c sched/sim/sim.c $(CLASS_SRC) $(C
 	    sched/sim/sim.c $(CLASS_SRC) -o $$@
 endef
 
-CLASS_SUITES := budget fair place
+CLASS_SUITES := budget fair place proof
 CLASS_TESTS  := $(foreach s,$(CLASS_SUITES),$(foreach n,1 2 4,test_dsched_$(s)_$(n)))
 $(foreach s,$(CLASS_SUITES),$(foreach n,1 2 4,$(eval $(call CLASS_SIMTEST,$(s),$(n)))))
 TESTS += $(CLASS_TESTS)

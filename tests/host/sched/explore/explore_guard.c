@@ -74,7 +74,8 @@ void ex_guard_exempt_range(const void *p, size_t n)
     }
 }
 
-static bool exempt(const void *a)
+/* One line per entry of "Atomics and unlocked reads" in dsched_internal.h: a field, and whether only reads are let through. */
+static bool exempt(const void *a, bool write)
 {
     for (unsigned i = 0; i < extra_n; i++) {
         if (in(a, extra[i].p, extra[i].n)) {
@@ -83,19 +84,30 @@ static bool exempt(const void *a)
     }
     if (in(a, &dsched_g, sizeof dsched_g)) {
         for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
-            if (in(a, &dsched_g.core[c].cur, sizeof dsched_g.core[c].cur)) {
-                return true;                                   /* U1 */
+            const dsched_core_t *k = &dsched_g.core[c];
+            if (write) {
+                continue;
+            }
+            if (c == sim_core() && in(a, &k->cur, sizeof k->cur)) {
+                return true;                                   /* U1: a core reads its own */
+            }
+            if (in(a, &k->stamp_us, sizeof k->stamp_us) || in(a, &k->idle_us, sizeof k->idle_us)) {
+                return true;                                   /* U5 */
             }
         }
-        return FIELD(a, &dsched_g, dsched_sys_t, hooks) || FIELD(a, &dsched_g, dsched_sys_t, stats);   /* U3, U4 */
+        return !write && (FIELD(a, &dsched_g, dsched_sys_t, hooks) || FIELD(a, &dsched_g, dsched_sys_t, stats));   /* U3, U4 */
     }
     size_t n;
     char *tb = sim_task_blocks(&n);
     if (in(a, tb, n)) {
         const dsched_task_t *t = (const dsched_task_t *)(tb + ((size_t)((const char *)a - tb) / 4096u) * 4096u);
-        return FIELD(a, t, dsched_task_t, name) || FIELD(a, t, dsched_task_t, stack_base) ||
-               FIELD(a, t, dsched_task_t, stack_size) || FIELD(a, t, dsched_task_t, user) ||    /* U2 */
-               FIELD(a, t, dsched_task_t, consumed_us) || FIELD(a, t, dsched_task_t, cls);       /* U5 */
+        if (FIELD(a, t, dsched_task_t, user)) {
+            return true;                                       /* U2: the backend's word, written by the task itself */
+        }
+        return !write && (FIELD(a, t, dsched_task_t, name) || FIELD(a, t, dsched_task_t, stack_base) ||
+                          FIELD(a, t, dsched_task_t, stack_size) ||                                     /* U2 */
+                          FIELD(a, t, dsched_task_t, consumed_us) || FIELD(a, t, dsched_task_t, on_core) ||
+                          FIELD(a, t, dsched_task_t, cls.overruns));   /* U5 */
     }
     return false;
 }
@@ -105,6 +117,7 @@ static void on_segv(int sig, siginfo_t *si, void *uc_)
     (void)sig;
     ucontext_t *uc = uc_;
     void *a = si->si_addr;
+    bool write = (uc->uc_mcontext.gregs[REG_ERR] & 2) != 0;
     bool ours = false;
     for (unsigned i = 0; i < 3; i++) {
         ours = ours || (ranges[i].n != 0 && in(a, ranges[i].p, ranges[i].n));
@@ -114,9 +127,9 @@ static void on_segv(int sig, siginfo_t *si, void *uc_)
         return;
     }
     if (getenv("EX_GUARD_DEBUG") != NULL) {
-        dprintf(2, "segv %p rip %p exempt %d\n", a, (void *)uc->uc_mcontext.gregs[REG_RIP], exempt(a));
+        dprintf(2, "segv %p rip %p exempt %d write %d\n", a, (void *)uc->uc_mcontext.gregs[REG_RIP], exempt(a, write), write);
     }
-    if (exempt(a)) {
+    if (exempt(a, write)) {
         exempt_hits++;
     } else {
         char msg[200];

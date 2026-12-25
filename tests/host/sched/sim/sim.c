@@ -19,6 +19,13 @@
 #define SIM_HANDLER_STACK 65536u
 #define POISON 0xDDu
 
+/* The op after which kernel code runs: the lock (several cores) or the mask (one core). */
+#if DSCHED_NUM_CORES > 1
+#define KERNEL_ENTRY_OP OP_LOCK
+#else
+#define KERNEL_ENTRY_OP OP_IRQOFF
+#endif
+
 typedef enum { OP_NONE = 0, OP_IRQOFF, OP_RESTORE, OP_WINDOW, OP_LOCK, OP_UNLOCK, OP_IPI, OP_IDLE, OP_WORK } op_t;
 
 static const char *const op_name[] = { "start", "irq_off", "irq_restore", "irq_window", "lock", "unlock", "ipi", "idle_wait", "work" };
@@ -51,6 +58,7 @@ typedef struct {
     ext_t      ext[SIM_EXT_QUEUE];
     unsigned   ext_n;
     uint64_t   armed;
+    uint64_t   busy_until;  /* kernel code in progress: the core spends kernel_cost_us per locked section */
     unsigned long timer_irqs;
     sim_ctx_t  kctx;
     sim_ctx_t  boot;
@@ -93,6 +101,7 @@ static struct {
     dsched_hooks_t   hooks;
     const dsched_hooks_t *user_hooks;
     uint32_t         reaper_period_us;
+    uint32_t         kernel_cost_us;
     char            *trace;
     size_t           trace_len, trace_cap;
     char            *sched;
@@ -605,6 +614,10 @@ const char *sim_check_invariants(void)
             if (k->tq.next != &k->tq && ((const dsched_tq_t *)k->tq.next)->deadline < next) {
                 next = ((const dsched_tq_t *)k->tq.next)->deadline;
             }
+            uint64_t cls = dsched_class_next_event_locked(c, S.now);
+            if (cls < next) {
+                next = cls;
+            }
             if (next != UINT64_MAX && S.core[c].armed > next && !(S.core[c].in_handler && S.core[c].hk == H_TIMER)) {
                 return "a core's one-shot is later than its next event";
             }
@@ -647,6 +660,7 @@ uint64_t sim_fingerprint(void)
         MIX((uint64_t)k->masked | (uint64_t)k->in_handler << 1 | (uint64_t)k->pend_switch << 2 | (uint64_t)k->pend_first << 3 |
             (uint64_t)k->pend_ipi << 4 | (uint64_t)k->ext_n << 8 | (uint64_t)k->hk << 16);
         MIX(k->armed);
+        MIX(k->busy_until > S.now ? k->busy_until - S.now : 0u);
     }
 #undef MIX
     return h;
@@ -665,6 +679,11 @@ const char *sim_check_stuck(void)
         if (head->level > 0u) {
             return "a core sleeps with a ready task in its queue and no interrupt on its way";
         }
+#if DSCHED_NUM_CORES > 1
+        if (dsched_place_stealable_locked(c)) {
+            return "a core sleeps while a task it may run waits in another core's queue and no interrupt is on its way";
+        }
+#endif
     }
     return NULL;
 }
@@ -716,7 +735,7 @@ static bool deliverable(const vcore_t *k)
 static bool steppable(const vcore_t *k)
 {
     const sim_ctx_t *a = k->in_handler ? &k->kctx : k->base;
-    if (a == NULL) {
+    if (a == NULL || k->busy_until > S.now) {
         return false;
     }
     switch (a->op) {
@@ -833,6 +852,9 @@ static void run_activity(unsigned c)
     }
     guard(true);
     S.cur_ctx = NULL;
+    if (S.kernel_cost_us != 0u && op == KERNEL_ENTRY_OP) {
+        k->busy_until = S.now + S.kernel_cost_us;
+    }
     if (k->in_handler && k->handler_done) {
         finish_handler(c);
     }
@@ -905,6 +927,9 @@ static uint64_t next_event_time(void)
         }
         if (k->armed != UINT64_MAX && k->armed > S.now && k->armed < next) {
             next = k->armed;
+        }
+        if (k->busy_until > S.now && k->busy_until < next) {
+            next = k->busy_until;
         }
     }
     for (unsigned i = 0; i < S.n_events; i++) {
@@ -1017,6 +1042,7 @@ void sim_reset(const sim_cfg_t *cfg)
     S.chooser_user = cfg->chooser_user;
     S.user_hooks = cfg->hooks;
     S.reaper_period_us = cfg->reaper_period_us;
+    S.kernel_cost_us = cfg->kernel_cost_us;
     if (cfg->hooks != NULL) {
         S.hooks = *cfg->hooks;
     }

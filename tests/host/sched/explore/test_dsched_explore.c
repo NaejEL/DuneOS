@@ -65,10 +65,13 @@ int main(int argc, char **argv)
             ex_random(sc, argc > 2 ? strtoull(argv[2], NULL, 10) : 1000u, 1u, r);
             rc |= report(sc, "random", r, false);
         } else {
-            ex_opts_t o = { .max_preempt = 2, .sleep_sets = true, .max_runs = 20000, .max_seconds = 3 };
+            /* Sleep sets drop orders that differ only in commuting steps; with a preemption bound the dropped order may be
+             * the one inside the bound, so a bounded search runs without them (explore.h). */
+            ex_opts_t o = { .max_preempt = 2, .sleep_sets = false, .max_runs = 20000, .max_seconds = 3 };
             if (strcmp(mode, "full") == 0) {
                 bool must = NC == 2 && sc->exhaustive_2core;
                 o.max_preempt = must ? -1 : 3;
+                o.sleep_sets = must;
                 o.max_runs = must ? 0 : 200000;
                 o.max_seconds = must ? 1500 : 120;
             }
@@ -78,7 +81,8 @@ int main(int argc, char **argv)
                 break;
             }
             if (strcmp(mode, "full") == 0 && NC == 2 && sc->exhaustive_2core && !r->exhaustive && !r->failed) {
-                printf("NOTE %s was required exhaustive on 2 cores and is bounded\n", sc->name);
+                printf("FAIL %s was required exhaustive on 2 cores and is bounded\n", sc->name);
+                rc = 1;
             }
         }
     }
