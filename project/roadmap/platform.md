@@ -354,7 +354,29 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 4. **A minimal scheduler as a second OSAL backend.** An LK-style design: fixed-priority preemptive threads, wait queues, timers, a tickless idle, no heap inside the kernel. First on the Flipper Zero (Phase 29), next to upstream FreeRTOS-Kernel, run through the same conformance suite. It is adopted only if it measures better on RAM, latency and code size. LK is MIT, compatible with DuneOS's LGPL-3.0-or-later; the candidate list is in Phase 29.
 5. **Back-port to Espressif.** Once 1-4 are true, Xtensa and RISC-V boot DuneOS's scheduler with the ESP-IDF entry point reduced to the bootloader and the LL/`soc` headers. FreeRTOS stays available as a backend.
 
-**Not decided yet:** whether DuneOS writes its own scheduler or adopts LK's core; and SMP (the S3 and P4 have two cores; the first version can run on one).
+**Decided by the owner since (2026-12-24 and 2026-12-25).**
+- DuneOS writes its own scheduler core (SCHED-01, ADR 086), for N cores that need not be identical, with a truly hard class for the radio and the critical tasks and an ordinary one, chosen per task. The goal of the SMP work is as many usable ticks as possible on both cores, and no FreeRTOS version to maintain. No product runs on one core of a two-core chip.
+- Its first chip is the RP2350 (Waveshare RP2350-Touch-LCD-2.8), as a bare image before any DuneOS port; then the ESP32-S3. The Flipper Zero comes after. Step 4 above said the Flipper first.
+- GPIO on the LL layer is mandatory (LL-7): ESP-IDF's GPIO driver needs FreeRTOS.
+- The radio blobs stay closed. They, lwIP, TinyUSB and the ESP-IDF drivers not replaced yet run on DuneOS's scheduler through an adapter that answers FreeRTOS's calls ("shim"). So FreeRTOS can leave before the last ESP-IDF driver does. This adapter, for the WiFi above all, is the riskiest piece of the phase.
+
+- Use the silicon of each chip. The contracts (scheduler port, HAL, loader) leave a place for an optional hardware capability, declared per chip, with a software fallback: the stack limit and the memory-protection regions of the Cortex-M33 and M4 (MPU) and of the RISC-V chips (PMP), page tables if a chip with an MMU comes, FPU state, SHA and AES engines, DMA, 2D, PIO. The place is made now; each capability is built when a feature needs it. Unused, it costs nothing.
+- Vendor-neutral tools: only the Xtensa compiler comes from Espressif. The Arm and RISC-V compilers are neutral ones (xPack GCC), pinned and fetched by `dbt`. Building the ESP32-P4's and C6's apps with the neutral RISC-V compiler is a later ticket.
+
+**What is left before FreeRTOS can leave an ESP32** (state of 2026-12-25): the proof and the third review of the scheduler core; its port to a real chip (context switch, interrupts, timers, two cores); OSAL-05 stage E, the threads of the apps; the adapter; and its measures against FreeRTOS on RAM, latency and code size. In the kernel's own code FreeRTOS is named only by the OSAL backend and one measuring tool.
+
+**What DuneOS would install without ESP-IDF** (direction agreed 2026-12-25, nothing started; the form of the install is a structural choice, to be put to the owner again before it is fixed).
+- `dbt` fetches, at a pinned and verified revision, only what the chosen chip needs: the compiler, the register and LL headers, the radio blobs. A board that is not Espressif's downloads nothing of Espressif. Writing an app needs only the compiler and the DuneOS SDK.
+- Headers and start-up code: Espressif's `esp-hal-3rdparty` (Apache-2.0), made for other systems such as NuttX and Zephyr. Its synchronised branch follows ESP-IDF's development branch, not a release: pin a revision, test it, change it on purpose only.
+- Blobs: `esp32-wifi-lib` and `esp-phy-lib` (Apache-2.0). The first one's history weighs about 2.7 GB for some 35 MB of libraries, all chips together: fetched by `dbt`, not a submodule.
+- TinyUSB straight from its project (MIT), without the `esp_tinyusb` wrapper; small libraries stay submodules, unpatched, as cJSON, LittleFS and PicoLibc are. lwIP, mbedTLS and `wpa_supplicant` need a licence and version check of their own.
+- The compiler stays the largest download (about 2 GB unpacked per architecture).
+
+**The RP2350, wishes of the owner (2026-12-25, not started).**
+- Board profiles that run its two Arm cores, its two RISC-V cores, or one of each, chosen through `ARCHSEL`. The scheduler and the arch layer must build for both from one board directory. One of each means two images that exchange messages, since a task's code cannot move from one to the other. How `board.yaml` or the profiles say it is a structural choice for the owner.
+- Its PIO blocks are to be used: a logic analyser with capture files that sigrok reads, a function generator, bit-banged protocols. They are a peripheral behind a driver, not a companion core.
+
+**Not decided yet:** how `board.yaml` places the drivers and the services on the cores, how the RP2350 profiles are written, the form of the install, and which default clock the two-core Espressif boards take (240 MHz needs the power draw first).
 
 ### Phase 33 — Future research
 
