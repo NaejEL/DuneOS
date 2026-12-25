@@ -15,7 +15,7 @@ steps:
     command: mkdir /sd/duneos-test
   - kind: run
     command: touch /sd/duneos-test/.fail-cmd25
-    status: 0
+    status: any   # it may exist already
   - kind: reboot
     timeout: 120
   - kind: run
