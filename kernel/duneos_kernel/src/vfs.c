@@ -923,6 +923,10 @@ static int sd_mount_sequence(bool boot)
                 e = duneos_hal_gpio_set_level(pin, 1);
             if (e == 0)
                 e = duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT);
+            /* gpio_reset_pin() left the pull-up on and gpio_set_direction() kept it: set_dir clears
+             * it, and a sibling whose output ESP-IDF later disables must not float on the bus. */
+            if (e == 0)
+                e = duneos_hal_gpio_set_pull(pin, DUNEOS_GPIO_PULL_UP);
             if (e != 0)
                 klog_w(TAG, "SD: cannot hold sibling CS %d high: %s",
                        sibling_cs[i], strerror(errno));

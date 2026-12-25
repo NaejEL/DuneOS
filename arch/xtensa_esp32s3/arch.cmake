@@ -101,8 +101,9 @@ if(_hal_gpio_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_idf.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c")
-    # DuneOS owns the GPIO interrupt: ESP-IDF's service would take its line (hal_gpio.c).
-    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service)
+    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
+    # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
 endif()
 if(_hal_gpio_probe)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_probe.c")

@@ -86,12 +86,15 @@ void osal_critical_exit(osal_spinlock_t *l)
 void osal_critical_enter_isr(osal_spinlock_t *l) { (void)l; lock_depth++; EV("lock_isr"); }
 void osal_critical_exit_isr(osal_spinlock_t *l)  { (void)l; lock_depth--; EV("unlock_isr"); }
 int  osal_core_id(void) { return 1; }
+static int delay_hook;
+void osal_delay_ms(uint32_t ms) { (void)ms; if (delay_hook == 1) s_svc = (svc_t *)calloc(1, sizeof(svc_t)); else if (delay_hook == 2) s_svc = NULL; delay_hook = 0; }
 void *osal_mem_calloc(size_t n, size_t s, uint32_t f) { (void)f; return fail_alloc ? NULL : calloc(n, s); }
 void  osal_mem_free(void *p) { free(p); }
 
-uint64_t esp_gpio_reserve(uint64_t m)     { EV("reserve %d", __builtin_ctzll(m)); return 0; }
-uint64_t esp_gpio_revoke(uint64_t m)      { EV("revoke %d", __builtin_ctzll(m)); return 0; }
-uint64_t esp_gpio_is_reserved(uint64_t m) { (void)m; return 0; }
+static uint64_t reserved_mask;
+uint64_t esp_gpio_reserve(uint64_t m)     { EV("reserve %d", __builtin_ctzll(m)); uint64_t was = reserved_mask & m; reserved_mask |= m; return was; }
+uint64_t esp_gpio_revoke(uint64_t m)      { EV("revoke %d", __builtin_ctzll(m)); reserved_mask &= ~m; return 0; }
+uint64_t esp_gpio_is_reserved(uint64_t m) { return reserved_mask & m; }
 static int lp_in_use;
 bool ll_lp_io_in_use(int g)               { (void)g; return lp_in_use; }
 void ll_lp_io_clock(int g, bool on)       { EV("lpclk %d %d", g, on); }
@@ -101,7 +104,7 @@ static int       alloc_calls, free_calls, alloc_src, fail_intr;
 static void    (*alloc_fn)(void *);
 esp_err_t ll_intr_alloc(int src, int fl, intr_handler_t fn, void *a, intr_handle_t *h)
 {
-    (void)fl; (void)a; alloc_calls++; alloc_src = src; alloc_fn = fn; *h = (void *)1; EV("intr_alloc");
+    (void)fl; (void)a; alloc_calls++; alloc_src = src; alloc_fn = fn; if (h) *h = (void *)1; EV("intr_alloc");
     return fail_intr ? ESP_FAIL : ESP_OK;
 }
 esp_err_t ll_intr_free(intr_handle_t h) { (void)h; free_calls++; return ESP_OK; }
@@ -109,6 +112,8 @@ esp_err_t ll_intr_free(intr_handle_t h) { (void)h; free_calls++; return ESP_OK; 
 void esp_rom_gpio_connect_out_signal(uint32_t g, uint32_t s, bool i, bool o)
 {
     (void)i; (void)o; RMW(); EV("rom_connect %u %u", g, s); SIM(g).outsig = (int)s;
+    if (!SIM(g).oe) oe_rose++;
+    SIM(g).oe = 1;
 }
 esp_err_t esp_sleep_enable_gpio_wakeup(void) { EV("sleep_wake"); return ESP_OK; }
 
@@ -145,7 +150,7 @@ void gpio_ll_intr_enable_on_core(gpio_dev_t *h, uint32_t c, int g)
 }
 void gpio_ll_set_intr_type(gpio_dev_t *h, int g, gpio_int_type_t t)
 {
-    (void)h; RMW(); EV("itype %d %d", g, (int)t); SIM(g).intr_type = (int)t;
+    (void)h; RMW(); EV("itype %d %d", g, (int)t); SIM(g).intr_type = (int)t; fake_gpio_hw.pin[g].int_type = (uint32_t)t;
 }
 void gpio_ll_clear_intr_status(gpio_dev_t *h, uint32_t m)
 {
@@ -215,8 +220,9 @@ static void fresh(void)
 #else
     lp_in_use = 0;
 #endif
-    free((void *)s_tab);
-    s_tab = NULL; s_core = CORE_UNSET; s_edge_mask = 0;
+    if (s_svc != SVC_BUSY) free(s_svc);
+    s_svc = NULL; reserved_mask = 0; delay_hook = 0;
+    memset(&fake_gpio_hw, 0, sizeof fake_gpio_hw);
     alloc_calls = free_calls = 0;
     fail_alloc = fail_intr = 0;
 }
@@ -314,12 +320,10 @@ static void test_release_never_drives_and_the_pull_is_applied_last(void)
     CHECK_INT(pad[HOLD_LOW_PAD].outsig, 256);
     CHECK_INT(rmw_unlocked, 0);
     CHECK_INT(pad[HOLD_LOW_PAD].hold, 1);
-    int revoke = -1, rom = -1;
-    for (int i = 0; i < nev; i++) {
-        if (!strncmp(ev[i], "revoke", 6)) revoke = i;
-        if (!strncmp(ev[i], "rom_connect", 11)) rom = i;
-    }
-    CHECK(revoke >= 0 && rom > revoke);
+    int rom = 0;
+    for (int i = 0; i < nev; i++)
+        if (!strncmp(ev[i], "rom_connect", 11)) rom++;
+    CHECK_INT(rom, 0);
 }
 
 static void test_release_sequence_on_a_plain_pad(void)
@@ -329,22 +333,20 @@ static void test_release_sequence_on_a_plain_pad(void)
 #if defined(FAKE_ESP32)
     static const char *const want[] = {
         "lock", "int- 5", "clr 5", "pu+ 5", "pd- 5", "ie- 5", "oe- 5", "oectl 5 0 0", "func 5 2",
-        "func 5 2", "unlock", "revoke 5", "lock", "rom_connect 5 256", "unlock", "lock", "ie+ 5",
+        "outsig 5 256", "func 5 2", "unlock", "revoke 5", "lock", "ie+ 5",
         "od- 5", "oe- 5", "oectl 5 0 0", "func 5 2", "pu- 5", "pd- 5", "itype 5 0", "int- 5", "clr 5",
         "func 5 2", "unlock",
     };
 #elif defined(FAKE_ESP32S3)
     static const char *const want[] = {
         "lock", "int- 5", "clr 5", "pu+ 5", "pd- 5", "ie- 5", "oe- 5", "oectl 5 0 0", "func 5 1",
-        "rtc+", "r.fn 5 0", "rtc-", "func 5 1", "unlock", "revoke 5", "lock", "rom_connect 5 256",
-        "unlock", "lock", "rtc+", "r.fn 5 0", "rtc-", "ie+ 5", "od- 5", "oe- 5", "oectl 5 0 0",
+        "outsig 5 256", "rtc+", "r.fn 5 0", "rtc-", "func 5 1", "unlock", "revoke 5", "lock", "rtc+", "r.fn 5 0", "rtc-", "ie+ 5", "od- 5", "oe- 5", "oectl 5 0 0",
         "func 5 1", "pu- 5", "pd- 5", "itype 5 0", "int- 5", "clr 5", "func 5 1", "unlock",
     };
 #else
     static const char *const want[] = {
         "lock", "int- 5", "clr 5", "pu+ 5", "pd- 5", "ie- 5", "oe- 5", "oectl 5 0 0", "func 5 1",
-        "rtc+", "r.fn 5 0", "rtc-", "func 5 1", "unlock", "revoke 5", "lock", "rom_connect 5 256",
-        "unlock", "lock", "rtc+", "r.fn 5 0", "rtc-", "ie+ 5", "od- 5", "oe- 5", "oectl 5 0 0",
+        "outsig 5 256", "rtc+", "r.fn 5 0", "rtc-", "func 5 1", "unlock", "revoke 5", "lock", "rtc+", "r.fn 5 0", "rtc-", "ie+ 5", "od- 5", "oe- 5", "oectl 5 0 0",
         "func 5 1", "pu- 5", "pd- 5", "itype 5 0", "int- 5", "clr 5", "hys- 5", "func 5 1", "unlock",
     };
 #endif
@@ -401,7 +403,7 @@ static void test_disable_before_any_handler_allocates_nothing(void)
     alloc_calls = 0;
     CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_DISABLE, NULL, NULL), 0);
     CHECK_INT(alloc_calls, 0);
-    CHECK(s_tab == NULL);
+    CHECK(s_svc == NULL);
 }
 
 static void test_the_service_is_taken_once_on_the_gpio_source(void)
@@ -420,7 +422,7 @@ static void test_the_service_is_taken_once_on_the_gpio_source(void)
     CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_DISABLE, NULL, NULL), 0);
     CHECK_INT(pad[5].intr_ena, 0);
     CHECK_INT(pad[5].intr_type, GPIO_INTR_DISABLE);
-    CHECK(s_tab[5].fn == NULL);
+    CHECK(s_svc->tab[5].fn == NULL);
 }
 
 static void test_set_intr_sequence_on_a_plain_pad(void)
@@ -430,24 +432,24 @@ static void test_set_intr_sequence_on_a_plain_pad(void)
     CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_NEGEDGE, handler, &arg), 0);
 #if defined(FAKE_ESP32)
     static const char *const want[] = {
-        "lock", "unlock", "intr_alloc",
+        "lock", "unlock", "intr_alloc", "lock", "unlock",
         "lock", "ie+ 5", "od- 5", "oe- 5", "oectl 5 0 0", "func 5 2", "pu- 5", "pd- 5", "itype 5 2",
         "clr 5", "int+ 5 c1", "func 5 2", "unlock",
         "lock", "int- 5", "clr 5", "clr 5", "int+ 5 c1", "unlock",
     };
 #elif defined(FAKE_ESP32S3)
     static const char *const want[] = {
-        "lock", "unlock", "intr_alloc",
+        "lock", "unlock", "intr_alloc", "lock", "unlock",
         "lock", "rtc+", "r.fn 5 0", "rtc-", "ie+ 5", "od- 5", "oe- 5", "oectl 5 0 0", "func 5 1",
-        "pu- 5", "pd- 5", "itype 5 2", "clr 5", "int+ 5 c1", "func 5 1", "unlock",
-        "lock", "int- 5", "clr 5", "clr 5", "int+ 5 c1", "unlock",
+        "pu- 5", "pd- 5", "itype 5 2", "clr 5", "int+ 5 c0", "func 5 1", "unlock",
+        "lock", "int- 5", "clr 5", "clr 5", "int+ 5 c0", "unlock",
     };
 #else
     static const char *const want[] = {
-        "lock", "unlock", "intr_alloc",
+        "lock", "unlock", "intr_alloc", "lock", "unlock",
         "lock", "rtc+", "r.fn 5 0", "rtc-", "ie+ 5", "od- 5", "oe- 5", "oectl 5 0 0", "func 5 1",
-        "pu- 5", "pd- 5", "itype 5 2", "clr 5", "int+ 5 c1", "hys- 5", "func 5 1", "unlock",
-        "lock", "int- 5", "clr 5", "clr 5", "int+ 5 c1", "unlock",
+        "pu- 5", "pd- 5", "itype 5 2", "clr 5", "int+ 5 c0", "hys- 5", "func 5 1", "unlock",
+        "lock", "int- 5", "clr 5", "clr 5", "int+ 5 c0", "unlock",
     };
 #endif
     EXPECT(want, "set_intr(NEGEDGE)");
@@ -477,11 +479,13 @@ static void test_an_edge_is_cleared_before_its_handler_and_a_level_after(void)
     expect(nobody, 1, "a pad with no handler is still cleared");
 }
 
-static void test_a_second_esp_idf_service_is_refused_out_loud(void)
+static void test_esp_idf_users_of_the_service_land_on_the_one_table(void)
 {
     fresh();
-    CHECK_INT(__wrap_gpio_install_isr_service(0), ESP_ERR_INVALID_STATE);
-    CHECK_INT(fake_klog_errors, 1);
+    CHECK_INT(__wrap_gpio_install_isr_service(0), ESP_OK);
+    CHECK_INT(__wrap_gpio_install_isr_service(0), ESP_OK);
+    CHECK_INT(alloc_calls, 1);
+    CHECK_INT(fake_klog_errors, 0);
 }
 
 static void test_wake_arm_masks_before_arming_and_sleep_flag_comes_last(void)
@@ -505,7 +509,7 @@ static void test_wake_arm_masks_before_arming_and_sleep_flag_comes_last(void)
     expect(mask, 4, "wake_mask");
     CHECK_INT(duneos_hal_gpio_wake_disarm(14), 0);
     CHECK_INT(pad[14].intr_ena, 0);
-    CHECK(s_tab[14].fn == NULL);
+    CHECK(s_svc->tab[14].fn == NULL);
 }
 
 static void test_a_failed_interrupt_allocation_is_undone_and_reported(void)
@@ -515,14 +519,178 @@ static void test_a_failed_interrupt_allocation_is_undone_and_reported(void)
     errno = 0;
     CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_POSEDGE, NULL, NULL), -1);
     CHECK_INT(errno, EIO);
-    CHECK(s_tab == NULL);
+    CHECK(s_svc == NULL);
     fail_alloc = 0;
     fail_intr = 1;
     errno = 0;
     CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_POSEDGE, NULL, NULL), -1);
     CHECK_INT(errno, EIO);
-    CHECK(s_tab == NULL);
+    CHECK(s_svc == NULL);
     CHECK_INT(pad[5].intr_ena, 0);
+}
+
+
+static int has(const char *what)
+{
+    for (int i = 0; i < nev; i++) if (!strcmp(ev[i], what)) return i;
+    return -1;
+}
+
+#if defined(FAKE_ESP32)
+#define HI_PAD 39
+#else
+#define HI_PAD 40
+#endif
+
+static void test_a_pad_the_driver_configured_itself_lands_on_our_table(void)
+{
+    static int a7 = 7, a8 = 8;
+    fresh();
+    /* esp_hosted sets the interrupt type through gpio_config() and then adds its handler. */
+    fake_gpio_hw.pin[7].int_type = GPIO_INTR_NEGEDGE;
+    fake_gpio_hw.pin[8].int_type = GPIO_INTR_HIGH_LEVEL;
+    CHECK_INT(__wrap_gpio_isr_handler_add(7, handler, &a7), ESP_OK);
+    CHECK_INT(__wrap_gpio_isr_handler_add(8, handler, &a8), ESP_OK);
+    CHECK_INT(alloc_calls, 1);
+    CHECK_INT(pad[7].intr_ena, 1);
+    nev = 0;
+    pad[7].status = 1;
+    gpio_isr(NULL);
+    static const char *const edge[] = { "clr 7", "handler 7" };
+    expect(edge, 2, "a foreign edge pad is cleared before its handler");
+    nev = 0;
+    pad[8].status = 1;
+    gpio_isr(NULL);
+    static const char *const level[] = { "handler 8", "clr 8" };
+    expect(level, 2, "a foreign level pad is cleared after its handler");
+    CHECK_INT(__wrap_gpio_isr_handler_remove(7), ESP_OK);
+    CHECK_INT(pad[7].intr_ena, 0);
+    CHECK(s_svc->tab[7].fn == NULL);
+    CHECK_INT(__wrap_gpio_isr_handler_add(-1, handler, &a7), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_isr_handler_add(7, NULL, &a7), ESP_ERR_INVALID_ARG);
+}
+
+static void test_a_caller_that_finds_the_service_half_built_waits_for_it(void)
+{
+    fresh();
+    s_svc = SVC_BUSY;
+    delay_hook = 1;
+    CHECK_INT(service_ensure(), 0);
+    CHECK_INT(alloc_calls, 0);
+    CHECK(svc() != NULL);
+    fresh();
+    s_svc = SVC_BUSY;
+    delay_hook = 2;
+    CHECK_INT(service_ensure(), -EIO);
+    CHECK(svc() == NULL);
+}
+
+static void test_a_failed_interrupt_leaves_nothing_and_the_next_call_retries(void)
+{
+    fresh();
+    fail_intr = 1;
+    CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_POSEDGE, handler, NULL), -1);
+    CHECK(s_svc == NULL);
+    CHECK_INT(fake_klog_errors, 1);
+    fail_intr = 0;
+    CHECK_INT(duneos_hal_gpio_set_intr(5, DUNEOS_GPIO_INTR_POSEDGE, handler, NULL), 0);
+    CHECK_INT(alloc_calls, 2);
+    CHECK(s_svc != NULL && s_svc != SVC_BUSY);
+}
+
+static void test_wake_disarm_clears_every_wake_bit(void)
+{
+    static int arg = 3;
+    fresh();
+    duneos_hal_gpio_wake_arm(14, 0, handler, &arg);
+#if defined(FAKE_ESP32)
+    CHECK(has("lpclk 14 1") < 0);
+    CHECK(has("r.wake+ 16 4") >= 0);
+#else
+    CHECK(has("lpclk 14 1") >= 0);
+    CHECK(has("r.wake+ 14 4") >= 0);
+    CHECK(has("slp- 14") >= 0);
+#endif
+    CHECK(has("wake+ 14") >= 0);
+    nev = 0;
+    CHECK_INT(duneos_hal_gpio_wake_disarm(14), 0);
+#if defined(FAKE_ESP32)
+    static const char *const want[] = {
+        "lock", "int- 14", "clr 14", "unlock", "lock", "int- 14", "clr 14", "unlock",
+        "rtc+", "r.wake- 16", "rtc-", "lock", "wake- 14", "unlock",
+    };
+#else
+    static const char *const want[] = {
+        "lock", "int- 14", "clr 14", "unlock", "lock", "int- 14", "clr 14", "unlock",
+        "rtc+", "r.wake- 14", "rtc-", "lpclk 14 0", "lock", "wake- 14", "slp+ 14", "unlock",
+    };
+#endif
+    EXPECT(want, "wake_disarm");
+}
+
+static void test_the_lp_io_clock_is_forced_off_when_the_pad_was_in_use(void)
+{
+#if !defined(FAKE_ESP32)
+    fresh();
+    lp_in_use = 1;
+    CHECK_INT(duneos_hal_gpio_set_dir(5, DUNEOS_GPIO_DIR_INPUT), 0);
+    int fn = has("r.fn 5 0"), om = has("r.omode 5 0"), pd = has("r.pd- 5"), off = has("lpclk_off 5");
+    CHECK(fn >= 0 && om > fn && pd > om && off > pd);
+    nev = 0;
+    lp_in_use = 0;
+    duneos_hal_gpio_set_dir(5, DUNEOS_GPIO_DIR_INPUT);
+    CHECK(has("lpclk_off 5") < 0 && has("r.omode 5 0") < 0);
+#endif
+}
+
+static void test_a_reserved_pad_is_warned_about_and_a_free_one_is_not(void)
+{
+    fresh();
+    duneos_hal_gpio_set_dir(20, DUNEOS_GPIO_DIR_OUTPUT);
+    CHECK_INT(fake_conflict_warnings, 0);
+    duneos_hal_gpio_set_dir(20, DUNEOS_GPIO_DIR_OUTPUT);
+    CHECK_INT(fake_conflict_warnings, 1);
+    reserved_mask |= 1ULL << 21;
+    pad[21].ie = 1;
+    duneos_hal_gpio_set_dir(21, DUNEOS_GPIO_DIR_INPUT);
+    CHECK_INT(fake_conflict_warnings, 2);
+    duneos_hal_gpio_release(21, DUNEOS_GPIO_PULL_NONE);
+    CHECK_INT(fake_conflict_warnings, 2);
+}
+
+static void test_pads_of_the_high_register_are_cleared_and_read_there(void)
+{
+    static int arg = 9;
+    fresh();
+    CHECK_INT(duneos_hal_gpio_set_intr(HI_PAD, DUNEOS_GPIO_INTR_ANYEDGE, handler, &arg), 0);
+    char clrh[24];
+    snprintf(clrh, sizeof clrh, "clrh %d", HI_PAD);
+    CHECK(has(clrh) >= 0);
+    nev = 0; handler_hits = 0;
+    pad[HI_PAD].status = 1;
+    gpio_isr(NULL);
+    CHECK_INT(handler_hits, 1);
+    CHECK(has(clrh) >= 0 && has(clrh) < has("handler 9"));
+    pad[HI_PAD].level_latch = 1;
+    CHECK_INT(duneos_hal_gpio_get_level(HI_PAD), 1);
+    CHECK_INT(duneos_hal_gpio_set_intr(HI_PAD, DUNEOS_GPIO_INTR_DISABLE, NULL, NULL), 0);
+    CHECK_INT(pad[HI_PAD].intr_ena, 0);
+}
+
+static void test_a_released_chip_select_is_driven_high_with_its_pull_up_kept(void)
+{
+    fresh();
+    pad[12].oe = 1;
+    CHECK_INT(duneos_hal_gpio_release(12, DUNEOS_GPIO_PULL_UP), 0);
+    CHECK_INT(pad[12].pu, 1);
+    CHECK_INT(duneos_hal_gpio_set_level(12, 1), 0);
+    CHECK_INT(duneos_hal_gpio_set_dir(12, DUNEOS_GPIO_DIR_OUTPUT), 0);
+    CHECK_INT(pad[12].pu, 0);
+    CHECK_INT(pad[12].oe, 1);
+    CHECK_INT(duneos_hal_gpio_set_pull(12, DUNEOS_GPIO_PULL_UP), 0);
+    CHECK_INT(pad[12].pu, 1);
+    CHECK_INT(pad[12].oe, 1);
+    CHECK_INT(pad[12].level_latch, 1);
 }
 
 int main(void)
@@ -538,8 +706,16 @@ int main(void)
     test_the_service_is_taken_once_on_the_gpio_source();
     test_set_intr_sequence_on_a_plain_pad();
     test_an_edge_is_cleared_before_its_handler_and_a_level_after();
-    test_a_second_esp_idf_service_is_refused_out_loud();
+    test_esp_idf_users_of_the_service_land_on_the_one_table();
     test_wake_arm_masks_before_arming_and_sleep_flag_comes_last();
     test_a_failed_interrupt_allocation_is_undone_and_reported();
+    test_a_pad_the_driver_configured_itself_lands_on_our_table();
+    test_a_caller_that_finds_the_service_half_built_waits_for_it();
+    test_a_failed_interrupt_leaves_nothing_and_the_next_call_retries();
+    test_wake_disarm_clears_every_wake_bit();
+    test_the_lp_io_clock_is_forced_off_when_the_pad_was_in_use();
+    test_a_reserved_pad_is_warned_about_and_a_free_one_is_not();
+    test_pads_of_the_high_register_are_cleared_and_read_there();
+    test_a_released_chip_select_is_driven_high_with_its_pull_up_kept();
     return t_report("test_hal_ll_gpio");
 }

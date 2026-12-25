@@ -22,6 +22,7 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|conflict found|GPIO interrupt|alloc failed'
     save: hal-ll-gpio-probe-1.txt
   - kind: reboot
     timeout: 120
@@ -41,6 +42,7 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|conflict found|GPIO interrupt|alloc failed'
     save: hal-ll-gpio-probe-2.txt
   - kind: reboot
     timeout: 120
@@ -60,4 +62,5 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|conflict found|GPIO interrupt|alloc failed'
     save: hal-ll-gpio-probe-3.txt

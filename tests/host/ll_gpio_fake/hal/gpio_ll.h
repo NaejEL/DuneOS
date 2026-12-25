@@ -1,6 +1,6 @@
 #pragma once
 #include "hal/gpio_types.h"
-typedef struct { int unused; } gpio_dev_t;
+typedef struct { struct { uint32_t int_type; } pin[64]; } gpio_dev_t;
 extern gpio_dev_t fake_gpio_hw;
 #define GPIO_LL_GET_HW(n) (&fake_gpio_hw)
 #define GPIO_LL_INTR_SOURCE0 16

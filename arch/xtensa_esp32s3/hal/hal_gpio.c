@@ -29,12 +29,12 @@
 #include "esp_attr.h"
 #include "esp_err.h"
 #include "esp_log.h"
-#include "esp_rom_gpio.h"
 #include "esp_sleep.h"
 #include "hal/gpio_ll.h"
 #include "hal/gpio_types.h"
 #include "soc/gpio_num.h"
 #include "soc/gpio_sig_map.h"
+#include "soc/gpio_struct.h"
 #include "soc/interrupts.h"
 #include "soc/io_mux_reg.h"
 #include "soc/soc_caps.h"
@@ -60,7 +60,6 @@
 #endif
 
 #define GPIO_HW        GPIO_LL_GET_HW(0)
-#define CORE_UNSET     3u
 #define PIN_BIT(g)     (1ULL << (g))
 
 static const char *TAG = "duneos/hal_gpio";
@@ -71,20 +70,49 @@ typedef struct {
     void             *arg;
 } isr_entry_t;
 
-static osal_spinlock_t s_lock = OSAL_SPINLOCK_INIT;
+/* The whole interrupt service is one heap block, so a board that requests no GPIO interrupt holds
+ * a lock and a pointer. ESP32 only: the status and enable registers are per core, and the core is
+ * the one that took the interrupt. */
+typedef struct {
+    isr_entry_t tab[GPIO_NUM_MAX];
+#if defined(CONFIG_IDF_TARGET_ESP32)
+    uint32_t    core;
+#endif
+} svc_t;
 
-static isr_entry_t *volatile s_tab;
-static intr_handle_t         s_handle;
-static uint32_t              s_core = CORE_UNSET;
-/* Pads whose status bit is cleared before their handler runs: edges. A level interrupt is cleared
- * after, and stays set while the line is active. */
-static uint64_t              s_edge_mask;
+#define SVC_BUSY ((svc_t *)1)
+
+/* One object, so the linker pads one .data section and not a .data and a .bss one: 16 B of the
+ * resident RAM on the S3 boards. */
+static struct {
+    osal_spinlock_t lock;
+    svc_t *volatile svc;
+} s_gpio = { OSAL_SPINLOCK_INIT, NULL };
+#define s_lock (s_gpio.lock)
+#define s_svc  (s_gpio.svc)
 
 #define PIN_LOCK()   osal_critical_enter(&s_lock)
 #define PIN_UNLOCK() osal_critical_exit(&s_lock)
 
-static inline bool pin_valid(int g)        { return GPIO_IS_VALID_GPIO(g); }
-static inline bool pin_valid_output(int g) { return GPIO_IS_VALID_OUTPUT_GPIO(g); }
+/* Not inlined: the range test is a chip-specific expression, repeated in every caller otherwise. */
+static __attribute__((noinline)) bool pin_valid(int g)        { return GPIO_IS_VALID_GPIO(g); }
+static __attribute__((noinline)) bool pin_valid_output(int g) { return GPIO_IS_VALID_OUTPUT_GPIO(g); }
+
+static inline svc_t *svc(void)
+{
+    svc_t *p = s_svc;
+    return p == SVC_BUSY ? NULL : p;
+}
+
+static inline uint32_t svc_core(const svc_t *p)
+{
+#if defined(CONFIG_IDF_TARGET_ESP32)
+    return p ? p->core : 0;
+#else
+    (void)p;
+    return 0;
+#endif
+}
 
 #if SOC_RTCIO_PIN_COUNT > 0
 static inline bool rtc_pad(int g) { return rtc_io_num_map[g] >= 0; }
@@ -148,6 +176,23 @@ static void pulldown_dis(int g)
     }
 #endif
     gpio_ll_pulldown_dis(GPIO_HW, g);
+}
+
+static __attribute__((noinline)) void pulls_config(int g, bool up, bool down)
+{
+    if (up)   pullup_en(g);   else pullup_dis(g);
+    if (down) pulldown_en(g); else pulldown_dis(g);
+}
+
+/* gpio_set_pull_mode() order: the resistor that goes off is written first. */
+static __attribute__((noinline)) void pulls_mode(int g, duneos_gpio_pull_t pull)
+{
+    switch (pull) {
+    case DUNEOS_GPIO_PULL_NONE:   pulldown_dis(g); pullup_dis(g); break;
+    case DUNEOS_GPIO_PULL_UP:     pulldown_dis(g); pullup_en(g);  break;
+    case DUNEOS_GPIO_PULL_DOWN:   pulldown_en(g);  pullup_dis(g); break;
+    case DUNEOS_GPIO_PULL_UPDOWN: pulldown_en(g);  pullup_en(g);  break;
+    }
 }
 
 /* --- pad direction ---------------------------------------------------------------------- */
@@ -218,18 +263,7 @@ static void pin_intr_enable_on_core(int g, uint32_t core)
 
 static void pin_intr_enable(int g)
 {
-    if (s_core == CORE_UNSET)
-        s_core = (uint32_t)osal_core_id();
-    pin_intr_enable_on_core(g, s_core);
-}
-
-static void pin_intr_type(int g, gpio_int_type_t type)
-{
-    gpio_ll_set_intr_type(GPIO_HW, g, type);
-    if (type == GPIO_INTR_POSEDGE || type == GPIO_INTR_NEGEDGE || type == GPIO_INTR_ANYEDGE)
-        s_edge_mask |= PIN_BIT(g);
-    else
-        s_edge_mask &= ~PIN_BIT(g);
+    pin_intr_enable_on_core(g, svc_core(svc()));
 }
 
 /* --- gpio_config() for one pad ---------------------------------------------------------- */
@@ -263,10 +297,9 @@ static int config_pin(int g, bool input, bool output, bool pull_up, bool pull_do
     if (output) output_enable(g);
     else        output_disable(g);
 
-    if (pull_up)   pullup_en(g);   else pullup_dis(g);
-    if (pull_down) pulldown_en(g); else pulldown_dis(g);
+    pulls_config(g, pull_up, pull_down);
 
-    pin_intr_type(g, intr);
+    gpio_ll_set_intr_type(GPIO_HW, g, intr);
     if (intr != GPIO_INTR_DISABLE) pin_intr_enable(g);
     else                           pin_intr_disable(g);
 
@@ -281,21 +314,27 @@ static int config_pin(int g, bool input, bool output, bool pull_up, bool pull_do
 
 /* --- the interrupt service -------------------------------------------------------------- */
 
-static void IRAM_ATTR isr_loop(isr_entry_t *tab, uint32_t status, int first)
+/* The type is read back from the pad, not remembered: ESP-IDF code that configures its own pad
+ * (esp_hosted) sets it through the driver, and an edge cleared after its handler can be lost. */
+static inline bool pad_is_edge(int g)
+{
+    const unsigned type = GPIO_HW->pin[g].int_type;
+    return type >= GPIO_INTR_POSEDGE && type <= GPIO_INTR_ANYEDGE;
+}
+
+static void IRAM_ATTR isr_loop(svc_t *sv, uint32_t status, int first)
 {
     while (status) {
         const int nbit = __builtin_ffs((int)status) - 1;
         status &= ~(1u << nbit);
         const int g = first + nbit;
 
-        bool cleared = false;
-        if (PIN_BIT(g) & s_edge_mask) {
-            cleared = true;
+        const bool edge = pad_is_edge(g);
+        if (edge)
             status_clear(g);
-        }
-        if (tab[g].fn)
-            tab[g].fn(tab[g].arg);
-        if (!cleared)
+        if (sv->tab[g].fn)
+            sv->tab[g].fn(sv->tab[g].arg);
+        if (!edge)
             status_clear(g);
     }
 }
@@ -303,87 +342,104 @@ static void IRAM_ATTR isr_loop(isr_entry_t *tab, uint32_t status, int first)
 static void IRAM_ATTR gpio_isr(void *arg)
 {
     (void)arg;
-    isr_entry_t *tab = s_tab;
-    if (!tab) return;
+    svc_t *sv = svc();
+    if (!sv) return;
 
+    const uint32_t core = svc_core(sv);
     uint32_t status = 0;
-    gpio_ll_get_intr_status(GPIO_HW, s_core, &status);
-    if (status) isr_loop(tab, status, 0);
+    gpio_ll_get_intr_status(GPIO_HW, core, &status);
+    isr_loop(sv, status, 0);
 #if SOC_GPIO_PIN_COUNT > 32
     status = 0;
-    gpio_ll_get_intr_status_high(GPIO_HW, s_core, &status);
-    if (status) isr_loop(tab, status, 32);
+    gpio_ll_get_intr_status_high(GPIO_HW, core, &status);
+    isr_loop(sv, status, 32);
 #endif
 }
 
 /* The one owner of the GPIO interrupt. ESP-IDF's service allocates a non-shared line on the same
  * source on every chip of this layer (no GPIO_CAPS INTR_SHARED), and a second allocation of one
- * source takes the line from the first: __wrap_gpio_install_isr_service below keeps it out. */
+ * source takes the line from the first: the install below is the only one. The caller that finds
+ * the service half-built waits for it; s_svc is published only once the line is allocated, so no
+ * one sees a table whose interrupt failed. */
 static int service_ensure(void)
 {
-    if (s_tab)
-        return 0;
-
-    isr_entry_t *tab = osal_mem_calloc(GPIO_NUM_MAX, sizeof(*tab), OSAL_MEM_INTERNAL);
-    if (!tab) {
-        klog_e(TAG, "GPIO interrupt: no memory for the handler table");
-        return -ENOMEM;
-    }
-
-    bool mine = false;
     PIN_LOCK();
-    if (!s_tab) {
-        s_tab = tab;
-        if (s_core == CORE_UNSET)
-            s_core = (uint32_t)osal_core_id();
-        mine = true;
-    }
+    svc_t *p = s_svc;
+    if (!p) s_svc = SVC_BUSY;
     PIN_UNLOCK();
-    if (!mine) {
-        osal_mem_free(tab);
-        return 0;
-    }
 
-    esp_err_t err = ll_intr_alloc(GPIO_LL_INTR_SOURCE0, 0, gpio_isr, NULL, &s_handle);
+    if (p == SVC_BUSY) {
+        while (s_svc == SVC_BUSY)
+            osal_delay_ms(1);
+        return s_svc ? 0 : -EIO;
+    }
+    if (p)
+        return 0;
+
+    svc_t *sv = osal_mem_calloc(1, sizeof(*sv), OSAL_MEM_INTERNAL);
+    esp_err_t err = ESP_ERR_NO_MEM;
+    if (sv) {
+#if defined(CONFIG_IDF_TARGET_ESP32)
+        sv->core = (uint32_t)osal_core_id();
+#endif
+        err = ll_intr_alloc(GPIO_LL_INTR_SOURCE0, 0, gpio_isr, NULL, NULL);
+    }
+    PIN_LOCK();
+    s_svc = err == ESP_OK ? sv : NULL;
+    PIN_UNLOCK();
     if (err != ESP_OK) {
         klog_e(TAG, "GPIO interrupt: %s", esp_err_to_name(err));
-        PIN_LOCK();
-        s_tab = NULL;
-        PIN_UNLOCK();
-        osal_mem_free(tab);
-        return -EIO;
+        osal_mem_free(sv);
+        return sv ? -EIO : -ENOMEM;
     }
     return 0;
 }
 
 static void handler_set(int g, duneos_gpio_isr_t fn, void *arg)
 {
+    svc_t *sv = svc();
     PIN_LOCK();
     pin_intr_disable(g);
-    s_tab[g].fn = fn;
-    s_tab[g].arg = arg;
-    pin_intr_enable_on_core(g, s_core);
+    sv->tab[g].fn = fn;
+    sv->tab[g].arg = arg;
+    pin_intr_enable_on_core(g, svc_core(sv));
     PIN_UNLOCK();
 }
 
 static void handler_clear(int g)
 {
-    if (!s_tab) return;
+    svc_t *sv = svc();
+    if (!sv) return;
     PIN_LOCK();
     pin_intr_disable(g);
-    s_tab[g].fn = NULL;
-    s_tab[g].arg = NULL;
+    sv->tab[g].fn = NULL;
+    sv->tab[g].arg = NULL;
     PIN_UNLOCK();
 }
 
-/* ESP-IDF code in the image that installs its own service would take the GPIO interrupt line from
- * this file without a sound. The reference is sent here instead (arch.cmake, --wrap): the caller's
- * gpio_isr_handler_add() then fails loudly with ESP_ERR_INVALID_STATE. */
+/* ESP-IDF code in the image that still uses the driver's interrupt service (esp_hosted, SDSPI's
+ * SDIO slot, TinyUSB's VBUS monitor) lands on this table instead: arch.cmake links the three
+ * references here (--wrap). Two services cannot coexist: the second allocation of the GPIO source
+ * takes the line from the first. */
 esp_err_t __wrap_gpio_install_isr_service(int intr_alloc_flags)
 {
     (void)intr_alloc_flags;
-    klog_e(TAG, "ESP-IDF's GPIO ISR service refused: DuneOS owns the GPIO interrupt");
-    return ESP_ERR_INVALID_STATE;
+    return service_ensure() == 0 ? ESP_OK : ESP_FAIL;
+}
+
+esp_err_t __wrap_gpio_isr_handler_add(int gpio_num, duneos_gpio_isr_t fn, void *arg)
+{
+    if (!pin_valid(gpio_num) || !fn) return ESP_ERR_INVALID_ARG;
+    if (service_ensure() != 0) return ESP_ERR_INVALID_STATE;
+    handler_set(gpio_num, fn, arg);
+    return ESP_OK;
+}
+
+esp_err_t __wrap_gpio_isr_handler_remove(int gpio_num)
+{
+    if (!pin_valid(gpio_num)) return ESP_ERR_INVALID_ARG;
+    handler_clear(gpio_num);
+    return ESP_OK;
 }
 
 /* --- hal_gpio.h ------------------------------------------------------------------------- */
@@ -411,12 +467,7 @@ int duneos_hal_gpio_set_pull(int gpio_num, duneos_gpio_pull_t pull)
     if (!pin_valid(gpio_num)) { errno = EINVAL; return -1; }
 
     PIN_LOCK();
-    switch (pull) {
-    case DUNEOS_GPIO_PULL_NONE:   pulldown_dis(gpio_num); pullup_dis(gpio_num); break;
-    case DUNEOS_GPIO_PULL_UP:     pulldown_dis(gpio_num); pullup_en(gpio_num);  break;
-    case DUNEOS_GPIO_PULL_DOWN:   pulldown_en(gpio_num);  pullup_dis(gpio_num); break;
-    case DUNEOS_GPIO_PULL_UPDOWN: pulldown_en(gpio_num);  pullup_en(gpio_num);  break;
-    }
+    pulls_mode(gpio_num, pull);
     PIN_UNLOCK();
     return 0;
 }
@@ -431,21 +482,21 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
     const int g = gpio_num;
 
     /* gpio_reset_pin() selects the GPIO function but leaves a peripheral's output
-     * signal wired through the matrix, so a UART TX would keep driving the pad. */
+     * signal wired through the matrix, so a UART TX would keep driving the pad. The ROM's
+     * esp_rom_gpio_connect_out_signal() would do it too, but it also writes GPIO_ENABLE_W1TS and
+     * so drives the latch until the output is disabled again: the matrix is rewired here, with
+     * the output already off, and no write sets the enable bit. */
     PIN_LOCK();
     pin_intr_disable(g);
     pullup_en(g);
     pulldown_dis(g);
     gpio_ll_input_disable(GPIO_HW, g);
     output_disable(g);
+    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);
     if (rtc_pad(g)) rtc_deinit(g);
     gpio_ll_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
     PIN_UNLOCK();
     (void)esp_gpio_revoke(PIN_BIT(g));
-
-    PIN_LOCK();
-    esp_rom_gpio_connect_out_signal((uint32_t)g, SIG_GPIO_OUT_IDX, false, false);
-    PIN_UNLOCK();
 
     if (config_pin(g, true, false, pull == DUNEOS_GPIO_PULL_UP, pull == DUNEOS_GPIO_PULL_DOWN,
                    GPIO_INTR_DISABLE) != 0) {
@@ -474,7 +525,7 @@ int duneos_hal_gpio_set_intr(int gpio_num, duneos_gpio_intr_type_t intr_type,
         if (!pin_valid(gpio_num)) return 0;
         handler_clear(gpio_num);
         PIN_LOCK();
-        pin_intr_type(gpio_num, GPIO_INTR_DISABLE);
+        gpio_ll_set_intr_type(GPIO_HW, gpio_num, GPIO_INTR_DISABLE);
         PIN_UNLOCK();
         return 0;
     }
@@ -511,7 +562,7 @@ static int wakeup_enable(int g, gpio_int_type_t level)
     }
 #endif
     PIN_LOCK();
-    pin_intr_type(g, level);
+    gpio_ll_set_intr_type(GPIO_HW, g, level);
     gpio_ll_wakeup_enable(GPIO_HW, g);
 #if CONFIG_ESP_SLEEP_GPIO_RESET_WORKAROUND || CONFIG_PM_SLP_DISABLE_GPIO
     gpio_ll_sleep_sel_dis(GPIO_HW, g);

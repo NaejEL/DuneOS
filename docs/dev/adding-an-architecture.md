@@ -90,8 +90,8 @@ functions take no lock. So:
   write-one-to-set form (pulls, function select, interrupt type), and the RTC
   pad registers under the SDK's RTC lock. It is also the one owner of the GPIO
   interrupt: its own handler table behind one `ll_intr_alloc` on the GPIO
-  source, and the SDK's own GPIO interrupt service linked to a stub that fails
-  loudly, since a second owner of that interrupt would take the line from the
+  source, and the SDK's three GPIO interrupt entry points linked to functions of
+  that table, since a second owner of that interrupt would take the line from the
   first without a sound.
 - **Pure arithmetic is a header with no SDK include** (`ll_pwm_div.h` for the
   PWM divider), so the host suite checks it against the vendor driver's

@@ -74,6 +74,8 @@ surface:
   ledc_ll_timer_rst: [esp32, esp32s3, esp32p4]
   rtcio_ll_function_select: [esp32, esp32s3, esp32p4]
   rtcio_ll_input_disable: [esp32, esp32s3, esp32p4]
+  rtcio_ll_is_pulldown_enabled: [esp32, esp32s3, esp32p4]
+  rtcio_ll_is_pullup_enabled: [esp32, esp32s3, esp32p4]
   rtcio_ll_output_disable: [esp32, esp32s3, esp32p4]
   rtcio_ll_output_mode_set: [esp32, esp32s3, esp32p4]
   rtcio_ll_pulldown_disable: [esp32, esp32s3]
