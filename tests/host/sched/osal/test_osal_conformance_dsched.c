@@ -21,6 +21,12 @@ bool osal_conf_overflow_dispatch(osal_task_t task, const char *name)
     return osal_dsched_stack_overflow_dispatch(task, name);
 }
 
+/* The scheduler's mutex donates the waiter's level to its holder (ADR 086). */
+bool osal_conf_mutex_inherits(void)
+{
+    return true;
+}
+
 /* Above every helper task of the suite (priority 1 to 3), so its own waits are what lets one run. */
 #define RUNNER_PRIORITY 5
 
