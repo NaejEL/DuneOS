@@ -10,7 +10,7 @@
 #endif
 
 #define DSCHED_NUM_CORES       DSCHED_SIM_CORES
-#define DSCHED_PORT_CTX_BYTES  64u
+#define DSCHED_PORT_CTX_BYTES  1536u   /* the simulator keeps a ucontext_t at the top of each stack */
 #define DSCHED_STACK_ALIGN     16u
 
 #endif
