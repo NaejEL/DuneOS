@@ -776,6 +776,17 @@ def main(argv=None) -> None:
         help="OSAL conformance build in build-<board>.conformance/: the host's conformance suite "
              "runs at boot on this board's cores and prints one line per test and a last line with "
              "the totals; never a shipped configuration, the default build is untouched")
+    p_flash_kernel.add_argument(
+        "--measure", action="store_true",
+        help="MEASURE-01 measurement kernel (interrupt-off sampler, latency probes, run-time "
+             "statistics) in build-<board>.measure/; never a shipped configuration")
+    p_flash_kernel.add_argument(
+        "--measure-gpio", dest="measure_gpio", type=int, metavar="PIN", default=None,
+        help="with --measure: the free GPIO the GPIO-interrupt latency probe drives (none by default)")
+    p_flash_kernel.add_argument(
+        "--cpu-trial", dest="cpu_trial", choices=("240", "240dfs"), default=None,
+        help="MEASURE-01 trial kernel at 240 MHz (240dfs: esp_pm dynamic frequency) in "
+             "build-<board>.cpu240/ or .cpu240dfs/; combines with --measure")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

@@ -42,7 +42,11 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h` | api, cfg, inc, rtos | OSAL | keep | what the standard-API part takes from ESP-IDF: header names, stack depth in bytes, the ISR test, the abort, the core count |
 | `kernel/duneos_kernel/include/duneos/heap_map.h` | isa | none | keep | the S3 idle-RAM policy: the chip name in the plan, nothing else; header-only so a host test runs it |
 | `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
+| `kernel/duneos_kernel/sources.cmake` | cfg, isa | arch.cmake | keep | the source list of the kernel; the measurement kernel's `measure_hi5.S` is added only on Xtensa |
 | `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
+| `kernel/duneos_kernel/src/diag/cpu_trial.c` | api, inc | none | keep | `esp_pm_configure` for the 240 MHz dynamic-frequency trial; compiled only into that build |
+| `kernel/duneos_kernel/src/diag/measure.c` | api, cfg, inc, isa, rtos | none | retarget | the measurement build: ESP-IDF timer, GPIO and flash hooks; the level-5 sampler is Xtensa-only, so the RISC-V build keeps only the timer-lateness latency |
+| `kernel/duneos_kernel/src/diag/measure_sched.h` | api, cfg, inc | none | keep | the schedule, pairing and clock arithmetic of the measurement build; pure C, the one `esp_attr.h` include is behind `ESP_PLATFORM` |
 | `kernel/duneos_kernel/src/diag/ble_probe.c` | api, inc | none | retarget | `esp_bt`/`esp_wifi`; P4 has no radio, leave `DIAG_BLE_PROBE` off |
 | `kernel/duneos_kernel/src/drivers/audio/codec_es8311.c` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF`; the codec registers go over `i2c_transfer`, the PA over `hal_gpio.h`; the register sequences are the SDK-neutral `lib/es8311` |
 | `kernel/duneos_kernel/src/drivers/backlight/backlight.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_DRV_BACKLIGHT` |
@@ -269,6 +273,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `kernel/duneos_kernel/CMakeLists.txt`
 - [ ] `kernel/duneos_loader/Kconfig`
 - [ ] `kernel/duneos_kernel/src/diag/ble_probe.c`
+- [ ] `kernel/duneos_kernel/src/diag/measure.c`
 
 Not in the scan because it does not exist yet: `arch/riscv32/hal/` (the P4 needs no file of its own,
 ADR 072) and `arch/riscv32/exception/` (no crash containment on RISC-V yet).

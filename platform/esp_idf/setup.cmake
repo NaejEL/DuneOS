@@ -69,6 +69,24 @@ if(NOT "$ENV{DUNEOS_NET_TUNE}" STREQUAL "")
     list(APPEND SDKCONFIG_DEFAULTS "$ENV{DUNEOS_NET_TUNE}")
 endif()
 
+# MEASURE-01 measurement build: opt-in, never the default and never a profile setting. Reached
+# only through `dbt flash kernel --measure`, which gives it its own build dir and sdkconfig; the
+# overlay comes after the board fragment, and an optional second file gives the GPIO probe pin.
+if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
+    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.measure")
+    if(NOT "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}" STREQUAL "")
+        list(APPEND SDKCONFIG_DEFAULTS "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}")
+    endif()
+endif()
+
+# MEASURE-01 240 MHz trial: `dbt flash kernel --cpu-trial 240|240dfs`, own build dir. 240dfs adds
+# esp_pm's dynamic frequency (sdkconfig.cpu240-dfs holds the 240 MHz setting too).
+if("$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "240")
+    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.cpu240")
+elseif("$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "240dfs")
+    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.cpu240-dfs")
+endif()
+
 # Bench builds that must make no sound (CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF): opt-in, never the
 # default and never a profile setting. An sdkconfig that already holds the symbol keeps its
 # value, so the overlay takes effect on a build directory configured with it set.

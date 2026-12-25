@@ -113,6 +113,7 @@ Specs merge on green CI and their hardware runs are done together. M = CardPuter
 
 CardPuter, T-Embed and M5Stack Core:
 
+- headless: **MEASURE-01** the measurement kernel (`flash kernel --measure`) and the 240 MHz trial run on all four boards, in the order and with the scripts of `project/latency-ledger.md`; the tables stay "not measured" until then ([row](project/roadmap/board-runs-pending.md)).
 - headless: **SHELL-RUN-01** AC14 `tests/board/shell-run-01.yaml`, AC15 lookup time, AC16 RAM per job, AC17 telnet session end and LEG-37 boots ([row](project/roadmap/board-runs-pending.md)).
 
 CardPuter and T-Embed:

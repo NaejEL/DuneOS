@@ -335,3 +335,20 @@ if(CONFIG_DUNEOS_DIAG_BLE_PROBE)
     list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe.c")
     list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe_model.c")
 endif()
+
+# MEASURE-01: the measurement build (sdkconfig.measure). The sampler's handler is Xtensa assembly.
+if(CONFIG_DUNEOS_DIAG_MEASURE)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/measure.c"
+                                   "src/diag/measure_hist.c"
+                                   "src/diag/measure_irq.c"
+                                   "src/diag/measure_sched.c"
+                                   "src/diag/measure_fmt.c")
+    if(CONFIG_IDF_TARGET_ARCH_XTENSA)
+        list(APPEND DUNEOS_KERNEL_SRCS "src/diag/measure_hi5.S")
+    endif()
+endif()
+
+# MEASURE-01: the dynamic-frequency half of the 240 MHz trial (sdkconfig.cpu240-dfs).
+if(CONFIG_DUNEOS_DIAG_CPU_DFS)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/cpu_trial.c")
+endif()

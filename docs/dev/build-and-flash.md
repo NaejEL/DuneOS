@@ -113,6 +113,10 @@ not set `psram_app_exec: true`, and the default `flash kernel` clears a stray
 changed is refused by the stale-`sdkconfig` check; delete that directory once. See
 [App code in PSRAM](psram-app-exec.md).
 
+### Measurement and 240 MHz builds
+
+`flash kernel --measure` builds a kernel that measures itself (interrupt-off time per core, interrupt-to-task latency, idle time, flash stops) into `build-<board>.measure/`. `--cpu-trial 240` or `240dfs` (dynamic frequency) runs the CPU at 240 MHz instead of 160, into `build-<board>.cpu240/` or `.cpu240dfs/`; the two flags combine. `--measure-gpio PIN` names a free pad for the GPIO latency probe (none is chosen by default). Results are `measure:` lines in `/run/measure` after `echo dump > /tmp/measure.ctl`. These are test kernels: no profile, board file or release selects them, and they do not combine with `--net-tune` or `--no-psram-exec`.
+
 `flash kernel` and `system flash` share one port resolver
 (`tools/dbt/serial_ports.py`); both take `--port`. `system flash` also runs it once
 before building, so a stale `--port` is refused before the build, and again at flash
