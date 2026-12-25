@@ -24,3 +24,23 @@ $(foreach n,$(EXPLORE_CORES),$(eval $(call EXPLORE_RULE,$(n))))
 SCHED_EXPLORE_BINS := $(foreach n,$(EXPLORE_CORES),test_dsched_explore_$(n))
 TESTS += $(SCHED_EXPLORE_BINS)
 all: $(SCHED_EXPLORE_BINS)
+
+# The long runs. `full` explores 2 cores without a bound where AC17 requires it and says `bounded` otherwise;
+# on 3 cores every scenario runs with at most 3 preemptions, then 100000 random schedules each.
+.PHONY: sched-explore sched-guard sched-mutants sched-figures
+sched-explore: test_dsched_explore_2 test_dsched_explore_3
+	./test_dsched_explore_2 full
+	./test_dsched_explore_3 full
+	./test_dsched_explore_2 random 100000
+	./test_dsched_explore_3 random 100000
+
+sched-guard: test_dsched_guard_1 test_dsched_guard_2 test_dsched_guard_3
+	./test_dsched_guard_1 fast
+	./test_dsched_guard_2 fast
+	./test_dsched_guard_3 fast
+
+sched-mutants:
+	python3 sched/mutants/mutants.py --jobs 4
+
+sched-figures:
+	python3 sched/figures/figures.py

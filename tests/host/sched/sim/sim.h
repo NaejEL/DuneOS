@@ -110,9 +110,15 @@ void sim_at(uint64_t time_us, unsigned core, void (*fn)(void *), void *arg);
 /* The explorer's hooks. guard(open) is called whenever the running activity changes what it may touch:
  * closed (false) while it holds no lock, so that a page guard can catch an unlocked access. NULL = none. */
 extern void (*sim_guard_hook)(bool open);
+/* Called just before the simulator hands the host thread to an activity, and just after it comes back. */
+extern void (*sim_run_hook)(bool entering);
 /* The page-aligned array of task blocks, for a page guard. */
 void *sim_task_blocks(size_t *bytes);
 bool  sim_lock_held(void);
+/* The running activity holds the scheduler lock (on one core: has interrupts masked); the number of times a lock was taken so far. */
+bool  sim_in_locked_section(void);
+bool  sim_running_handler(void);   /* the running activity is an interrupt handler */
+unsigned long sim_lock_epoch(void);
 /* A hash of everything the simulator itself keeps that a step can change: time, lock, per-core pending flags and pending operation. */
 uint64_t sim_fingerprint(void);
 /* A finding made outside the simulator (the page guard): kept as the first violation. */

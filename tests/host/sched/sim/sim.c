@@ -101,11 +101,13 @@ static struct {
     event_t          events[SIM_MAX_EVENTS];
     unsigned         n_events;
     bool             panic_abort;
+    unsigned long    lock_epoch;
 } S;
 
 static slot_t pool[SIM_MAX_TASKS];
 
 void (*sim_guard_hook)(bool open);
+void (*sim_run_hook)(bool entering);
 static void guard(bool open)
 {
     if (sim_guard_hook != NULL) {
@@ -193,6 +195,10 @@ bool sim_lock_held(void)
 #endif
 }
 
+bool sim_running_handler(void) { return S.core[S.cur].in_handler; }
+bool sim_in_locked_section(void) { return S.cur_ctx != NULL && holds_lock(S.cur); }
+unsigned long sim_lock_epoch(void) { return S.lock_epoch; }
+
 void sim_report(const char *msg) { violation(msg); }
 
 unsigned sim_tasks(dsched_task_t **out, unsigned max)
@@ -233,6 +239,9 @@ dsched_irq_t dsched_port_irq_off(void)
     dsched_irq_t old = k->masked ? 1u : 0u;
     k->masked = true;
 #if DSCHED_NUM_CORES == 1
+    if (old == 0u) {
+        S.lock_epoch++;
+    }
     guard(true);
 #endif
     return old;
@@ -263,6 +272,7 @@ void dsched_port_lock(void)
         violation("lock taken while held");
     }
     S.lock_holder = (int)S.cur;
+    S.lock_epoch++;
     guard(true);
 }
 
@@ -814,7 +824,13 @@ static void run_activity(unsigned c)
         tracef("c%u %s", c, op_name[op]);
     }
     guard(holds_lock(c));
+    if (sim_run_hook != NULL) {
+        sim_run_hook(true);
+    }
     swapcontext(&S.driver, &a->uc);
+    if (sim_run_hook != NULL) {
+        sim_run_hook(false);
+    }
     guard(true);
     S.cur_ctx = NULL;
     if (k->in_handler && k->handler_done) {
