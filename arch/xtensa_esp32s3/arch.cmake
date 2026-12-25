@@ -261,7 +261,8 @@ if(_hal_uart_idf)
 endif()
 
 # hal_gpio.c is written on hal/gpio_ll.h (esp_hal_gpio); the GPIO driver is only the comparison backend.
-if(_hal_gpio_idf)
+# The measurement build's GPIO latency probe (src/diag/measure.c:38) sets its pad with the driver as well.
+if(_hal_gpio_idf OR (NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0"))
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_gpio)  # hal/hal_gpio_idf.c:9
 endif()
 

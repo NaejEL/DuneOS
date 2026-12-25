@@ -167,7 +167,13 @@ def test_no_ll_file_takes_the_clock_lock_an_interrupt_or_dma_without_the_thin_la
 # --- the GPIO driver (ADR 085, LL-7) -------------------------------------------------------------
 
 GPIO_DRIVER_INCLUDE = re.compile(r'#\s*include\s*[<"]driver/gpio\.h[>"]')
-GPIO_DRIVER_ALLOWED = {"arch/xtensa_esp32s3/hal/hal_gpio_idf.c"}
+# The measurement build's GPIO latency probe sets its own pad with the driver and reaches the interrupt
+# through the three wrapped entry points of hal_gpio.c; the file is compiled only under
+# CONFIG_DUNEOS_DIAG_MEASURE (test_the_measurement_probe_is_never_in_a_shipped_image).
+GPIO_DRIVER_ALLOWED = {
+    "arch/xtensa_esp32s3/hal/hal_gpio_idf.c",
+    "kernel/duneos_kernel/src/diag/measure.c",
+}
 
 
 def files_including_the_gpio_driver(files: dict[str, str]) -> set[str]:
@@ -184,3 +190,10 @@ def test_the_gpio_driver_include_is_found_in_a_tree_built_for_it(tmp_path):
 def test_no_file_includes_the_gpio_driver_but_the_comparison_backend():
     found = files_including_the_gpio_driver(read_index())
     assert found == GPIO_DRIVER_ALLOWED, f"driver/gpio.h found in {sorted(found)}"
+
+
+def test_the_measurement_probe_is_never_in_a_shipped_image():
+    text = git("show", ":kernel/duneos_kernel/sources.cmake").decode()
+    block = re.search(r"if\(CONFIG_DUNEOS_DIAG_MEASURE\)(.*?)\nendif\(\)", text, re.S)
+    assert block and '"src/diag/measure.c"' in block.group(1)
+    assert text.count("src/diag/measure.c") == 1
