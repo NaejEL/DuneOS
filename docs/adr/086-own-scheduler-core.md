@@ -12,7 +12,7 @@ DuneOS targets several chip families, and each brings its own FreeRTOS: ESP-IDF'
 2. **Two classes, one 8-bit level.** Hard: fixed priority, FIFO or round robin; app tasks always have a budget and are demoted when it is spent. Ordinary: fair by consumed time, with `nice`. Kernel services and the radio are trusted fixed levels without a budget.
 3. **One sorted ready queue per core, one short scheduler lock.** A task has a home core and a set of allowed cores. An idle core may take a task marked "any" and runs it below its own work. With one core, the lock and the loops over cores compile away.
 4. **No tick.** Each core programs its next event, in microseconds.
-5. **Priority inheritance** works across cores and several mutexes, with a chain limit of 16.
+5. **Priority inheritance** works across cores and several mutexes, with a chain limit of 4.
 6. **A small port**: interrupt mask, one lock, a directed interrupt, a common clock, a one-shot timer per core, a context switch, an idle wait. The port saves the outgoing context before the core chooses the next task.
 7. **Proof before hardware.** The same sources run under a deterministic simulator, an explorer of interleavings with seeded mutations, and the full OSAL suite on 1, 2 and 4 cores.
 8. **FreeRTOS stays on the Espressif boards** until the core has passed on a real two-core chip. The RP2350 comes first, as a bare image. The kernel is then chosen board by board at build time.
