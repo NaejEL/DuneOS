@@ -68,7 +68,12 @@ Two facts shape the rule:
 | Read in segments of 30 bytes, write chunks of 32 with the address first | kept | the 32-byte FIFO; the same on every chip (uniform chunking) |
 | Controller clock enable after a register reset | kept | the reset clears it |
 | SCL timeout clamped to `I2C_LL_MAX_TIMEOUT`, 20 ms for a probe, 2 ms otherwise | kept | the register is 20 bits on the ESP32 (the probe's 20 ms becomes about 13 ms there) |
-| Hardware FSM reset and hardware bus clear | used on the ESP32-P4 only (`I2C_LL_SUPPORT_HW_*`) | the others reset the registers and clock SCL nine times by hand |
+| Hardware FSM reset and hardware bus clear | used on the ESP32-P4 only, where both exist (`I2C_LL_SUPPORT_HW_FSM_RST` and `_CLR_BUS`), the clear bounded at 50 ms | the ESP32-S3 defines a bus clear but its `i2c_ll_master_is_bus_clear_done()` is hard-wired to false, so a START could go out during the nine pulses: it resets the registers and clocks SCL nine times by hand, like the ESP32 |
+| Pad order | the output is connected after level, open drain and pull, and released with the matrix first, output off last | with `CONFIG_HAL_GPIO_USE_ROM_IMPL` the ROM's `gpio_matrix_output()` switches the output on, which would leave SDA and SCL driven push-pull after a deinit |
+| Write then read | one command list, one interrupt, on the chips whose STOP closes a list, when both fit (34 bytes of FIFO with the two addresses, 30 bytes read) | a preemption or a flash erase between two lists would hold SCL low past its timeout; ESP32 keeps its separate lists, as the driver does |
+| Probe speed | 100 kHz timing for an address-only probe, then the bus speed again | as the previous backend |
+| STOP after a NACK | waited for through the interrupt (2 ms), the controller reset if it did not complete | a slave that holds the bus after a NACK |
+| Clock writes on the ESP32-P4 | the source and controller clock bits are written under the clock-gate lock | the register is shared with other peripherals |
 | Source clock | `ll_i2c_set_source_clk` default (APB on the ESP32, XTAL on S3 and P4) | the driver's default |
 | Per-device handles, device list, command pools, event queue | not needed | one bus, one controller, one semaphore given by the interrupt |
 | Power-management lock, sleep retention | not needed | no `CONFIG_PM_ENABLE`, no light sleep (item 9) |

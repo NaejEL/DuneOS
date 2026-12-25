@@ -79,23 +79,36 @@ static void pad_pull_up(gpio_dev_t *g, int gpio)
     gpio_ll_pullup_en(g, gpio);
 }
 
-static void pad_connect(const duneos_hal_i2c_t *h, bool pull)
+/* Level, open drain and pull are in place before the matrix connects the output, so the pad is
+ * never driven push-pull for an instant against a slave that holds the line. */
+static void pad_prepare(const duneos_hal_i2c_t *h, bool pull)
 {
     gpio_dev_t *g = GPIO_LL_GET_HW(0);
-    const i2c_signal_conn_t *sig = &i2c_periph_signal[h->port];
     for (int i = 0; i < 2; i++) {
-        bool sda = i == 0;
-        int pin = sda ? h->sda : h->scl;
+        int pin = i == 0 ? h->sda : h->scl;
         gpio_ll_set_level(g, pin, 1);
         gpio_ll_input_enable(g, pin);
         gpio_ll_od_enable(g, pin);
         if (pull)
             pad_pull_up(g, pin);
+    }
+}
+
+static void pad_connect(const duneos_hal_i2c_t *h, bool pull)
+{
+    const i2c_signal_conn_t *sig = &i2c_periph_signal[h->port];
+    pad_prepare(h, pull);
+    for (int i = 0; i < 2; i++) {
+        bool sda = i == 0;
+        int pin = sda ? h->sda : h->scl;
         gpio_matrix_output((gpio_num_t)pin, sda ? sig->sda_out_sig : sig->scl_out_sig, false, false);
         gpio_matrix_input((gpio_num_t)pin, sda ? sig->sda_in_sig : sig->scl_in_sig, false);
     }
 }
 
+/* The matrix first: with CONFIG_HAL_GPIO_USE_ROM_IMPL the ROM's gpio_matrix_output() switches the
+ * output on, so anything done to the pad before it is undone. The last word is the pad as an open
+ * drain input with its pull, output off. */
 static void pad_release(const duneos_hal_i2c_t *h)
 {
     gpio_dev_t *g = GPIO_LL_GET_HW(0);
@@ -103,11 +116,12 @@ static void pad_release(const duneos_hal_i2c_t *h)
     for (int i = 0; i < 2; i++) {
         bool sda = i == 0;
         int pin = sda ? h->sda : h->scl;
-        ll_gpio_release(pin);
-        gpio_ll_od_disable(g, pin);
-        gpio_ll_output_disable(g, pin);
         gpio_matrix_output((gpio_num_t)pin, SIG_GPIO_OUT_IDX, false, false);
         gpio_matrix_input(GPIO_MATRIX_CONST_ZERO_INPUT, sda ? sig->sda_in_sig : sig->scl_in_sig, false);
+        gpio_ll_set_level(g, pin, 1);
+        gpio_ll_od_enable(g, pin);
+        gpio_ll_output_disable(g, pin);
+        ll_gpio_release(pin);
     }
 }
 
@@ -130,6 +144,7 @@ static void env_set_source(void *ctx)
     duneos_hal_i2c_t *h = ctx;
     LL_PERIPH_ATOMIC() {
         i2c_ll_set_source_clk(h->x.hw, I2C_CLK_SRC_DEFAULT);
+        i2c_ll_enable_controller_clock(h->x.hw, true);
     }
 }
 
@@ -218,6 +233,7 @@ duneos_hal_i2c_t *duneos_hal_i2c_init(const duneos_hal_i2c_config_t *cfg)
         i2c_ll_enable_bus_clock(cfg->port, true);
         i2c_ll_reset_register(cfg->port);
     }
+    pad_prepare(h, true);
     ll_gpio_route_out(h->sda, i2c_periph_signal[cfg->port].sda_out_sig);
     ll_gpio_route_out(h->scl, i2c_periph_signal[cfg->port].scl_out_sig);
     pad_connect(h, true);

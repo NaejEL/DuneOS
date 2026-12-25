@@ -34,6 +34,16 @@
 #define LL_I2C_STOP_INDEP 0
 #endif
 
+/* The hardware recovery (a state-machine reset, then a bus clear that reports when it is done) only
+ * where both exist: the ESP32-P4. The ESP32-S3 has a bus clear whose "done" bit is hard-wired to
+ * false, so a START could go out during its nine pulses: it recovers by hand like the ESP32. */
+#if defined(I2C_LL_SUPPORT_HW_FSM_RST) && I2C_LL_SUPPORT_HW_FSM_RST && \
+    defined(I2C_LL_SUPPORT_HW_CLR_BUS) && I2C_LL_SUPPORT_HW_CLR_BUS
+#define LL_I2C_HW_RECOVER 1
+#else
+#define LL_I2C_HW_RECOVER 0
+#endif
+
 #define LL_I2C_EV_NACK        ((uint32_t)I2C_LL_INTR_NACK)
 #define LL_I2C_EV_TIMEOUT     ((uint32_t)I2C_LL_INTR_TIMEOUT)
 #define LL_I2C_EV_COMPLETE    ((uint32_t)I2C_LL_INTR_MST_COMPLETE)
@@ -48,12 +58,17 @@
 /* An address-only probe waits longer for a slave that stretches: the driver's 20 ms. */
 #define LL_I2C_PROBE_TOUT_US  20000u
 
+/* An address-only probe runs at 100 kHz whatever the bus runs at, as the previous backend did. */
+#define LL_I2C_PROBE_RATE_KBPS  100u
+
 /* The longest read a segment carries: below the FIFO, as the driver's own limit is. */
 #define LL_I2C_READ_CHUNK     30u
 
 /* A STOP on a bus that does not answer: the wire time of one byte at 10 kHz, then a recovery. */
 #define LL_I2C_STOP_WAIT_US   2000u
 #define LL_I2C_STOP_POLL_US   10u
+/* The hardware bus clear of the P4: nine pulses at the bus speed take well under this. */
+#define LL_I2C_CLEAR_WAIT_US  50000u
 
 typedef struct {
     /* 1 when woken by the interrupt, 0 when ms ran out. */
@@ -62,7 +77,8 @@ typedef struct {
     uint64_t (*now_us)(void);
     /* Reset the controller's registers (clock gate and reset line, under the RCC lock). */
     void     (*periph_reset)(void *ctx);
-    /* Select the controller's source clock (under the RCC lock). */
+    /* Select the controller's source clock and switch the controller clock on (under the RCC lock:
+     * on the ESP32-P4 both are bits of a register shared with other peripherals). */
     void     (*set_source)(void *ctx);
     /* Nine clocks and a stop by hand, where the controller cannot (every chip but the P4); the
      * pads end connected to the controller again. */
@@ -78,7 +94,8 @@ typedef struct {
     uint32_t            tout_reg;        /* SCL-low timeout of a transfer, as the register takes it */
     uint32_t            tout_probe_reg;  /* the same, for a probe */
     uint32_t            events;   /* set by ll_i2c_isr(), consumed with an atomic exchange */
-    bool                dirty;    /* the last transfer ended in a state the bus must be cleared from */
+    i2c_hal_clk_config_t clk_run;    /* the bus timing of freq_hz */
+    i2c_hal_clk_config_t clk_probe;  /* the bus timing of a probe */
 } ll_i2c_t;
 
 enum { LL_I2C_PHASE_WRITE, LL_I2C_PHASE_READ, LL_I2C_PHASE_STOP, LL_I2C_PHASE_DONE };
@@ -136,7 +153,6 @@ static inline void ll_i2c_hw_setup(ll_i2c_t *x)
 {
     i2c_dev_t *hw = x->hw;
 
-    i2c_ll_enable_controller_clock(hw, true);
     x->env->set_source(x->ctx);
     i2c_ll_set_mode(hw, I2C_BUS_MODE_MASTER);
     i2c_ll_enable_pins_open_drain(hw, true);
@@ -151,9 +167,9 @@ static inline void ll_i2c_hw_setup(ll_i2c_t *x)
 
     /* The filter first: on the ESP32 the SCL high time is shortened by its threshold. */
     i2c_ll_master_set_filter(hw, LL_I2C_FILTER_CYCLES);
-    i2c_hal_clk_config_t cfg = {0};
-    i2c_ll_master_cal_bus_clk(x->src_hz, x->freq_hz, &cfg);
-    i2c_ll_master_set_bus_timing(hw, &cfg);
+    i2c_ll_master_cal_bus_clk(x->src_hz, x->freq_hz, &x->clk_run);
+    i2c_ll_master_cal_bus_clk(x->src_hz, LL_I2C_PROBE_RATE_KBPS * 1000u, &x->clk_probe);
+    i2c_ll_master_set_bus_timing(hw, &x->clk_run);
     i2c_ll_master_set_fractional_divider(hw, 0, 0);
     i2c_ll_update(hw);
 
@@ -169,29 +185,26 @@ static inline void ll_i2c_hw_setup(ll_i2c_t *x)
 
 static inline void ll_i2c_recover(ll_i2c_t *x, bool clear_bus)
 {
-#if I2C_LL_SUPPORT_HW_FSM_RST
+#if LL_I2C_HW_RECOVER
     i2c_ll_master_fsm_rst(x->hw);
-#else
-    x->env->periph_reset(x->ctx);
-    ll_i2c_hw_setup(x);
-#endif
     if (clear_bus) {
-#if I2C_LL_SUPPORT_HW_CLR_BUS
         i2c_ll_master_clr_bus(x->hw, I2C_LL_RESET_SLV_SCL_PULSE_NUM_DEFAULT, true);
         uint64_t t0 = x->env->now_us();
         while (i2c_ll_master_is_bus_clear_done(x->hw)) {
-            if (x->env->now_us() - t0 > 50000u) {
+            if (x->env->now_us() - t0 > LL_I2C_CLEAR_WAIT_US) {
                 i2c_ll_master_clr_bus(x->hw, 0, false);
                 break;
             }
             x->env->delay_us(LL_I2C_STOP_POLL_US);
         }
         i2c_ll_update(x->hw);
+    }
 #else
+    x->env->periph_reset(x->ctx);
+    ll_i2c_hw_setup(x);
+    if (clear_bus)
         x->env->clear_bus(x->ctx);
 #endif
-    }
-    x->dirty = false;
 }
 
 static inline void ll_i2c_start(ll_i2c_t *x)
@@ -220,6 +233,30 @@ static inline void ll_i2c_build(ll_i2c_t *x, ll_i2c_job_t *j, ll_i2c_seg_t *s)
         }
         if (n)
             i2c_ll_write_txfifo(hw, j->tx, (uint8_t)n);
+#if !LL_I2C_STOP_INDEP
+        /* Write then read in one command list, one interrupt, as ESP-IDF's driver does when both
+         * fit: a preemption or a flash erase between two lists would otherwise hold SCL low. */
+        if (first && j->txn == n && j->rxn > 0 && j->rxn <= LL_I2C_READ_CHUNK &&
+            n + 2u <= I2C_LL_FIFO_LEN) {
+            i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_WRITE, (uint8_t)(n + 1u), true, 0), c++);
+            a = (uint8_t)((j->addr << 1) | 1u);
+            i2c_ll_write_txfifo(hw, &a, 1);
+            i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_RESTART, 0, false, 0), c++);
+            i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_WRITE, 1, true, 0), c++);
+            if (j->rxn > 1)
+                i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_READ, (uint8_t)(j->rxn - 1), false, 0), c++);
+            i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_READ, 1, false, 1), c++);
+            i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_STOP, 0, false, 0), c++);
+            s->nrd = (uint8_t)j->rxn;
+            s->stop = true;
+            j->tx += n;
+            j->txn = 0;
+            j->rxn = 0;
+            j->started_w = j->started_r = true;
+            j->phase = LL_I2C_PHASE_DONE;
+            return;
+        }
+#endif
         i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_WRITE, (uint8_t)(n + (first ? 1u : 0u)), true, 0), c++);
         j->tx += n;
         j->txn -= n;
@@ -301,8 +338,8 @@ static inline int ll_i2c_wait_segment(ll_i2c_t *x, uint64_t deadline_us, uint32_
     }
 }
 
-/* After a NACK the controller waits for a command list: close the transfer with a STOP so the
- * bus is free, and tell the caller when it was not. */
+/* After a NACK the controller waits for a command list: close the transfer with a STOP so the bus
+ * is free, wait for it to complete (the interrupt, bounded), and tell the caller when it did not. */
 static inline bool ll_i2c_stop_after_nack(ll_i2c_t *x)
 {
     i2c_dev_t *hw = x->hw;
@@ -311,12 +348,10 @@ static inline bool ll_i2c_stop_after_nack(ll_i2c_t *x)
     i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_STOP, 0, false, 0), 0);
     (void)ll_i2c_ev_take(x);
     ll_i2c_start(x);
-    for (uint32_t t = 0; t < LL_I2C_STOP_WAIT_US; t += LL_I2C_STOP_POLL_US) {
-        if (!i2c_ll_is_bus_busy(hw))
-            return true;
-        x->env->delay_us(LL_I2C_STOP_POLL_US);
-    }
-    return false;
+    uint64_t deadline = x->env->now_us() + LL_I2C_STOP_WAIT_US;
+    if (ll_i2c_wait_segment(x, deadline, LL_I2C_EV_COMPLETE) != 0)
+        return false;
+    return !i2c_ll_is_bus_busy(hw);
 }
 
 static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
@@ -325,10 +360,12 @@ static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
     int rc = 0;
     uint8_t *rxp = j->rx;
 
-    if (x->dirty || i2c_ll_is_bus_busy(hw))
+    if (i2c_ll_is_bus_busy(hw))
         ll_i2c_recover(x, true);
 
     i2c_ll_set_tout(hw, (int)(j->probe ? x->tout_probe_reg : x->tout_reg));
+    if (j->probe)
+        i2c_ll_master_set_bus_timing(hw, &x->clk_probe);
     i2c_ll_txfifo_rst(hw);
     i2c_ll_rxfifo_rst(hw);
     i2c_ll_clear_intr_mask(hw, I2C_LL_INTR_MASK);
@@ -351,19 +388,21 @@ static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
         }
     }
 
-    i2c_ll_disable_intr_mask(hw, I2C_LL_INTR_MASK);
-    i2c_ll_clear_intr_mask(hw, I2C_LL_INTR_MASK);
-    (void)ll_i2c_ev_take(x);
-
     if (rc == -ENXIO) {
         i2c_ll_txfifo_rst(hw);
         i2c_ll_rxfifo_rst(hw);
+        i2c_ll_clear_intr_mask(hw, I2C_LL_INTR_MASK);
         if (!ll_i2c_stop_after_nack(x))
             ll_i2c_recover(x, true);
-        i2c_ll_clear_intr_mask(hw, I2C_LL_INTR_MASK);
     } else if (rc) {
         ll_i2c_recover(x, true);
     }
+
+    i2c_ll_disable_intr_mask(hw, I2C_LL_INTR_MASK);
+    i2c_ll_clear_intr_mask(hw, I2C_LL_INTR_MASK);
+    (void)ll_i2c_ev_take(x);
+    if (j->probe)
+        i2c_ll_master_set_bus_timing(hw, &x->clk_run);
     return rc;
 }
 

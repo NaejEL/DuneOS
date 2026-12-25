@@ -20,7 +20,8 @@
 static i2c_dev_t hw;
 static ll_i2c_t x;
 static uint64_t now_us;
-static int wait_calls, clear_calls, spurious_wakes;
+static int wait_calls, clear_calls, spurious_wakes, delay_calls;
+static uint64_t now_step;
 
 static int env_wait(void *ctx, uint32_t ms)
 {
@@ -29,6 +30,8 @@ static int env_wait(void *ctx, uint32_t ms)
         fprintf(stderr, "  runaway: the engine never returns\n");
         _exit(3);
     }
+    if (ms == 0)
+        fake_viol(&hw, "a wait of 0 ms: the engine spins on the time left");
     if (spurious_wakes > 0) {
         spurious_wakes--;
         now_us += 1000;
@@ -43,10 +46,26 @@ static int env_wait(void *ctx, uint32_t ms)
     now_us += (uint64_t)ms * 1000u;
     return 0;
 }
-static void env_delay(uint32_t us) { now_us += us; }
-static uint64_t env_now(void) { return now_us; }
+static void env_delay(uint32_t us)
+{
+    if (++delay_calls > 2000000) {
+        fprintf(stderr, "  runaway: a poll loop never ends\n");
+        _exit(3);
+    }
+    now_us += us;
+}
+static uint64_t env_now(void)
+{
+    now_us += now_step;
+    return now_us;
+}
 static void env_reset(void *ctx) { (void)ctx; fake_reset_registers(&hw); }
-static void env_source(void *ctx) { (void)ctx; hw.src_set = 1; }
+static void env_source(void *ctx)
+{
+    (void)ctx;
+    hw.src_set = 1;
+    hw.ctrl_clock = 1;
+}
 static void env_clear(void *ctx)
 {
     (void)ctx;
@@ -73,7 +92,8 @@ static void setup(uint32_t freq)
     x.src_hz = SRC_HZ;
     x.freq_hz = freq;
     now_us = 1000000;
-    wait_calls = clear_calls = spurious_wakes = 0;
+    wait_calls = clear_calls = spurious_wakes = delay_calls = 0;
+    now_step = 0;
     ll_i2c_hw_setup(&x);
 }
 
@@ -148,6 +168,28 @@ static void test_read_after_a_repeated_start(void)
     CHECK_INT(hw.stops, 1);
     CHECK_INT(hw.bus_busy, 0);
     clean("write then read");
+}
+
+/* On the chips whose STOP closes a list, a write then a read that fits is one command list, so
+ * one interrupt: a preemption between two lists would hold SCL low past the timeout. */
+static void test_write_then_read_is_one_list_where_it_fits(void)
+{
+    static const unsigned txs[] = {1, 2, 29, 30, 31, 32};
+    for (unsigned k = 0; k < sizeof txs / sizeof txs[0]; k++) {
+        setup(100000);
+        uint8_t tx[40], b[40];
+        tx[0] = 0x10;
+        memset(tx + 1, 0x77, sizeof tx - 1);
+        CHECK_INT(ll_i2c_xfer(&x, 0x50, tx, txs[k], b, 30, BUDGET), 0);
+        for (int i = 0; i < 30; i++)
+            CHECK_INT(b[i], (uint8_t)((0x10 + txs[k] - 1 + i) ^ 0x5A));
+        clean("write then read, one list");
+#if LL_I2C_STOP_INDEP
+        CHECK(hw.start_count > 1);
+#else
+        CHECK_INT(hw.start_count, txs[k] <= 30 ? 1 : (txs[k] == 31 ? 2 : 3));
+#endif
+    }
 }
 
 static void test_read_only(void)
@@ -348,6 +390,123 @@ static void test_a_stuck_bus_nobody_sees_costs_one_failed_transfer(void)
     clean("after the stuck bus");
 }
 
+static void test_a_probe_sends_a_write_address_and_at_100_khz(void)
+{
+    setup(400000);
+    CHECK_INT(hw.cal_freq, 400);
+    CHECK_INT(ll_i2c_probe(&x, 0x50, 50), 0);
+    CHECK_INT(hw.read_addr_seen, 0);
+    CHECK_INT(hw.writes_seen[0x50], 0);
+    CHECK_INT(hw.cal_freq_at_start, 100);
+    CHECK_INT(hw.cal_freq, 400);
+    uint8_t b[1];
+    CHECK_INT(rd(0x50, 0, b, 1), 0);
+    CHECK_INT(hw.cal_freq_at_start, 400);
+    CHECK_INT(hw.read_addr_seen, 1);
+    clean("probe");
+}
+
+static void test_a_read_address_nobody_acknowledges_fails(void)
+{
+    setup(100000);
+    uint8_t b[4];
+    CHECK_INT(ll_i2c_xfer(&x, 0x33, NULL, 0, b, sizeof b, BUDGET), -ENXIO);
+    CHECK_INT(hw.bus_busy, 0);
+    clean("read of an absent address");
+
+    hw.nack_read[0x50] = true;
+    CHECK_INT(rd(0x50, 0, b, 4), -ENXIO);
+    CHECK_INT(hw.bus_busy, 0);
+    clean("read address refused");
+    hw.nack_read[0x50] = false;
+    CHECK_INT(rd(0x50, 0, b, 4), 0);
+    clean("after the refused read address");
+}
+
+static void test_a_nack_wins_over_a_completion_raised_with_it(void)
+{
+    setup(100000);
+    hw.nack_with_complete = true;
+    uint8_t b[2];
+    CHECK_INT(rd(0x33, 0, b, 2), -ENXIO);
+    CHECK_INT(ll_i2c_probe(&x, 0x33, 50), -ENXIO);
+    hw.nack_at_write[0x50] = 1;
+    const uint8_t tx[] = {0, 1, 2, 3};
+    CHECK_INT(ll_i2c_xfer(&x, 0x50, tx, sizeof tx, NULL, 0, BUDGET), -ENXIO);
+}
+
+static void test_a_stop_after_a_nack_that_never_completes_is_recovered(void)
+{
+    setup(100000);
+    hw.stop_hangs = 1;
+    uint8_t b[2];
+    CHECK_INT(rd(0x33, 0, b, 2), -ENXIO);
+    CHECK_INT(hw.rst_count + hw.fsm_rst_count, 1);
+    CHECK_INT(hw.bus_busy, 0);
+    clean("stop that hangs");
+    CHECK_INT(rd(0x50, 0, b, 2), 0);
+    clean("after the stop that hung");
+}
+
+static void test_the_stop_after_a_nack_is_waited_for_not_polled(void)
+{
+    setup(100000);
+    hw.stop_late = true;
+    uint8_t b[2];
+    CHECK_INT(rd(0x33, 0, b, 2), -ENXIO);
+    CHECK_INT(hw.rst_count + hw.fsm_rst_count, 0);
+    CHECK_INT(hw.bus_busy, 0);
+    hw.stop_late = false;
+    clean("late stop");
+}
+
+static void test_the_budget_is_one_deadline_for_every_segment(void)
+{
+    setup(100000);
+    hw.clock = &now_us;
+    hw.seg_cost_us = 40000;
+    uint8_t b[100];
+    CHECK_INT(rd(0x50, 0, b, sizeof b), -ETIMEDOUT);
+    hw.clock = NULL;
+    clean("budget over segments");
+}
+
+static void test_the_time_left_is_never_waited_as_zero(void)
+{
+    setup(100000);
+    now_step = 300;
+    hw.mode = FAKE_HANG;
+    uint8_t b[3];
+    CHECK_INT(rd(0x50, 0, b, 3), -ETIMEDOUT);
+    hw.mode = FAKE_OK;
+    now_step = 333;
+    CHECK_INT(rd(0x50, 0, b, 3), 0);
+    clean("fractional milliseconds");
+}
+
+static void test_a_hardware_bus_clear_that_never_finishes_is_given_up(void)
+{
+#if defined(FAKE_P4)
+    setup(100000);
+    hw.clr_never_done = true;
+    hw.sda_stuck = hw.stuck_visible = true;
+    uint8_t b[3];
+    CHECK_INT(rd(0x50, 0, b, 3), -ETIMEDOUT);
+    CHECK(delay_calls < 20000);
+#endif
+}
+
+static void test_the_handler_keeps_what_an_earlier_interrupt_recorded(void)
+{
+    setup(100000);
+    hw.int_ena = 0xffff;
+    hw.int_raw = I2C_LL_INTR_NACK;
+    CHECK_INT(ll_i2c_isr(&x), 1);
+    hw.int_raw = I2C_LL_INTR_MST_COMPLETE;
+    CHECK_INT(ll_i2c_isr(&x), 1);
+    CHECK_INT(x.events, I2C_LL_INTR_NACK | I2C_LL_INTR_MST_COMPLETE);
+}
+
 static void test_the_handler_takes_only_its_own_bits_and_clears_them(void)
 {
     setup(100000);
@@ -401,6 +560,7 @@ int main(void)
     test_scl_timeout_follows_the_kind_of_transfer();
     test_write_one_register();
     test_read_after_a_repeated_start();
+    test_write_then_read_is_one_list_where_it_fits();
     test_read_only();
     test_transfers_longer_than_the_fifo();
     test_zero_length_touches_nothing();
@@ -412,6 +572,15 @@ int main(void)
     test_arbitration_lost();
     test_a_bus_a_reset_left_stuck_is_cleared_before_the_transfer();
     test_a_stuck_bus_nobody_sees_costs_one_failed_transfer();
+    test_a_probe_sends_a_write_address_and_at_100_khz();
+    test_a_read_address_nobody_acknowledges_fails();
+    test_a_nack_wins_over_a_completion_raised_with_it();
+    test_a_stop_after_a_nack_that_never_completes_is_recovered();
+    test_the_stop_after_a_nack_is_waited_for_not_polled();
+    test_the_budget_is_one_deadline_for_every_segment();
+    test_the_time_left_is_never_waited_as_zero();
+    test_a_hardware_bus_clear_that_never_finishes_is_given_up();
+    test_the_handler_keeps_what_an_earlier_interrupt_recorded();
     test_the_handler_takes_only_its_own_bits_and_clears_them();
     test_two_tasks_on_one_bus();
     return t_report("test_hal_ll_i2c");

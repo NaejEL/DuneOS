@@ -8,7 +8,8 @@
  * start without an update on the chips that need one, a list with no end, a STOP after an ACKed
  * read, the filter set after the timing) in `viol`, which the test reads.
  * Chip shape: FAKE_ESP32 (STOP is its own list, 16 commands, no update), FAKE_S3 (8 commands,
- * update before a start), FAKE_P4 (the S3's, with a hardware FSM reset and bus clear).
+ * update before a start; a bus clear whose "done" bit is hard-wired to false, no FSM reset),
+ * FAKE_P4 (the S3's, with a hardware FSM reset and a bus clear that reports when it is done).
  */
 
 #include <stdbool.h>
@@ -40,6 +41,9 @@
 #endif
 #if defined(FAKE_P4)
 #define I2C_LL_SUPPORT_HW_FSM_RST 1
+#define I2C_LL_SUPPORT_HW_CLR_BUS 1
+#define I2C_LL_RESET_SLV_SCL_PULSE_NUM_DEFAULT 9
+#elif defined(FAKE_S3)
 #define I2C_LL_SUPPORT_HW_CLR_BUS 1
 #define I2C_LL_RESET_SLV_SCL_PULSE_NUM_DEFAULT 9
 #endif
@@ -79,7 +83,10 @@ typedef struct i2c_dev {
     uint32_t cal_src, cal_freq;
     /* the world */
     int mode;
-    bool present[128], sda_stuck, stuck_visible, clr_pending;
+    bool present[128], sda_stuck, stuck_visible, clr_pending, clr_never_done, nack_with_complete;
+    bool nack_read[128], stop_late, busy_clear;
+    int stop_hangs, read_addr_seen, cal_freq_at_start;
+    uint64_t *clock, seg_cost_us;
     uint8_t mem[128][256], ptr[128];
     int nack_at_write[128];
     /* the controller's state across segments */
@@ -108,7 +115,14 @@ static inline void i2c_ll_rxfifo_rst(i2c_dev_t *hw) { hw->rxn = hw->rxpos = 0; }
 static inline void i2c_ll_enable_intr_mask(i2c_dev_t *hw, uint32_t m) { hw->int_ena |= m; }
 static inline void i2c_ll_disable_intr_mask(i2c_dev_t *hw, uint32_t m) { hw->int_ena &= ~m; }
 static inline void i2c_ll_clear_intr_mask(i2c_dev_t *hw, uint32_t m) { hw->int_raw &= ~m; }
-static inline void i2c_ll_get_intr_mask(i2c_dev_t *hw, uint32_t *st) { *st = hw->int_raw & hw->int_ena; }
+static inline void i2c_ll_get_intr_mask(i2c_dev_t *hw, uint32_t *st)
+{
+    if (hw->busy_clear) {
+        hw->bus_busy = false;
+        hw->busy_clear = false;
+    }
+    *st = hw->int_raw & hw->int_ena;
+}
 static inline void i2c_ll_set_tout(i2c_dev_t *hw, int t)
 {
     if (t < 0 || t > I2C_LL_MAX_TIMEOUT)
@@ -159,6 +173,13 @@ static inline void i2c_ll_read_rxfifo(i2c_dev_t *hw, uint8_t *p, uint8_t n)
     memcpy(p, hw->rxf + hw->rxpos, n);
     hw->rxpos += n;
 }
+#define FAKE_NACK(hw)                                                                         \
+    do {                                                                                      \
+        (hw)->int_raw |= I2C_LL_INTR_NACK;                                                    \
+        if ((hw)->nack_with_complete)                                                         \
+            (hw)->int_raw |= I2C_LL_INTR_MST_COMPLETE | I2C_LL_INTR_END_DETECT;               \
+    } while (0)
+
 static inline bool i2c_ll_is_bus_busy(i2c_dev_t *hw) { return hw->bus_busy || hw->stuck_visible; }
 
 static inline void fake_run_list(i2c_dev_t *hw)
@@ -184,9 +205,11 @@ static inline void fake_run_list(i2c_dev_t *hw)
                     hw->cur = b >> 1;
                     hw->in_read = b & 1;
                     hw->first_write = true;
-                    if (!hw->present[hw->cur]) {
+                    if (hw->in_read)
+                        hw->read_addr_seen++;
+                    if (!hw->present[hw->cur] || (hw->in_read && hw->nack_read[hw->cur])) {
                         if (c.ack_en)
-                            hw->int_raw |= I2C_LL_INTR_NACK;
+                            FAKE_NACK(hw);
                         return;
                     }
                 } else if (hw->first_write) {
@@ -197,7 +220,7 @@ static inline void fake_run_list(i2c_dev_t *hw)
                 }
                 if (!is_addr && hw->nack_at_write[hw->cur] >= 0 &&
                     hw->writes_seen[hw->cur]++ == hw->nack_at_write[hw->cur]) {
-                    hw->int_raw |= I2C_LL_INTR_NACK;
+                    FAKE_NACK(hw);
                     return;
                 }
             }
@@ -216,8 +239,16 @@ static inline void fake_run_list(i2c_dev_t *hw)
             if (hw->last_read_acked)
                 fake_viol(hw, "STOP after a read whose last byte was ACKed");
             hw->last_read_acked = false;
+            if (hw->stop_hangs > 0) {
+                hw->stop_hangs--;
+                return;
+            }
             hw->stops++;
-            hw->bus_busy = false;
+            if (hw->stop_late) {
+                hw->busy_clear = true;
+            } else {
+                hw->bus_busy = false;
+            }
             hw->int_raw |= I2C_LL_INTR_MST_COMPLETE;
             return;
         case I2C_LL_CMD_END:
@@ -237,8 +268,13 @@ static inline void i2c_ll_start_trans(i2c_dev_t *hw)
         fake_viol(hw, "start with the controller clock off");
     if (FAKE_NEEDS_UPDATE && !hw->updated)
         fake_viol(hw, "start without an update of the registers");
+    if (hw->clr_pending)
+        fake_viol(hw, "a START while the hardware bus clear is still pulsing");
     hw->updated = false;
     hw->start_count++;
+    hw->cal_freq_at_start = (int)hw->cal_freq;
+    if (hw->clock)
+        *hw->clock += hw->seg_cost_us;
     hw->tout_at_start = hw->tout;
     if (hw->mode == FAKE_HANG)
         return;
@@ -259,6 +295,7 @@ static inline void fake_reset_registers(i2c_dev_t *hw)
     hw->master = hw->od = hw->arb = hw->fifo_mode = hw->ctrl_clock = hw->src_set = 0;
     hw->filter = hw->filter_set = hw->tout = 0;
     hw->int_ena = hw->int_raw = 0;
+    hw->clr_pending = false;
     hw->bus_busy = false;
     hw->txn = hw->txpos = hw->rxn = hw->rxpos = 0;
     hw->last_read_acked = false;
@@ -279,10 +316,17 @@ static inline void i2c_ll_master_clr_bus(i2c_dev_t *hw, uint32_t pulses, bool en
 }
 static inline bool i2c_ll_master_is_bus_clear_done(i2c_dev_t *hw)
 {
+#if defined(FAKE_S3)
+    (void)hw;
+    return false;
+#else
+    if (hw->clr_never_done)
+        return hw->clr_pending;
     if (hw->clr_pending && --hw->clr_polls <= 0) {
         hw->clr_pending = false;
         hw->sda_stuck = false;
         hw->stuck_visible = false;
     }
     return hw->clr_pending;
+#endif
 }
