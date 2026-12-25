@@ -493,6 +493,9 @@ void dsched_service_fire_locked(dsched_timer_t *tm, uint64_t now);
  * U3  dsched_g.hooks: written by dsched_init() and never again.
  * U4  dsched_g.stats counters: incremented under the lock; read unlocked by tests: a torn read is not
  *     possible on an aligned 32-bit word.
+ * U8  dsched_g.core[c].fault: set by dsched_stack_fault() from core c's own fault handler, above the interrupt
+ *     mask, where no lock may be taken; read and cleared by core c in dsched_switch() under the lock. Only
+ *     core c writes it outside the lock, one byte, and the handler returns into the switch on the same core.
  * U7  timer.cb: written once by dsched_timer_init() before the timer is shared and read by
  *     dsched_timer_start() to refuse an uninitialised timer; re-initialising a timer that is in use
  *     is a caller error, as for any object.
