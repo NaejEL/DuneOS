@@ -3,7 +3,7 @@
   sdk=pico-sdk, arch=arm_cortex_m   (RP2350, Cortex-M33 cores)
 
 Neutral tools only: the xPack Arm compiler and the pico-sdk register headers, fetched and
-pinned by `neutral_fetch.py` into one per-user folder. Nothing of Espressif is used and
+pinned by `_neutral_fetch.py` into one per-user folder. Nothing of Espressif is used and
 the PATH is never searched: a compiler found only there is reported and refused.
 
 Search order for the folder holding the tools: `DUNEOS_PICO_SDK_ROOT`, then the marker
@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 from ..constants import DUNEOS_ROOT
-from . import neutral_fetch as nf
+from . import _neutral_fetch as nf
 
 ARM_TOOL = "arm-none-eabi-gcc"
 ARM_PREFIX = "arm-none-eabi-"
@@ -160,7 +160,7 @@ def _not_yet(what: str) -> int:
 
 def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
                  sdkconfig: Path | None = None, stream=None, conformance: bool = False) -> int:
-    from . import pico_image
+    from . import _pico_image
     sdk = sdk_dir()
     if sdk is None:
         print(f"ERROR: {explain_missing()}", file=sys.stderr)
@@ -168,8 +168,8 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
     tc = find_compiler("arm_cortex_m", "rp2350")
     build_dir.mkdir(parents=True, exist_ok=True)
     try:
-        return pico_image.build(board_dir, build_dir, tc, sdk, conformance=conformance, stream=stream)
-    except pico_image.ImageError as exc:
+        return _pico_image.build(board_dir, build_dir, tc, sdk, conformance=conformance, stream=stream)
+    except _pico_image.ImageError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 

@@ -1,5 +1,5 @@
 # The neutral tools of the pico-sdk plugin, pinned (SCHED-02). One row per host system.
-# tools/dbt/toolchain/neutral_fetch.py checks size and sha256 of every download before it
+# tools/dbt/toolchain/_neutral_fetch.py checks size and sha256 of every download before it
 # unpacks anything. A host with no row is refused by name: add its row with the sha256 the
 # publisher gives for that file, never a checksum computed from an unchecked download.
 #

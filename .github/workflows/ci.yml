@@ -439,7 +439,7 @@ jobs:
       - name: Fetch the pinned tools
         run: |
           python -m pip install -c tools/constraints.txt pyyaml
-          python tools/dbt/toolchain/neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk
+          python tools/dbt/toolchain/_neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk
       - name: Build the image for ${{ matrix.board }}
         env:
           BOARD: ${{ matrix.board }}

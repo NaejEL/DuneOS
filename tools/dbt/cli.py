@@ -772,6 +772,11 @@ def main(argv=None) -> None:
              "statistics) or a tests/board/net_tune/<VARIANT>.defaults knob set; the default "
              "build directory and sdkconfig are untouched")
     p_flash_kernel.add_argument(
+        "--conformance", action="store_true",
+        help="OSAL conformance build in build-<board>.conformance/: the host's conformance suite "
+             "runs at boot on this board's cores and prints one line per test and a last line with "
+             "the totals; never a shipped configuration, the default build is untouched")
+    p_flash_kernel.add_argument(
         "--sd-probe", dest="sd_probe", action="store_true",
         help="SD lost-write probe kernel in build-<board>.sd-probe/ (one CMD25 refused on purpose, "
              "tests/board/sd-lost-write.yaml); never a shipped configuration")
@@ -779,9 +784,6 @@ def main(argv=None) -> None:
         "--ram", action="store_true",
         help="Load the RAM-only image (nothing is written to flash); only on a board whose chip "
              "can run from SRAM (the RP2350)")
-    p_flash_kernel.add_argument(
-        "--conformance", action="store_true",
-        help="Add the scheduler port's sources (platform/pico_sdk/conformance.txt) to the bare image")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

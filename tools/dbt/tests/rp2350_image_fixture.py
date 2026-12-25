@@ -35,9 +35,9 @@ def built_image(neutral_tools, regenerated_root, tmp_path_factory):
     if found is None:
         pytest.skip("the pinned arm compiler and pico-sdk are not fetched "
                     "(python3 tools/dbt.py setup); the arm-image CI job runs these")
-    from dbt.toolchain import pico_image
+    from dbt.toolchain import _pico_image
     tc, sdk = found
     out = tmp_path_factory.mktemp("rp2350-image")
-    rc = pico_image.build(regenerated_root / "boards" / BOARD, out, tc, sdk)
+    rc = _pico_image.build(regenerated_root / "boards" / BOARD, out, tc, sdk)
     assert rc == 0
     return out

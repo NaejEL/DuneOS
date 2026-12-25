@@ -5,7 +5,7 @@ The tools live in one per-user folder shared by every worktree:
 A download is unpacked only once its size and sha256 match the pin; a mismatch leaves
 nothing but the error. The PATH is never searched.
 
-    python3 tools/dbt/toolchain/neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk qemu-arm
+    python3 tools/dbt/toolchain/_neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk qemu-arm
 """
 
 import hashlib

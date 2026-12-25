@@ -10,7 +10,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).parent))
 
-from dbt.toolchain import pico_image  # noqa: E402
+from dbt.toolchain import _pico_image  # noqa: E402
 from rp2350_image_fixture import built_image, neutral_tools  # noqa: E402,F401
 
 # The datasheet's full -march string for Hazard3 (section 3.8.9, Control and status registers).
@@ -58,7 +58,7 @@ def test_the_common_files_compile_with_the_pinned_riscv_compiler(neutral_tools, 
     cc = pico_sdk.find_compiler("riscv32", "rp2350")["cc"]
     sources = [p for p in _tracked("arch/rp2350") if p.endswith(".c")] + list(COMMON_FILES)
     includes = [f"-I{d}" for d in (REPO_ROOT / "arch/rp2350/hal", REPO_ROOT / "platform/pico_sdk",
-                                   *pico_image.sdk_include_dirs(sdk))]
+                                   *_pico_image.sdk_include_dirs(sdk))]
     for src in sources:
         proc = subprocess.run(
             [str(cc), f"-march={HAZARD3_MARCH}", "-mabi=ilp32", "-std=gnu17", "-Os", "-Wall",
@@ -69,10 +69,10 @@ def test_the_common_files_compile_with_the_pinned_riscv_compiler(neutral_tools, 
 
 
 def test_the_link_map_checker_names_a_lock_and_an_unlisted_object():
-    allowed = pico_image.sdk_sources()
+    allowed = _pico_image.sdk_sources()
     bad = ("/x/pico_sdk_obj/spin_lock.o\n/x/pico_sdk_obj/clocks.o\n/x/pico_sdk_obj/extras.o\n"
            "/x/arch_rp2350_hal/hal_gpio.o\n")
-    problems = pico_image.check_link_map(bad, None, allowed)
+    problems = _pico_image.check_link_map(bad, None, allowed)
     assert any("spin_lock" in p for p in problems)
     assert any("extras" in p and "tracked list" in p for p in problems)
     assert not any("clocks" in p or "hal_gpio" in p for p in problems)
@@ -80,12 +80,12 @@ def test_the_link_map_checker_names_a_lock_and_an_unlisted_object():
 
 def test_the_built_image_links_only_listed_pico_sdk_objects(built_image):
     text = (built_image / "bare.map").read_text(encoding="utf-8", errors="replace")
-    listed = {Path(s).stem for s in pico_image.sdk_sources()}
+    listed = {Path(s).stem for s in _pico_image.sdk_sources()}
     linked = {Path(m).stem for m in re.findall(r"(\S+/pico_sdk_obj/\S+\.o)", text)}
     assert linked, "the map names no pico-sdk object: the check would see nothing"
     assert linked <= listed
-    assert pico_image.check_link_map(text, None, pico_image.sdk_sources()) == []
-    for word in pico_image.BANNED_SDK_NAMES:
+    assert _pico_image.check_link_map(text, None, _pico_image.sdk_sources()) == []
+    for word in _pico_image.BANNED_SDK_NAMES:
         assert not re.search(rf"pico_sdk_obj/\w*{word}\w*\.o", text), word
 
 
@@ -94,7 +94,7 @@ def test_no_source_writes_the_otp():
                      r"|hardware/otp|\bOTP_DATA_RAW_WRITE\b", re.I)
     for path in _code_files("arch/rp2350", "arch/arm_cortex_m", "platform/pico_sdk"):
         assert not otp.search(_blob(path)), path
-    for rel in pico_image.sdk_sources():
+    for rel in _pico_image.sdk_sources():
         assert "otp" not in rel.lower(), rel
 
 

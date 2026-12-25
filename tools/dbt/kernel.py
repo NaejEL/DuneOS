@@ -134,7 +134,6 @@ def cmd_flash_kernel(args) -> None:
     do_monitor = getattr(args, "monitor", False)
     no_psram_exec = getattr(args, "no_psram_exec", False)
     ram_load = getattr(args, "ram", False)
-    conformance = getattr(args, "conformance", False)
 
     # 1. Ensure board configured (auto-wizard if missing)
     board = ensure_board(console)
@@ -165,11 +164,9 @@ def cmd_flash_kernel(args) -> None:
         plugin.write_toolchain_path_marker(toolchain_root)
 
     board_dir = DUNEOS_ROOT / "boards" / board
-    for flag, wanted, attr in (("--ram", ram_load, "SUPPORTS_RAM_LOAD"),
-                               ("--conformance", conformance, "SUPPORTS_CONFORMANCE")):
-        if wanted and not getattr(plugin, attr, False):
-            sys.exit(f"ERROR: {flag} is not available on {board}: its chip ({cpu}) cannot do it. "
-                     "It exists for the RP2350 bare image.")
+    if ram_load and not getattr(plugin, "SUPPORTS_RAM_LOAD", False):
+        sys.exit(f"ERROR: --ram is not available on {board}: its chip ({cpu}) cannot do it. "
+                 "It exists for the RP2350 bare image.")
     if no_psram_exec and not _board_psram_app_exec(board_cfg):
         sys.exit(f"ERROR: --no-psram-exec has nothing to turn off: "
                  f"boards/{board}/board.yaml does not set psram_app_exec: true.")
@@ -181,7 +178,12 @@ def cmd_flash_kernel(args) -> None:
     if sd_probe and (net_tune or no_psram_exec):
         sys.exit("ERROR: --sd-probe is its own variant; combine it with neither --net-tune "
                  "nor --no-psram-exec.")
-    variant = (SD_PROBE_VARIANT if sd_probe else
+    conformance = getattr(args, "conformance", False)
+    if conformance and not getattr(plugin, "USES_SDKCONFIG", True):
+        if net_tune or no_psram_exec or sd_probe:
+            sys.exit("ERROR: --conformance is its own variant; it does not combine with "
+                     "--net-tune, --no-psram-exec or --sd-probe.")
+    variant = (SD_PROBE_VARIANT if sd_probe else "conformance" if conformance else
                NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None))
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
@@ -219,7 +221,8 @@ def cmd_flash_kernel(args) -> None:
     # 4. Build
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
-        build_kwargs = {"conformance": True} if conformance else {}
+        build_kwargs = ({"conformance": True}
+                        if conformance and not uses_sdkconfig else {})
         rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")

@@ -11,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import toolchain  # noqa: E402
-from dbt.toolchain import neutral_fetch as nf  # noqa: E402
+from dbt.toolchain import _neutral_fetch as nf  # noqa: E402
 from dbt.toolchain import pico_sdk  # noqa: E402
 
 
