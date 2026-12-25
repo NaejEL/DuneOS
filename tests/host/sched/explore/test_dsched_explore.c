@@ -79,6 +79,10 @@ int main(int argc, char **argv)
                 o.sleep_sets = must;
                 o.max_runs = must ? 0 : 200000;
                 o.max_seconds = must ? 1500 : 120;
+                const char *ms = getenv("EX_MUST_SECONDS");
+                if (must && ms != NULL) {
+                    o.max_seconds = (unsigned)strtoul(ms, NULL, 10);
+                }
             }
             ex_dfs(sc, &o, r);
             rc |= report(sc, strcmp(mode, "full") == 0 ? (o.max_preempt < 0 ? "dfs" : "dfs<=3p") : "dfs<=2p", r, strcmp(mode, "mutant") == 0);
