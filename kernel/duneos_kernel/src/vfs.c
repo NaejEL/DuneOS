@@ -441,7 +441,7 @@ static sdlw_t           s_lostwrite;
 static osal_spinlock_t  s_lostwrite_mux = OSAL_SPINLOCK_INIT;
 
 #ifdef SDPROBE_FAIL_CMD25
-/* Board-run probe, never a shipped build (DUNEOS_SD_PROBE=1 at configure): one CMD25 is refused
+/* Board-run probe, never a shipped build (`dbt flash kernel --sd-probe`): one CMD25 is refused
  * before it reaches the card, to prove a failed multi-block write reaches the caller. */
 static volatile bool s_probe_fail_cmd25;
 #endif
