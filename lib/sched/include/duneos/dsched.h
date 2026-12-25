@@ -50,6 +50,10 @@ extern "C" {
 
 #define DSCHED_FOREVER           UINT64_MAX
 
+/* A 64-bit field of an object that the 32-bit chips would align to 8 bytes: aligned to 4 instead, so
+ * the object sizes below hold (task 112 B, timer 32 B). The compiler loads it as two words. */
+typedef uint64_t dsched_u64_t __attribute__((aligned(4)));
+
 /* Error codes, to be returned negated. The values are Linux's; the OSAL backend maps each to errno. */
 #define DSCHED_EPERM        1
 #define DSCHED_EBUSY       16
@@ -118,7 +122,7 @@ typedef enum {
 
 typedef struct dsched_tq {
     dsched_node_t  node;                          /* dsched_timer.c; sorted by deadline, earliest first */
-    uint64_t       deadline;                      /* dsched_timer.c; absolute µs */
+    dsched_u64_t   deadline;                      /* dsched_timer.c; absolute µs */
     uint8_t        kind;                          /* dsched_tq_kind_t, fixed at init */
     uint8_t        state;                         /* dsched_tq_state_t */
     uint8_t        core;                          /* the queue it is in, while ARMED */
@@ -145,7 +149,7 @@ typedef enum {
 
 /* Fields the class code owns (S3). Contents may change in one announced commit. */
 typedef struct dsched_cls {
-    uint64_t vtime;                               /* ordinary: weighted consumed time */
+    dsched_u64_t vtime;                           /* ordinary: weighted consumed time */
     uint32_t budget_us;                           /* hard app: budget per window; 0 = none (trusted) */
     uint32_t period_us;                           /* length of the budget window */
     uint32_t left_us;                             /* budget left in this window */
@@ -182,7 +186,7 @@ typedef struct dsched_task {
     uint8_t         allowed;                      /* dsched_class.c: set of cores, bit n = core n */
     uint8_t         on_core;                      /* dsched.c: 0 = on no core, else core + 1: it is current there */
     uint8_t         pad;
-    uint64_t        consumed_us;                  /* dsched_class.c */
+    dsched_u64_t    consumed_us;                  /* dsched_class.c */
     dsched_cls_t    cls;                          /* dsched_class.c */
 } dsched_task_t;
 
