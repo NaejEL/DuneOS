@@ -67,7 +67,12 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
     return rel, {NET_TUNE_ENV: rel}
 
 
-_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV)
+# The OSAL conformance suite on the target: its own build directory, build-<board>.conformance/.
+CONFORMANCE_ENV = "DUNEOS_OSAL_CONFORMANCE"
+CONFORMANCE_VARIANT = "conformance"
+CONFORMANCE_OVERLAY = "sdkconfig.osal-conformance"
+
+_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, CONFORMANCE_ENV)
 
 
 def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
@@ -103,6 +108,8 @@ def _overlay_env(fn):
         tune = getattr(args, "net_tune", None)
         if tune:
             os.environ.update(net_tune_overlay(tune)[1])
+        if getattr(args, "conformance", False):
+            os.environ[CONFORMANCE_ENV] = "1"
         try:
             return fn(args)
         finally:
@@ -163,10 +170,17 @@ def cmd_flash_kernel(args) -> None:
     net_tune = getattr(args, "net_tune", None)
     if net_tune and no_psram_exec:
         sys.exit("ERROR: --net-tune and --no-psram-exec are two different variants; pick one.")
-    variant = NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None)
+    conformance = getattr(args, "conformance", False)
+    if conformance and (net_tune or no_psram_exec):
+        sys.exit("ERROR: --conformance is its own variant; it does not combine with "
+                 "--net-tune or --no-psram-exec.")
+    variant = (CONFORMANCE_VARIANT if conformance else
+               NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None))
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
+    if conformance:
+        extra = [DUNEOS_ROOT / CONFORMANCE_OVERLAY]
     if net_tune:
         extra = [DUNEOS_ROOT / net_tune_overlay(net_tune)[0]]
 

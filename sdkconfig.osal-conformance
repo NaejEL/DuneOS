@@ -1,0 +1,6 @@
+# OSAL conformance overlay — NOT a shipped configuration.
+# Applied after sdkconfig.defaults and the board fragment only when DUNEOS_OSAL_CONFORMANCE=1 is
+# set (platform/esp_idf/setup.cmake), which `python3 tools/dbt.py flash kernel --build-only
+# --conformance` does in its own build directory, build-<board>.conformance/.
+
+CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE=y

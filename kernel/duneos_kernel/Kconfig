@@ -600,4 +600,24 @@ config DUNEOS_DIAG_BLE_PROBE_DELAY_S
         Time left to the operator to bring WiFi up (or leave it off) before
         the probe classifies the WiFi state and enters the BT states.
 
+config DUNEOS_DIAG_OSAL_CONFORMANCE
+    bool "OSAL conformance suite on the target (diagnostic build only)"
+    default n
+    help
+        Runs tests/host/osal_conformance_suite.c, the suite the host backends run, on this board's
+        FreeRTOS backend and cores, at boot: one result line per test on the console and in klog,
+        then a last line with the totals. Writes no file, opens no device, drives no pin. Set only
+        by sdkconfig.osal-conformance, which platform/esp_idf/setup.cmake applies when
+        DUNEOS_OSAL_CONFORMANCE=1 is in the environment (`dbt flash kernel --conformance`, in its
+        own build directory). Never enable it in a shipped configuration: it replaces the kernel's
+        stack-overflow handler and loads the cores with test tasks.
+
+config DUNEOS_OSAL_CONFORMANCE_DELAY_S
+    int "Seconds after boot before the suite runs"
+    depends on DUNEOS_DIAG_OSAL_CONFORMANCE
+    default 5
+    range 0 600
+    help
+        Time left to the boot to settle: the suite's priority tests need the cores to themselves.
+
 endmenu

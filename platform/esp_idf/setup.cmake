@@ -43,6 +43,13 @@ if(NOT "$ENV{DUNEOS_BLE_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_BLE_PROBE}" STR
     list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.ble-probe")
 endif()
 
+# OSAL conformance build: the suite of tests/host on this board's backend, opt-in and never
+# shipped. Reached only through `dbt flash kernel --conformance`, which gives it its own build dir
+# and sdkconfig.
+if(NOT "$ENV{DUNEOS_OSAL_CONFORMANCE}" STREQUAL "" AND NOT "$ENV{DUNEOS_OSAL_CONFORMANCE}" STREQUAL "0")
+    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.osal-conformance")
+endif()
+
 # PSRAM-EXEC-01 A/B build: the opt-out of `psram_app_exec: true` in board.yaml, never
 # the default. Reached only through `dbt flash kernel --no-psram-exec`, which gives it
 # its own build dir and sdkconfig; the overlay comes last so it wins over the board fragment.
