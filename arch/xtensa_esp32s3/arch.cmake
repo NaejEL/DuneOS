@@ -23,7 +23,6 @@ endif()
 # HAL source implementations.  Public headers live in duneos_kernel/include/duneos/
 # with no ESP-IDF types; ESP-IDF is contained entirely in these .c files.
 list(APPEND DUNEOS_KERNEL_SRCS
-    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap_map.c"  # the S3's idle RAM; empty on every other chip
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
@@ -110,6 +109,36 @@ if(CONFIG_DUNEOS_DRV_BACKLIGHT)
     endif()
 endif()
 
+# HAL-LL-01 LL-6 comparison builds, never a shipped image: DUNEOS_HAL_UART_BACKEND=idf in the
+# environment of the configure builds the previous UART-driver backend (hal_uart_idf.c) instead of
+# hal_uart.c, DUNEOS_HAL_UART_PROBE=1 adds the register read-back probe (hal_uart_probe.c). The
+# environment is re-read on every configure and recorded in the cache, as the PWM one is.
+if("$ENV{DUNEOS_HAL_UART_BACKEND}" STREQUAL "idf")
+    set(_hal_uart_idf ON)
+else()
+    set(_hal_uart_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_UART_PROBE} AND NOT "$ENV{DUNEOS_HAL_UART_PROBE}" STREQUAL "0")
+    set(_hal_uart_probe ON)
+else()
+    set(_hal_uart_probe OFF)
+endif()
+if(NOT "${_hal_uart_idf}/${_hal_uart_probe}" STREQUAL "${DUNEOS_HAL_UART_BUILT}")
+    message(STATUS "DUNEOS_HAL_UART idf/probe: ${DUNEOS_HAL_UART_BUILT} -> ${_hal_uart_idf}/${_hal_uart_probe}")
+endif()
+set(DUNEOS_HAL_UART_BUILT "${_hal_uart_idf}/${_hal_uart_probe}" CACHE INTERNAL "UART backend and probe of the last configure")
+if(_hal_uart_idf OR _hal_uart_probe)
+    message(WARNING "DUNEOS_HAL_UART: this is a comparison build, not a shipped image")
+endif()
+if(_hal_uart_idf)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart_idf.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart.c")
+endif()
+if(_hal_uart_probe)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_uart_probe.c")
+endif()
+
 # OSAL-04: the portable WiFi driver reaches IDF's lwIP start and the raw 802.11
 # transmit (with the blob-internal frame-check override that -zmuldefs allows)
 # only through these two files.
@@ -167,7 +196,8 @@ endif()
 list(APPEND DUNEOS_KERNEL_REQUIRES
     xtensa              # kernel/duneos_kernel/src/supervisor.c:55
     esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq; hal/hal_sleep.c — esp_sleep.h
-    esp_driver_uart     # hal/hal_uart.c:9
+    esp_hal_uart        # hal/hal_uart.c (hal/uart_ll.h, hal/uart_periph.h)
+    esp_driver_uart     # hal/hal_uart_idf.c:9, the comparison backend; ESP-IDF's console file still calls it
     esp_driver_gpio     # hal/hal_gpio.c:9
     esp_hal_gpio        # hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_driver_i2c      # hal/hal_i2c.c:9

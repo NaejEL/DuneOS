@@ -126,7 +126,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_sleep.c` | api, cfg, inc | HAL | port | deep sleep (ADR 067): ext1 wake on one RTC GPIO with its RTC pull, RTC peripherals and slow memory kept on, timer wake, wake-cause read; the P4 has deep sleep with a different RTC GPIO map and `lp` domains, rewrite the pin arming |
 | `arch/xtensa_esp32s3/hal/hal_spi.c` | api, inc | HAL | port | `spi_master` unchanged; copy |
 | `arch/xtensa_esp32s3/hal/hal_time.c` | api, inc | HAL | port | `esp_timer` unchanged; copy |
-| `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc | HAL | port | `driver/uart` unchanged; copy |
+| `arch/xtensa_esp32s3/hal/hal_uart.c` | api, inc | HAL | port | `hal/uart_ll.h` on the ESP32, S3 and P4 (LL-6); copy |
 | `arch/xtensa_esp32s3/hal/ll_idf.h` | api, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation; another SDK writes its own |
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |

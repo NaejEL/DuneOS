@@ -53,6 +53,12 @@ static inline bool ll_clk_src_enable(int src)
     return esp_clk_tree_enable_src((soc_module_clk_t)src, true) == ESP_OK;
 }
 
+/* Give back one reference taken with ll_clk_src_enable. */
+static inline void ll_clk_src_disable(int src)
+{
+    (void)esp_clk_tree_enable_src((soc_module_clk_t)src, false);
+}
+
 /* Route a peripheral output signal to a pad through the GPIO matrix, and reserve the pad's
  * output path the way ESP-IDF's drivers do, so a second user is warned about. */
 static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)
@@ -66,4 +72,18 @@ static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)
 static inline void ll_gpio_release(int gpio)
 {
     (void)esp_gpio_revoke(BIT64(gpio));
+}
+
+/* Interrupt lines: esp_intr_alloc owns them, whoever uses them. Same arguments as ESP-IDF's. */
+#include "esp_intr_alloc.h"
+
+static inline esp_err_t ll_intr_alloc(int source, int flags, intr_handler_t handler, void *arg,
+                                      intr_handle_t *ret_handle)
+{
+    return esp_intr_alloc(source, flags, handler, arg, ret_handle);
+}
+
+static inline esp_err_t ll_intr_free(intr_handle_t handle)
+{
+    return esp_intr_free(handle);
 }

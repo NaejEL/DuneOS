@@ -4,7 +4,7 @@
  * DuneOS Hardware Interface — UART
  *
  * Pure-C API: no esp_err_t, no proprietary types.
- * The ESP-IDF implementation lives in arch/xtensa_esp32s3/hal/hal_uart.c.
+ * The implementation lives in arch/xtensa_esp32s3/hal/hal_uart.c (on hal/uart_ll.h).
  *
  * Returns: 0 / pointer on success; -1 / NULL on failure (sets errno).
  */
@@ -57,3 +57,9 @@ int duneos_hal_uart_flush_rx(duneos_hal_uart_t *h);
 /* Wait until the transmitter is idle, at most timeout_ms. -1 with errno
  * ETIMEDOUT when it is not. */
 int duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t timeout_ms);
+
+/* Write to the UART that carries ESP-IDF's console, as one piece that no other writer of the
+ * port can cut, with '\n' sent as the console's line ending. For the log: the kernel sends it
+ * here once the port is open and falls back to the console file while it is not. Returns the
+ * bytes taken, or -1 with errno ENODEV when no port opened with use_as_console is the console. */
+int duneos_hal_uart_console_write(const void *buf, size_t len);

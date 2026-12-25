@@ -95,6 +95,20 @@ A DuneOS driver needs: one structure of about 48 B, the 256 B receive ring fille
 
 It does not remove the archive: ESP-IDF's console component links `uart_vfs.c`, whose `select` and terminal functions call `uart.c`. Most of the 361 B of statics and part of the 14810 B of flash stay. Only a kernel with `CONFIG_ESP_CONSOLE_NONE` drops them, and it loses the panic text on the port: not proposed.
 
+### LL-6 UART, result of the build (2026-12-25)
+
+Kernel image and static sections, `hal_uart.c` on `uart_ll` against the same tree built with `DUNEOS_HAL_UART_BACKEND=idf` (ESP-IDF 6.1.1, no warning in either build). Heap is not in this table: the computed 1116 B at idle on the Core waits for the board.
+
+| Board | image, bytes | `.dram0.data` + `.bss` | `.iram0.text` |
+| --- | --- | --- | --- |
+| M5Stack Core | -18784 | 0 | 0 |
+| KinCony A16 | -18688 | -8 | 0 |
+| CardPuter | -19648 | -336 | 0 |
+| T-Embed | -19600 | -320 | 0 |
+| Guition | -18384 | -600 | -264 |
+
+The static RAM of the Core does not move because ESP-IDF's console file still links `uart.c` (point above).
+
 ### LL-4 RMT, block by block (Core, one strip open)
 
 | Block | Bytes | With header | Source |

@@ -65,7 +65,7 @@ TESTS += test_share_path
 TESTS += test_pinmux test_drv_i2c_ungrouped
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
-TESTS += test_hal_ll_pwm
+TESTS += test_hal_ll_pwm test_hal_ll_uart
 
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
@@ -779,6 +779,19 @@ test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
 
 test_hal_ll_pwm: test_hal_ll_pwm.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_pwm_div.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/arch/xtensa_esp32s3/hal test_hal_ll_pwm.c -o $@
+
+# HAL-LL-01 LL-6: the shipped hal_uart.c against a register-level model of the UART block. It is
+# compiled from a copy placed in its own directory, so that its quoted include of ll_idf.h finds
+# the stand-in of stubs_uart_ll/ and not the real header next to it.
+UARTLL_BUILD := build_hal_ll_uart
+UARTLL_SRC   := $(ROOT)/arch/xtensa_esp32s3/hal/hal_uart.c
+$(UARTLL_BUILD)/hal_uart_under_test.c: $(UARTLL_SRC)
+	mkdir -p $(UARTLL_BUILD)
+	cp $< $@
+test_hal_ll_uart: test_hal_ll_uart.c $(UARTLL_BUILD)/hal_uart_under_test.c $(KSRC)/osal_pthread.c \
+                  $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/*.h) $(KINC)/duneos/hal_uart.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_uart_ll -I$(UARTLL_BUILD) -I$(KINC) test_hal_ll_uart.c \
+	    $(KSRC)/osal_pthread.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
@@ -2024,7 +2037,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -rf posix_suite/scratch
+	rm -rf posix_suite/scratch $(UARTLL_BUILD)
 	rm -f frt_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker

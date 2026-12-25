@@ -357,7 +357,7 @@ WAIVERS = (
         "arch/xtensa_esp32s3/hal/hal_uart.c",
         "DEFAULT_RX_BUF_SIZE", "256",
         "False positive: the ESP-IDF ring length used when the caller passes "
-        "rx_buf_size 0 (hal_uart.c:35) — a RAM capacity, not board wiring. No "
+        "rx_buf_size 0 (hal_uart.c) — a RAM capacity, not board wiring. No "
         "generator emits a receive-buffer length; the board's UART quantities "
         "are DUNEOS_UART{i}_{TX,RX}_PIN and _BAUD.",
     ),

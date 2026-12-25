@@ -10,6 +10,10 @@
 #include "vfs_esp.h"
 
 #include <errno.h>
+#include <fcntl.h>
+#include <string.h>
+
+#include "sdkconfig.h"
 #include <reent.h>
 #include <stdarg.h>
 
@@ -23,6 +27,12 @@ static int fail(void)
 static int pt_open(void *ctx, const char *path, int flags, int mode)
 {
     (void)ctx;
+#if CONFIG_ESP_CONSOLE_UART_NUM >= 0
+    /* The UART belongs to hal_uart.c: ESP-IDF's file would read the FIFO under its interrupt. */
+    if ((flags & O_ACCMODE) != O_WRONLY &&
+        (!strcmp(path, "/dev/console") || !strncmp(path, "/dev/uart", 9)))
+        return -EACCES;
+#endif
     int h = __real__open_r(__getreent(), path, flags, mode);
     return h < 0 ? fail() : h;
 }

@@ -1,0 +1,80 @@
+"""HAL-LL-01 LL-6: the host UART test (tests/host/test_hal_ll_uart.c) must catch a broken hal_uart.c.
+
+Each mutation breaks one rule the way in over the serial line depends on (the console is never
+reset, bytes in flight keep their rate, a baud change loses nothing, a flood recovers, a write is
+never cut by another, a read is bounded in time...). The mutated copy of the shipped file is built
+into the same test and the test must fail: a mutation that passes means the test is blind there.
+"""
+import concurrent.futures
+import pathlib
+import subprocess
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+HOST = ROOT / "tests" / "host"
+SHIPPED = ROOT / "arch" / "xtensa_esp32s3" / "hal" / "hal_uart.c"
+
+# name: (text in hal_uart.c, replacement)
+MUTATIONS = {
+    "isr_never_clears_status": ("    uart_ll_clr_intsts_mask(h->hw, st);\n    }\n", "    }\n"),
+    "ring_full_never_stalls": ("h->rx_stalled = true;", "h->rx_stalled = false;"),
+    "console_port_is_reset": ("    if (h->console) {\n        (void)tx_idle_wait", "    if (false) {\n        (void)tx_idle_wait"),
+    "no_drain_before_the_divider_moves": ("(void)tx_idle_wait(h, TAKEOVER_DRAIN_MS);", "(void)0;"),
+    "write_without_the_lock": ("    (void)osal_mutex_lock(h->tx_lock);\n    tx_put(h, buf, len);", "    tx_put(h, buf, len);"),
+    "console_line_ends_in_lf": ('#define CONSOLE_NL "\\r\\n"', '#define CONSOLE_NL "\\n"'),
+    "read_wait_too_short": ("#define RX_WAIT_MS          100u", "#define RX_WAIT_MS          10u"),
+    "configure_resets_the_fifo": ("    if (ok) {\n        uart_ll_set_data_bit_num", "    if (ok) {\n        uart_ll_rxfifo_rst(h->hw);\n        uart_ll_set_data_bit_num"),
+    "drain_never_gives_up": ("        if (osal_uptime_ms() - start >= timeout_ms)\n            return -ETIMEDOUT;", "        if (osal_uptime_ms() - start >= timeout_ms && !start)\n            return -ETIMEDOUT;"),
+    "stale_fifo_kept_at_init": ("    uart_ll_rxfifo_rst(hw);\n    uart_ll_set_rx_tout", "    uart_ll_set_rx_tout"),
+    "full_threshold_back_to_idf": ("#define RX_FULL_THRESH      64u", "#define RX_FULL_THRESH      120u"),
+    "flush_keeps_the_ring": ("    h->rx_head = 0;\n    h->rx_cnt = 0;\n", ""),
+    "sink_survives_deinit": ("        __atomic_store_n(&s_console, NULL, __ATOMIC_RELEASE);\n    /* A writer", "    /* A writer"),
+    "sink_without_use_as_console": ("if (cfg->use_as_console && h->console)", "if (h->console)"),
+    "every_port_is_the_console": ("h->console = cfg->port == CONFIG_ESP_CONSOLE_UART_NUM;", "h->console = true;"),
+}
+
+
+def _build_and_run(workdir, source, timeout=25):
+    workdir.mkdir(parents=True, exist_ok=True)
+    (workdir / "hal_uart_under_test.c").write_text(source)
+    exe = workdir / "t"
+    cc = subprocess.run(
+        ["gcc", "-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
+         "-D_POSIX_C_SOURCE=200809L", "-pthread", f"-I{HOST / 'stubs_uart_ll'}", f"-I{workdir}",
+         f"-I{ROOT / 'kernel' / 'duneos_kernel' / 'include'}", f"-I{HOST}",
+         str(HOST / "test_hal_ll_uart.c"),
+         str(ROOT / "kernel" / "duneos_kernel" / "src" / "osal_pthread.c"), "-o", str(exe)],
+        capture_output=True, text=True)
+    if cc.returncode != 0:
+        return "build", cc.stderr[-600:]
+    try:
+        run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return "hang", ""
+    return ("pass" if run.returncode == 0 else "fail"), run.stderr[-300:]
+
+
+@pytest.fixture(scope="module")
+def results(tmp_path_factory):
+    base = tmp_path_factory.mktemp("uart_mut")
+    text = SHIPPED.read_text()
+    jobs = {}
+    for name, (old, new) in MUTATIONS.items():
+        assert text.count(old) == 1, f"{name}: the mutated text is not in hal_uart.c exactly once"
+        jobs[name] = text.replace(old, new)
+    out = {"baseline": _build_and_run(base / "baseline", text)}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {n: pool.submit(_build_and_run, base / n, s) for n, s in jobs.items()}
+        out.update({n: f.result() for n, f in futures.items()})
+    return out
+
+
+def test_the_shipped_file_passes_the_host_test(results):
+    assert results["baseline"][0] == "pass", results["baseline"][1]
+
+
+@pytest.mark.parametrize("name", sorted(MUTATIONS))
+def test_a_broken_hal_uart_is_caught(results, name):
+    verdict, detail = results[name]
+    assert verdict in ("fail", "hang"), f"{name} was not caught ({verdict}): {detail}"
