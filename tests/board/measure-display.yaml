@@ -8,7 +8,7 @@
 # project/latency-runs/ and project/latency-ledger.md.
 #
 # For the MIPI-DSI panel of the Guition use tests/board/measure-display-dsi.yaml.
-# gfx_demo is a user app: deploy it to the card first.
+# The launcher owns the screen where a profile starts it: the script stops it. gfx_demo is a user app: deploy it to the card first.
 # What the kernel does here: `echo reset > /tmp/measure.ctl` zeroes the counters and starts a run, `echo dump`
 # writes /run/measure (results) and `echo census` writes /run/measure_census (every task and interrupt with its
 # core and priority). Nothing sounds, no motor turns, and no network name or password is in this file:
@@ -19,6 +19,9 @@ steps:
     timeout: 60
   - kind: reboot
     timeout: 120
+  - kind: run
+    command: stop launcher
+    status: any
   - kind: sleep
     seconds: 20
   - kind: run
