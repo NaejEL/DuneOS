@@ -433,6 +433,11 @@ dsched_task_t *dsched_place_steal_locked(unsigned c)
 }
 #endif
 
+void dsched_place_kick_idle_locked(dsched_task_t *t)
+{
+    (void)t;
+}
+
 void dsched_place_notify_locked(dsched_task_t *t)
 {
     if (t->cls.flags & CLS_NEW) {

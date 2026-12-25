@@ -16,7 +16,7 @@ test_dsched_$(1)_$(2): sched/test_dsched_$(1).c sched/sim/sim.c $(SCHED_SRC) $(S
 	    sched/sim/sim.c $(SCHED_SRC) -o $$@
 endef
 
-SCHED_S1_SUITES := core timer task trace
+SCHED_S1_SUITES := core timer task trace review
 SCHED_S1_TESTS  := $(foreach s,$(SCHED_S1_SUITES),$(foreach n,1 2 4,test_dsched_$(s)_$(n)))
 $(foreach s,$(SCHED_S1_SUITES),$(foreach n,1 2 4,$(eval $(call SCHED_SIMTEST,$(s),$(n)))))
 TESTS += $(SCHED_S1_TESTS)
