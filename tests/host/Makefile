@@ -1980,6 +1980,7 @@ test_imu_mpu: test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9
 	    test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9250.c -lm -o $@
 
 include bala.mk
+include sched/*.mk
 
 test: all
 	@rc=0; \
