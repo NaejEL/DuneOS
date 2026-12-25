@@ -35,7 +35,7 @@ def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
 
 NO_PSRAM_EXEC_ENV = "DUNEOS_NO_PSRAM_EXEC"
 NO_PSRAM_EXEC_VARIANT = "no-psram-exec"
-NO_PSRAM_EXEC_OVERLAY = "sdkconfig.no-psram-exec"
+NO_PSRAM_EXEC_OVERLAY = "kconfig/sdkconfig.no-psram-exec"
 
 
 def _board_psram_app_exec(board_cfg: dict) -> bool:
@@ -43,23 +43,17 @@ def _board_psram_app_exec(board_cfg: dict) -> bool:
 
 
 # NET-RAM-01: a kernel variant with a named knob set, in its own build directory.
-# `probe` is the calibration build (sdkconfig.net-ram-probe: lwIP and memp statistics);
+# `probe` is the calibration build (kconfig/sdkconfig.net-ram-probe: lwIP and memp statistics);
 # any other name is a tracked tests/board/net_tune/<name>.defaults overlay.
 NET_TUNE_PROBE = "probe"
 NET_TUNE_PROBE_ENV = "DUNEOS_NET_RAM_PROBE"
 NET_TUNE_ENV = "DUNEOS_NET_TUNE"
-NET_TUNE_PROBE_OVERLAY = "sdkconfig.net-ram-probe"
+NET_TUNE_PROBE_OVERLAY = "kconfig/sdkconfig.net-ram-probe"
 NET_TUNE_DIR = "tests/board/net_tune"
 
 
-# Overlays of USB experiments whose Kconfig options are gone: the files are still tracked, nothing
-# builds them, and --net-tune neither offers nor accepts their names.
-NET_TUNE_RETIRED = frozenset({"usb-fallback-fifo", "usb-fallback-ep0fix", "usb-fallback-cachefix"})
-
-
 def net_tune_variants(root=DUNEOS_ROOT) -> list[str]:
-    return sorted(p.stem for p in (root / NET_TUNE_DIR).glob("*.defaults")
-                  if p.stem not in NET_TUNE_RETIRED)
+    return sorted(p.stem for p in (root / NET_TUNE_DIR).glob("*.defaults"))
 
 
 def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
@@ -67,7 +61,7 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
     if name == NET_TUNE_PROBE:
         return NET_TUNE_PROBE_OVERLAY, {NET_TUNE_PROBE_ENV: "1"}
     rel = f"{NET_TUNE_DIR}/{name}.defaults"
-    if name in NET_TUNE_RETIRED or not (root / rel).is_file():
+    if not (root / rel).is_file():
         known = ", ".join([NET_TUNE_PROBE] + net_tune_variants(root))
         sys.exit(f"ERROR: no network tuning variant '{name}' ({rel} is missing). Known: {known}")
     return rel, {NET_TUNE_ENV: rel}

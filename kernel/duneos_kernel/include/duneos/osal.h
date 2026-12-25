@@ -89,8 +89,10 @@ typedef struct {
 /* --- Tasks -----------------------------------------------------------------
  * Equal priorities are time-sliced [C6]. A task function never returns: it ends with osal_task_delete(NULL) [C1, C3].
  * Delete of another task is complete when it returns [C2]; suspend does not
- * nest and osal_task_suspend(NULL) blocks until resumed [C4]. Neither is called
- * inside a critical section [C9]. */
+ * nest and osal_task_suspend(NULL) blocks until resumed [C4]. osal_task_suspend of
+ * another task returns once that task runs on no core: from then on it can be
+ * checked, resumed or deleted without a race against a core still running it [C20].
+ * None of the three is called inside a critical section [C9]. */
 int  osal_task_create_static(const osal_task_config_t *cfg, osal_task_t *out_handle);
 int  osal_task_create(const osal_task_config_t *cfg, osal_task_t *out_handle);
 void osal_task_delete(osal_task_t handle);
@@ -112,6 +114,13 @@ typedef void (*osal_timer_cb_t)(void *arg);
 osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_reload,
                                osal_timer_cb_t cb, void *arg);
 int  osal_timer_start(osal_timer_t timer);
+/* The same, in caller-owned storage (osal_static_timer_t), never freed; the callback is
+ * called with NULL, so the storage is the RTOS's own timer and nothing more. And a start
+ * from an interrupt, in the ISR-safe subset [C7, C8]. *higher_prio_task_woken is written
+ * when the pointer is non-NULL. 0, or -ENOSPC when the timer service has no room. */
+osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool auto_reload,
+                                      osal_timer_cb_t cb, osal_static_timer_t *storage);
+int  osal_timer_start_from_isr(osal_timer_t timer, bool *higher_prio_task_woken);
 
 /* --- Memory ----------------------------------------------------------------
  * Exactly one capability class per call (ADR 003, addendum OSAL-02). The
@@ -156,16 +165,23 @@ osal_mutex_t osal_mutex_create(void);
 int  osal_mutex_lock(osal_mutex_t mutex);
 int  osal_mutex_trylock(osal_mutex_t mutex);
 int  osal_mutex_unlock(osal_mutex_t mutex);
+/* Like osal_mutex_lock, waiting at most timeout_ms (0 never blocks, OSAL_WAIT_FOREVER
+ * waits for ever): 0, or -ETIMEDOUT when it was not obtained [C10]. */
+int  osal_mutex_lock_timeout(osal_mutex_t mutex, uint32_t timeout_ms);
 void osal_mutex_destroy(osal_mutex_t mutex);
 
 /* --- Binary + counting semaphores: binary starts empty, give past the maximum
- *     is -EOVERFLOW [C11]. The _from_isr form is in the ISR-safe subset [C7]. */
+ *     is -EOVERFLOW [C11]. A give publishes the caller's earlier writes [C21]. The _from_isr form is in the ISR-safe subset [C7]. */
 osal_sem_t osal_sem_create_binary(void);
 osal_sem_t osal_sem_create_counting(uint32_t max_count, uint32_t initial_count);
 int  osal_sem_take(osal_sem_t sem, uint32_t timeout_ms);
 int  osal_sem_give(osal_sem_t sem);
 int  osal_sem_give_from_isr(osal_sem_t sem, bool *higher_prio_task_woken);
 void osal_sem_destroy(osal_sem_t sem);
+/* A binary semaphore in caller-owned storage (osal_static_sem_t, from the backend), for
+ * what must exist at a fixed address and cost no heap: same rules as
+ * osal_sem_create_binary [C11]. NULL when storage is NULL. It is never destroyed. */
+osal_sem_t osal_sem_create_binary_static(osal_static_sem_t *storage);
 
 /* --- Queues / mailboxes (IPC): FIFO, copying, -ETIMEDOUT when full or empty [C12];
  *     _from_isr is in the ISR-safe subset [C7] ------------------------------- */
@@ -237,7 +253,9 @@ int        osal_idle_hook_register(void (*hook)(void));
  * osal_task_current, osal_task_name (NULL = the calling task),
  * osal_task_stack_high_water (bytes [C13]), osal_core_id, osal_yield_from_isr,
  * osal_delay_ms, osal_uptime_ms, osal_critical_enter/_exit, osal_critical_enter_isr/
- * _exit_isr and osal_panic_print. */
+ * _exit_isr, osal_critical_enter_safe/_exit_safe (a section entered from a task or from
+ * an interrupt of the same core, whichever the caller is in: the _isr pair is for code
+ * that is always in one, [C9]) and osal_panic_print. */
 
 #ifdef __cplusplus
 }

@@ -13,12 +13,12 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap \
+           test_fs_perm test_sh_rights test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap test_app_arena \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
+           test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_pin_raw test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
@@ -28,11 +28,13 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_msc_guard test_mtp test_sd_admin test_sd_lostwrite test_sd_cli test_i2c_cli test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
-           test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single test_exec_pool_s3 test_exec_write \
-           test_child_wait test_child_background test_shell_run01 test_shell_run01_sh test_shell_run01_old test_shell_fit01 test_shell_fit01_old test_shell_fit01_vars_old test_shell_fit01_vars_sh test_shell_session test_shell_blocking test_start_stop_daemon test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
+           test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single \
+           test_exec_pool_s3 test_exec_write test_child_wait test_child_background test_shell_run01 test_shell_run01_sh test_shell_run01_old test_sh_restricted \
+           test_shell_fit01 test_shell_fit01_old test_shell_fit01_vars_old test_shell_fit01_vars_sh test_shell_session test_shell_blocking test_start_stop_daemon \
+           test_stdout_relay test_shell_wait test_bin_pipeline test_exec_psram \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
-           test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness
+           test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness test_auth
 
 # SCHED-02
 TESTS += test_bare_image
@@ -404,6 +406,12 @@ test_share_path: test_share_path.c $(ROOT)/libdune/src/libdune_share.c \
 # -Werror here is what keeps fs_perm.c free of ESP-IDF and FreeRTOS.
 KSRC := $(ROOT)/kernel/duneos_kernel/src
 KINC := $(ROOT)/kernel/duneos_kernel/include
+SH_DIR := $(ROOT)/apps/system/bin/sh
+
+test_sh_rights: test_sh_rights.c $(SH_DIR)/sh_rights.h $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h tassert.h
+	$(CC) $(CFLAGS) -I$(SH_DIR) -I$(KINC) test_sh_rights.c $(KSRC)/fs_perm.c \
+	    -Wl,--wrap=getppid -Wl,--wrap=open -o $@
+
 test_fs_perm: test_fs_perm.c $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h \
               $(KINC)/duneos/abi.h tassert.h
 	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_DRV_COMPANION=1 -I$(KINC) test_fs_perm.c $(KSRC)/fs_perm.c -o $@
@@ -828,6 +836,12 @@ test_shell_run01_sh: $(SHELL_RUN01_DEPS)
 	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_SH $(SHELL_INCS) -Wl,--wrap=close \
 	    test_shell_run01.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
 
+test_sh_restricted: test_sh_restricted.c $(SHELL_STUB_SRC) stubs/close_eio.c $(KSRC)/fs_perm.c \
+                    $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) \
+                    $(wildcard $(ROOT)/apps/system/bin/sh/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_SH $(SHELL_INCS) -I$(ROOT)/apps/system/bin/sh -Wl,--wrap=close \
+	    test_sh_restricted.c shell_stubs.c stubs/close_eio.c $(KSRC)/fs_perm.c $(ROOT)/sdk/re/glob.c -o $@
+
 test_shell_run01_old: $(SHELL_RUN01_DEPS)
 	$(CC) $(CFLAGS) -Wno-error=format-truncation -DSHELL_OLD_BUILD $(SHELL_INCS) -Wl,--wrap=close \
 	    test_shell_run01.c shell_stubs.c stubs/close_eio.c $(ROOT)/sdk/re/glob.c -o $@
@@ -918,14 +932,6 @@ test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/std
 
 test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
-
-# BLE-01: the measurement probe's state sequencing and result record, from the
-# SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
-# so only ble_probe.c touches the BT stack.
-DIAG_DIR := $(KSRC)/diag
-test_ble_probe_model: test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c \
-                      $(DIAG_DIR)/ble_probe_model.h tassert.h
-	$(CC) $(CFLAGS) -I$(DIAG_DIR) test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c -o $@
 
 # AUDIO-01: /dev/dsp's OSS negotiation, from the SHIPPED kernel source. -Werror
 # here is what keeps pcm_params.c free of ESP-IDF and FreeRTOS.
@@ -1498,8 +1504,10 @@ test_osal_misc: test_osal_misc.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 
 # OSAL-05A: the backend contract (ADR 050) as a suite that sees only duneos/osal.h, run on the
 # host pthread backend, single-core (the runner asserts OSAL_NUM_CORES == 1 at compile time).
+# The suite is also syntax-checked for two cores, so the two-core tests cannot rot unseen.
 test_osal_conformance: test_osal_conformance.c osal_conformance_runner.c osal_conformance_suite.c \
                        osal_conformance.h $(OSAL_SRC) $(OSAL_HDR)
+	$(CC) $(CFLAGS) -fsyntax-only -DOSAL_NUM_CORES=2 -I$(KINC) -I. osal_conformance_suite.c
 	$(CC) $(CFLAGS) -pthread -I$(KINC) -I. test_osal_conformance.c osal_conformance_runner.c \
 	    osal_conformance_suite.c $(OSAL_SRC) -o $@
 
@@ -2373,3 +2381,21 @@ test_shell_tty: test_shell_tty.c $(SHELL_STUB_SRC) \
 bin_rb: bin_host_main.c $(BINSRC)/rb/rb.c $(XYM_SRC) $(XYM_DIR)/xym_tty.c $(XYM_HDR) $(KINC)/duneos/bin_args.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(BINFLAGS) -I$(XYM_DIR)/include bin_host_main.c $(BINSRC)/rb/rb.c \
 	    $(XYM_SRC) $(XYM_DIR)/xym_tty.c -o $@
+
+# TLSF-ARENA: the app arena's heap behind its lock, from the SHIPPED source,
+# over a fake multi_heap that counts tasks inside it.
+test_app_arena: test_app_arena.c $(KSRC)/app_arena.c $(KINC)/duneos/app_arena.h \
+                $(KSRC)/osal_pthread.c stubs_arena/multi_heap.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_arena -I$(KINC) test_app_arena.c $(KSRC)/app_arena.c \
+	    $(KSRC)/osal_pthread.c -o $@
+
+# TELNET-LOGIN-01: sha512crypt, shadow, the telnet line reader, the failure gate, login and passwd.
+# shadow_verify.c is built with sha512crypt renamed, so the suite can count one hash per check.
+AUTH_SRC := $(ROOT)/lib/auth
+AUTH_INC := -I$(AUTH_SRC)/include -I$(ROOT)/apps/system/shell_core
+
+test_auth: test_auth.c $(wildcard $(AUTH_SRC)/*.c) $(wildcard $(AUTH_SRC)/include/duneos/*.h) \
+           $(ROOT)/apps/system/shell_core/shell_tty.h tassert.h
+	$(CC) $(CFLAGS) $(AUTH_INC) -Dsha512crypt=counted_crypt -c $(AUTH_SRC)/shadow_verify.c -o test_auth_verify.o
+	$(CC) $(CFLAGS) $(AUTH_INC) test_auth.c test_auth_verify.o $(AUTH_SRC)/sha512.c $(AUTH_SRC)/shadow.c \
+	    $(AUTH_SRC)/tn_line.c $(AUTH_SRC)/auth_gate.c $(AUTH_SRC)/auth_cli.c $(AUTH_SRC)/auth_files.c -o $@

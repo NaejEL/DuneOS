@@ -27,7 +27,7 @@ its sdkconfig.
    records the free heap before and after every bring-up step).
 3. Calibration: a build with the lwIP statistics overlay,
    `python3 tools/dbt.py flash kernel --build-only --net-tune probe`, cross-checks the per-unit
-   figures. The overlay `sdkconfig.net-ram-probe`, verbatim:
+   figures. The overlay `kconfig/sdkconfig.net-ram-probe`, verbatim:
 
 ```
 # NET-RAM-01 calibration overlay — NOT a shipped configuration.

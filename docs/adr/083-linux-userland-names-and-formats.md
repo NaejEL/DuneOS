@@ -78,6 +78,12 @@ Named deviations, each with its reason. No control socket: `wpa_supplicant`'s re
 
 Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&` is refused on `a && b`, on built-ins, functions, scripts and groups; a background pipeline is refused on boards without PSRAM; at most 3 jobs (`shell: too many jobs`); the job end report appears at the next prompt, not asynchronously; `dbt shell` reads the status of `cmd &` through its end mark only.
 
+## Addendum 2026-12-24: `login`, `passwd`, `/etc/shadow` (TELNET-LOGIN-01)
+
+`telnetd` starts `/bin/login` on each connection, as BusyBox's does (`-l`, default `/bin/login`; `-b ADDR` as BusyBox). The two new commands take the Linux names, and the formats are Linux's: `/etc/passwd` and `/etc/shadow` lines, hashes `$6$` (sha512crypt, 5000 rounds), readable by `openssl passwd -6`, libxcrypt, musl and BusyBox. The per-device override of ADR 080 applies: `/data/etc/shadow` is read before `/etc/shadow` and is the file `passwd` writes (a flash replaces `/etc`); no image ships a hash.
+
+Named deviations, each with its reason: `passwd -d` is refused (on Linux it empties the password so the account opens with none, which is the state this feature removes); `-l /bin/sh` is refused for the same reason; `login -f -h -p` are refused; only `root` exists. `passwd` reads the terminal its shell lent it through `/tmp/.tty.<shell pid>`, because a child's file descriptor 0 is the ESP-IDF console and not the shell's input (a Linux child inherits its terminal; here the fd table is global and the shell lends the numbers). The telnet shell marks its file remote, and then `passwd` asks the current password first.
+
 ## Addendum - `wpa_supplicant -B` is refused, a second copy refuses to run (FIT-01)
 
 `-B` was accepted and ignored, which breaks rule 1: a Linux flag that means something else here, or nothing, must not be accepted. DuneOS has no `fork` and no way for a running program to leave its parent, so a daemon cannot detach. `wpa_supplicant -B` now answers `wpa_supplicant: -B is not supported, use 'wpa_supplicant &'` with status 1 before it touches a file or the radio, and the usage line no longer names it. `wpa_supplicant &` is a job of the shell that read the line; `start-stop-daemon -S -b -x wpa_supplicant` is the launch that outlives it (a telnet session's jobs end with the session). A real detach is a kernel call like `daemon(3)` that would also serve `hostapd -B`; it changes the ABI and the supervisor, and it is a roadmap row, not part of this change.

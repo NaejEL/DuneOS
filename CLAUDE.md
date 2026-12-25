@@ -84,6 +84,8 @@ DuneOS/
 ├── lib/elf/                         # Shared pure ELF32 reader (ADR 043): compiled into the
 │                                    #   loader component AND into apps via $ROOT/ in duneos.yaml.
 │                                    #   elf_parse.c + include/duneos/{elf,elf_parse,loader_limits}.h
+├── lib/auth/                        # sha512crypt, /etc/shadow, the telnet line reader and the login/passwd
+│                                    #   logic (TELNET-LOGIN-01): compiled into login, passwd and telnetd, host-tested
 ├── lib/st7789/                      # Shared ST7789 command layer (DUP-02): st7789_seq.c, compiled
 │                                    #   into the kernel driver AND sdk/display/libst7789.c
 ├── lib/ledstrip/                    # Pure arithmetic of /dev/ledstrip<N> (LED-01): bit timing, wire order,

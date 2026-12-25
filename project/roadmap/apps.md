@@ -418,7 +418,7 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   "PSRAM-gated via REQ-01". Depends on: CTRL-01. Verified by: the measured figures and that ADR.
   Spec: [specs/SPEC-ble-01-measure-ble-cost.md](../../specs/SPEC-ble-01-measure-ble-cost.md). The
   opt-in measurement build (`DUNEOS_BLE_PROBE=1`, `sdkconfig.ble-probe`), its probe and the
-  static-image figures are delivered; the record is
+  static-image figures were delivered, and KCONFIG-TIDY-01 removed the build from the tree (last commit holding it: `61dfe079fbd4`; a board run needs a checkout of that commit); the record is
   [docs/audit-ble-cost-2026-12.md](../../docs/audit-ble-cost-2026-12.md) and the decision rule is
   [ADR 048](../../docs/adr/048-ble-board-scope.md) (Proposed). Open: the board runs (AC9) — the
   16 heap cells on a CardPuter and a T-Embed, then ADR 048 to Accepted and the "BLE scan"

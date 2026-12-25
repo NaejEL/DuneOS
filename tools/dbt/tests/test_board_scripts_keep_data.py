@@ -49,12 +49,24 @@ def problems(steps):
 
 # The first writes the file, the orchestrator uses the board, the second removes it.
 PAIRS = {"net_svc_ac31_ap.yaml": "net_svc_ac31_after.yaml"}
+# The password file is never copied nor removed: the first renames the board's own, a marker says which
+# one is in place, the second renames it back.
+SHADOW = ("telnet-login-01.yaml", "telnet-login-01-after.yaml")
+
+
+def test_the_password_file_is_renamed_and_renamed_back():
+    first, after = (list(commands(yaml.safe_load((ROOT / "tests/board" / n).read_text(encoding="utf-8"))["steps"]))
+                    for n in SHADOW)
+    away = next(i for i, c in enumerate(first) if c.endswith("mv /data/etc/shadow /data/etc/shadow.owner"))
+    write = next(i for i, c in enumerate(first) if re.search(r"> /data/etc/shadow$", c))
+    assert away < write
+    assert any(c.endswith("mv /data/etc/shadow.owner /data/etc/shadow") for c in after)
 
 
 def test_every_board_script_gives_back_what_it_finds_under_data():
     bad = {}
     for f in sorted((ROOT / "tests/board").glob("*.yaml")):
-        if f.name in PAIRS.values():
+        if f.name in PAIRS.values() or f.name in SHADOW:
             continue
         steps = yaml.safe_load(f.read_text(encoding="utf-8")).get("steps")
         if f.name in PAIRS:

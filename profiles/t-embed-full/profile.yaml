@@ -120,5 +120,8 @@ apps_sd:
 - web_hello
 # What the flash group left out; the flash copy wins for every other member.
 - {group: cli-core}
+# The telnet login and its password command. telnetd starts /bin/login from flash only; a card copy serves a hand run.
+- login
+- passwd
 
 init_sd: []

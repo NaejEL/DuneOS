@@ -28,8 +28,6 @@
 #include "cJSON.h"
 
 #include <setjmp.h>
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "duneos/osal.h"
 #include "duneos/hal_time.h"
 #include "duneos/hal_exec_ram.h"
@@ -61,7 +59,7 @@ static const char *TAG = "duneos/loader";
  *
  * loader_run_captured() runs the app's app_main as a regular function call
  * in the caller's task. If the app calls duneos_exit(N) the supervisor's
- * default path is vTaskDelete(NULL) — which would kill the caller (the
+ * default path deletes the calling task — which would kill the caller (the
  * shell). To unwind cleanly back to the loader, we install a setjmp
  * checkpoint before app_main() and duneos_exit() longjmps here instead of
  * deleting the task.
@@ -1179,7 +1177,7 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
 
             /* Guard against an out-of-bounds store — a corrupt or Xtensa-generated
              * section-end sentinel reloc would write past the section into the
-             * adjacent allocation (heap metadata / a FreeRTOS TCB), silently
+             * adjacent allocation (heap metadata / a task control block), silently
              * corrupting it. This MUST account for the store width: an
              * `r_offset >= size` check alone let a 4-byte R_XTENSA_32 (or 3-byte
              * SLOT0_OP) at r_offset in [size-w, size-1] overrun by 1-3 bytes — a
@@ -1651,7 +1649,7 @@ void duneos_loader_init(void)
  * CMakeLists.txt is the second line of defence, not the mechanism.
  *
  * Measured on hardware (M5Stack CardPuter) with a well-formed manifest, three
- * boots per measurement. The quantity uxTaskGetStackHighWaterMark() actually
+ * boots per measurement. The quantity osal_task_stack_high_water() actually
  * reports is the FREE space, and that is what to compare. A high-water mark is
  * the worst observation, so the figure that counts is always the smallest one.
  *
@@ -2360,14 +2358,14 @@ static int loader_bind_stdout(void)
 /* Live free bytes on the running task's stack. A captured bin runs on the
  * shell's stack via a plain call (ADR 016), so it must not dive past the stack
  * end — that corrupts neighbouring memory before the canary fires (hard reboot).
- * xTaskGetStackStart() is an unconditional IDF addition: the vTaskGetInfo()
- * this replaced needed configUSE_TRACE_FACILITY, off on every board, so the
- * guard measured nothing until SUP-02. */
-_Static_assert(portSTACK_GROWTH < 0, "captured_free_stack assumes a downward stack");
+ * The stack start comes from the OSAL, unconditionally: the vTaskGetInfo() this
+ * replaced needed configUSE_TRACE_FACILITY, off on every board, so the guard
+ * measured nothing until SUP-02. */
+_Static_assert(OSAL_STACK_GROWTH < 0, "captured_free_stack assumes a downward stack");
 static size_t captured_free_stack(void)
 {
     uintptr_t sp   = (uintptr_t)__builtin_frame_address(0);
-    uintptr_t base = (uintptr_t)xTaskGetStackStart(NULL);
+    uintptr_t base = osal_task_stack_start(NULL);
     return (sp > base) ? (size_t)(sp - base) : 0;
 }
 

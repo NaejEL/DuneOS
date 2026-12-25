@@ -1,0 +1,15 @@
+name: login
+version: "0.1.0"
+required_abi_version: 10
+# FS_READ (32): the argument file and the shadow file.
+permissions: 32
+sources:
+  - $ROOT/lib/auth/sha512.c
+  - $ROOT/lib/auth/shadow.c
+  - $ROOT/lib/auth/shadow_verify.c
+  - $ROOT/lib/auth/tn_line.c
+  - $ROOT/lib/auth/auth_gate.c
+  - $ROOT/lib/auth/auth_cli.c
+  - $ROOT/lib/auth/auth_files.c
+launchable: false
+description: "Asks for a user and a password, checks them against shadow, exits 0 on success (started by telnetd)."

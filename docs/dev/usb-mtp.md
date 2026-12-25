@@ -266,7 +266,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
 - **Crash guard (shipped).** `LP_STORE12` holds a count armed when the driver takes the PHY and
   cleared after 10 s or by any deliberate restart. After two boots in a row that ended inside
   the window, the next boot is mode B. An app that crashes at every boot reaches it too.
-- **Commissioning build (`sdkconfig.usb-fallback`, opt-in, never shipped).** A host that has not
+- **Commissioning build (`kconfig/sdkconfig.usb-fallback`, opt-in, never shipped).** A host that has not
   configured the bus within 30 s, whatever the reason, sends the board to mode B; the
   low-power watchdog, set to reset the RTC domain, backs it up at 60 s. A watchdog reset reads as
   the fallback at the next boot only when a word kept across the reset says the build armed it

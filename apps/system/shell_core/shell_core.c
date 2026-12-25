@@ -426,6 +426,7 @@ static __attribute__((noinline)) int read_line(char *buf, int max, const char *p
 #ifdef SHELL_TTY
 #define SHELL_HAS_TTY
 #endif
+#define SHELL_LENDS_TTY            /* its terminal can be lent to passwd (shell_tty.h) */
 
 #include "shell_cmds.c"
 

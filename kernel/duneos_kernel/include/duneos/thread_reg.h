@@ -84,3 +84,38 @@ bool duneos_thread_reg_remove(duneos_thread_reg_t *r, duneos_thread_reg_node_t *
 duneos_thread_reg_node_t *duneos_thread_reg_next_victim(duneos_thread_reg_t *r,
                                                         const void *slot, uint32_t gen,
                                                         unsigned *pending);
+
+/*
+ * A victim is handed out (reaping), stopped by the caller outside the lock (OSAL
+ * clause C20, which a critical section forbids) and only then deleted. Between the
+ * hand-out and the stop the thread keeps running, so two things can still happen
+ * under the caller's lock, and each is closed here:
+ *
+ * - _commit_victim, called once the thread is stopped: false when it entered a
+ *   section meanwhile. The claim is dropped, and the caller resumes the thread; it
+ *   is a victim again once the section closes.
+ * - _begin_leave and _may_unlink, asked by the thread itself on its own exit path:
+ *   a claimed thread must not start leaving (it would stop holding the pthread
+ *   layer's list lock) nor unlink its node (the delete then frees a record the
+ *   caller still reads). It waits, and the caller stops it, or drops the claim.
+ *   A thread deleted by force unlinks from outside its own context and is not
+ *   asked.
+ * - A refused _may_unlink marks the node leaving: ESP-IDF has already taken the
+ *   thread's key off its list before it calls the destructor, so a delete from here
+ *   would never run it and the node would stay linked for good. _commit_victim then
+ *   refuses the node and drops the claim; the caller resumes the thread, which
+ *   unlinks itself, and _next_victim counts it as pending until it has.
+ */
+bool duneos_thread_reg_commit_victim(duneos_thread_reg_node_t *n);
+/*
+ * After the caller deleted the victim `task` of (slot, gen): the node of that task if it is
+ * still linked and still claimed, NULL when the delete ran the thread's own destructor and
+ * so unlinked it. The thread can be deleted in the instant between ESP-IDF taking its key
+ * off the list and the destructor reaching the registry, which no check made before the
+ * delete can see; the caller unlinks and frees what it finds. Compares the handle, never
+ * dereferences a node the caller no longer owns.
+ */
+duneos_thread_reg_node_t *duneos_thread_reg_stranded(duneos_thread_reg_t *r, const void *slot,
+                                                     uint32_t gen, const void *task);
+bool duneos_thread_reg_begin_leave(duneos_thread_reg_node_t *n);
+bool duneos_thread_reg_may_unlink(duneos_thread_reg_node_t *n);
