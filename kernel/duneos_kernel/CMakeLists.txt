@@ -200,6 +200,12 @@ foreach(_sym ${DUNEOS_ARCH_LINK_WRAPS})
 endforeach()
 unset(_sym)
 
+# C10 (ADR 050): ESP-IDF's two-core xTaskPriorityInherit() donates a waiter's priority to a
+# mutex holder without asking the holder's core to switch; osal_freertos_esp.c wraps it to ask.
+if(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=xTaskPriorityInherit")
+endif()
+
 # USB-04: esp_tinyusb defines tud_msc_read10_cb/write10_cb strongly, takes its
 # storage lock with portMAX_DELAY and defers every write so a failure never
 # reaches the host. --wrap sends TinyUSB's references to drv_usb_msc_io.c.

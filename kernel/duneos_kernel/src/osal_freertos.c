@@ -145,6 +145,15 @@ static void task_sem_release(osal_sem_t sem)
 
 void osal_task_delete(osal_task_t handle)
 {
+#if OSAL_PORT_MULTICORE
+    /* C2: vTaskDelete of a task another core is running only asks that core to switch away and
+     * returns while the victim still executes. Stop it first, as C20 does, so the delete finds a
+     * task that runs nowhere. A self-delete and a task already blocked or suspended need nothing
+     * more than the suspend that is already cheap for them. */
+    if (handle && (TaskHandle_t)handle != xTaskGetCurrentTaskHandle() && OSAL_PORT_DELETE_STOPS_FIRST()) {
+        osal_task_suspend(handle);
+    }
+#endif
 #ifndef OSAL_PORT_HAS_TASK_SEM
     /* Upstream FreeRTOS has no destructor for task-local storage, so the delete runs
      * the task semaphore's: in the ending task for a self-exit, in the deleter for
