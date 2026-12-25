@@ -378,6 +378,94 @@ static void test_a_timer_that_frees_itself_in_its_callback_is_not_touched_again(
     CHECK_INT(bad, 0);
 }
 
+/* ---- Every word of the guard at the foot of a stack is read ---- */
+
+static unsigned go_calls;
+static unsigned go_word;
+
+static bool go_hook(dsched_task_t *t) { (void)t; go_calls++; return true; }
+static const dsched_hooks_t go_hooks = { .stack_overflow = go_hook };
+
+static void go_body(void *a)
+{
+    (void)a;
+    sim_work(50);
+    dsched_current()->stack_base[go_word * 4u] = 0;
+    dsched_sleep_us(100);
+}
+
+static void test_a_damage_to_any_one_guard_word_is_reported(void)
+{
+    for (go_word = 0; go_word < 4u; go_word++) {
+        sim_begin(1, &go_hooks);
+        go_calls = 0;
+        sp("ovf", go_body, NULL, 10, DSCHED_FIFO, 0);
+        sim_finish(5000);
+        CHECK(go_calls >= 1u);
+    }
+}
+
+/* ---- A core that may take only one task takes the highest one it can ---- */
+
+static uint64_t ht_at[2];
+
+static void ht_task(void *a) { ht_at[(intptr_t)a] = sim_now() + 1u; sim_work(5000000); }
+
+static void test_an_idle_core_takes_the_highest_ready_task_of_the_other_queues(void)
+{
+    if (NC < 3) {
+        return;
+    }
+    sim_begin(1, NULL);
+    ht_at[0] = ht_at[1] = 0;
+    for (unsigned c = 0; c + 1u < NC; c++) {
+        sp("busy", spin_main, NULL, 30, DSCHED_FIFO, (int)c);
+    }
+    dsched_task_cfg_t cfg = cfg_of("low", ht_task, (void *)(intptr_t)0, 10, DSCHED_FIFO, 0);
+    cfg.allowed = (uint8_t)((1u << NC) - 1u);
+    CHECK(sim_spawn_cfg(&cfg) != NULL);
+    cfg = cfg_of("high", ht_task, (void *)(intptr_t)1, 20, DSCHED_FIFO, 1);
+    cfg.allowed = (uint8_t)((1u << NC) - 1u);
+    CHECK(sim_spawn_cfg(&cfg) != NULL);
+    sim_finish(1000);
+    CHECK(ht_at[1] != 0u);
+    CHECK(ht_at[0] == 0u);
+}
+
+/* ---- A chain deeper than the limit comes down the way it went up ---- */
+
+static dsched_mutex_t ch_m[8];
+static dsched_task_t *ch_t[8];
+
+static void ch_link(void *a)
+{
+    int i = (int)(intptr_t)a;
+    (void)dsched_mutex_lock(&ch_m[i], DSCHED_FOREVER);
+    dsched_sleep_until_us(1000u * (unsigned)i);
+    if (i < 6) {
+        (void)dsched_mutex_lock(&ch_m[i + 1], DSCHED_FOREVER);
+    } else {
+        dsched_sleep_us(2000000);
+    }
+}
+static void ch_high(void *a) { (void)a; dsched_sleep_until_us(500); (void)dsched_mutex_lock(&ch_m[1], 50000); }
+
+static void test_a_chain_built_one_block_at_a_time_gives_back_the_level_when_the_waiter_leaves(void)
+{
+    sim_begin(1, NULL);
+    for (int i = 0; i < 8; i++) {
+        dsched_mutex_init(&ch_m[i], false);
+    }
+    for (int i = 1; i <= 6; i++) {
+        ch_t[i] = sp("link", ch_link, (void *)(intptr_t)i, (uint8_t)(10 - i), DSCHED_FIFO, 0);
+    }
+    sp("high", ch_high, NULL, 150, DSCHED_FIFO, 0);
+    sim_run_until(40000);
+    sim_run_until(1000000);
+    CHECK_INT(ch_t[6]->level, 9);
+    CHECK_INT(ch_t[1]->level, 9);
+}
+
 int main(void)
 {
     test_an_owner_waiting_in_the_ready_queue_runs_ahead_of_tasks_the_waiter_outranks();
@@ -392,5 +480,8 @@ int main(void)
     test_a_token_given_to_a_waiter_that_is_then_deleted_is_not_lost();
     test_one_set_wakes_every_waiter_of_the_bit_that_clears_it();
     test_a_timer_that_frees_itself_in_its_callback_is_not_touched_again();
+    test_a_damage_to_any_one_guard_word_is_reported();
+    test_an_idle_core_takes_the_highest_ready_task_of_the_other_queues();
+    test_a_chain_built_one_block_at_a_time_gives_back_the_level_when_the_waiter_leaves();
     return t_report("test_dsched_proof");
 }

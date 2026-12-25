@@ -29,7 +29,8 @@ LIB = ["dsched.c", "dsched_timer.c", "dsched_class.c", "dsched_sync.c", "dsched_
 # (suite, cores): the simulator tests on 2 virtual cores, then the ones that need more than two. A restricted allowed
 # set exists only from 3 cores (on 2 a task is pinned or free), so some faults are invisible below that.
 SUITES = [("core", 2), ("timer", 2), ("task", 2), ("trace", 2), ("sync", 2), ("mutex", 2), ("service", 2), ("critical", 2),
-          ("budget", 2), ("fair", 2), ("place", 2), ("proof", 2), ("proof", 4), ("place", 4), ("core", 4)]
+          ("budget", 2), ("fair", 2), ("place", 2), ("proof", 2), ("proof", 4), ("place", 4), ("core", 4),
+          ("review", 2), ("review", 4), ("audit", 2), ("audit", 4), ("s2review", 2), ("s2review", 4)]
 EXPLORER_CORES = (2, 3)
 
 # (number, description, [(file, old, new)], guard)
