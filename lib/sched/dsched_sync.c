@@ -20,6 +20,7 @@
 #define WA_ALL     (1u << 24)
 #define WA_CLEAR   (1u << 25)
 #define WA_DONE    (1u << 26)
+#define WA_GONE    (1u << 27)   /* the event group was destroyed under the waiter: touch nothing of it */
 
 static dsched_task_t *self_locked(void)
 {
@@ -82,7 +83,9 @@ static void owner_update_locked(dsched_mutex_t *m)
     if (inh == o->inh) {
         return;
     }
-    if (s_chain >= DSCHED_MUTEX_CHAIN_MAX) {
+    /* The limit is on raising a level: a chain built one block at a time carries a raised level deeper
+     * than the limit, and it must come down the same way, whatever its length. */
+    if (inh > o->inh && s_chain >= DSCHED_MUTEX_CHAIN_MAX) {
         dsched_g.stats.chain_limit_hits++;
         return;
     }
@@ -466,36 +469,42 @@ static bool cond_met(uint32_t have, uint32_t arg)
     return (arg & WA_ALL) != 0u ? (have & mask) == mask : (have & mask) != 0u;
 }
 
-/* The first waiter, in wait order, that the group's bits now satisfy. */
-static dsched_task_t *satisfied_waiter_locked(const dsched_evgrp_t *g)
-{
-    for (dsched_node_t *n = g->wq.head.next; n != &g->wq.head; n = n->next) {
-        dsched_task_t *w = DSCHED_TASK_OF_LINK(n);
-        if (cond_met(g->bits, w->wait_arg)) {
-            return w;
-        }
-    }
-    return NULL;
-}
-
+/* The waiters the new bits satisfy are judged on one value, the group's after the OR; their clear_on_exit
+ * bits go in one step, and they leave the group's list for a list of this call before any is woken, so
+ * that the relock between two wakes finds the group untouched: a woken waiter may destroy it. Nothing
+ * of the group is read or written after the last move. */
 int dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher)
 {
     if ((bits & ~DSCHED_EVGRP_BITS) != 0u) {
         return -DSCHED_EINVAL;
     }
     bool any_higher = false;
+    dsched_waitq_t batch;
+    dsched_waitq_init(&batch);
+    uint32_t clear = 0;
     dsched_irq_t s = dsched_lock();
     g->bits |= bits;
+    uint32_t snapshot = g->bits;
+    for (dsched_node_t *n = g->wq.head.next; n != &g->wq.head;) {
+        dsched_node_t *next = n->next;
+        dsched_task_t *w = DSCHED_TASK_OF_LINK(n);
+        if (cond_met(snapshot, w->wait_arg)) {
+            if ((w->wait_arg & WA_CLEAR) != 0u) {
+                clear |= w->wait_arg & WA_MASK;
+            }
+            w->wait_arg = (snapshot & WA_MASK) | WA_DONE;
+            dsched_list_remove(n);
+            dsched_list_add_tail(&batch.head, n);
+            w->wait = &batch;
+        }
+        n = next;
+    }
+    g->bits &= ~clear;
     for (;;) {
-        dsched_task_t *w = satisfied_waiter_locked(g);
+        dsched_task_t *w = dsched_waitq_first(&batch);
         if (w == NULL) {
             break;
         }
-        uint32_t snapshot = g->bits;
-        if ((w->wait_arg & WA_CLEAR) != 0u) {
-            g->bits &= ~(w->wait_arg & WA_MASK);
-        }
-        w->wait_arg = (snapshot & WA_MASK) | WA_DONE;
         bool out = false;
         dsched_wake_locked(w, DSCHED_WAKE_EVENT, &out);
         any_higher = any_higher || out;
@@ -565,6 +574,12 @@ int dsched_evgrp_wait(dsched_evgrp_t *g, uint32_t bits, bool clear_on_exit, bool
             r = 0;
             break;
         }
+        if ((self->wait_arg & WA_GONE) != 0u) {
+            self->wait_arg = 0;
+            seen = 0;
+            r = -DSCHED_ETIMEDOUT;
+            break;
+        }
         self->wait_arg = 0;
     }
     dsched_unlock(s);
@@ -574,11 +589,30 @@ int dsched_evgrp_wait(dsched_evgrp_t *g, uint32_t bits, bool clear_on_exit, bool
     return r;
 }
 
+/* As FreeRTOS does, a group destroyed with waiters releases them, and they return a timeout with no bits.
+ * They are moved to a list of this call first: once woken they may run on another core and the group's
+ * storage is theirs to reuse. */
 void dsched_evgrp_deinit(dsched_evgrp_t *g)
 {
+    dsched_waitq_t batch;
+    dsched_waitq_init(&batch);
     dsched_irq_t s = dsched_lock();
-    if (!dsched_waitq_empty(&g->wq)) {
-        DSCHED_BUG("dsched: event group destroyed with waiters");
+    for (dsched_node_t *n = g->wq.head.next; n != &g->wq.head;) {
+        dsched_node_t *next = n->next;
+        dsched_task_t *w = DSCHED_TASK_OF_LINK(n);
+        w->wait_arg = WA_GONE;
+        dsched_list_remove(n);
+        dsched_list_add_tail(&batch.head, n);
+        w->wait = &batch;
+        n = next;
+    }
+    for (;;) {
+        dsched_task_t *w = dsched_waitq_first(&batch);
+        if (w == NULL) {
+            break;
+        }
+        dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);
+        dsched_relock(&s);
     }
     dsched_unlock(s);
 }

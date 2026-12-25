@@ -10,11 +10,10 @@
 
 static dsched_waitq_t s_service_wq;
 
-/* tq.spare of a timer: 0, or CLAIMED from the moment the service took it off the fired list, in the
- * same locked section that decided to run it, until its callback returned. dsched_timer_stop() cannot
- * recall a claimed timer: its callback is "already running", the one case the header leaves out of
- * "not started again after stop". */
-#define TM_CLAIMED 2u
+/* The timer whose callback the service took off the fired list and has not finished, or NULL. It is
+ * compared, never dereferenced: a callback may free its timer, and the service writes nothing to a timer
+ * once the callback has started. Under the lock (R1). */
+static const dsched_timer_t *s_running;
 
 /* --- Timers ---------------------------------------------------------------------------------- */
 
@@ -62,8 +61,14 @@ int dsched_timer_stop(dsched_timer_t *tm)
     }
     dsched_irq_t s = dsched_lock();
     disarm_locked(tm);
+    /* A callback the service took before this stop cannot be recalled: it is committed, and starts or runs
+     * on the service's core. Its own timer, stopped by the callback itself, has nothing to wait for. */
+    int r = 0;
+    if (s_running == tm && (dsched_port_in_irq() || dsched_g.core[dsched_this_core()].cur != dsched_g.service)) {
+        r = -DSCHED_EBUSY;
+    }
     dsched_unlock(s);
-    return 0;
+    return r;
 }
 
 bool dsched_timer_active(const dsched_timer_t *tm)
@@ -117,7 +122,7 @@ static dsched_timer_t *take_fired_locked(void)
     dsched_timer_t *tm = DSCHED_CONTAINER(dsched_timer_t, tq.node, n);
     dsched_list_remove(n);
     tm->tq.state = DSCHED_TQ_IDLE;
-    tm->tq.spare = TM_CLAIMED;
+    s_running = tm;
     if (tm->period_us != 0u) {
         uint64_t now = dsched_port_now_us();
         uint64_t next = tm->tq.deadline + tm->period_us;
@@ -144,7 +149,7 @@ static void service_entry(void *arg)
             dsched_unlock(s);
             cb(cb_arg);
             s = dsched_lock();
-            tm->tq.spare = 0;
+            s_running = NULL;
             dsched_unlock(s);
             continue;
         }

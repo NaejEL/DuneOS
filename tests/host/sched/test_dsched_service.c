@@ -286,7 +286,6 @@ static struct {
     volatile int in_cb;
     int fired_at_stop;
     uint8_t claimed_at_stop;
-    bool in_cb_at_stop;
     int64_t stop_offset;
 } R;
 
@@ -309,10 +308,10 @@ static void race_stopper(void *a)
 {
     (void)a;
     dsched_sleep_until_us((uint64_t)((int64_t)EXPIRY + R.stop_offset));
-    CHECK_INT(dsched_timer_stop(&R.t), 0);
+    int r = dsched_timer_stop(&R.t);
+    CHECK(r == 0 || r == -DSCHED_EBUSY);
     R.fired_at_stop = R.fired;
-    R.claimed_at_stop = R.t.tq.spare;
-    R.in_cb_at_stop = R.in_cb != 0;
+    R.claimed_at_stop = r == -DSCHED_EBUSY;
 }
 
 static void test_a_stopped_timer_does_not_fire_afterwards_whichever_core_it_was_on(void)
@@ -326,8 +325,8 @@ static void test_a_stopped_timer_does_not_fire_afterwards_whichever_core_it_was_
             s2_spawn("a", race_starter, NULL, 10, 0);
             s2_spawn("b", race_stopper, NULL, 10, LAST_CORE);
             sim_finish(5000);
-            /* a callback already claimed by the service when the stop returned is "already running" */
-            int allowed = (R.claimed_at_stop != 0 && !R.in_cb_at_stop) ? 1 : 0;
+            /* -EBUSY says the callback was already taken by the service: it may start after the stop */
+            int allowed = R.claimed_at_stop != 0 ? 1 : 0;
             CHECK(R.fired <= R.fired_at_stop + allowed);
             CHECK(R.fired <= 1);
             if (off < 0) {
