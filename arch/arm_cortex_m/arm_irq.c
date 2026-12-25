@@ -26,8 +26,14 @@ void irq_remove_handler(uint num, irq_handler_t handler)
         __vectors_core0[16u + num] = Unexpected_Handler;
 }
 
+/* The USB controller is served by polling (bare_console_poll), never by its interrupt: an interrupt at the reset
+ * priority 0 would break the scheduler port's rule that every interrupt of the image shares the one lowest priority,
+ * would wake a masked WFI early, and could re-enter the handler the task is already running. TinyUSB asks for the
+ * interrupt on every pass of tud_task; the request is dropped (ADR 088). */
 void irq_set_enabled(uint num, bool enabled)
 {
+    if (enabled && num == USBCTRL_IRQ)
+        return;
     if (enabled)
         NVIC_ISER(num / 32u) = 1u << (num % 32u);
     else

@@ -1,5 +1,5 @@
 # Image 0 of a board session (SPEC-SCHED-02): the checks QEMU could not show, one line each, before any suite. It
-# replaces platform/pico_sdk/conformance.txt for the first run, like contract.txt for the second.
+# built by `dbt flash kernel --ram --conformance=bringup`.
 inc lib/sched/include
 inc arch/arm_cortex_m/sched/include
 inc arch/arm_cortex_m/sched
@@ -11,4 +11,5 @@ src arch/rp2350/sched/dsched_rp2350.c
 src arch/rp2350/sched/dsched_rp2350_arm.c
 src arch/rp2350/sched/dsched_ticket_lock.c
 src tests/host/sched/contract/contract_core.c
+src tests/board/rp2350/board_common.c
 src tests/board/rp2350/bringup_main.c

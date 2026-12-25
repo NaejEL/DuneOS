@@ -17,6 +17,16 @@ void qemu_release_core1(const void *vectors1);
 const int contract_lock_handoff_required = 1;
 const unsigned contract_lock_iters = 100000u;
 const int contract_timer_unmask_sync = 0;
+const uint64_t contract_hang_us = 30u * 1000u * 1000u;
+
+void contract_beat(void)
+{
+}
+
+void contract_test_started(const char *name)
+{
+    (void)name;
+}
 
 #define IDLE_STACK 512u
 static uint8_t g_idle[DSCHED_NUM_CORES][IDLE_STACK] __attribute__((aligned(8)));

@@ -90,7 +90,8 @@ void dsched_port_switch_request(void)
         return;
     }
     DSCHED_ARM_SCS(DSCHED_ARM_ICSR) = DSCHED_ARM_ICSR_PENDSVSET;
-    __asm__ volatile("dsb" : : : "memory");
+    /* Without the ISB a request made with interrupts on is taken a few instructions late. */
+    __asm__ volatile("dsb\n\tisb" : : : "memory");
 }
 
 /* --- PendSV ------------------------------------------------------------------------------------------ */
@@ -177,6 +178,20 @@ void dsched_arm_core_init(unsigned core, uint32_t msplim)
         __asm__ volatile("msr msplim, %0" : : "r"(msplim));
     }
     __asm__ volatile("dsb\n\tisb" : : : "memory");
+}
+
+/* What the first lines of a board's log print for each core: the registers the port's rules depend on, read back from
+ * the hardware, so that a ROM that left one of them different shows before the first test. */
+void dsched_arm_describe(unsigned core, void (*print)(const char *fmt, ...))
+{
+    uint32_t msplim;
+    __asm__ volatile("mrs %0, msplim" : "=r"(msplim));
+    print("core %u: ACTLR %08x CPACR %08x FPCCR %08x CCR %08x VTOR %08x\r\n", core, (unsigned)DSCHED_ARM_SCS(0x008u),
+          (unsigned)DSCHED_ARM_SCS(DSCHED_ARM_CPACR), (unsigned)DSCHED_ARM_SCS(DSCHED_ARM_FPCCR),
+          (unsigned)DSCHED_ARM_SCS(DSCHED_ARM_CCR), (unsigned)DSCHED_ARM_SCS(DSCHED_ARM_VTOR));
+    print("core %u: MSPLIM %08x MPU_CTRL %08x PendSV %02x SysTick %02x\r\n", core, (unsigned)msplim,
+          (unsigned)DSCHED_ARM_SCS(0x0D94u), (unsigned)DSCHED_ARM_SCS8(DSCHED_ARM_SHPR_BASE + (14u - 4u)),
+          (unsigned)DSCHED_ARM_SCS8(DSCHED_ARM_SHPR_BASE + (15u - 4u)));
 }
 
 /* --- Stack fault: TEMPORARY ------------------------------------------------------------------------------- */

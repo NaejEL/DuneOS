@@ -74,7 +74,7 @@ def build(kind, machine, out, defines, srcs=None, extra_inc=()):
                 os.path.join(ROOT, "kernel", "duneos_kernel", "include"), os.path.join(ROOT, "tests", "host")]
     cmd += ["-D" + d for d in defines] + ["-I" + i for i in inc]
     cmd += srcs or sources(kind)
-    cmd += ["-nostartfiles", "-specs=nano.specs", "-Wl,--gc-sections", "-Wl,-T," + os.path.join(HERE, "m33.ld"), "-Wl,-Map," + out + ".map", "-Wl,--start-group", "-lc", "-lgcc", "-Wl,--end-group", "-o", out]
+    cmd += ["-nostartfiles", "-specs=nosys.specs", "-Wl,--gc-sections", "-Wl,-T," + os.path.join(HERE, "m33.ld"), "-Wl,-Map," + out + ".map", "-Wl,--start-group", "-lc", "-lgcc", "-Wl,--end-group", "-o", out]
     r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if r.returncode != 0:
         print(r.stdout.decode(errors="replace"))

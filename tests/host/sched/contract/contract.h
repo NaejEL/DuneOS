@@ -31,6 +31,12 @@ extern const unsigned contract_lock_iters;
  * of the hardware, as on the RP2350. QEMU raises SysTick from a timer of its main loop, which a loaded host runs late,
  * so there the test waits (bounded) for the delivery instead; that the interrupt is never lost is still checked. */
 extern const int contract_timer_unmask_sync;
+/* Kept alive by the suite wherever it waits or computes for long: a board's watchdog is fed from here. */
+void contract_beat(void);
+/* How long a core waits for the other before it says so and ends the run: shorter than the board's watchdog. */
+extern const uint64_t contract_hang_us;
+/* The test that starts, so that a reset in the middle of it can be named afterwards. */
+void contract_test_started(const char *name);
 
 /* The stand-in core (contract_core.c). */
 extern volatile uint32_t contract_switches_from_main[DSCHED_NUM_CORES];

@@ -186,11 +186,17 @@ def cmd_flash_kernel(args) -> None:
         sys.exit("ERROR: --sd-probe is its own variant; combine it with neither --net-tune "
                  "nor --no-psram-exec.")
     conformance = getattr(args, "conformance", False)
+    if isinstance(conformance, str) and getattr(plugin, "USES_SDKCONFIG", True):
+        sys.exit(f"ERROR: --conformance={conformance}: images are named only on the bare RP2350 image; "
+                 "this board has one conformance build (--conformance).")
+    if conformance and not getattr(plugin, "USES_SDKCONFIG", True) and not ram_load:
+        sys.exit("ERROR: --conformance on this board needs --ram: the test images run from SRAM and "
+                 "write nothing to flash.")
     if conformance and not getattr(plugin, "USES_SDKCONFIG", True):
         if net_tune or no_psram_exec or sd_probe:
             sys.exit("ERROR: --conformance is its own variant; it does not combine with "
                      "--net-tune, --no-psram-exec or --sd-probe.")
-    variant = (SD_PROBE_VARIANT if sd_probe else "conformance" if conformance else
+    variant = (SD_PROBE_VARIANT if sd_probe else (f"conformance-{conformance}" if isinstance(conformance, str) and conformance != "clauses" else "conformance") if conformance else
                NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None))
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
@@ -230,7 +236,7 @@ def cmd_flash_kernel(args) -> None:
     # 4. Build
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
-        build_kwargs = ({"conformance": True}
+        build_kwargs = ({"conformance": conformance}
                         if conformance and not uses_sdkconfig else {})
         rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:

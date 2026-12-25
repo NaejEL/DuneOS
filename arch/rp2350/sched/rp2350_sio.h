@@ -8,7 +8,10 @@
 #include <stdint.h>
 
 #define RP2350_SIO_BASE 0xD0000000u
+/* The host test of the chip half replaces the accessor with a model of the registers (tests/host/sched/rp2350_chip). */
+#ifndef RP2350_SIO
 #define RP2350_SIO(off) (*(volatile uint32_t *)(uintptr_t)(RP2350_SIO_BASE + (off)))
+#endif
 
 #define SIO_CPUID          0x000u   /* 3.1.2 */
 #define SIO_FIFO_ST        0x050u   /* 3.1.5: bit0 VLD, bit1 RDY, bit2 WOF, bit3 ROE (write clears) */

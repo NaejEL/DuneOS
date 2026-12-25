@@ -23,5 +23,5 @@ void bare_reboot_to_reporter(void) __attribute__((noreturn));
 void bare_report_print(const bare_report_t *r);
 
 /* Faults to order: provided by arch/arm_cortex_m/arm_inject.c. kind: 0 bad address,
- * 1 illegal instruction, 2 endless loop with interrupts masked. */
+ * 1 illegal instruction, 2 endless loop with interrupts masked, 3 an interrupt that recurses until its stack's limit. */
 void bare_arch_inject_fault(int kind);

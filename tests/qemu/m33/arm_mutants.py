@@ -30,7 +30,7 @@ M = [
     ("the s16-s31 of a task are not saved", PORT, 'SAVE_FP\n    "stmdb', '"stmdb', "an505", "contract"),
     ("PSPLIM of a task is not restored", PORT, '    "msr psplim, r1\\n"\n    "cpsie i', '    "cpsie i', "an521", "contract"),
     ("r4-r11 are not restored", PORT, '"ldmia r0!, {r1, r4-r11, lr}\\n"\n    RESTORE_FP', '"ldmia r0!, {r1, lr}\\n"\n    RESTORE_FP', "an521", "contract"),
-    ("a switch asked while masked is not pended", PORT, '    DSCHED_ARM_SCS(DSCHED_ARM_ICSR) = DSCHED_ARM_ICSR_PENDSVSET;\n    __asm__ volatile("dsb" : : : "memory");\n}\n\n/*', '}\n\n/*', "an521", "contract"),
+    ("a switch asked while masked is not pended", PORT, '    DSCHED_ARM_SCS(DSCHED_ARM_ICSR) = DSCHED_ARM_ICSR_PENDSVSET;\n    /* Without the ISB a request made with interrupts on is taken a few instructions late. */\n    __asm__ volatile("dsb\\n\\tisb" : : : "memory");\n}\n\n/*', '}\n\n/*', "an521", "contract"),
     ("the timer handler does not disarm", AN, "    g_deadline[c] = UINT64_MAX;\n    dsched_irq_t s", "    dsched_irq_t s", "an521", "contract"),
     ("a directed interrupt is never raised", AN, "    R(MHU_SET(core)) = 1u;", "    (void)core;", "an521", "contract"),
     ("the directed interrupt is cleared after the handler", AN, "    R(MHU_CLR(c)) = 0xFu;\n    dsched_irq_t s = dsched_port_irq_off();\n    dsched_on_ipi();\n    dsched_port_irq_restore(s);",

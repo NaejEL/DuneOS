@@ -3,7 +3,7 @@
  * before any suite runs, so that a failing suite is never the first news. Both cores start through the boot ROM with
  * the Cortex-M33 port and the RP2350 half under them and the contract suite's stand-in for the scheduler core, which
  * counts the interrupts the port delivers. No scheduler runs: the checks are plain code on two cores.
- * The last line is "bringup PASSED" or "bringup FAILED". Built through tests/board/rp2350/bringup.txt.
+ * The last line is "bringup PASSED" or "bringup FAILED". Built by `dbt flash kernel --ram --conformance=bringup`.
  */
 #include <stdarg.h>
 #include <stdint.h>
@@ -11,6 +11,7 @@
 #include "arm_cpu.h"
 #include "bare.h"
 #include "bare_fmt.h"
+#include "board_common.h"
 #include "contract.h"
 #include "duneos/dsched.h"
 #include "dsched_armv8m.h"
@@ -18,9 +19,6 @@
 #include "rp2350_sio.h"
 
 void dsched_rp2350_install_vectors(void (**table)(void));
-
-extern void (*__init_array_start[])(void);
-extern void (*__init_array_end[])(void);
 
 #define INTERRUPT_STACK 4096u
 #define TIMER0_TIMERAWL 0x400b0028u
@@ -72,10 +70,16 @@ static int wait_for(volatile uint32_t *v, uint32_t above)
 
 static void verdict(const char *name, int ok, const char *detail)
 {
+    bare_run_test(name);
     bare_printf("bringup %s: %s%s%s\r\n", name, ok ? "ok" : "FAIL", detail[0] != 0 ? " " : "", detail);
     if (!ok) {
         g_failed++;
     }
+}
+
+const char *bare_image_name(void)
+{
+    return "bringup";
 }
 
 void contract_puts(const char *s)
@@ -103,11 +107,6 @@ uint64_t contract_wall_us(void)
 
 void contract_hang_dump(void)
 {
-}
-
-void dsched_arm_report(const char *why)
-{
-    bare_printf("\r\ndsched panic, core %u: %s\r\n", (unsigned)dsched_port_core_id(), why);
 }
 
 void contract_run(unsigned core)
@@ -211,6 +210,9 @@ void bringup_fault_c(void)
 {
     g_fault_cfsr = DSCHED_ARM_SCS(DSCHED_ARM_CFSR);
     DSCHED_ARM_SCS(DSCHED_ARM_CFSR) = g_fault_cfsr;
+    /* The fault pre-empted the SVC, which stays pending and would be taken on the return (Armv8-M B3, exceptions
+     * during entry): SHCSR.SVCALLPENDED, bit 15. */
+    DSCHED_ARM_SCS(DSCHED_ARM_SHCSR) &= ~(1u << 15);
     g_fault_seen = 1u;
 }
 
@@ -242,7 +244,7 @@ __asm__(
     ".global bringup_psplim_probe\n"
     ".thumb_func\n"
     "bringup_psplim_probe:\n"
-    "push {r4-r11, lr}\n"
+    "push {r4-r12, lr}\n"
     "mov r2, #0\n"
     "msr psplim, r2\n"
     "msr psp, r1\n"
@@ -257,7 +259,7 @@ __asm__(
     "mov r2, #0\n"
     "msr control, r2\n"
     "isb\n"
-    "pop {r4-r11, pc}\n");
+    "pop {r4-r12, pc}\n");
 
 static uint8_t g_probe[64] __attribute__((aligned(8)));
 
@@ -290,6 +292,7 @@ static void run_checks(void)
     check_psplim();
     bare_printf("bringup %s\r\n", g_failed == 0 ? "PASSED" : "FAILED");
     g_cmd = 99u;
+    bare_run_end(6u, (uint32_t)g_failed);
     contract_exit(g_failed);
 }
 
@@ -305,6 +308,7 @@ static void core_setup(unsigned core, arm_isr_t *vectors, uint32_t stack_top)
 static void core1_main(void)
 {
     core_setup(1u, __vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1);
+    board_describe(1u);
     arm_cpsie();
     g_c1_alive = 1u;
     for (;;) {
@@ -327,15 +331,14 @@ static void core1_main(void)
 void bare_main(void)
 {
     arm_cpsid();
-    for (void (**f)(void) = __init_array_start; f < __init_array_end; f++) {
-        (*f)();
-    }
     dsched_rp2350_install_vectors((void (**)(void))__vectors_core0);
     for (unsigned i = 0; i < ARM_VECTOR_COUNT; i++) {
         __vectors_core1[i] = __vectors_core0[i];
     }
     __vectors_core1[0] = (arm_isr_t)&__stack_top_core1;
     core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
+    bare_run_begin();
+    board_describe(0u);
     dsched_rp2350_clock_init();
     bare_core_register(1u);
     if (dsched_rp2350_start_core1((uint32_t)(uintptr_t)__vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1,

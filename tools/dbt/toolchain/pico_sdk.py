@@ -159,7 +159,7 @@ def _not_yet(what: str) -> int:
 
 
 def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
-                 sdkconfig: Path | None = None, stream=None, conformance: bool = False) -> int:
+                 sdkconfig: Path | None = None, stream=None, conformance=False) -> int:
     from . import _pico_image
     sdk = sdk_dir()
     if sdk is None:

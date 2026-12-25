@@ -4,14 +4,14 @@
  * this image cannot hold the real core: the OSAL conformance image is the second one. Each line of the suite goes to
  * the log kept in RAM; the last line is "contract PASSED" or "contract FAILED". Core 0 starts the scheduler with
  * interrupts masked and core 1 with them on, because the first entry must work in both states (dsched_port.h).
- * Built by `dbt flash kernel --conformance` when platform/pico_sdk/conformance.txt lists this file instead of
- * conformance_main.c: see tests/board/rp2350/contract.txt.
+ * Built by `dbt flash kernel --ram --conformance=contract`: see platform/pico_sdk/images/contract.txt.
  */
 #include <stdint.h>
 
 #include "arm_cpu.h"
 #include "bare.h"
 #include "bare_fmt.h"
+#include "board_common.h"
 #include "contract.h"
 #include "duneos/dsched.h"
 #include "dsched_armv8m.h"
@@ -19,9 +19,6 @@
 #include "rp2350_sio.h"
 
 void dsched_rp2350_install_vectors(void (**table)(void));
-
-extern void (*__init_array_start[])(void);
-extern void (*__init_array_end[])(void);
 
 #define IDLE_STACK 512u
 #define INTERRUPT_STACK 4096u
@@ -33,13 +30,43 @@ const int contract_timer_unmask_sync = 1;
 
 static uint8_t g_idle[2][IDLE_STACK] __attribute__((aligned(8)));
 
+static uint32_t raw_us(void)
+{
+    return *(volatile uint32_t *)(uintptr_t)TIMER0_TIMERAWL;
+}
+
+/* Fed from wherever the suite waits or computes for long. Core 0 also serves USB, at most every 2 ms: the poll is
+ * heavy and the suite spins in tight loops. */
 static void beat(void)
 {
     unsigned core = (unsigned)dsched_port_core_id();
     bare_core_beat(core);
     if (core == 0u) {
-        bare_usb_poll();
+        static uint32_t last;
+        uint32_t now = raw_us();
+        if (now - last >= 2000u) {
+            last = now;
+            bare_usb_poll();
+        }
     }
+}
+
+void contract_beat(void)
+{
+    beat();
+}
+
+/* Shorter than the watchdog (3 s): a core that waits too long for the other says which test it was in. */
+const uint64_t contract_hang_us = 1500u * 1000u;
+
+void contract_test_started(const char *name)
+{
+    bare_run_test(name);
+}
+
+const char *bare_image_name(void)
+{
+    return "contract";
 }
 
 void contract_puts(const char *s)
@@ -48,9 +75,12 @@ void contract_puts(const char *s)
     beat();
 }
 
+extern const unsigned contract_test_count;
+
 void contract_exit(int rc)
 {
     bare_printf("contract %s (%d)\r\n", rc == 0 ? "PASSED" : "FAILED", rc);
+    bare_run_end(contract_test_count, rc != 0 ? 1u : 0u);
     for (;;) {
         beat();
     }
@@ -80,11 +110,6 @@ void contract_hang_dump(void)
     bare_printf("hang: core %u\r\n", (unsigned)dsched_port_core_id());
 }
 
-void dsched_arm_report(const char *why)
-{
-    bare_printf("\r\ndsched panic, core %u: %s\r\n", (unsigned)dsched_port_core_id(), why);
-}
-
 static void core_setup(unsigned core, arm_isr_t *vectors, uint32_t stack_top)
 {
     arm_core_init(vectors);
@@ -95,6 +120,7 @@ static void core_setup(unsigned core, arm_isr_t *vectors, uint32_t stack_top)
 static void core1_main(void)
 {
     core_setup(1u, __vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1);
+    board_describe(1u);
     arm_cpsie();
     dsched_start(g_idle[1], IDLE_STACK);
     for (;;) {
@@ -104,15 +130,14 @@ static void core1_main(void)
 void bare_main(void)
 {
     arm_cpsid();
-    for (void (**f)(void) = __init_array_start; f < __init_array_end; f++) {
-        (*f)();
-    }
     dsched_rp2350_install_vectors((void (**)(void))__vectors_core0);
     for (unsigned i = 0; i < ARM_VECTOR_COUNT; i++) {
         __vectors_core1[i] = __vectors_core0[i];
     }
     __vectors_core1[0] = (arm_isr_t)&__stack_top_core1;
     core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
+    bare_run_begin();
+    board_describe(0u);
     dsched_rp2350_clock_init();
     dsched_init(NULL);
     bare_core_register(1u);

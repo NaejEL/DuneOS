@@ -47,6 +47,7 @@ static void fail(unsigned core, unsigned line, const char *expr)
 static void relax(void)
 {
     __asm__ volatile("" ::: "memory");
+    contract_beat();
 }
 
 static void spin_us(uint64_t us)
@@ -58,7 +59,7 @@ static void spin_us(uint64_t us)
 }
 
 /* A hang is a failure: the core that is not stuck says so. */
-#define HANG_US (30u * 1000u * 1000u)
+#define HANG_US contract_hang_us
 
 static const char *volatile g_current_test = "?";
 
@@ -352,6 +353,8 @@ static void clock_loop(unsigned c, uint64_t until_us, unsigned min_reads)
 
 /* Never goes back, on one core or between cores, across 2^32 µs; a deadline beyond 2^32 fires on time, and
  * one beyond the 32-bit alarms of the chip's timers does not fire early. Fault: a 32-bit clock or compare. */
+#define CLOCK_CROSSINGS 1000u
+
 static void t_clock(unsigned c)
 {
     const uint64_t wrap = 1ull << 32;
@@ -376,6 +379,25 @@ static void t_clock(unsigned c)
     spin_us(15000u);
     CHECK(c, contract_timer_calls[c] == n);
     dsched_port_timer_arm(UINT64_MAX);
+    barrier(c);
+
+    /* A torn read of the two halves is a jump of 2^32 µs, and it can only happen in the few cycles around a carry:
+     * the carry is crossed a thousand times, a read every few µs on each side of it. */
+    if (c == 0) {
+        const uint64_t first = (dsched_port_now_us() >> 32) + 1u;
+        for (unsigned k = 0; k < CLOCK_CROSSINGS; k++) {
+            const uint64_t edge = (first + k) << 32;
+            contract_clock_set(edge - 40u);
+            uint64_t last = 0;
+            do {
+                uint64_t t = dsched_port_now_us();
+                CHECK(c, t >= last);
+                CHECK(c, t + (1ull << 31) >= edge && t < edge + (1ull << 31));
+                last = t;
+            } while (last < edge + 40u);
+        }
+        contract_beat();
+    }
     barrier(c);
 }
 
@@ -410,6 +432,7 @@ void contract_partner_loop(unsigned c)
 {
     uint32_t seed = 0x5000u + c * 0x100u;
     for (;;) {
+        contract_beat();
         if (g_regs_stop[c]) {
             dsched_irq_t s = dsched_port_irq_off();
             dsched_port_switch_request();
@@ -431,6 +454,9 @@ static void t_regs(unsigned c)
     uint32_t seed = 0x1000u + c * 0x100u;
     for (unsigned i = 0; i < 100000u; i++) {
         g_regs_bad_main[c] += contract_regs_round(seed++);
+        if ((i & 255u) == 0u) {
+            contract_beat();
+        }
     }
     CHECK(c, g_regs_bad_main[c] == 0u);
     CHECK(c, g_regs_bad_part[c] == 0u);
@@ -443,6 +469,9 @@ static void t_regs(unsigned c)
     uint32_t n0 = contract_switches_from_main[c];
     for (unsigned i = 0; i < 20000u; i++) {
         g_regs_bad_main[c] += contract_regs_round(seed++);
+        if ((i & 255u) == 0u) {
+            contract_beat();
+        }
     }
     contract_timer_tick_mode[c] = 0;
     dsched_port_timer_arm(UINT64_MAX);
@@ -556,12 +585,15 @@ static const struct {
     { "idle_race", t_idle_race }, { "clock", t_clock }, { "regs", t_regs }, { "lock", t_lock },
 };
 
+const unsigned contract_test_count = sizeof g_tests / sizeof g_tests[0];
+
 void contract_run(unsigned c)
 {
     for (unsigned i = 0; i < sizeof g_tests / sizeof g_tests[0]; i++) {
         barrier(c);
         uint32_t f0 = atomic_load(&g_fails);
         g_current_test = g_tests[i].name;
+        contract_test_started(g_tests[i].name);
         g_tests[i].fn(c);
         barrier(c);
         if (c == 0) {

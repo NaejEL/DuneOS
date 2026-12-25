@@ -25,4 +25,5 @@ src kernel/duneos_kernel/src/osal_dsched.c
 src tests/host/osal_conformance_runner.c
 src tests/host/osal_conformance_suite.c
 src tests/board/rp2350/libc_shim.c
+src tests/board/rp2350/board_common.c
 src tests/board/rp2350/conformance_main.c

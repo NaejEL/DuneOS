@@ -49,6 +49,11 @@ static void run(bare_cmd_t cmd)
         bare_console_flush(100);
         bare_arch_inject_fault(2);
         break;
+    case BARE_CMD_FAULT_IRQSTACK:
+        bare_print("fault: an interrupt that overflows its stack\r\n");
+        bare_console_flush(100);
+        bare_arch_inject_fault(3);
+        break;
     case BARE_CMD_HELP:
         bare_print(bare_cmd_help());
         break;

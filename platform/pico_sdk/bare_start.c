@@ -15,6 +15,53 @@
 
 extern void Reset_Handler(void);
 
+__attribute__((weak)) const char *bare_image_name(void)
+{
+    return "bare";
+}
+
+static void copy_text(char *dst, unsigned cap, const char *src)
+{
+    unsigned i = 0;
+    for (; i + 1 < cap && src[i]; i++)
+        dst[i] = src[i];
+    for (; i < cap; i++)
+        dst[i] = 0;
+}
+
+static int same_text(const char *a, const char *b)
+{
+    while (*a && *a == *b) {
+        a++;
+        b++;
+    }
+    return *a == *b;
+}
+
+static bare_run_t run_now;
+
+void bare_run_begin(void)
+{
+    bare_run_t r = { 0 };
+    copy_text(r.image, sizeof r.image, bare_image_name());
+    run_now = r;
+    bare_run_store(&r);
+}
+
+void bare_run_test(const char *name)
+{
+    copy_text(run_now.test, sizeof run_now.test, name);
+    bare_run_store(&run_now);
+}
+
+void bare_run_end(uint32_t run, uint32_t failed)
+{
+    run_now.run = run;
+    run_now.failed = failed;
+    run_now.done = 1;
+    bare_run_store(&run_now);
+}
+
 static bare_task_name_fn name_hook;
 static volatile uint32_t beats[2];
 static volatile uint32_t registered_mask = 1u;
@@ -95,6 +142,7 @@ void bare_watchdog_service(void)
     }
     bare_kept_state_t st = { .beat = { beats[0], beats[1] }, .registered = mask,
                              .feed_ok = fresh, .uptime_ms = now };
+    copy_text(st.image, sizeof st.image, bare_image_name());
     bare_kept_state_store(&st);
     if ((fresh & mask) == mask)
         watchdog_update();
@@ -157,8 +205,18 @@ void bare_report_print(const bare_report_t *r)
     bare_printf("CFSR %08x HFSR %08x MMFAR %08x BFAR %08x\r\n", r->cfsr, r->hfsr, r->mmfar, r->bfar);
 }
 
+/* A hang is reported only when this image's own heartbeat state was kept: the boot ROM reboots a RAM image through the
+ * watchdog too, and that first boot has no state (or the state of the image it replaced), so it says nothing. */
 static void report_previous_run(const rp2350_info_t *info)
 {
+    bare_run_t run;
+    int have_run = bare_run_load(&run);
+    if (have_run)
+        bare_printf("previous run of %s: %s", run.image, run.done ? "finished" : "did not finish");
+    if (have_run && run.done)
+        bare_printf(", %u tests, %u failed\r\n", run.run, run.failed);
+    else if (have_run)
+        bare_printf(", the last test started was %s\r\n", run.test[0] ? run.test : "(none)");
     bare_report_t r;
     if (bare_report_take(&r)) {
         bare_report_print(&r);
@@ -167,12 +225,19 @@ static void report_previous_run(const rp2350_info_t *info)
     if (!(info->wdt_reason & 3u))
         return;
     bare_kept_state_t st;
+    if (!bare_kept_state_load(&st))
+        return;
+    bare_kept_state_clear();
+    if (!same_text(st.image, bare_image_name())) {
+        bare_printf("the watchdog reset came from loading this image over %s: not a hang\r\n", st.image);
+        return;
+    }
     bare_printf("\r\n=== HANG REPORT ===\r\nthe watchdog fired with no fault recorded\r\n");
-    if (bare_kept_state_load(&st))
-        bare_printf("last check at %u ms: heartbeat core0 %u core1 %u, registered %x, fresh %x\r\n",
-                    st.uptime_ms, st.beat[0], st.beat[1], st.registered, st.feed_ok);
-    else
-        bare_printf("no heartbeat state was kept\r\n");
+    bare_printf("last check at %u ms: heartbeat core0 %u core1 %u, registered %x, fresh %x\r\n", st.uptime_ms,
+                st.beat[0], st.beat[1], st.registered, st.feed_ok);
+    for (unsigned c = 0; c < 2; c++)
+        if ((st.registered & ~st.feed_ok) & (1u << c))
+            bare_printf("core %u stopped beating: probably its interrupt stack or a lockup\r\n", c);
 }
 
 void bare_start(void)

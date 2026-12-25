@@ -53,6 +53,10 @@
  * (0 = no limit). The vector table and the FPU access are the caller's (they depend on the image). */
 void dsched_arm_core_init(unsigned core, uint32_t msplim);
 
+/* Prints, through `print`, the registers of this core that the port's rules depend on (the image calls it once per
+ * core before any test). */
+void dsched_arm_describe(unsigned core, void (*print)(const char *fmt, ...));
+
 /* Interrupt control for the chip half. */
 void dsched_arm_irq_enable(unsigned irq, uint8_t priority);
 

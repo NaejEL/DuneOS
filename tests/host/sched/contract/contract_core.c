@@ -105,3 +105,9 @@ void dsched_task_exit(void)
 {
     dsched_port_panic("a contract task returned");
 }
+
+/* The stand-in has no victim to retire: a port that reports a stack fault during the suite has failed it. */
+void dsched_stack_fault(void)
+{
+    dsched_port_panic("the port reported a stack fault during the suite");
+}

@@ -2,10 +2,11 @@
  * conformance_main.c — the unchanged OSAL conformance suite over osal_dsched.c, the scheduler core and the Cortex-M33
  * port, on the two cores of the RP2350 (SPEC-SCHED-02, AC15). The bare image calls bare_main() on core 0; this file
  * starts the scheduler there, starts core 1 through the boot ROM, and runs the suite in a task. Every result line goes
- * to the log kept in RAM (USB serial and UART0 drain it). Built into the image by `dbt flash kernel --conformance`,
- * which reads platform/pico_sdk/conformance.txt. After the suite come the deliberate faults, one line each: a task
+ * to the log kept in RAM (USB serial and UART0 drain it). Built into the image by `dbt flash kernel --ram --conformance=clauses`,
+ * which reads platform/pico_sdk/images/clauses.txt. After the suite come the deliberate faults, one line each: a task
  * that overflows its stack on each core (the hook runs once, the victim never runs again, its neighbour keeps
- * running), then an overflow of the interrupt stack, which the chip must answer with a reset.
+ * running). The overflow of the interrupt stack is not part of the run: it is ordered from the console with
+ * `fault irqstack`, after the totals have been read, and the chip must answer with a reset.
  *
  * Not run on a board by this change: the board is the owner's.
  */
@@ -15,17 +16,14 @@
 #include "arm_cpu.h"
 #include "bare.h"
 #include "bare_fmt.h"
+#include "board_common.h"
 #include "dsched_armv8m.h"
 #include "dsched_rp2350.h"
 #include "osal_conformance.h"
 
 void dsched_rp2350_install_vectors(void (**table)(void));
 
-extern void (*__init_array_start[])(void);
-extern void (*__init_array_end[])(void);
-
 #define RUNNER_PRIORITY 5
-#define BEAT_PRIORITY 1
 #define IDLE_STACK 1024u
 #define INTERRUPT_STACK 4096u
 
@@ -56,15 +54,26 @@ void osal_dsched_panic_print(const char *fmt, ...)
     bare_print(line);
 }
 
-void dsched_arm_report(const char *why)
+const char *bare_image_name(void)
 {
-    bare_printf("\r\ndsched panic, core %u: %s\r\n", (unsigned)dsched_port_core_id(), why);
+    return "conformance";
 }
 
+/* Each result line is kept as "the last test that ended", so a reset in the middle of the next one names where. */
 static void log_line(const char *line)
 {
     bare_print(line);
     bare_print("\r\n");
+    if (line[0] == 'P' || line[0] == 'F') {
+        const char *name = line;
+        while (*name != 0 && *name != ' ') {
+            name++;
+        }
+        while (*name == ' ') {
+            name++;
+        }
+        bare_run_test(name);
+    }
 }
 
 static const char *task_name(void)
@@ -156,48 +165,20 @@ static void task_overflow(unsigned core)
                 core, (unsigned)g_hook_calls[core], (unsigned)level);
 }
 
-/* Device interrupt 0 of core 0, never used by the image, runs at the port's priority and recurses until the
- * interrupt stack's limit stops it. The fault's own entry then has no room either, which the architecture
- * answers with a lockup (B3.31): the watchdog must reset the chip, and the next boot prints the hang report. */
-__attribute__((noinline)) static uint32_t irq_recurse(uint32_t n)
-{
-    volatile uint8_t pad[64];
-    pad[0] = (uint8_t)n;
-    uint32_t r = n < 0xFFFFFFF0u ? irq_recurse(n + 1u) : 0u;
-    return r + pad[0];
-}
-
-static void irq_overflow_handler(void)
-{
-    (void)irq_recurse(0u);
-}
-
-static void interrupt_overflow(void *arg)
-{
-    (void)arg;
-    __vectors_core0[16] = irq_overflow_handler;
-    DSCHED_ARM_SCS8(DSCHED_ARM_NVIC_IPR) = (uint8_t)DSCHED_ARM_PRIO_IRQ;
-    DSCHED_ARM_SCS(DSCHED_ARM_NVIC_ISER) = 1u;
-    bare_print("fault interrupt stack overflow, core 0: the chip must reset now\r\n");
-    DSCHED_ARM_SCS(DSCHED_ARM_NVIC_ISPR) = 1u;
-    for (;;) {
-        osal_delay_ms(1000);
-    }
-}
-
 static void runner_task(void *arg)
 {
     (void)arg;
     osal_conf_line_sink = log_line;
     int rc = osal_conf_run("test_osal_conformance_dsched_2", false);
+    int ran, failed, skipped;
+    osal_conf_totals(&ran, &failed, &skipped);
     bare_printf("conformance %s\r\n", rc == 0 ? "PASSED" : "FAILED");
+    bare_run_end((uint32_t)ran, (uint32_t)failed + (uint32_t)(skipped > 0));
     osal_set_stack_overflow_handler(on_overflow);
     task_overflow(0u);
     task_overflow(1u);
     bare_printf("faults of tasks %s\r\n", g_fault_failed == 0 ? "PASSED" : "FAILED");
-    osal_task_config_t ic = { .name = "irqoverflow", .func = interrupt_overflow, .stack_size = 1024, .priority = 4,
-                              .core_id = 0 };
-    (void)osal_task_create(&ic, NULL);
+    bare_print("session over: the interrupt stack is overflowed on request, by `fault irqstack`\r\n");
     for (;;) {
         osal_delay_ms(1000);
     }
@@ -212,7 +193,8 @@ static void make_tasks(void)
     }
     for (unsigned core = 0; core < 2u; core++) {
         osal_task_config_t cfg = { .name = core == 0u ? "beat0" : "beat1", .func = beat_task,
-                                   .stack_size = 2048, .priority = BEAT_PRIORITY, .core_id = (int)core };
+                                   .stack_size = 2048, .priority = (uint8_t)osal_max_priority(),
+                                   .core_id = (int)core };
         cfg.arg = (void *)(uintptr_t)core;
         (void)osal_task_create(&cfg, NULL);
     }
@@ -231,6 +213,7 @@ static void core_setup(unsigned core, arm_isr_t *vectors, uint32_t stack_top)
 static void core1_main(void)
 {
     core_setup(1u, __vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1);
+    board_describe(1u);
     arm_cpsie();
     dsched_start(g_idle[1], IDLE_STACK);
     for (;;) {
@@ -240,15 +223,14 @@ static void core1_main(void)
 void bare_main(void)
 {
     arm_cpsid();
-    for (void (**f)(void) = __init_array_start; f < __init_array_end; f++) {
-        (*f)();
-    }
     dsched_rp2350_install_vectors((void (**)(void))__vectors_core0);
     for (unsigned i = 0; i < ARM_VECTOR_COUNT; i++) {
         __vectors_core1[i] = __vectors_core0[i];
     }
     __vectors_core1[0] = (arm_isr_t)&__stack_top_core1;
     core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
+    bare_run_begin();
+    board_describe(0u);
     dsched_rp2350_clock_init();
     bare_set_task_name_hook(task_name);
     dsched_init(osal_dsched_hooks());

@@ -12,6 +12,16 @@
 const int contract_lock_handoff_required = 0;
 const unsigned contract_lock_iters = 1000000u;
 const int contract_timer_unmask_sync = 1;
+const uint64_t contract_hang_us = 30u * 1000u * 1000u;
+
+void contract_beat(void)
+{
+}
+
+void contract_test_started(const char *name)
+{
+    (void)name;
+}
 
 void contract_puts(const char *s)
 {

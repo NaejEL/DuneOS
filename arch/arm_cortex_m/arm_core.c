@@ -6,6 +6,8 @@
 
 void arm_core_init(arm_isr_t *vectors)
 {
+    /* A debugger can enter here with the limit of a previous run still set, as the pico-sdk's own start-up knows. */
+    __asm volatile("msr msplim, %0" : : "r"(0u));
     ARM_PPB(M33_VTOR_OFFSET) = (uint32_t)(uintptr_t)vectors;
     ARM_PPB(M33_ACTLR_OFFSET) |= ACTLR_EXTEXCLALL;
     ARM_PPB(M33_CPACR_OFFSET) |= CPACR_CP10_CP11_FULL;

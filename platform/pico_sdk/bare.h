@@ -33,3 +33,14 @@ const char *bare_task_name(void);
  * registers it, from either core, before core 1 runs. */
 void bare_core_register(unsigned core);
 void bare_core_beat(unsigned core);
+
+/* The name of the image, for the kept records; the default is "bare". An image that wants its runs told apart
+ * defines this. */
+const char *bare_image_name(void);
+
+/* A test session keeps in RAM that survives a reset what it is doing: the test that started last and, once the run
+ * ends, its totals. The next boot prints them first, so a reset in the middle of a test is named and a PC that connects
+ * late still gets the totals. Any core. */
+void bare_run_begin(void);
+void bare_run_test(const char *name);
+void bare_run_end(uint32_t run, uint32_t failed);

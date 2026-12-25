@@ -772,10 +772,12 @@ def main(argv=None) -> None:
              "statistics) or a tests/board/net_tune/<VARIANT>.defaults knob set; the default "
              "build directory and sdkconfig are untouched")
     p_flash_kernel.add_argument(
-        "--conformance", action="store_true",
+        "--conformance", nargs="?", const=True, default=False, metavar="IMAGE",
         help="OSAL conformance build in build-<board>.conformance/: the host's conformance suite "
              "runs at boot on this board's cores and prints one line per test and a last line with "
-             "the totals; never a shipped configuration, the default build is untouched")
+             "the totals; never a shipped configuration, the default build is untouched. On the "
+             "RP2350 (needs --ram) IMAGE is bringup, contract or clauses (the bare flag is clauses); "
+             "each has its own build directory")
     p_flash_kernel.add_argument(
         "--sd-probe", dest="sd_probe", action="store_true",
         help="SD lost-write probe kernel in build-<board>.sd-probe/ (one CMD25 refused on purpose, "

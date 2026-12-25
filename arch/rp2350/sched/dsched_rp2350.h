@@ -14,4 +14,7 @@ void dsched_rp2350_bell_irq(void);
 /* Core 0: runs the ROM's hand-over sequence (datasheet 5.3); 0, or -1 when core 1 does not answer. */
 int dsched_rp2350_start_core1(uint32_t vector_table, uint32_t sp, uint32_t entry_thumb);
 
+/* Where the port's lock lives (printed at start, so a lock outside main SRAM shows before the first test). */
+const void *dsched_rp2350_lock_address(void);
+
 #endif

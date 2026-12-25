@@ -54,4 +54,10 @@ void dsched_port_unlock(void)
     atomic_store_explicit(&g_lock.serving, next, memory_order_release);
 }
 
+/* For the start-up print of an image: the lock must sit in main SRAM, 16-byte aligned (ADR 088). */
+const void *dsched_rp2350_lock_address(void)
+{
+    return &g_lock;
+}
+
 #endif

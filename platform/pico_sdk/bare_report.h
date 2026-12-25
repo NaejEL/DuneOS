@@ -34,8 +34,25 @@ typedef struct {
     uint32_t registered;
     uint32_t feed_ok;       /* last verdict of the feeder: bit n set when core n was fresh */
     uint32_t uptime_ms;
+    char image[16];         /* the image that wrote it: a state of another image is not a hang of this one */
     uint32_t check;
 } bare_kept_state_t;
+
+/* What a session's image was doing, kept so that a reset in the middle of a test is named and the totals of a run
+ * that ended can be printed by whoever connects late. */
+typedef struct {
+    uint32_t magic;
+    char image[16];
+    char test[24];          /* the test that started last */
+    uint32_t run;
+    uint32_t failed;
+    uint32_t done;          /* 1 when bare_run_end() was called */
+    uint32_t check;
+} bare_run_t;
+
+void bare_run_store(const bare_run_t *r);
+int bare_run_load(bare_run_t *out);
+void bare_kept_state_clear(void);
 
 void bare_report_store(const bare_report_t *r);
 /* Returns 1 and copies the record out when a valid one was kept; the record is then cleared. */

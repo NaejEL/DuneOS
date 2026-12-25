@@ -1,6 +1,6 @@
 # What the contract image of the bare RP2350 adds to the bare image (SPEC-SCHED-02): the Cortex-M33 port, the RP2350
-# half, the port-contract suite with its stand-in for the scheduler core, and the contract main. It replaces
-# platform/pico_sdk/conformance.txt for the first run of a board session; the second run is the conformance image.
+# half, the port-contract suite with its stand-in for the scheduler core, and the contract main. Built by
+# `dbt flash kernel --ram --conformance=contract`; `--conformance=bringup` and `--conformance=clauses` build the others.
 inc lib/sched/include
 inc arch/arm_cortex_m/sched/include
 inc arch/arm_cortex_m/sched
@@ -14,4 +14,5 @@ src arch/rp2350/sched/dsched_ticket_lock.c
 src tests/host/sched/contract/contract_suite.c
 src tests/host/sched/contract/contract_core.c
 src tests/host/sched/contract/contract_regs.c
+src tests/board/rp2350/board_common.c
 src tests/board/rp2350/contract_main.c

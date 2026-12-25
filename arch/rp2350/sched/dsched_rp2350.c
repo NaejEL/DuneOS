@@ -71,12 +71,13 @@ void dsched_rp2350_timer_irq(void)
 
 void dsched_port_ipi(unsigned core)
 {
+    /* What the caller wrote before ringing is visible to the other core before its interrupt can arrive. */
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
     if (core == dsched_port_core_id()) {
         RP2350_SIO(SIO_DOORBELL_IN_SET) = 1u;
     } else {
         RP2350_SIO(SIO_DOORBELL_OUT_SET) = 1u;
     }
-    __atomic_thread_fence(__ATOMIC_SEQ_CST);
 }
 
 void dsched_rp2350_bell_irq(void)
@@ -102,12 +103,26 @@ void dsched_rp2350_core_irqs(void)
 }
 
 /* Datasheet 5.3: core 0 and core 1 walk a state machine over the FIFOs; every value is echoed, and a wrong echo starts
- * the sequence again. Bounded here so a core that never answers is an error instead of a hang. */
+ * the sequence again. Each wait is bounded in time (MTIME, 1 us) so that a core that never answers is an error the
+ * image can print before the watchdog fires. */
+#define CORE1_WAIT_US 100000u
+
+static int fifo_wait(uint32_t mask)
+{
+    uint64_t end = dsched_port_now_us() + CORE1_WAIT_US;
+    while (!(RP2350_SIO(SIO_FIFO_ST) & mask)) {
+        if (dsched_port_now_us() > end) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
 int dsched_rp2350_start_core1(uint32_t vector_table, uint32_t sp, uint32_t entry_thumb)
 {
     const uint32_t seq[6] = { 0u, 0u, 1u, vector_table, sp, entry_thumb };
     unsigned i = 0u;
-    uint32_t guard = 0u;
+    unsigned restarts = 0u;
     while (i < 6u) {
         uint32_t cmd = seq[i];
         if (cmd == 0u) {
@@ -116,20 +131,23 @@ int dsched_rp2350_start_core1(uint32_t vector_table, uint32_t sp, uint32_t entry
             }
             dsched_arch_send_event();
         }
-        while (!(RP2350_SIO(SIO_FIFO_ST) & SIO_FIFO_RDY)) {
-            if (++guard > 50000000u) {
-                return -1;
-            }
+        if (fifo_wait(SIO_FIFO_RDY) != 0) {
+            return -1;
         }
         RP2350_SIO(SIO_FIFO_WR) = cmd;
         dsched_arch_send_event();
-        while (!(RP2350_SIO(SIO_FIFO_ST) & SIO_FIFO_VLD)) {
-            if (++guard > 50000000u) {
+        if (fifo_wait(SIO_FIFO_VLD) != 0) {
+            return -1;
+        }
+        uint32_t reply = RP2350_SIO(SIO_FIFO_RD);
+        if (reply == cmd) {
+            i++;
+        } else {
+            i = 0u;
+            if (++restarts > 16u) {
                 return -1;
             }
         }
-        uint32_t reply = RP2350_SIO(SIO_FIFO_RD);
-        i = reply == cmd ? i + 1u : 0u;
     }
     return 0;
 }

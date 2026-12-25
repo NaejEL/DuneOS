@@ -4,6 +4,7 @@
 
 __attribute__((section(".kept"))) static volatile bare_report_t kept_report;
 __attribute__((section(".kept"))) static volatile bare_kept_state_t kept_state;
+__attribute__((section(".kept"))) static volatile bare_run_t kept_run;
 
 uint32_t bare_report_checksum(const void *p, unsigned words)
 {
@@ -56,6 +57,30 @@ int bare_kept_state_load(bare_kept_state_t *out)
     copy_words(&local, (const void *)&kept_state, sizeof local);
     if (local.magic != BARE_REPORT_MAGIC
         || local.check != bare_report_checksum(&local, (offsetof(bare_kept_state_t, check)) / 4))
+        return 0;
+    *out = local;
+    return 1;
+}
+
+void bare_kept_state_clear(void)
+{
+    kept_state.magic = 0;
+}
+
+void bare_run_store(const bare_run_t *r)
+{
+    bare_run_t local = *r;
+    local.magic = BARE_REPORT_MAGIC;
+    local.check = bare_report_checksum(&local, (offsetof(bare_run_t, check)) / 4);
+    copy_words(&kept_run, &local, sizeof local);
+}
+
+int bare_run_load(bare_run_t *out)
+{
+    bare_run_t local;
+    copy_words(&local, (const void *)&kept_run, sizeof local);
+    if (local.magic != BARE_REPORT_MAGIC
+        || local.check != bare_report_checksum(&local, (offsetof(bare_run_t, check)) / 4))
         return 0;
     *out = local;
     return 1;

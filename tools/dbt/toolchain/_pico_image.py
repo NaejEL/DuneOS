@@ -17,7 +17,8 @@ from ..constants import DUNEOS_ROOT
 
 PLATFORM = DUNEOS_ROOT / "platform" / "pico_sdk"
 SDK_SOURCES_FILE = PLATFORM / "sdk_sources.txt"
-CONFORMANCE_FILE = PLATFORM / "conformance.txt"
+IMAGES = PLATFORM / "images"
+IMAGE_NAMES = ("bringup", "contract", "clauses")
 
 # What the pico-sdk's own code may never pull in: locks that depend on the chip's SIO spinlocks
 # (erratum E2), the runtime, and anything that allocates or schedules.
@@ -55,9 +56,10 @@ def _list(path: Path) -> list[str]:
     return out
 
 
-def conformance_config() -> dict[str, list[str]] | None:
-    """B's additions to the image: `src <path>`, `inc <dir>`, `def NAME=VALUE` lines."""
-    if not CONFORMANCE_FILE.exists():
+def conformance_config(name: str = "clauses") -> dict[str, list[str]] | None:
+    """B's additions to the image `name`: `src <path>`, `inc <dir>`, `def NAME=VALUE` lines."""
+    CONFORMANCE_FILE = IMAGES / f"{name}.txt"
+    if name not in IMAGE_NAMES or not CONFORMANCE_FILE.exists():
         return None
     cfg = {"src": [], "inc": [], "def": []}
     for line in _list(CONFORMANCE_FILE):
@@ -109,7 +111,7 @@ def _compile(cc, src: Path, obj: Path, flags: list, stream) -> int:
     return _run([cc, *flags, "-MMD", "-c", src, "-o", obj], stream)
 
 
-def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance: bool = False,
+def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=False,
           stream=None) -> int:
     board = board_dir.name
     tinyusb = DUNEOS_ROOT / "third_party" / "tinyusb"
@@ -119,10 +121,11 @@ def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance: bo
         return 1
     extra = None
     if conformance:
-        extra = conformance_config()
+        image = conformance if isinstance(conformance, str) else "clauses"
+        extra = conformance_config(image)
         if extra is None:
-            print(f"ERROR: --conformance needs {CONFORMANCE_FILE.relative_to(DUNEOS_ROOT)}, "
-                  "which lists the scheduler port's sources.", file=sys.stderr)
+            print(f"ERROR: --conformance={image}: no image of that name (one of {', '.join(IMAGE_NAMES)}); "
+                  f"each is listed in platform/pico_sdk/images/<name>.txt.", file=sys.stderr)
             return 1
     if not (board_dir / "board_config.h").exists():
         print(f"ERROR: {board_dir / 'board_config.h'} is missing: run bspgen first.", file=sys.stderr)

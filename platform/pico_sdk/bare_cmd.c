@@ -33,6 +33,8 @@ static bare_cmd_t parse(char *line)
         return BARE_CMD_FAULT_ILLEGAL;
     if (same(p, "fault hang"))
         return BARE_CMD_FAULT_HANG;
+    if (same(p, "fault irqstack"))
+        return BARE_CMD_FAULT_IRQSTACK;
     return BARE_CMD_UNKNOWN;
 }
 
@@ -64,5 +66,5 @@ bare_cmd_t bare_cmd_feed(bare_cmd_state_t *st, char c)
 
 const char *bare_cmd_help(void)
 {
-    return "commands: log | bootsel | fault [bad|illegal|hang] | help\r\n";
+    return "commands: log | bootsel | fault [bad|illegal|hang|irqstack] | help\r\n";
 }

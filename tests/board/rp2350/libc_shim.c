@@ -87,15 +87,27 @@ typedef struct blk {
 static blk_t       *g_first;
 static _Atomic uint32_t g_lock;
 
+/* Taken with interrupts masked on this core: a task that a higher one on the same core preempts while it holds the
+ * lock would otherwise keep the core waiting for it for ever. The mask is per core, so it is the state of the caller
+ * that is saved. */
+static uint32_t g_saved_mask[2];
+
 static void heap_lock(void)
 {
+    uint32_t primask;
+    __asm__ volatile("mrs %0, primask\n\tcpsid i" : "=r"(primask) : : "memory");
     while (atomic_exchange_explicit(&g_lock, 1u, memory_order_acquire) != 0u) {
     }
+    g_saved_mask[*(volatile uint32_t *)(uintptr_t)0xD0000000u & 1u] = primask;
 }
 
 static void heap_unlock(void)
 {
+    uint32_t primask = g_saved_mask[*(volatile uint32_t *)(uintptr_t)0xD0000000u & 1u];
     atomic_store_explicit(&g_lock, 0u, memory_order_release);
+    if ((primask & 1u) == 0u) {
+        __asm__ volatile("cpsie i" : : : "memory");
+    }
 }
 
 static void heap_init(void)
