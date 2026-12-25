@@ -121,6 +121,11 @@ static void held_remove_locked(dsched_task_t *o, dsched_mutex_t *m)
     m->next_held = NULL;
 }
 
+void dsched_sync_task_stopped_locked(dsched_task_t *t)
+{
+    (void)t;
+}
+
 void dsched_sync_task_gone_locked(dsched_task_t *t)
 {
     DSCHED_ASSERT_LOCKED();

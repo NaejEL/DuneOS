@@ -113,17 +113,29 @@ bool dsched_needs_switch_locked(unsigned c)
     return false;
 }
 
+/* What is left of a slice that ends at `end`, in DSCHED_SLICE_UNIT_US, at least 1. */
+static uint8_t slice_units(uint64_t end, uint64_t now)
+{
+    uint64_t units = end > now ? (end - now + DSCHED_SLICE_UNIT_US - 1u) / DSCHED_SLICE_UNIT_US : 1u;
+    return units > 255u ? 255u : (uint8_t)units;
+}
+
 void dsched_slice_update_locked(unsigned c, uint64_t now)
 {
     DSCHED_ASSERT_LOCKED();
     dsched_core_t *k = &dsched_g.core[c];
-    const dsched_task_t *t = k->cur;
+    dsched_task_t *t = k->cur;
     bool want = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
                 rq_head_level(k) == t->level;
     if (!want) {
+        if (k->slice_end != UINT64_MAX && t != NULL) {
+            t->slice_left = slice_units(k->slice_end, now);
+        }
         k->slice_end = UINT64_MAX;
     } else if (k->slice_end == UINT64_MAX) {
-        k->slice_end = now + DSCHED_SLICE_US;
+        uint64_t left = t->slice_left != 0u ? (uint64_t)t->slice_left * DSCHED_SLICE_UNIT_US : DSCHED_SLICE_US;
+        t->slice_left = 0u;
+        k->slice_end = now + left;
     }
 }
 
@@ -147,7 +159,10 @@ void dsched_notify_locked(unsigned c)
         const dsched_task_t *t = k->cur;
         bool slice = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
                      k->slice_end == UINT64_MAX && rq_head_level(k) == t->level;
-        if (dsched_needs_switch_locked(c) || slice) {
+        /* A demoted task that joined its queue brings the end of its window with it: the core arms it
+         * when it takes the interrupt, even when nothing there must switch. */
+        bool earlier = dsched_class_next_event_locked(c, dsched_port_now_us()) < k->armed;
+        if (dsched_needs_switch_locked(c) || slice || earlier) {
             ipi(c);
         }
         return;
@@ -166,7 +181,7 @@ void dsched_unwait_locked(dsched_task_t *t)
 {
     DSCHED_ASSERT_LOCKED();
     dsched_tq_remove_locked(&t->tq);
-    if (t->wait != NULL) {
+    if (t->wait != NULL && !(t->wait_kind & DSCHED_WK_HANDED)) {
         dsched_waitq_t *wq = t->wait;
         uint8_t kind = t->wait_kind;
         dsched_list_remove(&t->link);
@@ -258,7 +273,7 @@ void dsched_setlevel_locked(dsched_task_t *t)
         return;
     }
     t->level = lv;
-    if (t->state == DSCHED_ST_BLOCKED && t->wait != NULL) {
+    if (t->state == DSCHED_ST_BLOCKED && t->wait != NULL && !(t->wait_kind & DSCHED_WK_HANDED)) {
         dsched_waitq_t *wq = t->wait;
         dsched_list_remove(&t->link);
         dsched_waitq_insert_locked(wq, t);
@@ -401,6 +416,7 @@ static void stop_locked(dsched_task_t *t)
     } else if (t->state == DSCHED_ST_BLOCKED) {
         dsched_unwait_locked(t);
     }
+    dsched_sync_task_stopped_locked(t);
     t->state = DSCHED_ST_SUSPENDED;
     if (t->on_core != 0u) {
         dsched_notify_locked((unsigned)t->on_core - 1u);
@@ -463,6 +479,12 @@ int dsched_task_delete(dsched_task_t *t)
         return -DSCHED_EINVAL;
     }
     for (;;) {
+        if (t->state == DSCHED_ST_FREE || t->state == DSCHED_ST_ZOMBIE) {
+            /* It ended itself (or another core deleted it) while the lock was open: its storage is
+             * handed back by dsched_reap_one() or already is, and must not be handed back twice. */
+            dsched_unlock(s);
+            return -DSCHED_EINVAL;
+        }
         if (t->state != DSCHED_ST_SUSPENDED) {
             stop_locked(t);
         }
@@ -600,23 +622,46 @@ void *dsched_switch(void *saved)
     unsigned c = dsched_this_core();
     dsched_core_t *k = &dsched_g.core[c];
     dsched_task_t *t = k->cur;
-    dsched_task_t *damaged = NULL;
     uint64_t now = dsched_port_now_us();
 
     if (t != NULL) {
         t->sp = saved;
-        dsched_class_switch_out_locked(c, t, now);
         if (!(t->flags & DSCHED_TF_IDLE) && stack_damaged(t)) {
-            damaged = t;
+            /* The hook runs with the lock released but the task still held by this core (on_core set, in no
+             * queue): no other core can free it, steal it or run it, and a delete or a stop aimed at it waits
+             * for this switch. The hook must not wait for it itself (ADR 050 C14: it only flags). */
+            dsched_unlock(s);
+            const dsched_hooks_t *h = dsched_g.hooks;
+            if (h->stack_overflow == NULL || !h->stack_overflow(t)) {
+                DSCHED_BUG("dsched: stack overflow");
+            }
+            s = dsched_lock();
+            now = dsched_port_now_us();
         }
+        dsched_class_switch_out_locked(c, t, now);
         t->on_core = 0u;
         k->cur = NULL;
         if (t->state == DSCHED_ST_READY) {
             bool front = !(t->flags & DSCHED_TF_TAIL);
             t->flags = (uint8_t)(t->flags & ~DSCHED_TF_TAIL);
+            if (!front || t->policy == DSCHED_FIFO) {
+                t->slice_left = 0u;
+            } else if (k->slice_end != UINT64_MAX) {
+                /* Preempted inside a slice: it keeps what is left, so a faster preemptor cannot give it a new
+                 * slice each time. A slice that ran out first has ended: behind its equals. (A wake that
+                 * got here first has already kept what was left, in slice_update.) */
+                if (k->slice_end <= now) {
+                    front = false;
+                    t->slice_left = 0u;
+                } else {
+                    t->slice_left = slice_units(k->slice_end, now);
+                }
+            }
             dsched_rq_insert_locked(t, front);
             if (t->home != c) {
                 dsched_place_notify_locked(t);
+            } else if (t->flags & DSCHED_TF_ANY) {
+                dsched_place_kick_idle_locked(t);
             }
         } else if (t->state == DSCHED_ST_ZOMBIE) {
             dsched_service_kick_locked();
@@ -643,17 +688,12 @@ void *dsched_switch(void *saved)
     dsched_class_switch_in_locked(c, n, now);
     k->slice_end = UINT64_MAX;
     dsched_timer_rearm_locked(c);
+    n->slice_left = 0u;
     if (n != t) {
         dsched_g.stats.switches++;
     }
     void *sp = n->sp;
     dsched_unlock(s);
 
-    if (damaged != NULL) {
-        const dsched_hooks_t *h = dsched_g.hooks;
-        if (h->stack_overflow == NULL || !h->stack_overflow(damaged)) {
-            DSCHED_BUG("dsched: stack overflow");
-        }
-    }
     return sp;
 }
