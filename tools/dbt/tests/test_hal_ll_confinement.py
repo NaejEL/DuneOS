@@ -41,16 +41,15 @@ DRIVER_INCLUDE_ALLOWED = {
     "arch/xtensa_esp32s3/hal/hal_adc.c",
     "arch/xtensa_esp32s3/hal/hal_encoder.c",
     "arch/xtensa_esp32s3/hal/hal_gpio.c",
-    "arch/xtensa_esp32s3/hal/hal_i2c.c",
+    "arch/xtensa_esp32s3/hal/hal_i2c_idf.c",
     "arch/xtensa_esp32s3/hal/hal_i2s.c",
     "arch/xtensa_esp32s3/hal/hal_ir.c",
     "arch/xtensa_esp32s3/hal/hal_ledstrip.c",
-    "arch/xtensa_esp32s3/hal/hal_pwm_idf.c",
     "arch/xtensa_esp32s3/hal/hal_spi.c",
     "arch/xtensa_esp32s3/hal/hal_uart.c",
     "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c",
 }
-DRIVER_INCLUDE_CEILING = 12
+DRIVER_INCLUDE_CEILING = 11
 
 
 def strip_comments(text: str) -> str:

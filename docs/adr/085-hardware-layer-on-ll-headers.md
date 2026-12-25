@@ -23,7 +23,7 @@ Two facts shape the rule:
 4. **Confinement is a test.** `test_hal_ll_confinement.py`: (a) `hal/*_ll.h`, `soc/*_struct.h` and `soc/*_reg.h` are included only under `arch/*/hal/` (one listed exception, `drv_usb.c`); (b) a HAL file includes no `driver/`, `esp_adc/` or `esp_lcd` header unless it is in a list that only shrinks, each conversion removing its entry; (c) a file written on an LL header takes the clock lock, an interrupt or a DMA channel only through `ll_idf.h`.
 5. **A stage that costs RAM or behaviour is not merged.** Static DRAM plus IRAM of the board images is not higher (lower in LL-1), the heap taken by the HAL's init is not higher, the median idle INTERNAL free over 3 boots is not lower by more than 256 B, flash growth above 1 KiB goes to the owner. A stage with no gain merges when none of these is worse, because the structural goal stands on its own. The measurements are recorded either way, in `project/hal-ll-ledger.md`.
 6. **Board order.** New code runs first on a board that can be recovered from the PC when the chip allows it (M5Stack Core, Guition), then the CardPuter, and the T-Embed last, only after the same S3 code passed on the CardPuter. On the T-Embed the first image does not run the new code before the USB shell answers, and `dbt reboot --download` is checked on that board in the same session, before the flash.
-7. **The comparison build.** One source tree builds either backend, chosen by the environment of the configure, like `DUNEOS_WIFI_BLOB_TRACE`: `DUNEOS_HAL_PWM_BACKEND=idf` builds the previous file (`hal_pwm_idf.c`), `DUNEOS_HAL_PWM_PROBE=1` adds the probe (`hal_pwm_probe.c`). Neither is in a shipped image (checked by `nm`); the previous file is deleted by the next stage. No new `dbt` option.
+7. **The comparison build.** One source tree builds either backend of the stage under way, chosen by the environment of the configure, like `DUNEOS_WIFI_BLOB_TRACE`: `DUNEOS_HAL_I2C_BACKEND=idf` builds the previous file (`hal_i2c_idf.c`), `DUNEOS_HAL_I2C_PROBE=1` and `DUNEOS_HAL_PWM_PROBE=1` add the probes (`hal_i2c_probe.c`, `hal_pwm_probe.c`). None is in a shipped image (checked by `nm`); the previous file is deleted by the next stage (LL-5 deleted `hal_pwm_idf.c` and `DUNEOS_HAL_PWM_BACKEND`). No new `dbt` option.
 8. **`<x>_hal.c` functions** (the layer between LL and the driver) may be called where they carry an erratum or a timing calculation, with the reason written here. They have the same licence and the same lack of stability. LL-1 calls none: the LEDC divider formula and the clock choice are `ll_pwm_div.h` and `hal_pwm.c`, host-tested against the formula of `ledc.c`.
 9. **No power-management lock is held by an LL file.** `CONFIG_PM_ENABLE` is not set, so the drivers' frequency locks do nothing today. When light sleep arrives, the file that needs a lock adds it. On the S3, LEDC runs from the APB clock, which changes with the CPU frequency; LL-1 does not reproduce the driver's sleep calls (`esp_sleep_pd_config` of the TOP domain, the retention link, the keep-alive modes), none of which runs without light sleep.
 
@@ -49,3 +49,34 @@ Two facts shape the rule:
 - **Direct LL calls everywhere, no thin layer.** Rejected: each stage would take the clock lock, an interrupt or a DMA channel its own way, and the guard would have no single place.
 - **Wrap every LL function in a DuneOS API.** Rejected: it freezes a second interface over an unstable one and adds code to flash.
 - **Keep the drivers.** Rejected by the owner's goal (2026-12-20, confirmed 2026-12-24).
+
+## LL-5, the I2C master
+
+`hal_i2c.c` drives the controller through `hal/i2c_ll.h` and the engine `ll_i2c_xfer.h`, a header with no ESP-IDF include but the LL ones, so a host test runs it against a register-level fake of the block (`tests/host/test_hal_ll_i2c.c`, on the three chip shapes, with 42 mutants of the engine that the suite must fail: `test_hal_i2c_mutations.py`). `ll_idf.h` gains `ll_intr_alloc` and `ll_intr_free`, literal wrappers of `esp_intr_alloc` and `esp_intr_free`, and `ll_clk_src_disable`.
+
+- **API, errno and bounds do not change.** `xfer_timeout_ms` and the probe's 50 ms are the old ones; the bus lock stays; a stop request is served at the same safe points.
+- **One finding.** A line held low returned `EIO` before: ESP-IDF's driver reports a hardware SCL timeout as an invalid response, so the HAL's `ESP_ERR_TIMEOUT` branch never ran. It now returns `ETIMEDOUT` (SCL timeout or the software deadline), as the criterion asks; a NACK, a lost arbitration and any other error stay `EIO`, a probe stays `ENXIO`. `drv_i2c` maps every error to `EIO`, so nothing above `i2c_bus` sees it. The `ENOMEM` for a 17th distinct address is gone with the 16-slot table.
+- **One deviation.** After a NACK the old driver reset the controller; the engine sends a STOP only if the bus is busy and does not reset (a timeout, a deadline or a lost arbitration do reset, with nine clocks and a STOP when SDA is low). The board scripts `hal-ll-i2c-*.yaml` read after an absent address on both backends.
+- **Errata and per-chip differences**, from `i2c_master.c`, `i2c_hal.c` and `i2c_ll.h` of 6.1.1:
+
+| Item | Kept, or not needed | Why |
+| --- | --- | --- |
+| Glitch filter 7, set before the bus timing | kept | the driver's order; a mutant that swaps them fails the suite |
+| Update (`i2c_ll_update`) before each start on the ESP32-S3 and ESP32-P4 | kept | the configuration registers are shadowed; no-op on the ESP32 |
+| STOP as its own command list, last read byte as its own segment | kept on the ESP32 (`SOC_I2C_STOP_INDEPENDENT`) | the ESP32 cannot end a read with a STOP in the list that reads |
+| Last byte of a read answered NACK | kept | otherwise the slave keeps driving SDA |
+| Read in segments of 30 bytes, write chunks of 32 with the address first | kept | the 32-byte FIFO; the same on every chip (uniform chunking) |
+| Controller clock enable after a register reset | kept | the reset clears it |
+| SCL timeout clamped to `I2C_LL_MAX_TIMEOUT`, 20 ms for a probe, 2 ms otherwise | kept | the register is 20 bits on the ESP32 (the probe's 20 ms becomes about 13 ms there) |
+| Hardware FSM reset and hardware bus clear | used on the ESP32-P4 only, where both exist (`I2C_LL_SUPPORT_HW_FSM_RST` and `_CLR_BUS`), the clear bounded at 50 ms | the ESP32-S3 defines a bus clear but its `i2c_ll_master_is_bus_clear_done()` is hard-wired to false, so a START could go out during the nine pulses: it resets the registers and clocks SCL nine times by hand, like the ESP32 |
+| Pad order | the output is connected after level, open drain and pull, and released with the matrix first, output off last | with `CONFIG_HAL_GPIO_USE_ROM_IMPL` the ROM's `gpio_matrix_output()` switches the output on, which would leave SDA and SCL driven push-pull after a deinit |
+| Write then read | one command list, one interrupt, on the chips whose STOP closes a list, when both fit (32 bytes of FIFO with the two addresses, 30 bytes read) | a preemption or a flash erase between two lists would hold SCL low past its timeout; ESP32 keeps its separate lists, as the driver does |
+| Probe speed | 100 kHz timing for an address-only probe, then the bus speed again | as the previous backend |
+| STOP after a NACK | waited for through the interrupt (2 ms), the controller reset if it did not complete | a slave that holds the bus after a NACK |
+| Clock writes on the ESP32-P4 | the source and controller clock bits are written under the clock-gate lock | the register is shared with other peripherals |
+| Source clock | `ll_i2c_set_source_clk` default (APB on the ESP32, XTAL on S3 and P4) | the driver's default |
+| Per-device handles, device list, command pools, event queue | not needed | one bus, one controller, one semaphore given by the interrupt |
+| Power-management lock, sleep retention | not needed | no `CONFIG_PM_ENABLE`, no light sleep (item 9) |
+| Pad pull on the ESP32's RTC pads (GPIO4 of the kincony-A16) | kept, through `rtcio_ll_*` | the digital pull has no effect there |
+
+The interrupt is level 1, not shared, and not in IRAM: its handler reads and clears the status, records it and gives a semaphore, and calls nothing in flash that allocates.
