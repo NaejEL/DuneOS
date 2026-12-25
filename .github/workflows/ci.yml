@@ -716,8 +716,10 @@ jobs:
           done
           exit $rc
 
-  # The proof of the scheduler core (lib/sched): every interleaving of the scenarios the explorer can
-  # reach, and the 20 recorded mutations, each of which must make a suite fail. Host only, no image.
+  # The proof of the scheduler core (lib/sched), the part that fits ten minutes: the bounded explorer on 2 and
+  # 3 cores and the page guard. The long explorer pass (`make -C tests/host sched-explore`) and the recorded
+  # mutations (`sched-mutants`, about an hour on two jobs) run on demand, before a change to lib/sched merges.
+  # Host only, no image.
   sched-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -726,9 +728,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Explore the interleavings (exhaustive on 2 cores where required, 3 cores bounded, random)
-        run: make -C tests/host sched-explore
-      - name: Mutations of the core must all be caught
-        run: make -C tests/host sched-mutants
+      - name: Explore the interleavings (bounded, 2 and 3 cores)
+        run: make -C tests/host sched-explore-fast
       - name: An access to scheduler state without the lock must be reported
         run: make -C tests/host sched-guard

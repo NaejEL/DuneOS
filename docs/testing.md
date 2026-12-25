@@ -71,14 +71,15 @@ make every locked section take virtual time, so a timer or a window can end insi
 `test_dsched_explore_2 replay <scenario> <string>` (`EX_TRACE=1` prints the trace).
 
 - `make -C tests/host test` runs the quick pass: 2 cores, at most 2 forced preemptions.
-- `make -C tests/host sched-explore` runs the long pass: exhaustive on 2 cores where the search
+- `make -C tests/host sched-explore-fast` is what CI runs with the page guard: the bounded pass on 2 and 3 cores, a few minutes.
+- `make -C tests/host sched-explore` runs the long pass, on demand: exhaustive on 2 cores where the search
   ends, 3 cores with at most 3 preemptions, and 100000 random schedules per scenario.
 - `make -C tests/host sched-guard` runs the same scenarios in a build that protects the
   scheduler's shared state with page protection and reports an access made without the lock
   (x86-64 Linux only).
 - `make -C tests/host sched-mutants` applies the recorded edits (`tests/host/sched/mutants/mutants.py --list`)
   to a copy of the core, one at a time, and builds the suites on 1 to 4 virtual cores (a restricted set of
-  allowed cores exists only from 3); a mutation that no suite catches fails the run. A new check of the core earns its place by
+  allowed cores exists only from 3); a mutation that no suite catches fails the run (41 edits, about an hour on two jobs: on demand, before a change to `lib/sched` merges). A new check of the core earns its place by
   catching a mutation it was written against.
 - `make -C tests/host sched-figures` rewrites `project/sched-figures.md` (object sizes, code size
   and the cost of a locked section); it needs the ESP-IDF toolchains and `clang`.

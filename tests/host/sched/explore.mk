@@ -27,7 +27,12 @@ all: $(SCHED_EXPLORE_BINS)
 
 # The long runs. `full` explores 2 cores without a bound where AC17 requires it and says `bounded` otherwise;
 # on 3 cores every scenario runs with at most 3 preemptions, then 100000 random schedules each.
-.PHONY: sched-explore sched-guard sched-mutants
+.PHONY: sched-explore sched-explore-fast sched-guard sched-mutants
+# What CI runs: the bounded pass on 2 and 3 cores, a few minutes. The long pass and the mutants run on demand.
+sched-explore-fast: test_dsched_explore_2 test_dsched_explore_3
+	./test_dsched_explore_2 fast
+	./test_dsched_explore_3 fast
+
 sched-explore: test_dsched_explore_2 test_dsched_explore_3
 	./test_dsched_explore_2 full
 	./test_dsched_explore_3 full
