@@ -37,15 +37,15 @@ No board pays RAM. The boards with a PWM backlight also stop allocating the driv
 
 "Before" is the parent commit 2ef6277d, "after" the LL-7 branch, both built on ESP-IDF 6.1.1 from clean worktrees, 2026-12-25. Bytes of the ELF's loaded sections.
 
-| Board | IRAM before / after | DRAM data+bss before / after | Flash text+rodata before / after | Flash change |
-| --- | --- | --- | --- | --- |
-| CardPuter | 57303 / 57279 | 61535 / 61567 | 1150562 / 1152094 | +1532 |
-| T-Embed | 65483 / 65459 | 69275 / 69323 | 1176758 / 1178146 | +1388 |
-| M5Stack Core | 56683 / 56687 | 55079 / 55111 | 1050106 / 1052862 | +2756 |
-| kincony-A16 | 55891 / 55895 | 53827 / 53859 | 1003606 / 1004646 | +1040 |
-| Guition | 64742 / 64758 | 62022 / 62038 | 1014440 / 1016094 | +1654 |
+| Board | IRAM before / after | DRAM data+bss before / after | Flash text+rodata before / after | Flash change | `_heap_start` (and `_iram_end` on the ESP32) |
+| --- | --- | --- | --- | --- | --- |
+| CardPuter | 57303 / 57243 | 61535 / 61551 | 1150562 / 1151142 | +580 | +16 |
+| T-Embed | 65483 / 65423 | 69275 / 69291 | 1176758 / 1176990 | +232 | +16 |
+| M5Stack Core | 56683 / 56647 | 55079 / 55095 | 1050106 / 1052102 | +1996 | +16 (`_iram_end` -36, the IRAM remainder is heap: net 20 B gained) |
+| kincony-A16 | 55891 / 55855 | 53827 / 53843 | 1003606 / 1004458 | +852 | +16 (`_iram_end` -36: net 20 B gained) |
+| Guition | 64742 / 64738 | 62022 / 62022 | 1014440 / 1015288 | +848 | 0 |
 
-Static RAM goes up by 8 B on the S3 boards (IRAM -24, DRAM +32), by 36 B on the two ESP32 boards (IRAM +4, DRAM +32) and by 16 B on the Guition (DRAM +16): the lock, the table pointer, the interrupt handle, the core and the edge mask. The run-time heap is unchanged by construction: the handler table is `GPIO_NUM_MAX` entries of 8 B, 392 B on the S3, allocated on the first interrupt request exactly as ESP-IDF's service allocated it, and a board that requests none allocates none. The driver's `gpio_install_isr_service` is not linked on the three S3/ESP32 images; on the Guition the stub `__wrap_gpio_install_isr_service` is (esp_hosted and the TinyUSB VBUS monitor reference the driver's); `gpio_isr_handler_add` stays in every image for `sdspi_host`, and fails with `ESP_ERR_INVALID_STATE` if anything ever called it. The comparison backend and the probe are in no image. Flash grows by 1.0 to 2.8 KB, above the 1 KiB the ADR sends to the owner: the S3 and P4 images carry the whole `gpio_config` order once, the ESP32 images the RTC pad paths as well.
+The static state is one 12 B object (the lock and the table pointer), where ESP-IDF's service kept a 1 B flag in `.bss`. The ESP32 boards and the Guition end at zero or better. The two S3 boards end 16 B heavier, which cannot reach zero without a second owner for the lock: `rtc_spinlock` could stand in for it, at the price of one lock for every pad register and of the test's separation between the pad lock and the RTC lock. That choice is the owner's. The run-time heap is unchanged by construction: the handler table is `GPIO_NUM_MAX` entries of 8 B, allocated on the first interrupt request exactly as ESP-IDF's service allocated it. `gpio_install_isr_service`, `gpio_isr_handler_add` and `gpio_isr_handler_remove` are wrapped onto the one table in every image, so what ESP-IDF code (`sdspi_host`, esp_hosted) registers lands on it. The comparison backend and the probe are in no image. `gpio.c` stays linked for `sdspi_host` and `spi_master` until SPI leaves ESP-IDF. Flash grows by 0.2 to 2.0 KB.
 
 ## What the stages can win back on the M5Stack Core
 
