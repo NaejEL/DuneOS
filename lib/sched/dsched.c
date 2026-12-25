@@ -78,6 +78,17 @@ static inline dsched_task_t *rq_head(const dsched_core_t *k)
     return DSCHED_TASK_OF_LINK(k->rq.next);
 }
 
+/* A core's idle task is not queued while it runs, so the queue can be empty. */
+static inline uint8_t rq_head_level(const dsched_core_t *k)
+{
+    return k->rq.next == &k->rq ? 0u : rq_head(k)->level;
+}
+
+static inline bool rq_head_is_idle_or_none(const dsched_core_t *k)
+{
+    return k->rq.next == &k->rq || (rq_head(k)->flags & DSCHED_TF_IDLE) != 0u;
+}
+
 bool dsched_needs_switch_locked(unsigned c)
 {
     DSCHED_ASSERT_LOCKED();
@@ -89,11 +100,11 @@ bool dsched_needs_switch_locked(unsigned c)
     if (t->state != DSCHED_ST_READY) {
         return true;
     }
-    if (rq_head(k)->level > (k->stolen ? 0u : t->level)) {
+    if (rq_head_level(k) > (k->stolen ? 0u : t->level)) {
         return true;
     }
 #if DSCHED_NUM_CORES > 1
-    if ((t->flags & DSCHED_TF_IDLE) && (rq_head(k)->flags & DSCHED_TF_IDLE) && dsched_place_stealable_locked(c)) {
+    if ((t->flags & DSCHED_TF_IDLE) && rq_head_is_idle_or_none(k) && dsched_place_stealable_locked(c)) {
         return true;
     }
 #endif
@@ -106,7 +117,7 @@ void dsched_slice_update_locked(unsigned c, uint64_t now)
     dsched_core_t *k = &dsched_g.core[c];
     const dsched_task_t *t = k->cur;
     bool want = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
-                rq_head(k)->level == t->level;
+                rq_head_level(k) == t->level;
     if (!want) {
         k->slice_end = UINT64_MAX;
     } else if (k->slice_end == UINT64_MAX) {
@@ -133,7 +144,7 @@ void dsched_notify_locked(unsigned c)
     if (c != dsched_this_core()) {
         const dsched_task_t *t = k->cur;
         bool slice = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
-                     k->slice_end == UINT64_MAX && rq_head(k)->level == t->level;
+                     k->slice_end == UINT64_MAX && rq_head_level(k) == t->level;
         if (dsched_needs_switch_locked(c) || slice) {
             ipi(c);
         }
@@ -461,7 +472,7 @@ void dsched_yield(void)
     dsched_irq_t s = dsched_lock();
     dsched_core_t *k = &dsched_g.core[dsched_this_core()];
     dsched_task_t *t = k->cur;
-    if (t != NULL && t->state == DSCHED_ST_READY && rq_head(k)->level >= t->level && t->level > 0u) {
+    if (t != NULL && t->state == DSCHED_ST_READY && rq_head_level(k) >= t->level && t->level > 0u) {
         t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
         dsched_port_switch_request();
     }
