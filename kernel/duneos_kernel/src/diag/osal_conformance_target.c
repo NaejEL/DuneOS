@@ -43,6 +43,29 @@ bool osal_conf_mutex_inherits(void)
     return true;
 }
 
+#if OSAL_NUM_CORES > 1
+#define FAULT_MARK "OSAL-CONFORMANCE-FAULT"
+extern volatile bool osal_freertos_diag_boost_yield;
+
+/* The seeded fault, run once on the target: the donation of C10 made but the holder's core not
+ * asked to switch. The suite's own test must fail on it, or its pass above proves nothing. Not
+ * counted in the totals (osal_conf_run_one leaves them alone). */
+static bool boost_fault_caught(void)
+{
+    osal_freertos_diag_boost_yield = false;
+    int r = osal_conf_run_one("C10", "a_waiter_boosts_a_holder_starved_on_the_holders_core");
+    osal_freertos_diag_boost_yield = true;
+    klog_i(TAG, FAULT_MARK " no_boost_yield %s", r == 1 ? "CAUGHT" : "MISSED");
+    printf(FAULT_MARK " no_boost_yield %s\n", r == 1 ? "CAUGHT" : "MISSED");
+    return r == 1;
+}
+#else
+static bool boost_fault_caught(void)
+{
+    return true;
+}
+#endif
+
 static void to_klog(const char *line)
 {
     klog_i(TAG, "%s", line);
@@ -62,6 +85,9 @@ static void runner_task(void *arg)
 
     int run, failed, skipped;
     osal_conf_totals(&run, &failed, &skipped);
+    if (!boost_fault_caught()) {
+        rc = 1;
+    }
     char last[96];
     snprintf(last, sizeof(last), DONE_MARK " cores=%d run=%d failed=%d skipped=%d verdict=%s",
              OSAL_NUM_CORES, run, failed, skipped, rc == 0 ? "PASS" : "FAIL");

@@ -1459,20 +1459,30 @@ OSAL_TEST(C10, portable, a_mutex_held_on_the_other_core_is_handed_over_and_exclu
 }
 
 typedef struct {
-    osal_mutex_t m;
-    osal_sem_t   held;
-    osal_sem_t   go;
-    volatile int hog_stop;
-    volatile int hog_count;
+    osal_mutex_t  m;
+    osal_rmutex_t rm;
+    bool          recursive;
+    osal_sem_t    held;
+    osal_sem_t    go;
+    volatile int  hog_stop;
+    volatile int  hog_count;
 } boost_t;
 
 static void boost_owner(void *raw)
 {
     boost_t *b = raw;
-    osal_mutex_lock(b->m);
+    if (b->recursive) {
+        osal_rmutex_lock(b->rm, OSAL_WAIT_FOREVER);
+    } else {
+        osal_mutex_lock(b->m);
+    }
     osal_sem_give(b->held);
     osal_sem_take(b->go, OSAL_WAIT_FOREVER);
-    osal_mutex_unlock(b->m);
+    if (b->recursive) {
+        osal_rmutex_unlock(b->rm);
+    } else {
+        osal_mutex_unlock(b->m);
+    }
     osal_task_suspend(NULL);
 }
 
@@ -1487,13 +1497,26 @@ static void boost_hog(void *raw)
 
 #define BOOST_WAIT_MS 500
 
-/* The holder is lower than a hog on its own core, so only a donated priority lets it run to
- * its unlock; the waiter, on the other core, gets the mutex within the wait or times out. */
-OSAL_TEST(C10, scheduler, a_waiter_boosts_a_holder_starved_on_the_holders_core)
+static int boost_lock(boost_t *b, uint32_t ms)
 {
-    boost_t b = { .m = osal_mutex_create(), .held = osal_sem_create_binary(),
-                  .go = osal_sem_create_binary() };
-    OSAL_CHECK(b.m && b.held && b.go);
+    return b->recursive ? osal_rmutex_lock(b->rm, ms) : osal_mutex_lock_timeout(b->m, ms);
+}
+
+static void boost_unlock(boost_t *b)
+{
+    if (b->recursive) {
+        osal_rmutex_unlock(b->rm);
+    } else {
+        osal_mutex_unlock(b->m);
+    }
+}
+
+static void boost_round(bool recursive)
+{
+    boost_t b = { .m = recursive ? NULL : osal_mutex_create(),
+                  .rm = recursive ? osal_rmutex_create() : NULL, .recursive = recursive,
+                  .held = osal_sem_create_binary(), .go = osal_sem_create_binary() };
+    OSAL_CHECK((recursive ? b.rm != NULL : b.m != NULL) && b.held && b.go);
     osal_task_t owner = spawn_small("c10bo", boost_owner, &b, FAR_CORE);
     OSAL_CHECK_INT(osal_sem_take(b.held, 2000), 0);
 
@@ -1501,26 +1524,39 @@ OSAL_TEST(C10, scheduler, a_waiter_boosts_a_holder_starved_on_the_holders_core)
     OSAL_CHECK(osal_conf_wait_flag(&b.hog_count, 1000));
     OSAL_CHECK_INT(osal_sem_give(b.go), 0);
 
-    int rc = osal_mutex_lock_timeout(b.m, BOOST_WAIT_MS);
+    int rc = boost_lock(&b, BOOST_WAIT_MS);
     if (osal_conf_mutex_inherits()) {
         OSAL_CHECK_INT(rc, 0);
     } else {
         OSAL_CHECK(rc == 0 || rc == -ETIMEDOUT);
     }
     if (rc == 0) {
-        osal_mutex_unlock(b.m);
+        boost_unlock(&b);
     }
 
     b.hog_stop = 1;
     if (rc != 0) {
-        OSAL_CHECK_INT(osal_mutex_lock_timeout(b.m, 2000), 0);
-        osal_mutex_unlock(b.m);
+        OSAL_CHECK_INT(boost_lock(&b, 2000), 0);
+        boost_unlock(&b);
     }
     osal_task_delete(hog);
     osal_task_delete(owner);
-    osal_mutex_destroy(b.m);
+    if (recursive) {
+        osal_rmutex_destroy(b.rm);
+    } else {
+        osal_mutex_destroy(b.m);
+    }
     osal_sem_destroy(b.held);
     osal_sem_destroy(b.go);
+}
+
+/* The holder is lower than a hog on its own core, so only a donated priority lets it run to
+ * its unlock; the waiter, on the other core, gets the mutex within the wait or times out.
+ * Both mutex kinds: the recursive one takes the same path through the RTOS. */
+OSAL_TEST(C10, scheduler, a_waiter_boosts_a_holder_starved_on_the_holders_core)
+{
+    boost_round(false);
+    boost_round(true);
 }
 
 typedef struct {

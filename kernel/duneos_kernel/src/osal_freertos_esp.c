@@ -86,6 +86,61 @@ void osal_utimer_destroy(osal_utimer_t timer)
     }
 }
 
+/* --- Priority donation across cores (C10, ADR 050) --------------------------- */
+
+#if CONFIG_FREERTOS_NUMBER_OF_CORES > 1
+#ifdef CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
+/* The conformance runner's seeded fault: the donation happens, the other core is not asked. */
+volatile bool osal_freertos_diag_boost_yield = true;
+#define BOOST_YIELD_ENABLED() osal_freertos_diag_boost_yield
+#else
+#define BOOST_YIELD_ENABLED() true
+#endif
+
+BaseType_t __real_xTaskPriorityInherit(TaskHandle_t const holder);
+
+/*
+ * ESP-IDF's xTaskPriorityInherit() (tasks.c) raises a mutex holder to its waiter's priority and
+ * moves it to the new ready list, but asks no core to switch: vTaskPrioritySet, resume and
+ * unblock go through prvIsYieldRequiredSMP, this does not. A holder that a lower-priority task
+ * than the waiter's keeps off its own core stays there until that task blocks, which for a task
+ * that never does is for good (a core's tick only rotates tasks of the running one's priority).
+ *
+ * xQueueSemaphoreTake is the one caller and runs it with the waiter awake, the queue lock held and
+ * the holder known to hold the mutex; --wrap sends that call here (kernel CMakeLists.txt), so
+ * every mutex of the system gets the missing request, ESP-IDF's own included: the donation is made
+ * by the RTOS, then each other core that could run the holder and runs something of lower priority
+ * is asked to choose again. The waiter's own core needs no request: the wait that follows
+ * switches it. In flash like its caller (CONFIG_FREERTOS_IN_IRAM is off): a task never blocks on
+ * a mutex with the cache off.
+ *
+ * It can go when the RTOS asks the core itself: the clause C10 test (a waiter boosts a holder
+ * starved on the holder's core) then passes with the request removed.
+ */
+BaseType_t __wrap_xTaskPriorityInherit(TaskHandle_t const holder)
+{
+    const BaseType_t inherited = __real_xTaskPriorityInherit(holder);
+
+    if (inherited != pdTRUE || holder == NULL || !BOOST_YIELD_ENABLED()
+        || eTaskGetState(holder) != eReady) {
+        return inherited;
+    }
+    const UBaseType_t prio = uxTaskPriorityGet(holder);
+    const BaseType_t  pin  = xTaskGetCoreID(holder);
+    const BaseType_t  me   = xPortGetCoreID();
+    for (BaseType_t core = 0; core < (BaseType_t)OSAL_NUM_CORES; core++) {
+        if (core == me || (pin != tskNO_AFFINITY && pin != core)) {
+            continue;
+        }
+        const TaskHandle_t running = xTaskGetCurrentTaskHandleForCore(core);
+        if (running && running != holder && uxTaskPriorityGet(running) < prio) {
+            portYIELD_CORE(core);
+        }
+    }
+    return inherited;
+}
+#endif /* CONFIG_FREERTOS_NUMBER_OF_CORES > 1 */
+
 /* --- Per-task semaphore ----------------------------------------------------- */
 
 static pthread_key_t  s_task_sem_key;
