@@ -16,12 +16,12 @@ steps:
     status: 0
     expect:
       - '(?m)^50:.* 55( |$)'
-  # 1000 register reads, 50 per round: every one must succeed.
+  # 1000 register reads, 25 per round (the shell takes 32 words on a line): every one must succeed.
   - kind: repeat
-    count: 20
+    count: 40
     steps:
       - kind: run
-        command: 'for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50; do i2cget -y 0 0x55 0x08 w; done'
+        command: 'for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do i2cget -y 0 0x55 0x08 w; done'
         status: 0
         timeout: 90
         expect:
@@ -45,7 +45,7 @@ steps:
     count: 3
     steps:
       - kind: run
-        command: 'for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do i2cget -y 0 0x55 0x08 w; done &'
+        command: 'for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do i2cget -y 0 0x55 0x08 w; done &'
         status: 0
       - kind: sleep
         seconds: 1
