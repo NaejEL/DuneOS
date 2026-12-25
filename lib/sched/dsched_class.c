@@ -340,6 +340,8 @@ dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now)
                 }
             } else if (!is_demoted(t) && t->cls.left_us == 0u) {
                 demote(t);
+                t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
+                dsched_port_switch_request();
                 over = t;
             }
         }
@@ -444,27 +446,25 @@ void dsched_place_notify_locked(dsched_task_t *t)
 /* --- Readings --------------------------------------------------------------------------------------- */
 
 /* Up to now, the interval being run included, so that the consumed time of every task plus the idle time
- * of every core is the time that passed. */
+ * of every core is the time that passed. Read without the lock (U5): a statistic, and it can be asked
+ * from outside any critical section; a 64-bit value may be torn on a 32-bit chip while the task runs. */
 uint64_t dsched_task_consumed_us(const dsched_task_t *t)
 {
-    dsched_irq_t s = dsched_lock();
     uint64_t v = t->consumed_us;
-    if (t->on_core != 0u && !is_idle(t)) {
-        v += dsched_port_now_us() - dsched_core((unsigned)t->on_core - 1u)->stamp_us;
+    unsigned oc = t->on_core;
+    if (oc != 0u && !is_idle(t)) {
+        v += dsched_port_now_us() - dsched_core(oc - 1u)->stamp_us;
     }
-    dsched_unlock(s);
     return v;
 }
 
 uint64_t dsched_core_idle_us(unsigned core)
 {
-    dsched_irq_t s = dsched_lock();
     const dsched_core_t *k = dsched_core(core);
     uint64_t v = k->idle_us;
     if (k->cur != NULL && is_idle(k->cur)) {
         v += dsched_port_now_us() - k->stamp_us;
     }
-    dsched_unlock(s);
     return v;
 }
 
