@@ -113,6 +113,9 @@ bool dsched_needs_switch_locked(unsigned c)
     return false;
 }
 
+/* slice_left is one byte of DSCHED_SLICE_UNIT_US: a longer slice would be cut short when a task is preempted. */
+_Static_assert(DSCHED_SLICE_US <= 255u * DSCHED_SLICE_UNIT_US, "DSCHED_SLICE_US does not fit the slice_left byte");
+
 /* What is left of a slice that ends at `end`, in DSCHED_SLICE_UNIT_US, at least 1. */
 static uint8_t slice_units(uint64_t end, uint64_t now)
 {
