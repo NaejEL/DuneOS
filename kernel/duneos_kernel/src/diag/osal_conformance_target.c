@@ -12,6 +12,12 @@
  */
 
 #include <stdio.h>
+#include <string.h>
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "esp_timer.h"
 
 #include "duneos/driver_init.h"
 #include "duneos/klog.h"
@@ -50,20 +56,108 @@ extern volatile bool osal_freertos_diag_delete_stops_first;
 
 /* The seeded fault, run once on the target: the donation of C10 made but the holder's core not
  * asked to switch. The suite's own test must fail on it, or its pass above proves nothing. Not
- * counted in the totals (osal_conf_run_one leaves them alone). The suite's hog sits above every
- * service and driver task, so only a task of the RTOS itself (esp_timer, WiFi, ipc) woken on the
- * holder's core during the wait makes that core choose again and hides the fault: a rare event,
- * hence a few tries, never a result that depends on which services the boot started. */
+ * counted in the totals (osal_conf_run_one leaves them alone).
+ *
+ * With the request removed the holder runs only when something else makes its core choose again, and
+ * such an event is not rare: any task that wakes above the hog and is placed on that core (the system
+ * has tasks at 21 and above, and an unpinned one goes to the other core whenever the waker's core runs
+ * something at least as high), or a tick that rotates equals. The suite's test therefore checks how
+ * long the waiter waited (BOOST_PROMPT_MS), not only that it got the mutex, so that an event has to
+ * land inside a few milliseconds to hide the fault, not anywhere in the 500 ms wait. A few tries
+ * remain, never a result that depends on which services the boot started.
+ *
+ * The observer below records which task ran on the holder's core during the tries, so that a miss
+ * names what rescued the holder instead of leaving it to a guess. It runs on the other core, reads the
+ * core's current task and touches nothing of the holder's core. */
 #define BOOST_FAULT_TRIES 4
+#define OBS_MAX           48
+#define OBS_PRIORITY      10
+#define OBS_STACK_BYTES   3072
+#define OBS_SPIN_US       800
+
+typedef struct {
+    int64_t  at_us;
+    char     name[configMAX_TASK_NAME_LEN];
+    uint8_t  prio;
+} obs_entry_t;
+
+static obs_entry_t       s_obs[OBS_MAX];
+static volatile unsigned s_obs_n;
+static volatile bool     s_obs_run;
+static volatile bool     s_obs_done;
+
+static void observer_task(void *arg)
+{
+    (void)arg;
+    const BaseType_t far = OSAL_NUM_CORES - 1;
+    TaskHandle_t last = NULL;
+    const int64_t t0 = esp_timer_get_time();
+    while (s_obs_run) {
+        /* Reads for most of each tick and sleeps for the rest, so that the idle task of this core still runs
+         * and its watchdog is fed; a task that runs on the other core for less than the sleep can go unseen. */
+        const int64_t slice_end = esp_timer_get_time() + OBS_SPIN_US;
+        while (s_obs_run && esp_timer_get_time() < slice_end) {
+            TaskHandle_t now = xTaskGetCurrentTaskHandleForCore(far);
+            if (now != last && s_obs_n < OBS_MAX) {
+                obs_entry_t *e = &s_obs[s_obs_n];
+                e->at_us = esp_timer_get_time() - t0;
+                e->prio = (uint8_t)uxTaskPriorityGet(now);
+                strlcpy(e->name, pcTaskGetName(now), sizeof e->name);
+                s_obs_n++;
+                last = now;
+            }
+        }
+        vTaskDelay(1);
+    }
+    s_obs_done = true;
+    vTaskDelete(NULL);
+}
+
+static void observer_start(void)
+{
+    s_obs_n = 0;
+    s_obs_done = false;
+    s_obs_run = true;
+    xTaskCreatePinnedToCore(observer_task, "c10obs", OBS_STACK_BYTES, NULL, OBS_PRIORITY, NULL, 0);
+}
+
+static void observer_stop(void)
+{
+    s_obs_run = false;
+    for (int i = 0; i < 1000 && !s_obs_done; i++) {
+        osal_delay_ms(1);
+    }
+}
+
+/* What ran on the holder's core, in order, without the hog and the holder themselves and without the
+ * idle task: the candidates for whatever made that core choose again. */
+static void observer_report(void)
+{
+    for (unsigned i = 0; i < s_obs_n; i++) {
+        const obs_entry_t *e = &s_obs[i];
+        if (strncmp(e->name, "c10b", 4) == 0 || strncmp(e->name, "IDLE", 4) == 0) {
+            continue;
+        }
+        klog_i(TAG, FAULT_MARK " far core ran '%s' (prio %u) at +%lld us", e->name, (unsigned)e->prio,
+               (long long)e->at_us);
+    }
+}
+
 static bool boost_fault_caught(void)
 {
     osal_freertos_diag_boost_yield = false;
+    observer_start();
     int r = 0;
-    for (int i = 0; i < BOOST_FAULT_TRIES && r != 1; i++) {
+    int tries = 0;
+    for (; tries < BOOST_FAULT_TRIES && r != 1; tries++) {
         r = osal_conf_run_one("C10", "a_waiter_boosts_a_holder_starved_on_the_holders_core");
     }
     osal_freertos_diag_boost_yield = true;
-    klog_i(TAG, FAULT_MARK " no_boost_yield %s", r == 1 ? "CAUGHT" : "MISSED");
+    observer_stop();
+    klog_i(TAG, FAULT_MARK " no_boost_yield %s after %d tries", r == 1 ? "CAUGHT" : "MISSED", tries);
+    if (r != 1) {
+        observer_report();
+    }
     printf(FAULT_MARK " no_boost_yield %s\n", r == 1 ? "CAUGHT" : "MISSED");
     return r == 1;
 }
