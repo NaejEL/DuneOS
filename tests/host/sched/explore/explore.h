@@ -59,6 +59,9 @@ extern const unsigned      ex_scenario_count;
 
 void ex_dfs(const ex_scenario_t *sc, const ex_opts_t *o, ex_result_t *r);
 void ex_random(const ex_scenario_t *sc, uint64_t runs, uint32_t seed, ex_result_t *r);
+/* Reports a crash (a use after free) with the schedule that led to it and stops with status 1. */
+void ex_crash_report(void);
+void ex_crash_install(void);
 /* One run of the schedule string `replay`; true when it ends in a failure. */
 bool ex_replay(const ex_scenario_t *sc, const char *replay, ex_result_t *r);
 

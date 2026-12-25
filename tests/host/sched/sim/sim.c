@@ -669,6 +669,11 @@ uint64_t sim_fingerprint(void)
 const char *sim_check_stuck(void)
 {
     for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
+        if (S.core[c].busy_until > S.now) {
+            return NULL;    /* a core is still inside a call: what it is about to do may be the wake-up */
+        }
+    }
+    for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
         const vcore_t *k = &S.core[c];
         const dsched_core_t *dc = &dsched_g.core[c];
         const sim_ctx_t *a = k->in_handler ? &k->kctx : k->base;

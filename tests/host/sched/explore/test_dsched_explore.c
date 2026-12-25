@@ -35,6 +35,8 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IOLBF, 0);
 #ifdef EX_GUARD
     ex_guard_install();
+#else
+    ex_crash_install();
 #endif
     const char *mode = argc > 1 ? argv[1] : "fast";
     int rc = 0;

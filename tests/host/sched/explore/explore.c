@@ -22,6 +22,7 @@ typedef struct {
     unsigned     last_core;
     bool         has_last;
     bool         last_enabled;
+    unsigned     run;         /* steps in a row by last_core */
 } node_t;
 
 static struct {
@@ -29,6 +30,8 @@ static struct {
     unsigned        depth;
     unsigned        last_core;
     bool            has_last;
+    unsigned        run;           /* steps in a row by last_core */
+    bool            kfair;         /* kernel code takes virtual time: a core that spins on another is bounded (see allowed()) */
     int             preempt;
     ex_opts_t       opts;
     bool            random;
@@ -41,11 +44,52 @@ static struct {
     uint64_t        steps;
     const char     *replay;
     uint64_t        run_fp[256];
+    bool            run_alt;       /* some point of the repeating stretch offered another core */
     unsigned        run_len;
     uint64_t        stutters;
     node_t          nodes[MAX_DEPTH];   /* last: the runs clear everything before it */
 } X;
 #define X_HEAD (offsetof(__typeof__(X), nodes))
+
+/* A scenario that uses freed memory crashes the process: say which schedule, then stop. */
+#include <signal.h>
+#include <unistd.h>
+
+void ex_crash_report(void)
+{
+    static const char head[] = "FAIL crash: a scheduler object or task was used after it was destroyed\n  schedule: ";
+    if (write(2, head, sizeof head - 1u) < 0) {
+        _exit(1);
+    }
+    const char *sch = sim_schedule();
+    if (write(2, sch, strlen(sch)) < 0) {
+        _exit(1);
+    }
+    if (write(2, "\n", 1) < 0) {
+        _exit(1);
+    }
+    _exit(1);
+}
+
+static void on_crash(int sig)
+{
+    (void)sig;
+    ex_crash_report();
+}
+
+void ex_crash_install(void)
+{
+    static uint8_t altstack[65536];
+    stack_t ss = { .ss_sp = altstack, .ss_size = sizeof altstack };
+    sigaltstack(&ss, NULL);
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_flags = SA_ONSTACK;
+    sa.sa_handler = on_crash;
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGBUS, &sa, NULL);
+}
 
 /* --- Storage for scheduler objects ------------------------------------------------------------ */
 
@@ -221,8 +265,16 @@ static bool is_preempt(const node_t *nd, unsigned core)
     return nd->has_last && nd->last_enabled && core != nd->last_core;
 }
 
+/* With kernel code taking virtual time a core that waits for another (delete of a task running elsewhere) never repeats a
+ * state, so the depth-first order would stay on it. After this many steps in a row it leaves, and the search says bounded. */
+#define FAIR_RUN 192u
+
 static bool allowed(const node_t *nd, unsigned idx, bool *cut)
 {
+    if (X.kfair && nd->has_last && nd->last_enabled && nd->run >= FAIR_RUN && nd->acts[idx].core == nd->last_core && nd->n > 1) {
+        *cut = true;
+        return false;
+    }
     if (X.opts.max_preempt < 0) {
         return true;
     }
@@ -309,14 +361,19 @@ static int chooser(unsigned n, const sim_action_t *acts, void *user)
         (void)me;
         if (!have) {
             X.run_len = 0;
+            X.run_alt = false;
+        }
+        if (n > 1) {
+            X.run_alt = true;
         }
         for (unsigned i = 0; have && i < X.run_len; i++) {
             if (X.run_fp[i] == fp) {
-                if (n == 1) {
+                if (!X.run_alt) {
                     fail_now("livelock: a core repeats the same state and nothing else can run");
                 }
                 X.stutters++;
                 X.pruned = true;
+                X.cut = X.cut || X.opts.max_preempt >= 0;
                 longjmp(X.out, 1);
             }
         }
@@ -347,6 +404,7 @@ static int chooser(unsigned n, const sim_action_t *acts, void *user)
         nd->pre = X.preempt;
         nd->has_last = X.has_last;
         nd->last_core = X.last_core;
+        nd->run = X.run;
         nd->last_enabled = false;
         for (unsigned i = 0; i < n; i++) {
             if (X.has_last && acts[i].core == X.last_core) {
@@ -378,8 +436,10 @@ static int chooser(unsigned n, const sim_action_t *acts, void *user)
         }
     }
     unsigned core = nd->acts[nd->chosen].core;
+    X.run = X.has_last && core == X.last_core ? X.run + 1u : 1u;
     if (X.has_last && core != X.last_core) {
         X.run_len = 0;
+        X.run_alt = false;
     }
     if (is_preempt(nd, core)) {
         X.preempt++;
@@ -419,6 +479,7 @@ static int run_one(const ex_scenario_t *sc, const char *replay)
     X.depth = 0;
     X.preempt = 0;
     X.has_last = false;
+    X.run = 0;
     arena_used = 0;
     stack_used = 0;
     ex_guard_exempt_reset();
@@ -426,7 +487,8 @@ static int run_one(const ex_scenario_t *sc, const char *replay)
     memset(&c, 0, sizeof c);
     c.chooser = chooser;
     c.hooks = sc->hooks;
-    c.kernel_cost_us = sc->kcost_us;
+    c.kernel_cost_us = getenv("EX_KCOST") != NULL ? (uint32_t)atoi(getenv("EX_KCOST")) : sc->kcost_us;
+    X.kfair = c.kernel_cost_us != 0u;
     X.replay = replay;
     sim_reset(&c);
     if (setjmp(X.out) != 0) {

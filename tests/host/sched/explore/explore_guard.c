@@ -123,8 +123,7 @@ static void on_segv(int sig, siginfo_t *si, void *uc_)
         ours = ours || (ranges[i].n != 0 && in(a, ranges[i].p, ranges[i].n));
     }
     if (!ours || stepping) {
-        signal(SIGSEGV, SIG_DFL);
-        return;
+        ex_crash_report();
     }
     if (getenv("EX_GUARD_DEBUG") != NULL) {
         dprintf(2, "segv %p rip %p exempt %d write %d\n", a, (void *)uc->uc_mcontext.gregs[REG_RIP], exempt(a, write), write);

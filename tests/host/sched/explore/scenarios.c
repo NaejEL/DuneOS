@@ -731,10 +731,364 @@ static const char *s18_final(void)
     return g18.done == 3 ? NULL : "two mutexes held, one released: someone did not finish";
 }
 
+/* ----------------------------------------------------------------------------------------- 19 */
+
+static struct { int ran; } g19;
+
+static void s19_any(void *x) { (void)x; g19.ran++; sim_work(100); }
+static void s19_busy(void *x) { (void)x; sim_work(300); }
+
+static void s19_setup(void)
+{
+    memset(&g19, 0, sizeof g19);
+    spawn("busy0", s19_busy, NULL, 20, 0);
+    spawn("busy1", s19_busy, NULL, 15, 1);
+    dsched_task_cfg_t c;
+    memset(&c, 0, sizeof c);
+    c.name = "any01";
+    c.entry = s19_any;
+    c.level = 10;
+    c.policy = DSCHED_FIFO;
+    c.core = 0;
+    c.allowed = 3u;
+    if (sim_spawn_cfg(&c) == NULL) {
+        sim_report("scenario: no task with a restricted allowed set");
+    }
+}
+
+/* The explorer's own check ("a task runs on a core outside its allowed set") is what fails when core 2 takes it. */
+static const char *s19_final(void) { return g19.ran == 1 ? NULL : "the task allowed on cores 0 and 1 did not run exactly once"; }
+
+/* ----------------------------------------------------------------------------------------- 20 */
+
+static struct { dsched_evgrp_t *g; dsched_task_t *w[3]; int r[3]; bool d[3]; bool gone; } g20;
+
+static void s20_w(void *x)
+{
+    int i = (int)(intptr_t)x;
+    g20.r[i] = dsched_evgrp_wait(g20.g, 1u, false, false, DSCHED_FOREVER, NULL);
+    g20.d[i] = true;
+}
+static void s20_set(void *x) { (void)x; sim_work(3); (void)dsched_evgrp_set(g20.g, 1u, NULL); }
+static void s20_kill(void *x)
+{
+    (void)x;
+    sim_work(3);
+    if (dsched_task_delete(g20.w[1]) == 0) {
+        sim_poison(g20.w[1]);
+        g20.gone = true;
+    }
+}
+
+static void s20_setup(void)
+{
+    memset(&g20, 0, sizeof g20);
+    g20.g = ex_obj(sizeof *g20.g);
+    dsched_evgrp_init(g20.g);
+    g20.w[0] = spawn("w0", s20_w, (void *)(intptr_t)0, 10, C1);
+    g20.w[1] = spawn("w1", s20_w, (void *)(intptr_t)1, 9, C1);
+    g20.w[2] = spawn("w2", s20_w, (void *)(intptr_t)2, 8, C1);
+    spawn("set", s20_set, NULL, 15, 0);
+    spawn("kill", s20_kill, NULL, 30, C1);
+}
+
+static const char *s20_final(void)
+{
+    if (!g20.d[0] || !g20.d[2] || g20.r[0] != 0 || g20.r[2] != 0) {
+        return "a waiter the set satisfied did not come back with success";
+    }
+    if (!g20.gone && !g20.d[1]) {
+        return "the waiter that was not deleted never came back";
+    }
+    return dsched_waitq_empty(&g20.g->wq) || g20.gone ? NULL : "a waiter is still in the event group";
+}
+
+/* ----------------------------------------------------------------------------------------- 21 */
+
+static struct { dsched_task_t *v; dsched_task_t *svc; int dead; int ret; bool deleted; } g21;
+
+static void s21_body(void *x) { (void)x; sim_work(15); }
+static void s21_kill(void *x)
+{
+    (void)x;
+    sim_work(10);
+    g21.ret = dsched_task_delete(g21.v);
+    if (g21.ret == 0) {
+        sim_poison(g21.v);
+        g21.deleted = true;
+    }
+}
+static void s21_dead(dsched_task_t *t) { if (t == g21.v) { g21.dead++; } }
+static const dsched_hooks_t s21_hooks = { .task_dead = s21_dead };
+
+static void s21_setup(void)
+{
+    memset(&g21, 0, sizeof g21);
+    g21.svc = ex_obj(sizeof(dsched_task_t));
+    if (dsched_service_start(g21.svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
+        sim_report("scenario: no service");
+    }
+    g21.v = spawn("victim", s21_body, NULL, 10, C1);
+    spawn("kill", s21_kill, NULL, 12, 0);
+}
+
+static const char *s21_final(void)
+{
+    if (g21.deleted && g21.dead != 0) {
+        return "a deleted task was also handed back as ended";
+    }
+    return g21.dead <= 1 ? NULL : "the storage of a task that ended was handed back twice";
+}
+
+/* ----------------------------------------------------------------------------------------- 22 */
+
+static struct { dsched_timer_t *tm; dsched_task_t *svc; int late; bool stopped; } g22;
+
+static void s22_cb(void *x) { (void)x; if (g22.stopped) { g22.late++; } }
+static void s22_ctl(void *x)
+{
+    (void)x;
+    (void)dsched_timer_start(g22.tm, 100, 0);
+    sim_work(100);
+    (void)dsched_timer_stop(g22.tm);
+    g22.stopped = true;
+}
+
+static void s22_setup(void)
+{
+    memset(&g22, 0, sizeof g22);
+    g22.tm = ex_obj(sizeof *g22.tm);
+    g22.svc = ex_obj(sizeof(dsched_task_t));
+    dsched_timer_init(g22.tm, s22_cb, NULL);
+    ex_guard_exempt_range(&g22.tm->cb, sizeof g22.tm->cb);
+    if (dsched_service_start(g22.svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
+        sim_report("scenario: no service");
+    }
+    /* the controller on the core the service does not call home, so that the stop and the claim are two cores' */
+    spawn("ctl", s22_ctl, NULL, 10, g22.svc->home == 0u ? C1 : 0);
+}
+
+static const char *s22_final(void) { return g22.late == 0 ? NULL : "a timer callback started after dsched_timer_stop() returned"; }
+
+/* ----------------------------------------------------------------------------------------- 23 */
+
+static struct { dsched_evgrp_t *g; bool done; } g23;
+
+static void s23_w(void *x)
+{
+    (void)x;
+    (void)dsched_evgrp_wait(g23.g, 1u, false, false, DSCHED_FOREVER, NULL);
+    dsched_evgrp_deinit(g23.g);
+    memset(g23.g, 0xDD, sizeof *g23.g);
+    g23.done = true;
+}
+static void s23_set(void *x) { (void)x; sim_work(5); (void)dsched_evgrp_set(g23.g, 1u, NULL); }
+
+static void s23_setup(void)
+{
+    memset(&g23, 0, sizeof g23);
+    g23.g = ex_obj(sizeof *g23.g);
+    dsched_evgrp_init(g23.g);
+    spawn("w", s23_w, NULL, 10, C1);
+    spawn("set", s23_set, NULL, 10, 0);
+}
+
+static const char *s23_final(void) { return g23.done ? NULL : "the waiter never came back"; }
+
+/* ----------------------------------------------------------------------------------------- 24 */
+
+static struct { dsched_evgrp_t *g; int n; uint32_t left; } g24;
+
+static void s24_w(void *x) { (void)x; if (dsched_evgrp_wait(g24.g, 1u, true, false, DSCHED_FOREVER, NULL) == 0) { g24.n++; } }
+static void s24_set(void *x) { (void)x; sim_work(5); (void)dsched_evgrp_set(g24.g, 1u, NULL); }
+
+static void s24_setup(void)
+{
+    memset(&g24, 0, sizeof g24);
+    g24.g = ex_obj(sizeof *g24.g);
+    dsched_evgrp_init(g24.g);
+    spawn("w0", s24_w, NULL, 10, C1);
+    spawn("w1", s24_w, NULL, 9, C1);
+    spawn("set", s24_set, NULL, 12, 0);
+}
+
+static const char *s24_final(void)
+{
+    if (g24.n != 2) {
+        return "one set did not wake both waiters of a bit they clear";
+    }
+    return g24.g->bits == 0u ? NULL : "the bit the waiters clear is still set";
+}
+
+/* ----------------------------------------------------------------------------------------- 25 */
+
+static struct { dsched_sem_t *s; dsched_task_t *w; int got; bool gone; } g25;
+
+static void s25_w(void *x) { (void)x; if (dsched_sem_take(g25.s, DSCHED_FOREVER) == 0) { g25.got++; } for (;;) { sim_work(400); } }
+static void s25_giver(void *x) { (void)x; sim_work(5); (void)dsched_sem_give(g25.s, NULL); }
+static void s25_kill(void *x)
+{
+    (void)x;
+    sim_work(5);
+    if (dsched_task_delete(g25.w) == 0) {
+        sim_poison(g25.w);
+        g25.gone = true;
+    }
+}
+
+static void s25_setup(void)
+{
+    memset(&g25, 0, sizeof g25);
+    g25.s = ex_obj(sizeof *g25.s);
+    dsched_sem_init(g25.s, 4, 0);
+    g25.w = spawn("w", s25_w, NULL, 10, C1);
+    spawn("give", s25_giver, NULL, 12, 0);
+    spawn("kill", s25_kill, NULL, 30, C1);
+}
+
+static const char *s25_final(void)
+{
+    if (!g25.gone) {
+        return "the waiter was not deleted";
+    }
+    return g25.got + (int)g25.s->count == 1 ? NULL : "the token of one give was lost or made twice around the delete of its waiter";
+}
+
+/* ----------------------------------------------------------------------------------------- 26 */
+
+static uint8_t *g26_mem;
+static struct { dsched_task_t *svc; bool fired; } g26;
+
+static void s26_cb(void *x) { (void)x; g26.fired = true; memset(g26_mem, 0xDD, sizeof(dsched_timer_t)); }
+static void s26_ctl(void *x) { (void)x; (void)dsched_timer_start((dsched_timer_t *)(void *)g26_mem, 20, 0); sim_work(200); }
+
+static void s26_setup(void)
+{
+    memset(&g26, 0, sizeof g26);
+    g26_mem = ex_obj(sizeof(dsched_timer_t));
+    dsched_timer_t *tm = (dsched_timer_t *)(void *)g26_mem;
+    dsched_timer_init(tm, s26_cb, NULL);
+    ex_guard_exempt_range(&tm->cb, sizeof tm->cb);
+    g26.svc = ex_obj(sizeof(dsched_task_t));
+    if (dsched_service_start(g26.svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
+        sim_report("scenario: no service");
+    }
+    spawn("ctl", s26_ctl, NULL, 10, C1);
+}
+
+static const char *s26_final(void)
+{
+    for (size_t i = 0; i < sizeof(dsched_timer_t); i++) {
+        if (g26_mem[i] != 0xDDu) {
+            return "the service wrote into a timer its callback had freed";
+        }
+    }
+    return g26.fired ? NULL : "the timer did not fire";
+}
+
+/* ----------------------------------------------------------------------------------------- 27 */
+
+static struct { dsched_task_t *v; int calls; int bad; bool dead; } g27;
+
+static bool s27_ovf(dsched_task_t *t)
+{
+    g27.calls++;
+    if (t == g27.v && (g27.dead || t->state == DSCHED_ST_FREE)) {
+        g27.bad++;
+    }
+    return true;
+}
+static void s27_dead(dsched_task_t *t) { if (t == g27.v) { g27.dead = true; } }
+static const dsched_hooks_t s27_hooks = { .task_dead = s27_dead, .stack_overflow = s27_ovf };
+
+static void s27_body(void *x) { (void)x; sim_work(5); memset(dsched_current()->stack_base, 0, 4); }
+static void s27_low(void *x) { (void)x; for (;;) { sim_work(100); } }
+
+static void s27_setup(void)
+{
+    memset(&g27, 0, sizeof g27);
+    dsched_task_t *svc = ex_obj(sizeof(dsched_task_t));
+    if (dsched_service_start(svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
+        sim_report("scenario: no service");
+    }
+    g27.v = spawn("ovf", s27_body, NULL, 10, 0);
+    spawn("low", s27_low, NULL, 5, C1);
+}
+
+static const char *s27_final(void)
+{
+    return g27.bad == 0 && g27.calls >= 1 ? NULL : "the stack-overflow hook was not called, or got a task that was already handed back";
+}
+
+/* ----------------------------------------------------------------------------------------- 28 */
+
+static struct { uint64_t done; } g28;
+
+static void s28_any(void *x) { (void)x; sim_work(100); g28.done = sim_now(); }
+static void s28_hog(void *x) { (void)x; dsched_sleep_us(50); sim_work(1000); }
+
+static void s28_setup(void)
+{
+    memset(&g28, 0, sizeof g28);
+    spawn("hog", s28_hog, NULL, 20, 0);
+    dsched_task_cfg_t c;
+    memset(&c, 0, sizeof c);
+    c.name = "any";
+    c.entry = s28_any;
+    c.level = 10;
+    c.policy = DSCHED_FIFO;
+    c.core = 0;
+    c.allowed = (uint8_t)((1u << NC) - 1u);
+    if (sim_spawn_cfg(&c) == NULL) {
+        sim_report("scenario: no any task");
+    }
+}
+
+static const char *s28_final(void)
+{
+    return g28.done != 0u && g28.done <= 400u ? NULL : "an any task preempted at home did not finish on the idle core within its own work";
+}
+
+/* ----------------------------------------------------------------------------------------- 29 */
+
+static struct { dsched_sem_t *s; int ran; uint64_t at[2]; } g29;
+
+static void s29_t(void *x) { int i = (int)(intptr_t)x; (void)dsched_sem_take(g29.s, DSCHED_FOREVER); sim_work(100); g29.at[i] = sim_now(); g29.ran++; }
+static void s29_give(void *x) { (void)x; sim_work(20); (void)dsched_sem_give(g29.s, NULL); (void)dsched_sem_give(g29.s, NULL); sim_work(2000); }
+
+static void s29_setup(void)
+{
+    memset(&g29, 0, sizeof g29);
+    g29.s = ex_obj(sizeof *g29.s);
+    dsched_sem_init(g29.s, 4, 0);
+    dsched_task_cfg_t c;
+    memset(&c, 0, sizeof c);
+    c.policy = DSCHED_FIFO;
+    c.level = 10;
+    c.core = 0;
+    c.allowed = (uint8_t)((1u << NC) - 1u);
+    c.name = "a0";
+    c.entry = s29_t;
+    c.arg = (void *)(intptr_t)0;
+    (void)sim_spawn_cfg(&c);
+    c.name = "a1";
+    c.arg = (void *)(intptr_t)1;
+    (void)sim_spawn_cfg(&c);
+    spawn("give", s29_give, NULL, 20, 0);
+}
+
+static const char *s29_final(void)
+{
+    return g29.ran == 2 && g29.at[0] <= 400u && g29.at[1] <= 400u ? NULL : "two any tasks woken in a row did not both start on the idle cores";
+}
+
 /* ------------------------------------------------------------------------------------------ */
 
 #define SC(i, nm, cores, lim, ex, hk, acc) \
-    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final }
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0 }
+/* The same, with kernel code taking `kc` microseconds per locked section, so that a timer can come due inside a call. */
+#define SCK(i, nm, cores, lim, ex, hk, acc, kc) \
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc }
 
 const ex_scenario_t ex_scenarios[] = {
     SC(1,  "01 give against block",                    1, 3000, true,  NULL, true),
@@ -755,5 +1109,16 @@ const ex_scenario_t ex_scenarios[] = {
     SC(16, "16 ordinary credit after a long sleep",     1, 110000, false, NULL, true),
     SC(17, "17 owner preempted, then boosted",          1, 6000, false, NULL, true),
     SC(18, "18 two mutexes held, one released",         1, 6000, false, NULL, true),
+    SC(19, "19 restricted allowed set, idle core outside", 3, 1500, false, NULL, true),
+    SC(20, "20 multi-wake against delete of a waiter",  2, 1500, false, NULL, false),
+    SCK(21, "21 delete against self-exit",              2, 1500, false, &s21_hooks, false, 1),
+    SCK(22, "22 timer stop from the other core",        2, 1500, false, NULL, false, 1),
+    SC(23, "23 event group destroyed by its waiter",    2, 1500, false, NULL, false),
+    SC(24, "24 two clearing waiters, one set",          2, 1500, false, NULL, false),
+    SC(25, "25 token for a waiter deleted before it runs", 2, 1500, false, NULL, false),
+    SC(26, "26 timer freed in its own callback",        2, 1500, false, NULL, false),
+    SCK(27, "27 stack-overflow hook against delete and reuse", 2, 1500, false, &s27_hooks, false, 1),
+    SC(28, "28 any task preempted at home",             2, 2500, false, NULL, true),
+    SC(29, "29 two any tasks woken in a row",           3, 2500, false, NULL, true),
 };
 const unsigned ex_scenario_count = sizeof ex_scenarios / sizeof ex_scenarios[0];
