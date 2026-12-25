@@ -798,20 +798,6 @@ static void timer_setup_task(void *arg)
 
 /* ---- report ----------------------------------------------------------------------------------- */
 
-static uint64_t run_time_of(const char *name)
-{
-    UBaseType_t n = uxTaskGetNumberOfTasks();
-    TaskStatus_t *st = malloc(n * sizeof(*st));
-    if (!st) return 0;
-    configRUN_TIME_COUNTER_TYPE total = 0;
-    n = uxTaskGetSystemState(st, n, &total);
-    uint64_t t = 0;
-    for (UBaseType_t i = 0; i < n; i++)
-        if (strcmp(st[i].pcTaskName, name) == 0) t = st[i].ulRunTimeCounter;
-    free(st);
-    return t;
-}
-
 typedef struct {
     int fd;
     uint32_t lines;     /* lines produced, written or not */
@@ -865,11 +851,6 @@ static void report_window(bool open)
         for (int core = 0; core < NCORES; core++) s_core[core].flush_pending = true;
 }
 
-static void idle_name_of(char *out, size_t n, int core)
-{
-    snprintf(out, n, NCORES > 1 ? "IDLE%d" : "IDLE", core);
-}
-
 static void report_core(text_t *t, int core, uint64_t wall_us)
 {
     core_state_t *c = &s_core[core];
@@ -908,9 +889,7 @@ static void report_core(text_t *t, int core, uint64_t wall_us)
             (unsigned)ctx_of(core)->head));
 #endif
 
-    char idle_name[8];
-    idle_name_of(idle_name, sizeof(idle_name), core);
-    uint64_t idle_us = run_time_of(idle_name) - c->idle_base_us;
+    uint64_t idle_us = ulTaskGetIdleRunTimeCounterForCore(core) - c->idle_base_us;
     uint64_t mhz = s_mhz ? s_mhz : 1u;
     uint64_t own_us = own[0] / mhz + own[1] / mhz + own[2] / mhz;
     add_line(t, line, measure_fmt_cpu(line, sizeof(line), core, wall_us, idle_us,
@@ -1045,6 +1024,7 @@ static void census(void)
 
 static void do_reset(void)
 {
+    report_window(true);
     flash_drain();
     s_mhz = (uint32_t)(esp_clk_cpu_freq() / 1000000);
     s_run++;
@@ -1063,9 +1043,9 @@ static void do_reset(void)
         c->own_base[1] = c->own_timer_total;
         c->own_base[2] = c->own_gpio_total;
         osal_critical_exit(&s_own_lock);
-        char idle_name[8];
-        idle_name_of(idle_name, sizeof(idle_name), core);
-        c->idle_base_us = run_time_of(idle_name);
+        /* Not uxTaskGetSystemState(): it scans every task's stack with the kernel lock held, 2 ms on
+         * both cores, and the run that has just begun would record it as its worst wait. */
+        c->idle_base_us = ulTaskGetIdleRunTimeCounterForCore(core);
     }
     s_gpio_events_base = s_edge_seq;
     s_gpio_merged_base = s_gpio_merged;
@@ -1074,6 +1054,7 @@ static void do_reset(void)
     s_win_lost = 0;
     osal_critical_exit(&s_flash_lock);
     klog_i(TAG, "reset, run %u", (unsigned)s_run);
+    report_window(false);
 }
 
 static int read_control(char *word, size_t n)
