@@ -41,18 +41,20 @@ steps:
     command: iw dev wlan0 scan
     status: 0
     timeout: 60
-  # R5: a file over 64 KB read whole through the shell, then a line of exactly 64 bytes echoed at once.
+  # R5: a stream over 64 KB read whole through the shell (the same 40 KB file twice: no single file
+  # of the image is over 64 KB), then a line of exactly 64 bytes echoed at once.
+  # `wc` pads its number with spaces.
   - kind: run
     command: wc -c /bin/wpa_supplicant.dap
     status: 0
     expect:
-      - '^[0-9]+ '
+      - '^ *[0-9]+'
   - kind: run
-    command: cat /bin/wpa_supplicant.dap | wc -c
+    command: cat /bin/wpa_supplicant.dap /bin/wpa_supplicant.dap | wc -c
     status: 0
     timeout: 60
     expect:
-      - '^[0-9]+$'
+      - '^ *[0-9]+$'
   - kind: run
     command: echo 0123456789012345678901234567890123456789012345678901234567
     status: 0

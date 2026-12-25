@@ -51,6 +51,13 @@ typedef struct {
  * cannot do (rts_cts on a port with no RTS/CTS pins routed). */
 int duneos_hal_uart_configure(duneos_hal_uart_t *h, const duneos_hal_uart_line_t *line);
 
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+/* The commissioning kernel's proof that a UART works with no wire on its pads: its receive signal
+ * is routed to its own TX pad, `n` (at most 256) bytes are sent and read back, and the receive pad
+ * is routed again. Returns the bytes that came back equal, -1 with errno on a port that has no raw pads. */
+int duneos_hal_uart_loop_proof(duneos_hal_uart_t *h, size_t n);
+#endif
+
 /* Drop what the receive side holds. */
 int duneos_hal_uart_flush_rx(duneos_hal_uart_t *h);
 
