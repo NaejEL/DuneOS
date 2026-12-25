@@ -83,9 +83,14 @@ static const dsched_hooks_t s_hooks = {
 static dsched_task_t s_service_task;
 static _Alignas(16) uint8_t s_service_stack[OSAL_DSCHED_SERVICE_STACK];
 
-int osal_dsched_init(void)
+/* The port calls dsched_init(osal_dsched_hooks()), then osal_dsched_start() once, before its cores run. */
+const dsched_hooks_t *osal_dsched_hooks(void)
 {
-    dsched_init(&s_hooks);
+    return &s_hooks;
+}
+
+int osal_dsched_start(void)
+{
     return to_errno(dsched_service_start(&s_service_task, s_service_stack, sizeof s_service_stack, "timer"));
 }
 

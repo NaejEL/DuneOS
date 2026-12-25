@@ -39,7 +39,8 @@ typedef struct {
 } osal_static_timer_t;
 
 /* Probes the conformance runner uses; defined by osal_dsched.c. */
-int      osal_dsched_init(void);
+const dsched_hooks_t *osal_dsched_hooks(void);
+int      osal_dsched_start(void);
 unsigned osal_dsched_task_sem_released(void);
 bool     osal_dsched_stack_overflow_dispatch(osal_task_t task, const char *name);
 
