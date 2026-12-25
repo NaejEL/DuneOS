@@ -224,8 +224,16 @@ bool dsched_wake_locked(dsched_task_t *t, uint8_t reason, bool *outranks)
 void dsched_block_locked(dsched_task_t *t, dsched_waitq_t *wq, uint8_t kind, uint64_t deadline_us)
 {
     DSCHED_ASSERT_LOCKED();
-    if (dsched_port_in_irq() || t != dsched_g.core[dsched_this_core()].cur || t->state != DSCHED_ST_READY) {
+    if (dsched_port_in_irq() || t != dsched_g.core[dsched_this_core()].cur ||
+        (t->state != DSCHED_ST_READY && t->state != DSCHED_ST_SUSPENDED)) {
         DSCHED_BUG("dsched: block outside a task that runs");
+    }
+    if (t->state == DSCHED_ST_SUSPENDED) {
+        /* A stop arrived between the caller's irq_off and its lock: the switch below parks it, and the
+         * caller's loop checks its condition again when it is resumed. */
+        t->wake = DSCHED_WAKE_STOP;
+        dsched_port_switch_request();
+        return;
     }
     t->state = DSCHED_ST_BLOCKED;
     t->wake = DSCHED_WAKE_NONE;
