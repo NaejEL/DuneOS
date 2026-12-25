@@ -238,7 +238,6 @@ int hal_wifi_scan(hal_wifi_ap_info_t *o, size_t m, int *c) { (void)o; (void)m; *
 int hal_wifi_survey(hal_wifi_ap_info_t *o, size_t m, int *c, bool p) { (void)o; (void)m; (void)p; *c = 0; return 0; }
 int hal_wifi_connect_sta(const char *s, const char *p) { (void)s; (void)p; return 0; }
 int hal_wifi_disconnect(void) { g.disconnect_calls++; return 0; }
-int hal_wifi_connect_again(void) { return 0; }
 int hal_wifi_stop(void) { g.stop_calls++; step(S_RADIO_STOP); return 0; }
 int hal_wifi_deinit(void)
 {

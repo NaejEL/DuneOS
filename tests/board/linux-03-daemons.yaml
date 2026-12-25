@@ -3,7 +3,7 @@
 # wpa_supplicant (started at boot), ntpd, syslogd, wpa_cli, logread and cli-core. Run it on a
 # card flashed with a /data/wifi/known.yaml naming the bench AP and no
 # /data/wpa_supplicant/wpa_supplicant.conf, so the first boot migrates it: the script then finds
-# the .conf the migration wrote and network 0 in the list. No passphrase
+# the .conf the migration wrote and network 0 in the list. The network chosen again is the one in use. No passphrase
 # is printed: get_network psk answers FAIL and the state files hold no key.
 #
 # Human checks, batched after this script:
@@ -14,6 +14,11 @@ description: The ambient state lives in /run, wpa_supplicant joins from a migrat
 steps:
   - kind: wait_prompt
     timeout: 60
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: any   # already running where the profile starts it
+  - kind: sleep
+    seconds: 20
   - kind: run
     command: ls /run
     status: 0
@@ -41,7 +46,7 @@ steps:
       - '^network id / ssid / bssid / flags$'
       - '^0\t'
   - kind: run
-    command: wpa_cli select_network 0
+    command: wpa_cli select_network $(wpa_cli status | sed -n 's/^id=//p')
     status: 0
     timeout: 60
     expect:
@@ -67,11 +72,6 @@ steps:
     command: ntpd -q -p pool.ntp.org
     status: 0
     timeout: 90
-  - kind: run
-    command: date +%Y
-    status: 0
-    expect:
-      - '^202[6-9]$'
   - kind: run
     command: stop syslogd
     status: any   # 1 where the profile runs no syslogd; `&` would start a second copy

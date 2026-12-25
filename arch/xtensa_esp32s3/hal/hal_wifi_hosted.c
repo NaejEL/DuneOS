@@ -128,7 +128,6 @@ static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *da
         const wifi_event_sta_disconnected_t *d = data;
         if (d) klog_i(TAG, "station link down, reason %u", (unsigned)d->reason);
         ev = d && d->reason == WIFI_REASON_ASSOC_LEAVE ? HAL_WIFI_EVENT_STA_LEFT
-           : d && d->reason == WIFI_REASON_NO_AP_FOUND ? HAL_WIFI_EVENT_STA_NOT_FOUND
                                                        : HAL_WIFI_EVENT_STA_DISCONNECTED;
         break;
     }
@@ -409,11 +408,6 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk)
 
     err = esp_wifi_connect();
     return errno_of(err);
-}
-
-int hal_wifi_connect_again(void)
-{
-    return errno_of(esp_wifi_connect());
 }
 
 int hal_wifi_disconnect(void)

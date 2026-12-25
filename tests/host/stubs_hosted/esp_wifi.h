@@ -23,7 +23,7 @@ enum {
 
 typedef struct { uint32_t status; uint8_t number; uint8_t scan_id; } wifi_event_sta_scan_done_t;
 typedef struct { uint8_t reason; int8_t rssi; } wifi_event_sta_disconnected_t;
-enum { WIFI_REASON_ASSOC_LEAVE = 8, WIFI_REASON_NO_AP_FOUND = 201 };
+enum { WIFI_REASON_ASSOC_LEAVE = 8 };
 
 typedef struct {
     uint8_t bssid[6];

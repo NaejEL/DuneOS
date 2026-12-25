@@ -154,8 +154,6 @@ static void dhcp_bind(uint32_t ip, uint32_t gw, uint32_t mask)
 
 /* ---- fake hal_wifi seam ------------------------------------------------- */
 
-static int s_again_calls, s_again_rc;
-int hal_wifi_connect_again(void) { s_again_calls++; return s_again_rc; }
 int hal_wifi_tx_packet(const uint8_t *data, size_t len)
 {
     g.tx_calls++;
@@ -390,29 +388,6 @@ static void test_connect_handshake(void)
     g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
     g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
     CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_FAIL);
-
-    /* A network the first scan misses is looked for twice more, then the attempt fails. */
-    s_again_calls = 0;
-    wifi_netif_connect_begin();
-    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
-    g.ev_cb(HAL_WIFI_EVENT_STA_NOT_FOUND, NULL);
-    CHECK_INT(s_again_calls, 1);
-    g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
-    bind_default();
-    CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_OK);
-    g.ev_cb(HAL_WIFI_EVENT_STA_DISCONNECTED, NULL);
-    s_again_calls = 0;
-    wifi_netif_connect_begin();
-    for (int i = 0; i < 3; i++) g.ev_cb(HAL_WIFI_EVENT_STA_NOT_FOUND, NULL);
-    CHECK_INT(s_again_calls, 2);
-    CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_FAIL);
-    g.ev_cb(HAL_WIFI_EVENT_STA_NOT_FOUND, NULL);   /* no attempt pending: nothing is retried */
-    CHECK_INT(s_again_calls, 2);
-    s_again_rc = -5;
-    wifi_netif_connect_begin();
-    g.ev_cb(HAL_WIFI_EVENT_STA_NOT_FOUND, NULL);
-    CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_FAIL);
-    s_again_rc = 0;
 
     /* A disconnect left over from an aborted attempt must not fail the next. */
     g.ev_cb(HAL_WIFI_EVENT_STA_DISCONNECTED, NULL);
