@@ -269,6 +269,24 @@ void dsched_sleep_until_us(uint64_t deadline_us);
 /* any. The task running on the calling core, or NULL before dsched_start(). */
 dsched_task_t *dsched_current(void);
 
+/* The stack guard. Each task stack starts with DSCHED_STACK_GUARD_WORDS words that the core fills at creation and
+ * looks at on every switch; the lowest address the task may use is stack_base + DSCHED_STACK_GUARD_BYTES, which is
+ * what a port with a hardware limit register (PSPLIM) programs, so a push stopped by it never touches them. */
+#define DSCHED_STACK_GUARD_WORDS  4u
+#define DSCHED_STACK_GUARD_BYTES  (DSCHED_STACK_GUARD_WORDS * 4u)
+
+/* port, from the fault handler of a hardware stack-limit stop (CFSR.STKOF), once per fault, in a handler above
+ * the interrupt mask: the lock may be held by this very core, so this takes nothing, calls no hook and touches
+ * no list. It marks this core's current task as having lost its frame, and the port then pends the switch.
+ * dsched_switch() does the rest: it does NOT store the sp it is given, calls hooks->stack_overflow(t) (lock
+ * released, interrupts off, the task is still held by this core), then ends the task as task_exit() would:
+ * its mutexes and handed results are given back, it is queued as a zombie and the service task reaps it
+ * (hooks->task_dead). A task that never ran again cannot be resumed: the claim of a delete has the same effect.
+ * A fault of an idle task or of the service task is fatal (dsched_port_panic) after the hook has named it.
+ * The caller guarantees that the faulting task was running with interrupts on; a fault with them off is not
+ * ours to handle. Per core: two cores faulting at once each mark their own. */
+void dsched_stack_fault(void);
+
 /* any. Free bytes left on the stack: the lowest the stack ever was, from the fill pattern. UINT32_MAX
  * when the guard words are damaged. C13. */
 uint32_t dsched_task_stack_free(const dsched_task_t *t);

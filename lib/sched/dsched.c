@@ -5,7 +5,7 @@
 #include "dsched_internal.h"
 
 #define STACK_FILL     0xA5u
-#define GUARD_WORDS    4u
+#define GUARD_WORDS    DSCHED_STACK_GUARD_WORDS
 #define GUARD_MAGIC    0xDEC0DE5Au
 
 dsched_sys_t dsched_g;
@@ -65,6 +65,7 @@ void dsched_rq_insert_locked(dsched_task_t *t, bool front)
         }
     }
     dsched_list_add_after(n, &t->link);
+    dsched_class_enqueued_locked(t);
 }
 
 void dsched_rq_remove_locked(dsched_task_t *t)
@@ -91,6 +92,22 @@ static inline bool rq_head_is_idle_or_none(const dsched_core_t *k)
     return k->rq.next == &k->rq || (rq_head(k)->flags & DSCHED_TF_IDLE) != 0u;
 }
 
+/* A task of level `t->level` that core c's current task shares the core with: one in its own queue, and,
+ * for a stolen task, one "any" task of another core's queue. The second is how a stolen task gives way to its
+ * equals and to a higher "any" task, which no queue of this core holds. */
+static bool has_peer_locked(unsigned c, const dsched_task_t *t)
+{
+    const dsched_core_t *k = &dsched_g.core[c];
+    if (rq_head_level(k) == t->level) {
+        return true;
+    }
+#if DSCHED_NUM_CORES > 1
+    return k->stolen && dsched_place_steal_level_locked(c) == t->level;
+#else
+    return false;
+#endif
+}
+
 bool dsched_needs_switch_locked(unsigned c)
 {
     DSCHED_ASSERT_LOCKED();
@@ -106,6 +123,9 @@ bool dsched_needs_switch_locked(unsigned c)
         return true;
     }
 #if DSCHED_NUM_CORES > 1
+    if (k->stolen && dsched_place_steal_level_locked(c) > t->level) {
+        return true;
+    }
     if ((t->flags & DSCHED_TF_IDLE) && rq_head_is_idle_or_none(k) && dsched_place_stealable_locked(c)) {
         return true;
     }
@@ -131,7 +151,7 @@ void dsched_slice_update_locked(unsigned c, uint64_t now)
     dsched_core_t *k = &dsched_g.core[c];
     dsched_task_t *t = k->cur;
     bool want = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
-                rq_head_level(k) == t->level;
+                has_peer_locked(c, t);
     if (!want) {
         if (t != NULL) {
             /* A task that is preempted keeps what is left; one that blocks, stops or loses its peer
@@ -173,7 +193,7 @@ void dsched_notify_locked(unsigned c)
     if (c != dsched_this_core()) {
         const dsched_task_t *t = k->cur;
         bool slice = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
-                     k->slice_end == UINT64_MAX && rq_head_level(k) == t->level;
+                     k->slice_end == UINT64_MAX && has_peer_locked(c, t);
         /* A demoted task that joined its queue brings the end of its window with it: the core arms it
          * when it takes the interrupt, even when nothing there must switch. */
         bool earlier = dsched_class_next_event_locked(c, dsched_port_now_us()) < k->armed;
@@ -449,11 +469,30 @@ static void stop_locked(dsched_task_t *t)
 
 /* Returns once the core that ran `t` has switched at least once since the stop: `t` was current there, so it is
  * off the core. Nothing of `t` is read after a relock, because by then it may have ended and been reaped. */
-static void wait_off_core_locked(dsched_irq_t *s, const dsched_task_t *t)
+static void wait_off_core_locked(const dsched_task_t *t)
 {
     unsigned c = (unsigned)t->on_core - 1u;
     uint16_t epoch = dsched_g.core[c].epoch;
-    while (dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch) {
+    /* `t` is read only while it is still c's current task, so it cannot have been reaped. A resumed `t`
+     * keeps its core: the stop is over. The wait keeps this core's interrupts off: the caller must not be
+     * stopped or deleted in the middle of a deletion, which would leave its victim claimed by nobody. */
+    while (dsched_g.core[c].cur == t && dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {
+        dsched_unlock_keep_irq();
+#if DSCHED_NUM_CORES > 1
+        dsched_port_lock();
+#endif
+    }
+}
+
+void dsched_gate_locked(dsched_irq_t *s)
+{
+    for (;;) {
+        dsched_task_t *t = dsched_g.core[dsched_this_core()].cur;
+        if (t == NULL || t->state == DSCHED_ST_READY || dsched_port_in_irq()) {
+            return;
+        }
+        t->wake = DSCHED_WAKE_STOP;
+        dsched_port_switch_request();
         dsched_relock(s);
     }
 }
@@ -475,6 +514,7 @@ static void suspend_self(void)
 int dsched_task_suspend(dsched_task_t *t)
 {
     dsched_irq_t s = dsched_lock();
+    dsched_gate_locked(&s);
     dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;
     if (t == NULL || t == self) {
         dsched_unlock(s);
@@ -489,7 +529,7 @@ int dsched_task_suspend(dsched_task_t *t)
         stop_locked(t);
     }
     if (t->on_core != 0u) {
-        wait_off_core_locked(&s, t);
+        wait_off_core_locked(t);
     }
     dsched_unlock(s);
     return 0;
@@ -512,6 +552,7 @@ void dsched_task_resume(dsched_task_t *t)
 int dsched_task_delete(dsched_task_t *t)
 {
     dsched_irq_t s = dsched_lock();
+    dsched_gate_locked(&s);
     dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;
     if (t == NULL || t == self) {
         dsched_unlock(s);
@@ -527,7 +568,7 @@ int dsched_task_delete(dsched_task_t *t)
     }
     t->state = DSCHED_ST_ZOMBIE;
     if (t->on_core != 0u) {
-        wait_off_core_locked(&s, t);
+        wait_off_core_locked(t);
     }
     dsched_sync_task_gone_locked(t);
     t->state = DSCHED_ST_FREE;
@@ -584,6 +625,7 @@ void dsched_init(const dsched_hooks_t *hooks)
         dsched_list_init(&k->rq);
         dsched_list_init(&k->tq);
         k->armed = UINT64_MAX;
+        k->dem_next = UINT64_MAX;
         k->slice_end = UINT64_MAX;
     }
 }
@@ -640,6 +682,11 @@ void dsched_start(void *idle_stack, uint32_t idle_stack_size)
     }
 }
 
+void dsched_stack_fault(void)
+{
+    dsched_g.core[dsched_this_core()].fault = 1u;
+}
+
 void dsched_on_ipi(void)
 {
     dsched_irq_t s = dsched_lock();
@@ -661,8 +708,12 @@ void *dsched_switch(void *saved)
     uint64_t now = dsched_port_now_us();
 
     if (t != NULL) {
-        t->sp = saved;
-        if (!(t->flags & DSCHED_TF_IDLE) && stack_damaged(t)) {
+        bool lost = k->fault != 0u;
+        k->fault = 0u;
+        if (!lost) {
+            t->sp = saved;
+        }
+        if (lost || (!(t->flags & DSCHED_TF_IDLE) && stack_damaged(t))) {
             /* The hook runs with the lock released but the task still held by this core (on_core set, in no
              * queue): no other core can free it, steal it or run it, and a delete or a stop aimed at it waits
              * for this switch. The hook must not wait for it itself (ADR 050 C14: it only flags). */
@@ -673,6 +724,19 @@ void *dsched_switch(void *saved)
             }
             s = dsched_lock();
             now = dsched_port_now_us();
+            if (lost) {
+                /* No frame of the task was saved, so it cannot run again: it ends here, as if it had called
+                 * task_exit. The core's own tasks cannot end. */
+                if ((t->flags & DSCHED_TF_IDLE) || t == dsched_g.service) {
+                    DSCHED_BUG("dsched: stack fault of an idle or service task");
+                }
+                if (t->state != DSCHED_ST_ZOMBIE) {
+                    dsched_unwait_locked(t);
+                    dsched_sync_task_gone_locked(t);
+                    t->state = DSCHED_ST_ZOMBIE;
+                    dsched_list_add_tail(&dsched_g.zombies, &t->link);
+                }
+            }
         }
         dsched_class_switch_out_locked(c, t, now);
         t->on_core = 0u;

@@ -31,7 +31,11 @@
  * R5  A call that wakes several waiters or expires several timers does one wake, then
  *     dsched_relock(), then looks at the head of the list again. It keeps no pointer to a waiter
  *     across a relock: another core may delete, suspend or time out that waiter in between.
- *     The interrupts of the caller come back on at each relock, so a long burst delays no interrupt.
+ *     The interrupts of the caller come back on at each relock, so a long burst delays no interrupt,
+ *     EXCEPT where the caller is already masked (dsched_on_timer is entered masked: a burst of expiries is
+ *     one interrupts-off stretch, each expiry one lock hold) and in dsched_evgrp_set and the waits of delete
+ *     and suspend, which keep this core's interrupts off on purpose (below) and open only the lock: they hold
+ *     it for DSCHED_EVGRP_WAKES wakes, or a spin step, at a time.
  * R6  A wake does these four things in this order, all in one locked section: take the task out of
  *     its wait list and timer queue; set its state and the reason; put it in its home queue, unless
  *     it is still current on a core (on_core != 0), in which case only the state changes; tell the
@@ -110,10 +114,19 @@
  * Deletion. dsched_task_delete() stops the victim and makes it ZOMBIE in the same locked section, the claim.
  * From then: a resume does nothing (it needs SUSPENDED), a second delete or a suspend says -EINVAL, a block
  * or a suspend made by the victim itself while it finishes its last locked section only asks for its switch,
- * its own task_exit leaves it out of `zombies`, the reaper never sees it. The deleter waits until the victim's
- * core has switched (the core's `epoch` changed or `cur` is another task: pointers compared, nothing of the
- * victim read), then gives back what it handed and holds (dsched_sync_task_gone_locked) and sets FREE. It reads
- * its own victim after the wait because nobody else can free it; it never reads another task's block.
+ * its own task_exit leaves it out of `zombies`, the reaper never sees it. The deleter waits, with this core's
+ * interrupts off and the lock open to the others, until the victim's core has switched (the core's `epoch`
+ * changed or `cur` is another task: pointers compared; the victim is read only while it is that core's current
+ * task, so it cannot have been reaped), or the victim was resumed (a suspend only), then gives back what the
+ * victim holds (dsched_sync_task_gone_locked) and sets FREE. It reads its own victim after the wait because
+ * nobody else can free it. The interrupts stay off so that a task deleted while it deletes is not switched
+ * away in the middle: its victim would be claimed by nobody. The one that claimed first finishes; the other
+ * is claimed, and its own delete or suspend, which starts with dsched_gate_locked(), parks it for good.
+ *
+ * The gate. A claimed or stopped task keeps running on its core until the core takes the interrupt. Every task
+ * call that takes something (token, mutex, item, event bits), and every delete and suspend, begins its locked
+ * section with dsched_gate_locked() and repeats it after each wait: a task whose state is not READY asks for its
+ * switch and relocks until it runs again, so it takes nothing it was just made to give back.
  *
  * ---- After a relock: what may have appeared -----------------------------------------------------
  *
@@ -124,9 +137,15 @@
  *   site                      what the code keeps                   what may have happened meanwhile
  *   ------------------------- ------------------------------------- ----------------------------------------
  *   task_suspend (stop wait)  the core c, its `cur` and `epoch`     t ended itself, was reaped or deleted,
- *                                                                   was resumed: nothing of t is read; it
- *                                                                   leaves when c's epoch changed or cur != t
+ *                                                                   was resumed: t is read only while it is
+ *                                                                   c's current task; the wait keeps this core's
+ *                                                                   interrupts off (no relock)
  *   task_delete (stop wait)   the same, and the claim (ZOMBIE)      nothing can free or resume t
+ *   a task's own call after   its state READY                       it was stopped or claimed: the gate parks it
+ *   a wait or at its start                                          before it takes anything
+ *   evgrp_set (batches)       the waiters on its own stack list     a waiter timed out, was stopped or deleted
+ *                                                                   by another core: it left the list as from
+ *                                                                   any wait list. The group is not read
  *   on_timer (expiry loop)    nothing of the task just woken        it was stopped, deleted, or ran and blocked
  *                                                                   again; the queue head is another entry
  *   multi-wake in sync        nothing of a waiter                   the next waiter left (timeout, stop, delete)
@@ -227,9 +246,11 @@ typedef struct dsched_core {
     uint64_t       stamp_us;      /* time cur was switched in (dsched_class.c) */
     uint64_t       idle_us;       /* time spent in the idle task (dsched_class.c) */
     uint8_t        started;       /* dsched_start() ran on this core */
+    volatile uint8_t fault;       /* dsched_stack_fault(): cur's frame was lost, written without the lock */
     uint8_t        stolen;        /* cur was taken from another core's queue: it ranks as idle on this core */
     uint16_t       epoch;         /* counts the switches of this core: a task seen current at one epoch has left when it changes */
     dsched_task_t  idle;          /* the idle task block; its stack is the caller's */
+    uint64_t       dem_next;      /* lower bound of the next window end of a demoted task of rq (dsched_class.c) */
 } dsched_core_t;
 
 typedef struct dsched_sys {
@@ -294,6 +315,11 @@ static inline void dsched_unlock_keep_irq(void)
     dsched_port_unlock();
 #endif
 }
+
+/* Called with the lock held at the top of every task call that takes something (a token, a mutex, an item,
+ * event bits) and again after each wait: a task that a stop or a delete has already claimed, whose core has not
+ * yet taken the switch, goes off its core here and takes nothing. Returns when the task is READY. */
+void dsched_gate_locked(dsched_irq_t *s);
 
 /* R5: let the others in, then start again. A pending switch, timer or directed interrupt may run here. */
 static inline void dsched_relock(dsched_irq_t *s)
@@ -408,6 +434,7 @@ void dsched_class_wake_locked(dsched_task_t *t, uint64_t now);
 /* The next time the class needs this core's timer: end of the running task's budget or of its window;
  * UINT64_MAX when none. */
 uint64_t dsched_class_next_event_locked(unsigned c, uint64_t now);
+void dsched_class_enqueued_locked(dsched_task_t *t);
 /* From dsched_on_timer(): enforce budgets of the running task, refill windows. Returns the task that
  * spent its budget (for hooks->budget_overrun, after the unlock) or NULL. */
 dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now);
@@ -419,6 +446,7 @@ void dsched_place_notify_locked(dsched_task_t *t);
  * switch, so a change that takes away what a core was going to do (a higher task queued ahead, the current
  * task's level raised, the choice made) offers the task again. Nothing for a queue with no idle core around. */
 void dsched_place_offer_locked(unsigned home);
+uint8_t dsched_place_steal_level_locked(unsigned c);
 /* Core c would run its idle task: a task marked ANY from another core's queue that c may run, removed
  * from that queue, or NULL. */
 dsched_task_t *dsched_place_steal_locked(unsigned c);
