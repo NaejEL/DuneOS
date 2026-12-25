@@ -35,6 +35,8 @@ typedef struct { dsched_sem_t sem; } osal_static_sem_t;
 typedef struct {
     dsched_timer_t tm;
     uint64_t       period_us;
+    void         (*user_cb)(void *);
+    void          *user_arg;
     uint8_t        reload;
 } osal_static_timer_t;
 

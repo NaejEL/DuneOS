@@ -209,6 +209,31 @@ void osal_set_stack_overflow_handler(osal_stack_overflow_fn fn)
 
 /* --- Timers ---------------------------------------------------------------- */
 
+/* The scheduler's reload period is 32 bits of microseconds, 71 minutes. A longer auto-reload period is a
+ * one-shot that its callback starts again, so it repeats a little later than every period. */
+#define NATIVE_PERIOD_MAX_US UINT32_MAX
+
+static void long_period_cb(void *arg)
+{
+    osal_static_timer_t *t = arg;
+    t->user_cb(t->user_arg);
+    dsched_timer_start(&t->tm, t->period_us, 0);
+}
+
+static void timer_setup(osal_static_timer_t *t, uint32_t period_ms, bool auto_reload,
+                        osal_timer_cb_t cb, void *arg)
+{
+    t->period_us = (uint64_t)period_ms * 1000u;
+    t->reload = auto_reload ? 1u : 0u;
+    t->user_cb = cb;
+    t->user_arg = arg;
+    if (t->reload != 0u && t->period_us > NATIVE_PERIOD_MAX_US) {
+        dsched_timer_init(&t->tm, long_period_cb, t);
+    } else {
+        dsched_timer_init(&t->tm, cb, arg);
+    }
+}
+
 osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_reload,
                                osal_timer_cb_t cb, void *arg)
 {
@@ -217,12 +242,9 @@ osal_timer_t osal_timer_create(const char *name, uint32_t period_ms, bool auto_r
         return NULL;
     }
     osal_static_timer_t *t = osal_mem_alloc(sizeof *t, OSAL_MEM_INTERNAL);
-    if (t == NULL) {
-        return NULL;
+    if (t != NULL) {
+        timer_setup(t, period_ms, auto_reload, cb, arg);
     }
-    dsched_timer_init(&t->tm, cb, arg);
-    t->period_us = (uint64_t)period_ms * 1000u;
-    t->reload = auto_reload ? 1u : 0u;
     return t;
 }
 
@@ -233,9 +255,7 @@ osal_timer_t osal_timer_create_static(const char *name, uint32_t period_ms, bool
     if (cb == NULL || storage == NULL) {
         return NULL;
     }
-    dsched_timer_init(&storage->tm, cb, NULL);
-    storage->period_us = (uint64_t)period_ms * 1000u;
-    storage->reload = auto_reload ? 1u : 0u;
+    timer_setup(storage, period_ms, auto_reload, cb, NULL);
     return storage;
 }
 
@@ -245,7 +265,9 @@ int osal_timer_start(osal_timer_t timer)
     if (t == NULL) {
         return -EINVAL;
     }
-    uint32_t reload = t->reload && t->period_us != 0u ? (uint32_t)t->period_us : 0u;
+    uint32_t reload = t->reload != 0u && t->period_us != 0u && t->period_us <= NATIVE_PERIOD_MAX_US
+                          ? (uint32_t)t->period_us
+                          : 0u;
     return to_errno(dsched_timer_start(&t->tm, t->period_us, reload));
 }
 
@@ -519,17 +541,24 @@ int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
     return timer == NULL ? -EINVAL : to_errno(dsched_timer_start(timer, delay_us, 0));
 }
 
+/* -EBUSY: the timer service had already taken this expiry, so the callback runs or is about to, and
+ * the caller may wait for it. 0 means it will not start (again). */
 int osal_utimer_stop(osal_utimer_t timer)
 {
     return timer == NULL ? -EINVAL : to_errno(dsched_timer_stop(timer));
 }
 
+/* A callback that has begun finishes before the storage goes, as FreeRTOS orders the delete behind it; a
+ * timer freed by its own callback has nothing to wait for. */
 void osal_utimer_destroy(osal_utimer_t timer)
 {
-    if (timer != NULL) {
-        dsched_timer_stop(timer);
-        osal_mem_free(timer);
+    if (timer == NULL) {
+        return;
     }
+    while (dsched_timer_stop(timer) == -DSCHED_EBUSY) {
+        osal_delay_ms(1);
+    }
+    osal_mem_free(timer);
 }
 
 /* --- Per-task semaphore, scheduler facts ----------------------------------- */
