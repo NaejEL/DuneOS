@@ -21,6 +21,7 @@ plugin resolves it inside the IDF tools tree and installs it if it is missing.
 See docs/qemu-test-bench.md.
 """
 
+import functools
 import re
 import socket
 import sys
@@ -970,14 +971,18 @@ def _build_payloads(payloads, plugin, arch, cpu, board_cfg) -> None:
             sys.exit(EXIT_BUILD)
 
 
+def _scoped_overlay_env(fn):
+    """The overlay variables are the only thing that selects the conformance kernel: set from the
+    flag for this run, cleared after, and cleared for every other run (kernel._overlay_env)."""
+    @functools.wraps(fn)
+    def wrapper(args):
+        from .kernel import _overlay_env
+        return _overlay_env(fn)(args)
+    return wrapper
+
+
+@_scoped_overlay_env
 def cmd_qemu(args) -> None:
-    # The overlay variables are the only thing that selects the conformance kernel: set from the
-    # flag for this run, cleared after, and cleared for every other run.
-    from .kernel import _overlay_env
-    _overlay_env(_cmd_qemu)(args)
-
-
-def _cmd_qemu(args) -> None:
     from .kernel import CONFORMANCE_OVERLAY, CONFORMANCE_VARIANT
     from .setup import run_bspgen
     from .toolchain import get_board_plugin
