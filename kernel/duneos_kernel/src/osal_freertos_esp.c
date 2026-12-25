@@ -127,13 +127,13 @@ BaseType_t __wrap_xTaskPriorityInherit(TaskHandle_t const holder)
     }
     const UBaseType_t prio = uxTaskPriorityGet(holder);
     const BaseType_t  pin  = xTaskGetCoreID(holder);
-    const BaseType_t  me   = xPortGetCoreID();
+    const TaskHandle_t self = xTaskGetCurrentTaskHandle();
     for (BaseType_t core = 0; core < (BaseType_t)OSAL_NUM_CORES; core++) {
-        if (core == me || (pin != tskNO_AFFINITY && pin != core)) {
+        if (pin != tskNO_AFFINITY && pin != core) {
             continue;
         }
         const TaskHandle_t running = xTaskGetCurrentTaskHandleForCore(core);
-        if (running && running != holder && uxTaskPriorityGet(running) < prio) {
+        if (running && running != self && running != holder && uxTaskPriorityGet(running) < prio) {
             portYIELD_CORE(core);
         }
     }
