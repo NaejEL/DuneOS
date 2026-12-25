@@ -1116,7 +1116,7 @@ static const char *s29_final(void)
 /* An object (mutex, semaphore, queue) hands its result to the waiter V; a controller on V's core stops V (delete, or suspend and resume)
  * while V has the result and has not taken it, with no other waiter, a lower one or a higher one. Whatever the order, one unit of the
  * object is made, and exactly one of the tasks that ask for it gets it; a mutex ends free with nobody waiting. */
-enum { OBJ_MUTEX, OBJ_SEM, OBJ_QUEUE };
+enum { OBJ_MUTEX, OBJ_SEM, OBJ_QUEUE, OBJ_EVGRP };
 enum { ACT_DELETE, ACT_SUSPEND };
 enum { X_NONE, X_LOW, X_HIGH };
 
@@ -1125,11 +1125,13 @@ static struct {
     dsched_mutex_t *m;
     dsched_sem_t *s;
     dsched_queue_t *q;
+    dsched_evgrp_t *eg;
     uint32_t *qstore;
     dsched_task_t *v;
     dsched_task_t *svc;
     int got[2];          /* V, X */
     bool gone;
+    bool ran_suspended;  /* the victim took its result while it was suspended */
     bool owned;          /* the victim had taken the mutex (not just been handed it) when it was deleted: the mutex stays held (C2) */
     int made;
 } gh;
@@ -1147,6 +1149,9 @@ static bool h_take(int who, uint64_t timeout)
         break;
     case OBJ_SEM:
         r = dsched_sem_take(gh.s, timeout);
+        break;
+    case OBJ_EVGRP:
+        r = dsched_evgrp_wait(gh.eg, 1u, true, false, timeout, NULL);
         break;
     default: {
         uint32_t item = 0;
@@ -1176,6 +1181,10 @@ static void h_giver(void *x)
         sim_work(1);
         (void)dsched_sem_give(gh.s, NULL);
         break;
+    case OBJ_EVGRP:
+        sim_work(1);
+        (void)dsched_evgrp_set(gh.eg, 1u, NULL);
+        break;
     default: {
         uint32_t item = 7;
         sim_work(1);
@@ -1204,8 +1213,12 @@ static void h_ctl(void *x)
             gh.gone = true;
         }
     } else {
-        (void)dsched_task_suspend(gh.v);
-        sim_work(1);
+        if (dsched_task_suspend(gh.v) == 0) {
+            int before = gh.got[0];
+            sim_work(1);
+            /* A suspended task is off its core and in no wait list: nothing it waits for can reach it until the resume. */
+            gh.ran_suspended = gh.got[0] != before;
+        }
         dsched_task_resume(gh.v);
     }
 }
@@ -1222,6 +1235,9 @@ static void h_setup(int obj, int act, int xmode, int ctl_core)
     } else if (obj == OBJ_SEM) {
         gh.s = ex_obj(sizeof *gh.s);
         dsched_sem_init(gh.s, 4, 0);
+    } else if (obj == OBJ_EVGRP) {
+        gh.eg = ex_obj(sizeof *gh.eg);
+        dsched_evgrp_init(gh.eg);
     } else {
         gh.q = ex_obj(sizeof *gh.q);
         gh.qstore = ex_obj(4u * sizeof(uint32_t));
@@ -1258,7 +1274,10 @@ static const char *h_final(void)
         snprintf(why, sizeof why, "a task that asked for the mutex never got it, or got it twice (v %d, x %d, deleted %d)", gh.got[0], gh.got[1], gh.gone ? 1 : 0);
         return v_ok && x_ok && gh.got[0] <= 1 && gh.got[1] <= 1 ? NULL : why;
     }
-    unsigned left = gh.obj == OBJ_SEM ? gh.s->count : (unsigned)gh.q->count;
+    if (gh.ran_suspended) {
+        return "a suspended task took the result it was waiting for";
+    }
+    unsigned left = gh.obj == OBJ_SEM ? gh.s->count : gh.obj == OBJ_EVGRP ? (unsigned)(dsched_evgrp_get(gh.eg) & 1u) : (unsigned)gh.q->count;
     return (unsigned)taken + left == 1u ? NULL : "the one unit that was made was lost or counted twice around the stop";
 }
 
@@ -1322,6 +1341,14 @@ static const char *s46_final(void)
 static const char *s47_final(void) { return s46_final(); }
 static void s48_setup(void) { s46_make(30); }
 static const char *s48_final(void) { return s46_final(); }
+/* 92 to 97: the event group in the same family, suspend only: a delete after the bits were handed to the waiter is not given back. */
+static void s92_setup(void) { h_setup(OBJ_EVGRP, ACT_SUSPEND, X_NONE, 0); }
+static const char *s92_final(void) { return h_final(); }
+static void s93_setup(void) { h_setup(OBJ_EVGRP, ACT_SUSPEND, X_LOW, 0); }
+static const char *s93_final(void) { return h_final(); }
+static void s94_setup(void) { h_setup(OBJ_EVGRP, ACT_SUSPEND, X_NONE, C1); }
+static const char *s94_final(void) { return h_final(); }
+
 static void s49_setup(void) { h_setup(OBJ_MUTEX, ACT_DELETE, X_HIGH, C1); }
 static const char *s49_final(void) { return h_final(); }
 
@@ -1414,6 +1441,121 @@ static void s90_setup(void) { h_setup(OBJ_QUEUE, ACT_SUSPEND, X_NONE, 0); }
 static const char *s90_final(void) { return h_final(); }
 static void s91_setup(void) { h_setup(OBJ_QUEUE, ACT_SUSPEND, X_LOW, 0); }
 static const char *s91_final(void) { return h_final(); }
+
+
+/* ------------------------------------------------------------------ 95: a stack fault against a delete */
+
+static struct { dsched_task_t *v; int calls; int bad; bool dead; } g95;
+
+static bool s95_ovf(dsched_task_t *t)
+{
+    g95.calls++;
+    ex_unguarded_begin();
+    bool freed = t->state == DSCHED_ST_FREE;
+    ex_unguarded_end();
+    if (t == g95.v && (g95.dead || freed)) {
+        g95.bad++;
+    }
+    return true;
+}
+static void s95_dead(dsched_task_t *t) { if (t == g95.v) { g95.dead = true; } }
+static const dsched_hooks_t s95_hooks = { .task_dead = s95_dead, .stack_overflow = s95_ovf };
+
+static void s95_victim(void *x)
+{
+    (void)x;
+    sim_work(5);
+    dsched_stack_fault();
+    dsched_port_switch_request();
+    for (;;) {
+        sim_work(100);
+    }
+}
+static void s95_other(void *x)
+{
+    (void)x;
+    sim_work(3);
+    (void)dsched_task_delete(g95.v);
+    g95.dead = true;
+}
+
+static void s95_init(void)
+{
+    memset(&g95, 0, sizeof g95);
+    dsched_task_t *svc = ex_obj(sizeof(dsched_task_t));
+    if (dsched_service_start(svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
+        sim_report("scenario: no service");
+    }
+    g95.v = spawn("fault", s95_victim, NULL, 10, 0);
+    spawn("other", s95_other, NULL, 12, C1);
+}
+static void s95_setup(void) { s95_init(); }
+
+static const char *s95_final(void)
+{
+    return g95.bad == 0 && g95.calls <= 1 ? NULL : "the stack-overflow hook was called twice, or for a task already handed back";
+}
+
+/* ----------------------------------------------------------------------- 96: a stolen task shares the idle core with its equal */
+
+static struct { unsigned n[2]; } g96;
+
+static void s96_hog(void *x) { (void)x; for (;;) { sim_work(2500); } }
+static void s96_any(void *x) { unsigned i = (unsigned)(uintptr_t)x; for (;;) { sim_work(2500); g96.n[i]++; } }
+
+static void s96_setup(void)
+{
+    memset(&g96, 0, sizeof g96);
+    spawn("hog", s96_hog, NULL, 20, 0);
+    for (uintptr_t i = 0; i < 2; i++) {
+        dsched_task_cfg_t c;
+        memset(&c, 0, sizeof c);
+        c.name = "any";
+        c.entry = s96_any;
+        c.arg = (void *)i;
+        c.level = 10;
+        c.policy = DSCHED_RR;
+        c.core = 0;
+        c.allowed = (uint8_t)((1u << NC) - 1u);
+        if (sim_spawn_cfg(&c) == NULL) {
+            sim_report("scenario: no any task");
+        }
+    }
+}
+static const char *s96_final(void)
+{
+    return g96.n[0] > 0u && g96.n[1] > 0u ? NULL : "of two equal any tasks beside a busy home core, one never ran on the idle core";
+}
+
+/* ------------------------------------------------------- 97: an event group's batch cut by the delete of a waiter */
+
+#define S97_N 10u
+static struct { dsched_evgrp_t *g; dsched_task_t *w[S97_N]; unsigned ret; bool deleted; } g97;
+
+static void s97_wait(void *x) { (void)x; (void)dsched_evgrp_wait(g97.g, 1u, false, false, DSCHED_FOREVER, NULL); g97.ret++; for (;;) { dsched_sleep_us(100000); } }
+static void s97_set(void *x) { (void)x; sim_work(2); (void)dsched_evgrp_set(g97.g, 1u, NULL); }
+static void s97_del(void *x) { (void)x; sim_work(3); if (dsched_task_delete(g97.w[S97_N - 1u]) == 0) { g97.deleted = true; } }
+
+static void s97_setup(void)
+{
+    memset(&g97, 0, sizeof g97);
+    g97.g = ex_obj(sizeof *g97.g);
+    dsched_evgrp_init(g97.g);
+    dsched_task_t *svc = ex_obj(sizeof(dsched_task_t));
+    if (dsched_service_start(svc, ex_stack(), SIM_STACK_BYTES, "svc") != 0) {
+        sim_report("scenario: no service");
+    }
+    for (unsigned i = 0; i < S97_N; i++) {
+        g97.w[i] = spawn("w", s97_wait, NULL, 5, 0);
+    }
+    spawn("set", s97_set, NULL, 9, 0);
+    spawn("del", s97_del, NULL, 12, C1);
+}
+static const char *s97_final(void)
+{
+    unsigned want = S97_N - (g97.deleted ? 1u : 0u);
+    return g97.ret == want || g97.ret == want + 1u ? NULL : "a waiter of the event group was not woken, or woken twice";
+}
 
 #define SC(i, nm, cores, lim, ex, hk, acc) \
     { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, false }
@@ -1519,5 +1661,11 @@ const ex_scenario_t ex_scenarios[] = {
     SCKF(89, "89 queue item deleted, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
     SCKF(90, "90 queue item suspended, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
     SCKF(91, "91 queue item suspended, a lower waiter too, stopper on the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCK(92, "92 event group, waiter suspended from the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCKF(93, "93 event group, a lower waiter too, suspended from the other core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCK(94, "94 event group, waiter suspended from its own core, kernel cost", 2, 1500, false, NULL, false, 1),
+    SCK(95, "95 stack fault of a task against a delete from the other core", 2, 1500, false, &s95_hooks, false, 1),
+    SC(96, "96 a stolen task shares the idle core with its equal", 2, 40000, false, NULL, false),
+    SCF(97, "97 event group batch cut by the delete of a waiter", 2, 1500, false, NULL, false),
 };
 const unsigned ex_scenario_count = sizeof ex_scenarios / sizeof ex_scenarios[0];

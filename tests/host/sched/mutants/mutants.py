@@ -38,16 +38,20 @@ EXPLORER_CORES = (2, 3)
 # Mutations that no test can tell from the core, each with the argument that they behave the same. The run reports them and does not
 # fail on them; any other survivor fails it.
 EQUIVALENT = {
-    71: "a blocked sender exists only while the queue is full or a slot is handed to a woken sender; every receive wakes one sender for the slot "
-        "it frees and a revoke (stop or delete of a woken sender) passes its slot on. The sender this line wakes after a send that leaves room "
-        "(a third one, while two woken ones have not yet run) is of a level lower than or equal to theirs, and finds the queue full again when it "
-        "runs unless they have been stopped, which the revoke covers: no item is lost, no slot stays unused and no sender stays blocked with room; "
-        "the only difference is which of equal senders running on different cores takes a slot first",
-    55: "the epoch only tells a switch that put the victim back on the core: the same task current again. That needs the victim READY, and the "
-        "loop already ends when the victim is READY (a resume, a wake), so a victim that is stopped and still current leaves only when another "
-        "task becomes current, which `cur == t` sees",
-    86: "a task whose frame was not saved is made a zombie in the same switch and never runs again: its stack pointer is read by nobody, so "
-        "storing the pointer of the fault handler's frame instead of leaving the old one changes no later behaviour",
+    55: "dsched.c wait_off_core_locked (the `while` over `cur == t && epoch == epoch && state != READY`): the epoch only tells apart a switch that "
+        "made the same task current again. dsched_switch sets `k->cur = NULL` and `epoch++` (dsched.c:743-744) and a task becomes current only from "
+        "a ready queue, which holds READY tasks only (stop_locked sets SUSPENDED, delete sets ZOMBIE, dsched.c:456-466 and 569). A victim that is "
+        "current again is therefore READY, and the third clause ends the loop. Without the epoch the loop leaves at the same moments",
+    71: "dsched_sync.c dsched_queue_send, `if (q->count < q->length) wake_first_locked(&q->sq, ...)`: every receive that frees a slot wakes one "
+        "sender (dsched_queue_receive) and revoke_locked passes the slot of a woken sender that is stopped or deleted to the next one, so a "
+        "blocked sender exists only while the queue is full or every free slot is already handed to a woken sender. The sender this line wakes "
+        "(a third, while two woken ones have not yet run) finds the queue full again when it runs and parks again, unless a woken one was stopped, "
+        "which the revoke covers. No item is lost, no slot stays unused, no sender stays blocked with room. The one difference is which of "
+        "senders of equal level takes a slot first when they run on different cores. ADR 086 says that this order is not promised (`which of "
+        "several blocked senders of one level takes a freed slot`), so no test may look at it",
+    86: "dsched.c dsched_switch, `if (!lost) t->sp = saved`: a task whose frame was lost is made ZOMBIE in the same switch (dsched.c:733-738), "
+        "which no ready queue holds, and `n->sp` is read only for the task chosen to run next (dsched.c:798), always READY; the zombie is "
+        "reaped, never switched in. Nothing reads its `sp`, so storing the pointer of the fault handler's frame changes no behaviour",
 }
 
 # (number, description, [(file, old, new)], guard)
