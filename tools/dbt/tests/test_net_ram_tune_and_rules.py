@@ -31,13 +31,13 @@ def _tracked(prefix: str) -> list[str]:
 
 def test_the_probe_overlay_is_selected_by_an_environment_variable_only():
     setup = _show("platform/esp_idf/setup.cmake")
-    assert "sdkconfig.net-ram-probe" in setup
+    assert "kconfig/sdkconfig.net-ram-probe" in setup
     assert re.search(r"DUNEOS_NET_RAM_PROBE", setup)
     assert re.search(r'NOT\s+"\$ENV\{DUNEOS_NET_TUNE\}"\s+STREQUAL\s+""', setup)
 
 
 def test_the_probe_overlay_only_turns_statistics_the_region_dump_and_the_alloc_hook_on():
-    lines = [ln for ln in _show("sdkconfig.net-ram-probe").splitlines()
+    lines = [ln for ln in _show("kconfig/sdkconfig.net-ram-probe").splitlines()
              if ln.strip() and not ln.lstrip().startswith("#")]
     assert lines == ["CONFIG_LWIP_STATS=y", "CONFIG_DUNEOS_HEAP_REGION_DUMP=y", "CONFIG_HEAP_USE_HOOKS=y"]
 

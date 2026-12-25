@@ -61,7 +61,6 @@ test_nfc_write
 test_nfc_emulate
 test_nfc_probe
 test_game_intents
-test_ble_probe_model
 test_pcm_params
 test_tone
 test_ir_mode2

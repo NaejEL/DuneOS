@@ -18,7 +18,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
+           test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
            test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_pin_raw test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
@@ -908,14 +908,6 @@ test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/std
 
 test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
-
-# BLE-01: the measurement probe's state sequencing and result record, from the
-# SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
-# so only ble_probe.c touches the BT stack.
-DIAG_DIR := $(KSRC)/diag
-test_ble_probe_model: test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c \
-                      $(DIAG_DIR)/ble_probe_model.h tassert.h
-	$(CC) $(CFLAGS) -I$(DIAG_DIR) test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c -o $@
 
 # AUDIO-01: /dev/dsp's OSS negotiation, from the SHIPPED kernel source. -Werror
 # here is what keeps pcm_params.c free of ESP-IDF and FreeRTOS.

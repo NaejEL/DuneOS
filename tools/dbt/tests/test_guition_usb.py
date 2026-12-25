@@ -128,7 +128,7 @@ def test_the_commissioning_builds_are_reachable_through_dbt_and_match_the_overla
     whose lines are the ones the documented overlay holds."""
     from dbt import kernel
 
-    overlay = _git("show", ":sdkconfig.usb-fallback")
+    overlay = _git("show", ":kconfig/sdkconfig.usb-fallback")
     assert _config_lines(overlay) == ["CONFIG_DUNEOS_USB_COMMISSION=y"]
     expected = {
         "usb-fallback": ["CONFIG_DUNEOS_USB_COMMISSION=y"],

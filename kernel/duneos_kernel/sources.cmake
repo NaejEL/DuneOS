@@ -315,8 +315,3 @@ if(CONFIG_DUNEOS_DRV_USB_CDC)
     # RESET-01: pure 1200/2400-baud touch trigger (host-testable).
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/usb_touch.c")
 endif()
-
-if(CONFIG_DUNEOS_DIAG_BLE_PROBE)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe.c")
-    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/ble_probe_model.c")
-endif()

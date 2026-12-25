@@ -35,7 +35,7 @@ def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
 
 NO_PSRAM_EXEC_ENV = "DUNEOS_NO_PSRAM_EXEC"
 NO_PSRAM_EXEC_VARIANT = "no-psram-exec"
-NO_PSRAM_EXEC_OVERLAY = "sdkconfig.no-psram-exec"
+NO_PSRAM_EXEC_OVERLAY = "kconfig/sdkconfig.no-psram-exec"
 
 
 def _board_psram_app_exec(board_cfg: dict) -> bool:
@@ -43,12 +43,12 @@ def _board_psram_app_exec(board_cfg: dict) -> bool:
 
 
 # NET-RAM-01: a kernel variant with a named knob set, in its own build directory.
-# `probe` is the calibration build (sdkconfig.net-ram-probe: lwIP and memp statistics);
+# `probe` is the calibration build (kconfig/sdkconfig.net-ram-probe: lwIP and memp statistics);
 # any other name is a tracked tests/board/net_tune/<name>.defaults overlay.
 NET_TUNE_PROBE = "probe"
 NET_TUNE_PROBE_ENV = "DUNEOS_NET_RAM_PROBE"
 NET_TUNE_ENV = "DUNEOS_NET_TUNE"
-NET_TUNE_PROBE_OVERLAY = "sdkconfig.net-ram-probe"
+NET_TUNE_PROBE_OVERLAY = "kconfig/sdkconfig.net-ram-probe"
 NET_TUNE_DIR = "tests/board/net_tune"
 
 
