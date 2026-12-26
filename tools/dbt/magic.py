@@ -309,7 +309,7 @@ WAIVERS = (
     ),
     Waiver(
         "arch/rp2350/hal/rp2350_hal.h",
-        "RP2350_ROM_LOOKUP_ADDR", "0x00007df8",
+        "RP2350_ROM_LOOKUP_ADDR", "0x00007dfa",
         "False positive: a fact of the RP2350 chip, not of a board: where the RISC-V boot ROM keeps its function lookup "
         "(datasheet section 5.4.1); the board YAML cannot change it.",
     ),

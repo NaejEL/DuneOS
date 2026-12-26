@@ -15,6 +15,7 @@ from rp2350_image_fixture import built_image, neutral_tools  # noqa: E402,F401
 
 # The datasheet's full -march string for Hazard3 (section 3.8.9, Control and status registers).
 HAZARD3_MARCH = "rv32ima_zicsr_zifencei_zba_zbb_zbs_zbkb_zca_zcb_zcmp"
+OUR_FOLDERS = ("arch/rp2350", "arch/arm_cortex_m", "arch/riscv_hazard3", "platform/pico_sdk")
 COMMON_FILES = ("platform/pico_sdk/bare_fmt.c", "platform/pico_sdk/bare_log.c",
                 "platform/pico_sdk/bare_cmd.c")
 
@@ -67,7 +68,7 @@ def test_the_common_files_compile_with_the_pinned_riscv_compiler(neutral_tools, 
         includes = [f"-I{d}" for d in (header_dir, REPO_ROOT / "boards" / board, REPO_ROOT / "arch/rp2350/hal", REPO_ROOT / "platform/pico_sdk",
                                        REPO_ROOT / "lib/sched/include", REPO_ROOT / "lib/sched",
                                        REPO_ROOT / "arch/rp2350/sched", REPO_ROOT / "arch/rp2350/sched/include",
-                                       REPO_ROOT / "tests/host/sched/riscv_compile")]
+                                       REPO_ROOT / "arch/riscv_hazard3/sched/include")]
         # After the compiler's own: the SDK carries a <stdatomic.h> of its own that must not shadow it.
         includes += [f"-idirafter{d}" for d in _pico_image.sdk_include_dirs(sdk)]
         for src in sources:
@@ -77,6 +78,18 @@ def test_the_common_files_compile_with_the_pinned_riscv_compiler(neutral_tools, 
                  "-o", str(header_dir / (Path(src).stem + ".o"))],
                 capture_output=True, text=True)
             assert proc.returncode == 0, f"{board} {src}:\n{proc.stderr}"
+
+
+def test_the_riscv_image_is_built_for_the_core_of_the_datasheet():
+    assert f"-march={HAZARD3_MARCH}" in _pico_image.CORE_FLAGS["riscv"]
+
+
+def test_an_image_list_gives_each_architecture_its_own_port():
+    for name in _pico_image.IMAGE_NAMES:
+        arm, riscv = (_pico_image.conformance_config(name, arch) for arch in ("arm", "riscv"))
+        assert not any("riscv_hazard3" in line for line in arm["src"] + arm["inc"]), name
+        assert not any("arm_cortex_m" in line for line in riscv["src"] + riscv["inc"]), name
+        assert any("arch/riscv_hazard3/sched" in line for line in riscv["src"]), name
 
 
 def test_the_link_map_checker_names_a_lock_and_an_unlisted_object():
@@ -103,7 +116,7 @@ def test_the_built_image_links_only_listed_pico_sdk_objects(built_image):
 def test_no_source_writes_the_otp():
     otp = re.compile(r"\bOTP_(BASE|DATA|SW_LOCK)\w*|\botp_(write|set|program|lock)\w*|hardware/regs/otp"
                      r"|hardware/otp|\bOTP_DATA_RAW_WRITE\b", re.I)
-    for path in _code_files("arch/rp2350", "arch/arm_cortex_m", "platform/pico_sdk"):
+    for path in _code_files(*OUR_FOLDERS):
         assert not otp.search(_blob(path)), path
     for rel in _pico_image.sdk_sources():
         assert "otp" not in rel.lower(), rel
@@ -141,7 +154,7 @@ def _board_pins(name):
 
 def test_no_source_names_a_pin_by_number_to_the_gpio_calls():
     call = re.compile(r"rp2350_(gpio_(init_output|put|function)|ws2812_init)\s*\(\s*\d")
-    for path in _code_files("arch/rp2350", "arch/arm_cortex_m", "platform/pico_sdk", "tests/board/rp2350"):
+    for path in _code_files(*OUR_FOLDERS, "tests/board/rp2350"):
         assert not call.search(_blob(path)), path
 
 

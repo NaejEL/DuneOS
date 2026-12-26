@@ -31,8 +31,14 @@ TINYUSB_SOURCES = (
     "src/portable/raspberrypi/rp2040/rp2040_usb.c",
 )
 
-CORE_FLAGS = ["-mcpu=cortex-m33", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-sp-d16"]
-COMMON_FLAGS = CORE_FLAGS + [
+CORE_FLAGS = {
+    "arm": ["-mcpu=cortex-m33", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-sp-d16"],
+    # The full string of the datasheet (3.8.9). No small data: the image has no global pointer.
+    "riscv": ["-march=rv32ima_zicsr_zifencei_zba_zbb_zbs_zbkb_zca_zcb_zcmp", "-mabi=ilp32",
+              "-msmall-data-limit=0"],
+}
+ARCH_DIR = {"arm": "arm_cortex_m", "riscv": "riscv_hazard3"}
+COMMON_FLAGS = [
     "-std=gnu17", "-Os", "-g3", "-ffreestanding", "-ffunction-sections", "-fdata-sections",
     "-fno-tree-loop-distribute-patterns", "-fno-common", "-DPICO_BUILD=1", "-DPICO_NO_HARDWARE=0",
 ]
@@ -56,17 +62,20 @@ def _list(path: Path) -> list[str]:
     return out
 
 
-def conformance_config(name: str = "clauses") -> dict[str, list[str]] | None:
-    """B's additions to the image `name`: `src <path>`, `inc <dir>`, `def NAME=VALUE` lines."""
+def conformance_config(name: str = "clauses", arch: str = "arm") -> dict[str, list[str]] | None:
+    """B's additions to the image `name`: `src <path>`, `inc <dir>`, `def NAME=VALUE` lines; `src.arm` or
+    `src.riscv` is for that architecture only."""
     CONFORMANCE_FILE = IMAGES / f"{name}.txt"
     if name not in IMAGE_NAMES or not CONFORMANCE_FILE.exists():
         return None
     cfg = {"src": [], "inc": [], "def": []}
     for line in _list(CONFORMANCE_FILE):
-        kind, _, rest = line.partition(" ")
-        if kind not in cfg or not rest.strip():
+        word, _, rest = line.partition(" ")
+        kind, _, only = word.partition(".")
+        if kind not in cfg or not rest.strip() or only not in ("", *ARCH_DIR):
             raise ImageError(f"{CONFORMANCE_FILE.name}: cannot read the line {line!r}")
-        cfg[kind].append(rest.strip())
+        if only in ("", arch):
+            cfg[kind].append(rest.strip())
     return cfg
 
 
@@ -112,7 +121,7 @@ def _compile(cc, src: Path, obj: Path, flags: list, stream) -> int:
 
 
 def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=False,
-          stream=None) -> int:
+          stream=None, arch: str = "arm") -> int:
     board = board_dir.name
     tinyusb = DUNEOS_ROOT / "third_party" / "tinyusb"
     if not (tinyusb / "src" / "tusb.c").exists():
@@ -122,7 +131,7 @@ def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=Fal
     extra = None
     if conformance:
         image = conformance if isinstance(conformance, str) else "clauses"
-        extra = conformance_config(image)
+        extra = conformance_config(image, arch)
         if extra is None:
             print(f"ERROR: --conformance={image}: no image of that name (one of {', '.join(IMAGE_NAMES)}); "
                   f"each is listed in platform/pico_sdk/images/<name>.txt.", file=sys.stderr)
@@ -136,13 +145,15 @@ def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=Fal
         return 1
 
     includes = [board_dir, PLATFORM / "include", PLATFORM, DUNEOS_ROOT / "arch" / "rp2350" / "hal",
-                DUNEOS_ROOT / "arch" / "arm_cortex_m", tinyusb / "src"]
+                DUNEOS_ROOT / "arch" / ARCH_DIR[arch], tinyusb / "src"]
     includes += [DUNEOS_ROOT / p for p in (extra["inc"] if extra else [])]
-    includes += sdk_include_dirs(sdk)
     inc_flags = [f"-I{d}" for d in includes]
+    # The SDK has a <stdatomic.h> of its own, which the RISC-V build must not take for the compiler's.
+    inc_flags += [f"{'-I' if arch == 'arm' else '-idirafter'}{d}" for d in sdk_include_dirs(sdk)]
     defines = [f"-D{d}" for d in (extra["def"] if extra else [])]
-    own = COMMON_FLAGS + OWN_WARNINGS + defines + inc_flags
-    third = COMMON_FLAGS + defines + inc_flags
+    core = CORE_FLAGS[arch]
+    own = core + COMMON_FLAGS + OWN_WARNINGS + defines + inc_flags
+    third = core + COMMON_FLAGS + defines + inc_flags
 
     jobs: list[tuple[Path, Path, list]] = []
     obj_dir = build_dir / "obj"
@@ -154,9 +165,11 @@ def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=Fal
         add(sdk / rel, third, "pico_sdk_obj")
     for rel in TINYUSB_SOURCES:
         add(tinyusb / rel, third, "tinyusb")
-    for folder in ("arch/rp2350/hal", "arch/arm_cortex_m", "platform/pico_sdk"):
+    for folder in ("arch/rp2350/hal", f"arch/{ARCH_DIR[arch]}", "platform/pico_sdk"):
         for src in sorted((DUNEOS_ROOT / folder).glob("*.c")):
             add(src, own, folder.replace("/", "_"))
+    for name in ("rv_entry.S", "rv_vectors.S") if arch == "riscv" else ():
+        add(DUNEOS_ROOT / "arch" / ARCH_DIR[arch] / name, own, f"arch_{ARCH_DIR[arch]}")
     for rel in (extra["src"] if extra else []):
         add(DUNEOS_ROOT / rel, own, "conformance")
 
@@ -166,10 +179,10 @@ def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=Fal
 
     elf = build_dir / "bare.elf"
     map_file = build_dir / "bare.map"
-    libgcc = subprocess.run([str(tc["cc"]), *CORE_FLAGS, "-print-libgcc-file-name"],
+    libgcc = subprocess.run([str(tc["cc"]), *core, "-print-libgcc-file-name"],
                             capture_output=True, text=True).stdout.strip()
     objects = [obj for _, obj, _ in jobs]
-    link = [tc["cc"], *CORE_FLAGS, "-nostdlib", "-static", f"-T{PLATFORM / 'rp2350_sram.ld'}",
+    link = [tc["cc"], *core, "-nostdlib", "-static", f"-T{PLATFORM / 'rp2350_sram.ld'}",
             f"-Wl,-Map={map_file}", "-Wl,--gc-sections", "-Wl,--no-warn-rwx-segments",
             "-Wl,--print-memory-usage", *objects, libgcc, "-o", elf]
     if _run(link, stream) != 0:
@@ -190,13 +203,20 @@ def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=Fal
     sram_bytes += b"\0" * (-len(sram_bytes) % 4)
     payload.write_bytes(sram_bytes)
 
+    ram_uf2 = build_dir / "bare_ram.uf2"
+    if arch == "riscv":
+        ram_uf2.write_bytes(uf2.make_uf2(uf2.SRAM_BASE, sram_bytes, uf2.FAMILY_RP2350_RISCV))
+        print(f"  image: {len(sram_bytes)} bytes in SRAM ({board}, RISC-V); "
+              f"{ram_uf2.stat().st_size // 1024} KiB ram uf2")
+        return 0
+
     stage_obj = build_dir / "obj" / "stage1.o"
     stage_elf = build_dir / "bare_flash.elf"
-    cmd = [tc["cc"], *CORE_FLAGS, "-c", DUNEOS_ROOT / "arch" / "arm_cortex_m" / "stage1.S",
+    cmd = [tc["cc"], *core, "-c", DUNEOS_ROOT / "arch" / "arm_cortex_m" / "stage1.S",
            f'-DPAYLOAD_BIN="{payload}"', "-o", stage_obj]
     if _run(cmd, stream) != 0:
         return 1
-    cmd = [tc["cc"], *CORE_FLAGS, "-nostdlib", "-static",
+    cmd = [tc["cc"], *core, "-nostdlib", "-static",
            f"-T{PLATFORM / 'rp2350_flash_stage.ld'}", "-Wl,--no-warn-rwx-segments",
            stage_obj, "-o", stage_elf]
     if _run(cmd, stream) != 0:
@@ -205,9 +225,9 @@ def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path, conformance=Fal
     if _run([tc["objcopy"], "-O", "binary", stage_elf, flash_bin], stream) != 0:
         return 1
 
-    (build_dir / "bare_ram.uf2").write_bytes(uf2.make_uf2(uf2.SRAM_BASE, sram_bytes))
+    ram_uf2.write_bytes(uf2.make_uf2(uf2.SRAM_BASE, sram_bytes))
     (build_dir / "bare_flash.uf2").write_bytes(uf2.make_uf2(uf2.FLASH_BASE, flash_bin.read_bytes()))
     print(f"  image: {len(sram_bytes)} bytes in SRAM ({board}); "
-          f"{(build_dir / 'bare_ram.uf2').stat().st_size // 1024} KiB ram uf2, "
+          f"{ram_uf2.stat().st_size // 1024} KiB ram uf2, "
           f"{(build_dir / 'bare_flash.uf2').stat().st_size // 1024} KiB flash uf2")
     return 0

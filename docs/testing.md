@@ -72,6 +72,8 @@ order the simulator can take and checks the invariants after every step. A failu
 | `sched-fuzz SEEDS=N`, `sched-random SEEDS=N` | Random calls and schedules; a failure prints the seed to replay |
 | `sched-guard` | Reports an access made without the lock (x86-64 Linux) |
 | `sched-mutants` | Puts 122 faults in the core, one at a time; a fault no test sees fails the run. About an hour, before a change to `lib/sched` merges |
+| `sched-qemu-m33`, `sched-qemu-riscv` | The port's contract suite and the OSAL conformance suite on emulated Cortex-M33 and RISC-V cores |
+| `sched-qemu-riscv-mutants` | Puts faults in the RISC-V port, one at a time; a fault the suites do not see fails the run |
 | `sched-figures` | Rewrites `project/sched-figures.md`; needs the ESP-IDF toolchains and `clang` |
 
 ### An opt-in corpus run

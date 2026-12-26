@@ -14,7 +14,7 @@ extern uint32_t __data_start, __data_end, __data_load, __bss_start, __bss_end;
 void Reset_Handler(void);
 void qemu_main(unsigned core) __attribute__((noreturn));
 void SysTick_Handler(void);
-#if DSCHED_ARM_CORES > 1
+#if DSCHED_CHIP_CORES > 1
 void Mhu0_Handler(void);
 #else
 #define Mhu0_Handler Unexpected_Handler
@@ -45,7 +45,7 @@ __attribute__((naked)) void Fault_Handler(void)
 void Reset_Handler(void)
 {
     unsigned core = 0;
-#if DSCHED_ARM_CORES > 1
+#if DSCHED_CHIP_CORES > 1
     core = *(volatile uint32_t *)(uintptr_t)0x5001F000u;
 #endif
     if (core == 0) {
@@ -100,7 +100,7 @@ void qemu_stack_report(void)
     char d[12]; unsigned k = 0;
     do { d[k++] = (char)('0' + v % 10u); v /= 10u; } while (v);
     while (k) b[n++] = d[--k];
-#if DSCHED_ARM_CORES > 1
+#if DSCHED_CHIP_CORES > 1
     t = ", core 1: ";
     while (*t) b[n++] = *t++;
     v = high_water(&__stack_bottom_core1, &__stack_top_core1);

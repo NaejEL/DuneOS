@@ -44,6 +44,19 @@ def test_a_fault_report_is_read_per_kind():
     assert check_fault_report("", "hang")
 
 
+def test_a_riscv_fault_and_image_log_are_read_with_their_own_names():
+    from check_log import check_image_log
+    fault = ("\r\n=== FAULT REPORT ===\r\ncore 0, LoadFault (exception 5), task -\r\n"
+             "a4 00000000 ra 20000a1a pc 20000a2c mstatus 00001880\r\n")
+    assert check_fault_report(fault, "bad", "riscv") == []
+    assert check_fault_report(fault, "illegal", "riscv") and check_fault_report(fault, "bad")
+    log = ("image contract, built Dec 26 2026 21:00:00\r\n"
+           "core 0: MTVEC 20002c41 PMPCFG 00001c1c PMPADDR0 00000007 PMPADDR1 08020007\r\n"
+           "core 1: MTVEC 20002c41 PMPCFG 00001c1c PMPADDR0 00000007 PMPADDR1 08020407\r\ncontract PASSED (0)\r\n")
+    assert check_image_log(log, "contract", arch="riscv") == []
+    assert check_image_log(log, "contract")
+
+
 def test_a_board_without_audio_is_checked_without_the_audio_pins():
     no_audio = "\n".join(l for l in GOOD.split("\r\n") if "audio" not in l)
     assert check_boot_log(no_audio, audio_pins=()) == []

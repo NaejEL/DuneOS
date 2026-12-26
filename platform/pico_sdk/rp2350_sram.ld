@@ -63,6 +63,7 @@ SECTIONS
 
     .vectors1 (NOLOAD) : ALIGN(512) {
         *(.vectors1)
+        __heap_start = .;
     } > RWDATA
 
     .kept (NOLOAD) : {

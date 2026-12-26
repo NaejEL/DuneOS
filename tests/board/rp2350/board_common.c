@@ -8,7 +8,15 @@
 #include "bare.h"
 #include "board_common.h"
 #include "bare_fmt.h"
+#ifdef __riscv
+#include "dsched_riscv.h"
+#define dsched_arch_describe dsched_riscv_describe
+#define dsched_arch_report   dsched_riscv_report
+#else
 #include "dsched_armv8m.h"
+#define dsched_arch_describe dsched_arm_describe
+#define dsched_arch_report   dsched_arm_report
+#endif
 #include "dsched_rp2350.h"
 #include "duneos/dsched_port.h"
 
@@ -30,12 +38,12 @@ void board_describe(unsigned core)
         bare_printf("image %s, built %s %s\r\n", bare_image_name(), __DATE__, __TIME__);
         bare_printf("scheduler lock at %p\r\n", dsched_rp2350_lock_address());
     }
-    dsched_arm_describe(core, line);
+    dsched_arch_describe(core, line);
 }
 
 /* The port's panic ends here: the text goes to the record the watchdog reboot keeps, which the next boot prints; the
  * RAM log is cleared at that boot, so a panic text only written there would never reach the PC. */
-void dsched_arm_report(const char *why)
+void dsched_arch_report(const char *why)
 {
     char buf[40];
     unsigned n = 0;

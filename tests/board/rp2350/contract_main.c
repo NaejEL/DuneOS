@@ -1,5 +1,5 @@
 /*
- * contract_main.c — the port-contract suite (tests/host/sched/contract) on the two Cortex-M33 cores of the RP2350,
+ * contract_main.c — the port-contract suite (tests/host/sched/contract) on the two cores of the RP2350,
  * the first thing a board session runs (SPEC-SCHED-02). The suite brings its own stand-in for the scheduler core, so
  * this image cannot hold the real core: the OSAL conformance image is the second one. Each line of the suite goes to
  * the log kept in RAM; the last line is "contract PASSED" or "contract FAILED". Core 0 starts the scheduler with
@@ -8,20 +8,15 @@
  */
 #include <stdint.h>
 
-#include "arm_cpu.h"
 #include "bare.h"
 #include "bare_fmt.h"
 #include "board_common.h"
+#include "board_port.h"
 #include "contract.h"
 #include "duneos/dsched.h"
-#include "dsched_armv8m.h"
-#include "dsched_rp2350.h"
 #include "rp2350_sio.h"
 
-void dsched_rp2350_install_vectors(void (**table)(void));
-
 #define IDLE_STACK 512u
-#define INTERRUPT_STACK 4096u
 #define TIMER0_TIMERAWL 0x400b0028u
 
 const int contract_lock_handoff_required = 1;
@@ -117,18 +112,11 @@ void contract_hang_dump(void)
     bare_printf("hang: core %u\r\n", (unsigned)dsched_port_core_id());
 }
 
-static void core_setup(unsigned core, arm_isr_t *vectors, uint32_t stack_top)
-{
-    arm_core_init(vectors);
-    dsched_arm_core_init(core, stack_top - INTERRUPT_STACK + 32u);
-    dsched_rp2350_core_irqs();
-}
-
 static void core1_main(void)
 {
-    core_setup(1u, __vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1);
+    BOARD_CORE1_SETUP();
     board_describe(1u);
-    arm_cpsie();
+    BOARD_IRQS_ON();
     dsched_start(g_idle[1], IDLE_STACK);
     for (;;) {
     }
@@ -136,21 +124,14 @@ static void core1_main(void)
 
 void bare_main(void)
 {
-    arm_cpsid();
-    dsched_rp2350_install_vectors((void (**)(void))__vectors_core0);
-    for (unsigned i = 0; i < ARM_VECTOR_COUNT; i++) {
-        __vectors_core1[i] = __vectors_core0[i];
-    }
-    __vectors_core1[0] = (arm_isr_t)&__stack_top_core1;
-    core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
+    BOARD_CORE0_SETUP();
     bare_run_begin();
     board_describe(0u);
     bare_status_set(BARE_STATE_RUNNING);
     dsched_rp2350_clock_init();
     dsched_init(NULL);
     bare_core_register(1u);
-    if (dsched_rp2350_start_core1((uint32_t)(uintptr_t)__vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1,
-                                  (uint32_t)(uintptr_t)core1_main | 1u) != 0) {
+    if (BOARD_START_CORE1(core1_main) != 0) {
         bare_print("core 1 did not answer the boot ROM\r\n");
         contract_exit(3);
     }

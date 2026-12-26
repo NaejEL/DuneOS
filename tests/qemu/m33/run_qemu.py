@@ -68,7 +68,7 @@ def build(kind, machine, out, defines, srcs=None, extra_inc=()):
            os.path.join(ROOT, "tests", "host", "sched", "contract"), HERE]
     inc = list(extra_inc) + inc
     cmd = [gcc, "-mthumb"] + m["arch"] + ["-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-common",
-                                          "-ffunction-sections", "-fdata-sections", "-DDSCHED_ARM_CORES=%d" % m["cores"]]
+                                          "-ffunction-sections", "-fdata-sections", "-DDSCHED_CHIP_CORES=%d" % m["cores"]]
     if kind in ("conformance", "stackfault"):
         inc += [os.path.join(ROOT, "kernel", "duneos_kernel", "include", "duneos", "backend", "dsched"),
                 os.path.join(ROOT, "kernel", "duneos_kernel", "include"), os.path.join(ROOT, "tests", "host")]

@@ -38,6 +38,16 @@ tools:
         size: 37496834
         sha256: 203dc2c71e25fcf97b95181328e9b888cc8092ff404bffd4d267b9defabcb698
 
+  qemu-riscv:
+    version: 9.2.4-1
+    role: RISC-V emulator of the scheduler tests, fetched only by them
+    unpacked: xpack-qemu-riscv-9.2.4-1
+    hosts:
+      linux-x64:
+        url: https://github.com/xpack-dev-tools/qemu-riscv-xpack/releases/download/v9.2.4-1/xpack-qemu-riscv-9.2.4-1-linux-x64.tar.gz
+        size: 34692855
+        sha256: 7cd69277dcf32bb024351ea225d549577713302cc5141444bad12836d5967b8c
+
   pico-sdk:
     version: 2.3.1
     role: register headers and clock set-up of the RP2350 (tag 2.3.1, commit 079c6f39)
