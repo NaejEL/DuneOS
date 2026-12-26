@@ -52,9 +52,9 @@ static void log_last_run(void)
         if (r.kind == BARE_REPORT_PANIC) klog_e(TAG, "previous run: %s", r.note);
         else log_fault(&r);
     } else if (boot_record_cause() == BOOT_AFTER_HANG && bare_kept_state_load(&beat)) {
-        for (unsigned c = 0; c < 2u; c++)
-            if (beat.registered & ~beat.feed_ok & (1u << c))
-                klog_e(TAG, "previous run: core %u stopped answering at %lu ms", c, (unsigned long)beat.uptime_ms);
+        /* Core 0 keeps this record: when it stops, the last one shows both cores well. */
+        const unsigned silent = beat.registered & ~beat.feed_ok ? 1u : 0u;
+        klog_e(TAG, "previous run: core %u stopped answering after %lu ms", silent, (unsigned long)beat.uptime_ms);
     }
     bare_kept_state_clear();
 }
