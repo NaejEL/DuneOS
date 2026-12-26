@@ -15,7 +15,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SURFACE_PATH = "project/hal-ll-surface.yaml"
 
-LOWER = re.compile(r"\b[a-z][a-z0-9]*_ll_[a-z0-9_]+\b")
+LOWER = re.compile(r"\b[a-z][a-z0-9]*(?:_oneshot)?_ll_[a-z0-9_]+\b")
 UPPER = re.compile(r"\b[A-Z][A-Z0-9]*_LL_[A-Z0-9_]+\b")
 
 
@@ -85,6 +85,10 @@ def test_a_name_in_a_comment_or_outside_arch_is_not_a_use():
     files = {"arch/x/hal/a.c": "/* ledc_ll_set_hpoint */ // gpio_ll_get_level\nint x;",
              "kernel/k.c": "void f(void){ ledc_ll_set_hpoint(); }"}
     assert used_names(files) == set()
+
+
+def test_the_one_shot_adc_functions_are_seen():
+    assert used_names({"arch/x/hal/a.c": "adc_oneshot_ll_start(u, true);"}) == {"adc_oneshot_ll_start"}
 
 
 def test_an_entry_must_name_known_chips():

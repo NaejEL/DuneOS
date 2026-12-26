@@ -9,6 +9,8 @@
  *
  *   /sys/class/power_supply/battery/{type,status,capacity,voltage_now,present}
  *   /sys/class/backlight/backlight0/{brightness,max_brightness,actual_brightness}
+ *   /sys/bus/iio/devices/iio:deviceN/{name,in_voltageC_raw,in_voltageC_input}, one device per ADC
+ *     unit and only the channels of DUNEOS_IIO_CHANNEL_LIST
  *
  * A kernel driver that owns the hardware registers its ops and the tree reads them. A
  * battery with no kernel driver (a gauge read in userspace by battery_daemon) is a small
@@ -41,9 +43,16 @@ typedef struct {
     int    (*set)(uint32_t level);              /* 0 or -errno; level <= max */
 } duneos_backlight_ops_t;
 
+typedef struct {
+    /* One sample of the index-th channel of DUNEOS_IIO_CHANNEL_LIST, raw or in millivolts at the
+     * pin: 0 or -errno. Called on the reader's task. */
+    int (*read)(unsigned index, bool mv, int *out);
+} duneos_iio_ops_t;
+
 /* A second registration replaces the first. */
 void duneos_sysfs_power_supply_register(const duneos_power_supply_ops_t *ops);
 void duneos_sysfs_backlight_register(const duneos_backlight_ops_t *ops);
+void duneos_sysfs_iio_register(const duneos_iio_ops_t *ops);
 
 /* The board declares a battery that no kernel driver serves (a gauge in userspace): the
  * attributes exist, `present` reads 0, until the gauge daemon writes them. */

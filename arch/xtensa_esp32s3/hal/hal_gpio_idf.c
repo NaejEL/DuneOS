@@ -8,6 +8,7 @@
 #include "duneos/klog.h"
 
 #include "driver/gpio.h"
+#include "esp_private/gpio.h"
 #include "esp_err.h"
 #include "esp_sleep.h"
 #include "esp_private/esp_gpio_reserve.h"
@@ -195,3 +196,8 @@ void hal_gpio_wakeup_disable(int gpio_num)
 }
 
 const char duneos_hal_gpio_idf_marker = 1;
+
+int hal_gpio_analog(int gpio_num)
+{
+    return gpio_config_as_analog((gpio_num_t)gpio_num) == ESP_OK ? 0 : -EINVAL;
+}

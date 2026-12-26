@@ -518,6 +518,19 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
     return 0;
 }
 
+int hal_gpio_analog(int g)
+{
+    if (!pin_valid(g)) return -EINVAL;
+    PIN_LOCK();
+    gpio_ll_input_disable(GPIO_HW, g);
+    output_disable(g);
+    pulls_config(g, false, false);
+    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
+    if (rtc_pad(g)) rtc_deinit(g);
+    PIN_UNLOCK();
+    return 0;
+}
+
 int duneos_hal_gpio_revoke(int gpio_num)
 {
     if (!pin_valid(gpio_num)) { errno = EINVAL; return -1; }

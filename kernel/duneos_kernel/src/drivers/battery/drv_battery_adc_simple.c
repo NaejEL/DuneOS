@@ -3,12 +3,15 @@
 #include "duneos/hal_adc.h"
 #include "duneos/hal_gpio.h"
 #include "board_config.h"
+#include "battery_adc.h"
 #include "battery_math.h"
 #include "../../vfs/vfs_sysfs.h"
 
 static const char *TAG = "duneos/drv_battery_adc";
 
 static duneos_hal_adc_t *s_adc;
+
+duneos_hal_adc_t *drv_battery_adc_handle(void) { return s_adc; }
 
 static int battery_init(void)
 {
