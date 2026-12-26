@@ -6,7 +6,7 @@ SVG parser (`tools/iconproto/icon_svg.c`) feeding a trimmed nanosvg rasterizer
 border in the category colour, Material glyph) into RGB565. The harness compiles the
 very same C files with the host compiler, so the PNGs are the pixels the panel gets.
 
-Spec: [`specs/SPEC-icons-03-svg-render-prototype.md`](https://github.com/NaejEL/DuneOS/blob/main/specs/SPEC-icons-03-svg-render-prototype.md).
+Spec: `specs/SPEC-icons-03-svg-render-prototype.md`.
 Nothing here touches the launcher, the carousel, dbt or the SD layout.
 
 ## Measured size

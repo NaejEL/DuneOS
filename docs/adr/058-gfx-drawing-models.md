@@ -1,6 +1,6 @@
 # ADR 058 — libgfx drawing models: BUFFERED, STREAM, BANDED and AUTO
 
-Status: Proposed 2026-12-15 (GFX-AUTO-01, [spec](../../specs/SPEC-gfx-auto-01-banded-draw.md)). Accepted once the board runs pass.
+Status: Proposed 2026-12-15 (GFX-AUTO-01, spec). Accepted once the board runs pass.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 076 — Companion firmware: a catalogue, a `/dev/companion<N>` node, and `companion` in userspace
 
-**Status:** Proposed · 2026-12-19 — accepted once the Guition JC4880P443C board run of its first update passes (`specs/SPEC-port-p4-10-companion-firmware.md`, R2-R4; R6-R8 are the owner's).
+**Status:** Proposed · 2026-12-19 — accepted once the Guition JC4880P443C board run of its first update passes (R2-R4; R6-R8 are the owner's).
 
 ## Context
 

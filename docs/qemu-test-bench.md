@@ -289,7 +289,7 @@ partition table then has none left: `sysbin` is never found.
 emulator models the board as declared instead of re-defining it by default. The bench also
 cross-checks the size esp_psram reports against the declaration and scores a disagreement — or
 either signature of vaddr exhaustion — as **exit 6 (configuration)**, never as a firmware
-failure. Tracked as [`SPEC-leg-30`](../specs/SPEC-leg-30-qemu-psram-vaddr-exhaustion.md).
+failure. Tracked as `SPEC-leg-30`.
 
 Blockers 1 and 2 were found on the first real execution (2026-09-03, `esp32s3-qemu`) and
 confirmed with GDB against the running emulator. Neither was a defect in this bench, and neither

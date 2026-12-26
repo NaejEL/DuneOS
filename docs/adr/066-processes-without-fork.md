@@ -1,6 +1,6 @@
 # ADR 066 — Processes without fork: spawn, wait, pids
 
-**Status:** Proposed · 2026-12-17 — accepted once the `test_spawn` board run passes on the CardPuter and the T-Embed (`specs/SPEC-posix-05-spawn-and-wait.md`, AC13).
+**Status:** Proposed · 2026-12-17 — accepted once the `test_spawn` board run passes on the CardPuter and the T-Embed (AC13).
 
 ## Context
 
