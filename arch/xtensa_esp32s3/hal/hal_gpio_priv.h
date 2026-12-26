@@ -9,3 +9,6 @@
 
 int  hal_gpio_wakeup_enable(int gpio_num, int active_level);   /* 0, or -1 with errno */
 void hal_gpio_wakeup_disable(int gpio_num);
+
+/* Input buffer, output and pulls off: the pad of an ADC channel. 0 or -EINVAL. */
+int  hal_gpio_analog(int gpio_num);

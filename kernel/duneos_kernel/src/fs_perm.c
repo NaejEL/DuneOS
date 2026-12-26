@@ -149,6 +149,8 @@ static bool within(const char *rest, const char *want)
 static uint32_t sys_node_perm(const char *rest)
 {
     if (rest[0] == '\0' || strcmp(rest, "class") == 0 || strcmp(rest, "class/") == 0) return 0;
+    if (strcmp(rest, "bus") == 0 || strcmp(rest, "bus/") == 0) return 0;
+    if (strncmp(rest, "bus/", 4) == 0) return within(rest + 4, "iio") ? 0 : DUNEOS_FS_PERM_UNMAPPED;
     if (strncmp(rest, "class/", 6) != 0) return DUNEOS_FS_PERM_UNMAPPED;
     rest += 6;
     if (within(rest, "power_supply")) return DUNEOS_PERM_BATTERY;

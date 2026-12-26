@@ -515,6 +515,12 @@ static void test_local_shell_rights(void)
     CHECK_INT(duneos_fs_perm_check((uint32_t)telnet, DUNEOS_FS_OP_OPEN, "/dev/gpiochip0", O_RDWR), -EACCES);
     CHECK_INT(duneos_fs_perm_check((uint32_t)telnet, DUNEOS_FS_OP_OPEN, "/tmp/x", O_WRONLY | O_CREAT), 0);
 
+    static const char *const iio = "/sys/bus/iio/devices/iio:device0/in_voltage9_raw";
+    CHECK_INT(duneos_fs_perm_check(DUNEOS_PERM_FS_READ, DUNEOS_FS_OP_OPEN, iio, O_RDONLY), 0);
+    CHECK_INT(duneos_fs_perm_check(DUNEOS_PERM_FS_READ, DUNEOS_FS_OP_OPENDIR, "/sys/bus", 0), 0);
+    CHECK_INT(duneos_fs_perm_check(0, DUNEOS_FS_OP_OPEN, iio, O_RDONLY), -EACCES);
+    CHECK_INT(duneos_fs_perm_check(DUNEOS_PERM_FS_READ, DUNEOS_FS_OP_OPEN, "/sys/bus/usb/devices", O_RDONLY), -EACCES);
+
     long plain = manifest_perms("../../apps/system/bin/cat/duneos.yaml");
     CHECK(plain >= 0);
     CHECK((plain & DUNEOS_PERM_FB) == 0);

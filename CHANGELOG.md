@@ -32,6 +32,7 @@ change ([release process](docs/dev/release.md)).
 - `/dev/klog` accepts writes, as Linux's `/dev/kmsg`.
 - One data directory per app, `share/<app>/`.
 - A POSIX conformance suite, `posix_suite`.
+- Analogue inputs under `/sys/bus/iio/devices`, as Linux: the CardPuter's battery and Grove pins.
 - DuneOS's own scheduler, with test images for two RP2350 boards; no DuneOS image uses it yet.
 - `dbt flash kernel --ram --arch riscv` runs the same test images on the RP2350's RISC-V cores.
 - `dbt shell` drives a board's shell from the PC.
@@ -42,7 +43,7 @@ change ([release process](docs/dev/release.md)).
 ### Changed
 
 - ESP-IDF 6.1.1.
-- GPIO, UART, I2C and PWM no longer go through ESP-IDF's drivers.
+- GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
 - WiFi gives its memory back when the last user leaves.
 - More free RAM on the ESP32-S3 boards, and smaller apps.
 - Faster file lookup, SD reads and screen drawing.

@@ -334,6 +334,21 @@ static void test_set_dir_input_never_drives(void)
     CHECK_INT(rmw_unlocked, 0);
 }
 
+static void test_an_analog_pad_floats_with_its_input_buffer_off(void)
+{
+    fresh();
+    pad[HOLD_LOW_PAD].oe = pad[HOLD_LOW_PAD].ie = 1;
+    pad[HOLD_LOW_PAD].pu = pad[HOLD_LOW_PAD].pd = 1;
+    oe_rose = 0;
+    CHECK_INT(hal_gpio_analog(HOLD_LOW_PAD), 0);
+    CHECK_INT(oe_rose, 0);
+    CHECK_INT(pad[HOLD_LOW_PAD].oe, 0);
+    CHECK_INT(pad[HOLD_LOW_PAD].ie, 0);
+    CHECK_INT(pad[HOLD_LOW_PAD].pu + pad[HOLD_LOW_PAD].pd, 0);
+    CHECK_INT(rmw_unlocked, 0);
+    CHECK_INT(hal_gpio_analog(-1), -EINVAL);
+}
+
 static void test_release_never_drives_and_the_pull_is_applied_last(void)
 {
     fresh();
@@ -826,6 +841,7 @@ int main(void)
     test_set_dir_output_on_the_pad_that_must_not_glitch();
     test_the_output_latch_is_not_written_by_set_dir();
     test_set_dir_input_never_drives();
+    test_an_analog_pad_floats_with_its_input_buffer_off();
     test_release_never_drives_and_the_pull_is_applied_last();
     test_release_sequence_on_a_plain_pad();
     test_set_pull_touches_only_the_pulls();

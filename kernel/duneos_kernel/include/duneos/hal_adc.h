@@ -2,7 +2,7 @@
  * duneos/hal_adc.h — DuneOS Hardware Interface: ADC (analog-to-digital converter)
  *
  * Pure-C public API.  No ESP-IDF types, no proprietary headers.
- * Implementation: arch/xtensa_esp32s3/hal/hal_adc.c (ESP-IDF adc_oneshot).
+ * Implementation: arch/xtensa_esp32s3/hal/hal_adc.c.
  */
 #pragma once
 
@@ -37,7 +37,8 @@ typedef struct {
 } duneos_hal_adc_config_t;
 
 /*
- * duneos_hal_adc_init — initialise an ADC unit + channel.
+ * duneos_hal_adc_init — open one channel of one unit. Any number may be open at
+ * once, each with its own attenuation, and any task may read any of them.
  * Returns an opaque handle on success, NULL on failure.
  * The caller owns the handle and must call duneos_hal_adc_deinit() when done.
  */
@@ -48,7 +49,7 @@ void duneos_hal_adc_deinit(duneos_hal_adc_t *adc);
 /*
  * duneos_hal_adc_read — take a single sample.
  * Writes the raw integer value to *raw_out.
- * Returns 0 on success, -1 on hardware error.
+ * Returns 0 on success, -errno as duneos_hal_adc_read_mv() does.
  */
 int duneos_hal_adc_read(duneos_hal_adc_t *adc, int *raw_out);
 
@@ -57,7 +58,8 @@ int duneos_hal_adc_read(duneos_hal_adc_t *adc, int *raw_out);
  * voltage at the ADC pin, in millivolts, through *pin_mv_out.
  * Returns 0 on success, -errno on failure: -EINVAL for a NULL argument,
  * -ENOTSUP when the chip has no usable calibration (reported once by
- * duneos_hal_adc_init), -EIO on a hardware error.
+ * duneos_hal_adc_init), -ETIMEDOUT when the conversion never completes, -EIO
+ * on any other hardware error (ADC2 is WiFi's, for one).
  */
 int duneos_hal_adc_read_mv(duneos_hal_adc_t *adc, int *pin_mv_out);
 

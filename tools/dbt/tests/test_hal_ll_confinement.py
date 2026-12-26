@@ -24,6 +24,8 @@ THIN_LAYER = "arch/xtensa_esp32s3/hal/ll_idf.h"
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"](hal/\w+_ll\.h|soc/\w+_(?:struct|reg)\.h)[>"]')
 LL_HEADER_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
 DRIVER_INCLUDE = re.compile(r'#\s*include\s*[<"](driver/[^>"]+|esp_adc/[^>"]+|esp_lcd[^>"]*)[>"]')
+# The efuse calibration of the ADC is no driver object: the thin layer alone may take it.
+THIN_LAYER_CALIBRATION = re.compile(r'#\s*include\s*[<"]esp_adc/adc_cali(?:_scheme)?\.h[>"]')
 SHARED_TAKE = re.compile(
     r"\b(PERIPH_RCC_ATOMIC|PERIPH_RCC_ACQUIRE_ATOMIC|PERIPH_RCC_RELEASE_ATOMIC|periph_rcc_\w+"
     r"|periph_module_(?:enable|disable|reset)|esp_intr_alloc\w*|gdma_new_\w+)\b"
@@ -38,7 +40,7 @@ OUTSIDE_HAL_CEILING = 1
 
 DRIVER_INCLUDE_ALLOWED = {
     "arch/riscv32/hal/hal_dsi_display.c",
-    "arch/xtensa_esp32s3/hal/hal_adc.c",
+    "arch/xtensa_esp32s3/hal/hal_adc_idf.c",
     "arch/xtensa_esp32s3/hal/hal_encoder.c",
     "arch/xtensa_esp32s3/hal/hal_gpio_idf.c",
     "arch/xtensa_esp32s3/hal/hal_i2c_idf.c",
@@ -85,7 +87,9 @@ def includes_ll_outside_hal(files: dict[str, str]) -> set[str]:
 
 def hal_files_including_drivers(files: dict[str, str]) -> set[str]:
     return {path for path, text in files.items()
-            if HAL_DIR.match(path) and DRIVER_INCLUDE.search(strip_comments(text))}
+            if HAL_DIR.match(path) and DRIVER_INCLUDE.search(
+                THIN_LAYER_CALIBRATION.sub("", strip_comments(text)) if path == THIN_LAYER
+                else strip_comments(text))}
 
 
 def takes_shared_resource_raw(files: dict[str, str]) -> set[str]:
@@ -121,6 +125,13 @@ def test_rule_b_names_a_hal_file_that_includes_a_driver_header(tmp_path):
     (tmp_path / "kernel" / "vfs.c").write_text('#include "driver/spi_master.h"\n')
     assert hal_files_including_drivers(read_tree(tmp_path)) == \
         {"arch/x/hal/a.c", "arch/x/hal/b.c", "arch/x/hal/c.c"}
+
+
+def test_the_thin_layer_may_include_the_adc_calibration_and_no_other_driver_header():
+    cali = '#include "esp_adc/adc_cali.h"\n#include "esp_adc/adc_cali_scheme.h"\n'
+    assert hal_files_including_drivers({THIN_LAYER: cali}) == set()
+    assert hal_files_including_drivers({"arch/x/hal/a.c": cali}) == {"arch/x/hal/a.c"}
+    assert hal_files_including_drivers({THIN_LAYER: cali + '#include "esp_adc/adc_oneshot.h"\n'}) == {THIN_LAYER}
 
 
 def test_rule_c_names_an_ll_file_that_takes_a_shared_resource_without_the_thin_layer(tmp_path):
