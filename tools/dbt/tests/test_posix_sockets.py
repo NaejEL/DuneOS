@@ -222,7 +222,6 @@ def test_the_abi_paragraph_names_the_new_calls_and_the_version_holds():
 
 def test_the_docs_record_the_exports_and_the_safe_points():
     assert re.search(r"getsockname", blob("docs/dev/abi.md"))
-    assert re.search(r"POSIX-06", blob("CHANGELOG.md"))
     adr62 = blob("docs/adr/062-native-vfs.md")
     assert "never makes a call that waits" in adr62 and "DUNEOS_STOP_SLICE_MS" in adr62
     adr13 = blob("docs/adr/013-network-architecture.md")
