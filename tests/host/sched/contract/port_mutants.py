@@ -60,8 +60,8 @@ mut(8, "the clock is 32 bits", [(PORT_C,
     "    return host_us() + atomic_load_explicit(&g_clock_offset_us, memory_order_relaxed);",
     "    return (host_us() + atomic_load_explicit(&g_clock_offset_us, memory_order_relaxed)) & 0xFFFFFFFFu;")])
 mut(9, "the scheduler lock does not exclude", [(PORT_C,
-    "    while (atomic_flag_test_and_set_explicit(&g_lock, memory_order_acquire)) {\n        if (++spins >= 64u) {",
-    "    while (0 && atomic_flag_test_and_set_explicit(&g_lock, memory_order_acquire)) {\n        if (++spins >= 64u) {")])
+    "    while (atomic_load_explicit(&g_serving, memory_order_acquire) != mine) {\n        if (++spins >= 64u) {",
+    "    while (0 && atomic_load_explicit(&g_serving, memory_order_acquire) != mine) {\n        if (++spins >= 64u) {")])
 mut(10, "the wait for interrupt unmasks, then sleeps (a ring in between is lost)", [(PORT_C,
     "    sigsuspend(&wait);",
     "    sigset_t old;\n    pthread_sigmask(SIG_SETMASK, &wait, &old);\n    for (volatile int i = 0; i < 2000; i++) {\n    }\n    pause();\n    pthread_sigmask(SIG_SETMASK, &old, NULL);")])
