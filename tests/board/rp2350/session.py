@@ -144,19 +144,56 @@ def load(image: str, board: str) -> int:
     return subprocess.run(args, cwd=REPO_ROOT).returncode
 
 
+MAX_RESETS = 3
+
+
+def read_through_resets(ser, marker: str, seconds: float, log: Path, text: str = "", comports=None, opener=_serial):
+    """Reads until the marker or the deadline. An image that resets while it is read (the watchdog, a fault) takes its
+    port away: what was read is written to the log, the new port is waited for, and reading goes on, at most MAX_RESETS
+    times. Returns (the open port or None, the whole text, the number of resets)."""
+    import re
+    deadline = time.time() + seconds
+    resets = 0
+    while time.time() < deadline and not re.search(marker, text):
+        try:
+            chunk = ser.read(4096)
+            text += chunk.decode("utf-8", "replace")
+            if chunk or getattr(ser, "port", None) in find_ports(comports):
+                continue
+        except OSError:
+            pass
+        resets += 1
+        text += "\n--- the port went away: the image reset ---\n"
+        log.write_text(text)
+        try:
+            ser.close()
+        except OSError:
+            pass
+        if resets > MAX_RESETS:
+            return None, text, resets
+        try:
+            ser = wait_port(20, comports, opener)
+        except SystemExit as why:
+            text += f"--- {why} ---\n"
+            log.write_text(text)
+            return None, text, resets
+        text += "--- reconnected ---\n"
+    log.write_text(text)
+    return ser, text, resets
+
+
 def run_image(ser, image, marker, seconds, board):
     """Asks the running image for the drive, loads the next one, reads until its verdict."""
-    import re
     wait_gone(ser, b"bootsel\r", 20)
     if load(image, board) != 0:
         return None, ["the image did not load"]
     ser = wait_port(20)
     text = _read_until(ser, "image ", 10)
-    deadline = time.time() + seconds
-    while time.time() < deadline and not re.search(marker, text):
-        text += ser.read(4096).decode("utf-8", "replace")
-    Path(f"rp2350-{image}.log").write_text(text)
+    log = Path(f"rp2350-{image}.log")
+    ser, text, resets = read_through_resets(ser, marker, seconds, log, text)
     problems = check_image_log(text, image, board)
+    if resets:
+        problems.append(f"the image reset {resets} time(s) while it ran" + ("" if ser is not None else "; its port did not come back"))
     print(f"{image}: {'OK' if not problems else problems} (log rp2350-{image}.log)")
     return ser, problems
 

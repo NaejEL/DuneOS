@@ -47,7 +47,12 @@ class PtyPort:
 
     def read(self, size):
         ready, _, _ = select.select([self.fd], [], [], 0.2)
-        return os.read(self.fd, size) if ready else b""
+        if not ready:
+            return b""
+        data = os.read(self.fd, size)
+        if not data:
+            raise OSError(errno.EIO, "device reports readiness to read but returned no data")
+        return data
 
     def close(self):
         os.close(self.fd)
@@ -120,3 +125,56 @@ def test_a_log_of_another_board_is_refused():
     assert any("wrong board" in p for p in check_boot_log(log, audio_pins=(), board="waveshare-rp2350-touch-lcd-28"))
     assert any("wrong board" in p for p in check_image_log("image contract, built x\r\n", "contract",
                                                           "waveshare-rp2350-lcd-147"))
+
+
+class ResettingBoard(Board):
+    """An image that speaks, resets while it is read, and either comes back and finishes or never comes back."""
+
+    def __init__(self, gap_s, comes_back=True):
+        super().__init__(gap_s)
+        self.comes_back = comes_back
+
+    def run(self):
+        os.write(self.master["/fake/1"], b"image contract, built x\r\ncore 0: MSPLIM 1\r\n")
+        time.sleep(0.3)
+        self.dead.add("/fake/1")
+        os.close(self.master["/fake/1"])
+        time.sleep(self.gap_s)
+        self.listing = []
+        if not self.comes_back:
+            return
+        time.sleep(self.gap_s)
+        self.listing = ["/fake/2"]
+        time.sleep(0.2)
+        os.write(self.master["/fake/2"], b"image contract, built x\r\ncontract PASSED (0)\r\n")
+
+
+def test_an_image_that_resets_while_it_is_read_keeps_its_log_and_the_run_goes_on(tmp_path):
+    board = ResettingBoard(0.3)
+    ser = board.opener("/fake/1")
+    board.thread.start()
+    log = tmp_path / "rp2350-contract.log"
+    new, text, resets = session.read_through_resets(ser, "contract (PASSED|FAILED)", 20, log, "", board.comports,
+                                                    board.opener)
+    assert resets == 1 and new is not None and new.port == "/fake/2"
+    assert "core 0: MSPLIM 1" in text and "the image reset" in text and "contract PASSED (0)" in text
+    assert log.read_text() == text
+    board.thread.join()
+
+
+def test_an_image_that_resets_and_never_returns_is_a_logged_failure_not_a_crash(tmp_path):
+    board = ResettingBoard(0.05, comes_back=False)
+    ser = board.opener("/fake/1")
+    board.thread.start()
+    log = tmp_path / "rp2350-contract.log"
+    real_wait = session.wait_port
+    session.wait_port = lambda seconds, comports=None, opener=None: real_wait(1, comports, opener)
+    try:
+        new, text, resets = session.read_through_resets(ser, "contract (PASSED|FAILED)", 20, log, "",
+                                                        board.comports, board.opener)
+    finally:
+        session.wait_port = real_wait
+    assert new is None and resets == 1
+    assert "core 0: MSPLIM 1" in text and "did not come back" in text
+    assert "did not come back" in log.read_text()
+    board.thread.join()
