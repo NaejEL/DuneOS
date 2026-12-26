@@ -1,0 +1,15 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7ffff7bff6c0 (LWP 1322630) (id 2)]
+FAIL: the other core hangs (waiting at a barrier in switch_masked)
+[Detaching after vfork from child process 1325316]
+cat: /proc/1322616/task/1322616/syscall: Opération non permise
+cat: /proc/1322616/task/1322630/syscall: Opération non permise
+Name:	test_dsched_con State:	R (running) SigPnd:	0000000000000200 ShdPnd:	0000000000000000 SigBlk:	0000000000000a00 0 Name:	test_dsched_con State:	S (sleeping) SigPnd:	0000000000000000 ShdPnd:	0000000000000000 SigBlk:	0000000000000000 anon_pipe_read [Thread 0x7ffff7bff6c0 (LWP 1322630) (id 2) exited]
+[Inferior 1 (process 1322616) exited with code 03]

@@ -1,0 +1,91 @@
+"""SCHED-02 AC2 — bspgen on the RP2350 board: the header only, with the pins of the table.
+
+Everything is generated into tmp_path; no gitignored file is read.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+BOARD = "waveshare-rp2350-touch-lcd-28"
+BSPGEN = REPO_ROOT / "tools" / "duneos-bspgen.py"
+
+# [SCH-1 GPIO table], the board's pin table
+PINS = {
+    "DUNEOS_UART0_TX_PIN": 0, "DUNEOS_UART0_RX_PIN": 1,
+    "DUNEOS_SPI1_CLK_PIN": 10, "DUNEOS_SPI1_MOSI_PIN": 11, "DUNEOS_SPI1_MISO_PIN": 12,
+    "DUNEOS_DISPLAY_CS_PIN": 13, "DUNEOS_DISPLAY_DC_PIN": 14,
+    "DUNEOS_DISPLAY_RST_PIN": 15, "DUNEOS_DISPLAY_BL_PIN": 16,
+    "DUNEOS_BOARD_PWR_EN_PIN": 26,
+}
+
+
+def _run(yaml_path: Path, out: Path):
+    return subprocess.run([sys.executable, str(BSPGEN), str(yaml_path), "--out", str(out)],
+                          capture_output=True, text=True)
+
+
+@pytest.fixture(scope="module")
+def generated(tmp_path_factory):
+    out_dir = tmp_path_factory.mktemp("rp2350")
+    proc = _run(REPO_ROOT / "boards" / BOARD / "board.yaml", out_dir / "board_config.h")
+    assert proc.returncode == 0, proc.stderr
+    return out_dir
+
+
+def _defines(text: str) -> dict[str, str]:
+    return dict(re.findall(r"^#define\s+(\w+)\s+(\S+)", text, re.M))
+
+
+def test_the_pins_of_the_board_table_are_in_the_header(generated):
+    defines = _defines((generated / "board_config.h").read_text())
+    for name, pin in PINS.items():
+        assert defines.get(name) == str(pin), name
+    assert defines["DUNEOS_CPU_RP2350"] == "1"
+    assert defines["DUNEOS_ELF_MACHINE"] == "EM_ARM"
+
+
+def test_no_espressif_file_is_written(generated):
+    assert sorted(p.name for p in generated.iterdir()) == ["board_config.h"]
+
+
+def test_the_audio_pins_are_never_in_the_header(generated):
+    text = (generated / "board_config.h").read_text()
+    for pin in (2, 3, 4):
+        assert not re.search(rf"^#define\s+\w+_PIN\s+{pin}\s*$", text, re.M), pin
+
+
+def test_dry_run_prints_the_header_only():
+    proc = subprocess.run([sys.executable, str(BSPGEN), "--dry-run",
+                           str(REPO_ROOT / "boards" / BOARD / "board.yaml")],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0
+    assert "=== board_config.h ===" in proc.stdout
+    for absent in ("sdkconfig.board", "partitions.csv", "idf_target.txt"):
+        assert absent not in proc.stdout
+
+
+def test_an_unknown_cpu_is_still_refused(tmp_path):
+    board = yaml.safe_load((REPO_ROOT / "boards" / BOARD / "board.yaml").read_text())
+    board["board"]["cpu"] = "rp9999"
+    path = tmp_path / "board.yaml"
+    path.write_text(yaml.safe_dump(board))
+    proc = _run(path, tmp_path / "out" / "board_config.h")
+    assert proc.returncode != 0
+    assert "Unknown cpu 'rp9999'" in proc.stderr
+    assert not (tmp_path / "out").exists()
+
+
+def test_the_board_uses_existing_keys_only():
+    sys.path.insert(0, str(REPO_ROOT / "tools"))
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bspgen_keys", BSPGEN)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    board = yaml.safe_load((REPO_ROOT / "boards" / BOARD / "board.yaml").read_text())["board"]
+    assert set(board) <= mod.KNOWN_BOARD_KEYS
+    assert (board["cpu"], board["arch"], board["sdk"]) == ("rp2350", "arm_cortex_m", "pico-sdk")

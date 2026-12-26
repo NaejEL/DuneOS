@@ -1,0 +1,11 @@
+ok   switch_masked
+ok   switch_merge
+ok   switch_unmasked
+ok   ipi
+ok   timer
+ok   idle_race
+ok   clock
+ok   regs
+lock: longest run of one core while the other waited: 109548
+ok   lock
+cores=2 checks=802882 failed=0

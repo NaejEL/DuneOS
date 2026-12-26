@@ -36,6 +36,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_twdt_report test_gfx_band test_klog_ring \
            test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness test_auth
 
+# SCHED-02
+TESTS += test_bare_image
 # MEASURE-01
 TESTS += test_measure
 
@@ -436,6 +438,35 @@ test_share_path: test_share_path.c $(ROOT)/libdune/src/libdune_share.c \
 # -Werror here is what keeps fs_perm.c free of ESP-IDF and FreeRTOS.
 KSRC := $(ROOT)/kernel/duneos_kernel/src
 KINC := $(ROOT)/kernel/duneos_kernel/include
+
+# CAT-CTRLC-01: the line discipline's pure unit and the terminal session over it
+TESTS += test_n_tty test_tty_session test_tty_jtag
+
+test_n_tty: test_n_tty.c $(KSRC)/tty/n_tty.c $(KINC)/duneos/n_tty.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) -DN_TTY_SRC='"$(KSRC)/tty/n_tty.c"' -DN_TTY_HDR='"$(KINC)/duneos/n_tty.h"' \
+	    test_n_tty.c $(KSRC)/tty/n_tty.c -o $@
+
+test_tty_session: test_tty_session.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_stdin.c \
+                  $(KSRC)/child_table.c $(KSRC)/osal_pthread.c $(KINC)/duneos/tty.h \
+                  $(KINC)/duneos/tty_stdin.h $(KINC)/duneos/child_table.h tassert.h
+	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	    test_tty_session.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_stdin.c \
+	    $(KSRC)/child_table.c $(KSRC)/osal_pthread.c -o $@
+
+# The USB Serial/JTAG terminal: the platform's one driver call and the kernel layer over it, over a
+# fake of ESP-IDF's driver (stubs_jtag/).
+test_tty_jtag: test_tty_jtag.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_jtag.c \
+               $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
+               $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c $(KINC)/duneos/tty_jtag.h \
+               $(wildcard stubs_jtag/*.h stubs_jtag/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -Istubs_jtag -I$(KINC) test_tty_jtag.c \
+	    $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_jtag.c \
+	    $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
+	    $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c -o $@
+
+# Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
+all: test_n_tty test_tty_session test_tty_jtag
+
 SH_DIR := $(ROOT)/apps/system/bin/sh
 
 test_sh_rights: test_sh_rights.c $(SH_DIR)/sh_rights.h $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h tassert.h
@@ -715,6 +746,13 @@ test_fb_xform: test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c \
                $(ROOT)/kernel/duneos_kernel/include/duneos/fb_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/lib/fb_xform/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c -o $@
+
+# SCHED-02: the formatter, the text log and the command parser of the RP2350 bare image.
+BARE := $(ROOT)/platform/pico_sdk
+test_bare_image: test_bare_image.c $(BARE)/bare_fmt.c $(BARE)/bare_log.c $(BARE)/bare_cmd.c \
+                 $(BARE)/bare_fmt.h $(BARE)/bare_log.h $(BARE)/bare_cmd.h tassert.h
+	$(CC) $(CFLAGS) -I$(BARE) test_bare_image.c $(BARE)/bare_fmt.c $(BARE)/bare_log.c \
+	    $(BARE)/bare_cmd.c -o $@
 
 # PORT-P4-03: the ST7701S init table against its transcribed source.
 test_st7701_init: test_st7701_init.c $(ROOT)/lib/st7701/st7701_init.c \
@@ -2509,7 +2547,7 @@ test_kb_config: test_kb_config.c $(KB_SRC)/kb_config.c $(KB_SRC)/kb_config.h tas
 XYM_DIR  := $(ROOT)/lib/xymodem
 XYM_SRC  := $(XYM_DIR)/xymodem.c $(XYM_DIR)/xym_posix.c
 XYM_HDR  := $(wildcard $(XYM_DIR)/include/duneos/*.h)
-SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty
+SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty test_shell_tty_thin
 TESTS += $(SERIALRX_TESTS)
 all: $(SERIALRX_TESTS)
 
@@ -2525,6 +2563,11 @@ test_stty_cli: test_stty_cli.c $(L2)/stty/stty_cli.c $(L2)/stty/stty_cli.h tasse
 test_shell_tty: test_shell_tty.c $(SHELL_STUB_SRC) \
                 $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_tty.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+test_shell_tty_thin: test_shell_tty.c $(SHELL_STUB_SRC) \
+                     $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DTTY_THIN -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
 	    test_shell_tty.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
 
 # The receiver as a host process on a pseudo-terminal (tools/dbt/tests/test_xymodem_pty.py): the

@@ -13,6 +13,7 @@
 #include "osal_conformance.h"
 
 void (*osal_conf_line_sink)(const char *line);
+void (*osal_conf_start_sink)(const char *clause, const char *name);
 
 static int s_last_run, s_last_failed, s_last_skipped;
 
@@ -86,6 +87,9 @@ static int run_test(const test_t *t, bool skip_scheduler)
     }
     s_cur_failed = 0;
     s_cur_skipped = 0;
+    if (osal_conf_start_sink) {
+        osal_conf_start_sink(t->clause, t->name);
+    }
     t->fn();
     if (s_cur_skipped) {
         emit(stdout, "SKIP %s/%s (%s)\n", t->clause, t->name, tag_name(t->tag));

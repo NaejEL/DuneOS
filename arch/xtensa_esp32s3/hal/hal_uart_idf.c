@@ -91,6 +91,23 @@ int duneos_hal_uart_read(duneos_hal_uart_t *h, void *buf, size_t len)
     return n;
 }
 
+int duneos_hal_uart_take(duneos_hal_uart_t *h, void *buf, size_t len)
+{
+    int n = uart_read_bytes(h->port, buf, (uint32_t)len, 0);
+    return n < 0 ? 0 : n;
+}
+
+int duneos_hal_uart_wait(duneos_hal_uart_t *h, uint32_t timeout_ms)
+{
+    size_t have = 0;
+    uint32_t start = osal_uptime_ms();
+    while (uart_get_buffered_data_len(h->port, &have) == ESP_OK && have == 0) {
+        if (osal_uptime_ms() - start >= timeout_ms) return 0;
+        osal_delay_ms(5);
+    }
+    return have != 0;
+}
+
 int duneos_hal_uart_write(duneos_hal_uart_t *h, const void *buf, size_t len)
 {
     int n = uart_write_bytes(h->port, buf, len);

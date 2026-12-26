@@ -154,6 +154,7 @@ _LETTER = ("a single-letter pin label whose quantity word is PIN; alone it "
 
 EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
+    "RP2350": "the chip's name, which prefixes the constants of arch/rp2350: chip facts, waived by name where the sweep finds one",
     "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
     "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
     "RIGHT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
@@ -289,6 +290,36 @@ class Waiver:
 # the code, and it cannot carry dead weight.
 WAIVERS = (
     Waiver(
+        "arch/arm_cortex_m/arm_cpu.h",
+        "ARM_VECTOR_COUNT", "(16u + 52u)",
+        "False positive: a fact of the RP2350 chip, not of a board: the Cortex-M33 vector table length, 16 system entries and 52 interrupts "
+        "(datasheet section 3.2); the board YAML cannot change it.",
+    ),
+    Waiver(
+        "arch/rp2350/hal/hal_info.c",
+        "BOOTROM_VERSION_ADDR", "0x00000013",
+        "False positive: a fact of the RP2350 chip, not of a board: the address of the boot ROM version byte "
+        "(datasheet section 5.4.1); the board YAML cannot change it.",
+    ),
+    Waiver(
+        "arch/rp2350/hal/rp2350_hal.h",
+        "RP2350_GPIO_COUNT", "30",
+        "False positive: a fact of the RP2350 chip, not of a board: the number of GPIO of the 60-pin package "
+        "(datasheet section 9.1); the board YAML cannot change it.",
+    ),
+    Waiver(
+        "arch/rp2350/hal/rp2350_hal.h",
+        "RP2350_ROM_LOOKUP_ADDR", "0x00007df8",
+        "False positive: a fact of the RP2350 chip, not of a board: where the RISC-V boot ROM keeps its function lookup "
+        "(datasheet section 5.4.1); the board YAML cannot change it.",
+    ),
+    Waiver(
+        "arch/rp2350/hal/rp2350_hal.h",
+        "RP2350_ROM_LOOKUP_ADDR", "0x00000016",
+        "False positive: a fact of the RP2350 chip, not of a board: where the Arm boot ROM keeps its function lookup "
+        "(datasheet section 5.4.1); the board YAML cannot change it.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/include/duneos/rf_tx_pack.h",
         "RF_TX_MAX_RUN_US", "32767",
         "False positive: the largest run one RMT item can carry (a 15-bit duration "
@@ -380,6 +411,12 @@ WAIVERS = (
         "False positive: the receive time-out, ESP-IDF's 10 characters of 10 bits, not board wiring.",
     ),
     Waiver(
+        "kernel/duneos_kernel/include/duneos/n_tty.h",
+        "N_TTY_QSIZE", "256",
+        "False positive: the length of the console terminal's one line queue, a RAM capacity of the "
+        "line discipline (ADR 087) and not board wiring; no generator emits a queue length.",
+    ),
+    Waiver(
         "arch/xtensa_esp32s3/hal/hal_uart_idf.c",
         "DEFAULT_RX_BUF_SIZE", "256",
         "False positive: the ESP-IDF ring length used when the caller passes rx_buf_size 0, a RAM capacity.",
@@ -464,7 +501,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 26
+WAIVER_COUNT = 32
 
 
 @dataclass(frozen=True)

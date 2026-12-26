@@ -378,6 +378,21 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 
 **Not decided yet:** how `board.yaml` places the drivers and the services on the cores, how the RP2350 profiles are written, the form of the install, and which default clock the two-core Espressif boards take (240 MHz needs the power draw first).
 
+**Drivers to write our own way, each when an app needs it (owner, 2026-12-26).**
+
+| Hardware | What for | Chips |
+| --- | --- | --- |
+| Internal temperature | `/sys/class/thermal` | S3, P4 |
+| CAN (TWAI) | cars, robots, machines, as Linux's `can0`; needs a transceiver | ESP32, S3, P4 |
+| MCPWM | servos and motors | ESP32, S3, P4 |
+| Touch pads | buttons without a button | ESP32, S3, P4 |
+| Hardware JPEG, camera | photos and video | P4 |
+| Parlio | fast bus, better logic analyser | P4 |
+| DAC | a real analogue output | ESP32 |
+| Sigma-delta | a variable voltage on any pin, with a filter | ESP32, S3, P4 |
+| ULP coprocessor | watches a sensor or a pin while the board sleeps, and wakes it: goes with PWR-03 | ESP32, S3, P4 |
+| USB host | keyboards, sticks | S3, P4 |
+
 ### Phase 33 — Future research
 
 - [ ] **Shared libraries (`.dsl`)**: feasibility study of shared libraries (PIC/GOT) if the need for pooled RAM becomes critical against the simplicity of static linking.

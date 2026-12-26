@@ -110,3 +110,7 @@ Exit codes 125, 126 and 127 are the kernel's own kill codes (WDT, stack overflow
 ## Addendum - `run` removed; a background app is a job (SHELL-RUN-01)
 
 `run` and `run -b` no longer exist. A command line `NAME` is a foreground child as before; `NAME &` is a child the shell keeps in its job table (3 entries, about 1.3 KB while one exists) and reaps at the next prompt, reporting `[1]+  Done ...`. `start-stop-daemon -S -b` keeps the detached, supervisor-owned launch that `run -b` used to be. The `run -b` two-load remark above no longer applies to jobs.
+
+## Addendum 2026-12-25: Ctrl-C and the terminal
+
+Ctrl-C no longer depends on the shell polling its console between waits: on a serial shell the kernel takes the key from the line, stops the foreground pipeline and answers the shell's `duneos_child_wait_err` with `-EINTR` once ([ADR 087](087-terminal-line-discipline.md)). The shell prints `^C` once, sets `$?` to 130 and ends the list, loop or script that command was in. The bounded wait stays the 100 ms the terminal is examined at.

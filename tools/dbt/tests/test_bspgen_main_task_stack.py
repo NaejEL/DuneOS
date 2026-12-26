@@ -12,6 +12,9 @@ from pathlib import Path
 
 import pytest
 import yaml
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -60,7 +63,8 @@ def _board_yaml(name):
 
 
 def _all_board_names():
-    return sorted(p.parent.name for p in (REPO_ROOT / "boards").glob("*/board.yaml"))
+    return sorted(p.parent.name for p in (REPO_ROOT / "boards").glob("*/board.yaml")
+                  if p.parent.name not in ARM_BOARDS)
 
 
 # --- Criterion 1: emitted when declared, absent when not ---------------------

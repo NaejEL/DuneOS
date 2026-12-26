@@ -261,7 +261,7 @@ pool of your own. A pipeline runs its stages together, each reading the previous
 `DUNEOS_STDIN_MARK` plus the path), so read your input as a stream. `duneos_bin_args()` takes
 that argument off `argv`, opens it on a descriptor of its own and returns the shorter `argc`: `bin_args.h` makes
 `STDIN_FILENO` name that descriptor (fd 0 is global to every task and is never replaced), so a bin
-reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console, or `kill <pid>` or `killall <name>` from another shell, stops you. The full rationale is in
+reads `STDIN_FILENO` when it has no file operand and never sees the pipe path. Ctrl-C on a serial console (the kernel takes it from the line and raises `SIGINT` at your next safe point: catch it with `signal()` to end a loop and still print a summary, as `ping` does; never look for a `0x03` byte on `STDIN_FILENO`), or `kill <pid>` or `killall <name>` from another shell, stops you. The full rationale is in
 [Kernel / userspace boundary](kernel-userspace-boundary.md#captured-vs-spawned-apps).
 
 A background app (a line ending in `&`) gets its arguments through `/tmp/.exec_args`, which is one

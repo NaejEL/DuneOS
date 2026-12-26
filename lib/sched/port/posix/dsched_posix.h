@@ -13,6 +13,10 @@ void dsched_posix_run(const dsched_hooks_t *hooks, void (*setup)(void *arg), voi
 /* Ends the whole process at once, from any task, flushing stdout first. */
 void dsched_posix_exit(int code) __attribute__((noreturn));
 
+/* Test only: moves the clock forward so that dsched_port_now_us() returns `now_us` at this call and goes on
+ * at the real rate. Panics when it would go back. Call it with no timer armed on any core. */
+void dsched_posix_set_clock(uint64_t now_us);
+
 /* The host thread's own number for diagnostics: 0..DSCHED_NUM_CORES-1, or -1 outside a core. */
 int dsched_posix_core(void);
 
