@@ -24,6 +24,7 @@ typedef struct {
     uint32_t magic;
     char     why[24];
     uint32_t lock[3];
+    uint32_t alarms[5];
     struct {
         uint32_t pc[DEPTH];
         uint32_t ps;
@@ -58,6 +59,7 @@ void __wrap_esp_panic_handler(panic_info_t *info)
     const char *why = info->reason != NULL ? info->reason : "";
     strlcpy(s_record.why, why, sizeof s_record.why);
     dsched_port_lock_state(s_record.lock);
+    dsched_esp32s3_alarm_regs(s_record.alarms);
     for (unsigned c = 0; c < portNUM_PROCESSORS; c++) {
         dsched_esp32s3_alarm(c, &s_record.core[c].alarm);
         s_record.core[c].held = dsched_xtensa_holds(c);
@@ -80,6 +82,9 @@ void fault_record_report(void)
     s_record.why[sizeof s_record.why - 1u] = '\0';
     klog_w("sched", "last fault: %s; lock next %u serving %u owner %u", s_record.why, (unsigned)s_record.lock[0],
            (unsigned)s_record.lock[1], (unsigned)s_record.lock[2]);
+    const uint32_t *r = s_record.alarms;
+    klog_w("sched", "alarms: conf %08x enabled %x raised %x, targets %08x %08x", (unsigned)r[0], (unsigned)r[1],
+           (unsigned)r[2], (unsigned)r[3], (unsigned)r[4]);
     for (unsigned c = 0; c < portNUM_PROCESSORS; c++) {
         const dsched_esp32s3_alarm_t *a = &s_record.core[c].alarm;
         const uint32_t *pc = s_record.core[c].pc;
@@ -88,9 +93,9 @@ void fault_record_report(void)
                (unsigned)s_record.core[c].ps, (unsigned)s_record.core[c].held, (unsigned)pc[0], (unsigned)pc[1],
                (unsigned)pc[2], (unsigned)pc[3], (unsigned)pc[4], (unsigned)pc[5]);
         /* Microseconds from the moment of the fault; the alarm in the chip's own ticks. */
-        klog_w("sched", "core %u: pulse due in %d, asked for %d, target written %d loaded %d, raised %u, on %u,"
+        klog_w("sched", "core %u: pulse due in %d, asked for %d, target written %d loaded %d, raised %u,"
                " worst delay %u, missed %u",
                c,
-               (int)a->pulse_in, (int)a->deadline_in, (int)a->written_in, (int)a->loaded_in, (unsigned)a->raised, (unsigned)a->on, (unsigned)a->late_us, (unsigned)a->missed);
+               (int)a->pulse_in, (int)a->deadline_in, (int)a->written_in, (int)a->loaded_in, (unsigned)a->raised, (unsigned)a->late_us, (unsigned)a->missed);
     }
 }

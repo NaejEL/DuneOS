@@ -14,14 +14,17 @@ void dsched_esp32s3_pulse(void);
 
 /* The alarm of a core, for a fault report, in microseconds from now: when its next pulse is due, what the scheduler
  * asked for, the target the code wrote and the one the comparator holds. `raised`: its interrupt is pending.
- * `on`: comparator and interrupt enabled. `late_us`: the most a pulse was ever late. `missed`: alarms asked for
+ * `late_us`: the most a pulse was ever late. `missed`: alarms asked for
  * again because the chip had not raised them. */
 typedef struct {
     int32_t  pulse_in, deadline_in, written_in, loaded_in;
-    uint32_t raised, on, late_us, missed;
+    uint32_t raised, late_us, missed;
 } dsched_esp32s3_alarm_t;
 
 void dsched_esp32s3_alarm(unsigned core, dsched_esp32s3_alarm_t *out);
+/* The registers the alarms share, for the same report: configuration, interrupts enabled, interrupts raised, and the
+ * counter each of the two comparators follows. */
+void dsched_esp32s3_alarm_regs(uint32_t out[5]);
 #endif
 
 /* Core 0, once, before any core: starts the common clock and the two alarms, and names their handlers. */

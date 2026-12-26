@@ -12,6 +12,7 @@
 #define SYSTIMER_UNIT0_VALUE_LO_REG                  0x60023044u
 #define SYSTIMER_COMP0_LOAD_REG                      0x60023050u
 #define SYSTIMER_INT_ENA_REG                         0x60023064u
+#define SYSTIMER_INT_RAW_REG                         0x60023068u
 #define SYSTIMER_INT_CLR_REG                         0x6002306Cu
 #define SYSTIMER_INT_ST_REG                          0x60023070u
 #define SYSTIMER_REAL_TARGET0_LO_REG                 0x60023074u

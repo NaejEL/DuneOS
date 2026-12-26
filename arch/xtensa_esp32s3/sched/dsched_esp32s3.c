@@ -208,10 +208,18 @@ void dsched_esp32s3_alarm(unsigned c, dsched_esp32s3_alarm_t *out)
         .written_in = from_now(written >> 4, now),
         .loaded_in = from_now(loaded >> 4, now),
         .raised = (R(SYSTIMER_INT_ST_REG) >> c) & 1u,
-        .on = (R(SYSTIMER_CONF_REG) & SYSTIMER_CONF_TARGET(c)) != 0u && ((R(SYSTIMER_INT_ENA_REG) >> c) & 1u) != 0u,
         .late_us = g_late[c],
         .missed = g_missed[c],
     };
+}
+
+void dsched_esp32s3_alarm_regs(uint32_t out[5])
+{
+    out[0] = R(SYSTIMER_CONF_REG);
+    out[1] = R(SYSTIMER_INT_ENA_REG);
+    out[2] = R(SYSTIMER_INT_RAW_REG);
+    out[3] = R(SYSTIMER_TARGET0_CONF_REG);
+    out[4] = R(SYSTIMER_TARGET0_CONF_REG + 4u);
 }
 #endif
 
