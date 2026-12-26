@@ -33,6 +33,9 @@ def test_a_board_is_named_by_its_port_or_its_usb_port():
     assert choose([SMALL, twin], [], SMALL.name, port="/dev/ttyACM3") == twin
     assert choose([SMALL, twin], [], SMALL.name, usb="3-4.2") == SMALL
     assert choose([SMALL], [DRIVE_A, DRIVE_B], SMALL.name, usb="3-1.2") == DRIVE_B
+    assert choose([SMALL, BARE], [], TOUCH.name, usb=BARE.usb) == BARE
+    with pytest.raises(Refusal, match="another"):
+        choose([SMALL, TOUCH], [], TOUCH.name, usb=SMALL.usb)
     # The other board's drive is not taken for the one that was named.
     assert choose([SMALL], [DRIVE_B], SMALL.name, port=SMALL.device) == SMALL
 

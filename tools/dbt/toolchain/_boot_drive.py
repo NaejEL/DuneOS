@@ -13,6 +13,7 @@ from pathlib import Path
 from .. import serial_ports
 
 LABEL = "RP2350"
+BARE_NAME = "DuneOS bare image"    # platform/pico_sdk/bare_usb.c: it does not say on which board it runs
 TOUCH_RATE_DOWNLOAD = 1200   # duneos/usb_touch.h
 KEYS = ("Hold BOOT, press and release RESET, then release BOOT, and let the desktop mount the drive "
         "(docs/dev/rp2350-recovery.md).")
@@ -93,14 +94,16 @@ def choose(running: list[Board], mounted: list[Drive], board_name: str, port: st
         raise Refusal(f"{len(mounted)} boot drives are mounted; choose with --usb:\n" + _describe(mounted))
     if mounted:
         return mounted[0]
-    mine = [b for b in running if b.name == board_name]
+    named_by_hand = bool(port or usb)
+    mine = [b for b in running if b.name == board_name or (named_by_hand and b.name == BARE_NAME)]
     if len(mine) == 1:
         return mine[0]
     if len(mine) > 1:
         raise Refusal(f"{len(mine)} boards run DuneOS as {board_name}; choose with --port or --usb:\n" + _describe(mine))
     if running:
         raise Refusal(f"this image is for {board_name}, and the board attached is another:\n" + _describe(running)
-                      + f"\n  To write it all the same, put that board on its boot drive. {KEYS}")
+                      + "\n  A board that runs a bare image does not say which it is: name it with --port or --usb."
+                      f"\n  To write another board all the same, put it on its boot drive. {KEYS}")
     raise Refusal(f"no boot drive is mounted and no RP2350 runs DuneOS. {KEYS}")
 
 
