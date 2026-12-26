@@ -56,7 +56,7 @@ idf_component_register(
         "${S3}"
         "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos"
     LDFRAGMENTS "linker.lf"
-    PRIV_REQUIRES esp_hal_systimer
+    PRIV_REQUIRES esp_hal_systimer spi_flash
 )
 idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
 
