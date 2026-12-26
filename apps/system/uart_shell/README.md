@@ -2,7 +2,7 @@
 
 Gives you the shell of the board through its serial port, on boards with a USB-to-serial chip.
 
-It is the shell of the M5Stack Core and of the KinCony A16. It starts with the board.
+It is the shell of the boards wired to a USB-serial chip. It starts with the board.
 
 ## Example
 

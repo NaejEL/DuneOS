@@ -6,7 +6,7 @@ Scans for WiFi networks, joins one, and forgets the ones you no longer want. It 
 
 Open **wifi** from the launcher. It scans at once and shows up to 16 networks, one per row. The header says what the link is doing, and each row has the network name and bars for its signal.
 
-A `>` marks the network you are connected to, the bars show the signal and a `*` marks a network that needs a password. Move to a row and press select (the key on a Cardputer, the knob button on a T-Embed): an open network is joined at once, a secured one asks for its password. Back leaves the app.
+A `>` marks the network you are connected to, the bars show the signal and a `*` marks a network that needs a password. Move to a row and press select: an open network is joined at once, a secured one asks for its password. Back leaves the app.
 
 ## Joining and forgetting
 
@@ -15,7 +15,7 @@ A `>` marks the network you are connected to, the bars show the signal and a `*`
 - **Typing a password:** the characters show as `*`. On a board without a keyboard the app shows an on-screen keyboard. A WPA2 passphrase has up to 63 characters. Select confirms, Back cancels.
 - **Forget** removes the saved password of the network under the cursor, and disconnects if you are connected to it.
 
-On a board with a keyboard the letters work as shortcuts: `r` rescans, `d` disconnects, `f` forgets. On a board without letters (the T-Embed), the menu key opens an action list with **Rescan**, **Disconnect** and **Forget**; it only offers what would do something now.
+On a board with a keyboard the letters work as shortcuts: `r` rescans, `d` disconnects, `f` forgets. On a board without letters, the menu key opens an action list with **Rescan**, **Disconnect** and **Forget**; it only offers what would do something now.
 
 ## Where the passwords go
 

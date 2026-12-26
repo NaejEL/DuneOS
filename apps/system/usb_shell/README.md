@@ -2,7 +2,7 @@
 
 Gives you the shell of the board on your computer, over the USB cable.
 
-It is the shell of the CardPuter and the T-Embed. It starts with the board, and you have nothing to do on the board.
+It is the shell of the boards that have their own USB port. It starts with the board.
 
 ## Example
 

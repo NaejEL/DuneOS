@@ -4,7 +4,7 @@ Prints the registers of the BQ27220 battery fuel gauge, and of the charger when 
 
 ## Example
 
-Type it in a shell on a board that has a BQ27220, such as the T-Embed. It only reads, and it writes nothing to the chip:
+Type it in a shell on a board that has a BQ27220. It only reads, and it writes nothing to the chip:
 
 ```text
 $ bqinfo

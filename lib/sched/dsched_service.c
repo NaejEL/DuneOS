@@ -1,10 +1,6 @@
 /*
- * dsched_service.c — software timers and the timer-service task (ADR 086).
- *
- * A timer expires in the interrupt of the core that armed it (dsched_on_timer), which moves it to
- * dsched_g.fired and wakes the service; the service runs the callbacks and hands finished tasks back,
- * both outside the lock. A timer has one list node, so a periodic timer is armed again by the service
- * when it takes the timer off the fired list, from the deadline it missed, and not by the interrupt.
+ * dsched_service.c — software timers, and the task that runs their callbacks and hands ended tasks back.
+ * A periodic timer is armed again by the service, from the deadline it missed.
  */
 #include "dsched_internal.h"
 

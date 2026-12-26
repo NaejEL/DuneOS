@@ -1,13 +1,4 @@
-/*
- * dsched_posix.h — what a test program calls to run the scheduler core on the PC (ADR 086).
- *
- * One host thread per core, real time (CLOCK_MONOTONIC), real preemption: a core's interrupts are
- * SIGUSR1 (directed interrupt, switch request) and SIGUSR2 (its one-shot timer), masked by blocking them.
- * A task runs on a stack of its own that the port maps; it is parked inside a signal handler frame when
- * it is not running, so the host kernel saves all of its registers. Link with -pthread and with the
- * --wrap list DSCHED_POSIX_WRAPS of posix.mk: a task stopped inside malloc() or printf() would
- * otherwise hold a libc lock that the next task on that core waits for.
- */
+/* dsched_posix.h — runs the scheduler core on the PC. Link with -pthread and DSCHED_POSIX_WRAPS (posix.mk). */
 #ifndef DUNEOS_DSCHED_POSIX_H
 #define DUNEOS_DSCHED_POSIX_H
 

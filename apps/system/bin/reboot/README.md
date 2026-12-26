@@ -27,8 +27,7 @@ reboot [-d SECONDS] [-f] [download]
 
 Close your files first: nothing is saved for you.
 
-`reboot download` only exists on boards whose USB port is the chip's own (the
-CardPuter and the T-Embed). On a board that does not have it, the command prints
+`reboot download` only exists on boards whose USB port is the chip's own. On a board that does not have it, the command prints
 `download mode unavailable on this board` and then restarts normally. A power
 cycle always brings the board back to its normal mode.
 

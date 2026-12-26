@@ -4,8 +4,7 @@ Sets one or more pins high or low.
 
 ## Example
 
-Light an LED wired to the Grove port of an M5Stack Cardputer (GPIO1 and GPIO2 in its `board.yaml`),
-on pin 1, and leave it lit:
+Set pin 1 high and return:
 
 ```text
 $ gpioset -t0 -c gpiochip0 1=1
@@ -38,11 +37,9 @@ gpioset -c CHIP [-b BIAS] [-l] [-t0] LINE=VALUE...
 
 A command that holds the pins keeps the prompt. End the line with `&` to make it a job.
 
-> **Warning:** never set a pin the board uses (screen, memory card, flash, radio, power,
-> amplifier): the system does not refuse them, and setting one can switch the board off or
-> damage it. On the LilyGO T-Embed, GPIO15 powers the board; on the M5Stack Core, GPIO25 feeds the
-> speaker amplifier. See which pins are used in the `boards/<name>/board.yaml` of your board, in
-> the DuneOS source tree, and check the pinout before you wire anything.
+> **Warning:** the system does not stop you from using a pin the board needs (screen, memory card,
+> flash, radio, power). Check the pinout of your board first.
+
 A pin named twice is refused (`unable to request lines: Invalid argument`), as the kernel does.
 
 ## Differences from libgpiod

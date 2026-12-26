@@ -60,30 +60,19 @@ land is on the [POSIX conformance](dev/posix-conformance.md) page.
 
 ### The scheduler core's explorer
 
-`lib/sched` is DuneOS's own scheduler, and it runs on the PC through a simulator of virtual cores
-(`tests/host/sched/sim/`). Its tests do not rely on luck: `tests/host/sched/explore/` re-runs a
-scenario along every order the simulator can take at each interrupt-off, interrupt-on, lock,
-unlock, switch, directed interrupt and timer, checks the scheduler's invariants after every step,
-and prints `complete at bound N` (every schedule with at most N forced preemptions ran), `exhaustive` (an unbounded search that ended) or `cut` (a time cap or a fairness cut stopped it). On 2 cores the fast pass gives each scenario the time it needs and fails on `cut`; on 3 cores and in the guard build it is time-capped and a `cut` is only printed. A bounded search
-does not use sleep sets, which drop orders only an unbounded search covers. Scenarios marked with a kernel cost
-make every locked section take virtual time, so a timer or a window can end inside a call. A failure prints a schedule string; replay it with
-`test_dsched_explore_2 replay <scenario> <string>` (`EX_TRACE=1` prints the trace).
+`lib/sched` runs on the PC through a simulator of virtual cores. The explorer re-runs a scenario along every
+order the simulator can take and checks the invariants after every step. A failure prints a schedule to replay:
+`test_dsched_explore_2 replay <scenario> <string>`, with `EX_TRACE=1` for the trace.
 
-- `make -C tests/host test` runs the quick pass: 2 cores, at most 2 forced preemptions.
-- `make -C tests/host test` runs, for the scheduler core, only what ends in about a minute on a quiet PC: the unit suites on 1, 2 and 4 cores, five fuzz seeds plus the kept ones (every seed that found a fault once), and a smoke pass of the explorer (four short scenarios, one second each at most). The bounded pass is not part of it.
-- `make -C tests/host sched-explore-fast` is the bounded pass: every schedule up to 2 forced preemptions on 2 cores (a scenario that cannot finish in its time, counted in CPU seconds, fails; 90 s, 240 s for the scenarios with a kernel cost or marked long) and a time-capped one on 3 cores, about ten minutes. `make -C tests/host sched-guard` (the page guard) and the fuzz run in a second job. Both jobs run in CI on every push and pull request, and must pass before any change of `lib/sched` merges; `tools/dbt/tests/test_sched_explore_ci.py` fails when `ci.yml` stops running them or puts a condition on them.
-- `make -C tests/host sched-explore` runs the long pass, on demand: on 2 cores every schedule up to 2 forced preemptions (then up to 3 when that ends in 30 minutes), 3 cores with at most 2 preemptions, and 100000 random schedules per scenario.
-- `make -C tests/host sched-fuzz SEEDS=5000` runs random operations (mutex, semaphore, event group, sleep, suspend and resume, hard tasks, kernel cost on half the seeds) against the invariants on 1, 2 and 4 cores; a failure prints its seed and `test_dsched_fuzz_N 1 <seed>` repeats it. CI runs 100 seeds; `make test` runs 5 and the kept seeds.
-- `make -C tests/host sched-random SEEDS=5000` runs wider random schedules (queues and semaphores with item and token accounting, recursive mutexes, interrupts on every core, two controllers that stop, resume and delete, tasks that exit, restricted sets of cores); a failure prints its seed and `test_dsched_random_N 1 <seed>` repeats it. CI runs 100 seeds, `make test` runs 5. A bounded explorer run (`complete at bound 2`) covers every schedule with at most two forced preemptions and nothing deeper; the small scenarios get a bound-3 pass of 10 seconds, whose cut is only printed.
-- `make -C tests/host sched-guard` runs the same scenarios in a build that protects the
-  scheduler's shared state with page protection and reports an access made without the lock
-  (x86-64 Linux only).
-- `make -C tests/host sched-mutants` applies the recorded edits (`tests/host/sched/mutants/mutants.py --list`)
-  to a copy of the core, one at a time, and builds the suites on 1 to 4 virtual cores (a restricted set of
-  allowed cores exists only from 3); a mutation that no suite catches fails the run (126 edits in 122 mutations, about an hour on two jobs: on demand, before a change to `lib/sched` merges). A new check of the core earns its place by
-  catching a mutation it was written against.
-- `make -C tests/host sched-figures` rewrites `project/sched-figures.md` (object sizes, code size
-  and the cost of a locked section); it needs the ESP-IDF toolchains and `clang`.
+| `make -C tests/host ...` | What it runs |
+| --- | --- |
+| `test` | Unit suites on 1, 2 and 4 cores, a few seeds, a smoke pass of the explorer |
+| `sched-explore-fast` | Every schedule with at most 2 forced preemptions on 2 cores, about ten minutes (CI) |
+| `sched-explore` | The long pass, on 2 and 3 cores |
+| `sched-fuzz SEEDS=N`, `sched-random SEEDS=N` | Random calls and schedules; a failure prints the seed to replay |
+| `sched-guard` | Reports an access made without the lock (x86-64 Linux) |
+| `sched-mutants` | Puts 122 faults in the core, one at a time; a fault no test sees fails the run. About an hour, before a change to `lib/sched` merges |
+| `sched-figures` | Rewrites `project/sched-figures.md`; needs the ESP-IDF toolchains and `clang` |
 
 ### An opt-in corpus run
 

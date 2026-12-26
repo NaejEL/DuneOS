@@ -1,8 +1,4 @@
-/*
- * dsched_timer.c — per-core timer queue in microseconds, timeouts, next event (ADR 086).
- * Rules R5 and R7 of dsched_internal.h: an entry is armed on the calling core only, and a core's
- * one-shot is programmed by that core alone, for the earliest of its next events.
- */
+/* dsched_timer.c — per-core timer queue, timeouts, next event (R5, R7). */
 #include "dsched_internal.h"
 
 uint64_t dsched_now_us(void)

@@ -1,10 +1,5 @@
-/*
- * dsched_posix_guard.c — the PC port preempts a task with a signal, and libc is not async-signal-safe: a
- * task stopped inside malloc() holds the arena lock, and the next task of that core that allocates waits
- * for it forever, because the stopped one runs again only when that task gives up the core. The same goes
- * for stdio. Programs link with the --wrap list DSCHED_POSIX_WRAPS of posix.mk: each wrapped call masks
- * the core's interrupts, so a preemption waits until it returns.
- */
+/* dsched_posix_guard.c — masks the core's interrupts around libc calls: a task stopped inside malloc() or
+ * printf() would keep a lock that the next task needs. */
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
