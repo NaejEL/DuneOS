@@ -53,6 +53,11 @@ def test_every_refusal_says_why(running, mounted, port, usb, says):
         choose(running, mounted, SMALL.name, port, usb)
 
 
+def test_a_build_directory_tells_its_board():
+    from dbt.builddir import board_of, kernel_build_dir
+    assert board_of(kernel_build_dir(SMALL.name)) == board_of(kernel_build_dir(SMALL.name, "ram")) == SMALL.name
+
+
 def test_only_mounted_boot_drives_are_listed(tmp_path):
     for name in ("RP2350", "RP23501", "OTHER"):
         (tmp_path / name).mkdir()

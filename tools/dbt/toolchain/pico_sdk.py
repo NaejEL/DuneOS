@@ -200,11 +200,12 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
 
 def _copy_to_drive(image: Path, port: str | None, usb: str | None) -> int:
     from . import _boot_drive
+    from ..builddir import board_of
     if not image.exists():
         print(f"ERROR: {image} is missing: build first.", file=sys.stderr)
         return 1
     try:
-        drive = _boot_drive.find(image.parent.name.removeprefix("build-").split(".")[0], port, usb)
+        drive = _boot_drive.find(board_of(image.parent), port, usb)
     except _boot_drive.Refusal as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
