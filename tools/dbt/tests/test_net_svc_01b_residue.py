@@ -17,7 +17,6 @@ from dbt import shell  # noqa: E402
 LEDGER = "boards/m5stack-cardputer/ram_budget.yaml"
 HAL_WIFI = "arch/xtensa_esp32s3/hal/hal_wifi.c"
 SHARED = "arch/xtensa_esp32s3/hal/wifi_shared.h"
-MEASURED_RESIDUE = 12780
 
 
 def _show(path: str) -> str:
