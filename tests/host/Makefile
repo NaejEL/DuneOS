@@ -78,7 +78,7 @@ TESTS += test_pinmux test_drv_i2c_ungrouped
 TESTS += test_axp202 test_axp202_battery
 
 # Touch: controller, event ring, gestures; the carousel under a finger
-TESTS += test_touch test_touch_ft6236 test_ui_carousel_drag test_evtest_fmt_touch
+TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_ui_carousel_drag test_evtest_fmt_touch
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -2057,10 +2057,10 @@ test_axp202_battery: test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c \
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c -o $@
 
-test_touch_ft6236: test_touch_ft6236.c $(KSRC)/drivers/input/touch_ft6236.c $(KSRC)/drivers/input/touch_point.c \
-                   $(KSRC)/drivers/input/input_work.h stubs_touch/board_config.h tassert.h
-	$(CC) $(CFLAGS) -Istubs_touch -I$(KINC) -I$(KSRC)/drivers test_touch_ft6236.c \
-	    $(KSRC)/drivers/input/touch_point.c -o $@
+TOUCH_SHARED := $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_bus.c
+test_touch_ft6236 test_touch_cst3530: test_touch_%: test_touch_%.c $(KSRC)/drivers/input/touch_%.c $(TOUCH_SHARED) \
+                   $(KSRC)/drivers/input/input_work.h $(KSRC)/drivers/input/touch_bus.h stubs_touch/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_touch -I$(KINC) -I$(KSRC)/drivers $< $(TOUCH_SHARED) -o $@
 
 test_touch: test_touch.c $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_point.h \
             $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/input/include/duneos/input.h \
