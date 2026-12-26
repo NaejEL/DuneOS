@@ -19,6 +19,15 @@ _KEPT_AS_6_0 = re.compile(r"# Keeps FatFs buffers in PSRAM [^\n]*\nCONFIG_FATFS_
                           r"|# Flash not declared quad: [^\n]*\nCONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP=y\n\n")
 _NO_RADIO = re.compile(r"# No radio here: [^\n]*\n(?:(?:# )?CONFIG_WIFI_RMT_[^\n]*\n)+\n")
 
+_OLD_USB_TITLE = "# USB OTG (TinyUSB — esp_tinyusb managed component)\n"
+_OLD_USB_KCONFIG = re.compile(r"^CONFIG_TINYUSB_[^\n]*\n", re.M)
+
+
+def without_esp_tinyusb(text):
+    """The base generators' USB section as DuneOS's own device reads it: esp_tinyusb's options are
+    gone with the component."""
+    return _OLD_USB_KCONFIG.sub("", text.replace(_OLD_USB_TITLE, "# USB OTG (TinyUSB)\n"))
+
 
 def mask(data):
     raw = data.encode() if isinstance(data, str) else data
@@ -34,10 +43,11 @@ def masked_output(fname, data):
     changes ESP-IDF 6.1 made to the fragments: a Kconfig rename (the base generators emit
     the old name) and the remote radio's symbols, which they do not know: its OWE soft AP
     on a hosted radio, all of them on an ESP32-P4 without a radio. Two lines that only say
-    what 6.0 did by default go too: FatFs in PSRAM and the octal flash driver."""
+    what 6.0 did by default go too: FatFs in PSRAM and the octal flash driver.
+    The USB lines are those of DuneOS's own device."""
     if fname == HEADER:
         return mask(data)
     text = data if isinstance(data, str) else data.decode()
     text = _NO_RADIO.sub("", text.replace(_OLD_MEMPROT, _NEW_MEMPROT)).replace(_HOSTED_OWE, "")
-    text = _KEPT_AS_6_0.sub("", text)
+    text = without_esp_tinyusb(_KEPT_AS_6_0.sub("", text))
     return text if isinstance(data, str) else text.encode()
