@@ -28,7 +28,7 @@ cd apps/user/hello_world && python ../../../tools/dbt.py build
 | `tests/host/`, `tests/board/` | C host suites, scripts run on a real board |
 
 How-to: [driver](docs/dev/adding-a-driver.md), [board](docs/dev/adding-a-board.md),
-[architecture](docs/dev/adding-an-architecture.md), [app](docs/dev/writing-an-app.md), [tests](docs/testing.md).
+[architecture](docs/dev/adding-an-architecture.md), [app](docs/dev/writing-an-app.md), [tests](docs/testing.md), [before a pull request](CONTRIBUTING.md).
 Why: [docs/adr](docs/adr/). What is left: [ROADMAP.md](ROADMAP.md).
 
 ## Writing
