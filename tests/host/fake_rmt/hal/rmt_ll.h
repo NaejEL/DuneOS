@@ -3,7 +3,7 @@
 /* The RMT's LL names over the model of test_hal_ll_rmt.c: FAKE_ESP32 (8 channels of 64 words, no
  * stop, no wrapped receive) or the ESP32-S3 (4 transmitters, 4 receivers, 48 words). */
 
-#include "soc/rmt_struct.h"
+#include "rmt_block.h"
 #include "soc/soc_caps.h"
 
 #define RMT_LL_GET(a)     (RMT_LL_ ## a)

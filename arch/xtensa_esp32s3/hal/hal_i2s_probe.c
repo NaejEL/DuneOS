@@ -36,6 +36,7 @@ extern const char duneos_hal_periph_idf_marker __attribute__((weak));
 #define PROBE_BUDGET      6144u
 #define PROBE_REOPENS     20
 #define PROBE_TOL_PERMIL  15u       /* one buffer in the half second measured, and the tick */
+#define PROBE_SHOWN_RATE  44100u
 #define US_PER_S          1000000ull
 
 static void registers(const char *step)
@@ -122,7 +123,8 @@ static void i2s_probe_run(void)
             continue;
         }
         rate_check("play", play, formats[i].rate, formats[i].channels, buf, len);
-        registers("playing");
+        if (formats[i].rate == PROBE_SHOWN_RATE)       /* the log keeps the boot's first lines only so long */
+            registers("playing");
     }
     rc = duneos_hal_i2s_set_format(8000, 1);
     size_t bytes = 1000;

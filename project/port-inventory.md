@@ -115,7 +115,10 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c` |
 | `arch/xtensa_esp32s3/hal/hal_adc.c` | api, cfg, inc, isa | HAL | port | the one-shot read on `hal/adc_ll.h`, any unit and channel, for the ESP32 and the ESP32-S3; ADC unit and channel map differ; keep unit ids 1-based |
 | `arch/xtensa_esp32s3/hal/hal_adc_idf.c` | api, inc | HAL | port | the driver-based backend: `DUNEOS_HAL_ADC_BACKEND=idf` for the comparison, and the RISC-V chips |
-| `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | PCNT API unchanged; copy (its pad reads and wake levels go through `hal_gpio.h` and a private wake-level header, no `driver/gpio.h`) |
+| `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | the rotary encoder on `hal/pcnt_ll.h`; the ESP32-S3 only, the pulse counter of the P4 has the same LL names |
+| `arch/xtensa_esp32s3/hal/ll_pcnt_enc.h` | inc | HAL | port | its counting engine, no ESP-IDF include but the LL one; host-tested against a register model |
+| `arch/xtensa_esp32s3/hal/hal_encoder_idf.c` | api, cfg, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf` for the comparison; deleted by the next stage |
+| `arch/xtensa_esp32s3/hal/hal_encoder_probe.c` | inc | HAL | port | comparison probe (`DUNEOS_HAL_PERIPH_PROBE=1`): turns the counter from the GPIO matrix constants, no pad and no knob; never shipped |
 | `arch/xtensa_esp32s3/hal/hal_flash.c` | api, inc | HAL | port | `esp_partition` read/write/erase of a named data partition, the LittleFS medium (VFS-NATIVE-01 S4); the P4 has the same API, copy |
 | `arch/xtensa_esp32s3/hal/hal_gpio.c` | api, cfg, inc | HAL | port | GPIO register layer (`hal/gpio_ll.h`, `hal/rtc_io_ll.h`) through `ll_idf.h`, no `driver/gpio.h`; DuneOS is the one owner of the GPIO interrupt (own handler table, `ll_intr_alloc`); compiled for the S3, the ESP32 and, through `arch/riscv32`, the P4 (`SOC_GPIO_SUPPORT_PIN_HYS_FILTER`); pin ranges from `GPIO_IS_VALID_*` |
 | `arch/xtensa_esp32s3/hal/hal_gpio_idf.c` | api, inc | HAL | port | the previous GPIO-driver backend, built only by `DUNEOS_HAL_GPIO_BACKEND=idf` for the comparison; deleted by the next stage |
@@ -126,9 +129,17 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/ll_i2c_xfer.h` | cfg, inc, isa | HAL | port | the transfer engine, no ESP-IDF include but the LL ones; host-tested against a register fake |
 | `arch/xtensa_esp32s3/hal/hal_i2c_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_I2C_BACKEND=idf` for the comparison; deleted by the next stage |
 | `arch/xtensa_esp32s3/hal/hal_i2c_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_I2C_PROBE=1`): reads the I2C timing and pad registers back; never shipped |
-| `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, inc | HAL | port | `driver/i2s_std` unchanged; copy |
-| `arch/xtensa_esp32s3/hal/hal_ir.c` | api, inc | HAL | port | RMT API unchanged; copy |
-| `arch/xtensa_esp32s3/hal/hal_ledstrip.c` | api, inc | HAL | port | RMT TX and simple encoder, as `hal_ir.c`; `soc_caps.h` memory-block size; copy |
+| `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, cfg, inc | HAL | port | the I2S on `hal/i2s_ll.h` and `ll_gdma.h`, the ESP32-S3 and the ESP32-P4; the plain ESP32 has its own DMA and no board of it plays |
+| `arch/xtensa_esp32s3/hal/hal_i2s_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf`; deleted by the next stage |
+| `arch/xtensa_esp32s3/hal/hal_i2s_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PERIPH_PROBE=1`): registers and rates of the port, silent; never shipped |
+| `arch/xtensa_esp32s3/hal/ll_gdma.h` | cfg, inc | HAL | port | the general DMA under one set of names: `hal/gdma_ll.h` on the S3, `hal/ahb_dma_ll.h` on the P4 |
+| `arch/xtensa_esp32s3/hal/ll_gdma.c` | api, cfg, inc, isa | HAL | port | the one allocator of its channels; on the S3 it also answers for ESP-IDF's `gdma_*()` names |
+| `arch/xtensa_esp32s3/hal/hal_ir.c` | cfg, inc | HAL | port | infrared and sub-GHz pulses over `ll_rmt.h`, no ESP-IDF include |
+| `arch/xtensa_esp32s3/hal/hal_ir_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf`; deleted by the next stage |
+| `arch/xtensa_esp32s3/hal/ll_rmt.c` | api, inc | HAL | port | the RMT block's owner on `hal/rmt_ll.h`: channels, clock, interrupt; the ESP32 (transmit) and the ESP32-S3 |
+| `arch/xtensa_esp32s3/hal/ll_rmt_xfer.h` | inc | HAL | port | its transmit and receive engines, no ESP-IDF include but the LL ones; host-tested against a register model |
+| `arch/xtensa_esp32s3/hal/hal_rmt_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PERIPH_PROBE=1`): RMT registers, black strip frames, a transmitter heard on its own pad; never shipped |
+| `arch/xtensa_esp32s3/hal/hal_ledstrip_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf`; `hal_ledstrip.c` itself includes no ESP-IDF header |
 | `arch/xtensa_esp32s3/hal/hal_logic.c` | api, inc | HAL | port | busy-wait on `esp_cpu_get_cycle_count` and raw `soc/gpio_reg.h`; rewrite for the RISC-V cycle counter and GPIO register map |
 | `arch/xtensa_esp32s3/hal/hal_pwm.c` | api, inc | HAL | port | LEDC register layer (`hal/ledc_ll.h`) through `ll_idf.h`, no `driver/ledc.h`; compiled for the S3, the ESP32 and, through `arch/riscv32`, the P4 (`SOC_LEDC_GAMMA_CURVE_FADE_SUPPORTED` branch), copy |
 | `arch/xtensa_esp32s3/hal/hal_pwm_probe.c` | api, cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PWM_PROBE=1`): reads the LEDC registers back and samples the pad; never shipped |
@@ -250,6 +261,9 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_adc.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_adc_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_encoder.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_pcnt_enc.h`
+- [ ] `arch/xtensa_esp32s3/hal/hal_encoder_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_encoder_probe.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_flash.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_gpio.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_gpio_idf.c`
@@ -261,8 +275,16 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2c_probe.c`
 - [ ] `arch/xtensa_esp32s3/hal/ll_i2c_xfer.h`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_i2s_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_i2s_probe.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_gdma.h`
+- [ ] `arch/xtensa_esp32s3/hal/ll_gdma.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_ir.c`
-- [ ] `arch/xtensa_esp32s3/hal/hal_ledstrip.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_ir_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_rmt.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_rmt_xfer.h`
+- [ ] `arch/xtensa_esp32s3/hal/hal_rmt_probe.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_ledstrip_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_logic.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm_probe.c`

@@ -1,7 +1,7 @@
 """The probe scripts fail when the saved klog has no `backend=` line.
 
 A probe build compares two backends; a klog that lost its first lines (a small ring overwrote them)
-would compare nothing and still pass. Every klog step of the uart, i2c and gpio probe scripts carries
+would compare nothing and still pass. Every klog step of the probe scripts carries
 an `expect` for the backend line, and dbt's own klog check reports it missing on a dump without it.
 The sample lines are built from the probes' own format strings, so a changed format fails here.
 """
@@ -18,10 +18,14 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import shell  # noqa: E402
 
-SCRIPTS = {"uart-probe": "uart", "uart-probe-cardputer": "uart", "i2c-probe": "i2c", "gpio-probe": "gpio"}
+SCRIPTS = {"uart-probe": "uart", "uart-probe-cardputer": "uart", "i2c-probe": "i2c", "gpio-probe": "gpio",
+           "periph-probe": "enc", "periph-probe-m5core": "rmt", "periph-probe-guition": "i2s"}
 PROBES = {"uart": "arch/xtensa_esp32s3/hal/hal_uart_probe.c",
           "i2c": "arch/xtensa_esp32s3/hal/hal_i2c_probe.c",
-          "gpio": "arch/xtensa_esp32s3/hal/hal_gpio_probe.c"}
+          "gpio": "arch/xtensa_esp32s3/hal/hal_gpio_probe.c",
+          "enc": "arch/xtensa_esp32s3/hal/hal_encoder_probe.c",
+          "rmt": "arch/xtensa_esp32s3/hal/hal_rmt_probe.c",
+          "i2s": "arch/xtensa_esp32s3/hal/hal_i2s_probe.c"}
 
 
 def _blob(path: str) -> str:
