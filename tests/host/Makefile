@@ -76,7 +76,7 @@ TESTS += test_pinmux test_drv_i2c_ungrouped
 TESTS += test_axp202 test_axp202_battery
 
 # Touch: controller, event ring, gestures; the carousel under a finger
-TESTS += test_touch test_touch_ft6236 test_ui_carousel_drag
+TESTS += test_touch test_touch_ft6236 test_ui_carousel_drag test_evtest_fmt_touch
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -2408,6 +2408,9 @@ test_du_walk: test_du_walk.c $(L2)/du/du_walk.c $(L2)/du/du_walk.h tassert.h
 
 test_evtest_fmt: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
+
+test_evtest_fmt_touch: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
 
 test_route_fmt: test_route_fmt.c $(L2)/route/route_fmt.c $(L2)/route/route_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/route test_route_fmt.c $(L2)/route/route_fmt.c -o $@

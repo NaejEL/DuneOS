@@ -1,11 +1,5 @@
 #include "evtest_fmt.h"
 
-#if !defined(DUNEOS_HAVE_TOUCH) && defined(__has_include)
-#  if __has_include(<_board.h>)
-#    include <_board.h>
-#  endif
-#endif
-
 #include <stdio.h>
 #include <string.h>
 
@@ -77,6 +71,12 @@ int evtest_fmt_header(unsigned idx, const char *device, const input_topology_t *
     case 1: len = snprintf(buf, n, "Input device name: \"%s\"", device); break;
     case 2: len = snprintf(buf, n, "Supported events:"); break;
     case 3:
+#ifdef DUNEOS_HAVE_TOUCH
+        if (topo->flags & INPUT_TOPO_TOUCH) {
+            len = snprintf(buf, n, "  Event type 1 (EV_KEY)\n    Event code %d (BTN_TOUCH)", BTN_TOUCH);
+            break;
+        }
+#endif
         if (!has_key) return 0;
         len = snprintf(buf, n, "  Event type 1 (EV_KEY)");
         break;
@@ -84,7 +84,13 @@ int evtest_fmt_header(unsigned idx, const char *device, const input_topology_t *
         if (!has_rel) return 0;
         len = snprintf(buf, n, "  Event type 2 (EV_REL)");
         break;
-    case 5: len = snprintf(buf, n, "Testing ... (interrupt to exit)"); break;
+#ifdef DUNEOS_HAVE_TOUCH
+    case 5:
+        if (!(topo->flags & INPUT_TOPO_TOUCH)) return 0;
+        len = snprintf(buf, n, "  Event type 3 (EV_ABS)\n    Event code 0 (ABS_X)\n    Event code 1 (ABS_Y)");
+        break;
+#endif
+    case EVTEST_HEADER_LINES - 1: len = snprintf(buf, n, "Testing ... (interrupt to exit)"); break;
     default: return 0;
     }
     return len < 0 || (size_t)len >= n ? -1 : len;
