@@ -54,7 +54,7 @@ M = [
     ("a new task starts with interrupts masked", PORT, "#define PS_TASK 0x40030u", "#define PS_TASK 0x40033u", "contract"),
     ("a task that returns does not exit", VEC, "    callx4  a2\n    movi    a4, dsched_task_exit\n    callx4  a4\n", "    callx4  a2\n1:  j       1b\n", "clauses"),
     ("atomics without their bus setting", PORT, "    WSR(atomctl, 0x15u);\n", "", "bringup"),
-    ("the clock keeps 32 bits", CHIP, "return (((uint64_t)hi << 32) | lo) >> 4;", "(void)hi; return (uint64_t)lo >> 4;", "contract"),
+    ("the clock keeps 32 bits", CHIP, "return ((uint64_t)hi << 32) | lo;", "(void)hi; return (uint64_t)lo;", "contract"),
     ("the alarm keeps 32 bits", CHIP, "    R(TARGET_HI(core)) = (uint32_t)(ticks >> 32);\n", "    R(TARGET_HI(core)) = 0u;\n", "contract"),
     ("both cores use core 0's alarm", CHIP, "    alarm_set(c, EARLIEST(c, deadline_us));\n    BARRIER", "    alarm_set(0u, deadline_us);\n    BARRIER", "contract"),
     ("a directed interrupt goes to its sender", CHIP, "    R(FROM_CPU(core)) = 1u;\n", "    R(FROM_CPU(1u - core)) = 1u;\n", "bringup"),

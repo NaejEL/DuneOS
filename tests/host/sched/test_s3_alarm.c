@@ -1,7 +1,8 @@
 /*
- * The ESP32-S3's alarm code (arch/xtensa_esp32s3/sched/dsched_esp32s3.c) on made-up registers. The chip is thought to
- * lose an alarm whose target is replaced while the comparator runs; both ways it could are here: the comparator drops
- * the new target, or it takes it and stays silent because the old one had passed too.
+ * The ESP32-S3's alarm code (arch/xtensa_esp32s3/sched/dsched_esp32s3.c) on made-up registers. A CardPuter was seen
+ * with a target it had taken, long past, and no interrupt. Three ways a comparator can come to that: replaced while it
+ * runs, a target is taken but not waited for; one that comes right after another that had passed too is no news; one
+ * that passes while it is being loaded goes unseen.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -13,10 +14,10 @@
 #define BASE 0x60023000u
 #define CORES 2u
 
-enum { DROPS, SILENT };
+enum { UNARMED, SILENT, UNSEEN };
 
 static uint32_t reg[64], other;     /* `other`: the registers of the rest of the chip */
-static struct { uint64_t target; uint32_t conf; int on, met; } cmp[CORES];
+static struct { uint64_t target; uint32_t conf; int on, met, armed; } cmp[CORES];
 static uint32_t conf_before;
 static uint64_t ticks = 16000;
 static unsigned core_now, model, raw;
@@ -33,7 +34,7 @@ static volatile uint32_t *at(uint32_t addr);
 static void compare(void)
 {
     for (unsigned c = 0; c < CORES; c++) {
-        int met = cmp[c].on && ((ticks - cmp[c].target) & ((1ull << 52) - 1u)) < (1ull << 51);
+        int met = cmp[c].on && cmp[c].armed && ((ticks - cmp[c].target) & ((1ull << 52) - 1u)) < (1ull << 51);
         if (met && !cmp[c].met) {
             raw |= 1u << c;
         }
@@ -47,15 +48,20 @@ static void settle(void)
     if (REG(SYSTIMER_CONF_REG) != conf_before) {
         conf_before = REG(SYSTIMER_CONF_REG);
         for (unsigned c = 0; c < CORES; c++) {
-            cmp[c].on = (conf_before & SYSTIMER_CONF_TARGET(c)) != 0u;
+            int on = (conf_before & SYSTIMER_CONF_TARGET(c)) != 0u;
+            if (on && !cmp[c].on) {
+                cmp[c].armed = model != UNSEEN || cmp[c].target > ticks;
+            }
+            cmp[c].on = on;
         }
         compare();
     }
     for (unsigned c = 0; c < CORES; c++) {
         if (REG(COMP_LOAD(c)) != 0u) {
             REG(COMP_LOAD(c)) = 0u;
-            if (model != DROPS || !cmp[c].on) {
-                cmp[c].target = ((uint64_t)REG(TARGET_HI(c)) << 32) | REG(TARGET_LO(c));
+            cmp[c].target = ((uint64_t)REG(TARGET_HI(c)) << 32) | REG(TARGET_LO(c));
+            if (model == UNARMED && cmp[c].on) {
+                cmp[c].armed = 0;
             }
         }
     }
@@ -113,6 +119,7 @@ static void run(unsigned how)
     memset(cmp, 0, sizeof cmp);
     memset(g_pulse, 0, sizeof g_pulse);
     memset(g_late, 0, sizeof g_late);
+    memset(g_missed, 0, sizeof g_missed);
     raw = 0;
     conf_before = 0;
     started = 0;
@@ -139,9 +146,13 @@ static void run(unsigned how)
                 }
                 dsched_esp32s3_timer_irq();
             }
-            /* Nothing is pending: whatever this core waits for is still ahead of it. */
+            /* Nothing is pending. What this core waits for is ahead of it, or comes within microseconds. */
             uint64_t next = g_deadline[core_now] < g_pulse[core_now] ? g_deadline[core_now] : g_pulse[core_now];
-            lost += (ticks >> 4) > next + 2u && (raw & (1u << core_now)) == 0u;
+            if ((ticks >> 4) > next) {
+                ticks += 10u << 4;
+                (void)at(SYSTIMER_INT_ST_REG);
+                lost += (raw & (1u << core_now)) == 0u;
+            }
         }
     }
     CHECK(lost == 0u);
@@ -156,7 +167,11 @@ static void run(unsigned how)
 int main(void)
 {
     srand(1);
-    run(DROPS);
+    run(UNARMED);
+    CHECK(g_missed[0] + g_missed[1] == 0u);
     run(SILENT);
+    CHECK(g_missed[0] + g_missed[1] == 0u);
+    run(UNSEEN);
+    CHECK(g_missed[0] + g_missed[1] > 100u);
     return t_report("test_s3_alarm");
 }
