@@ -38,6 +38,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 
 # SCHED-02
 TESTS += test_bare_image
+# The kernel without ESP-IDF
+TESTS += test_reloc_arm test_multi_heap test_boot_record
 # MEASURE-01
 TESTS += test_measure
 
@@ -2226,6 +2228,22 @@ test_reloc_riscv: test_reloc_riscv.c $(ROOT)/arch/riscv32/reloc/loader_reloc_ris
                   $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.h $(ELF_HDR) tassert.h
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/riscv32/reloc test_reloc_riscv.c \
 	    $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.c -o $@
+
+test_reloc_arm: test_reloc_arm.c $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c \
+                $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.h $(ELF_HDR) tassert.h
+	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/arm_cortex_m/reloc test_reloc_arm.c \
+	    $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c -o $@
+
+POSIX_LAYER := $(ROOT)/kernel/duneos_posix
+test_multi_heap: test_multi_heap.c $(wildcard $(POSIX_LAYER)/src/*heap*) $(POSIX_LAYER)/src/tlsf_quiet.c \
+                 $(POSIX_LAYER)/include/multi_heap.h $(ROOT)/third_party/tlsf/tlsf.c tassert.h
+	$(CC) $(CFLAGS) -w -iquote $(POSIX_LAYER)/include -iquote $(POSIX_LAYER)/src -I$(ROOT)/third_party/tlsf test_multi_heap.c \
+	    $(POSIX_LAYER)/src/multi_heap.c $(POSIX_LAYER)/src/list_heap.c $(POSIX_LAYER)/src/tlsf_quiet.c -o $@
+
+PICO_KERNEL := $(ROOT)/platform/pico_sdk/kernel
+test_boot_record: test_boot_record.c $(PICO_KERNEL)/boot_record.c $(PICO_KERNEL)/boot_record.h tassert.h
+	$(CC) $(CFLAGS) -I$(PICO_KERNEL) -I$(ROOT)/platform/pico_sdk -I$(ROOT)/arch/rp2350/hal \
+	    -I$(ROOT)/tests/host/sched/rp2350_chip test_boot_record.c $(PICO_KERNEL)/boot_record.c -o $@
 
 # NET-RAM-01: the network memory ledger from its shipped source, with klog and then with the
 # kernel silenced (the record must not depend on klog_d); `free`'s formatting unit; the probe app's
