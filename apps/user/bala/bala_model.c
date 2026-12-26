@@ -9,31 +9,29 @@
 bala_model_t bala_model_default(void)
 {
     bala_model_t m = {
-        .m_body = 0.30f, .l_com = 0.06f, .i_body = 0.00048f,
-        .m_wheels = 0.06f, .i_wheels = 0.0020f, .r_wheel = 0.0325f,
-        .t_stall = 0.20f, .w_noload = 20.0f, .counts_rev = 2000.0f,
-        .dz = 0.12f, .dz_w = 0.0164f,
-        .track = 0.17f, .yaw_tau = 0.06f,
+        .m_body = 0.129167f, .l_com = 0.031f, .i_body = 0.00012336f,
+        .m_wheels = 0.025833f, .i_wheels = 0.00001f, .i_rotor = 0.000643f, .r_wheel = 0.0215f,
+        .t_stall = 0.1068f, .w_noload = 34.0f, .w_top = 13.1f, .counts_rev = 2771.0f,
+        .dz = 0.14f, .dz_w = 0.0164f,
+        .track = 0.074f, .yaw_tau = 0.06f,
     };
     return m;
 }
 
-/* Weights tuned in test_bala_sim (S1 position, S3 recovery); the final values sit
- * next to the gains they produced in bala_gains.h. */
 bala_weights_t bala_weights_default(void)
 {
-    bala_weights_t w = { .q_p = 32.3f, .q_v = 2.65f, .q_th = 584.0f, .q_w = 2.23f, .r = 118.0f };
+    bala_weights_t w = { .q_p = 2646.0f, .q_v = 47.99f, .q_th = 4103.0f, .q_w = 0.02737f, .r = 5.593f };
     return w;
 }
 
 float bala_model_vmax(const bala_model_t *m)
 {
-    return m->w_noload * m->r_wheel;
+    return m->w_top * m->r_wheel;
 }
 
 float bala_model_yaw_gain(const bala_model_t *m)
 {
-    return 2.0f * m->r_wheel / m->track * m->w_noload;
+    return 2.0f * m->r_wheel / m->track * m->w_top;
 }
 
 void bala_model_linear(const bala_model_t *m, float Ac[16], float Bc[4])
@@ -42,21 +40,25 @@ void bala_model_linear(const bala_model_t *m, float Ac[16], float Bc[4])
     float a = m->m_wheels + m->i_wheels / (r * r) + m->m_body;
     float b = m->m_body * m->l_com;
     float c = m->m_body * m->l_com * m->l_com + m->i_body;
-    float d = a * c - b * b;
+    /* the gravity term keeps b; the mass matrix takes the rotor (docs/dev/bala.md) */
+    float ap = a + m->i_rotor / (r * r);
+    float bp = b - m->i_rotor / r;
+    float cp = c + m->i_rotor;
+    float d = ap * cp - bp * bp;
     float ts = m->t_stall;
     float kb = ts / m->w_noload;
-    float ku = c / r + b;
-    float kw = a + b / r;
+    float ku = cp / r + bp;
+    float kw = ap + bp / r;
 
     for (int i = 0; i < 16; i++) Ac[i] = 0.0f;
     Ac[0 * 4 + 1] = 1.0f;
     Ac[2 * 4 + 3] = 1.0f;
     /* tau = ts * u - kb * (v / r - omega) */
     Ac[1 * 4 + 1] = -ku * kb / (r * d);
-    Ac[1 * 4 + 2] = -b * b * GRAVITY / d;
+    Ac[1 * 4 + 2] = -bp * b * GRAVITY / d;
     Ac[1 * 4 + 3] = ku * kb / d;
     Ac[3 * 4 + 1] = kw * kb / (r * d);
-    Ac[3 * 4 + 2] = a * b * GRAVITY / d;
+    Ac[3 * 4 + 2] = ap * b * GRAVITY / d;
     Ac[3 * 4 + 3] = -kw * kb / d;
     Bc[0] = 0.0f;
     Bc[1] = ku * ts / d;

@@ -297,6 +297,8 @@ test_httpc
 test_httpd_sock
 test_bala_led_remote
 test_netmem_bringup
+test_bala_rec
+test_bala_screen
 test_thread_place
 test_tail_follow
 test_i2c_bus

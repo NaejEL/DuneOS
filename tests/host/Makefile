@@ -143,7 +143,8 @@ test_led_ring_policy: test_led_ring_policy.c ledring_theme_table.gen.h $(ROOT)/l
 # BALA-01 (rules at the end of the file)
 TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd test_bala_conf
 TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run test_bala_led
-TESTS += test_ui_gauge test_tail_follow
+TESTS += test_bala_rec test_bala_screen test_tail_follow
+TESTS += test_ui_gauge test_bala_fmath
 
 # BALA-02: the web remote (rules at the end of the file)
 TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client test_bala_remote_addrs test_bala_led_remote

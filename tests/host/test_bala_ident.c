@@ -103,28 +103,29 @@ static float l_equivalent(const bala_model_t *m)
 
 static void test_apply_length_keeps_the_model_consistent(void)
 {
-    /* The default body: l = 0.06, I = 0.00048, m = 0.30, so k^2 = 0.0016 and
-     * l_eq = 0.06 + 0.0016 / 0.06 = 0.086667. Applying that returns the same body: the larger
-     * root of l^2 - 0.086667 l + 0.0016 = 0 is (0.086667 + sqrt(0.0075111 - 0.0064)) / 2 = 0.06. */
+    /* The default body (bala_model.c): l = 0.031, I = 0.00012336, m = 0.129167, so k^2 = I / m = 0.00095504 and
+     * l_eq = l + k^2 / l = 0.061808, which is the 2 k = 0.061808 where the two roots of l^2 - l_eq l + k^2 = 0 meet:
+     * applying that returns the same body to the tolerance a double root allows. */
     bala_model_t m = bala_model_default();
-    bala_ident_apply_length(&m, 0.086667f);
-    CHECK(near(m.l_com, 0.06f, 1e-4f));
-    CHECK(near(m.i_body, 0.00048f, 2e-6f));
+    float l_eq0 = l_equivalent(&m);
+    bala_ident_apply_length(&m, l_eq0);
+    CHECK(near(m.l_com, 0.031f, 3e-4f));
+    CHECK(near(m.i_body, 0.00012336f, 3e-6f));
 
     /* Another length: the measured relation holds exactly, and the inertia stays positive. */
     m = bala_model_default();
-    bala_ident_apply_length(&m, 0.12f);
-    CHECK(near(l_equivalent(&m), 0.12f, 1e-5f));
-    CHECK(m.l_com > 0.06f && m.l_com < 0.12f);
+    bala_ident_apply_length(&m, 0.09f);
+    CHECK(near(l_equivalent(&m), 0.09f, 1e-5f));
+    CHECK(m.l_com > 0.031f && m.l_com < 0.09f);
     CHECK(m.i_body > 0.0f);
 
-    /* Below 2 k = 0.08 no body with that radius of gyration swings so fast: l = l_eq / 2, and the
-     * inertia is m (l_eq / 2)^2 = 0.30 * 0.025^2 = 0.0001875. */
+    /* Below 2 k = 0.0618 no body with that radius of gyration swings so fast: l = l_eq / 2, and the
+     * inertia is m (l_eq / 2)^2 = 0.129167 * 0.02^2 = 0.0000516667. */
     m = bala_model_default();
-    bala_ident_apply_length(&m, 0.05f);
-    CHECK(near(m.l_com, 0.025f, 1e-6f));
-    CHECK(near(m.i_body, 0.0001875f, 1e-7f));
-    CHECK(near(l_equivalent(&m), 0.05f, 1e-5f));
+    bala_ident_apply_length(&m, 0.04f);
+    CHECK(near(m.l_com, 0.02f, 1e-6f));
+    CHECK(near(m.i_body, 0.0000516667f, 1e-8f));
+    CHECK(near(l_equivalent(&m), 0.04f, 1e-5f));
 }
 
 int main(void)

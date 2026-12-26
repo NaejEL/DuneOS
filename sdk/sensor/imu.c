@@ -43,12 +43,17 @@ int imu_init_fd(imu_t *d, int fd, uint8_t addr, const imu_config_t *cfg)
     return duneos_imu_ops.init(d, cfg ? cfg : &k_default);
 }
 
+int imu_init_bus(imu_t *d, int fd, const imu_config_t *cfg)
+{
+    return imu_init_fd(d, fd, DUNEOS_IMU_ADDR, cfg);
+}
+
 int imu_open(imu_t *d, const imu_config_t *cfg)
 {
     if (!d) return -EINVAL;
     int fd = open(DUNEOS_IMU_I2C_DEV, O_RDWR);
     if (fd < 0) return -ENODEV;
-    int rc = imu_init_fd(d, fd, DUNEOS_IMU_ADDR, cfg);
+    int rc = imu_init_bus(d, fd, cfg);
     if (rc != 0) {
         close(fd);
         d->fd = -1;

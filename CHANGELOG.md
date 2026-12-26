@@ -58,6 +58,7 @@ change ([release process](docs/dev/release.md)).
 - An I2C device that does not answer holds the bus for a few milliseconds, not 50.
 - `battery_daemon` asks a gauge that does not answer less and less often.
 - `tail -f` carries on when the file is truncated.
+- `bala` stands with no settings file, and lets the wheels go when a sensor reading is missing.
 - A write the SD card refused is reported as an error.
 - An SD card left in the middle of a transfer by a reset is recovered.
 - An app stopped with a directory open no longer leaks it.

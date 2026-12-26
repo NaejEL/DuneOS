@@ -39,6 +39,18 @@ int smbus_read_i2c_block(int fd, uint8_t addr, uint8_t command, uint8_t *buf, ui
     return len;
 }
 
+int smbus_read_byte_data(int fd, uint8_t addr, uint8_t command)
+{
+    (void)fd; (void)addr; (void)command;
+    return -ENOTSUP;
+}
+
+int smbus_write_byte_data(int fd, uint8_t addr, uint8_t command, uint8_t value)
+{
+    (void)fd; (void)addr; (void)command; (void)value;
+    return -ENOTSUP;
+}
+
 static void log_line(const char *line)
 {
     if (s_nlogs < 4) strncpy(s_logs[s_nlogs++], line, sizeof(s_logs[0]) - 1);
@@ -51,14 +63,26 @@ static void reset(void)
     s_nlogs = 0;
 }
 
-static void test_no_base_probes_once_and_writes_nothing(void)
+static void test_no_base_is_probed_again_then_zero_is_tried_and_stays_silent(void)
 {
     reset();
     g.read_rc = -ENXIO;
+    g.fail_writes = 99;
     CHECK_INT(bala_safe_run_fd(5, log_line), 0);
-    CHECK_INT(g.reads, 1);
-    CHECK_INT(g.writes, 0);
+    CHECK_INT(g.reads, BALA_SAFE_PROBES);
+    CHECK_INT(g.nonzero_writes, 0);
     CHECK_INT(s_nlogs, 0);
+}
+
+static void test_a_probe_that_fails_still_lets_the_zero_through(void)
+{
+    reset();
+    g.read_rc = -EIO;
+    CHECK_INT(bala_safe_run_fd(5, log_line), 0);
+    CHECK_INT(g.reads, BALA_SAFE_PROBES);
+    CHECK_INT(g.writes, 1);
+    CHECK_INT(g.nonzero_writes, 0);
+    CHECK_STR(s_logs[0], "bala_safe: base zeroed");
 }
 
 static void test_a_base_is_zeroed_and_logged(void)
@@ -133,8 +157,8 @@ static void test_the_strip_is_blanked_with_no_base_or_no_bus(void)
     g.read_rc = -ENXIO;
     CHECK_INT(bala_safe_run_blank(5, log_line, fake_blank), 0);
     CHECK_INT(s_blank_calls, 1);
-    CHECK_INT(s_reads_at_blank, 1);
-    CHECK_INT(g.writes, 0);
+    CHECK_INT(s_reads_at_blank, BALA_SAFE_PROBES);
+    CHECK_INT(g.nonzero_writes, 0);
 
     reset_blank(0);
     CHECK_INT(bala_safe_run_blank(-1, log_line, fake_blank), 0);
@@ -164,8 +188,9 @@ static void test_a_board_without_bars_behaves_as_before(void)
     CHECK_INT(s_nlogs, 1);
     reset();
     g.read_rc = -ENXIO;
+    g.fail_writes = 99;
     CHECK_INT(bala_safe_run_blank(5, log_line, NULL), 0);
-    CHECK_INT(g.writes, 0);
+    CHECK_INT(g.nonzero_writes, 0);
     CHECK_INT(s_nlogs, 0);
 }
 
@@ -175,7 +200,8 @@ int main(void)
     test_the_strip_is_blanked_with_no_base_or_no_bus();
     test_a_missing_or_busy_strip_is_ignored_and_logged_once();
     test_a_board_without_bars_behaves_as_before();
-    test_no_base_probes_once_and_writes_nothing();
+    test_no_base_is_probed_again_then_zero_is_tried_and_stays_silent();
+    test_a_probe_that_fails_still_lets_the_zero_through();
     test_a_base_is_zeroed_and_logged();
     test_a_base_answering_garbage_is_still_zeroed();
     test_a_flaky_write_is_retried();
