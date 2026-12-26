@@ -47,6 +47,16 @@ board:
       role: raw
       max_freq_hz: 40000000
 
+  i2c:
+    # The one bus of the board: touch, IMU and clock. DuneOS's bus 0 is the chip's I2C1 here (SCH-1 table), the block
+    # these two pins belong to (DS GPIO function table).
+    - id: 0
+      # source: SCH-1 table GPIO6 SDA
+      sda_pin: 6
+      # source: SCH-1 table GPIO7 SCL
+      scl_pin: 7
+      freq_hz: 400000
+
   display:
     driver: st7789
     # source: ST7789T3 specification, the 2.8 inch 240 x 320 panel of the maker's demo
@@ -70,9 +80,9 @@ board:
     rotation: 0
 
   # Declared later, with the DuneOS kernel on this chip (all from the SCH-1 GPIO table):
-  #   touch    CST3530 at 0x58 on I2C1, SDA 6, SCL 7, RST 17, INT 18   (BSP bsp_cst3530.h)
-  #   imu      QMI8658 at 0x6B on I2C1 (SDA 6, SCL 7), INT1 8, INT2 9  (BSP bsp_qmi8658.h)
-  #   clock    PCF85063 at 0x51 on I2C1, INT 5                          (BSP bsp_pcf85063.h)
+  #   touch    CST3530 at 0x58 on this bus, RST 17, INT 18   (BSP bsp_cst3530.h)
+  #   imu      QMI8658 at 0x6B on this bus, INT1 8, INT2 9  (BSP bsp_qmi8658.h)
+  #   clock    PCF85063 at 0x51 on this bus, INT 5              (BSP bsp_pcf85063.h)
   #   sd_card  micro SD on four data lines: CLK 19, CMD 20, D0 21, D1 22, D2 23, D3 24
   #            (the demo's SDIO example puts CLK at D0 minus 2)
   #   battery  ADC GPIO27 through a 200k / 100k divider; GPIO25 reads the power key

@@ -2475,6 +2475,8 @@ def generate_arm_config(board: dict) -> str:
              "CONFIG_DUNEOS_DRV_GPIO=y"]
     if str(usb.get("mode", "")).lower() == "otg" and (usb.get("cdc") or {}).get("enabled"):
         lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
+    if board.get("i2c"):
+        lines.append("CONFIG_DUNEOS_DRV_I2C=y")
     if board_facts.raw_spi_buses(board):
         lines.append("CONFIG_DUNEOS_DRV_SPI=y")
     if board.get("display") and board_facts.display_bl_pin(board["display"]) >= 0:
