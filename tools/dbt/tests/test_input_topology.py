@@ -23,6 +23,7 @@ from dbt.input_map import (
     InputTopologyError,
     LONG_INTENTS,
     VOCABULARY,
+    gpio_buttons,
     reachable_intents,
     topology,
     unreachable_intents,
@@ -278,7 +279,7 @@ def test_every_tracked_board_yields_a_complete_map_or_no_input_verdict(path):
     for a in topo["axes"]:
         assert a["counts_per_step"] >= 1
         assert a["intent_neg"] in VOCABULARY and a["intent_pos"] in VOCABULARY
-    assert topo["has_keyboard"] or topo["keys"] or topo["axes"]
+    assert topo["has_keyboard"] or topo["keys"] or topo["axes"] or topo.get("has_touch")
 
 
 @pytest.mark.parametrize("path", tracked_board_yamls())
@@ -287,17 +288,58 @@ def test_every_tracked_board_generates(path):
     BSPGEN.generate(flatten(path))
 
 
-def test_only_the_t_embed_and_the_core_declare_a_buttons_list():
-    """Two boards. The CardPuter declares `keyboard_matrix:` — it has no `buttons:`
-    entry at all — so the boards whose buttons carry an `intent:` are the T-Embed
-    and the M5Stack Core.
+def test_only_three_boards_declare_a_buttons_list():
+    """Three boards. The CardPuter declares `keyboard_matrix:` — it has no `buttons:`
+    entry at all — so the boards whose buttons carry an `intent:` are the T-Embed,
+    the M5Stack Core and the RP2350-LCD-1.47, whose one button is its BOOT key.
 
     If this grows, the new board's buttons need `intent:` and its reachability
     needs looking at; failing here is what makes that a decision.
     """
     with_buttons = [p for p in tracked_board_yamls() if flatten(p).get("buttons")]
     assert [Path(p).parent.name for p in with_buttons] == [
-        "lilygo-t-embed-cc1101", "m5stack-core"], with_buttons
+        "lilygo-t-embed-cc1101", "m5stack-core", "waveshare-rp2350-lcd-147"], with_buttons
+
+
+# --- The BOOT key: one button, three presses --------------------------------
+
+BOOT = {"pin": "boot", "intent": "NEXT", "intent_long": "VALIDATE", "intent_double": "BACK"}
+
+
+def boot_board(**changes):
+    return {"cpu": "rp2350", "buttons": [{**BOOT, **changes}]}
+
+
+def test_each_press_of_the_boot_key_is_a_key_of_its_own():
+    keys = topology(boot_board())["keys"]
+    assert [(k["code"], k["intent"], k["intent_long"]) for k in keys] == [
+        ("KEY_DOWN", "NEXT", "NONE"), ("KEY_ENTER", "VALIDATE", "NONE"), ("KEY_ESC", "BACK", "NONE")]
+    assert gpio_buttons(boot_board()) == []
+
+
+def test_an_app_knows_that_a_board_only_goes_forward():
+    def header(board):
+        lines = []
+        boardgen._input_dev_block(board, lines)
+        return "\n".join(lines)
+    assert "DUNEOS_INPUT_ONE_WAY" in header(boot_board())
+    assert "DUNEOS_INPUT_ONE_WAY" not in header(boot_board(intent_double="PREV"))
+    assert "DUNEOS_INPUT_ONE_WAY" not in header({"cpu": "esp32s3", "encoder": {"a_pin": 4, "b_pin": 5}})
+
+
+def test_the_boot_key_may_say_only_one_thing():
+    board = {"cpu": "rp2350", "buttons": [{"pin": "boot", "intent": "VALIDATE"}]}
+    assert [k["intent"] for k in topology(board)["keys"]] == ["VALIDATE"]
+
+
+@pytest.mark.parametrize("board", [
+    boot_board(intent_double="NEXT"), boot_board(intent_long="MENU"), boot_board(long_ms=200),
+    boot_board(active_low=True), {**boot_board(), "cpu": "esp32s3"},
+    {"cpu": "rp2350", "buttons": [BOOT, BOOT]},
+])
+def test_a_wrong_boot_key_is_refused(board):
+    with pytest.raises(InputTopologyError):
+        topology(board)
 
 
 # --- Criterion 9: vocabulary reachability ----------------------------------

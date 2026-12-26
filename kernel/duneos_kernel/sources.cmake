@@ -219,16 +219,23 @@ if(CONFIG_DUNEOS_DRV_INPUT)
     list(APPEND DUNEOS_KERNEL_SRCS "src/power/screen_power.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_INPUT_BOOT_KEY)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/btn_boot.c" "src/drivers/input/btn_click.c")
+endif()
+
 # Input chips that need a bus transfer after their interrupt share one task.
 if(CONFIG_DUNEOS_DRV_AXP202 OR CONFIG_DUNEOS_DRV_TOUCH)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/input_work.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_TOUCH)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/touch_point.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/touch_point.c" "src/drivers/input/touch_bus.c")
 endif()
 if(CONFIG_DUNEOS_DRV_TOUCH_FT6236)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/touch_ft6236.c")
+endif()
+if(CONFIG_DUNEOS_DRV_TOUCH_CST3530)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/touch_cst3530.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_AXP202)

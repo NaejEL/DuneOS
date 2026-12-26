@@ -147,7 +147,15 @@ static void test_message_fields(void)
     CHECK_INT(spidev_message_validate(&x, 1, 1000000, NULL, NULL, &total), 0);
 
     x.bits_per_word = 16;
+#ifdef CONFIG_DUNEOS_SPI_WORDS
+    CHECK_INT(spidev_message_validate(&x, 1, 1000000, NULL, NULL, &total), 0);
+    x.len = 3;                                   /* half a word */
     CHECK_INT(spidev_message_validate(&x, 1, 1000000, NULL, NULL, &total), -EINVAL);
+    x.len = 4;
+    x.rx_buf = 0x1000;                           /* words are only sent */
+#endif
+    CHECK_INT(spidev_message_validate(&x, 1, 1000000, NULL, NULL, &total), -EINVAL);
+    x.rx_buf = 0;
     x.bits_per_word = 0;
 
     x.tx_nbits = 2;

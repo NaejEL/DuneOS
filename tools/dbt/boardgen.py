@@ -21,7 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import board_facts
-from .input_map import has_source
+from .input_map import boot_key, has_source, reachable_intents, topology
 
 
 def _flatten(board_cfg: dict) -> dict:
@@ -59,6 +59,8 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append(f"#define DUNEOS_DISPLAY_WIDTH     {int(disp['width'])}")
     if "height" in disp:
         lines.append(f"#define DUNEOS_DISPLAY_HEIGHT    {int(disp['height'])}")
+    if "corner_radius" in disp:
+        lines.append(f"#define DUNEOS_DISPLAY_CORNER_RADIUS {board_facts.display_corner_radius(disp)}")
     if board_facts.display_is_dsi(disp) and "invert" in disp:
         raise SystemExit("ERROR: display.invert is not accepted on a bus: mipi_dsi display")
     if "invert" in disp:
@@ -69,6 +71,10 @@ def _display_block(board: dict, lines: list[str]) -> None:
         path = board_facts.spidev_path(board, "display")
         if path is not None:
             lines.append(f'#define DUNEOS_DISPLAY_SPI_DEV   "{path}"')
+            if board.get("cpu") in board_facts.SPI_WORD_CPUS:
+                lines.append("#define DUNEOS_DISPLAY_SPI_WORDS 1")
+        if board_facts.large_pool(board, 1):
+            lines.append("#define DUNEOS_LARGE_POOL        1")
         for k in ("cs_pin", "dc_pin", "rst_pin"):
             if k in disp:
                 lines.append(f"#define DUNEOS_DISPLAY_{k.upper()}     {int(disp[k])}")
@@ -94,6 +100,11 @@ def _input_dev_block(board: dict, lines: list[str]) -> None:
         lines.append('#define DUNEOS_INPUT_DEV         "/dev/input/event0"')
         if board.get("touch"):
             lines.append("#define DUNEOS_HAVE_TOUCH        1")
+        reach = reachable_intents(topology(board))
+        if "NEXT" in reach and "PREV" not in reach:
+            lines.append("#define DUNEOS_INPUT_ONE_WAY     1")
+        if boot_key(board):
+            lines.append("#define DUNEOS_HAVE_BOOT_KEY     1")
         lines.append("")
 
 
