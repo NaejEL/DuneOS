@@ -18,6 +18,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- DuneOS runs on two RP2350 boards from Waveshare, on its own scheduler, with the shell over USB.
 - Boards: Guition JC4880P443C (ESP32-P4: screen, touch, SD, audio, WiFi through its ESP32-C6) and M5Stack Core.
 - Deep sleep and wake locks: `/dev/power` and the `power` command.
 - Access point, addressing and DHCP: `hostapd`, `dnsmasq`, `ifup`.

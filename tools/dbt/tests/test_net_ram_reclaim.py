@@ -83,7 +83,7 @@ def test_the_adopted_klog_lever_is_what_the_kconfig_does():
 
 
 def test_rtc_slow_has_the_same_users_on_every_plain_esp32_board():
-    users = _git("grep", "--cached", "-n", "-E", "RTC_(NOINIT|DATA|SLOW|FAST)_ATTR", "--",
+    users = _git("grep", "--cached", "-n", "-E", "RTC_(NOINIT|DATA|SLOW|FAST)_ATTR|DUNEOS_NOINIT", "--",
                  "kernel/duneos_kernel/src", "arch", "platform").splitlines()
     files = sorted({line.split(":")[0] for line in users})
     # The markers of drv_usb.c and hal_usb.c are P4-only: they sit under DUNEOS_USB_OTG_PHY and

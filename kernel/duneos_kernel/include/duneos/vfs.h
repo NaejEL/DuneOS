@@ -1,7 +1,11 @@
 #pragma once
 
 #include "board_config.h"   /* DUNEOS_HAS_SD (authoritative; default below) */
+#ifdef ESP_PLATFORM
 #include "sdmmc_cmd.h"
+#else
+typedef struct sdmmc_card sdmmc_card_t;
+#endif
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>

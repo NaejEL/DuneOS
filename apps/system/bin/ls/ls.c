@@ -18,9 +18,6 @@
 
 #include "ls_fmt.h"
 
-/* Kernel ABI: list active VFS mount points ("/", "/sd", "/tmp", "/dev"). */
-extern int duneos_vfs_list_mounts(char (*out)[32], int max);
-
 static ls_opts_t g_opts;
 static int g_failed;
 
@@ -49,46 +46,33 @@ static void list_dir(const char *resolved)
 {
     DIR *dir = opendir(resolved);
     if (!dir) {
-        if (strcmp(resolved, "/") != 0) {
-            err(resolved, errno);
-            return;
-        }
-    } else {
-        struct dirent *ent;
-        errno = 0;
-        while ((ent = readdir(dir)) != NULL) {
-            if (!g_opts.all && ent->d_name[0] == '.') continue;
+        err(resolved, errno);
+        return;
+    }
+    struct dirent *ent;
+    errno = 0;
+    while ((ent = readdir(dir)) != NULL) {
+        if (!g_opts.all && ent->d_name[0] == '.') continue;
 
-            int is_dir = ent->d_type == DT_DIR, is_exec = 0;
-            uint64_t size = 0;
-            int64_t mtime = 0;
-            if (ls_needs_stat(&g_opts, ent->d_type)) {
-                char fpath[320];
-                snprintf(fpath, sizeof fpath, "%s%s%s", resolved, strcmp(resolved, "/") ? "/" : "", ent->d_name);
-                struct stat st;
-                if (stat(fpath, &st) == 0) {
-                    is_dir = S_ISDIR(st.st_mode);
-                    is_exec = (st.st_mode & 0111) != 0;
-                    size = (uint64_t)st.st_size;
-                    mtime = (int64_t)st.st_mtime;
-                }
+        int is_dir = ent->d_type == DT_DIR, is_exec = 0;
+        uint64_t size = 0;
+        int64_t mtime = 0;
+        if (ls_needs_stat(&g_opts, ent->d_type)) {
+            char fpath[320];
+            snprintf(fpath, sizeof fpath, "%s%s%s", resolved, strcmp(resolved, "/") ? "/" : "", ent->d_name);
+            struct stat st;
+            if (stat(fpath, &st) == 0) {
+                is_dir = S_ISDIR(st.st_mode);
+                is_exec = (st.st_mode & 0111) != 0;
+                size = (uint64_t)st.st_size;
+                mtime = (int64_t)st.st_mtime;
             }
-            print_entry(ent->d_name, is_dir, is_exec, size, mtime);
-            errno = 0;
         }
-        if (errno != 0) err(resolved, errno);
-        closedir(dir);
+        print_entry(ent->d_name, is_dir, is_exec, size, mtime);
+        errno = 0;
     }
-
-    /* The overlay mounts (/sd /tmp /dev) are not entries of the root directory. */
-    if (strcmp(resolved, "/") == 0) {
-        char mounts[8][32];
-        int n = duneos_vfs_list_mounts(mounts, 8);
-        for (int i = 0; i < n; i++) {
-            if (strcmp(mounts[i], "/") == 0) continue;
-            print_entry(mounts[i] + 1, 1, 0, 0, 0);
-        }
-    }
+    if (errno != 0) err(resolved, errno);
+    closedir(dir);
 }
 
 void app_main(void)

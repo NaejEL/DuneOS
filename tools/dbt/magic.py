@@ -154,6 +154,8 @@ _LETTER = ("a single-letter pin label whose quantity word is PIN; alone it "
 
 EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
+    "SYSBIN": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
+    "USERDATA": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "RP2350": "the chip's name, which prefixes the constants of arch/rp2350: chip facts, waived by name where the sweep finds one",
     "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
     "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",

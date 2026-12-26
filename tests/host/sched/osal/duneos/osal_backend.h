@@ -26,9 +26,18 @@ typedef struct {
 #define OSAL_SPINLOCK_INIT { 0u, 0u, 0u }
 
 typedef struct {
-    dsched_task_t t;
-    uint8_t       owned;
+    int   err;
+    void *keys;
+    void *thread;
+} osal_task_local_t;
+
+typedef struct {
+    dsched_task_t     t;
+    uint8_t           owned;
+    osal_task_local_t local;
 } osal_static_tcb_t;
+
+void osal_set_task_end_hook(void (*fn)(osal_task_t task));
 
 typedef struct { dsched_sem_t sem; } osal_static_sem_t;
 

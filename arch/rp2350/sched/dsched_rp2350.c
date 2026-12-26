@@ -80,11 +80,27 @@ void dsched_port_ipi(unsigned core)
     }
 }
 
+/* The second doorbell flag is the kernel's, to hold this core still during a flash write (arch/rp2350/kernel). */
+#define BELL_PARK 2u
+
+__attribute__((weak)) void dsched_rp2350_bell_park(void)
+{
+}
+
+void dsched_rp2350_ring_park(void)
+{
+    RP2350_SIO_FENCE();
+    RP2350_SIO(SIO_DOORBELL_OUT_SET) = BELL_PARK;
+}
+
 void dsched_rp2350_bell_irq(void)
 {
     uint32_t flags = RP2350_SIO(SIO_DOORBELL_IN_CLR);
     RP2350_SIO(SIO_DOORBELL_IN_CLR) = flags;
     RP2350_SIO_FENCE();
+    if (flags & BELL_PARK) {
+        dsched_rp2350_bell_park();
+    }
     dsched_irq_t s = dsched_port_irq_off();
     dsched_on_ipi();
     dsched_port_irq_restore(s);

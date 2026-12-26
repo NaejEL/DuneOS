@@ -94,6 +94,7 @@ This directory holds DuneOS' Architecture Decision Records (ADRs) — short, dat
 | [087](087-terminal-line-discipline.md) | The console is a terminal: the kernel takes Ctrl-C and stops the foreground | Proposed 2026-12-25 | One static terminal (about 288 B) claimed by a shell with `TIOCSCTTY`; a pure `n_tty` unit (`ISIG`, `VINTR`, `NOFLSH`, `ICRNL`); taking a byte and examining it is one step under a spinlock; a foreground child reads fd 0 through it, a job gets `EIO`, the owner's prompt reads `0x03` as data and its wait answers `-EINTR` once; the USB Serial/JTAG console polls with no wait. Extends [059](059-shell-spawn-and-wait.md), [060](060-stop-is-a-request.md), [062](062-native-vfs.md), [066](066-processes-without-fork.md), [083](083-linux-userland-names-and-formats.md). No ABI change. |
 | [088](088-scheduler-port-armv8m-rp2350.md) | The scheduler port for the cores of the RP2350 | Accepted 2026-12-26 | Three layers: instruction set, chip, image |
 | [089](089-scheduler-port-lx7-esp32s3.md) | The scheduler port for the Xtensa LX7 cores of the ESP32-S3 | Accepted 2026-12-26 | One interrupt level, windows spilled only by a switch, coprocessors on demand, RAM-only images |
+| [090](090-duneos-on-the-rp2350.md) | DuneOS on the RP2350, without an SDK underneath | Accepted 2026-12-26 | One source list, kernel in flash, always back to the ROM drive |
 
 ## Reading order for new contributors
 

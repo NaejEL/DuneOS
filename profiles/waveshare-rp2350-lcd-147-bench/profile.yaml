@@ -1,0 +1,20 @@
+name: waveshare-rp2350-lcd-147-bench
+board: waveshare-rp2350-lcd-147
+description: "Waveshare RP2350, 1.47 inch screen: the shell, and the test apps of a board run"
+apps_flash:
+- {group: cli-core}
+- usb_shell
+- sha256sum
+- test_float
+- test_hang
+- test_lockup
+- test_posix_libc
+- test_posix_signals
+- test_posix_threads
+- test_pthread
+- test_spawn
+init_flash:
+- path: /bin/usb_shell.dap
+  restart: always
+apps_sd: []
+init_sd: []

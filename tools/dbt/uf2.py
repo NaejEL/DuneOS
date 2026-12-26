@@ -11,6 +11,7 @@ FLAG_FAMILY_ID = 0x00002000
 FAMILY_RP2350_ARM_S = 0xE48BFF59
 FAMILY_RP2350_RISCV = 0xE48BFF5A
 PAYLOAD = 256
+SECTOR = 4096
 BLOCK = 512
 
 FLASH_BASE, FLASH_END = 0x10000000, 0x12000000
@@ -41,6 +42,24 @@ def make_uf2(address: int, data: bytes, family: int = FAMILY_RP2350_ARM_S) -> by
                            address + n * PAYLOAD, PAYLOAD, n, blocks, family)
         out += chunk.ljust(476, b"\0")
         out += struct.pack("<I", MAGIC_END)
+    return bytes(out)
+
+
+def make_sparse_uf2(address: int, data: bytes, family: int = FAMILY_RP2350_ARM_S) -> bytes:
+    """`data` at a flash `address`, without the 4 KB sectors that hold only ones: a sector no block names keeps
+    what it had, which is what an unused block of a file system may do. One transfer for the boot ROM."""
+    if address % SECTOR or not FLASH_BASE <= address <= address + len(data) <= FLASH_END:
+        raise Uf2Error(f"{address:#x}+{len(data):#x} is not whole sectors inside flash")
+    data = data.ljust(-(-len(data) // SECTOR) * SECTOR, b"\xff")
+    pages = [off + n for off in range(0, len(data), SECTOR) if data[off:off + SECTOR].strip(b"\xff")
+             for n in range(0, SECTOR, PAYLOAD)]
+    if not pages:
+        raise Uf2Error("no data")
+    out = bytearray()
+    for n, off in enumerate(pages):
+        out += struct.pack("<IIIIIIII", MAGIC_START0, MAGIC_START1, FLAG_FAMILY_ID, address + off, PAYLOAD, n,
+                           len(pages), family)
+        out += data[off:off + PAYLOAD].ljust(476, b"\0") + struct.pack("<I", MAGIC_END)
     return bytes(out)
 
 

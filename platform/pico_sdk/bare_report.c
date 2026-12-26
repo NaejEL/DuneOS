@@ -43,6 +43,11 @@ int bare_report_take(bare_report_t *out)
     return 1;
 }
 
+int bare_report_pending(void)
+{
+    return kept_report.magic == BARE_REPORT_MAGIC;
+}
+
 void bare_kept_state_store(const bare_kept_state_t *s)
 {
     bare_kept_state_t local = *s;
