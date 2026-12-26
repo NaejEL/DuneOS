@@ -390,6 +390,44 @@ def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
     return subprocess.run(cmd, cwd=build_dir).returncode
 
 
+RAM_IMAGE_CPUS = ("esp32s3",)
+
+
+def build_ram_image(build_dir: Path, image: str, stream=None) -> int:
+    """Build a test image that lives in SRAM only (_esp_image.IMAGES). Returns the exit code."""
+    from . import _esp_image
+    if image not in _esp_image.IMAGES:
+        print(f"ERROR: no test image {image!r} (one of {', '.join(_esp_image.IMAGES)}).", file=sys.stderr)
+        return 1
+    idf_root = find_toolchain_root()
+    if not idf_root:
+        sys.exit("ERROR: ESP-IDF not found. Run 'dbt setup'.")
+    try:
+        return _esp_image.build(idf_root, build_dir, find_compiler("xtensa-esp32s3", "esp32s3"), image, stream=stream)
+    except _esp_image.ImageError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+def load_ram_image(build_dir: Path, port: str, baud: int, reset: list[str]) -> int:
+    """Load a built test image in SRAM through the boot ROM and start it. Nothing is written to flash."""
+    esptool = _find_esptool()
+    if not esptool:
+        sys.exit("ERROR: esptool not found — `pip install esptool` or set DUNEOS_ESPTOOL.")
+    image = build_dir / "image.bin"
+    if not image.exists():
+        print(f"ERROR: {image} is missing: build first.", file=sys.stderr)
+        return 1
+    cmd = [esptool, "--chip", "esp32s3", "--port", port, "--baud", str(baud), "--no-stub", *reset,
+           "load-ram", str(image)]
+    print("  " + " ".join(cmd))
+    rc = subprocess.run(cmd).returncode
+    if rc != 0:
+        print("  The image was not started and flash was not touched. If esptool does not know `load-ram`, it is "
+              "older than the version in tools/constraints.txt.", file=sys.stderr)
+    return rc
+
+
 def _find_esptool() -> str | None:
     """Locate esptool via DUNEOS_ESPTOOL, the current venv, or PATH."""
     override = os.environ.get("DUNEOS_ESPTOOL")
