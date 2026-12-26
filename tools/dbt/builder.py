@@ -1,4 +1,5 @@
 import enum
+import functools
 import hashlib
 import json
 import os
@@ -364,6 +365,22 @@ def check_app_relocs(elf: Path) -> bool:
     return not bad
 
 
+@functools.lru_cache(maxsize=1)
+def build_id() -> str:
+    """The git short hash of the tree an app is built from, `+dirty` when it has uncommitted changes.
+    A recording header carries it, so a run file says which code balanced the robot."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(DUNEOS_ROOT), *args], capture_output=True, text=True)
+    try:
+        head = git("rev-parse", "--short", "HEAD")
+        if head.returncode != 0:
+            return "unknown"
+        dirty = git("status", "--porcelain", "--untracked-files=no")
+        return head.stdout.strip() + ("+dirty" if dirty.returncode == 0 and dirty.stdout.strip() else "")
+    except OSError:
+        return "unknown"
+
+
 def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
                  tc: dict) -> BuildResult:
     build_dir = app_dir / APP_BUILD_DIR
@@ -449,10 +466,11 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # The app's own name, for DUNEOS_SHARE_PATH. Never reaches the libdune archive,
     # whose cache key is the flag set alone.
     name_define = f"-DDUNEOS_APP_NAME={json.dumps(str(manifest['name']))}"
+    id_define = f"-DDUNEOS_BUILD_ID={json.dumps(build_id())}"
     objects = []
     for src in sources:
         obj = build_dir / (src.stem + ".o")
-        compile_cmd = ([str(cc)] + cflags + [name_define] + includes + stack_flags
+        compile_cmd = ([str(cc)] + cflags + [name_define, id_define] + includes + stack_flags
                        + ["-c", str(src), "-o", str(obj)])
         print(f"  CC  {src.name}")
         try:

@@ -29,6 +29,7 @@ change ([release process](docs/dev/release.md)).
 - `subghz`: read, record and replay, with Flipper's files.
 - `nfc`: write a saved dump to a magic card.
 - `bala`: a self-balancing robot on the M5Bala base.
+- An app's thread can ask for its priority and core.
 - Addressable LEDs, with a colour library; the T-Embed's ring follows the encoder.
 - `/dev/klog` accepts writes, as Linux's `/dev/kmsg`.
 - One data directory per app, `share/<app>/`.
@@ -57,6 +58,10 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- An I2C device that does not answer holds the bus for a few milliseconds, not 50.
+- `battery_daemon` asks a gauge that does not answer less and less often.
+- `tail -f` carries on when the file is truncated.
+- `bala` stands with no settings file, and lets the wheels go when a sensor reading is missing and stays where it is moved.
 - A write the SD card refused is reported as an error.
 - An SD card left in the middle of a transfer by a reset is recovered.
 - An app stopped with a directory open no longer leaks it.
@@ -70,6 +75,10 @@ change ([release process](docs/dev/release.md)).
 ### Removed
 
 - `ir_read`, `ir_remote`, `nfc_read`, `subghz_replay`, `subghz_scan` and `btn_gpio`.
+
+## [0.23.0]
+
+Kernel ABI 23. The entries are under Unreleased until the release is cut.
 
 ## [0.22.0]
 

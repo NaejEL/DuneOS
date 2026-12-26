@@ -4,7 +4,7 @@
 BALA_DIR := $(ROOT)/apps/user/bala
 BALA_OFF := $(BALA_DIR)/offline
 LEDS_DIR := $(ROOT)/apps/user/bala_leds
-BALA_INC := -I$(BALA_DIR) -I$(BALA_OFF) -I$(ROOT)/sdk/control/include
+BALA_INC := -I$(BALA_DIR) -I$(BALA_OFF) -I$(ROOT)/sdk/control/include -I$(KINC)
 CONTROL  := $(ROOT)/sdk/control/control.c
 BALA_CORE := $(BALA_DIR)/bala_ctrl.c $(BALA_DIR)/bala_est.c $(BALA_DIR)/bala_model.c \
              $(BALA_DIR)/bala_frame.c $(BALA_DIR)/bala_trick.c
@@ -24,14 +24,17 @@ test_m5bala: test_m5bala.c $(ROOT)/sdk/motor/libm5bala.c $(ROOT)/sdk/motor/inclu
 BALA_REMOTE_SRC := $(BALA_DIR)/bala_remote.c $(BALA_DIR)/bala_cmd.c $(ROOT)/sdk/net/drive_remote.c $(ROOT)/sdk/net/httpd.c
 BALA_REMOTE_INC := -I$(ROOT)/sdk/net/include -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include -DHTTPD_PURE_ONLY -pthread
 
-test_bala_sim: test_bala_sim.c $(BALA_CORE) $(CONTROL) $(BALA_REMOTE_SRC) $(BALA_HDRS)
-	$(CC) $(CFLAGS) $(BALA_INC) $(BALA_REMOTE_INC) test_bala_sim.c $(BALA_CORE) $(BALA_REMOTE_SRC) $(CONTROL) -lm -o $@
+test_bala_sim: test_bala_sim.c $(BALA_CORE) $(BALA_DIR)/bala_conf.c $(CONTROL) $(BALA_HDRS)
+	$(CC) $(CFLAGS) $(BALA_INC) test_bala_sim.c $(BALA_CORE) $(BALA_DIR)/bala_conf.c $(CONTROL) -lm -o $@
 
 test_bala_ctrl: test_bala_ctrl.c $(BALA_CORE) $(BALA_DIR)/bala_keys.c $(CONTROL) $(BALA_HDRS)
 	$(CC) $(CFLAGS) $(BALA_INC) -I$(KINC) test_bala_ctrl.c $(BALA_CORE) $(BALA_DIR)/bala_keys.c $(CONTROL) -lm -o $@
 
 test_bala_cmd: test_bala_cmd.c $(BALA_DIR)/bala_cmd.c $(CONTROL) $(BALA_HDRS)
 	$(CC) $(CFLAGS) $(BALA_INC) test_bala_cmd.c $(BALA_DIR)/bala_cmd.c $(CONTROL) -lm -o $@
+
+test_bala_fmath: test_bala_fmath.c $(BALA_DIR)/bala_fmath.c $(BALA_HDRS)
+	$(CC) $(CFLAGS) $(BALA_INC) test_bala_fmath.c $(BALA_DIR)/bala_fmath.c -lm -o $@
 
 test_bala_conf: test_bala_conf.c $(BALA_DIR)/bala_conf.c $(BALA_DIR)/bala_frame.c $(CONTROL) $(BALA_HDRS)
 	$(CC) $(CFLAGS) $(BALA_INC) test_bala_conf.c $(BALA_DIR)/bala_conf.c $(BALA_DIR)/bala_frame.c -lm -o $@
@@ -71,6 +74,15 @@ test_bala_run: test_bala_run.c $(BALA_DIR)/bala_run.c $(BALA_DIR)/bala_cmd.c $(B
 	    test_bala_run.c $(BALA_DIR)/bala_run.c $(BALA_DIR)/bala_cmd.c $(BALA_DIR)/bala_log.c \
 	    $(BALA_DIR)/bala_conf.c $(BALA_CORE) $(CONTROL) -lm -o $@
 
+# The run recording on a fake card, and the main screen's plain words.
+test_bala_rec: test_bala_rec.c $(BALA_DIR)/bala_rec.c $(BALA_DIR)/bala_log.c $(BALA_DIR)/bala_conf.c $(BALA_DIR)/bala_frame.c \
+               $(BALA_CORE) $(CONTROL) $(BALA_HDRS) data/bala_run_sample.csv
+	$(CC) $(CFLAGS) $(BALA_INC) -pthread test_bala_rec.c $(BALA_DIR)/bala_rec.c $(BALA_DIR)/bala_log.c $(BALA_DIR)/bala_conf.c \
+	    $(BALA_CORE) $(CONTROL) -lm -o $@
+
+test_bala_screen: test_bala_screen.c $(BALA_DIR)/bala_screen.c $(BALA_HDRS)
+	$(CC) $(CFLAGS) $(BALA_INC) test_bala_screen.c $(BALA_DIR)/bala_screen.c -o $@
+
 # BALA-02: the remote's state machine and handlers on fake ops (bala_remote.c has no I/O of its own).
 test_bala_remote: test_bala_remote.c $(BALA_DIR)/bala_remote.c $(ROOT)/sdk/net/drive_remote.c \
                   $(ROOT)/sdk/net/httpd.c $(BALA_HDRS) $(ROOT)/sdk/net/include/duneos/httpd.h \
@@ -82,8 +94,8 @@ test_bala_remote: test_bala_remote.c $(BALA_DIR)/bala_remote.c $(ROOT)/sdk/net/d
 
 test_bala_remote_addrs: test_bala_remote_addrs.c $(BALA_DIR)/bala_remote_addrs.c $(BALA_DIR)/bala_remote_addrs.h \
                         $(BALA_HDRS) tassert.h
-	$(CC) $(CFLAGS) $(BALA_INC) -I$(ROOT)/sdk/net/include -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include \
-	    -Istubs test_bala_remote_addrs.c $(BALA_DIR)/bala_remote_addrs.c -o $@
+	$(CC) $(CFLAGS) -Istubs $(BALA_INC) -I$(ROOT)/sdk/net/include -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/motor/include \
+	    test_bala_remote_addrs.c $(BALA_DIR)/bala_remote_addrs.c -o $@
 
 # BALA-02: the test client's parser, URLs and statistics.
 test_bala_remote_client: test_bala_remote_client.c $(ROOT)/apps/user/test_bala_remote/tbr_core.c \

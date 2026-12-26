@@ -1,12 +1,7 @@
 # Balancing robot (M5Bala)
 
-Makes an M5Stack Core on an M5Bala base balance on its two wheels. It drives
-forward and back, turns, and does a few tricks, among them a 180 degree turn to the right.
-It reads the Core's inertial sensor (MPU9250) and the base's wheel encoders over I2C and
-drives the two motors at 100 Hz.
-
-It runs on the M5Stack Core with the base plugged in. Without the base the app says so and
-exits with the motors at zero.
+Makes an M5Stack Core on an M5Bala base balance on its two wheels, drive, turn and do a few tricks. It
+needs no settings file.
 
 ## Example
 
@@ -20,41 +15,66 @@ base: ok
 $ start launcher
 ```
 
-## Starting it
+## How to play
 
-Pick **bala** in the launcher, or run `bala` from the shell. The motors are **disabled** on
-every launch. The first seconds are a calibration of the gyro: keep the robot still.
+1. Unplug the USB cable and put the robot on the floor. Pick **bala** in the launcher and keep the robot
+   still until the screen says **STAND UP**.
+2. Hold it upright, steady. After a second of calm the wheels engage: let go.
+3. When it falls, the wheels stop. Stand it up again and hold it calm: it starts again by itself.
 
-`bala probe` never drives: it prints whether the sensor and the base answer
-(`imu: who=0x71 ok`, `base: ok`). `bala probe --watch <seconds>` prints one line every
-100 ms (acceleration, rotation rate, tilt, wheel counts, heading), which is how you check
-the signs by hand with the motors off. `bala probe --timing <n>` measures the control cycle.
+It only starts from a robot held upright and still, so nothing moves while you carry it. `bala --motors-off`
+starts with the motors off.
 
-The app's code is about 35 KB, more than the launcher leaves free in the code pool on the
-Core. Run `stop launcher` first and `start launcher` when you are done, for `bala` and for
-`bala probe` alike.
+## What the screen says
+
+| Headline | What to do |
+| --- | --- |
+| HOLD STILL | Keep the robot still while the gyro is calibrated |
+| STAND UP | Hold it upright and let go |
+| ARMING | Keep it upright |
+| RUN | Balancing; BACK stops |
+| FALLEN | Stand it up to try again |
+| MOTORS OFF | OK opens the menu: Enable motors |
+| BASE ASLEEP | Press the button on the base |
+| SENSOR PROBLEM | The sensor is not answering; it is retried |
+
+A base or a sensor that does not answer never ends the app: it is tried again every second, with the motors off.
+**No SD: not recording** shows when no card was found, **SD recording failed: see klog** when the card refused
+the file.
+
+## The base button
+
+The base falls asleep after a while without traffic; `bala` keeps it awake. If you switch it off, the screen
+shows **BASE ASLEEP**: press the button on the base and the robot goes back to **STAND UP**.
+
+## The balance point
+
+If the robot always drifts to one side, capture where it balances: with the motors **off**, hold
+the robot at the angle it balances at and press **C** (next) on the main screen. For
+`capture_time` (2 seconds) it averages the lean; if it did not move and the lean is within
+`trim_max`, the average becomes the `trim` in `bala.conf` and the learned trim restarts from 0.
+The status line says what happened, for instance **capture refused: moving**.
+
+`bala probe` never drives: it prints whether the sensor and the base answer. `bala probe --timing <n>` measures
+the control cycle. From a shell, run `stop launcher` first (both do not fit in memory) and `start launcher` after.
 
 ## Enabling the motors
 
-Two steps, both on the device, by a person:
+If they are off (`--motors-off`, or disabled from the menu), enable them in two steps, both on the device, by a person:
 
 1. Open the menu (hold button B) and pick **Enable motors**.
 2. Confirm on the second screen with button B.
 
-Enabling is never remembered: the next launch starts disabled again, and no setting or
-remote command can enable the motors. The status line always shows the state.
+Disabling is never remembered as a setting: no `bala.conf` key and no remote command can
+enable the motors. The status line always shows the state.
 
-## Balancing
+## When it stops by itself
 
-With the motors enabled, hold the robot upright and still. It arms after one second in
-which it stays within 3 degrees of upright, turns slower than 10 degrees per second and its
-wheels hardly move; any movement inside that second starts the wait again. The wheel output
-then ramps up over a quarter of a second.
+The motors go to zero when the robot leans past 40 degrees, when the sensor or the base has not answered for ten
+periods in a row, half a second after the wheels run free because it was lifted, or after two seconds at full force.
+A shorter silence only lets the wheels go until the next reading.
 
-The robot stops (motors at zero) when it leans past 40 degrees, when the control loop
-misses its timing, when the I2C bus fails three times in a row, or when the wheels run away
-or the output stays saturated for half a second, which is what happens when it is lifted
-off the ground while balancing. A fall can be armed again; a fault needs the app restarted.
+Push it gently, or carry it along the floor: it stays where you let it go.
 
 ## Buttons and menu
 
@@ -66,8 +86,8 @@ off the ground while balancing. A fall can be armed again; a fault needs the app
 | Hold B | open the menu | |
 | Back (hold A or C) | disable the motors if they are on, else exit | close the menu |
 
-The menu offers **Enable/Disable motors**, **Trim**, **Learn trim**, **Save settings**, the
-tricks, **Wheel test** and **Exit**.
+The menu offers **Enable/Disable motors**, **Trim**, **Learn trim**, **Save settings**, **Remote**
+and **Exit**.
 
 ## Trim
 
@@ -80,8 +100,8 @@ motors setting is never read from the file.
 
 ## Tricks
 
-Turn right or left by 90 or 180 degrees, spin 360 degrees to the right, and a step forward
-or back. A trick starts only while balancing, within 5 degrees of upright and nearly
+The phone remote (below) offers turns by 90 or 180 degrees, a 360 degree spin and a step
+forward or back; the menu on the robot does not. A trick starts only while balancing, within 5 degrees of upright and nearly
 still, and one at a time; otherwise the screen says why it was refused. A turn follows a
 smooth speed profile and ends on the measured heading. A fall, a fault, disabling the
 motors or a manual turn aborts it.
@@ -112,12 +132,8 @@ leaving the network stops the command within 0.3 s.
 - One person drives at a time. A second browser is told "another client is driving" until
   the first has been silent for 2 s.
 - Five wrong tokens in 10 s lock every client out for 10 s, the right token included.
-- The remote works beside WiFi on the M5Stack Core: the app's code sits in the part of the Core's memory that data cannot use, so it fits next to the station connection. Join the Core to your network with `wpa_cli select_network` first, then start `bala --remote`.
 - The remote shares the robot's memory with the network stack. Without enough free memory the
   row says why (for example `remote: ENOMEM`) and the robot is unaffected.
-
-The remote can also be tried without a browser: `test_bala_remote --host <addr> --token <t>
---pattern status|drive|badtoken|second` on another DuneOS board prints the answers and latency it saw.
 
 ## Stopping
 
@@ -137,7 +153,6 @@ On a base with LED bars, `bala` lights them from the robot's state. The bottom o
 | --- | --- | --- |
 | Fault, failed start or unusable gains | red, blinking fast | none |
 | Fallen | amber, blinking slowly | none |
-| A wheel test running | breathing | the marker below |
 | Calibrating | breathing, theme colour | the marker below |
 | Arming | fills from the bottom as the arming time passes | the marker below |
 | Driving | each bar fills with its wheel's share of the command; forward in the theme colour, backward in the opposite hue | the marker below |
@@ -147,14 +162,67 @@ On a base with LED bars, `bala` lights them from the robot's state. The bottom o
 
 The top pixel of each bar is a marker when it applies: red blinking when the remote connection was lost, amber blinking when the battery is at 25 % or less and discharging, steady when a remote driver is connected. Without a marker it is part of the bar.
 
-The test program `bala_leds` (in the `m5stack-core-led` image, so `bala` itself stays small) checks the lights without ever enabling the motors: `bala_leds demo [--hold <ms>]` walks the states with made-up values, and `bala_leds watch <s> [--off] [--gauge]` follows the live robot. In `bala.conf`, `leds = 0` turns the bars off (default 1) and `led_brightness = 1..100` sets their brightness in percent (default 40). If another app holds the strip, the screen shows `leds: busy` and `bala` retries every 2 seconds. The telemetry line ends with `led=<state>`. `bala_safe` darkens the bars at boot, since a reset leaves the last frame lit.
+`bala_leds demo` walks the lights with the motors off, `bala_leds watch <s>` follows the running robot (both in the `m5stack-core-led` image). `leds = 0` in `bala.conf` turns the bars off, `led_brightness` sets how bright they are.
+
+## Recordings
+
+When a card is in, every run is written to `/sd/bala/<run>-<part>.csv`: the settings, then one row per control
+period. `python3 tools/bala_try.py FILE.csv` sums one up on a PC. While the robot runs, the last rows are in
+`/tmp/bala.live`: `tail -f /tmp/bala.live`. The format is in [the developer page](DEVELOPING.md).
+
+## Settings: bala.conf
+
+`/data/bala/bala.conf` is optional: `key = value` lines, `#` starts a comment, read once at launch. The menu's
+**Save settings** and the balance-point capture write it. If a value is out of range, or the file is over 1536 bytes or
+does not end with a newline, the motors stay off at launch and the screen names the bad key; the menu can still enable them.
+
+| Key | Meaning and range |
+| --- | --- |
+| `rate` | control rate in Hz, 50..200 |
+| `fwd up` | board axes of the frame, one of +x -x +y -y +z -z |
+| `gyro_sign yaw_sign motor_sign` | +1 or -1 |
+| `swap` | 0 or 1 |
+| `est` | kalman or comp |
+| `learn_trim` | 0 or 1 |
+| `trim` | user trim in degrees, within +-trim_max (default 0) |
+| `v_cmd_max` | m/s at a full speed command, 0.05..1 (default 0.12) |
+| `w_cmd_max` | rad/s at a full turn command, 0.2..4 |
+| `dz_factor` | dead-zone compensation factor, 0..3 (default 1.2); 0 adds no lift at all |
+| `cmd_timeout` | ms a command source may stay silent, 100..2000 |
+| `remote` | 0 or 1, serve the web remote from launch (default 0) |
+| `remote_port` | TCP port of the web remote, 1..65535 (default 80) |
+| `leds` | 0 or 1: light the LED bars (default 1) |
+| `led_brightness` | percent of full output, 1..100 (default 40) |
+| `arm_lean` | degrees from upright the robot arms within, 1..30 (default 10) |
+| `arm_rate` | deg/s of tilt rate it arms below, 1..60 (default 10) |
+| `arm_time` | ms it must stay calm to arm, 200..5000 (default 1000) |
+| `fall_lean` | degrees past which it has fallen, 15..80 (default 40) |
+| `calib_still` | rad/s of gyro swing a still robot shows, 0.005..1 (default 0.03) |
+| `calib_hand` | rad/s accepted after 3 tries, held by hand, 0.03..3 (default 0.5) |
+| `gain` | percent of the balance gains, fixed for the run, 30..200 (default 100) |
+| `arm_speed` | m/s of wheel speed it arms below, 0.01..1 (default 0.1) |
+| `ramp` | seconds the output takes to come up after arming, 0.05..2 (default 0.25) |
+| `hot_time` | seconds with the wheels at full speed and the lean still before the robot counts as lifted, 0.1..5 (default 0.5); saturated in any other way it gets four times as long |
+| `runaway` | percent of the top speed that counts as too fast, 50..100 (default 90) |
+| `dt_max` | control periods a late step may last before it is a fall, 1.5..10 (default 10) |
+| `i2c_fail` | periods in a row without a reading before it is a fall, 1..20 (default 10) |
+| `trim_step` | degrees of one trim press, 0.01..1 (default 0.1) |
+| `trim_max` | degrees the trim, the learned trim and the capture are bounded by, 1..30 (default 10) |
+| `trim_rate` | deg/s the learned trim moves at most, 0.02..2 (default 0.2) |
+| `trim_freeze` | degrees of lean from the balance point past which the trim stops learning, unless the robot has stood still for arm_time, 0.5..30 (default 5) |
+| `rec_buf_ms` | ms of samples the recording buffer holds, 200..5000 (default 1500) |
+| `rec_chunk` | bytes in one write of the recording, 256..2048 (default 1024) |
+| `rec_split_kb` | KiB after which a recording continues in a new file, 64..4096 (default 512) |
+| `live_kb` | KiB of RAM the live file `/tmp/bala.live` may hold, 0 is off, 0..16 (default 4) |
+| `keepalive_ms` | ms between the keep-awake actions, 0 turns both off, 0..10000 (default 500) |
+| `keep_mode` | which keep-awake actions run: 1 a zero write to the base, 2 the power chip's boost keep-on (put back at exit), 3 both, 0..3 (default 3) |
+| `retry_ms` | ms between tries to reach a silent base or IMU, 200..10000 (default 1000) |
+| `capture_time` | ms the robot is held still to capture the balance point, 500..10000 (default 2000) |
+| `k_pos` `k_vel` `k_lean` `k_rate` `k_prev` | percent of the solved gain of one term (position, speed, lean, lean rate, previous output), 0..300 (default 60, 75, 32, 28, 52) |
+| `rearm` | 0 or 1: with 0 a robot that fell stays off until `bala` is started again (default 1) |
+| `max_run_s` | seconds of balancing in all, after which `bala` stops the motors, closes the recording and exits, 0..600; 0 is no limit (default 0) |
 
 ## Telemetry
 
-While running, `/tmp/bala.txt` holds one line: mode, motors, tilt, trim, heading,
-position, speed, both outputs, the longest control cycle, overruns, I2C errors and the
-calibration. The file has to exist before `bala` starts, because the app holds a large
-memory pool and `/tmp` refuses to create a new file when memory is that low: run
-`echo ready > /tmp/bala.txt` first (the app tells you on screen when it cannot write it).
-After a fall or a fault, the last two seconds are written to
-`/sd/bala/fault-<n>.csv` when an SD card is mounted.
+While it runs, `/tmp/bala.txt` holds one line with the state. Create it before (`echo ready > /tmp/bala.txt`): the
+app takes its memory first, and `/tmp` may then have no room for a new file.

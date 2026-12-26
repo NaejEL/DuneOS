@@ -68,6 +68,7 @@ void bala_frame_counts(const bala_frame_t *f, int e0, int e1, int *left, int *ri
 static int to_pwm(float u, int sign)
 {
     float v = u * 255.0f * (float)sign;
+    if (!(v == v)) return 0;
     if (v > 255.0f) v = 255.0f;
     if (v < -255.0f) v = -255.0f;
     return (int)lrintf(v);

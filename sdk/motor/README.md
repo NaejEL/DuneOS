@@ -54,3 +54,16 @@ m5bala_stop(fd);
 ```
 
 Always zero the motors on every exit path of an app that drives them.
+
+## Keeping the base awake
+
+The base goes to sleep after a while without traffic. `bala` does two things about it, chosen by `keep_mode` in
+`bala.conf` (3, both, by default), every `keepalive_ms`:
+
+| `keep_mode` bit | Action |
+| --- | --- |
+| 1 | Writes the motors, 0 when it is not driving |
+| 2 | `m5bala_boost_keep_on()`: asks the Core's power chip to keep its output on, except while balancing |
+
+The register and bit of the power chip are recalled from M5Stack's `setPowerBoostKeepOn()` and not confirmed by a
+document. Only that bit is written, and it is read back.

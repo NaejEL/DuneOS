@@ -42,9 +42,39 @@ int smbus_read_i2c_block(int fd, uint8_t addr, uint8_t command, uint8_t *buf, ui
     return len;
 }
 
+/* The power chip: one register behind the byte-data calls. */
+static struct {
+    uint8_t reg, last_w;
+    int     reads, writes, rd_fail, wr_fail;
+    bool    stuck;                /* a write is acknowledged and changes nothing */
+    uint8_t addr, cmd;
+} ip;
+
+int smbus_read_byte_data(int fd, uint8_t addr, uint8_t command)
+{
+    (void)fd;
+    ip.addr = addr;
+    ip.cmd = command;
+    ip.reads++;
+    return ip.rd_fail ? ip.rd_fail : ip.reg;
+}
+
+int smbus_write_byte_data(int fd, uint8_t addr, uint8_t command, uint8_t value)
+{
+    (void)fd;
+    ip.addr = addr;
+    ip.cmd = command;
+    ip.writes++;
+    ip.last_w = value;
+    if (ip.wr_fail) return ip.wr_fail;
+    if (!ip.stuck) ip.reg = value;
+    return 0;
+}
+
 static void reset(void)
 {
     memset(&g, 0, sizeof(g));
+    memset(&ip, 0, sizeof(ip));
 }
 
 static void test_the_write_frame(void)
@@ -149,8 +179,52 @@ static void test_probe_accepts_any_answer_and_reports_silence(void)
     CHECK_INT(m5bala_probe(3), -ENXIO);
 }
 
+/* The constants are recalled, not fetched (see libm5bala.c): the test pins what the code does with
+ * them, not that the chip agrees. */
+static void test_the_boost_keep_on_changes_only_its_bit_and_reports_the_old_one(void)
+{
+    reset();
+    ip.reg = 0xB5;                                    /* bit 1 clear, others arbitrary */
+    CHECK_INT(m5bala_boost_keep_on(3, true), 0);
+    CHECK_INT(ip.addr, 0x75);
+    CHECK_INT(ip.cmd, 0x00);
+    CHECK_INT(ip.reg, 0xB5 | 0x02);
+    CHECK_INT(ip.writes, 1);
+    CHECK_INT(ip.reads, 2);                            /* the read and the read-back */
+
+    CHECK_INT(m5bala_boost_keep_on(3, true), 1);       /* already on: read only, no write */
+    CHECK_INT(ip.writes, 1);
+
+    CHECK_INT(m5bala_boost_keep_on(3, false), 1);      /* put back */
+    CHECK_INT(ip.reg, 0xB5);
+    CHECK_INT(ip.last_w, 0xB5);
+    CHECK_INT(m5bala_boost_keep_on(3, false), 0);
+    CHECK_INT(ip.writes, 2);
+}
+
+static void test_the_boost_keep_on_checks_by_reading_back_and_reports_bus_errors(void)
+{
+    reset();
+    ip.reg = 0x40;
+    ip.stuck = true;
+    CHECK_INT(m5bala_boost_keep_on(3, true), -EIO);
+    CHECK_INT(ip.writes, 1);
+
+    reset();
+    ip.rd_fail = -ENXIO;
+    CHECK_INT(m5bala_boost_keep_on(3, true), -ENXIO);
+    CHECK_INT(ip.writes, 0);
+
+    reset();
+    ip.wr_fail = -EIO;
+    CHECK_INT(m5bala_boost_keep_on(3, true), -EIO);
+    CHECK_INT(ip.reads, 1);
+}
+
 int main(void)
 {
+    test_the_boost_keep_on_changes_only_its_bit_and_reports_the_old_one();
+    test_the_boost_keep_on_checks_by_reading_back_and_reports_bus_errors();
     test_probe_accepts_any_answer_and_reports_silence();
     test_the_write_frame();
     test_the_write_is_clamped();

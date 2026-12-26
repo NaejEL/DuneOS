@@ -18,10 +18,15 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+/* source: m5stack/M5Stack src/utility/Power.cpp (battery status reads), see the header comment */
 #define IP5306_REG_READ0  0x70
+/* source: m5stack/M5Stack src/utility/Power.cpp (charge-full read) */
 #define IP5306_REG_READ1  0x71
+/* source: m5stack/M5Stack src/utility/Power.cpp (battery level read) */
 #define IP5306_REG_READ3  0x78
+/* source: m5stack/M5Stack src/utility/Power.cpp, READ0 bit 3 */
 #define IP5306_CHARGING   0x08
+/* source: m5stack/M5Stack src/utility/Power.cpp, READ1 bit 3 */
 #define IP5306_FULL       0x08
 
 struct battery_handle {

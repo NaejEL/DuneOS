@@ -1,12 +1,16 @@
 #include "i2c_bus.h"
 #include "duneos/hal_i2c.h"
 #include "board_config.h"
+#include "duneos/osal.h"
 
 #include <errno.h>
 
 static duneos_hal_i2c_t *s_bus = NULL;
 
-int i2c_bus_init(void)
+/* A transfer holds this for its whole length, so a reinit never frees a handle one is using. */
+static osal_mutex_t s_lock;
+
+static int bus_open(void)
 {
     duneos_hal_i2c_config_t cfg = {
         .port    = 0,
@@ -18,7 +22,7 @@ int i2c_bus_init(void)
     return s_bus ? 0 : -1;
 }
 
-void i2c_bus_deinit(void)
+static void bus_close(void)
 {
     if (s_bus) {
         duneos_hal_i2c_deinit(s_bus);
@@ -26,15 +30,43 @@ void i2c_bus_deinit(void)
     }
 }
 
-int i2c_bus_reinit(void)
+static void lock(void)
 {
-    i2c_bus_deinit();
-    return i2c_bus_init();
+    if (s_lock) (void)osal_mutex_lock(s_lock);
 }
 
-int i2c_transfer(const struct i2c_msg *msgs, int num)
+static void unlock(void)
 {
-    if (!msgs || num <= 0) { errno = EINVAL; return -1; }
+    if (s_lock) (void)osal_mutex_unlock(s_lock);
+}
+
+int i2c_bus_init(void)
+{
+    if (!s_lock) s_lock = osal_mutex_create();
+    lock();
+    int rc = bus_open();
+    unlock();
+    return rc;
+}
+
+void i2c_bus_deinit(void)
+{
+    lock();
+    bus_close();
+    unlock();
+}
+
+int i2c_bus_reinit(void)
+{
+    lock();
+    bus_close();
+    int rc = bus_open();
+    unlock();
+    return rc;
+}
+
+static int transfer_locked(const struct i2c_msg *msgs, int num)
+{
     if (!s_bus)            { errno = ENODEV; return -1; }
 
     /* Common combined case: a write of the register pointer immediately
@@ -65,4 +97,15 @@ int i2c_transfer(const struct i2c_msg *msgs, int num)
         done++;
     }
     return done;
+}
+
+int i2c_transfer(const struct i2c_msg *msgs, int num)
+{
+    if (!msgs || num <= 0) { errno = EINVAL; return -1; }
+    lock();
+    int rc = transfer_locked(msgs, num);
+    int e = errno;
+    unlock();
+    errno = e;
+    return rc;
 }

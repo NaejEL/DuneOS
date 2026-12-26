@@ -12,8 +12,7 @@
 typedef enum {
     BALA_SCREEN_MAIN = 0,
     BALA_SCREEN_MENU,
-    BALA_SCREEN_CONFIRM_ENABLE,
-    BALA_SCREEN_CONFIRM_WHEEL
+    BALA_SCREEN_CONFIRM_ENABLE
 } bala_screen_t;
 
 typedef enum {
@@ -28,7 +27,8 @@ typedef enum {
     BALA_ACT_CONFIRM,
     BALA_ACT_CANCEL,
     BALA_ACT_DISABLE_MOTORS,
-    BALA_ACT_EXIT
+    BALA_ACT_EXIT,
+    BALA_ACT_CAPTURE         /* NEXT with the motors off: capture the balance point */
 } bala_action_t;
 
 /* `balancing`: the controller is ARMING or RUN. `intent` is an INPUT_INTENT_* value. */

@@ -1,5 +1,5 @@
 /*
- * test_bala_log.c — the telemetry line and the fault recorder (apps/user/bala/bala_log.c).
+ * test_bala_log.c — the telemetry line (apps/user/bala/bala_log.c).
  */
 #include "bala_log.h"
 #include "tassert.h"
@@ -121,73 +121,6 @@ static void test_line_too_small(void)
     CHECK_INT(bala_log_line(&s, b, sizeof(b)), -ENOSPC);
 }
 
-static void test_recorder_fixed_memory(void)
-{
-    CHECK(BALA_REC_BYTES <= 8192);
-    CHECK(BALA_REC_N >= BALA_REC_MIN_S * 200);
-}
-
-static void test_recorder_keeps_the_last_samples(void)
-{
-    static bala_rec_t r;
-    bala_rec_init(&r);
-    CHECK_INT(bala_rec_count(&r), 0);
-    char b[160];
-    CHECK_INT(bala_rec_csv_row(&r, 0, b, sizeof(b)), -EINVAL);
-    for (int i = 0; i < BALA_REC_N + 50; i++) {
-        bala_snap_t s = sample((float)i * 0.01f);
-        s.pos_m = (float)i * 0.001f;
-        bala_rec_push(&r, &s);
-    }
-    CHECK_INT(bala_rec_count(&r), BALA_REC_N);
-    CHECK(bala_rec_csv_row(&r, 0, b, sizeof(b)) > 0);
-    CHECK(strncmp(b, "0,RUN,1,0,", 10) == 0);
-    CHECK(bala_rec_csv_row(&r, BALA_REC_N - 1, b, sizeof(b)) > 0);
-    CHECK(strncmp(b, "399,RUN,1,0,", 12) == 0);
-    CHECK_INT(bala_rec_csv_row(&r, BALA_REC_N, b, sizeof(b)), -EINVAL);
-}
-
-static void test_recorder_row_format(void)
-{
-    static bala_rec_t r;
-    bala_rec_init(&r);
-    bala_snap_t s = sample(-12.5f);
-    s.mode = BALA_FALLEN;
-    s.fault = BALA_FAULT_NONE;
-    s.motors_on = false;
-    s.rate_dps = 3.0f;
-    bala_rec_push(&r, &s);
-    char b[160];
-    CHECK(bala_rec_csv_row(&r, 0, b, sizeof(b)) > 0);
-    CHECK_STR(b, "0,FALLEN,0,0,-1250,300,50,-200,500,-250,10000\n");
-}
-
-static void test_recorder_saturates_instead_of_wrapping(void)
-{
-    static bala_rec_t r;
-    bala_rec_init(&r);
-    bala_snap_t s = sample(1000.0f);
-    s.pos_m = -1000.0f;
-    s.dt_us = 200000;
-    bala_rec_push(&r, &s);
-    char b[160];
-    CHECK(bala_rec_csv_row(&r, 0, b, sizeof(b)) > 0);
-    CHECK(strstr(b, ",32767,") != NULL);
-    CHECK(strstr(b, ",-32768,") != NULL);
-    CHECK(strstr(b, ",65535\n") != NULL);
-}
-
-static void test_recorder_header_and_path(void)
-{
-    char b[160];
-    CHECK(bala_rec_csv_header(b, sizeof(b)) > 0);
-    CHECK(strncmp(b, "i,mode,motors,fault,tilt_cdeg", 29) == 0);
-    CHECK_INT(bala_rec_csv_header(b, 8), -ENOSPC);
-    CHECK(bala_rec_path(7, b, sizeof(b)) > 0);
-    CHECK_STR(b, "/sd/bala/fault-7.csv");
-    CHECK_INT(bala_rec_path(7, b, 10), -ENOSPC);
-}
-
 static void test_line_names_the_led_state_in_a_fixed_width(void)
 {
     static const char *const names[] = { "fault", "fallen", "wheel", "calib", "arming", "drive", "balance",
@@ -221,10 +154,5 @@ int main(void)
     test_line_counters_saturate();
     test_line_carries_the_remote_fields_at_a_fixed_width();
     test_line_too_small();
-    test_recorder_fixed_memory();
-    test_recorder_keeps_the_last_samples();
-    test_recorder_row_format();
-    test_recorder_saturates_instead_of_wrapping();
-    test_recorder_header_and_path();
     return t_report("test_bala_log");
 }

@@ -226,11 +226,41 @@ static void test_b_every_violation_restarts_the_window(void)
     }
 }
 
+/* dz_factor 0 is no lift at all: the command equals the controller's output, small or large; the default lifts it. */
+static void test_dz_factor_zero_adds_no_lift(void)
+{
+    for (int zero = 0; zero < 2; zero++) {
+        rig_t r;
+        memset(&r, 0, sizeof(r));
+        bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
+        if (zero) cfg.dz_factor = 0.0f;
+        bala_ctrl_init(&r.c, &cfg);
+        r.in.imu.acc_norm = 1.0f;
+        r.in.dt = DT;
+        r.in.i2c_ok = true;
+        r.in.calibrated = true;
+        r.in.motors_enabled = true;
+        r.in.imu.lean = 1.5f * DEG;
+        rig_arm(&r);
+        float worst = 0.0f, biggest_u = 0.0f;
+        for (int i = 0; i < 200; i++) {
+            r.in.imu.lean = (1.5f + 0.02f * (float)i) * DEG;
+            rig_step(&r);
+            float d = fabsf(r.out.c_l - r.out.u_l);
+            if (d > worst) worst = d;
+            if (fabsf(r.out.u_l) > biggest_u) biggest_u = fabsf(r.out.u_l);
+        }
+        CHECK(biggest_u > 0.1f);
+        if (zero) CHECK(worst == 0.0f);
+        else CHECK(worst > 0.01f);
+    }
+}
+
 static void test_c_output_ramps_from_zero(void)
 {
     rig_t r;
     rig_init(&r, BALA_EST_COMP);
-    r.in.imu.lean = 2.5f * DEG;
+    r.in.imu.lean = 1.5f * DEG;
     rig_arm(&r);
     float u[120];
     for (int i = 0; i < 120; i++) {
@@ -240,7 +270,7 @@ static void test_c_output_ramps_from_zero(void)
     float final = u[119];
     CHECK(final > 0.05f);
     CHECK(u[0] < 0.2f * final);
-    CHECK(u[11] < 0.6f * final);
+    CHECK(u[11] < 0.65f * final);          /* the ramp's own shape is 0.632 at step 11; the dead-zone lift pulled it to 0.585 when the outputs were small */
     for (int i = 1; i < 24; i++) CHECK(u[i] >= u[i - 1]);
     for (int i = 0; i < 120; i++) CHECK(u[i] <= 1.05f * final);
 }
@@ -266,88 +296,244 @@ static void test_d_fall_stops_and_rearming_needs_the_window(void)
     CHECK(n >= 30 && n < 100);
 }
 
-static void test_e_bad_dt_faults_for_good(void)
+/* The same recovery for every fault: a fall that zeroes the output in the step it happens, and a
+ * robot that arms again once it is upright and calm for arm_s. */
+static void expect_rearms(rig_t *r)
+{
+    CHECK_INT(r->c.mode, BALA_FALLEN);
+    CHECK(out_is_zero(&r->out));
+    CHECK(r->out.computed);
+    r->in.dt = DT;
+    r->in.i2c_ok = true;
+    r->in.imu.lean = 0.0f;
+    r->in.imu.lean_rate = 0.0f;
+    for (int i = 0; i < 300 && r->c.mode == BALA_FALLEN; i++) rig_step(r);
+    CHECK(r->c.mode == BALA_IDLE || r->c.mode == BALA_ARMING);
+    CHECK(out_is_zero(&r->out));
+    int n = rig_arm(r);
+    CHECK(n >= 90 && n <= 250);
+    CHECK_INT(r->c.mode, BALA_RUN);
+    CHECK_INT(r->c.fault, BALA_FAULT_NONE);
+}
+
+static void test_e_every_fault_is_a_fall_cleared_by_standing_up(void)
 {
     for (int kind = 0; kind < 2; kind++) {
         rig_t r;
         rig_init(&r, BALA_EST_COMP);
         rig_arm(&r);
         rig_run(&r, 0.3f);
-        r.in.dt = kind == 0 ? 0.0f : 3.0f * DT;
+        r.in.dt = kind == 0 ? 0.0f : 10.5f * DT;
         rig_step(&r);
-        CHECK_INT(r.c.mode, BALA_FAULT);
         CHECK_INT(r.c.fault, BALA_FAULT_DT);
-        CHECK(out_is_zero(&r.out));
-        r.in.dt = DT;
-        rig_run(&r, 5.0f);
-        CHECK_INT(r.c.mode, BALA_FAULT);
-        CHECK(out_is_zero(&r.out));
+        expect_rearms(&r);
     }
     rig_t r;
     rig_init(&r, BALA_EST_COMP);
     rig_arm(&r);
-    r.in.dt = 2.4f * DT;
+    r.in.dt = 9.5f * DT;
     rig_step(&r);
     CHECK_INT(r.c.mode, BALA_RUN);
     r.in.dt = -DT;
     rig_step(&r);
-    CHECK_INT(r.c.mode, BALA_FAULT);
-}
+    CHECK_INT(r.c.fault, BALA_FAULT_DT);
+    expect_rearms(&r);
 
-static void test_f_i2c_failures(void)
-{
-    rig_t r;
     rig_init(&r, BALA_EST_COMP);
     rig_arm(&r);
     rig_run(&r, 0.3f);
-    for (int n = 1; n <= 2; n++) {
-        r.in.i2c_ok = false;
-        rig_step(&r);
-        CHECK(!r.out.computed);
-        CHECK_INT(r.c.mode, BALA_RUN);
-        if (n == 1) {
-            r.in.i2c_ok = true;
-            rig_step(&r);
-            CHECK(r.out.computed);
-        }
-    }
-    r.in.i2c_ok = true;
-    rig_run(&r, 0.1f);
-    CHECK_INT(r.c.mode, BALA_RUN);
-    CHECK(r.out.computed);
-
     r.in.i2c_ok = false;
-    rig_step(&r);
-    rig_step(&r);
-    CHECK_INT(r.c.mode, BALA_RUN);
-    rig_step(&r);
-    CHECK_INT(r.c.mode, BALA_FAULT);
+    for (int i = 0; i < 10; i++) rig_step(&r);
     CHECK_INT(r.c.fault, BALA_FAULT_I2C);
-    CHECK(out_is_zero(&r.out));
-    r.in.i2c_ok = true;
-    rig_run(&r, 1.0f);
-    CHECK_INT(r.c.mode, BALA_FAULT);
-}
+    expect_rearms(&r);
 
-static void test_g_runaway_faults_after_half_a_second(void)
-{
-    rig_t r;
     rig_init(&r, BALA_EST_COMP);
     rig_arm(&r);
     rig_run(&r, 0.3f);
-    int sat_from = -1, fault_at = -1;
-    for (int i = 0; i < 400 && fault_at < 0; i++) {
-        float target = i < 30 ? 30.0f * (float)(i + 1) / 30.0f : 30.0f;
+    r.in.write_dead = true;
+    rig_step(&r);
+    CHECK_INT(r.c.fault, BALA_FAULT_I2C);
+    r.in.write_dead = false;
+    expect_rearms(&r);
+
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    for (int i = 0; i < 400 && r.c.fault != BALA_FAULT_RUNAWAY; i++) {
+        float target = i < 30 ? (float)(i + 1) : 30.0f;
         r.in.imu.lean_rate = (target * DEG - r.in.imu.lean) / DT;
         r.in.imu.lean = target * DEG;
         rig_step(&r);
-        if (sat_from < 0 && r.out.saturated) sat_from = i;
-        if (r.c.mode == BALA_FAULT) fault_at = i;
     }
-    CHECK(sat_from >= 0 && fault_at > sat_from);
     CHECK_INT(r.c.fault, BALA_FAULT_RUNAWAY);
-    CHECK(fault_at - sat_from >= 45 && fault_at - sat_from <= 55);
+    expect_rearms(&r);
+}
+
+static void test_a_fault_threshold_is_the_configs(void)
+{
+    rig_t r;
+    memset(&r, 0, sizeof(r));
+    bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
+    cfg.i2c_fail_max = 6;
+    cfg.dt_max_periods = 5.0f;
+    bala_ctrl_init(&r.c, &cfg);
+    r.in.imu.acc_norm = 1.0f;
+    r.in.dt = DT;
+    r.in.i2c_ok = true;
+    r.in.calibrated = true;
+    r.in.motors_enabled = true;
+    rig_arm(&r);
+    r.in.dt = 4.0f * DT;
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_RUN);
+    r.in.dt = 5.5f * DT;
+    rig_step(&r);
+    CHECK_INT(r.c.fault, BALA_FAULT_DT);
+
+    rig_arm(&r);
+    CHECK(r.c.mode != BALA_RUN);
+    r.in.dt = DT;
+    expect_rearms(&r);
+    r.in.i2c_ok = false;
+    for (int i = 0; i < 5; i++) rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_RUN);
+    rig_step(&r);
+    CHECK_INT(r.c.fault, BALA_FAULT_I2C);
+}
+
+/* The command is held for 20 ms, gone by 60 ms, and the bus is given up at i2c_fail_max. */
+static void test_f_a_gap_fades_the_command_and_a_dead_bus_cuts_it(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    lean_to(&r, 8.0f, 0.4f);
+    CHECK_INT(r.c.mode, BALA_RUN);
+    bala_ctrl_out_t last = r.out;
+    CHECK(fabsf(last.c_l) > 0.3f);
+    r.in.i2c_ok = false;
+    static const float left[] = { 1.0f, 1.0f, 0.75f, 0.5f, 0.25f, 0.0f, 0.0f, 0.0f, 0.0f };
+    for (unsigned i = 0; i < 9; i++) {
+        rig_step(&r);
+        CHECK_INT(r.c.mode, BALA_RUN);
+        CHECK(r.out.computed);
+        CHECK(fabsf(r.out.c_l - left[i] * last.c_l) < 0.01f);
+        CHECK(fabsf(r.out.c_r - left[i] * last.c_r) < 0.01f);
+        CHECK(fabsf(r.c.u_prev - r.out.u_l) < 0.01f);
+    }
+    CHECK(r.out.m0 == 0 && r.out.m1 == 0);
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_FALLEN);
+    CHECK_INT(r.c.fault, BALA_FAULT_I2C);
+    CHECK(r.out.computed && out_is_zero(&r.out));
+
+    /* One blocked read that lasted 50 ms: the command is nearly gone at once. */
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    lean_to(&r, 8.0f, 0.4f);
+    last = r.out;
+    r.in.i2c_ok = false;
+    r.in.dt = 0.05f;
+    rig_step(&r);
+    CHECK(fabsf(r.out.c_l) < 0.26f * fabsf(last.c_l));
+
+    /* Switched off by hand in the middle of a gap: zero at once. */
+    r.in.motors_enabled = false;
+    rig_step(&r);
+    CHECK(r.out.computed && out_is_zero(&r.out));
+    CHECK(r.c.mode != BALA_RUN);
+}
+
+/* A robot that turns at a steady rate and rolls at a steady speed is found again where it is after a gap. */
+static void test_f_the_estimate_covers_the_missed_periods(void)
+{
+    rig_t a, b;
+    rig_t *const rigs[2] = { &a, &b };
+    for (int k = 0; k < 2; k++) {
+        rig_t *r = rigs[k];
+        rig_init(r, BALA_EST_COMP);
+        rig_arm(r);
+        r->in.imu.acc_norm = 2.0f;          /* the gyro alone */
+        r->in.imu.lean_rate = 0.5f;
+        r->in.left_counts = r->in.right_counts = 5;
+        rig_run(r, 0.1f);
+    }
+    a.in.i2c_ok = false;
+    for (int i = 0; i < 3; i++) rig_step(&a);
+    a.in.i2c_ok = true;
+    a.in.left_counts = a.in.right_counts = 20;
+    rig_step(&a);
+    for (int i = 0; i < 4; i++) rig_step(&b);
+    CHECK(fabsf(a.c.est.lean - b.c.est.lean) < 1e-4f);
+    CHECK(fabsf(a.c.est.x - b.c.est.x) < 1e-5f);
+    CHECK(fabsf(a.c.est.v - b.c.est.v) < 0.005f);
+}
+
+static void test_f_after_a_long_gap_the_lean_comes_from_the_accelerometer(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    r.in.motors_enabled = false;
+    rig_run(&r, 0.5f);
+    r.in.i2c_ok = false;
+    rig_run(&r, 3.0f);
+    r.in.i2c_ok = true;
+    r.in.imu.lean = 0.3f;
+    r.in.imu.lean_rate = 2.0f;
+    rig_step(&r);
+    CHECK(fabsf(r.c.est.lean - 0.3f) < 0.03f);
+}
+
+/* Periods from the start of a runaway to the cut; the wheels turn at `counts` a period, the lean swings by `swing` degrees. */
+static int runaway_after(int counts, float swing)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    lean_to(&r, 20.0f, 0.1f);
+    r.in.left_counts = r.in.right_counts = counts;
+    rig_run(&r, 0.1f);
+    int from = r.steps;
+    for (int i = 0; i < 400 && r.c.mode == BALA_RUN; i++) {
+        float target = (20.0f + 0.5f * swing * sinf(0.2f * (float)i)) * DEG;
+        r.in.imu.lean_rate = (target - r.in.imu.lean) / DT;
+        r.in.imu.lean = target;
+        rig_step(&r);
+    }
+    CHECK_INT(r.c.fault, BALA_FAULT_RUNAWAY);
     CHECK(out_is_zero(&r.out));
+    return r.steps - from;
+}
+
+/* Wheels at the ceiling and a lean that does not answer: off the ground, cut in half a second. Anything else that
+ * saturates is a robot being pushed or held: two seconds. */
+static void test_g_a_lifted_robot_is_cut_in_half_a_second_a_pushed_one_in_two(void)
+{
+    int lifted = runaway_after(57, 1.0f), swung = runaway_after(57, 10.0f), held = runaway_after(20, 0.0f);
+    CHECK(lifted >= 35 && lifted <= 55);
+    CHECK(swung >= 170 && swung <= 205);
+    CHECK(held >= 170 && held <= 205);
+}
+
+/* The place it holds: kept through a short wander, given up when it is carried off, kept again where it is let go. */
+static void test_the_place_it_holds_follows_a_robot_that_is_carried_off(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    float from = r.c.p_ref;
+    r.in.left_counts = r.in.right_counts = 8;            /* 40 mm/s for a second */
+    rig_run(&r, 1.0f);
+    CHECK(fabsf(r.c.p_ref - from) < 1e-6f);
+    r.in.left_counts = r.in.right_counts = 20;           /* 100 mm/s */
+    rig_run(&r, 1.5f);
+    CHECK(fabsf(r.c.est.x - r.c.p_ref - 0.08f) < 0.001f);
+    float held = r.c.p_ref;
+    r.in.left_counts = r.in.right_counts = -10;
+    rig_run(&r, 0.8f);
+    CHECK(fabsf(r.c.p_ref - held) < 1e-6f);
 }
 
 static void test_g_a_short_saturation_is_survived(void)
@@ -450,10 +636,10 @@ static void test_learned_trim_rate_and_clamp(void)
     rig_arm(&r);
     rig_run(&r, 0.5f);
     float t0 = bala_ctrl_trim_learned_deg(&r.c);
-    feed_drift(&r, -0.3f);
+    feed_drift(&r, -0.05f);
     for (int i = 0; i < 100; i++) {
         rig_step(&r);
-        if (i % 10 == 0) feed_drift(&r, -0.3f);
+        if (i % 10 == 0) feed_drift(&r, -0.05f);
     }
     float d = bala_ctrl_trim_learned_deg(&r.c) - t0;
     CHECK(fabsf(d) > 0.05f);
@@ -461,7 +647,7 @@ static void test_learned_trim_rate_and_clamp(void)
 
     r.c.trim_learned = 9.95f * DEG;
     for (int i = 0; i < 300; i++) {
-        feed_drift(&r, -0.3f);
+        feed_drift(&r, -0.05f);
         rig_step(&r);
     }
     CHECK(bala_ctrl_trim_learned_deg(&r.c) <= 10.0f + 1e-3f);
@@ -477,7 +663,7 @@ static void test_learned_trim_frozen_when_driven(void)
     float t0 = r.c.trim_learned;
     r.in.speed = 0.5f;
     for (int i = 0; i < 50; i++) {
-        feed_drift(&r, -0.3f);
+        feed_drift(&r, -0.05f);
         rig_step(&r);
     }
     CHECK(r.c.trim_learned == t0);
@@ -489,7 +675,7 @@ static void test_learned_trim_frozen_when_driven(void)
     lean_to(&r, 6.0f, 0.2f);
     t0 = r.c.trim_learned;
     for (int i = 0; i < 30; i++) {
-        feed_drift(&r, -0.3f);
+        feed_drift(&r, -0.05f);
         rig_step(&r);
         if (fabsf(r.c.est.lean) <= 5.0f * DEG) break;
     }
@@ -501,7 +687,7 @@ static void test_learned_trim_frozen_when_driven(void)
     CHECK_INT(bala_ctrl_trick(&r.c, BALA_TRICK_STEP_FWD), BALA_TRICK_OK);
     t0 = r.c.trim_learned;
     for (int i = 0; i < 20; i++) {
-        feed_drift(&r, -0.3f);
+        feed_drift(&r, -0.05f);
         rig_step(&r);
     }
     CHECK(r.c.trim_learned == t0);
@@ -515,7 +701,7 @@ static void test_learning_can_be_switched_off(void)
     rig_arm(&r);
     rig_run(&r, 0.5f);
     for (int i = 0; i < 100; i++) {
-        feed_drift(&r, -0.3f);
+        feed_drift(&r, -0.05f);
         rig_step(&r);
     }
     CHECK(r.c.trim_learned == 0.0f);
@@ -631,7 +817,9 @@ static void test_keys_trim_only_while_balancing(void)
     CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, true, true, INPUT_INTENT_PREV), BALA_ACT_TRIM_DOWN);
     CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, true, true, INPUT_INTENT_NEXT), BALA_ACT_TRIM_UP);
     CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_PREV), BALA_ACT_NONE);
-    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_NEXT), BALA_ACT_NONE);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, false, INPUT_INTENT_NEXT), BALA_ACT_CAPTURE);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MAIN, false, true, INPUT_INTENT_NEXT), BALA_ACT_NONE);
+    CHECK_INT(bala_keys_map(BALA_SCREEN_MENU, false, false, INPUT_INTENT_NEXT), BALA_ACT_MENU_NEXT);
 }
 
 static void test_keys_menu_navigation(void)
@@ -662,8 +850,8 @@ static void test_keys_remote_menu_item_is_a_plain_selection(void)
 static void test_keys_back_is_the_stop(void)
 {
     static const bala_screen_t screens[] = { BALA_SCREEN_MAIN, BALA_SCREEN_MENU,
-                                             BALA_SCREEN_CONFIRM_ENABLE, BALA_SCREEN_CONFIRM_WHEEL };
-    for (int i = 0; i < 4; i++) {
+                                             BALA_SCREEN_CONFIRM_ENABLE };
+    for (int i = 0; i < 3; i++) {
         CHECK_INT(bala_keys_map(screens[i], true, true, INPUT_INTENT_BACK), BALA_ACT_DISABLE_MOTORS);
         CHECK_INT(bala_keys_map(screens[i], false, true, INPUT_INTENT_BACK), BALA_ACT_DISABLE_MOTORS);
     }
@@ -678,7 +866,6 @@ static void test_keys_confirm_needs_validate_and_nothing_else(void)
                                       INPUT_INTENT_ERASE, INPUT_INTENT_MENU };
     for (unsigned i = 0; i < sizeof(others); i++) {
         CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_ENABLE, false, false, others[i]), BALA_ACT_NONE);
-        CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_WHEEL, false, true, others[i]), BALA_ACT_NONE);
     }
     CHECK_INT(bala_keys_map(BALA_SCREEN_CONFIRM_ENABLE, false, false, INPUT_INTENT_VALIDATE), BALA_ACT_CONFIRM);
 }
@@ -690,6 +877,169 @@ static void test_names(void)
     CHECK_STR(bala_fault_name(BALA_FAULT_RUNAWAY), "runaway");
 }
 
+
+/* AC21 ---------------------------------------------------------------------- */
+
+static void test_arming_is_gated_by_the_pose_and_the_config(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    r.in.imu.lean = 80.0f * DEG;
+    rig_run(&r, 5.0f);
+    CHECK(r.c.mode != BALA_ARMING && r.c.mode != BALA_RUN);
+    CHECK(out_is_zero(&r.out));
+
+    rig_init(&r, BALA_EST_COMP);
+    r.in.imu.lean = 90.0f * DEG;
+    rig_run(&r, 5.0f);
+    CHECK(r.c.mode != BALA_ARMING && r.c.mode != BALA_RUN);
+
+    memset(&r, 0, sizeof(r));
+    bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
+    cfg.arm_s = 2.0f;
+    cfg.arm_lean = 20.0f * DEG;
+    bala_ctrl_init(&r.c, &cfg);
+    r.in.imu.acc_norm = 1.0f;
+    r.in.dt = DT;
+    r.in.i2c_ok = true;
+    r.in.calibrated = true;
+    r.in.motors_enabled = true;
+    r.in.imu.lean = 15.0f * DEG;
+    int n = rig_arm(&r);
+    CHECK(n >= 190 && n <= 215);
+    CHECK_INT(r.c.mode, BALA_RUN);
+}
+
+/* AC17 ---------------------------------------------------------------------- */
+
+static void capture_rig(rig_t *r, float lean_deg)
+{
+    rig_init(r, BALA_EST_COMP);
+    r->in.motors_enabled = false;
+    r->in.imu.lean = lean_deg * DEG;
+    rig_run(r, 0.5f);
+}
+
+static void test_capture_averages_the_lean_and_sets_the_trim(void)
+{
+    rig_t r;
+    capture_rig(&r, 3.0f);
+    bala_ctrl_trim_set_deg(&r.c, 1.0f);
+    r.c.trim_learned = 0.5f * DEG;
+    bala_ctrl_capture_start(&r.c);
+    CHECK_INT(r.c.cap, BALA_CAP_BUSY);
+    rig_run(&r, 1.0f);
+    CHECK_INT(r.c.cap, BALA_CAP_BUSY);
+    rig_run(&r, 1.2f);
+    CHECK_INT(r.c.cap, BALA_CAP_OK);
+    CHECK(fabsf(r.c.cap_deg - 3.0f) < 0.1f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - r.c.cap_deg) < 1e-4f);
+    CHECK(bala_ctrl_trim_learned_deg(&r.c) == 0.0f);
+}
+
+static void test_capture_refuses_for_a_reason_each(void)
+{
+    rig_t r;
+    capture_rig(&r, 3.0f);
+    bala_ctrl_capture_start(&r.c);
+    rig_run(&r, 0.5f);
+    r.in.imu.lean_rate = 20.0f * DEG;
+    rig_step(&r);
+    CHECK_INT(r.c.cap, BALA_CAP_MOVING);
+    CHECK(bala_ctrl_trim_user_deg(&r.c) == 0.0f);
+
+    capture_rig(&r, 12.0f);
+    bala_ctrl_capture_start(&r.c);
+    rig_step(&r);
+    CHECK_INT(r.c.cap, BALA_CAP_LEAN);
+
+    capture_rig(&r, 3.0f);
+    bala_ctrl_capture_start(&r.c);
+    r.in.motors_enabled = true;
+    rig_step(&r);
+    CHECK_INT(r.c.cap, BALA_CAP_MOTORS);
+    CHECK(bala_ctrl_trim_user_deg(&r.c) == 0.0f);
+}
+
+static void test_trim_capture_and_learned_trim_clamp_to_trim_max(void)
+{
+    rig_t r;
+    memset(&r, 0, sizeof(r));
+    bala_ctrl_cfg_t cfg = bala_ctrl_cfg_default();
+    cfg.trim_max = 4.0f * DEG;
+    bala_ctrl_init(&r.c, &cfg);
+    bala_ctrl_trim_set_deg(&r.c, 9.0f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 4.0f) < 1e-4f);
+    bala_ctrl_trim_set_deg(&r.c, -9.0f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) + 4.0f) < 1e-4f);
+    bala_ctrl_trim_capture_deg(&r.c, 7.5f);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 4.0f) < 1e-4f);
+    bala_ctrl_trim_step(&r.c, 1000);
+    CHECK(fabsf(bala_ctrl_trim_user_deg(&r.c) - 4.0f) < 1e-4f);
+}
+
+/* The learned trim, driven by a steady drift, stops at +-trim_max of the config, not at a constant. */
+static void test_the_learned_trim_driven_to_its_clamp_stops_at_trim_max(void)
+{
+    static const float drift[2] = { -0.05f, 0.05f };
+    for (int i = 0; i < 2; i++) {
+        rig_t r;
+        rig_init(&r, BALA_EST_COMP);
+        r.c.cfg.trim_max = 4.0f * DEG;
+        rig_arm(&r);
+        rig_run(&r, 0.5f);
+        float peak = 0.0f;
+        for (int k = 0; k < 4000; k++) {
+            r.in.imu.lean = r.c.trim_user + r.c.trim_learned;     /* the robot follows its balance point: at 4 degrees off, the lean term alone would saturate */
+            feed_drift(&r, drift[i]);
+            rig_step(&r);
+            float t = bala_ctrl_trim_learned_deg(&r.c);
+            if (fabsf(t) > peak) peak = fabsf(t);
+        }
+        CHECK(peak <= 4.0f + 1e-3f);
+        CHECK(peak >= 4.0f - 1e-3f);
+        CHECK((bala_ctrl_trim_learned_deg(&r.c) > 0.0f) == (drift[i] < 0.0f));
+    }
+}
+
+/* A lean that is not a number is a fall with zero output and no re-arm while it stays so; the PWM of a NaN is 0. */
+static void test_a_lean_that_is_not_finite_is_a_fall(void)
+{
+    for (int kind = 0; kind < 2; kind++) {
+        rig_t r;
+        rig_init(&r, kind ? BALA_EST_KALMAN : BALA_EST_COMP);
+        rig_arm(&r);
+        rig_run(&r, 0.3f);
+        CHECK_INT(r.c.mode, BALA_RUN);
+        r.in.imu.lean = NAN;
+        rig_step(&r);
+        CHECK_INT(r.c.mode, BALA_FALLEN);
+        CHECK_INT(r.c.fault, BALA_FAULT_NONFINITE);
+        CHECK(r.out.computed);
+        CHECK(out_is_zero(&r.out));
+        r.in.imu.lean = 0.0f;
+        r.in.imu.lean_rate = 0.0f;
+        rig_run(&r, 3.0f);
+        CHECK(r.c.mode != BALA_RUN);
+        CHECK(out_is_zero(&r.out));
+    }
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    r.in.imu.lean_rate = INFINITY;
+    rig_step(&r);
+    CHECK_INT(r.c.mode, BALA_FALLEN);
+    CHECK_STR(bala_fault_name(BALA_FAULT_NONFINITE), "nonfinite");
+    int m0 = 99, m1 = 99;
+    bala_frame_t f = bala_frame_default();
+    bala_frame_motors(&f, NAN, 0.5f, &m0, &m1);
+    CHECK_INT(m0, 0);
+    CHECK(m1 != 0);
+    bala_frame_motors(&f, 0.5f, NAN, &m0, &m1);
+    CHECK_INT(m1, 0);
+    CHECK(m0 != 0);
+}
+
 int main(void)
 {
     test_frame_lean_from_accelerometer();
@@ -699,17 +1049,24 @@ int main(void)
     test_a_motors_disabled_never_drives();
     test_b_arming_needs_a_calm_second();
     test_b_every_violation_restarts_the_window();
+    test_dz_factor_zero_adds_no_lift();
     test_c_output_ramps_from_zero();
     test_d_fall_stops_and_rearming_needs_the_window();
-    test_e_bad_dt_faults_for_good();
-    test_f_i2c_failures();
-    test_g_runaway_faults_after_half_a_second();
+    test_e_every_fault_is_a_fall_cleared_by_standing_up();
+    test_a_fault_threshold_is_the_configs();
+    test_a_lean_that_is_not_finite_is_a_fall();
+    test_f_a_gap_fades_the_command_and_a_dead_bus_cuts_it();
+    test_f_the_estimate_covers_the_missed_periods();
+    test_f_after_a_long_gap_the_lean_comes_from_the_accelerometer();
+    test_g_a_lifted_robot_is_cut_in_half_a_second_a_pushed_one_in_two();
+    test_the_place_it_holds_follows_a_robot_that_is_carried_off();
     test_g_a_short_saturation_is_survived();
     test_h_disabling_zeroes_in_the_same_step();
     test_calibration_gates_the_start();
     test_headroom_never_clips_the_balance_term();
     test_integrators_hold_while_saturated();
     test_learned_trim_rate_and_clamp();
+    test_the_learned_trim_driven_to_its_clamp_stops_at_trim_max();
     test_learned_trim_frozen_when_driven();
     test_learning_can_be_switched_off();
     test_user_trim_steps_clamp_and_add();
@@ -722,6 +1079,10 @@ int main(void)
     test_keys_remote_menu_item_is_a_plain_selection();
     test_keys_back_is_the_stop();
     test_keys_confirm_needs_validate_and_nothing_else();
+    test_arming_is_gated_by_the_pose_and_the_config();
+    test_capture_averages_the_lean_and_sets_the_trim();
+    test_capture_refuses_for_a_reason_each();
+    test_trim_capture_and_learned_trim_clamp_to_trim_max();
     test_names();
     return t_report("test_bala_ctrl");
 }

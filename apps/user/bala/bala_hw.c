@@ -9,13 +9,19 @@
 
 extern int usleep(unsigned int useconds);
 
-int bala_hw_open(bala_hw_t *hw)
+int bala_hw_open_bus(bala_hw_t *hw)
 {
     hw->imu_open = false;
     hw->base_fd = open(BALA_BASE_DEV, O_RDWR);
-    if (hw->base_fd < 0) return -ENODEV;
+    return hw->base_fd < 0 ? -ENODEV : 0;
+}
+
+int bala_hw_open(bala_hw_t *hw)
+{
+    int rc = bala_hw_open_bus(hw);
+    if (rc != 0) return rc;
     (void)m5bala_stop(hw->base_fd);
-    int rc = imu_open(&hw->imu, NULL);
+    rc = imu_open(&hw->imu, NULL);
     if (rc != 0) return rc;
     hw->imu_open = true;
     if (m5bala_probe(hw->base_fd) != 0) return -ENXIO;

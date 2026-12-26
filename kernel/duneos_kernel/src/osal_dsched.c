@@ -618,6 +618,29 @@ uint32_t osal_max_priority(void)
     return DSCHED_LEVEL_SERVICE_MAX - 1u;
 }
 
+uint32_t osal_core_count(void)
+{
+    return OSAL_NUM_CORES;
+}
+
+/* Kept with the calling task; pthread_create (duneos_posix) starts the thread there. */
+int osal_thread_place_next(int prio, int core)
+{
+    osal_task_local_t *l = osal_task_local(osal_task_current());
+    if (l == NULL || prio < 0 || (uint32_t)prio > osal_max_priority() || core < OSAL_CORE_ANY ||
+        core >= (int)OSAL_NUM_CORES) {
+        return -EINVAL;
+    }
+    l->place_prio = (uint8_t)prio;
+    l->place_core = (uint8_t)(core + 1);
+    return 0;
+}
+
+void osal_thread_place_clear(void)
+{
+    (void)osal_thread_place_next(0, OSAL_CORE_ANY);
+}
+
 int osal_idle_hook_register(void (*hook)(void))
 {
     if (s_idle_hook != NULL) {

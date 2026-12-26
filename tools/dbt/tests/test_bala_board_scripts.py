@@ -1,7 +1,7 @@
 """No automated board step ever enables the balancing app's motors.
 
 The motors are enabled by a person at the device, through two screens. A script under
-tests/board may start `bala` with no argument or `probe ...`, `bala_leds demo|watch ...`, and stop or kill; any other
+tests/board may start `bala` only with `--motors-off` first, or `probe ...`, `bala_leds demo|watch ...`, and stop or kill; any other
 argument, or the word `enable` next to `bala`, fails here. Reads the git index (LEG-38).
 """
 
@@ -57,12 +57,15 @@ def _segment_violation(command: str) -> str | None:
         return f"runs bala_leds with {rest[0] if rest else 'nothing'!r}"
     if "bala" not in words:
         return None
-    if words[0] in ("stop", "kill"):
+    if words[0] in ("stop", "kill", "killall"):
         return None
     rest = words[words.index("bala") + 1:]
-    if not rest or rest[0] == "probe":
+    if rest and rest[0] == "probe":
         return None
-    if rest == ["--remote"]:
+    if rest[:1] != ["--motors-off"]:
+        return "runs bala without --motors-off as its first argument: it enables the motors at launch"
+    rest = rest[1:]
+    if rest in ([], ["--remote"]):
         return None
     if len(rest) == 3 and rest[:2] == ["--remote", "--port"] and rest[2].isdigit():
         return None
@@ -88,9 +91,9 @@ def violation(command: str) -> str | None:
 
 
 @pytest.mark.parametrize("command", [
-    "bala", "bala probe", "bala probe --watch 5", "bala &", "bala probe --timing 100 &",
-    "bala > /dev/null 2>&1 &", "stop bala", "killall bala", "ps", "bala --remote &",
-    "bala --remote --port 8080", "bala_leds demo", "bala_leds demo --hold 200", "bala_leds watch 60",
+    "bala --motors-off", "bala probe", "bala probe --watch 5", "bala --motors-off &", "bala probe --timing 100 &",
+    "bala --motors-off > /dev/null 2>&1 &", "stop bala", "killall bala", "ps", "bala --motors-off --remote &",
+    "bala --motors-off --remote --port 8080", "bala_leds demo", "bala_leds demo --hold 200", "bala_leds watch 60",
     "bala_leds watch 60 --off", "bala_leds watch 5 --gauge",
     "bala_leds demo && bala_leds watch 5", "bala probe; ps",
 ])
@@ -99,13 +102,15 @@ def test_the_allowed_forms_pass(command):
 
 
 @pytest.mark.parametrize("command", [
+    "bala", "bala &", "killall bala; bala", "stop bala; bala", "killall bala && bala", "bala --remote", "bala --remote &", "bala --remote --motors-off", "bala --remote --motors-off --port 8080",
+    "bala --remote --port 8080", "bala go > /dev/null 2>&1 &",
     "bala enable", "bala enable &", "bala --motors", "bala go", "bala probe enable",
     "echo enable | bala", "bala --remote enable", "bala --remote --enable", "bala --remote --port",
     "bala --remote --port 80 --motors",
     "bala leds", "bala leds demo", "bala leds watch 5", "bala_leds", "bala_leds enable",
     "bala_leds demo enable", "bala_leds drive", "bala_leds watch 5 --enable", "bala demo",
     "bala_leds demo && bala go", "bala_leds watch 5; bala_leds drive", "bala probe || bala go",
-    "bala_leds demo | bala go", "bala_leds demo & bala go", "bala go > /dev/null 2>&1 &",
+    "bala_leds demo | bala go", "bala_leds demo & bala go",
 ])
 def test_the_forbidden_forms_are_caught(command):
     assert violation(command) is not None
@@ -142,7 +147,7 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     commands = [s["command"] for s in steps if s["kind"] == "run"]
     assert "bala probe" in commands
     assert "bala probe --timing 1000" in commands
-    assert "stop launcher" in commands and "bala > /dev/null 2>&1 &" in commands
+    assert "stop launcher" in commands and "bala --motors-off > /dev/null 2>&1 &" in commands
     assert "stop bala" in commands and "killall bala" in commands
     assert "start launcher" in commands
     assert [s["kind"] for s in steps].count("reboot") == 4
@@ -219,7 +224,7 @@ def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it
     first_bala = next(i for i, c in enumerate(cmds) if c.startswith("bala "))
     assert cmds.index("stop launcher") < first_bala
     assert cmds.index("cat /proc/meminfo") < cmds.index("stop launcher")
-    assert cmds.index("echo ready > /tmp/bala.txt") < cmds.index("bala > /dev/null 2>&1 &")
+    assert cmds.index("echo ready > /tmp/bala.txt") < cmds.index("bala --motors-off > /dev/null 2>&1 &")
 
 
 def test_the_identification_code_is_not_in_the_device_image():
@@ -244,3 +249,15 @@ def test_the_remote_sources_and_scripts_never_name_the_motor_enable():
     assert paths, "the test client's sources are not tracked"
     for path in paths + list(REMOTE_SCRIPTS):
         assert "enable" not in _git("show", f":{path}").lower(), path
+
+
+def test_a_script_that_starts_bala_with_the_motors_on_fails_the_check(tmp_path):
+    """The perturbation: the shipped script with one `--motors-off` taken out must be refused."""
+    from dbt import shell
+
+    text = _git("show", f":{HEADLESS}")
+    assert "bala --motors-off > /dev/null 2>&1 &" in text
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(text.replace("bala --motors-off > /dev/null 2>&1 &", "bala > /dev/null 2>&1 &", 1), encoding="utf-8")
+    commands = list(_commands(shell.parse_script(bad)))
+    assert any(violation(c) for c in commands)
