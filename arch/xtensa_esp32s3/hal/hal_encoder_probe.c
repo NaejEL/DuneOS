@@ -2,7 +2,7 @@
  * Comparison probe of the encoder HAL (chosen at configure time, see arch.cmake): never in a shipped
  * image. It opens the encoder before the input driver does, feeds the counter's inputs from the GPIO
  * matrix's two constants, so no pad is driven and no knob is turned, and counts the callbacks. The
- * same file measures hal_encoder.c and hal_encoder_idf.c. It needs no encoder on the board.
+ * same file measures hal_encoder.c and hal_encoder_idf.c.
  */
 #include "board_config.h"
 #include "sdkconfig.h"
@@ -20,11 +20,6 @@
 
 #include <stdint.h>
 
-#ifndef CONFIG_DUNEOS_DRV_INPUT_ENCODER    /* the kernel lists them with the encoder */
-#include "input/enc_decode.c"
-#include "input/enc_reconcile.c"
-#endif
-
 static const char *TAG = "duneos/enc_probe";
 
 extern const char duneos_hal_periph_idf_marker __attribute__((weak));
@@ -34,15 +29,6 @@ extern const char duneos_hal_periph_idf_marker __attribute__((weak));
 #else
 static const int s_default_detent = 4;     /* as hal_encoder.c */
 #define PROBE_DETENT s_default_detent
-#endif
-
-/* Without an encoder any input pad does: the probe takes the counter off it before it counts. */
-#ifdef DUNEOS_ENCODER_A_PIN
-#define PROBE_PIN_A DUNEOS_ENCODER_A_PIN
-#define PROBE_PIN_B DUNEOS_ENCODER_B_PIN
-#else
-#define PROBE_PIN_A 0
-#define PROBE_PIN_B 0
 #endif
 
 #define PROBE_UNITS         2       /* every unit either backend uses */
@@ -97,7 +83,7 @@ static int32_t events_of(int counts, uint32_t edge_us)
 
 static void enc_probe_run(void)
 {
-    const duneos_hal_encoder_config_t cfg = { .pin_a = PROBE_PIN_A, .pin_b = PROBE_PIN_B, .cb = on_detent };
+    const duneos_hal_encoder_config_t cfg = { .pin_a = DUNEOS_ENCODER_A_PIN, .pin_b = DUNEOS_ENCODER_B_PIN, .cb = on_detent };
     duneos_hal_encoder_t *enc = duneos_hal_encoder_open(&cfg);
     klog_i(TAG, "backend=%s, esp-idf 6.1.1, %d counts a detent", &duneos_hal_periph_idf_marker ? "idf" : "ll",
            PROBE_DETENT);

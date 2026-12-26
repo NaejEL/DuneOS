@@ -19,7 +19,8 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import shell  # noqa: E402
 
 SCRIPTS = {"uart-probe": "uart", "uart-probe-cardputer": "uart", "i2c-probe": "i2c", "gpio-probe": "gpio",
-           "periph-probe": "enc", "periph-probe-m5core": "rmt", "periph-probe-guition": "i2s"}
+           "periph-probe": "rmt", "periph-probe-tembed": "enc",
+           "periph-probe-m5core": "rmt", "periph-probe-guition": "i2s"}
 PROBES = {"uart": "arch/xtensa_esp32s3/hal/hal_uart_probe.c",
           "i2c": "arch/xtensa_esp32s3/hal/hal_i2c_probe.c",
           "gpio": "arch/xtensa_esp32s3/hal/hal_gpio_probe.c",

@@ -273,6 +273,8 @@ static void test_drain_waits_for_the_last_sample_and_stop_for_none(void)
     CHECK_INT(duneos_hal_i2s_drain(), 0);
     CHECK_INT(heard(s_heard, SPEAKER, true), 500);
     CHECK_INT(duneos_hal_i2s_drain(), 0);
+    pass(600000000);
+    CHECK_INT(s.ring.late, 0);                         /* an idle player is not a late one */
     g_out_n = 0;
     CHECK_INT(duneos_hal_i2s_write(s_src, 1900), 1900);
     CHECK_INT(duneos_hal_i2s_stop(), 0);

@@ -98,13 +98,13 @@ if(_hal_periph_idf OR NOT _hal_periph_probe STREQUAL "OFF")
     message(WARNING "DUNEOS_HAL_PERIPH: this is a comparison build, not a shipped image")
 endif()
 
+set(_hal_periph_dir ${CMAKE_CURRENT_LIST_DIR}/hal)
 if(_hal_periph_probe MATCHES "^(enc|rmt|i2s)$")
     set(_hal_probe_names enc encoder rmt rmt i2s i2s)
     list(FIND _hal_probe_names ${_hal_periph_probe} _at)
     math(EXPR _at "${_at} + 1")
     list(GET _hal_probe_names ${_at} _hal_probe_file)
-    set_property(SOURCE "${CMAKE_CURRENT_LIST_DIR}/hal/hal_${_hal_probe_file}_probe.c"
-        APPEND PROPERTY COMPILE_DEFINITIONS HAL_PROBE_ALONE=1)
+    set_property(SOURCE ${_hal_periph_dir}/hal_${_hal_probe_file}_probe.c APPEND PROPERTY COMPILE_DEFINITIONS HAL_PROBE_ALONE=1)
 endif()
 
 if(CONFIG_DUNEOS_DRV_LOGIC)
@@ -140,9 +140,7 @@ if(CONFIG_DUNEOS_DRV_I2S)
         if(_hal_periph_probe MATCHES "^(1|i2s)$")
             list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s_probe.c")
         endif()
-        set_property(SOURCE "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s${_hal_periph}.c"
-            "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s_probe.c"
-            APPEND PROPERTY COMPILE_DEFINITIONS HAL_I2S_NO_PADS=1)
+        set_property(SOURCE ${_hal_periph_dir}/hal_i2s${_hal_periph}.c ${_hal_periph_dir}/hal_i2s_probe.c APPEND PROPERTY COMPILE_DEFINITIONS HAL_I2S_NO_PADS=1)
     endif()
 endif()
 
@@ -157,7 +155,7 @@ if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX OR CONFIG_DUNEOS_DRV_LEDS
     if(_hal_periph_probe MATCHES "^(1|rmt)$")
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_rmt_probe.c")
         if(NOT CONFIG_DUNEOS_DRV_IR_RX)  # the probe listens to its own transmitter on every board that has one
-            set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/hal/hal_ir${_hal_periph}.c"
+            set_source_files_properties(${_hal_periph_dir}/hal_ir${_hal_periph}.c
                 PROPERTIES COMPILE_DEFINITIONS CONFIG_DUNEOS_DRV_IR_RX=1)
         endif()
     endif()
@@ -329,12 +327,11 @@ if(CONFIG_DUNEOS_HAL_ADC)
     endif()
 endif()
 
-# The probe needs no encoder on the board, so any ESP32-S3 probe build carries both.
-if(CONFIG_DUNEOS_DRV_INPUT_ENCODER OR (_hal_periph_probe MATCHES "^(1|enc)$" AND IDF_TARGET STREQUAL "esp32s3"))
+if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder${_hal_periph}.c")
-endif()
-if(_hal_periph_probe MATCHES "^(1|enc)$" AND IDF_TARGET STREQUAL "esp32s3")
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder_probe.c")
+    if(_hal_periph_probe MATCHES "^(1|enc)$")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder_probe.c")
+    endif()
 endif()
 
 # ESP-IDF component deps required by the HAL implementations above.
@@ -350,14 +347,14 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_driver_spi      # hal/hal_spi.c:9
-    esp_hal_i2s         # hal/hal_i2s.c (hal/i2s_ll.h, hal/i2s_periph.h)
-    esp_hal_dma         # hal/ll_gdma.h (hal/gdma_ll.h)
-    esp_driver_dma      # hal/ll_gdma.c (esp_private/gdma.h: the types of the names it answers for)
+    esp_hal_i2s         # hal/hal_i2s.c:21 (hal/i2s_ll.h, hal/i2s_periph.h)
+    esp_hal_dma         # hal/ll_gdma.h:21 (hal/gdma_ll.h)
+    esp_driver_dma      # hal/ll_gdma.c:116 (the types of the names it answers for)
     esp_partition       # hal/hal_flash.c:8
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
-    esp_hal_pcnt        # hal/hal_encoder.c (hal/pcnt_ll.h, hal/pcnt_periph.h)
-    esp_hal_rmt         # hal/ll_rmt.c (hal/rmt_ll.h, hal/rmt_periph.h)
+    esp_hal_pcnt        # hal/hal_encoder.c:33 (hal/pcnt_periph.h, hal/pcnt_ll.h)
+    esp_hal_rmt         # hal/ll_rmt.c:15 (hal/rmt_periph.h, hal/rmt_ll.h)
     esp_hal_ana_conv    # hal/hal_adc.c:13 (hal/adc_ll.h)
     esp_adc             # hal/ll_idf.h:124 (esp_adc/adc_cali.h)
     esp_timer           # hal/hal_time.c:10
@@ -368,7 +365,10 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 # The encoder, the infrared, the strips and the I2S are written on the LL headers; the drivers are only
 # the comparison backends.
 if(_hal_periph_idf)
-    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_pcnt esp_driver_rmt esp_driver_i2s)  # hal/hal_encoder_idf.c, hal/hal_ir_idf.c, hal/hal_i2s_idf.c
+    list(APPEND DUNEOS_KERNEL_REQUIRES
+        esp_driver_pcnt  # hal/hal_encoder_idf.c:44
+        esp_driver_rmt   # hal/hal_ir_idf.c:22
+        esp_driver_i2s)  # hal/hal_i2s_idf.c:9
 endif()
 
 # hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.

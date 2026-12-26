@@ -2,7 +2,7 @@
  * Comparison probe of the I2S HAL (chosen at configure time, see arch.cmake): never in a shipped
  * image, and never heard. On the ESP32-S3 boards, whose amplifiers have no switch, the build connects
  * no pad (HAL_I2S_NO_PADS); on a board with a codec the amplifier's switch is held off
- * (DUNEOS_AUDIO_PA_HOLD_OFF). It reads the registers back and times the DMA: a ring that is kept full
+ * for the whole boot. It reads the registers back and times the DMA: a ring that is kept full
  * takes data at the sample rate and at no other. The same file measures hal_i2s.c and hal_i2s_idf.c.
  */
 #include "board_config.h"
@@ -26,7 +26,7 @@
 #include <string.h>
 
 #if !defined(HAL_I2S_NO_PADS) && !defined(CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF)
-#error "this probe plays a ramp: build it with DUNEOS_AUDIO_PA_HOLD_OFF=1"
+#error "this probe plays a ramp: build it with the amplifier held off (arch/riscv32/arch.cmake says how)"
 #endif
 
 static const char *TAG = "duneos/i2s_probe";

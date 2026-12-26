@@ -108,7 +108,10 @@ static void dma_isr(void *arg)
         return;
     uint8_t first;
     osal_critical_enter_isr(&s_lock);
+    uint32_t late = s.ring.late;
     uint8_t count = ll_pcm_ring_ended(&s.ring, (uint8_t)(at / sizeof(*s.desc)), &first);
+    if (!s.capture && !s.written)
+        s.ring.late = late;                 /* nothing to play: nobody is late */
     if (!s.capture)
         for (uint8_t i = 0; i < count; i++)
             memset(buf_at((first + i) % s.descs), 0, buf_bytes(s.channels));

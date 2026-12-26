@@ -85,7 +85,10 @@ static void strip_probe(void)
 }
 #endif
 
-#if defined(DUNEOS_IR_TX_PIN) && SOC_RMT_SUPPORT_RX_PINGPONG
+#ifdef DUNEOS_IR_TX_PIN
+#if !SOC_RMT_SUPPORT_RX_PINGPONG
+#error "the probe listens to the transmitter: it needs a receiver"
+#endif
 #define PROBE_RUNS         900u
 #define PROBE_IDLE_US      20000u
 #define PROBE_WAIT_MS      200u
@@ -224,7 +227,7 @@ static void rmt_probe_run(void)
 #ifdef DUNEOS_LEDSTRIP0_PIN
     strip_probe();
 #endif
-#if defined(DUNEOS_IR_TX_PIN) && SOC_RMT_SUPPORT_RX_PINGPONG
+#ifdef DUNEOS_IR_TX_PIN
     ir_probe();
 #endif
 }
