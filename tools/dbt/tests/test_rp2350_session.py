@@ -83,8 +83,8 @@ class Board:
         command = os.read(self.master["/fake/1"], 100)
         os.write(self.master["/fake/1"], b"reply to " + command)
         time.sleep(0.3)
-        os.close(self.master["/fake/1"])
         self.dead.add("/fake/1")
+        os.close(self.master["/fake/1"])
         time.sleep(self.gap_s)
         self.listing = []
         time.sleep(self.gap_s)

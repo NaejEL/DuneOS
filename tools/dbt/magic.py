@@ -494,7 +494,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 26
+WAIVER_COUNT = 31
 
 
 @dataclass(frozen=True)
