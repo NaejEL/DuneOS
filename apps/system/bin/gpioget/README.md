@@ -4,8 +4,7 @@ Reads the level of one or more pins.
 
 ## Example
 
-Read a button wired between ground and pin 1 of the Grove port of an M5Stack Cardputer (GPIO1
-and GPIO2 in its `board.yaml`), with the pull-up turned on:
+Read a button wired between pin 1 and ground, with the pull-up on:
 
 ```text
 $ gpioget -b pull-up -c gpiochip0 1
@@ -35,12 +34,10 @@ gpioget -c CHIP [-a] [-b BIAS] [-l] [--numeric] LINE...
 option, an unknown chip or a failed read prints `gpioget: REASON` and ends with status 1, and
 nothing is requested from the kernel for a refused line.
 
-> **Warning:** do not read a pin the board uses (screen, memory card, flash, radio, power,
-> amplifier). Without `-a`, `gpioget` turns the pin into an input, which releases a pin that
-> something holds as an output: on the LilyGO T-Embed, GPIO15 powers the board and reading it
-> without `-a` switches that off; on the M5Stack Core, GPIO25 holds the speaker amplifier silent.
-> See which pins are used in the `boards/<name>/board.yaml` of your board, in the DuneOS source
-> tree. Use `-a`, or leave the pin alone.
+> **Warning:** the system does not stop you from using a pin the board needs (screen, memory card,
+> flash, radio, power). Check the pinout of your board first.
+
+Without `-a` the pin becomes an input, even if something was driving it.
 A pin named twice is refused (`unable to request lines: Invalid argument`), as the kernel does.
 
 ## Differences from libgpiod

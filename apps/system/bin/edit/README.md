@@ -19,10 +19,9 @@ created when you save. With no file name, `edit` prints `usage: edit FILE`.
 
 You can also open a text file from the [file explorer](../../../user/files/README.md): open the
 file in `files`, then press the select key (Enter on a keyboard, a press of the
-knob on the T-Embed). When you leave the editor you are back in the explorer, in
+knob). When you leave the editor you are back in the explorer, in
 the same folder with the file selected.
 
-The full CardPuter and T-Embed images keep `edit` on the SD card, so the card must be in.
 It does not show up in the launcher, because it always needs a file.
 
 If you come from `nano`: there are no Ctrl shortcuts here. Esc opens the menu.
@@ -43,7 +42,7 @@ The question is **Save changes?** with **Save and quit**, **Quit without saving*
 key: the keyboard layer of these boards does not deliver Ctrl combinations to an app, so Save is
 reached through this menu.
 
-## On a board with a knob (T-Embed)
+## On a board with a knob
 
 There is no keyboard, so you edit one line at a time with the on-screen keyboard.
 

@@ -46,8 +46,7 @@ telnetd [-p PORT] [-b ADDR] [-l /bin/login] [-F]
 ## The password
 
 `telnetd` does not start while no password is set: it prints one line, `telnetd: no password set, run passwd
-first`, and ends with status 0, so a board that has never had a password boots cleanly (the `cardputer-net`
-profile starts it with `restart: on-failure`, which relaunches a crash but not a clean end). There is no default
+first`, and ends with status 0, so a board that has never had a password boots cleanly. There is no default
 password. See [passwd](../bin/passwd/README.md); the password lives in
 `/data/etc/shadow` and survives a new image. A board that started `telnetd` at every boot and has never had a
 password therefore stops offering telnet until you run `passwd` and start it again: `start` only relaunches what `stop` stopped, so after the clean end type

@@ -4,8 +4,7 @@ Shows and updates the firmware of the second chip some boards carry beside the m
 
 ## Example
 
-The Guition JC4880P443C's WiFi radio is an ESP32-C6 that runs its own firmware.
-DuneOS knows which version it should run:
+On a board whose WiFi radio is a second chip with its own firmware, DuneOS knows which version it should run:
 
 ```text
 $ companion list

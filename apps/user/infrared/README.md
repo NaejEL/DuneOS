@@ -1,6 +1,6 @@
 # infrared
 
-Learns the buttons of your remote controls, saves them on the SD card and sends them back. It needs a board with an infrared transmitter, and a receiver as well to learn: the T-Embed has both, the CardPuter only sends. Remotes are saved as Flipper `.ir` files, so a remote learned here opens on a Flipper Zero and the other way round.
+Learns the buttons of your remote controls, saves them on the SD card and sends them back. It needs a board with an infrared transmitter, and a receiver to learn. Remotes are saved as Flipper `.ir` files, so a remote learned here opens on a Flipper Zero and the other way round.
 
 ## Example
 
@@ -16,7 +16,7 @@ This works when `infrared` is in `/bin` or `/sd/bin`; otherwise open the app fro
 
 ## Learning a remote
 
-Open **Infrared** from the launcher, then **Learn New Remote**. The CardPuter has no receiver, so it does not offer this.
+Open **Infrared** from the launcher, then **Learn New Remote**. A board with no receiver does not offer it.
 
 1. Point your remote at the board and press one button.
 2. The screen shows what was seen: a known protocol with its address and command, or **Raw signal** when the button is not one of the recognised protocols. The app recognises NEC (and its extended forms, NEC42 included), Samsung32, RC5, RC5X, RC6, SIRC (12, 15 and 20 bits), Kaseikyo, RCA and Pioneer.
