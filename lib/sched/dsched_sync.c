@@ -253,7 +253,10 @@ int dsched_sem_take(dsched_sem_t *sem, uint64_t timeout_us)
     uint64_t deadline = 0;
     bool timed = false;
     for (;;) {
-        dsched_gate_locked(&s);
+        if (!dsched_gate_locked(&s)) {
+            dsched_unlock(s);
+            return -DSCHED_ETIMEDOUT;
+        }
         if (sem->count > 0u) {
             sem->count--;
             dsched_unlock(s);
@@ -334,7 +337,10 @@ int dsched_mutex_lock(dsched_mutex_t *m, uint64_t timeout_us)
     uint64_t deadline = 0;
     bool timed = false;
     for (;;) {
-        dsched_gate_locked(&s);
+        if (!dsched_gate_locked(&s)) {
+            dsched_unlock(s);
+            return timeout_us == 0u ? -DSCHED_EBUSY : -DSCHED_ETIMEDOUT;
+        }
         if (m->depth == 0u) {
             acquire_locked(m, self);
             dsched_unlock(s);
@@ -432,7 +438,7 @@ void dsched_mutex_deinit(dsched_mutex_t *m)
 
 int dsched_queue_init(dsched_queue_t *q, void *buf, uint32_t item_size, uint32_t length)
 {
-    if (length == 0u || length > UINT16_MAX || item_size > UINT16_MAX || (item_size != 0u && buf == NULL)) {
+    if (length == 0u || length > UINT16_MAX || item_size > DSCHED_QUEUE_ITEM_MAX || (item_size != 0u && buf == NULL)) {
         return -DSCHED_EINVAL;
     }
     dsched_waitq_init(&q->rq);
@@ -503,7 +509,10 @@ int dsched_queue_receive(dsched_queue_t *q, void *item, uint64_t timeout_us)
     bool timed = false;
     int r;
     for (;;) {
-        dsched_gate_locked(&s);
+        if (!dsched_gate_locked(&s)) {
+            r = -DSCHED_ETIMEDOUT;
+            break;
+        }
         if (q->count > 0u) {
             copy_bytes(item, slot_locked(q, 0), q->item_size);
             q->head = (uint16_t)(q->head + 1u == q->length ? 0u : q->head + 1u);
@@ -643,7 +652,11 @@ int dsched_evgrp_wait(dsched_evgrp_t *g, uint32_t bits, bool clear_on_exit, bool
     uint32_t seen;
     int r;
     for (;;) {
-        dsched_gate_locked(&s);
+        if (!dsched_gate_locked(&s)) {
+            seen = g->bits;
+            r = -DSCHED_ETIMEDOUT;
+            break;
+        }
         if (cond_met(g->bits, arg)) {
             seen = g->bits;
             if (clear_on_exit) {
@@ -685,14 +698,32 @@ int dsched_evgrp_wait(dsched_evgrp_t *g, uint32_t bits, bool clear_on_exit, bool
 }
 
 /* As FreeRTOS does, a group destroyed with waiters releases them, and they return a timeout with no
- * bits. They are all woken in this hold: once it ends the group's storage is theirs. */
+ * bits. As in dsched_evgrp_set, the first hold moves them to a list on this call's stack, because the first
+ * one woken may destroy the group's storage, and they are woken DSCHED_EVGRP_WAKES at a time. */
 void dsched_evgrp_deinit(dsched_evgrp_t *g)
 {
+    dsched_waitq_t batch;
+    dsched_waitq_init(&batch);
     dsched_irq_t s = dsched_lock();
     while (!dsched_waitq_empty(&g->wq)) {
         dsched_task_t *w = dsched_waitq_first(&g->wq);
         w->wait_arg = WA_GONE;
-        dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);
+        dsched_list_remove(&w->link);
+        dsched_list_add_tail(&batch.head, &w->link);
+        w->wait = &batch;
+    }
+    while (!dsched_waitq_empty(&batch)) {
+        dsched_unlock_keep_irq();
+#if DSCHED_NUM_CORES > 1
+        dsched_port_lock();
+#endif
+        for (unsigned i = 0; i < DSCHED_EVGRP_WAKES; i++) {
+            dsched_task_t *w = dsched_waitq_first(&batch);
+            if (w == NULL) {
+                break;
+            }
+            dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);
+        }
     }
     dsched_unlock(s);
 }

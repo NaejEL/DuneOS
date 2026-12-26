@@ -3,6 +3,8 @@
  *   preempt   a task that never calls the OS is preempted by a timer.
  *   ipi       a directed interrupt reaches a core that spins (2 and 4 cores).
  *   lock      1,000,000 increments made under the scheduler lock from every core lose none.
+ *   fair      cores that take the lock again at once are served in the order they asked: none is bypassed by more
+ *             than a few acquisitions (dsched_port.h requires a fair lock).
  * One coordinator task runs the three and ends the process. Only it reports.
  */
 #include <stdatomic.h>
@@ -162,6 +164,78 @@ static void phase_lock(void)
     CHECK(g_counter == (uint64_t)each * NC);
 }
 
+/* --- fair --------------------------------------------------------------------------------------- */
+
+#define FAIR_TRIALS 400u
+
+static _Atomic unsigned g_trial, g_b_ready, g_b_done;
+static uint64_t g_seq, g_b_seq;
+
+/* Core 1 asks for the lock while core 0 holds it, and core 0 takes it again the moment it has let it go: a fair
+ * lock serves the core that has been waiting for 100 us first, every time. */
+static void fair_waiter(void *arg)
+{
+    (void)arg;
+    for (unsigned t = 1; t <= FAIR_TRIALS; t++) {
+        /* Masked while it waits for the trial: a handler of this core would wait for the lock that the holder keeps
+         * until this core has asked for it. */
+        dsched_irq_t s = dsched_port_irq_off();
+        while (atomic_load_explicit(&g_trial, memory_order_acquire) != t) {
+        }
+        atomic_store_explicit(&g_b_ready, t, memory_order_release);
+        dsched_port_lock();
+        g_b_seq = ++g_seq;
+        dsched_port_unlock();
+        dsched_port_irq_restore(s);
+        atomic_store_explicit(&g_b_done, t, memory_order_release);
+    }
+    atomic_fetch_add(&g_done, 1);
+    dsched_task_suspend(NULL);
+}
+
+static unsigned g_unfair;
+
+static void fair_holder(void *arg)
+{
+    (void)arg;
+    for (unsigned t = 1; t <= FAIR_TRIALS; t++) {
+        dsched_irq_t s = dsched_lock();
+        atomic_store_explicit(&g_trial, t, memory_order_release);
+        while (atomic_load_explicit(&g_b_ready, memory_order_acquire) != t) {
+        }
+        uint64_t until = dsched_port_now_us() + 100u;
+        while (dsched_port_now_us() < until) {
+        }
+        g_seq++;
+        dsched_unlock(s);
+        s = dsched_lock();
+        uint64_t again = ++g_seq;
+        dsched_unlock(s);
+        while (atomic_load_explicit(&g_b_done, memory_order_acquire) != t) {
+        }
+        if (again < g_b_seq) {
+            g_unfair++;
+        }
+    }
+    atomic_fetch_add(&g_done, 1);
+    dsched_task_suspend(NULL);
+}
+
+static void phase_fair(void)
+{
+    atomic_store(&g_done, 0);
+    spawn(8, "fair-b", fair_waiter, NULL, 10, 1);
+    spawn(9, "fair-a", fair_holder, NULL, 10, 0);
+    for (unsigned i = 0; i < 4000 && atomic_load(&g_done) < 2; i++) {
+        wait_ms(5);
+    }
+    CHECK(atomic_load(&g_done) == 2);
+    if (g_unfair != 0u) {
+        fprintf(stderr, "  the core that had waited 100 us was served second in %u of %u trials\n", g_unfair, FAIR_TRIALS);
+    }
+    CHECK(g_unfair == 0u);
+}
+
 /* --- driver ------------------------------------------------------------------------------------- */
 
 static void coordinator(void *arg)
@@ -172,6 +246,9 @@ static void coordinator(void *arg)
     phase_ipi();
 #endif
     phase_lock();
+#if NC > 1
+    phase_fair();
+#endif
     fprintf(g_fails ? stderr : stdout, "test_dsched_posix_%d: %d failed\n", NC, g_fails);
     dsched_posix_exit(g_fails != 0);
 }

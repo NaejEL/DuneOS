@@ -84,7 +84,15 @@ unsigned dsched_port_core_id(void);
 #endif
 /* The one scheduler lock. Called with interrupts off, never nested, never held across a call that
  * waits. lock has acquire order and unlock release order: what a core wrote before unlock, another
- * sees after its lock (C21). The simulator and the explorer treat both as choice points. */
+ * sees after its lock (C21).
+ *
+ * FAIR: cores get the lock in the order they asked for it, so a core that asks is bypassed at most once by
+ * each other core (a ticket lock, or a queue lock). The core relies on it: dsched_task_delete() and
+ * dsched_task_suspend() wait for another core's switch with their own interrupts off and release and take the
+ * lock again in a loop, and evgrp_set() does the same between batches. With a lock that lets the core that has
+ * just released it take it again (a bare test-and-set, a hardware spinlock register) the other core, which has
+ * to take the lock for the switch the waiter is waiting for, can be kept out for ever, and both are dead.
+ * The simulator and the explorer treat both calls as choice points. */
 #ifndef dsched_port_lock
 void dsched_port_lock(void);
 #endif

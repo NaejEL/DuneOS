@@ -163,7 +163,9 @@ bool dsched_port_in_irq(void)
 /* --- Cores and the lock ----------------------------------------------------------------------------- */
 
 #if DSCHED_NUM_CORES > 1
-static atomic_flag g_lock = ATOMIC_FLAG_INIT;
+/* A ticket lock: dsched_port.h requires a fair lock. */
+static atomic_uint g_ticket;
+static atomic_uint g_serving;
 static _Atomic int g_owner = -1;
 
 unsigned dsched_port_core_id(void)
@@ -181,8 +183,9 @@ void dsched_port_lock(void)
     if (atomic_load_explicit(&g_owner, memory_order_relaxed) == me) {
         dsched_port_panic("scheduler lock taken twice by one core");
     }
+    unsigned mine = atomic_fetch_add_explicit(&g_ticket, 1u, memory_order_relaxed);
     unsigned spins = 0;
-    while (atomic_flag_test_and_set_explicit(&g_lock, memory_order_acquire)) {
+    while (atomic_load_explicit(&g_serving, memory_order_acquire) != mine) {
         if (++spins >= 64u) {
             sched_yield();
             spins = 0;
@@ -197,7 +200,7 @@ void dsched_port_unlock(void)
         dsched_port_panic("scheduler lock released by a core that does not hold it");
     }
     atomic_store_explicit(&g_owner, -1, memory_order_relaxed);
-    atomic_flag_clear_explicit(&g_lock, memory_order_release);
+    atomic_store_explicit(&g_serving, atomic_load_explicit(&g_serving, memory_order_relaxed) + 1u, memory_order_release);
 }
 
 void dsched_port_ipi(unsigned core)

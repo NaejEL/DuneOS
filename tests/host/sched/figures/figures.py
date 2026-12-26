@@ -142,7 +142,8 @@ def lock_profile(tmp):
     sched = os.path.join(host, "sched")
     cmd = ["gcc", "-std=c17", "-O1", "-g", "-D_POSIX_C_SOURCE=200809L", "-D_DEFAULT_SOURCE", "-DDSCHED_SIM_CORES=2",
            "-fdata-sections", "-no-pie", "-I" + os.path.join(LIB, "include"), "-I" + LIB, "-I" + os.path.join(sched, "sim"), "-I" + host,
-           os.path.join(sched, "figures/lock_profile.c"), os.path.join(sched, "sim/sim.c")] + [os.path.join(LIB, f) for f in FILES] + ["-o", exe]
+           os.path.join(sched, "figures/lock_profile.c"), os.path.join(sched, "sim/sim.c")] + [os.path.join(LIB, f) for f in FILES] + [
+           "-Wl,--wrap=dsched_on_timer,--wrap=dsched_on_ipi,--wrap=dsched_switch", "-o", exe]
     run(cmd)
     dis = run(["objdump", "-d", exe])
     syms = []
@@ -163,13 +164,14 @@ def lock_profile(tmp):
             kind[int(m.group(1), 16)] = classify(line)
     ratio = static_ratio(tmp)
     rows = []
-    for depth in [0, 1, 2, 4, 8, 16]:
-        out = run([exe] + ([str(depth)] if depth else []))
+    seen_labels = set()
+    for mode in PROFILE_MODES:
+        out = run([exe, mode])
         sec = {}
         for line in out.splitlines():
             if line.startswith("SECTION "):
-                name, ins, nodes, count = [x.strip() for x in line[8:].split("|")]
-                sec[name] = [int(ins), int(nodes), int(count), 0, 0, 0]
+                name, ins, nodes, count, total = [x.strip() for x in line[8:].split("|")]
+                sec[name] = [int(ins), int(nodes), int(count), 0, 0, 0, int(total)]
             elif line.startswith("RIPS "):
                 name, rest = line[5:].split("|", 1)
                 name = name.strip()
@@ -184,8 +186,10 @@ def lock_profile(tmp):
                     elif k == "store":
                         sec[name][4] += int(n)
         for name, v in sec.items():
-            if v[0] > 1 and (name != "sem_take, blocks (32 waiters, 32 timers)" or v[0] > 50):
+            seen_labels.add((name, v[2]))
+            if v[0] > 1 and not name.startswith("("):
                 rows.append((name, v))
+    check_coverage(seen_labels)
     return rows, ratio
 
 
@@ -205,6 +209,39 @@ def static_ratio(tmp):
 
 
 HOLD_LIMIT_CYCLES = 2400
+PROFILE_MODES = ["base", "chain:1", "chain:2", "chain:4", "chain:8", "chain:16", "evdeinit", "mutex", "queue", "demoted", "reap"]
+COVERAGE = os.path.join(HERE, "calls.txt")
+
+
+def coverage_rows():
+    """calls.txt: `function | measured | label`, `function | unlocked | label` (the profile must show the label with no
+    section) or `function | exempt | reason` (called once before the system runs, or only stores into the caller's object)."""
+    rows = []
+    with open(COVERAGE) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                parts = [x.strip() for x in line.split("|")]
+                rows.append((parts[0], parts[1], parts[2]))
+    return rows
+
+
+def check_coverage(seen):
+    """Every call that calls.txt names as measured must have produced a locked section in the profile, every one it
+    names as unlocked must have been run and held no section; a missing label fails the run."""
+    labels = {n: c for n, c in seen}
+    bad = []
+    for fn, kind, label in coverage_rows():
+        if kind == "exempt":
+            continue
+        if label not in labels:
+            bad.append("%s: label '%s' was not run by the profile" % (fn, label))
+        elif kind == "measured" and labels[label] == 0:
+            bad.append("%s: label '%s' ran and held no lock" % (fn, label))
+        elif kind == "unlocked" and labels[label] != 0:
+            bad.append("%s: label '%s' is listed as unlocked and held the lock" % (fn, label))
+    if bad:
+        raise SystemExit("error: the lock profile does not measure what calls.txt says:\n  " + "\n  ".join(bad))
 
 
 def lock_profile_md(tmp):
@@ -225,7 +262,7 @@ def lock_md(rows, ratio):
     worst = 0
     nodes_ok = True
     over = []
-    for name, (ins, nodes, count, ld, st, core) in rows:
+    for name, (ins, nodes, count, ld, st, core, total) in rows:
         est = int(core * ratio) + int(ld * core / max(ins, 1) * ratio)
         worst = max(worst, est)
         if est > HOLD_LIMIT_CYCLES:
@@ -233,6 +270,11 @@ def lock_md(rows, ratio):
             over.append("%s (%d)" % (name, est))
         md.append("| %s | %d | %d | %d | %d | %d | %d | %d |" % (name, ins, core, nodes, ld, st, est, count))
     md.append("")
+    for name, (ins, nodes, count, ld, st, core, total) in rows:
+        if name.startswith(("evgrp_set", "evgrp_deinit")):
+            md.append("`%s` takes the lock %d times, and keeps its own core's interrupts off through all of them: about %d instructions in all "
+                      "(about %d estimated Xtensa cycles at the ratio above, %d us at 240 MHz), against %d for its longest hold.\n"
+                      % (name, count, total, int(total * ratio), int(total * ratio) // 240, ins))
     md.append("The instruction column includes the simulator's port functions (lock, trace, interrupt mask); the core column leaves them out. "
               "The build has no DSCHED_CHECKS. The interrupt-handler rows are the timer-expiry or timeout work of the same call; "
               "a row labelled twice is the same measurement from the task side and from the handler side. Read the figures as an upper "
