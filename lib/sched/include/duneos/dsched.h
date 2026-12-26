@@ -133,7 +133,8 @@ typedef struct dsched_tq {
 /* --- Tasks ---------------------------------------------------------------------------------- */
 
 typedef enum {
-    DSCHED_ST_FREE = 0,    /* never initialised, or deleted: the storage belongs to the caller again */
+    DSCHED_ST_FREE = 0,    /* never initialised, or deleted; one that ended itself is still read until its task_dead
+                            * hook has returned: see dsched_task_wait_dead() */
     DSCHED_ST_READY,       /* may run: in its home core's ready queue, or current on a core (on_core != 0) */
     DSCHED_ST_BLOCKED,     /* in a wait list and/or a timeout queue; still current until its switch (on_core != 0) */
     DSCHED_ST_SUSPENDED,   /* stopped by dsched_task_suspend(); in no list; still current until its switch */
