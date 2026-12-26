@@ -461,6 +461,32 @@ static void test_erase(void)
     clean();
 }
 
+/* Sectors for a high-capacity card, bytes for a small one, up to the last sector of either. */
+static uint32_t asked;
+static int note_command(void *ctx, duneos_sd_cmd_t *c)
+{
+    (void)ctx;
+    if (c->index != 13) asked = c->arg;
+    c->r1 = 0;
+    c->done = c->blocks;
+    return 0;
+}
+
+static void test_addresses(void)
+{
+    static const duneos_sd_host_t noting = { NULL, h_begin, h_end, note_command, h_khz, h_now, h_sleep };
+    duneos_sd_card_t big = { .host = &noting, .high_capacity = true, .sectors = 124735488 };
+    duneos_sd_card_t small = { .host = &noting, .sectors = 4194304 };
+    CHECK_INT(duneos_sd_card_read(&big, b, 32768, 8), 0);
+    CHECK_INT(asked, 32768);
+    CHECK_INT(duneos_sd_card_write(&big, a, 124735487, 1), 0);
+    CHECK_INT(asked, 124735487);
+    CHECK_INT(duneos_sd_card_read(&small, b, 32768, 8), 0);
+    CHECK_INT(asked, 32768 * 512);
+    CHECK_INT(duneos_sd_card_read(&small, b, 4194303, 1), 0);
+    CHECK(asked == 4194303u * 512u);
+}
+
 static void test_csd(void)
 {
     uint64_t n = 0;
@@ -478,6 +504,7 @@ int main(void)
 {
     test_crcs();
     test_csd();
+    test_addresses();
     test_flavours();
     test_speed();
     test_nobody();
