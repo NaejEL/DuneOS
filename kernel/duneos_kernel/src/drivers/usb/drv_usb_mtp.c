@@ -17,6 +17,7 @@
 
 #include "drv_usb_mtp_priv.h"
 
+#include "duneos/hal_time.h"
 #include "duneos/klog.h"
 #include "duneos/mtp.h"
 #include "duneos/pm.h"
@@ -43,6 +44,7 @@ static const char *TAG = "duneos/mtp";
 #define MTP_IDX_FALLBACK_SLOTS  64
 #define MTP_IDX_SLACK  (16u * 1024u)
 #define MTP_XFER_BUF     512
+#define MTP_SLOW_MS      500u
 #ifndef CONFIG_DUNEOS_MTP_IDX_OBJECTS
 #define CONFIG_DUNEOS_MTP_IDX_OBJECTS 4096
 #endif
@@ -419,7 +421,13 @@ static void run_command(uint8_t rhport, size_t got)
     s.op = rd16(s_out + 6);
     s.txid = rd32(s_out + 8);
 
-    switch (mtp_command(&s_mtp, s.op, params, np)) {
+    uint64_t t0 = duneos_hal_monotonic_us();
+    mtp_phase_t phase = mtp_command(&s_mtp, s.op, params, np);
+    uint32_t ms = (uint32_t)((duneos_hal_monotonic_us() - t0) / 1000);
+    /* The shell's port is served by this task too: it was silent for that long. */
+    if (ms >= MTP_SLOW_MS) klog_w(TAG, "operation 0x%04x held the USB device for %u ms", s.op, (unsigned)ms);
+
+    switch (phase) {
     case MTP_PHASE_DATA_OUT:
         s.tx_left = mtp_out_length(&s_mtp);
         send_data_chunk(rhport, true);
