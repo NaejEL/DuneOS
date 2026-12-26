@@ -307,3 +307,6 @@ test_hostapd_cli
 test_httpd_sock.??????
 test_dlog_ring
 test_sh_restricted
+/gpio_stage/
+/build_hal_ll_uart/
+test_measure

@@ -1,0 +1,75 @@
+# profile: cardputer-full
+# DIR-LEAK-01, one serial session on a board with an SD card holding some files (a directory tree under
+# /sd makes `find` hold directories open), a launcher in the profile:
+#   python3 tools/dbt.py shell script tests/board/dir-leak-01.yaml --usb <port> --log dir-leak-01.log
+# A directory an app leaves open (killed, stopped or exited between opendir and closedir) is closed when
+# the app ends. Thirty start/stop pairs of the launcher (its scan of /sd) and thirty find runs killed
+# while they walk /sd. The script fails by itself without the fix: `sd info` must report `open: 0`
+# (a leaked handle keeps the SD ledger raised for ever, so one lost directory is enough) and MemFreeBytes
+# must not drop by more than 512 B (each lost directory was about 600 B) once a warm-up has
+# made the kernel's app slots (608 B each, kept for reuse) that this many programs at once need. The klog must carry at
+# least one "left N dir(s) open — reclaimed" line, the proof that the reap ran.
+description: Open-then-kill loops over directory scans, then the memory and the SD ledger are checked.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: stop launcher
+  - kind: repeat
+    count: 6
+    steps:
+      - kind: run
+        command: start launcher
+      - kind: run
+        command: stop launcher
+  - kind: repeat
+    count: 6
+    steps:
+      - kind: run
+        command: find /sd > /dev/null &
+      - kind: run
+        command: killall find
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    capture:
+      before: '^MemFreeBytes: +(\d+) B$'
+  - kind: repeat
+    count: 30
+    steps:
+      - kind: run
+        command: start launcher
+      - kind: run
+        command: stop launcher
+  - kind: repeat
+    count: 30
+    steps:
+      - kind: run
+        command: find /sd > /dev/null &
+      - kind: run
+        command: killall find
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    capture:
+      after: '^MemFreeBytes: +(\d+) B$'
+  - kind: loss
+    from: before
+    to: after
+    max: 512
+  - kind: run
+    command: sd info
+    status: 0
+    expect:
+      - '^open: +0$'
+  - kind: klog
+    alerts: any
+    save: dir-leak-01-klog.txt
+    expect:
+      - "left \\d+ dir\\(s\\) open — reclaimed"

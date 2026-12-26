@@ -1,0 +1,63 @@
+# HAL-LL-01 LL-6, the SHIPPED image on the CardPuter: `dbt shell script tests/board/hal-ll-uart-cardputer.yaml
+# --usb <path>`. The same three boots as hal-ll-uart.yaml, without its "UARTn ready" line: the CardPuter's
+# only UART sits on the Grove port (pin_group), opens when an app asks for it, and prints nothing at boot.
+# Profiles: cardputer-default
+description: Three boots with a clean klog, the shell answering, the boot-stack mark and the free memory.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: echo uart-alive
+    status: 0
+    expect:
+      - '^uart-alive$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-klog-1.txt
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: echo uart-alive
+    status: 0
+    expect:
+      - '^uart-alive$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-klog-2.txt
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: echo uart-alive
+    status: 0
+    expect:
+      - '^uart-alive$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-klog-3.txt

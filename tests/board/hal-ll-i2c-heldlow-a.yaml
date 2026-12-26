@@ -1,0 +1,32 @@
+# HAL-LL-01 LL-5 (AC20), M5Stack Core: a line held low fails within the time bound and does not hang the shell.
+# Needs one hand, before this script: a jumper wire from SCL (GPIO22) to GND on the Core's header, so the
+# line is held low by the wire and not by any software. No board output is driven against it: the bus
+# pins are open drain. Then run, and take the wire off before heldlow-b:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-i2c-heldlow-a.yaml --usb <port> --log hal-ll-i2c-heldlow-a.log
+# Each failing read must end by itself (the step's timeout is its bound; the transfer's own is under 1 s) and
+# report i2c-tools' read failure, and the klog must hold no watchdog or stop-forced line.
+description: With SCL held low by a wire, reads fail in bounded time and the console stays alive.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: repeat
+    count: 5
+    steps:
+      - kind: run
+        command: i2cget -y 0 0x68 0x75
+        status: nonzero
+        timeout: 10
+        expect:
+          - 'Error: Read failed'
+  - kind: run
+    command: echo alive
+    status: 0
+    expect:
+      - '^alive$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|starved|liveness|stack overflow|task watchdog|stop forced'
+    save: hal-ll-i2c-heldlow-a-klog.txt

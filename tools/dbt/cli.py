@@ -779,6 +779,17 @@ def main(argv=None) -> None:
              "RP2350 (needs --ram) IMAGE is bringup, contract or clauses (the bare flag is clauses); "
              "each has its own build directory")
     p_flash_kernel.add_argument(
+        "--measure", action="store_true",
+        help="MEASURE-01 measurement kernel (interrupt-off sampler, latency probes, run-time "
+             "statistics) in build-<board>.measure/; never a shipped configuration")
+    p_flash_kernel.add_argument(
+        "--measure-gpio", dest="measure_gpio", type=int, metavar="PIN", default=None,
+        help="with --measure: the free GPIO the GPIO-interrupt latency probe drives (none by default)")
+    p_flash_kernel.add_argument(
+        "--cpu-trial", dest="cpu_trial", choices=("240", "240dfs"), default=None,
+        help="MEASURE-01 trial kernel at 240 MHz (240dfs: esp_pm dynamic frequency) in "
+             "build-<board>.cpu240/ or .cpu240dfs/; combines with --measure")
+    p_flash_kernel.add_argument(
         "--sd-probe", dest="sd_probe", action="store_true",
         help="SD lost-write probe kernel in build-<board>.sd-probe/ (one CMD25 refused on purpose, "
              "tests/board/sd-lost-write.yaml); never a shipped configuration")

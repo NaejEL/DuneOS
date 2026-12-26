@@ -145,6 +145,9 @@ void duneos_supervisor_app_exited(int code);
  * No-ops for fds 0-2 and for callers that are not app tasks. */
 void duneos_supervisor_track_fd(int fd);
 void duneos_supervisor_untrack_fd(int fd);
+/* Marks an open directory stream as the calling instance's, so it is closed when the
+ * instance (or the captured run) ends. Call it inside the kernel I/O section of the opendir. */
+void duneos_supervisor_track_dir(void *dir);
 
 /*
  * ADR 016 — true if the calling task is currently inside a captured-mode app

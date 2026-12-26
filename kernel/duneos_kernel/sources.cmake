@@ -322,11 +322,33 @@ if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/usb_touch.c")
 endif()
 
-# The OSAL conformance suite on the target (sdkconfig.osal-conformance): the suite and its runner
+# The OSAL conformance suite on the target (kconfig/sdkconfig.osal-conformance): the suite and its runner
 # are the host's files, compiled in place.
 if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
     list(APPEND DUNEOS_KERNEL_SRCS "src/diag/osal_conformance_target.c"
                                    "${DUNEOS_ROOT}/tests/host/osal_conformance_suite.c"
                                    "${DUNEOS_ROOT}/tests/host/osal_conformance_runner.c")
     list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/tests/host")
+    if(CONFIG_DUNEOS_TARGET_QEMU)
+        # Unquoted: test_board_macros counts the quoted sources, and this one is already in the list above.
+        set_source_files_properties(${DUNEOS_ROOT}/tests/host/osal_conformance_suite.c
+                                    PROPERTIES COMPILE_DEFINITIONS OSAL_CONF_EMULATOR)
+    endif()
+endif()
+
+# MEASURE-01: the measurement build (kconfig/sdkconfig.measure). The sampler's handler is Xtensa assembly.
+if(CONFIG_DUNEOS_DIAG_MEASURE)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/measure.c"
+                                   "src/diag/measure_hist.c"
+                                   "src/diag/measure_irq.c"
+                                   "src/diag/measure_sched.c"
+                                   "src/diag/measure_fmt.c")
+    if(CONFIG_IDF_TARGET_ARCH_XTENSA)
+        list(APPEND DUNEOS_KERNEL_SRCS "src/diag/measure_hi5.S")
+    endif()
+endif()
+
+# MEASURE-01: the dynamic-frequency half of the 240 MHz trial (kconfig/sdkconfig.cpu240-dfs).
+if(CONFIG_DUNEOS_DIAG_CPU_DFS)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/cpu_trial.c")
 endif()

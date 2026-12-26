@@ -1,0 +1,26 @@
+# HAL-LL-01 LL-5 (AC20), M5Stack Core: after the wire of heldlow-a is taken off, the very next transfer works, without a
+# reboot (the controller was reset and the bus cleared when the timeout ended the last transfer).
+#   python3 tools/dbt.py shell script tests/board/hal-ll-i2c-heldlow-b.yaml --usb <port> --log hal-ll-i2c-heldlow-b.log
+# Run it in the same boot as heldlow-a: the script does not reboot. If the board was reset in between, run
+# heldlow-a again first; the point is a read that works with no reset after reads that timed out.
+description: The first read after the held line is released succeeds, and 100 more after it.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: i2cget -y 0 0x68 0x75
+    status: 0
+    timeout: 10
+    expect:
+      - '^0x71$'
+  - kind: repeat
+    count: 5
+    steps:
+      - kind: run
+        command: 'for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do i2cget -y 0 0x68 0x75; done'
+        status: 0
+        timeout: 60
+        expect:
+          - '^0x71$'
+        expect_not:
+          - 'rror|ailed'

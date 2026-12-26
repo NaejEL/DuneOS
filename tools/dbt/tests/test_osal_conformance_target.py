@@ -88,7 +88,7 @@ def test_the_kconfig_default_is_off_and_nothing_shipped_turns_it_on():
     for path in tracked():
         if path in allowed or not path or path.startswith(("docs/", "tools/dbt/tests/", "project/")):
             continue
-        if path.endswith((".yaml", ".defaults", ".board")) or path.startswith("sdkconfig"):
+        if path.endswith((".yaml", ".defaults", ".board")) or path.startswith(("sdkconfig", "kconfig/")):
             assert SYMBOL not in blob(path), f"{path} turns the diagnostic build on"
 
 

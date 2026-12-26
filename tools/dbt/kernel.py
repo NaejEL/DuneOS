@@ -67,17 +67,43 @@ def net_tune_overlay(name: str, root=DUNEOS_ROOT) -> tuple[str, dict[str, str]]:
     return rel, {NET_TUNE_ENV: rel}
 
 
-# The OSAL conformance suite on the target: its own build directory, build-<board>.conformance/.
-CONFORMANCE_ENV = "DUNEOS_OSAL_CONFORMANCE"
-CONFORMANCE_VARIANT = "conformance"
-CONFORMANCE_OVERLAY = "kconfig/sdkconfig.osal-conformance"
-
 # SD-LOST-WRITE-01: the probe kernel (a CMD25 refused on purpose) in its own build directory, so
 # the ordinary one never carries it. The environment is what the kernel's CMake reads at configure.
 SD_PROBE_ENV = "DUNEOS_SD_PROBE"
 SD_PROBE_VARIANT = "sd-probe"
 
-_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, CONFORMANCE_ENV, SD_PROBE_ENV)
+
+# The OSAL conformance suite on the target: its own build directory, build-<board>.conformance/.
+CONFORMANCE_ENV = "DUNEOS_OSAL_CONFORMANCE"
+CONFORMANCE_VARIANT = "conformance"
+CONFORMANCE_OVERLAY = "kconfig/sdkconfig.osal-conformance"
+
+
+# MEASURE-01: the measurement kernel and the 240 MHz trial, each in its own build directory. Like
+# every overlay above they are selected by an environment variable that only these flags set.
+MEASURE_ENV = "DUNEOS_MEASURE"
+MEASURE_GPIO_ENV = "DUNEOS_MEASURE_GPIO_OVERLAY"
+CPU_TRIAL_ENV = "DUNEOS_CPU_TRIAL"
+MEASURE_OVERLAY = "kconfig/sdkconfig.measure"
+CPU_TRIAL_OVERLAYS = {"240": "kconfig/sdkconfig.cpu240", "240dfs": "kconfig/sdkconfig.cpu240-dfs"}
+MEASURE_GPIO_OVERLAY_NAME = "measure-gpio.defaults"
+
+_OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, CONFORMANCE_ENV,
+                MEASURE_ENV, MEASURE_GPIO_ENV, CPU_TRIAL_ENV, SD_PROBE_ENV)
+
+
+def measure_variant(measure: bool, cpu_trial: str | None) -> str | None:
+    """Build-directory suffix of the MEASURE-01 variants: measure, cpu240, measure-cpu240, ..."""
+    parts = (["measure"] if measure else []) + ([f"cpu{cpu_trial}"] if cpu_trial else [])
+    return "-".join(parts) or None
+
+
+def measure_gpio_overlay(build_dir: Path, pin: int) -> Path:
+    """The one-line Kconfig overlay that gives the GPIO probe its pin, written into the build dir."""
+    path = Path(build_dir) / MEASURE_GPIO_OVERLAY_NAME
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"CONFIG_DUNEOS_MEASURE_GPIO={pin}\n", encoding="utf-8")
+    return path
 
 
 def _enforce_net_tune(board: str, sdkconfig, extra: list) -> None:
@@ -115,6 +141,11 @@ def _overlay_env(fn):
             os.environ.update(net_tune_overlay(tune)[1])
         if getattr(args, "conformance", False):
             os.environ[CONFORMANCE_ENV] = "1"
+        if getattr(args, "measure", False):
+            os.environ[MEASURE_ENV] = "1"
+        trial = getattr(args, "cpu_trial", None)
+        if trial:
+            os.environ[CPU_TRIAL_ENV] = trial
         if getattr(args, "sd_probe", False):
             os.environ[SD_PROBE_ENV] = "1"
         try:
@@ -181,23 +212,35 @@ def cmd_flash_kernel(args) -> None:
     net_tune = getattr(args, "net_tune", None)
     if net_tune and no_psram_exec:
         sys.exit("ERROR: --net-tune and --no-psram-exec are two different variants; pick one.")
-    sd_probe = getattr(args, "sd_probe", False)
-    if sd_probe and (net_tune or no_psram_exec):
-        sys.exit("ERROR: --sd-probe is its own variant; combine it with neither --net-tune "
-                 "nor --no-psram-exec.")
     conformance = getattr(args, "conformance", False)
+    measure = getattr(args, "measure", False)
+    cpu_trial = getattr(args, "cpu_trial", None)
+    gpio_pin = getattr(args, "measure_gpio", None)
+    sd_probe = getattr(args, "sd_probe", False)
+    if sd_probe and (net_tune or no_psram_exec or conformance or measure or cpu_trial):
+        sys.exit("ERROR: --sd-probe is its own variant; combine it with none of --net-tune, "
+                 "--no-psram-exec, --conformance, --measure or --cpu-trial.")
     if isinstance(conformance, str) and getattr(plugin, "USES_SDKCONFIG", True):
         sys.exit(f"ERROR: --conformance={conformance}: images are named only on the bare RP2350 image; "
                  "this board has one conformance build (--conformance).")
     if conformance and not getattr(plugin, "USES_SDKCONFIG", True) and not ram_load:
         sys.exit("ERROR: --conformance on this board needs --ram: the test images run from SRAM and "
                  "write nothing to flash.")
-    if conformance and not getattr(plugin, "USES_SDKCONFIG", True):
-        if net_tune or no_psram_exec or sd_probe:
-            sys.exit("ERROR: --conformance is its own variant; it does not combine with "
-                     "--net-tune, --no-psram-exec or --sd-probe.")
-    variant = (SD_PROBE_VARIANT if sd_probe else (f"conformance-{conformance}" if isinstance(conformance, str) and conformance != "clauses" else "conformance") if conformance else
-               NO_PSRAM_EXEC_VARIANT if no_psram_exec else (f"net-{net_tune}" if net_tune else None))
+    if conformance and (net_tune or no_psram_exec or measure or cpu_trial):
+        sys.exit("ERROR: --conformance is its own variant; it does not combine with "
+                 "--net-tune, --no-psram-exec, --measure or --cpu-trial.")
+    if (measure or cpu_trial) and (net_tune or no_psram_exec):
+        sys.exit("ERROR: --measure and --cpu-trial are their own variants; "
+                 "they do not combine with --net-tune or --no-psram-exec.")
+    if gpio_pin is not None and not measure:
+        sys.exit("ERROR: --measure-gpio gives the pin of the measurement kernel's GPIO probe; "
+                 "it needs --measure.")
+    if cpu_trial is not None and cpu_trial not in CPU_TRIAL_OVERLAYS:
+        sys.exit(f"ERROR: --cpu-trial takes {' or '.join(CPU_TRIAL_OVERLAYS)}, not '{cpu_trial}'.")
+    variant = (SD_PROBE_VARIANT if sd_probe else
+               (f"conformance-{conformance}" if isinstance(conformance, str) and conformance != "clauses" else CONFORMANCE_VARIANT) if conformance else
+               NO_PSRAM_EXEC_VARIANT if no_psram_exec
+               else (f"net-{net_tune}" if net_tune else measure_variant(measure, cpu_trial)))
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
@@ -205,6 +248,14 @@ def cmd_flash_kernel(args) -> None:
         extra = [DUNEOS_ROOT / CONFORMANCE_OVERLAY]
     if net_tune:
         extra = [DUNEOS_ROOT / net_tune_overlay(net_tune)[0]]
+    if measure:
+        extra.append(DUNEOS_ROOT / MEASURE_OVERLAY)
+        if gpio_pin is not None:
+            gpio_overlay = measure_gpio_overlay(build_dir, gpio_pin)
+            os.environ[MEASURE_GPIO_ENV] = str(gpio_overlay)
+            extra.append(gpio_overlay)
+    if cpu_trial:
+        extra.append(DUNEOS_ROOT / CPU_TRIAL_OVERLAYS[cpu_trial])
 
     notice = legacy_notice()
     if notice:

@@ -1,0 +1,44 @@
+# Profiles: m5stack-core-default
+# HAL-LL-01 LL-6, the console line's termios as the board reports it. Run it on the image with the
+# LL back end and on the one built with DUNEOS_HAL_UART_BACKEND=idf, same script, and compare the
+# two logs line by line:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-uart-termios.yaml --usb <port> --log termios-<backend>.log
+# What `stty` accepts and prints on the console at 115200 (the PC side keeps that rate): the rate
+# and the frame the line reports, a set of the rate it already has (this goes through
+# duneos_hal_uart_configure), and the line answering after each step. Every line here is parsed and
+# formatted by the shipped stty in tools/dbt/tests/test_hal_ll_uart_board_scripts.py. A rate or a
+# frame change needs the PC to follow it or a wire from TX to RX: see board-runs-pending.md.
+description: stty on the console line, the rate and the 8N1 frame reported before and after setting the same rate.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - '^speed 115200 baud;'
+  - kind: run
+    command: stty -a
+    status: 0
+    expect:
+      - '^speed 115200 baud;'
+      - 'cs8'
+      - '-parenb'
+      - '-parodd'
+      - '-cstopb'
+  - kind: run
+    command: stty 115200
+    status: 0
+  - kind: run
+    command: stty -a
+    status: 0
+    expect:
+      - '^speed 115200 baud;'
+      - 'cs8'
+      - '-parenb'
+      - '-cstopb'
+  - kind: run
+    command: echo uart-alive
+    status: 0
+    expect:
+      - '^uart-alive$'

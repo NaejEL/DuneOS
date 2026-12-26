@@ -167,5 +167,18 @@ def test_light_sleep_cpu_retention_stays_out_of_the_image_while_nothing_light_sl
     # boards/*/sdkconfig.board is generated and gitignored: never read it (LEG-38).
     offenders = [p for p in tracked
                  if p.endswith((".c", ".h", ".defaults", ".yaml", ".py", ".cmake"))
+                 and p not in MEASUREMENT_ONLY_TRIAL
                  and LIGHT_SLEEP_USE.search(blob(p))]
     assert offenders == []
+
+
+# The 240 MHz dynamic-frequency trial lights the power manager on purpose and is compiled only
+# under CONFIG_DUNEOS_DIAG_CPU_DFS, which no profile sets.
+MEASUREMENT_ONLY_TRIAL = {"kernel/duneos_kernel/src/diag/cpu_trial.c"}
+
+
+def test_the_dynamic_frequency_trial_is_compiled_only_by_its_own_option():
+    sources = blob("kernel/duneos_kernel/sources.cmake")
+    assert re.search(r'if\(CONFIG_DUNEOS_DIAG_CPU_DFS\)\s*list\(APPEND DUNEOS_KERNEL_SRCS "src/diag/cpu_trial\.c"\)',
+                     sources)
+    assert sources.count("cpu_trial.c") == 1

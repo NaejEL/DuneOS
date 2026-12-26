@@ -1,0 +1,118 @@
+# MEASURE-01 load script: WiFi and USB together: a TCP stream in the background, the console busy.
+#
+# Needs the MEASUREMENT kernel on the board (`python3 tools/dbt.py flash kernel --measure`, then flash
+# it; the shipped images carry none of this) and the default image's apps. One headless session, one
+# cold boot per run, run three times:
+#   python3 tools/dbt.py shell script tests/board/measure-wifi-usb.yaml --usb <port> --log wifi-usb-<board>-<n>.log
+# The transcript (--log) is the file of the run: `python3 tools/measure-report.py add` turns it into
+# project/latency-runs/ and project/latency-ledger.md.
+#
+# Peer: tests/board/measure-peer-sink.yaml, as for measure-wifi-send.yaml.
+# What the kernel does here: `echo reset > /tmp/measure.ctl` zeroes the counters and starts a run, `echo dump`
+# writes /run/measure (results) and `echo census` writes /run/measure_census (every task and interrupt with its
+# core and priority). Nothing sounds, no motor turns, and no network name or password is in this file:
+# the radio steps join the open test network `net-ram-peer` that tests/board/measure-peer-*.yaml offers.
+description: Send TCP to the peer in the background while 250 KiB go through the USB CDC console, measuring.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: stop wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: iw dev wlan0 connect net-ram-peer
+    status: 0
+    timeout: 60
+  - kind: sleep
+    seconds: 15
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: echo census > /tmp/measure.ctl
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /run/measure_census
+    status: 0
+    expect:
+      - '^measure: task name=\S+ core=\S+ prio=\d+'
+      - '^measure: intr core=\d+ num=\d+ level=\d+'
+      - '^measure: census_end lines=\d+ dropped=0$'
+    expect_not:
+      - '^measure: census_end lines=\d+ dropped=[1-9]'
+  - kind: run
+    command: echo reset > /tmp/measure.ctl
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: P=0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567
+    status: 0
+  - kind: run
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.1 5601 40 1024 block > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 2
+  - kind: repeat
+    count: 200
+    steps:
+      - kind: run
+        command: for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15; do echo "L$n $P"; done
+        status: 0
+        expect:
+          - '^L15 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567$'
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: echo dump > /tmp/measure.ctl
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /run/measure
+    status: 0
+    expect:
+      - '^measure: begin run=\d+ board=\S+ cpu_mhz=\d+'
+      - '^measure: hist name=timer_task core=0 '
+      - '^measure: cpu core=0 '
+      - '^measure: timer core=0 '
+      - '^measure: clock core=0 expect_mhz=(160|240|360) .* ok=1 freq=(fixed|dfs)$'
+      - '^measure: clock core=1 expect_mhz=(160|240|360) .* ok=1 freq=(fixed|dfs)$'
+      - '^measure: end lines=\d+ dropped=0$'
+    expect_not:
+      - '^measure: clock .* ok=0 '
+      - '^measure: end lines=\d+ dropped=[1-9]'
+  - kind: run
+    command: echo census > /tmp/measure.ctl
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /run/measure_census
+    status: 0
+    expect:
+      - '^measure: task name=\S+ core=\S+ prio=\d+'
+      - '^measure: census_end lines=\d+ dropped=0$'
+    expect_not:
+      - '^measure: census_end lines=\d+ dropped=[1-9]'
+  - kind: run
+    command: iw dev wlan0 disconnect
+    status: 0
+  - kind: run
+    command: stop wpa_supplicant
+    status: 0
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: measure-wifi-usb-klog.txt

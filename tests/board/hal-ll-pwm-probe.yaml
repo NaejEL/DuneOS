@@ -1,16 +1,14 @@
-# HAL-LL-01 LL-1, the COMPARISON builds (AC10, AC11), never a shipped image. Build twice from the
-# same tree, on the CardPuter and on the Guition (each build reads the two variables again, so the
-# board's one build directory serves both; build the shipped image last):
-#   DUNEOS_HAL_PWM_PROBE=1 python3 tools/dbt.py flash kernel --build-only              (the LL backend)
-#   DUNEOS_HAL_PWM_PROBE=1 DUNEOS_HAL_PWM_BACKEND=idf python3 tools/dbt.py flash kernel --build-only
-# then, for each kernel flashed by the orchestrator:
-#   python3 tools/dbt.py shell script tests/board/hal-ll-pwm-probe.yaml --usb <path> --log probe-<backend>.log
+# HAL-LL-01 LL-1, the probe build (AC10, AC11), never a shipped image. The LEDC-driver backend it
+# compared with was deleted by LL-5 (the transcripts of the LL-1 run, saved on both backends, are
+# the reference); the probe still reads the registers of the shipped backend:
+#   DUNEOS_HAL_PWM_PROBE=1 python3 tools/dbt.py flash kernel --build-only
+# then, for the kernel flashed by the orchestrator:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-pwm-probe.yaml --usb <path> --log probe-ll.log
 # The probe runs after the backlight driver and logs, to klog, the clock source, divider,
 # resolution, timer, high point, duty and routed output signal read back from the registers after
 # init and at 0, 1, 50 and 100 %, then samples the pad for 100 ms at 50 % (periods 100 +- 2,
 # high share 50 +- 2 points). The probe gives the pad's reservation back before it routes the pad
-# again, so neither backend reports a second user: the two saved klogs must differ only in the
-# `backend=` line, and neither holds "was already reserved".
+# again, so the saved klog holds no "was already reserved".
 description: The probe's register read-back and pad sample, saved to a file for the comparison.
 steps:
   - kind: wait_prompt

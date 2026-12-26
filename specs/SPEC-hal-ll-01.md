@@ -107,7 +107,7 @@ LL-0 measures these before any code changes.
 | **LL-4** | RMT: `hal_ledstrip.c` and `hal_ir.c` together, because the channels share one clock divider | Core, CardPuter, T-Embed | **no**: `hal_ir.c` | opened on demand; an image with no LED or IR user at boot |
 | **LL-5** | I2C | Core, Guition, CardPuter, T-Embed | **no**: `hal_i2c.c` | on the T-Embed, first an image whose battery service does not start at boot |
 | **LL-6** | UART | Guition, CardPuter, Core, T-Embed; QEMU first | **no**: `hal_uart.c` | Core and Guition can be reflashed from the PC whatever the firmware does |
-| **LL-7** | GPIO, only if LL-0 and the state of its other users show it is worth it | all four | file free, placed late on purpose | see AC22 |
+| **LL-7** | GPIO, required (owner, 2026-12-25): ESP-IDF's GPIO driver uses FreeRTOS, so it has to go for DuneOS to leave both | all four | file free | see AC22 |
 | **LL-8** | I2S on LL, with ESP-IDF's DMA allocator | Guition, CardPuter, T-Embed | file free, placed late on purpose | opened on demand |
 
 `hal_logic.c`, `hal_eth.c` and `hal_dsi_display.c` also wait for OSAL-05D, and this spec does not convert them.
@@ -182,7 +182,7 @@ LL-0 measures these before any code changes.
 - [ ] AC19 — LL-4: `tests/board/ledstrip.yaml` passes on the Core, CardPuter and T-Embed. IR and sub-GHz receivers open and close 20 times with no heap drift. Captured symbol timings match the old backend within 1 µs. `test_ledstrip_driver_source.py` is updated, not weakened.
 - [ ] AC20 — LL-5: on each board, `i2cdetect` lists the same addresses and 1000 register reads return no error. An absent address gives the same errno. A line held low returns `ETIMEDOUT` within today's bound and the next transfer works. `test_hal_i2c_bounded.py` keeps proving that no transfer waits forever. The first run writes no charger register on the T-Embed.
 - [ ] AC21 — LL-6: `python3 tools/dbt.py test --qemu` passes before any flash. On the Core and Guition, a 64 KiB transfer at the board's baud rate loses no byte. A read with no input still returns 0 after 100 ms. Every `termios` setting of 24.12 gives the same result as before.
-- [ ] AC22 — LL-7 starts only if the ledger shows the ESP-IDF GPIO driver can leave at least one shipped image, or if the owner asks for it. T-Embed GPIO 15 (board power) and Core GPIO 25 (speaker, held low) keep their boot behaviour. No test drives GPIO 25.
+- [ ] AC22 — LL-7: no DuneOS file includes `driver/gpio.h` any more. The ESP-IDF driver leaves an image once its last ESP-IDF user there (SPI, SDSPI, LCD) has left. T-Embed GPIO 15 (board power) and Core GPIO 25 (speaker, held low) keep their boot behaviour. No test drives GPIO 25.
 - [ ] AC23 — LL-8: tests stream zero samples only, with the Guition amplifier held off. Ring size, drain time and underrun count match the old backend.
 
 ## Out of scope
@@ -220,7 +220,7 @@ LL-0 measures these before any code changes.
 - Q6 — May a HAL file also call ESP-IDF's `*_hal.c` functions (the layer between LL and driver)?
   Default: LL and `soc` first. A `*_hal` call is allowed where it carries an erratum or a timing calculation, with the reason in the ADR. It has the same licence and the same lack of stability.
 - Q7 — Does a stage with no RAM gain merge?
-  Default: yes, if RAM and behaviour are no worse, because the structural goal stands on its own. Flash growth above 1 KiB goes to the owner. LL-7 has its own condition (AC22).
+  Default: yes, if RAM and behaviour are no worse, because the structural goal stands on its own. Flash growth above 1 KiB goes to the owner. LL-7 is required (AC22).
 - Q8 — Should LL-1 already offer several PWM channels for the spider robot?
   Default: no. The first stage proves constant behaviour. The robot's spec adds channels on this file, as `project/roadmap/apps.md:436` plans.
 - Q9 — LL-0 and LL-1 in one cycle?
@@ -266,5 +266,5 @@ The version guard of `ll_idf.h` pins 6.1.1. The base of this cycle is the 6.1.1 
 
 - **What LL-1 does not reproduce from the driver**, by decision: the sleep paths (`esp_sleep_pd_config` of the TOP domain on chips with no sleep retention, the retention link, the keep-alive modes), because `CONFIG_PM_ENABLE` is off and no light sleep runs; the fade service; the `portENTER_CRITICAL` around the register writes (the one caller holds a mutex, ADR 085); the unbounded wait of the ESP32 for the previous duty update (bounded to 10 ms).
 - **Chips.** `hal_pwm.c` compiles for the S3 (CardPuter, T-Embed), the P4 (Guition, through `arch/riscv32/arch.cmake`) and the ESP32 (Core, its backlight is a `switch` so the file is compiled and never called). Only the S3 image was built by the builder; the P4 and ESP32 builds are the orchestrator's (AC13).
-- **Comparison variables.** `DUNEOS_HAL_PWM_BACKEND=idf` and `DUNEOS_HAL_PWM_PROBE=1` are read by `arch.cmake` at configure time and recorded in the cache (`DUNEOS_HAL_PWM_BUILT`); no `dbt` option.
+- **Comparison variables.** `DUNEOS_HAL_I2C_BACKEND=idf`, `DUNEOS_HAL_I2C_PROBE=1` and `DUNEOS_HAL_PWM_PROBE=1` are read by `arch.cmake` at configure time and recorded in the cache (`DUNEOS_HAL_PWM_BUILT`); no `dbt` option.
 

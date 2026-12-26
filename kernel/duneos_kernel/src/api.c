@@ -28,6 +28,7 @@
 #include "duneos/lazy_sync.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_posix.h"
+#include "duneos/vfs_dispatch.h"
 #include "duneos/sd_admin.h"
 #include "duneos/section.h"
 
@@ -266,17 +267,24 @@ static void *api_opendir(const char *path)
 {
     duneos_idle_guard_point();
     if (api_denied(DUNEOS_FS_OP_OPENDIR, path)) return NULL;
+    duneos_supervisor_io_enter();
     int held = sd_admin_hold(path);
     if (held < 0) {
+        duneos_supervisor_io_leave();
         errno = -held;
         return NULL;
     }
     DIR *d = opendir(path);
     if (sd_admin_dir_bind(held, d) < 0) {
         closedir(d);
+        duneos_supervisor_io_leave();
         errno = EMFILE;
         return NULL;
     }
+    if (d) duneos_supervisor_track_dir(d);
+    int oe = errno;
+    duneos_supervisor_io_leave();
+    errno = oe;
     return d;
 }
 static void *api_readdir (void *dir)
@@ -292,9 +300,18 @@ static int duneos_api_fstat(int fd, struct stat *st)
 
 static int api_closedir(void *dir)
 {
+    duneos_supervisor_io_enter();
+    if (!duneos_vfs_dir_is_open(duneos_vfs_get(), dir)) {
+        duneos_supervisor_io_leave();
+        errno = EBADF;
+        return -1;
+    }
     int counted = sd_admin_dir_unbind(dir);
     int r = closedir((DIR *)dir);
+    int e = errno;
     sd_admin_release(counted);
+    duneos_supervisor_io_leave();
+    errno = e;
     return r;
 }
 

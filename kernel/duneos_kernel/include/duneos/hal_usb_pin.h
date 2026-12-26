@@ -1,4 +1,5 @@
 #pragma once
+/* Lot 4 replaced this file by arch/xtensa_esp32s3/hal/ll_pad.h; nothing references it and it goes at the next clean-up. */
 /*
  * The connector's pads (ESP32-P4 GPIO24-27) configured without any ESP-IDF pin function: see
  * hal_usb.h and usb_boot_mode.h, capability 5. Plain IO MUX / GPIO matrix / output-enable writes,

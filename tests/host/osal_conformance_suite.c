@@ -1477,6 +1477,7 @@ typedef struct {
     osal_sem_t    go;
     osal_sem_t    waiter_done;
     volatile int  waiter_rc;
+    volatile uint32_t waiter_ms;
     volatile int  hog_stop;
     volatile int  hog_count;
 } boost_t;
@@ -1520,6 +1521,25 @@ static void boost_hog(void *raw)
 #define BOOST_HOG_PRIO ((uint8_t)(PRIO_HELPER + 1))
 #endif
 #define BOOST_WAIT_MS 500
+/* A donation must reach the holder's core at once: the holder then runs, unlocks and wakes the waiter within
+ * microseconds. A backend that makes the donation and asks nobody leaves the holder where it is until some
+ * other event on that core makes it choose again (a task of the system waking there, a tick that rotates
+ * equals): whenever that is, the waiter still gets the mutex inside BOOST_WAIT_MS, so only the time it took
+ * tells the two apart. A window of the whole wait would let any such event hide the fault; this one is as short
+ * as a loaded board allows (the uptime has a millisecond grain). The emulator shares its host with whatever
+ * else the machine runs: the longest correct wait measured there on a loaded PC was 9 ms (1 ms on the boards,
+ * six boots), so it takes 60 ms; the fault stays caught, since the seeded one is seen on every try that no
+ * other event rescues within 60 ms of the 500 ms wait. */
+#if defined(OSAL_CONF_EMULATOR)
+#define BOOST_PROMPT_MS 60u
+#else
+#define BOOST_PROMPT_MS 20u
+#endif
+
+/* The longest wait of a correct run, for the target's report: the limit above is kept only while this stays far
+ * below it. */
+volatile uint32_t osal_conf_boost_worst_wait_ms;
+volatile uint32_t osal_conf_boost_last_wait_ms;
 
 static int boost_lock(boost_t *b, uint32_t ms)
 {
@@ -1538,7 +1558,9 @@ static void boost_unlock(boost_t *b)
 static void boost_waiter(void *raw)
 {
     boost_t *b = raw;
+    uint32_t t0 = osal_uptime_ms();
     b->waiter_rc = boost_lock(b, BOOST_WAIT_MS);
+    b->waiter_ms = osal_uptime_ms() - t0;
     if (b->waiter_rc == 0) {
         boost_unlock(b);
     }
@@ -1563,8 +1585,13 @@ static void boost_round(bool recursive)
     osal_task_t waiter = spawn("c10bw", boost_waiter, &b, (uint8_t)(BOOST_HOG_PRIO + 1), NEAR_CORE);
     OSAL_CHECK_INT(osal_sem_take(b.waiter_done, BOOST_WAIT_MS + 2000), 0);
     int rc = b.waiter_rc;
+    osal_conf_boost_last_wait_ms = b.waiter_ms;
     if (osal_conf_mutex_inherits()) {
         OSAL_CHECK_INT(rc, 0);
+        if (b.waiter_ms > osal_conf_boost_worst_wait_ms) {
+            osal_conf_boost_worst_wait_ms = b.waiter_ms;
+        }
+        OSAL_CHECK(b.waiter_ms <= BOOST_PROMPT_MS);
     } else {
         OSAL_CHECK(rc == 0 || rc == -ETIMEDOUT);
     }

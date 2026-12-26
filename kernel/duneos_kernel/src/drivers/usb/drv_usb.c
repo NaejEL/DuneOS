@@ -112,7 +112,8 @@ const char *drv_usb_serial(void)
 }
 #endif
 
-static const char *s_string_desc[] = {
+/* const: esp_tinyusb copies the table into its own descriptor block and only reads the strings. */
+static const char *const s_string_desc[] = {
     "\x09\x04",          /* 0: language = English (0x0409) */
     MTP_USB_MANUFACTURER,  /* 1 */
     MTP_USB_PRODUCT,       /* 2 */
@@ -495,7 +496,7 @@ void drv_usb_preinit(void)
     tinyusb_config_t tusb_cfg = TINYUSB_DEFAULT_CONFIG();
     tusb_cfg.descriptor.device             = &s_device_desc;
     tusb_cfg.descriptor.full_speed_config  = s_config_desc;
-    tusb_cfg.descriptor.string             = s_string_desc;
+    tusb_cfg.descriptor.string             = (const char **)s_string_desc;
     tusb_cfg.descriptor.string_count       =
         sizeof(s_string_desc) / sizeof(s_string_desc[0]);
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
