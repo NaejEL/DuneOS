@@ -8,11 +8,7 @@
  */
 #include <stdint.h>
 
-#include "soc/interrupt_core0_reg.h"
-#include "soc/interrupt_core1_reg.h"
-#include "soc/rtc_cntl_reg.h"
-#include "soc/system_reg.h"
-#include "soc/systimer_reg.h"
+#include "esp32s3_regs.h"
 
 #include "dsched_esp32s3.h"
 #include "dsched_xtensa.h"
@@ -115,8 +111,6 @@ IRAM static void ipi_irq(void)
 
 void dsched_esp32s3_clock_init(void)
 {
-    R(SYSTEM_PERIP_CLK_EN0_REG) |= SYSTEM_SYSTIMER_CLK_EN;
-    R(SYSTEM_PERIP_RST_EN0_REG) &= ~SYSTEM_SYSTIMER_RST;
     R(SYSTIMER_INT_ENA_REG) = 0u;
     for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
         g_deadline[c] = UINT64_MAX;
@@ -124,8 +118,7 @@ void dsched_esp32s3_clock_init(void)
         alarm_set(c, UINT64_MAX);
         R(FROM_CPU(c)) = 0u;
     }
-    R(SYSTIMER_CONF_REG) = SYSTIMER_CLK_EN | SYSTIMER_TIMER_UNIT0_WORK_EN | SYSTIMER_TIMER_UNIT1_WORK_EN |
-                           SYSTIMER_TARGET0_WORK_EN | SYSTIMER_TARGET1_WORK_EN;
+    R(SYSTIMER_CONF_REG) = SYSTIMER_CONF_RUN;
     R(SYSTIMER_INT_CLR_REG) = 7u;
     R(SYSTIMER_INT_ENA_REG) = 3u;
     dsched_xtensa_irq_handler(LINE_TIMER, timer_irq);

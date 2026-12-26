@@ -45,8 +45,8 @@
 #define DSCHED_XT_X_PS        8
 #define DSCHED_XT_X_CAUSE     12
 #define DSCHED_XT_X_VADDR     16
-#define DSCHED_XT_X_WB        20
-#define DSCHED_XT_X_WS        24
+#define DSCHED_XT_X_WINDOWBASE  20
+#define DSCHED_XT_X_WINDOWSTART 24
 #define DSCHED_XT_X_A0        28
 #define DSCHED_XT_X_AR        32
 

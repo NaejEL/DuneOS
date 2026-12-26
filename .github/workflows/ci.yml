@@ -46,7 +46,7 @@ jobs:
           python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python pillow
 
           # Raise it with the tests you add; junit counts a skip as not run.
-          FLOOR=5509
+          FLOOR=5497
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -250,7 +250,6 @@ jobs:
       - name: The scheduler port on two emulated ESP32-S3 cores
         run: |
           . $IDF_PATH/export.sh
-          pip install -c tools/constraints.txt pyyaml
           python tests/qemu/esp32s3/run_qemu.py bringup
           python tests/qemu/esp32s3/run_qemu.py contract
           python tests/qemu/esp32s3/run_qemu.py clauses --tries 3

@@ -1,6 +1,6 @@
 """Builds the ESP32-S3 test images that live in SRAM only: no ESP-IDF build, no FreeRTOS, nothing for flash.
 
-The compiler and the register headers are ESP-IDF's; the code is ours. The outputs are `image.elf` and `image.bin`,
+The compiler and the core's description (xtensa/config) are ESP-IDF's; the code is ours. The outputs are `image.elf` and `image.bin`,
 the format the boot ROM's loader takes (esptool documentation, "Firmware Image Format").
 """
 import struct
@@ -29,8 +29,7 @@ INCLUDES = ["tests/board/rp2350/shim", "lib/sched/include", "lib/sched", "arch/x
             "arch/xtensa_esp32s3/sched/include", "arch/xtensa_esp32s3/sched", "platform/pico_sdk", BOARD,
             "tests/host/sched/contract", "kernel/duneos_kernel/include/duneos/backend/dsched",
             "kernel/duneos_kernel/include", "tests/host"]
-IDF_INCLUDES = ["xtensa/include", "xtensa/esp32s3/include", "soc/esp32s3/include", "soc/esp32s3/register",
-                "soc/include", "esp_common/include"]
+IDF_INCLUDES = ["xtensa/include", "xtensa/esp32s3/include"]
 FLAGS = ["-std=gnu17", "-Os", "-g3", "-ffreestanding", "-ffunction-sections", "-fdata-sections", "-fno-common",
          "-fno-tree-loop-distribute-patterns", "-mlongcalls", "-mtext-section-literals", "-Wall", "-Wextra", "-Werror"]
 

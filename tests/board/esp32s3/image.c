@@ -10,15 +10,7 @@
 #include <stdarg.h>
 #include <stdatomic.h>
 
-#include "soc/extmem_reg.h"
-#include "soc/gpio_reg.h"
-#include "soc/interrupt_core0_reg.h"
-#include "soc/interrupt_core1_reg.h"
-#include "soc/rtc_cntl_reg.h"
-#include "soc/system_reg.h"
-#include "soc/systimer_reg.h"
-#include "soc/timer_group_reg.h"
-#include "soc/usb_serial_jtag_reg.h"
+#include "image_regs.h"
 
 #include "bare_fmt.h"
 #include "dsched_esp32s3.h"

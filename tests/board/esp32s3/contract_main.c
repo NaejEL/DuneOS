@@ -3,7 +3,7 @@
  * brings its own stand-in for the scheduler core. Core 0 starts with interrupts masked and core 1 with them on, because
  * the first entry must work in both states (dsched_port.h).
  */
-#include "soc/systimer_reg.h"
+#include "image_regs.h"
 
 #include "contract.h"
 #include "duneos/dsched.h"

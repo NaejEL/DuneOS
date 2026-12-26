@@ -539,9 +539,9 @@ fatal:
     rsr.excvaddr a0
     s32i    a0, a1, DSCHED_XT_X_VADDR
     rsr.windowbase a0
-    s32i    a0, a1, DSCHED_XT_X_WB
+    s32i    a0, a1, DSCHED_XT_X_WINDOWBASE
     rsr.windowstart a0
-    s32i    a0, a1, DSCHED_XT_X_WS
+    s32i    a0, a1, DSCHED_XT_X_WINDOWSTART
     addi    a0, a1, DSCHED_XT_X_AR
     wsr.misc2 a0
     l32i    a0, a1, DSCHED_XT_X_A0

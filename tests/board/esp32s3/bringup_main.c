@@ -5,7 +5,7 @@
  */
 #include <alloca.h>
 
-#include "soc/extmem_reg.h"
+#include "image_regs.h"
 
 #include "bare_fmt.h"
 #include "contract.h"
