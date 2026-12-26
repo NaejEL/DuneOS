@@ -75,6 +75,17 @@ the board's gateway first. INTERNAL free and largest block, bytes:
 | lilygo-t-embed-cc1101 | pending board run | pending board run | pending board run | pending board run |
 | m5stack-core | pending board run | pending board run | pending board run | pending board run |
 
+## The adapter against ESP-IDF's wrapper
+
+`MemFreeBytes` along `tests/board/wifi-blob.yaml`, the wrapper built with `DUNEOS_HAL_WIFI_BACKEND=idf`:
+
+| m5stack-cardputer | rest | up | joined | first ping | 10 cycles | released | 5 access points |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DuneOS's adapter | 157656 | 119148 | 118520 | 115892 | 115872 | 154248 | 153956 |
+| ESP-IDF's wrapper | 157104 | 117380 | 116752 | 114124 | 114140 | 153656 | 153380 |
+
+lilygo-t-embed-cc1101: pending board run.
+
 ## ESP-IDF 6.1.1
 
 `ESP_WIFI_OS_ADAPTER_VERSION` is 0x9 (0x8 in 6.0.1); on the S3 and the ESP32 two members are renamed

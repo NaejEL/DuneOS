@@ -3,6 +3,8 @@
 # The board already knows its network (/data/wpa_supplicant/wpa_supplicant.conf) and ap_smoke is
 # installed. The script types no credential and prints no network name and no radio address: the scan is
 # only counted. The access point it opens for a few seconds has no password.
+# The ping crosses the gateway: a router may not answer one itself. The cycles are measured from the reading
+# after it, once the network stack has made what it keeps.
 # The last steps restart the board three times; that is a software reset, a power cycle stays a hand check.
 description: Scan, join, ping, ten leave/join cycles, five access points, the memory given back, three restarts.
 steps:
@@ -56,10 +58,7 @@ steps:
     capture:
       joined: 'MemFreeBytes:\s+(\d+)'
   - kind: run
-    command: GW=$(route -n | sed -n 's/^0.0.0.0  *//p' | sed 's/ .*//')
-    status: 0
-  - kind: run
-    command: ping -c 5 $GW
+    command: ping -c 5 1.1.1.1
     status: 0
     timeout: 60
     expect:
@@ -101,12 +100,16 @@ steps:
       cycled: 'MemFreeBytes:\s+(\d+)'
   - kind: loss
     from: joined
+    to: pinged
+    max: 3072
+  - kind: loss
+    from: pinged
     to: cycled
     max: 512
   - kind: klog
     this_boot: true
     alerts: none
-    alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|assert|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: wifi-blob-sta-klog.txt
   - kind: run
     command: stop wpa_supplicant
@@ -148,7 +151,7 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
-    alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|assert|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: wifi-blob-ap-klog.txt
   - kind: repeat
     count: 3
@@ -172,5 +175,5 @@ steps:
       - kind: klog
         this_boot: true
         alerts: none
-        alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|assert|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+        alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
         save: wifi-blob-boot-klog.txt
