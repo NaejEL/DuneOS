@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from .constants import DUNEOS_ROOT
 
 ESPRESSIF_VID = 0x303A
+RP2350_CDC = (0x2E8A, 0x0009)    # DuneOS on an RP2350, by the USB identity of the pico-sdk's serial example
 CLASS_ROM = "rom-download"
 CLASS_JTAG = "usb-serial-jtag"
 CLASS_CDC = "duneos-cdc"
@@ -49,6 +50,8 @@ class PortRecord:
     def cls(self) -> str:
         if self.vid == ESPRESSIF_VID:
             return _PID_CLASS.get(self.pid, CLASS_OTHER)
+        if (self.vid, self.pid) == RP2350_CDC:
+            return CLASS_CDC
         return CLASS_OTHER
 
     @property

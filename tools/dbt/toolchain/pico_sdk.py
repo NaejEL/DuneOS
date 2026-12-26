@@ -19,11 +19,16 @@ USES_SDKCONFIG = False   # no Kconfig on this chip: dbt skips the sdkconfig guar
 SUPPORTS_RAM_LOAD = True
 SUPPORTS_CONFORMANCE = True
 SUPPORTS_RISCV = True
+FLASHES_BY_DRIVE = True  # the boot ROM's USB drive takes the images, no serial port does
+
+DRIVE_WAIT_S = 30.0
+TOUCH_RATE_DOWNLOAD = 1200   # duneos/usb_touch.h
 
 import os
 import platform
 import shutil
 import sys
+import time
 from pathlib import Path
 
 from ..constants import CFLAGS_COMMON, CFLAGS_SECTION_GC, DUNEOS_ROOT, LDFLAGS
@@ -165,7 +170,9 @@ def _not_yet(what: str) -> int:
 
 
 def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
-                 sdkconfig: Path | None = None, stream=None, conformance=False, arch: str = "arm") -> int:
+                 sdkconfig: Path | None = None, stream=None, conformance=False, arch: str = "arm",
+                 ram: bool = False) -> int:
+    """The DuneOS kernel, which runs from flash; with `ram` or `conformance`, the bare images, which run from SRAM."""
     from . import _pico_image
     sdk = sdk_dir()
     if sdk is None:
@@ -179,6 +186,14 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
             return 1
     tc = find_compiler("riscv32" if arch == "riscv" else "arm_cortex_m", "rp2350")
     build_dir.mkdir(parents=True, exist_ok=True)
+    if not (ram or conformance):
+        from . import _kernel_image, _pico_kernel
+        try:
+            _pico_kernel.build(board_dir, build_dir, tc, sdk)
+            return 0
+        except _kernel_image.ImageError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
     try:
         return _pico_image.build(board_dir, build_dir, tc, sdk, conformance=conformance, stream=stream,
                                  arch=arch)
@@ -198,24 +213,56 @@ def find_boot_drive() -> Path | None:
     return None
 
 
-def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],
-                 sdkconfig: Path | None = None, stream=None, ram: bool = False) -> int:
-    import shutil
-    name = "bare_ram.uf2" if ram else "bare_flash.uf2"
-    image = build_dir / name
+def boot_drive(wait_s: float = DRIVE_WAIT_S) -> Path | None:
+    """The boot ROM's drive: mounted already, or after asking a running DuneOS for it by the 1200-baud touch.
+    A desktop that does not mount drives by itself needs the person to do it within the wait."""
+    drive = find_boot_drive()
+    if drive is not None:
+        return drive
+    from .. import board_reset, serial_ports
+    boards = [r for r in serial_ports.list_records() if (r.vid, r.pid) == serial_ports.RP2350_CDC]
+    if len(boards) != 1:
+        if boards:
+            print(f"ERROR: {len(boards)} RP2350 boards run DuneOS; unplug all but one.", file=sys.stderr)
+        return None
+    print(f"  asking the board on {boards[0].device} for its boot drive")
+    seams = board_reset.Seams()
+    board_reset.touch(boards[0].device, TOUCH_RATE_DOWNLOAD, seams)
+    end = time.monotonic() + wait_s
+    while time.monotonic() < end:
+        drive = find_boot_drive()
+        if drive is not None:
+            return drive
+        time.sleep(0.5)
+    return None
+
+
+def _copy_to_drive(image: Path) -> int:
     if not image.exists():
         print(f"ERROR: {image} is missing: build first.", file=sys.stderr)
         return 1
-    drive = find_boot_drive()
+    drive = boot_drive()
     if drive is None:
         print("ERROR: no drive named RP2350 is mounted. Hold BOOT, press and release RESET, "
-              "then release BOOT (docs/dev/rp2350-recovery.md); or type `bootsel` on the "
-              "running image's console.", file=sys.stderr)
+              "then release BOOT (docs/dev/rp2350-recovery.md).", file=sys.stderr)
         return 1
-    shutil.copyfile(image, drive / name)
-    print(f"  copied {name} to {drive}"
-          + (" (RAM only: nothing was written to flash)" if ram else ""))
+    with open(image, "rb") as src, open(drive / image.name, "wb") as dst:
+        shutil.copyfileobj(src, dst)
+        dst.flush()
+        try:
+            os.fsync(dst.fileno())
+        except OSError:
+            pass    # the ROM leaves as soon as it has the last block
+    print(f"  copied {image.name} to {drive}")
     return 0
+
+
+def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],
+                 sdkconfig: Path | None = None, stream=None, ram: bool = False) -> int:
+    rc = _copy_to_drive(build_dir / ("bare_ram.uf2" if ram else "duneos.uf2"))
+    if rc == 0 and ram:
+        print("  (RAM only: nothing was written to flash)")
+    return rc
 
 
 def monitor(port: str, build_dir: Path | None = None, sdkconfig: Path | None = None) -> None:
@@ -225,13 +272,17 @@ def monitor(port: str, build_dir: Path | None = None, sdkconfig: Path | None = N
 def run_qemu(build_dir: Path, flash_image: Path | None, timeout_s: float, consume,
              sdkconfig: Path | None = None, gdb_port: int | None = None,
              before_kill=None, psram_mb: int = 0) -> tuple:
-    return ("unsupported: this chip has no DuneOS kernel to emulate; the scheduler tests "
-            "run under qemu-arm directly", 1)
+    return ("unsupported: QEMU has no RP2350; tests/qemu/m33/run_kernel.py boots the same kernel on its "
+            "Cortex-M33 machines", 1)
 
 
 def flash_partition(image: Path, offset: int, partition: str, port: str,
                     baud: int, reset: list[str]) -> int:
-    return _not_yet(f"writing the {partition} partition: this chip has no partition table")
+    """Through the boot drive: `port`, `baud` and `reset` are not used."""
+    from .. import uf2
+    out = image.with_suffix(".uf2")
+    out.write_bytes(uf2.make_sparse_uf2(uf2.FLASH_BASE + offset, image.read_bytes()))
+    return _copy_to_drive(out)
 
 
 def read_kernel_version(port: str, baud: int, app_offset: int, reset: list[str]) -> str | None:

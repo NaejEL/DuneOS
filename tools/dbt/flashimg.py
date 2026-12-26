@@ -895,6 +895,14 @@ def cmd_flashimg(args) -> None:
     if getattr(args, "image_only", False):
         return
 
+    plugin = get_board_plugin()[0]
+    if getattr(plugin, "FLASHES_BY_DRIVE", False):
+        rc = plugin.flash_partition(out_path, _get_sysbin_offset(board_name), "sysbin", "", 0, [])
+        if rc != 0:
+            sys.exit(f"flashing the sysbin failed (exit {rc})")
+        print("\nFlash complete.")
+        return
+
     resolved = serial_ports.resolve(getattr(args, "port", None))
     if resolved.refusal:
         sys.exit(resolved.refusal)
@@ -926,7 +934,6 @@ def cmd_flashimg(args) -> None:
         except Exception as exc:
             print(f"  [info] staleness check skipped ({exc}); flashing anyway")
 
-    plugin = get_board_plugin()[0]
     rc = plugin.flash_partition(out_path, offset, "sysbin", port, baud,
                                 resolved.reset_args())
     if rc != 0:

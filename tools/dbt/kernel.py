@@ -298,6 +298,8 @@ def cmd_flash_kernel(args) -> None:
                         if conformance and not uses_sdkconfig else {})
         if riscv:
             build_kwargs["arch"] = "riscv"
+        if ram_load:
+            build_kwargs["ram"] = True
         rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
