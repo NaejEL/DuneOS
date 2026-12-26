@@ -227,8 +227,8 @@ jobs:
           # MEASURE-01 review (2026-12-25) added 25 cases (the three source rules of the instrument: the expected frequency stated by the overlays, latency on clocks the CPU does not drive, nothing cycle-counted under dynamic frequency; the report tool refuses an automatic report, lost lines, a wrong or missing CPU clock, lost timer pairs and cycle-counted figures under dynamic frequency; worst-case cells, withdrawn runs, the scripts' clock expectations) and raised it by 25; its new host cases are in test_measure, a host C suite, which has no CI floor.
           # The assembly of train 4b (HAL-LL-01 LL-5, LL-6, LL-7 and MEASURE-01 on lot 4) runs 5363 tests locally: the sum of the stages above plus the guards of the merge (the measurement build against the OSAL and light-sleep ratchets, test_hal_ll_confinement.py +5, test_power_wake_locks.py +1) and the USB-pad wrappers (test_hal_ll_pad_mutations.py 21, test_hal_ll_confinement.py +4, test_hal_ll_guard.py +1); the floor is the local count less one.
           # KCONFIG-TIDY-01 added 2 (the root keeps only sdkconfig.defaults, with the rule shown naming a stray overlay) and raised it by 2.
-          # SCHED-01 brings the scheduler core's rule tests; the floor is raised by what the merged tree adds.
-          FLOOR=5362
+          # SCHED-01 added 20 cases to the merged tree (5637 collected, 5617 on lot 4) and raised it by 20.
+          FLOOR=5382
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
