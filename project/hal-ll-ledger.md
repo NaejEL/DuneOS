@@ -462,3 +462,20 @@ What does not leave room today:
 - `usbd_app_driver_get_cb()` hands TinyUSB the MTP class alone; a second class of our own makes it an array.
 
 TinyUSB's own classes, the OS layer (`tusb_osal.h`) and the P4's cache handling need no change.
+
+### USB-Serial/JTAG: what the port can do, what ESP-IDF offered, what ours does
+
+Only the Guition's USB mode B opens the port today. Its image is 1049760 B at 93323b1d and 1041008 B at f10e976b, its static RAM 64 B larger; the 256-byte ring is taken from the heap at the open.
+
+| Function | ESP-IDF 6.1.1 | Ours (`duneos/hal_usj.h`) | Missing, and room for it |
+| --- | --- | --- | --- |
+| Bytes both ways | two rings, sizes chosen by the caller | a receive ring of 256 B, the write fills the FIFO itself | a transmit ring, so that a writer does not wait: 60 lines |
+| The PC sends faster than the shell reads | the bytes are dropped | the PC waits | none |
+| No PC reads | every write waits its timeout | 50 ms once, then no wait until it reads again | none |
+| Is a PC there | `usb_serial_jtag_is_connected()`, from the frame interrupt | no | 15 lines, one function more |
+| Wait until everything is sent | yes | no | 15 lines, one function more |
+| Blocking read, `select()` | yes | `duneos_hal_usj_readable()`, polled by the terminal | a wake-up from the interrupt: 30 lines |
+| Close, memory given back | uninstall | no, open until the restart | 20 lines |
+| Kept alive in light sleep | a lock, where the chip can | no | 20 lines, with the wake locks |
+| JTAG, the reset by DTR and RTS | hardware | hardware | none |
+| `/dev/console` and its registration | yes | still ESP-IDF's files, their reads and writes served by ours | leaves with `esp_vfs` |
