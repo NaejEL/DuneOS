@@ -75,8 +75,8 @@ TESTS += test_pinmux test_drv_i2c_ungrouped
 # The AXP202 power chip: its driver, its battery backend
 TESTS += test_axp202 test_axp202_battery
 
-# Touch: controller, event ring, gestures
-TESTS += test_touch test_touch_ft6236
+# Touch: controller, event ring, gestures; the carousel under a finger
+TESTS += test_touch test_touch_ft6236 test_ui_carousel_drag
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -353,6 +353,12 @@ test_ui_carousel_dirty: test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
+	    theme_model.c -o $@
+
+test_ui_carousel_drag: test_ui_carousel_drag.c $(ROOT)/sdk/ui/ui_carousel.c theme_model.c theme_model.h \
+                       $(ROOT)/sdk/ui/ui_themes.c $(ROOT)/sdk/ui/include/duneos/ui_carousel.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/sdk/image/include -I$(KINC) test_ui_carousel_drag.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    theme_model.c -o $@
 
 # TEMBED-UI-02: dlog's SD-only path, from the SHIPPED sdk/log/dlog.c (included).
