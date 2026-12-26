@@ -60,8 +60,8 @@ network:
       dram: { value: 18247, source: map, date: 2026-12-24, commit: "4760078f", note: "ESP-IDF 6.1.1; 17257 B on 6.0.1 (commit 96e9f731), attributed in project/net-ram-ledger.md, accepted by the owner on 2026-12-24" }
       iram: { value: 6727, source: map, date: 2026-12-24, commit: "4760078f", note: "ESP-IDF 6.1.1; 6297 B on 6.0.1 (commit 96e9f731), attributed in project/net-ram-ledger.md, accepted by the owner on 2026-12-24" }
     esp_wifi:
-      dram: { value: 486, source: map, date: 2026-12-24, commit: "4760078f" }
-      iram: { value: 305, source: map, date: 2026-12-24, commit: "4760078f" }
+      dram: { value: 0, source: map, date: 2026-12-26, commit: "c0d77683" }
+      iram: { value: 0, source: map, date: 2026-12-26, commit: "c0d77683" }
     lwip:
       dram: { value: 2084, source: map, date: 2026-12-24, commit: "4760078f" }
       iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
@@ -72,11 +72,11 @@ network:
       dram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
       iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
     esp_event:
-      dram: { value: 4, source: map, date: 2026-12-24, commit: "4760078f" }
-      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
+      dram: { value: 0, source: map, date: 2026-12-26, commit: "c0d77683" }
+      iram: { value: 0, source: map, date: 2026-12-26, commit: "c0d77683" }
     duneos_wifi_driver:
-      dram: { value: 308, source: map, date: 2026-12-24, commit: "4760078f" }
-      iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }
+      dram: { value: 806, source: map, date: 2026-12-26, commit: "c0d77683", note: "with the WiFi blob's OS adapter, which was esp_wifi's (486 B and 305 B)" }
+      iram: { value: 101, source: map, date: 2026-12-26, commit: "c0d77683", note: "with the WiFi blob's OS adapter, which was esp_wifi's (486 B and 305 B)" }
     netdev_registry:
       dram: { value: 1015, source: map, date: 2026-12-24, commit: "4760078f" }
       iram: { value: 0, source: map, date: 2026-12-24, commit: "4760078f" }

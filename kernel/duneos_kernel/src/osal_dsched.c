@@ -466,6 +466,11 @@ int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
     return queue == NULL ? -EINVAL : to_errno(dsched_queue_receive(queue, out_item, ms_to_us(timeout_ms)));
 }
 
+uint32_t osal_queue_count(osal_queue_t queue)
+{
+    return queue == NULL ? 0 : ((const volatile dsched_queue_t *)queue)->count;
+}
+
 void osal_queue_destroy(osal_queue_t queue)
 {
     if (queue != NULL) {
@@ -555,6 +560,12 @@ int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
 
 /* -EBUSY: the timer service had already taken this expiry, so the callback runs or is about to, and
  * the caller may wait for it. 0 means it will not start (again). */
+int osal_utimer_start_periodic(osal_utimer_t timer, uint32_t period_us)
+{
+    return timer == NULL || period_us == 0 ? -EINVAL
+                                           : to_errno(dsched_timer_start(timer, period_us, period_us));
+}
+
 int osal_utimer_stop(osal_utimer_t timer)
 {
     return timer == NULL ? -EINVAL : to_errno(dsched_timer_stop(timer));
