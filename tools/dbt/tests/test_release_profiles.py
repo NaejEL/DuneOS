@@ -29,8 +29,10 @@ NET_COMMANDS = {"hostapd_cli", "ifup", "ifdown", "wget", "login", "passwd"}   # 
 # start-stop-daemon: Q3 of SHELL-RUN-01 — release images keep their flash for the shell itself; `&` covers a serial shell.
 # rx, rb, stty, sha256sum: serial deploy tools, carried only by a board with a UART console and no USB file transfer.
 SERIAL_DEPLOY = {"rx", "rb", "stty", "sha256sum"}
-FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "wpa_cli", "sh", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY,
-                "t-embed-release": {"edit", "start-stop-daemon"} | NET_COMMANDS | SERIAL_DEPLOY}
+# LINUX-05A Q2: the release images carry gpioget, gpioset and i2ctransfer; the rest is for the card.
+SD_ONLY_TOOLS = {"gpioinfo", "i2cget", "i2cset", "i2c_watch"}
+FLASH_EXEMPT = {"cardputer-release": {"shot", "edit", "evtest", "wpa_cli", "sh", "start-stop-daemon"} | NET_COMMANDS | SD_ONLY_TOOLS | SERIAL_DEPLOY,
+                "t-embed-release": {"edit", "start-stop-daemon"} | NET_COMMANDS | SD_ONLY_TOOLS | SERIAL_DEPLOY}
 REQUIRED = {"launcher", "splash", "settings", "reboot", "usbmode"}
 
 

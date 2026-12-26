@@ -1,3 +1,4 @@
+/* Lot 4 replaced hal_usb_pin.c (this test's subject) by arch/xtensa_esp32s3/hal/ll_pad.h; nothing references it and it goes at the next clean-up. */
 /* hal_usb_pin.c, the shipped file, compiled against a register model. The file includes no
  * gpio_ll.h and calls no function: an ESP-IDF pin function (gpio_ll_func_sel() writes a USB
  * controller's pad bit) would not compile here, and every register the routines write is checked

@@ -202,16 +202,22 @@ static void spinning_victim(void *raw)
     }
 }
 
+#define C2_CORE_ROUNDS 30
+
+/* Many short rounds: a delete that returns while the victim still runs a few instructions is a
+ * race of microseconds, so one round sees it rarely. */
 OSAL_TEST(C2, scheduler, delete_busy_task_on_the_other_core)
 {
-    victim_t v = { 0 };
-    osal_task_t h = spawn("c2core", spinning_victim, &v, PRIO_HELPER, OSAL_NUM_CORES - 1);
-    OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
-    osal_delay_ms(20);
-    osal_task_delete(h);
-    int after_delete = v.counter;
-    osal_delay_ms(60);
-    OSAL_CHECK_INT(v.counter, after_delete);
+    for (int round = 0; round < C2_CORE_ROUNDS; round++) {
+        victim_t v = { 0 };
+        osal_task_t h = spawn("c2core", spinning_victim, &v, PRIO_HELPER, OSAL_NUM_CORES - 1);
+        OSAL_CHECK(osal_conf_wait_flag(&v.started, 1000));
+        osal_delay_ms(3);
+        osal_task_delete(h);
+        int after_delete = v.counter;
+        osal_delay_ms(3);
+        OSAL_CHECK_INT(v.counter, after_delete);
+    }
 }
 #endif
 
@@ -1316,4 +1322,534 @@ OSAL_TEST(C9, portable, the_safe_section_nests_with_the_task_section_and_exclude
     osal_critical_enter_safe(&lock);
     osal_critical_exit_safe(&lock);
     OSAL_CHECK(!osal_in_isr());
+}
+
+/* --- The clauses on two cores (OSAL-05, on-target conformance) -----------------
+ * The runner's task sits on core 0; the helper of each test is pinned to the last core. With one
+ * core both are the same core, so every test below also runs, and means something, on the
+ * host backends; with two it is the cross-core case. */
+
+#define NEAR_CORE 0
+#define FAR_CORE  (OSAL_NUM_CORES - 1)
+
+#define OSAL_CONF_SMALL_STACK 4096u
+
+static osal_task_t spawn_small(const char *name, osal_task_func_t fn, void *arg, int core)
+{
+    osal_task_t h = NULL;
+    osal_task_config_t cfg = {
+        .name = name, .func = fn, .arg = arg, .stack_size = OSAL_CONF_SMALL_STACK,
+        .priority = PRIO_HELPER, .core_id = core,
+    };
+    OSAL_CHECK_INT(osal_task_create(&cfg, &h), 0);
+    return h;
+}
+
+typedef struct {
+    osal_sem_t   ping;
+    osal_sem_t   pong;
+    volatile int rounds;
+    volatile int core;
+    volatile int stop;
+} pingpong_t;
+
+static void pong_task(void *raw)
+{
+    pingpong_t *p = raw;
+    p->core = osal_core_id();
+    while (osal_sem_take(p->ping, OSAL_WAIT_FOREVER) == 0 && !p->stop) {
+        p->rounds++;
+        osal_sem_give(p->pong);
+    }
+    osal_task_suspend(NULL);
+}
+
+#define PINGPONG_ROUNDS 200
+
+OSAL_TEST(C11, portable, a_give_wakes_a_waiter_on_the_other_core_every_time)
+{
+    pingpong_t p = { .ping = osal_sem_create_binary(), .pong = osal_sem_create_binary() };
+    OSAL_CHECK(p.ping && p.pong);
+    osal_task_t h = spawn_small("c11far", pong_task, &p, FAR_CORE);
+
+    int answered = 0;
+    for (int i = 0; i < PINGPONG_ROUNDS; i++) {
+        OSAL_CHECK_INT(osal_sem_give(p.ping), 0);
+        if (osal_sem_take(p.pong, 1000) != 0) {
+            break;
+        }
+        answered++;
+    }
+    OSAL_CHECK_INT(answered, PINGPONG_ROUNDS);
+    OSAL_CHECK_INT(p.rounds, PINGPONG_ROUNDS);
+    OSAL_CHECK_INT(p.core, FAR_CORE);
+
+    p.stop = 1;
+    osal_sem_give(p.ping);
+    osal_delay_ms(20);
+    osal_task_delete(h);
+    osal_sem_destroy(p.ping);
+    osal_sem_destroy(p.pong);
+}
+
+typedef struct {
+    osal_mutex_t      m;
+    osal_sem_t        held;
+    volatile uint32_t shared;
+    volatile int      inside;
+    volatile int      violations;
+    volatile int      done;
+} xmutex_t;
+
+#define XMUTEX_HOLD_MS 40
+#define XMUTEX_ROUNDS  3000
+
+static void xmutex_holder(void *raw)
+{
+    xmutex_t *x = raw;
+    osal_mutex_lock(x->m);
+    osal_sem_give(x->held);
+    osal_delay_ms(XMUTEX_HOLD_MS);
+    osal_mutex_unlock(x->m);
+    osal_task_suspend(NULL);
+}
+
+static void xmutex_worker(void *raw)
+{
+    xmutex_t *x = raw;
+    for (int i = 0; i < XMUTEX_ROUNDS; i++) {
+        osal_mutex_lock(x->m);
+        if (x->inside) {
+            x->violations++;
+        }
+        x->inside = 1;
+        uint32_t v = x->shared;
+        for (volatile int k = 0; k < 40; k++) {
+        }
+        x->shared = v + 1;
+        x->inside = 0;
+        osal_mutex_unlock(x->m);
+    }
+    x->done++;
+    osal_task_suspend(NULL);
+}
+
+OSAL_TEST(C10, portable, a_mutex_held_on_the_other_core_is_handed_over_and_excludes)
+{
+    xmutex_t x = { .m = osal_mutex_create(), .held = osal_sem_create_binary() };
+    OSAL_CHECK(x.m && x.held);
+    osal_task_t holder = spawn_small("c10xh", xmutex_holder, &x, FAR_CORE);
+    OSAL_CHECK_INT(osal_sem_take(x.held, 2000), 0);
+
+    OSAL_CHECK_INT(osal_mutex_trylock(x.m), -EBUSY);
+    uint32_t t0 = osal_uptime_ms();
+    OSAL_CHECK_INT(osal_mutex_lock_timeout(x.m, 2000), 0);
+    uint32_t waited = osal_uptime_ms() - t0;
+    OSAL_CHECK(waited >= XMUTEX_HOLD_MS - 15);
+    OSAL_CHECK(waited < 1000);
+    OSAL_CHECK_INT(osal_mutex_unlock(x.m), 0);
+    osal_task_delete(holder);
+
+    osal_task_t a = spawn_small("c10xa", xmutex_worker, &x, NEAR_CORE);
+    osal_task_t b = spawn_small("c10xb", xmutex_worker, &x, FAR_CORE);
+    for (int i = 0; i < 5000 && x.done < 2; i++) {
+        osal_delay_ms(1);
+    }
+    OSAL_CHECK_INT(x.done, 2);
+    OSAL_CHECK_INT(x.violations, 0);
+    OSAL_CHECK_INT(x.shared, 2 * XMUTEX_ROUNDS);
+    osal_task_delete(a);
+    osal_task_delete(b);
+    osal_mutex_destroy(x.m);
+    osal_sem_destroy(x.held);
+}
+
+typedef struct {
+    osal_mutex_t  m;
+    osal_rmutex_t rm;
+    bool          recursive;
+    osal_sem_t    held;
+    osal_sem_t    go;
+    osal_sem_t    waiter_done;
+    volatile int  waiter_rc;
+    volatile uint32_t waiter_ms;
+    volatile int  hog_stop;
+    volatile int  hog_count;
+} boost_t;
+
+static void boost_owner(void *raw)
+{
+    boost_t *b = raw;
+    if (b->recursive) {
+        osal_rmutex_lock(b->rm, OSAL_WAIT_FOREVER);
+    } else {
+        osal_mutex_lock(b->m);
+    }
+    osal_sem_give(b->held);
+    osal_sem_take(b->go, OSAL_WAIT_FOREVER);
+    if (b->recursive) {
+        osal_rmutex_unlock(b->rm);
+    } else {
+        osal_mutex_unlock(b->m);
+    }
+    osal_task_suspend(NULL);
+}
+
+static void boost_hog(void *raw)
+{
+    boost_t *b = raw;
+    while (!b->hog_stop) {
+        b->hog_count++;
+    }
+    osal_task_suspend(NULL);
+}
+
+/* On two cores the hog and the waiter sit near the top of the priorities, the hog just below the
+ * waiter, both above every service and driver task of a live system and under the RTOS's own
+ * tasks. Nothing a service wakes on the holder's core during the round then makes that core
+ * choose again by itself, which would hide a backend that never asks it to: the hog keeps the
+ * core against anything lower. The round is short, so the idle and task watchdogs are not
+ * reached. On one core the hog stays under the runner, or nothing could give the holder its go. */
+#if OSAL_NUM_CORES >= 2
+#define BOOST_HOG_PRIO ((uint8_t)(osal_max_priority() - 5))
+#else
+#define BOOST_HOG_PRIO ((uint8_t)(PRIO_HELPER + 1))
+#endif
+#define BOOST_WAIT_MS 500
+/* A donation must reach the holder's core at once: the holder then runs, unlocks and wakes the waiter within
+ * microseconds. A backend that makes the donation and asks nobody leaves the holder where it is until some
+ * other event on that core makes it choose again (a task of the system waking there, a tick that rotates
+ * equals): whenever that is, the waiter still gets the mutex inside BOOST_WAIT_MS, so only the time it took
+ * tells the two apart. A window of the whole wait would let any such event hide the fault; this one is as short
+ * as a loaded board allows (the uptime has a millisecond grain). The emulator shares its host with whatever
+ * else the machine runs: the longest correct wait measured there on a loaded PC was 9 ms (1 ms on the boards,
+ * six boots), so it takes 60 ms; the fault stays caught, since the seeded one is seen on every try that no
+ * other event rescues within 60 ms of the 500 ms wait. */
+#if defined(OSAL_CONF_EMULATOR)
+#define BOOST_PROMPT_MS 60u
+#else
+#define BOOST_PROMPT_MS 20u
+#endif
+
+/* The longest wait of a correct run, for the target's report: the limit above is kept only while this stays far
+ * below it. */
+volatile uint32_t osal_conf_boost_worst_wait_ms;
+volatile uint32_t osal_conf_boost_last_wait_ms;
+
+static int boost_lock(boost_t *b, uint32_t ms)
+{
+    return b->recursive ? osal_rmutex_lock(b->rm, ms) : osal_mutex_lock_timeout(b->m, ms);
+}
+
+static void boost_unlock(boost_t *b)
+{
+    if (b->recursive) {
+        osal_rmutex_unlock(b->rm);
+    } else {
+        osal_mutex_unlock(b->m);
+    }
+}
+
+static void boost_waiter(void *raw)
+{
+    boost_t *b = raw;
+    uint32_t t0 = osal_uptime_ms();
+    b->waiter_rc = boost_lock(b, BOOST_WAIT_MS);
+    b->waiter_ms = osal_uptime_ms() - t0;
+    if (b->waiter_rc == 0) {
+        boost_unlock(b);
+    }
+    osal_sem_give(b->waiter_done);
+    osal_task_suspend(NULL);
+}
+
+static void boost_round(bool recursive)
+{
+    boost_t b = { .m = recursive ? NULL : osal_mutex_create(),
+                  .rm = recursive ? osal_rmutex_create() : NULL, .recursive = recursive,
+                  .held = osal_sem_create_binary(), .go = osal_sem_create_binary(),
+                  .waiter_done = osal_sem_create_binary(), .waiter_rc = -1 };
+    OSAL_CHECK((recursive ? b.rm != NULL : b.m != NULL) && b.held && b.go && b.waiter_done);
+    osal_task_t owner = spawn_small("c10bo", boost_owner, &b, FAR_CORE);
+    OSAL_CHECK_INT(osal_sem_take(b.held, 2000), 0);
+
+    osal_task_t hog = spawn("c10bh", boost_hog, &b, BOOST_HOG_PRIO, FAR_CORE);
+    OSAL_CHECK(osal_conf_wait_flag(&b.hog_count, 1000));
+    OSAL_CHECK_INT(osal_sem_give(b.go), 0);
+
+    osal_task_t waiter = spawn("c10bw", boost_waiter, &b, (uint8_t)(BOOST_HOG_PRIO + 1), NEAR_CORE);
+    OSAL_CHECK_INT(osal_sem_take(b.waiter_done, BOOST_WAIT_MS + 2000), 0);
+    int rc = b.waiter_rc;
+    osal_conf_boost_last_wait_ms = b.waiter_ms;
+    if (osal_conf_mutex_inherits()) {
+        OSAL_CHECK_INT(rc, 0);
+        if (b.waiter_ms > osal_conf_boost_worst_wait_ms) {
+            osal_conf_boost_worst_wait_ms = b.waiter_ms;
+        }
+        OSAL_CHECK(b.waiter_ms <= BOOST_PROMPT_MS);
+    } else {
+        OSAL_CHECK(rc == 0 || rc == -ETIMEDOUT);
+    }
+
+    b.hog_stop = 1;
+    if (rc != 0) {
+        OSAL_CHECK_INT(boost_lock(&b, 2000), 0);
+        boost_unlock(&b);
+    }
+    osal_task_delete(waiter);
+    osal_task_delete(hog);
+    osal_task_delete(owner);
+    if (recursive) {
+        osal_rmutex_destroy(b.rm);
+    } else {
+        osal_mutex_destroy(b.m);
+    }
+    osal_sem_destroy(b.held);
+    osal_sem_destroy(b.go);
+    osal_sem_destroy(b.waiter_done);
+}
+
+/* The holder is lower than a hog on its own core, so only a donated priority lets it run to
+ * its unlock; the waiter, on the other core, gets the mutex within the wait or times out.
+ * Both mutex kinds: the recursive one takes the same path through the RTOS. */
+OSAL_TEST(C10, scheduler, a_waiter_boosts_a_holder_starved_on_the_holders_core)
+{
+    boost_round(false);
+    boost_round(true);
+}
+
+typedef struct {
+    uint32_t seq;
+    uint32_t check;
+    uint8_t  pad[8];
+} xitem_t;
+
+typedef struct {
+    osal_queue_t      q;
+    osal_sem_t        done;
+    volatile uint32_t got;
+    volatile uint32_t bad;
+} xqueue_t;
+
+#define XQUEUE_ITEMS 500
+
+static void xqueue_consumer(void *raw)
+{
+    xqueue_t *x = raw;
+    xitem_t item;
+    while (x->got < XQUEUE_ITEMS && osal_queue_receive(x->q, &item, 1000) == 0) {
+        if (item.seq != x->got || item.check != ~item.seq || item.pad[7] != 0x5a) {
+            x->bad++;
+        }
+        x->got++;
+    }
+    osal_sem_give(x->done);
+    osal_task_suspend(NULL);
+}
+
+OSAL_TEST(C12, portable, a_queue_carries_whole_items_in_order_between_cores)
+{
+    xqueue_t x = { .q = osal_queue_create(8, sizeof(xitem_t)), .done = osal_sem_create_binary() };
+    OSAL_CHECK(x.q && x.done);
+    osal_task_t h = spawn_small("c12xq", xqueue_consumer, &x, FAR_CORE);
+
+    for (uint32_t i = 0; i < XQUEUE_ITEMS; i++) {
+        xitem_t item = { .seq = i, .check = ~i };
+        item.pad[7] = 0x5a;
+        OSAL_CHECK_INT(osal_queue_send(x.q, &item, 1000), 0);
+        item.seq = 0xdeadbeef;
+    }
+    OSAL_CHECK_INT(osal_sem_take(x.done, 3000), 0);
+    OSAL_CHECK_INT(x.got, XQUEUE_ITEMS);
+    OSAL_CHECK_INT(x.bad, 0);
+
+    osal_task_delete(h);
+    osal_queue_destroy(x.q);
+    osal_sem_destroy(x.done);
+}
+
+typedef struct {
+    osal_evgrp_t g;
+    volatile int rounds;
+    volatile int bad;
+    volatile int stop;
+} xevgrp_t;
+
+#define XEV_ALL    0xFFu
+#define XEV_ACK    0x100u
+#define XEV_ROUNDS 20
+
+static void xevgrp_waiter(void *raw)
+{
+    xevgrp_t *x = raw;
+    uint32_t bits = 0;
+    while (!x->stop) {
+        if (osal_evgrp_wait(x->g, XEV_ALL, true, true, 200, &bits) != 0) {
+            continue;
+        }
+        if ((bits & XEV_ALL) != XEV_ALL) {
+            x->bad++;
+        }
+        x->rounds++;
+        osal_evgrp_set(x->g, XEV_ACK);
+    }
+    osal_task_suspend(NULL);
+}
+
+OSAL_TEST(C12, portable, event_group_bits_set_on_one_core_release_a_waiter_on_the_other)
+{
+    xevgrp_t x = { .g = osal_evgrp_create() };
+    OSAL_CHECK(x.g != NULL);
+    osal_task_t h = spawn_small("c12xe", xevgrp_waiter, &x, FAR_CORE);
+
+    int acked = 0;
+    for (int round = 0; round < XEV_ROUNDS; round++) {
+        for (int bit = 0; bit < 8; bit++) {
+            OSAL_CHECK_INT(osal_evgrp_set(x.g, 1u << bit), 0);
+            osal_delay_ms(1);
+        }
+        uint32_t bits = 0;
+        if (osal_evgrp_wait(x.g, XEV_ACK, true, false, 1000, &bits) != 0) {
+            break;
+        }
+        acked++;
+    }
+    OSAL_CHECK_INT(acked, XEV_ROUNDS);
+    OSAL_CHECK_INT(x.rounds, XEV_ROUNDS);
+    OSAL_CHECK_INT(x.bad, 0);
+
+    x.stop = 1;
+    osal_delay_ms(250);
+    osal_task_delete(h);
+    osal_evgrp_destroy(x.g);
+}
+
+#define XDELETE_CYCLES     30
+#define XDELETE_LEAK_BYTES 4096u
+
+OSAL_TEST(C2, portable, a_task_pinned_to_the_last_core_is_gone_and_leaves_nothing_after_each_delete)
+{
+    /* Static: a victim a broken delete leaves running must not write into a frame that is gone. */
+    static victim_t victims[XDELETE_CYCLES];
+    osal_mem_info_t before, after;
+    memset(victims, 0, sizeof(victims));
+    osal_mem_info(OSAL_MEM_INTERNAL, &before);
+
+    for (int i = 0; i < XDELETE_CYCLES; i++) {
+        victim_t *v = &victims[i];
+        osal_task_t h = spawn_small("c2xd", yielding_victim, v, FAR_CORE);
+        OSAL_CHECK(osal_conf_wait_flag(&v->started, 1000));
+        osal_delay_ms(3);
+        osal_task_delete(h);
+        int frozen = v->counter;
+        osal_delay_ms(8);
+        OSAL_CHECK_INT(v->counter, frozen);
+    }
+
+    osal_mem_info(OSAL_MEM_INTERNAL, &after);
+    OSAL_CHECK(before.total_free == 0 || after.total_free + XDELETE_LEAK_BYTES >= before.total_free);
+}
+
+typedef struct {
+    osal_spinlock_t   lock;
+    volatile uint32_t shared;
+    volatile int      inside;
+    volatile int      violations;
+    volatile int      done;
+} xcrit_t;
+
+#define XCRIT_ROUNDS 20000
+#define XCRIT_TASKS  4
+
+static void xcrit_task(void *raw)
+{
+    xcrit_t *c = raw;
+    for (int i = 0; i < XCRIT_ROUNDS; i++) {
+        osal_critical_enter(&c->lock);
+        if (c->inside) {
+            c->violations++;
+        }
+        c->inside = 1;
+        uint32_t v = c->shared;
+        for (volatile int k = 0; k < 40; k++) {
+        }
+        c->shared = v + 1;
+        c->inside = 0;
+        osal_critical_exit(&c->lock);
+    }
+    osal_critical_enter(&c->lock);
+    c->done++;
+    osal_critical_exit(&c->lock);
+    osal_task_suspend(NULL);
+}
+
+OSAL_TEST(C9, portable, one_lock_contended_from_both_cores_admits_one_task_at_a_time)
+{
+    xcrit_t c = { .lock = OSAL_SPINLOCK_INIT };
+    osal_task_t h[XCRIT_TASKS];
+    for (int i = 0; i < XCRIT_TASKS; i++) {
+        h[i] = spawn_small("c9x", xcrit_task, &c, (i & 1) ? FAR_CORE : NEAR_CORE);
+    }
+    for (int i = 0; i < 10000 && c.done < XCRIT_TASKS; i++) {
+        osal_delay_ms(1);
+    }
+    OSAL_CHECK_INT(c.done, XCRIT_TASKS);
+    OSAL_CHECK_INT(c.violations, 0);
+    OSAL_CHECK_INT(c.shared, XCRIT_TASKS * XCRIT_ROUNDS);
+    for (int i = 0; i < XCRIT_TASKS; i++) {
+        osal_task_delete(h[i]);
+    }
+}
+
+typedef struct {
+    utimer_probe_t rearm, stopped, far_once, near_once;
+    uint32_t       far_t0;
+    osal_utimer_t  t_rearm, t_stopped, t_far, t_near;
+    osal_sem_t     ready;
+} xtimer_t;
+
+static void xtimer_far_task(void *raw)
+{
+    xtimer_t *x = raw;
+    x->far_t0 = osal_uptime_ms();
+    osal_utimer_start_once(x->t_far, 30000);
+    osal_utimer_start_once(x->t_rearm, 600000);
+    osal_utimer_start_once(x->t_stopped, 90000);
+    osal_sem_give(x->ready);
+    osal_task_suspend(NULL);
+}
+
+OSAL_TEST(C8, portable, timers_started_stopped_and_rearmed_from_either_core_keep_their_rules)
+{
+    xtimer_t x = { .ready = osal_sem_create_binary() };
+    x.t_rearm = osal_utimer_create("c8xr", utimer_cb, &x.rearm);
+    x.t_stopped = osal_utimer_create("c8xs", utimer_cb, &x.stopped);
+    x.t_far = osal_utimer_create("c8xf", utimer_cb, &x.far_once);
+    x.t_near = osal_utimer_create("c8xn", utimer_cb, &x.near_once);
+    OSAL_CHECK(x.ready && x.t_rearm && x.t_stopped && x.t_far && x.t_near);
+
+    osal_task_t h = spawn_small("c8xt", xtimer_far_task, &x, FAR_CORE);
+    OSAL_CHECK_INT(osal_sem_take(x.ready, 2000), 0);
+
+    uint32_t t0 = osal_uptime_ms();
+    OSAL_CHECK_INT(osal_utimer_start_once(x.t_rearm, 30000), 0);
+    OSAL_CHECK_INT(osal_utimer_stop(x.t_stopped), 0);
+    OSAL_CHECK_INT(osal_utimer_start_once(x.t_near, 30000), 0);
+
+    osal_delay_ms(250);
+    OSAL_CHECK_INT(x.far_once.fired, 1);
+    OSAL_CHECK_INT(x.near_once.fired, 1);
+    OSAL_CHECK_INT(x.rearm.fired, 1);
+    OSAL_CHECK_INT(x.stopped.fired, 0);
+    OSAL_CHECK(x.far_once.at - x.far_t0 >= 29);
+    OSAL_CHECK(x.rearm.at - t0 >= 29);
+    OSAL_CHECK(x.rearm.at - t0 < 500);
+    OSAL_CHECK(x.near_once.at - t0 >= 29);
+
+    osal_task_delete(h);
+    osal_utimer_destroy(x.t_rearm);
+    osal_utimer_destroy(x.t_stopped);
+    osal_utimer_destroy(x.t_far);
+    osal_utimer_destroy(x.t_near);
+    osal_sem_destroy(x.ready);
 }

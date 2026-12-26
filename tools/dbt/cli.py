@@ -772,6 +772,22 @@ def main(argv=None) -> None:
              "statistics) or a tests/board/net_tune/<VARIANT>.defaults knob set; the default "
              "build directory and sdkconfig are untouched")
     p_flash_kernel.add_argument(
+        "--conformance", action="store_true",
+        help="OSAL conformance build in build-<board>.conformance/: the host's conformance suite "
+             "runs at boot on this board's cores and prints one line per test and a last line with "
+             "the totals; never a shipped configuration, the default build is untouched")
+    p_flash_kernel.add_argument(
+        "--measure", action="store_true",
+        help="MEASURE-01 measurement kernel (interrupt-off sampler, latency probes, run-time "
+             "statistics) in build-<board>.measure/; never a shipped configuration")
+    p_flash_kernel.add_argument(
+        "--measure-gpio", dest="measure_gpio", type=int, metavar="PIN", default=None,
+        help="with --measure: the free GPIO the GPIO-interrupt latency probe drives (none by default)")
+    p_flash_kernel.add_argument(
+        "--cpu-trial", dest="cpu_trial", choices=("240", "240dfs"), default=None,
+        help="MEASURE-01 trial kernel at 240 MHz (240dfs: esp_pm dynamic frequency) in "
+             "build-<board>.cpu240/ or .cpu240dfs/; combines with --measure")
+    p_flash_kernel.add_argument(
         "--sd-probe", dest="sd_probe", action="store_true",
         help="SD lost-write probe kernel in build-<board>.sd-probe/ (one CMD25 refused on purpose, "
              "tests/board/sd-lost-write.yaml); never a shipped configuration")
@@ -929,6 +945,11 @@ def main(argv=None) -> None:
                         help="Run a single payload instead of all of them. "
                              "Each payload is a separate boot: autoboot "
                              "launches the one app staged into /bin")
+    p_qemu.add_argument("--conformance", action="store_true",
+                        help="Run the OSAL conformance suite on the emulated cores instead of "
+                             "the payload apps: the kernel is the conformance build, in "
+                             "build-<board>.conformance/, and the run ends on its totals line "
+                             "(timeout 900 s unless --timeout is given)")
     p_qemu.add_argument("--quiet", action="store_true",
                         help="Do not echo the captured serial output")
     p_qemu.add_argument("--gdb-port", dest="gdb_port", type=int, default=None,

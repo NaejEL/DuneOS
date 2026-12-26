@@ -1,0 +1,95 @@
+measure: begin run=2 board=m5stack-cardputer cpu_mhz=160 cores=2 uptime_s=111 sampler_period_us=40 trigger=dump freq=fixed
+measure: config timer_level=1 timer_period_us=1013 gpio_pin=-1 gpio_isr_core=-1 run_time_stats=1 sampler=level5 ring_slots=512
+measure: clock core=0 expect_mhz=160 cpu_mhz=160 measured_mhz=160.0 window_ms=200 stamp_ns=2562 ok=1 freq=fixed
+measure: timer core=0 period_us=1013 fired=81224 missed=0 late_events=0 lost=0 skipped=64 entry_floor_us=0.75
+measure: hist name=timer_task core=0 n=81224 p50_us=23.75 p99_us=255.75 p999_us=319.75 max_us=452.00
+measure: hist name=timer_isr core=0 n=81224 p50_us=2.00 p99_us=191.75 p999_us=255.75 max_us=379.00
+measure: irqoff core=0 level=1 runs=192697 p50_us=47.75 p99_us=383.75 max_us=682.50 gaps=0 gap_max_us=0.00 waited_max_us=379.00 bound=upper merge_us=40 excm_as_l3=1
+measure: irqtop core=0 level=1 rank=1 len_us=682.50 samples=17 pc_first=0x4204f4f0 pc_last=0x42023635
+measure: irqtop core=0 level=1 rank=2 len_us=642.25 samples=16 pc_first=0x40377181 pc_last=0x4204f5f2
+measure: irqtop core=0 level=1 rank=3 len_us=642.25 samples=16 pc_first=0x420d6c57 pc_last=0x42023654
+measure: irqoff core=0 level=3 runs=183272 p50_us=47.75 p99_us=191.75 max_us=521.75 gaps=0 gap_max_us=0.00 waited_max_us=379.00 bound=upper merge_us=40 excm_as_l3=1
+measure: irqtop core=0 level=3 rank=1 len_us=521.75 samples=13 pc_first=0x4037ecac pc_last=0x420e5df4
+measure: irqtop core=0 level=3 rank=2 len_us=484.25 samples=12 pc_first=0x420d74f1 pc_last=0x4037bc64
+measure: irqtop core=0 level=3 rank=3 len_us=444.50 samples=11 pc_first=0x420136e1 pc_last=0x400559da
+measure: sampler core=0 dropped=0 samples_head=2744034
+measure: cpu core=0 wall_ms=82341 idle_ms=43808 idle_pct=53.2 own_isr_ms=1202 idle_floor_pct=51.7
+measure: ownisr core=0 sampler_pct=0.3 timer_pct=1.0 gpio_pct=0.0 total_pct=1.3
+measure: work core=0 probes=4117 probe_ms=12595 own_removed_ms=185 usable_mhz=90.8 usable_pct=56.8
+measure: clock core=1 expect_mhz=160 cpu_mhz=160 measured_mhz=160.0 window_ms=200 stamp_ns=2562 ok=1 freq=fixed
+measure: timer core=1 period_us=1013 fired=81225 missed=0 late_events=0 lost=0 skipped=81 entry_floor_us=0.75
+measure: hist name=timer_task core=1 n=81225 p50_us=23.75 p99_us=79.75 p999_us=95.75 max_us=208.00
+measure: hist name=timer_isr core=1 n=81225 p50_us=2.00 p99_us=6.00 p999_us=27.75 max_us=121.50
+measure: irqoff core=1 level=1 runs=123139 p50_us=47.75 p99_us=127.75 max_us=401.25 gaps=0 gap_max_us=0.00 waited_max_us=121.50 bound=upper merge_us=40 excm_as_l3=1
+measure: irqtop core=1 level=1 rank=1 len_us=401.25 samples=10 pc_first=0x420e9bf7 pc_last=0x4037ee0b
+measure: irqtop core=1 level=1 rank=2 len_us=321.00 samples=8 pc_first=0x42056f1d pc_last=0x4037e2ed
+measure: irqtop core=1 level=1 rank=3 len_us=240.75 samples=6 pc_first=0x4037ddda pc_last=0x420e9cf8
+measure: irqoff core=1 level=3 runs=110112 p50_us=47.75 p99_us=95.75 max_us=240.75 gaps=0 gap_max_us=0.00 waited_max_us=121.50 bound=upper merge_us=40 excm_as_l3=1
+measure: irqtop core=1 level=3 rank=1 len_us=240.75 samples=6 pc_first=0x42020046 pc_last=0x420e9a06
+measure: irqtop core=1 level=3 rank=2 len_us=240.75 samples=6 pc_first=0x420ea562 pc_last=0x4037e172
+measure: irqtop core=1 level=3 rank=3 len_us=200.75 samples=5 pc_first=0x4037e5a6 pc_last=0x4037a0a2
+measure: sampler core=1 dropped=0 samples_head=2744662
+measure: cpu core=1 wall_ms=82341 idle_ms=66688 idle_pct=80.9 own_isr_ms=1207 idle_floor_pct=79.5
+measure: ownisr core=1 sampler_pct=0.3 timer_pct=1.0 gpio_pct=0.0 total_pct=1.3
+measure: work core=1 probes=4118 probe_ms=8488 own_removed_ms=122 usable_mhz=133.6 usable_pct=83.5
+measure: flash op=other n=0 bytes_max=0 bytes_total=0 stops=176 stop_total_ms=41 stops_lost=0
+measure: hist name=flash_other_stop core=any n=176 p50_us=159.75 p99_us=1279.75 p999_us=1626.25 max_us=1626.25
+measure: hist name=flash_other_cache_off core=any n=176 p50_us=79.75 p99_us=81.00 p999_us=81.00 max_us=81.00
+measure: end lines=37 dropped=0
+measure: task name=mctl core=any prio=1 cpu_ms=277 state=R
+measure: task name=IDLE0 core=0 prio=0 cpu_ms=53959 state=r
+measure: task name=IDLE1 core=1 prio=0 cpu_ms=93758 state=r
+measure: task name=kb_iomatrix core=0 prio=2 cpu_ms=7625 state=B
+measure: task name=mdrn1 core=1 prio=22 cpu_ms=4863 state=B
+measure: task name=mdrn0 core=0 prio=22 cpu_ms=5348 state=B
+measure: task name=mwrk0 core=0 prio=2 cpu_ms=11860 state=B
+measure: task name=mwrk1 core=1 prio=2 cpu_ms=11804 state=B
+measure: task name=syslogd core=0 prio=2 cpu_ms=14345 state=B
+measure: task name=usb_shell core=0 prio=2 cpu_ms=1997 state=B
+measure: task name=duneos_live core=any prio=21 cpu_ms=8 state=B
+measure: task name=Tmr_Svc core=any prio=1 cpu_ms=49 state=B
+measure: task name=duneos_pwr core=0 prio=3 cpu_ms=47 state=B
+measure: task name=ipc1 core=1 prio=24 cpu_ms=494 state=S
+measure: task name=duneos_sv core=0 prio=3 cpu_ms=74 state=B
+measure: task name=TinyUSB core=1 prio=5 cpu_ms=252 state=B
+measure: task name=mtop1 core=1 prio=24 cpu_ms=5536 state=S
+measure: task name=mtop0 core=0 prio=24 cpu_ms=3863 state=S
+measure: task name=esp_timer core=0 prio=22 cpu_ms=0 state=S
+measure: task name=ipc0 core=0 prio=24 cpu_ms=4 state=S
+measure: intr core=0 num=1 level=1 type=Level src=RTC_CORE
+measure: intr core=0 num=2 level=1 type=Level src=SYSTIMER_TARGET2
+measure: intr core=0 num=3 level=1 type=Level src=FROM_CPU_INTR0
+measure: intr core=0 num=5 level=1 type=Level src=SYSTIMER_TARGET0
+measure: intr core=0 num=8 level=1 type=Level src=TG0_WDT_LEVEL
+measure: intr core=0 num=9 level=1 type=Level src=SPI2
+measure: intr core=0 num=12 level=1 type=Level src=SPI3
+measure: intr core=0 num=13 level=1 type=Level src=TG0_T1_LEVEL
+measure: intr core=1 num=0 level=1 type=Level src=FROM_CPU_INTR1
+measure: intr core=1 num=1 level=1 type=Level src=SYSTIMER_TARGET1
+measure: intr core=1 num=2 level=1 type=Level src=USB
+measure: intr core=1 num=3 level=1 type=Level src=TG0_T0_LEVEL
+measure: census_end lines=32 dropped=0
+measure: symbol pc=0x400559da name=?? loc=??:0
+measure: symbol pc=0x40377181 name=_xt_lowint1 loc=/home/naej/esp/esp-idf-v6.1.1/components/xtensa/xtensa_vectors.S:1262
+measure: symbol pc=0x4037a0a2 name=timer_ll_set_alarm_value loc=/home/naej/esp/esp-idf-v6.1.1/components/esp_hal_timg/esp32s3/include/hal/timer_ll.h:186
+measure: symbol pc=0x4037bc64 name=timer_ll_trigger_soft_capture loc=/home/naej/esp/esp-idf-v6.1.1/components/esp_hal_timg/esp32s3/include/hal/timer_ll.h:158_(discriminator_1)
+measure: symbol pc=0x4037ddda name=esp_vApplicationTickHook loc=/home/naej/esp/esp-idf-v6.1.1/components/esp_system/freertos_hooks.c:34_(discriminator_1)
+measure: symbol pc=0x4037e172 name=vPortExitCritical loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:527
+measure: symbol pc=0x4037e2ed name=xPortEnterCriticalTimeout loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:506
+measure: symbol pc=0x4037e5a6 name=_frxt_int_enter loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/portable/xtensa/portasm.S:140
+measure: symbol pc=0x4037ecac name=prvSelectHighestPriorityTaskSMP loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/tasks.c:3589
+measure: symbol pc=0x4037ee0b name=prvSelectHighestPriorityTaskSMP loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/tasks.c:3638_(discriminator_3)
+measure: symbol pc=0x420136e1 name=klog_ring_append loc=/home/naej/repos/DuneOS.harness-wt/measure-01/kernel/duneos_kernel/src/klog_ring.c:47_(discriminator_4)
+measure: symbol pc=0x42020046 name=io_depth_add loc=/home/naej/repos/DuneOS.harness-wt/measure-01/kernel/duneos_kernel/src/supervisor.c:1348
+measure: symbol pc=0x42023635 name=signal_point loc=/home/naej/repos/DuneOS.harness-wt/measure-01/kernel/duneos_kernel/src/supervisor.c:1278
+measure: symbol pc=0x42023654 name=signal_point loc=/home/naej/repos/DuneOS.harness-wt/measure-01/kernel/duneos_kernel/src/supervisor.c:1282
+measure: symbol pc=0x4204f4f0 name=spi_intr loc=/home/naej/esp/esp-idf-v6.1.1/components/esp_driver_spi/src/gpspi/spi_master.c:970
+measure: symbol pc=0x4204f5f2 name=spi_intr loc=/home/naej/esp/esp-idf-v6.1.1/components/esp_driver_spi/src/gpspi/spi_master.c:1051
+measure: symbol pc=0x42056f1d name=dcd_int_handler loc=/home/naej/repos/DuneOS.harness-wt/measure-01/managed_components/espressif__tinyusb/src/portable/synopsys/dwc2/dcd_dwc2.c:1100
+measure: symbol pc=0x420d6c57 name=bg_entry_core loc=/home/naej/esp/esp-idf-v6.1.1/components/esp_hw_support/spi_bus_lock.c:550
+measure: symbol pc=0x420d74f1 name=klog_ring_put loc=/home/naej/repos/DuneOS.harness-wt/measure-01/kernel/duneos_kernel/src/klog_ring.c:41
+measure: symbol pc=0x420e5df4 name=gdma_hal_reset loc=/home/naej/esp/esp-idf-v6.1.1/components/esp_hal_dma/gdma_hal_top.c:32
+measure: symbol pc=0x420e9a06 name=xTaskPriorityDisinherit loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/tasks.c:5158
+measure: symbol pc=0x420e9bf7 name=vPortEnterCritical loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos/portmacro.h:554
+measure: symbol pc=0x420e9cf8 name=ulTaskGenericNotifyTake loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/tasks.c:5782
+measure: symbol pc=0x420ea562 name=prvProcessTimerOrBlockTask loc=/home/naej/esp/esp-idf-v6.1.1/components/freertos/FreeRTOS-Kernel/timers.c:711

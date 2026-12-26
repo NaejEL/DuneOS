@@ -1,3 +1,4 @@
+/* Lot 4 replaced this file by arch/xtensa_esp32s3/hal/ll_pad.h; nothing references it and it goes at the next clean-up. */
 /*
  * The connector's pads (GPIO24-27) configured by plain register writes: the IO MUX, the GPIO matrix
  * and the output enable. ESP-IDF's pin functions are not used here on purpose: gpio_ll_func_sel()

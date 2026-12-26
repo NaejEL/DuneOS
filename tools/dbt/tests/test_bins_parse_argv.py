@@ -28,12 +28,13 @@ ARGV_READERS = (
     "duneos_bin_args(",
     "duneos_bin_args_raw(",
     "duneos_bin_getopts(",
-    "i2c_cli_parse(",
     "sd_cli_parse(",
     "kill_cli_run(",
     "ifc_parse(",
     "iw_join_parse(",
     "ifu_sys_main(",      # sdk/net/ifupdown_sys.c: duneos_bin_args, shared by ifup and ifdown
+    "gpiot_args(",        # gpioget/gpiotools_sys.h: duneos_bin_args_raw, shared by the three gpio tools
+    "i2ct_args(",         # i2cget/i2ctools_sys.h: duneos_bin_args_raw, shared by the three i2c tools
 )
 
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
@@ -72,7 +73,7 @@ BIN_FILES = _bin_sources()
 
 def test_the_scan_finds_the_bins():
     """Guard against a vacuous suite: the scan must see real bins."""
-    assert {"ps", "free", "klog", "battery", "evtest", "services", "grep",
+    assert {"ps", "free", "klog", "gpioget", "i2cget", "evtest", "services", "grep",
             "start"} <= set(BIN_FILES)
 
 

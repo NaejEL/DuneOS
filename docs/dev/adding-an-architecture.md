@@ -59,6 +59,47 @@ full-scale constant.
 follow the kernel error convention: `int`, `0` on success, `-errno` on failure
 ([ADR 001](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/001-error-model.md)).
 
+### HAL files written on the vendor's register headers
+
+A HAL file can drive a peripheral through the vendor's low-level register
+headers (on Espressif chips, `hal/<x>_ll.h` and `soc/`) instead of the vendor's
+driver. The PWM output, `hal_pwm.c`, and the GPIO, `hal_gpio.c`, are written this way. Those headers are not
+a stable interface: they change between minor releases of the SDK, and their
+functions take no lock. So:
+
+- **One thin layer per SDK** sits under every such file. On ESP-IDF it is
+  `arch/xtensa_esp32s3/hal/ll_idf.h`. It refuses to compile on any SDK version
+  but the pinned one, and it is the only place that takes what the SDK's
+  remaining code shares with DuneOS: the lock of the clock and reset gates, the
+  clock tree, the pad reservation, and later the interrupt and DMA allocators.
+  A second owner of the clock-gate lock would lose gate updates of the WiFi
+  PHY or of another driver. A new SDK or chip family adds its own layer with the
+  same job.
+- **The functions in use are a tracked list**, `project/hal-ll-surface.yaml`,
+  with the chips whose header carries each. A change of SDK version re-reads
+  exactly those names; `tools/dbt/tests/test_hal_ll_surface.py` keeps the list
+  equal to the code.
+- **Confinement is a test.** Register headers are included only under
+  `arch/*/hal/`, and a file that includes one takes the clock lock, an interrupt
+  or a DMA channel only through the thin layer
+  (`tools/dbt/tests/test_hal_ll_confinement.py`).
+- **The caller serialises.** The converted file takes no lock of its own; the
+  one kernel driver above it holds its own mutex around every call.
+- **The GPIO is the exception, because it has many callers.** `hal_gpio.c` takes
+  a critical section of its own around every register sequence that has no
+  write-one-to-set form (pulls, function select, interrupt type), and the RTC
+  pad registers under the SDK's RTC lock. It is also the one owner of the GPIO
+  interrupt: its own handler table behind one `ll_intr_alloc` on the GPIO
+  source, and the SDK's three GPIO interrupt entry points linked to functions of
+  that table, since a second owner of that interrupt would take the line from the
+  first without a sound.
+- **Pure arithmetic is a header with no SDK include** (`ll_pwm_div.h` for the
+  PWM divider), so the host suite checks it against the vendor driver's
+  formula.
+
+The decision and what stays on the vendor's drivers are in
+[ADR 085](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/085-hardware-layer-on-ll-headers.md).
+
 ## 3. Relocations
 
 The loader needs to apply the app's relocations for your ISA. Add

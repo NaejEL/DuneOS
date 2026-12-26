@@ -26,7 +26,6 @@ _OLD_MACRO = "DUNEOS_BATTERY_" + "TMPFS_PATH"
 
 CONSUMERS = (
     "apps/system/battery_daemon/battery_daemon.c",
-    "apps/system/bin/battery/battery.c",
     "sdk/ui/ui_statusbar.c",
     "apps/user/settings/settings.c",
 )

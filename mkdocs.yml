@@ -96,6 +96,7 @@ nav:
       - The launcher: user/the-launcher.md
       - Running apps: user/running-apps.md
       - The SD card: user/sd-card.md
+      - Sleeping the board: user/sleep.md
       - Your own WiFi network: user/access-point.md
       - Copying files over USB: user/usb-file-transfer.md
       - Deploying apps from your PC: user/deploying.md

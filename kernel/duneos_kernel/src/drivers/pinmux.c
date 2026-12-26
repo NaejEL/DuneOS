@@ -93,8 +93,12 @@ static void release_pins(const pinmux_group_t *g, const int8_t *pins, int n)
         g->idle_pull == PINMUX_PULL_UP   ? DUNEOS_GPIO_PULL_UP
       : g->idle_pull == PINMUX_PULL_DOWN ? DUNEOS_GPIO_PULL_DOWN
                                          : DUNEOS_GPIO_PULL_NONE;
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n; i++) {
         (void)duneos_hal_gpio_release(pins[i], pull);
+        /* release leaves the pad recorded as owned; the next function of the group claims it
+         * (a UART or an I2C bus routes it) and would log a conflict with nobody. */
+        (void)duneos_hal_gpio_revoke(pins[i]);
+    }
 }
 
 /* Entered with busy set and the lock released; clears the hold last. With a

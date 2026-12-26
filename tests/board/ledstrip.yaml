@@ -6,7 +6,7 @@
 # Read the log for the two comparisons a pattern cannot make: cap shows est_ma <= max_ma, and
 # the two MemFreeBytes lines (before and after twenty runs) differ by at most 256 B. The math lines go
 # into the benchmark table of sdk/led/README.md. The owner's visual checks are separate.
-# The math lines are in ns_per_px; the doc table derives cycles per pixel at 240 MHz (ns x 0.24).
+# The math lines are in ns_per_px; the doc table derives cycles per pixel at 160 MHz (ns x 0.16).
 description: The node exists, frame rate and cap, EBUSY, RMT coexistence, the maths benchmark, and no leak or alert.
 steps:
   - kind: wait_prompt

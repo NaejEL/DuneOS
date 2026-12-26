@@ -135,6 +135,64 @@ static void case_set_timeout_restarts_not_state(void)
     CHECK_INT(s.state, SCREEN_IDLE_OFF);
 }
 
+static void case_display_lock_holds_the_screen_on(void)
+{
+    screen_idle_t s;
+    screen_idle_init(&s, 10, 0);
+    screen_idle_set_display_lock(&s, true, 1000);
+    CHECK_INT(screen_idle_tick(&s, 10000), SCREEN_IDLE_NO_CHANGE);
+    CHECK_INT(screen_idle_tick(&s, 100000), SCREEN_IDLE_NO_CHANGE);
+    CHECK_INT(s.state, SCREEN_IDLE_ON);
+}
+
+static void case_display_lock_release_restarts_the_countdown(void)
+{
+    screen_idle_t s;
+    screen_idle_init(&s, 10, 0);
+    screen_idle_set_display_lock(&s, true, 500);
+    CHECK_INT(screen_idle_tick(&s, 50000), SCREEN_IDLE_NO_CHANGE);
+    screen_idle_set_display_lock(&s, false, 50000);
+    CHECK_INT(screen_idle_tick(&s, 50000 + 9999), SCREEN_IDLE_NO_CHANGE);
+    CHECK_INT(screen_idle_tick(&s, 50000 + 10000), SCREEN_IDLE_TO_OFF);
+}
+
+static void case_display_lock_release_without_a_lock_changes_nothing(void)
+{
+    screen_idle_t s;
+    screen_idle_init(&s, 10, 0);
+    screen_idle_set_display_lock(&s, false, 7000);
+    CHECK_INT(screen_idle_tick(&s, 10000), SCREEN_IDLE_TO_OFF);
+}
+
+static void case_display_lock_taken_while_off_does_not_light_the_screen(void)
+{
+    screen_idle_t s;
+    screen_idle_init(&s, 10, 0);
+    to_off(&s, 10000);
+    screen_idle_set_display_lock(&s, true, 20000);
+    CHECK_INT(s.state, SCREEN_IDLE_OFF);
+    CHECK_INT(screen_idle_tick(&s, 90000), SCREEN_IDLE_NO_CHANGE);
+    CHECK_INT(s.state, SCREEN_IDLE_OFF);
+}
+
+static void case_display_lock_leaves_input_decisions_alone(void)
+{
+    screen_idle_t s;
+    screen_idle_init(&s, 10, 0);
+    screen_idle_set_display_lock(&s, true, 0);
+    CHECK(delivered(&s, ev(4000, INPUT_EV_KEY, 'a', INPUT_VAL_PRESS), NULL));
+    screen_idle_set_display_lock(&s, false, 5000);
+    to_off(&s, 15000);
+    screen_idle_transition_t tr;
+    screen_idle_set_display_lock(&s, true, 16000);
+    CHECK(!delivered(&s, ev(20000, INPUT_EV_KEY, 'b', INPUT_VAL_PRESS), &tr));
+    CHECK_INT(tr, SCREEN_IDLE_TO_ON);
+    CHECK(!delivered(&s, ev(20100, INPUT_EV_KEY, 'b', INPUT_VAL_REPEAT), &tr));
+    CHECK_INT(tr, SCREEN_IDLE_NO_CHANGE);
+    CHECK(!delivered(&s, ev(20200, INPUT_EV_KEY, 'b', INPUT_VAL_RELEASE), &tr));
+    CHECK(delivered(&s, ev(20300, INPUT_EV_KEY, 'c', INPUT_VAL_PRESS), &tr));
+}
+
 int main(void)
 {
     case_off_at_timeout();
@@ -147,5 +205,10 @@ int main(void)
     case_rel_grace_window();
     case_ms_wrap();
     case_set_timeout_restarts_not_state();
+    case_display_lock_holds_the_screen_on();
+    case_display_lock_release_restarts_the_countdown();
+    case_display_lock_release_without_a_lock_changes_nothing();
+    case_display_lock_taken_while_off_does_not_light_the_screen();
+    case_display_lock_leaves_input_decisions_alone();
     return t_report("test_screen_idle");
 }

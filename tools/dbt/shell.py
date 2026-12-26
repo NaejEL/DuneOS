@@ -31,6 +31,7 @@ LINE_LIMIT = 255
 DEFAULT_TIMEOUT_S = 30.0
 DEFAULT_PROMPT_S = 60.0
 DEFAULT_REBOOT_S = 120.0
+EXIT_SETTLE_S = 1.5
 LOCK_DIR = Path(tempfile.gettempdir())
 
 POLL_S = 0.05
@@ -292,6 +293,17 @@ class Session:
                 self.seams.sleep(INTERRUPT_SETTLE_S)
                 return RunResult(clean_output(text), None, "timeout")
 
+    def leave(self, command: str, budget: float) -> None:
+        """Type a line that ends the shell (`exit`), then wait for the prompt of the shell the
+        supervisor starts in its place. Nothing is chained to the line: the shell is gone
+        before it could print a mark."""
+        deadline = self.seams.monotonic() + budget
+        self.wait_prompt()
+        self._reset_input()
+        self._write(command.encode() + b"\r\n")
+        self.seams.sleep(EXIT_SETTLE_S)
+        self.wait_prompt(max(deadline - self.seams.monotonic(), 1.0))
+
     def reboot(self, budget: float = DEFAULT_REBOOT_S) -> None:
         """Type `reboot`, follow the board through its re-enumeration, wait for
         the prompt of the new boot."""
@@ -434,6 +446,7 @@ _KINDS = {
             "capture"},
     "reboot": {"timeout"},
     "klog": {"this_boot", "save", "alerts", "alerts_pattern", "expect", "timeout"},
+    "exit_shell": {"command", "timeout"},
     "sleep": {"seconds"},
     "loss": {"from", "to", "max"},
     "repeat": {"count", "steps"},
@@ -553,6 +566,14 @@ def _parse_steps(raw, prefix: str, declared: set | None = None) -> list[dict]:
             if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
                 raise ScriptError(f"{where} (loss): 'max' must be an integer >= 0")
             out.update(src=names[0], dst=names[1], limit=limit)
+        elif kind == "exit_shell":
+            cmd = step.get("command", "exit")
+            if not isinstance(cmd, str) or not re.search(r"(^|[;&|\s])exit(\s+\d+)?\s*$", cmd):
+                raise ScriptError(f"{where} (exit_shell): 'command' must end with `exit`")
+            problem = check_command(cmd)
+            if problem:
+                raise ScriptError(f"{where} (exit_shell): 'command': {problem}")
+            out.update(command=cmd, timeout=_num(step, "timeout", where, DEFAULT_PROMPT_S))
         elif kind == "sleep":
             seconds = _num(step, "seconds", where, None)
             if seconds is None:
@@ -624,6 +645,16 @@ class _Runner:
         except NoPrompt as exc:
             why = str(exc)
         self._report(label, "wait_prompt", why)
+
+    def _exit_shell(self, step, label):
+        cmd = step["command"]
+        try:
+            self.session.leave(cmd, step["timeout"])
+            why = None
+        except NoPrompt as exc:
+            why = str(exc)
+        self._transcript(f"$ {cmd}\n")
+        self._report(label, f"exit_shell {cmd}", why)
 
     def _sleep(self, step, label):
         self.session.seams.sleep(step["seconds"])

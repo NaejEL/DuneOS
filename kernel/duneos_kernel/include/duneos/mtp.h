@@ -118,6 +118,8 @@ typedef struct {
     const char        *serial;
     bool              (*admin_busy)(void *ctx);
     void               *admin_ctx;
+    void              (*session_cb)(void *ctx, bool open);
+    void               *session_ctx;
 
     /* The dataset being built or received (MTP_DATASET_MAX bytes, the caller's)
      * and the SendObject payload being coalesced, which exists only from
@@ -179,6 +181,12 @@ void mtp_set_notice(mtp_t *m, void (*notice)(void *ctx, int what), void *ctx);
  * the host is answered Device_Busy, so no filesystem op reaches FatFS under it.
  * Call after mtp_init. */
 void mtp_set_admin_busy(mtp_t *m, bool (*busy)(void *ctx), void *ctx);
+
+/* Told once when a session opens (after OpenSession succeeded) and once when it
+ * ends, by CloseSession or by mtp_reset. Never twice in a row with the same value.
+ * The kernel holds a CPU wake lock for the length of a session (ADR 067). Call
+ * after mtp_init. */
+void mtp_set_session_hook(mtp_t *m, void (*cb)(void *ctx, bool open), void *ctx);
 
 /* Whether a session is open. Safe to call from another task. */
 bool mtp_session_open(const mtp_t *m);

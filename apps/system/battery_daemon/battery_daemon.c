@@ -4,7 +4,7 @@
  * Opens the active board's gauge chip via libbattery (which dispatches to
  * the chip-specific backend selected by capability resolution), then
  * periodically writes the sample to the power_supply attributes under
- * /sys/class/power_supply/battery. Readers (apps/system/bin/battery, the status
+ * /sys/class/power_supply/battery. Readers (`cat` at the prompt, the status
  * bar) read them like on Linux; the daemon stands in for the kernel driver that
  * owns them there, because the gauge is a userspace library.
  *

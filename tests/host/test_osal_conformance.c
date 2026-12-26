@@ -21,6 +21,11 @@ bool osal_conf_overflow_dispatch(osal_task_t task, const char *name)
     return osal_host_stack_overflow_dispatch(task, name);
 }
 
+bool osal_conf_mutex_inherits(void)
+{
+    return false;
+}
+
 int main(void)
 {
     return osal_conf_run("test_osal_conformance", true);

@@ -1,3 +1,5 @@
+// First: a board with GPIO expanders defines DUNEOS_GPIO_DIR_INPUT as a macro, which breaks the enum.
+#include "duneos/hal_gpio.h"
 #include "duneos/vfs.h"
 #include "duneos/vfs_errno.h"
 #include "duneos/klog.h"
@@ -6,6 +8,7 @@
 #include "duneos/msc_guard.h"
 #include "duneos/sd_admin.h"
 #include "duneos/sd_ioctl.h"
+#include "duneos/sd_wake.h"
 #include "duneos/sd_lostwrite.h"
 
 #include "duneos/hal_flash.h"
@@ -20,7 +23,6 @@
 #endif
 
 #include "driver/spi_master.h"
-#include "driver/gpio.h"
 #if DUNEOS_SD_SDMMC
 #include "driver/sdmmc_host.h"
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
@@ -30,6 +32,7 @@
 #include "sdmmc_cmd.h"
 #include "sd_protocol_defs.h"
 #include "esp_log.h"
+#include "esp_system.h"
 
 #include "board_info.h"
 
@@ -293,6 +296,7 @@ int duneos_vfs_provision_flash(void)
 static duneos_fat_t        *s_fat;
 static osal_sem_t           s_sd_bus;
 static volatile osal_task_t s_sd_bus_owner;
+#define DUNEOS_SD_QUIESCE_MS 300u
 static bool               (*s_host_owns_medium)(void);
 static bool                 s_host_busy_logged;
 
@@ -763,10 +767,157 @@ static int sd_fs_mount_errno(int rc)
     return rc == -ENODEV ? -EIO : rc;
 }
 
+/* SD-WAKE-01: a card a reset left inside a data block ignores every command until
+ * it is drained (sd_wake.c). The bytes go through a temporary device at the init
+ * clock with the chip select driven by hand; each step holds the bus so the
+ * display and the radio on a shared SPI2 cannot slip a transaction in while the
+ * card's select is low, and their selects are never touched. */
+#if DUNEOS_SD_SDMMC == 0
+static const int s_sd_wake_clock = 400000;  /* the init clock: 400 kHz or below, SD spec */
+#define DUNEOS_SD_WAKE_LOCK_MS   1000u
+#define SD_WAKE_CHUNK            64u
+
+typedef struct {
+    spi_device_handle_t dev;
+    uint8_t            *tx;
+    uint8_t            *rx;
+} sd_wake_hw_t;
+
+static int sd_wake_chunks(sd_wake_hw_t *h, const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t n)
+{
+    for (size_t off = 0; off < n; off += SD_WAKE_CHUNK) {
+        size_t c = n - off < SD_WAKE_CHUNK ? n - off : SD_WAKE_CHUNK;
+        memset(h->tx, 0xFF, c);
+        if (tx && off < tx_len) {
+            size_t k = tx_len - off < c ? tx_len - off : c;
+            memcpy(h->tx, tx + off, k);
+        }
+        spi_transaction_t t = {
+            .length    = c * 8,
+            .tx_buffer = h->tx,
+            .rx_buffer = rx ? h->rx : NULL,
+        };
+        int live = duneos_liveness_guard_enter("sd/wake", DUNEOS_LIVENESS_SD_XFER_MS);
+        esp_err_t e = spi_device_polling_transmit(h->dev, &t);
+        duneos_liveness_guard_leave(live);
+        if (e != ESP_OK) return -EIO;
+        if (rx) memcpy(rx + off, h->rx, c);
+    }
+    return 0;
+}
+
+/* The card lets go of MISO eight clocks after its select rises: one 0xFF byte before the
+ * bus goes back, or it would hold the line against the next device (the T-Embed's CC1101). */
+static int sd_wake_step(sd_wake_hw_t *h, bool select, const uint8_t *tx, size_t tx_len,
+                        uint8_t *rx, size_t n)
+{
+    if (spi_device_acquire_bus(h->dev, OSAL_WAIT_FOREVER) != ESP_OK) return -EIO;
+    if (select) duneos_hal_gpio_set_level(DUNEOS_SD_CS_PIN, 0);
+    int rc = sd_wake_chunks(h, tx, tx_len, rx, n);
+    duneos_hal_gpio_set_level(DUNEOS_SD_CS_PIN, 1);
+    if (select && rc == 0) rc = sd_wake_chunks(h, NULL, 0, NULL, 1);
+    spi_device_release_bus(h->dev);
+    return rc;
+}
+
+static int sd_wake_io_clocks(void *ctx, size_t n)
+{
+    return sd_wake_step(ctx, false, NULL, 0, NULL, n);
+}
+
+static int sd_wake_io_xfer(void *ctx, const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t n)
+{
+    return sd_wake_step(ctx, true, tx, tx_len, rx, n);
+}
+
+static int sd_wake_card(bool force_full, sd_wake_result_t *r)
+{
+    memset(r, 0, sizeof *r);
+    if (duneos_vfs_sd_bus_lock(DUNEOS_SD_WAKE_LOCK_MS) != 0) return -ETIMEDOUT;
+
+    sd_wake_hw_t h = {0};
+    int rc = -ENOMEM;
+    h.tx = osal_mem_alloc(2 * SD_WAKE_CHUNK, OSAL_MEM_DMA);
+    if (h.tx) {
+        h.rx = h.tx + SD_WAKE_CHUNK;
+        spi_device_interface_config_t dc = {
+            .clock_speed_hz = s_sd_wake_clock,
+            .mode           = 0,
+            .spics_io_num   = -1,
+            .queue_size     = 1,
+        };
+        rc = -EIO;
+        if (spi_bus_add_device(DUNEOS_SD_SPI_HOST, &dc, &h.dev) == ESP_OK) {
+            duneos_hal_gpio_set_level(DUNEOS_SD_CS_PIN, 1);
+            duneos_hal_gpio_set_dir(DUNEOS_SD_CS_PIN, DUNEOS_GPIO_DIR_OUTPUT);
+            /* SDSPI claims this pad itself at the mount: ours must not make it a conflict. */
+            duneos_hal_gpio_revoke(DUNEOS_SD_CS_PIN);
+            /* A card does not drive its data-out until the first CMD0: without a pull-up the
+             * undriven line may read 0x00, which is the card's busy level. */
+            if (duneos_hal_gpio_set_pull(DUNEOS_SD_MISO_PIN, DUNEOS_GPIO_PULL_UP) != 0)
+                klog_w(TAG, "SD MISO: no internal pull-up on this pin, the board needs one");
+            sd_wake_io_t io = { &h, sd_wake_io_clocks, sd_wake_io_xfer };
+            rc = sd_wake_run(&io, force_full, r);
+            if (r->full && rc == 0)
+                klog_w(TAG, "SD card drained and idle (%u bytes at 400 kHz)", (unsigned)r->bytes);
+            else if (rc == -EIO || rc == -EBUSY)
+                klog_w(TAG, "SD card %s (%u bytes)",
+                       rc == -EBUSY ? "stays busy, no command sent" : "answers but does not go idle",
+                       (unsigned)r->bytes);
+            else if (force_full)
+                klog_w(TAG, "SD wake after a failed bring-up: %d (%u bytes)", rc, (unsigned)r->bytes);
+            spi_bus_remove_device(h.dev);
+        }
+        osal_mem_free(h.tx);
+    }
+    duneos_vfs_sd_bus_unlock();
+    return rc;
+}
+#endif
+
+static bool s_quiesce_registered;
+static bool s_quiesced;
+
+void duneos_vfs_sd_quiesce(void)
+{
+    if (!s_sd_bus || s_quiesced || duneos_liveness_guard_rebooting()) return;
+    s_quiesced = true;
+    (void)osal_sem_take(s_sd_bus, DUNEOS_SD_QUIESCE_MS);
+}
+
+static void sd_quiesce_handler(void)
+{
+    duneos_vfs_sd_quiesce();
+}
+
 static int sd_mount_card(bool boot)
 {
     sdmmc_card_t *card = NULL;
+#if DUNEOS_SD_SDMMC == 0
+    sd_wake_result_t wr;
+    int wrc = sd_wake_card(false, &wr);
+    /* A card busy at the first look may be a CMD18 over zero sectors: the full run's CMD12 frees
+     * it. A line that never showed a byte but 0x00 is held low, and nothing frees that. */
+    if (wrc == -EBUSY && wr.nonzero) wrc = sd_wake_card(true, &wr);
+    bool skip_retry = false;
+    if (!sd_wake_mount_may_proceed(wrc, &wr, boot && esp_reset_reason() == ESP_RST_POWERON)) {
+        s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
+        klog_e(TAG, "SD mount skipped: the card stays busy, no command sent");
+        return -ETIMEDOUT;
+    }
+    if (wrc == -EBUSY) {
+        klog_w(TAG, "SD line reads only 0x00 at power-on: card not yet driving, going on");
+        skip_retry = true;
+    }
+#endif
     esp_err_t err = sd_card_bring_up(&card);
+#if DUNEOS_SD_SDMMC == 0
+    if (err != ESP_OK && wrc != -ENODEV && !skip_retry && sd_wake_card(true, &wr) == 0) {
+        klog_w(TAG, "SD bring-up failed (%s); card woken, trying once more",
+               esp_err_to_name(err));
+        err = sd_card_bring_up(&card);
+    }
+#endif
     if (err != ESP_OK) {
         s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
 #if DUNEOS_SD_SDMMC
@@ -801,6 +952,8 @@ static int sd_mount_sequence(bool boot)
         if (s_sd_bus) osal_sem_give(s_sd_bus);
     }
     if (!s_sd_mgmt) s_sd_mgmt = osal_mutex_create();
+    if (!s_quiesce_registered && esp_register_shutdown_handler(sd_quiesce_handler) == ESP_OK)
+        s_quiesce_registered = true;
     if (!s_ledger_mutex) {
         s_ledger_mutex = osal_mutex_create();
         sd_admin_set_lock(ledger_lock, ledger_unlock);
@@ -813,19 +966,23 @@ static int sd_mount_sequence(bool boot)
          * the SD answers (sdmmc_send_cmd 0x108 on the shared t-embed bus). */
         static const int sibling_cs[] = DUNEOS_SD_SIBLING_CS_PINS;
         for (size_t i = 0; i < sizeof(sibling_cs) / sizeof(sibling_cs[0]); i++) {
-            gpio_num_t pin = (gpio_num_t)sibling_cs[i];
-            if (duneos_hal_usb_pin_shared(sibling_cs[i])) {
-                klog_w(TAG, "SD: sibling CS %d is a pad of the USB connector, left alone", sibling_cs[i]);
-                continue;
-            }
-            esp_err_t e = gpio_reset_pin(pin);
-            if (e == ESP_OK)
-                e = gpio_set_level(pin, 1);
-            if (e == ESP_OK)
-                e = gpio_set_direction(pin, GPIO_MODE_OUTPUT);
-            if (e != ESP_OK)
+            const int pin = sibling_cs[i];
+            int e = duneos_hal_gpio_release(pin, DUNEOS_GPIO_PULL_UP);
+            if (e == 0)
+                e = duneos_hal_gpio_set_level(pin, 1);
+            if (e == 0)
+                e = duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT);
+            /* gpio_reset_pin() left the pull-up on and gpio_set_direction() kept it: set_dir clears
+             * it, and a sibling whose output ESP-IDF later disables must not float on the bus. */
+            if (e == 0)
+                e = duneos_hal_gpio_set_pull(pin, DUNEOS_GPIO_PULL_UP);
+            /* The device's own driver claims the pad when it opens; a reservation of ours
+             * would print a conflict then. */
+            if (e == 0)
+                e = duneos_hal_gpio_revoke(pin);
+            if (e != 0)
                 klog_w(TAG, "SD: cannot hold sibling CS %d high: %s",
-                       sibling_cs[i], esp_err_to_name(e));
+                       sibling_cs[i], strerror(errno));
         }
     }
 #endif

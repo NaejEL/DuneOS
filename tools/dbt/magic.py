@@ -189,6 +189,8 @@ EXCLUDED_SEGMENTS = {
     "ID": _QUALIFIER + "; DUNEOS_AUDIO_CODEC_I2C_ID names the bus, whose I2C and ADDR beside it are the facts",
     "IR": _SUBSYSTEM, "POWER": _SUBSYSTEM, "SCREEN": _SUBSYSTEM,
     "OFF": _QUALIFIER,
+    "WAKE": "names the deep-sleep wake source, not a quantity; the PIN beside it "
+            "is what fires",
     "DPI": _SUBSYSTEM, "DSI": _SUBSYSTEM, "MIPI": _SUBSYSTEM, "LDO": _SUBSYSTEM,
     "SDMMC": _SUBSYSTEM, "SDIO": _SUBSYSTEM, "HOSTED": _SUBSYSTEM,
     "SLOT": _QUALIFIER, "CMD": _QUALIFIER,
@@ -346,10 +348,46 @@ WAIVERS = (
         "(24 h), a policy limit and not a board value.",
     ),
     Waiver(
+        "kernel/duneos_kernel/include/duneos/pm_ioctl.h",
+        "PM_SUSPEND_TIMER_MAX_S", "86400",
+        "False positive: the longest wake timer PM_SUSPEND accepts (24 h), the "
+        "same policy ceiling as SCREEN_IDLE_MAX_TIMEOUT_S and not a board value.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "RX_WAIT_MS", "100",
+        "False positive: the bound of a read with no input, ESP-IDF's own 100 ms, a software policy and not board wiring.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "TX_ROOM_POLL_MS", "20",
+        "False positive: the period of a writer's re-check, a software bound.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "RX_FULL_THRESH", "64",
+        "False positive: the receive interrupt threshold, half of the 128-byte FIFO of the chip, not board wiring.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "TX_EMPTY_THRESH", "64",
+        "False positive: the transmit interrupt threshold, half of the FIFO, not board wiring.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart.c",
+        "RX_TOUT_BITS", "100",
+        "False positive: the receive time-out, ESP-IDF's 10 characters of 10 bits, not board wiring.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_uart_idf.c",
+        "DEFAULT_RX_BUF_SIZE", "256",
+        "False positive: the ESP-IDF ring length used when the caller passes rx_buf_size 0, a RAM capacity.",
+    ),
+    Waiver(
         "arch/xtensa_esp32s3/hal/hal_uart.c",
         "DEFAULT_RX_BUF_SIZE", "256",
         "False positive: the ESP-IDF ring length used when the caller passes "
-        "rx_buf_size 0 (hal_uart.c:35) — a RAM capacity, not board wiring. No "
+        "rx_buf_size 0 (hal_uart.c) — a RAM capacity, not board wiring. No "
         "generator emits a receive-buffer length; the board's UART quantities "
         "are DUNEOS_UART{i}_{TX,RX}_PIN and _BAUD.",
     ),
@@ -425,7 +463,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 19
+WAIVER_COUNT = 26
 
 
 @dataclass(frozen=True)

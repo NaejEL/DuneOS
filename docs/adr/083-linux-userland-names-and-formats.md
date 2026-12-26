@@ -50,6 +50,7 @@ A command takes a Linux name only when someone who knows the Linux tool succeeds
 | --- | --- | --- |
 | `edit` | `nano` | `nano` is driven by Ctrl chords (Ctrl-X, Ctrl-O), which the keyboard layer does not deliver: `Esc` opens a menu instead. |
 | `companion` | `fwupdmgr` | `fwupdmgr` talks to the fwupd service and its online catalogue for every device of the PC. `companion` updates only the board's second chip, from a file already on the device, and is named after `/dev/companion<N>`. |
+| `power` | `systemctl suspend`, `rtcwake`, `systemd-inhibit` | `systemctl` and `systemd-inhibit` belong to systemd, which is not here. `rtcwake` always takes a wake time and comes back to the running system, where a sleep here is ended by a key and by a restart. `power` is named after `/dev/power` ([ADR 067](067-wake-locks-and-deep-sleep.md)). |
 
 `klog` (Linux: `dmesg`) is the next rename.
 
@@ -83,6 +84,30 @@ Named deviations from BusyBox ash, listed in `docs/user/shell-scripting.md`: `&`
 `telnetd` starts `/bin/login` on each connection, as BusyBox's does (`-l`, default `/bin/login`; `-b ADDR` as BusyBox). The two new commands take the Linux names, and the formats are Linux's: `/etc/passwd` and `/etc/shadow` lines, hashes `$6$` (sha512crypt, 5000 rounds), readable by `openssl passwd -6`, libxcrypt, musl and BusyBox. The per-device override of ADR 080 applies: `/data/etc/shadow` is read before `/etc/shadow` and is the file `passwd` writes (a flash replaces `/etc`); no image ships a hash.
 
 Named deviations, each with its reason: `passwd -d` is refused (on Linux it empties the password so the account opens with none, which is the state this feature removes); `-l /bin/sh` is refused for the same reason; `login -f -h -p` are refused; only `root` exists. `passwd` reads the terminal its shell lent it through `/tmp/.tty.<shell pid>`, because a child's file descriptor 0 is the ESP-IDF console and not the shell's input (a Linux child inherits its terminal; here the fd table is global and the shell lends the numbers). The telnet shell marks its file remote, and then `passwd` asks the current password first.
+
+## Addendum 2026-12-24: the GPIO, I2C and battery commands, and the names that stay
+
+`gpio` becomes `gpioinfo`, `gpioget` and `gpioset` (libgpiod 2.2.4, the sources of `tools/gpioget.c`, `gpioset.c`, `gpioinfo.c` and `tools-common.c` read), `i2c read` and `i2c write` become `i2cget`, `i2cset` and `i2ctransfer` (i2c-tools 4.4, `tools/i2cget.c`, `i2cset.c`, `i2ctransfer.c` and `i2cbusses.c` read; each command's README names its deviations), and `battery` goes: `cat /sys/class/power_supply/battery/capacity` answers. No alias; the old names answer `not found`. `i2ctransfer` sends the messages of a line one by one except one pair: a write followed by a read at the same address is a combined transfer (repeated start), the only one the I2C driver builds; any other sequence has a stop between messages, where i2c-tools uses a repeated start throughout. A number with a leading `0` is octal, as with i2c-tools. Each command has a `README.md` beside its code, with its named deviations. A Linux name is taken only when the tool keeps its contract: these keep the options, texts and exit statuses of the upstream tools, and refuse any other option by name.
+
+`exit` with no number ends with the status of the last command. A shell started by `init.yaml` has no parent to read it and ends with 0, so a typed `false; exit` never counts as a crash of the console service.
+
+Every image carries `/etc/os-release` (`NAME`, `ID=duneos`, `VERSION_ID`, `PRETTY_NAME`, `VARIANT_ID` = the profile). The file is under 256 bytes, so LittleFS keeps it inline in its directory entry and it costs no block of its own. A board that already stages `/etc` (the CardPuter and the T-Embed, the two release images) packs in no more blocks. A board with no `/etc` tree (the M5Stack Core, the Guition, the others) gains the directory itself: LittleFS gives every directory one metadata pair, which is 2 blocks (measured: the Guition image goes from 415 to 417 blocks of 768). The path is fixed by os-release(5), so the cost is accepted (owner, 2026-12-24) and not avoided.
+
+### Names with no Linux counterpart
+
+| Name | Why it stays |
+| --- | --- |
+| `.dap` | FAT has no execute bit: the suffix is what says "program" on a card and on a PC. It is never typed. |
+| `i2c_watch` | Polls one address every few milliseconds and prints only the changes, with their time, to find a loose wire. The closest on Linux is `watch -n 0.1 i2cget ...`, which starts a program at each poll and keeps no history. |
+| `battery_daemon` | On Linux the kernel reads the gauge; `upower` only publishes what the kernel already knows, the opposite job. |
+| `/board.info` | Describes the hardware (pins, screen), which Linux keeps in the device tree, not in `os-release`. |
+| `/dev/shot0`, `shot` | On Linux you read `/dev/fb0`; here the small boards keep no copy of the screen, so drawing must be recorded (ADR 061). |
+| `/dev/logic0` | Linux has no standard node for a logic analyser; the closest is a debug file of one driver. |
+| `/dev/raw80211` | Linux uses a monitor interface and an `AF_PACKET` socket, which the IP stack here does not have. |
+| `/dev/companion<N>` | Programs a second chip on the board; Linux has one private driver for each such chip (ADR 076). |
+| `usbmode` | Chooses what the USB plug is at the next start; Linux has no command for it. |
+| `reboot download` | The only software way into the flashing mode on a native-USB board. |
+| `KEY_*` values | A key event carries the character itself (`KEY_ENTER` is 13); Linux sends a key number and needs a keyboard layout. Moving to key numbers changes every keyboard app and driver. |
 
 ## Addendum - `wpa_supplicant -B` is refused, a second copy refuses to run (FIT-01)
 

@@ -10,7 +10,7 @@ The user must never have to touch CMake or the kernel internals. One YAML file a
 
 Owner priorities, 2026-12-20: 1. RAM. 2. The network (Phase 34). 3. The Finished Xtensa product milestone. 4. Ports: finish the Guition, then the Flipper Zero. 5. Robots: bala, then a spider robot.
 
-The current ABI is 21 and the version 0.21.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
+The current ABI is 22 and the version 0.22.0 (`kernel/duneos_kernel/include/duneos/abi.h`); the latest tag is `v0.5.0`.
 
 ## Where it runs today
 
@@ -62,6 +62,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [ ] **LED-02**, priority 2: the M5Bala's SK6812 bars show the balancing robot's state (`specs/SPEC-led-02-bala-status-bars.md`). Merged (PR #281); headless run passed 66/66 and LEG-37 (2026-12-21); only the owner's visual checks (AC21) are open.
 - [ ] **LED-RING-01**, priority 3: the T-Embed's LED ring follows the rotary encoder (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`). Verified, PR #280; board runs next.
 - [ ] **PINMUX-01**, priority 3: the CardPuter's Grove port is a UART or an I2C bus, taken at open and released at close (`specs/SPEC-pinmux-01-shared-port-functions.md`, ADR 082). Merged (PR #287); headless board runs and LEG-37 passed 2026-12-21 on the CardPuter, T-Embed and M5Stack Core; only the owner's i2cscope view (AC21 point 3) is open.
+- [~] **HAL-LL-01**, priority 3: DuneOS's hardware layer on the vendors' register headers, one peripheral per stage (`specs/SPEC-hal-ll-01.md`, [ADR 085](docs/adr/085-hardware-layer-on-ll-headers.md), ABI unchanged). Stages LL-0 and LL-1 delivered on `factory/hal-ll-01`: the cost of each ESP-IDF driver per board in [`project/hal-ll-ledger.md`](project/hal-ll-ledger.md) and in `dbt deps report`, the thin layer `arch/xtensa_esp32s3/hal/ll_idf.h` (ESP-IDF 6.1.1 pinned, one owner for the clock gates), the confinement and surface gates, and the PWM (`hal_pwm.c`) on `ledc_ll` instead of the LEDC driver, with a comparison build of both backends. The board run of LL-1 is open ([row](project/roadmap/board-runs-pending.md)); LL-6 (the UART and the console port, `hal_uart.c` on `uart_ll`) is staged on `factory/hal-ll-06`, its board run open; the later stages (ADC, PCNT, RMT, I2C, GPIO, I2S) are ordered in the ledger. Board runs 2026-12-25 and 26 of the I2C, UART and GPIO stages: the M5Stack Core, the Guition and the T-Embed are done (the Guition's UART excepted: its `idf` backend is refused in OTG mode; the T-Embed ran on 70534adc, margin 996 B), the CardPuter runs again with 70534adc; the ESP32-P4 and ESP32-S3 fault after a NACK on a write (the T-Embed showed it too before 70534adc; fixed by resetting the state machine on the P4 and the whole block on the S3) is explained by deduction, no register trace was taken; the S3 fix passed the T-Embed's table five times on 2026-12-26; the CardPuter (S3) runs again with it.
 
 ## Next
 
@@ -91,12 +92,13 @@ In priority order.
 - **A real `-B` for daemons** (FIT-01, Q1): a kernel call like `daemon(3)` that lets a running program leave its parent, serving `wpa_supplicant -B` and `hostapd -B`; it changes the ABI and the supervisor. Until then `-B` is refused by name and a daemon starts with `NAME &` or `start-stop-daemon`.
 - **LINUX-03 compatibility removal**, one tagged release after LINUX-03 merges: delete the `known.yaml` migration reads (`/data/wifi/known.yaml`, the `/etc/wifi/known.yaml` seed and the legacy `/etc/wifi_daemon/config.yaml`, with `sdk/net/known_yaml.c` once nothing else uses it). The init name mapping and the dbt `LEGACY_APP_NAMES` check are already gone (no alias).
 
+- **One file for several commands** (idea, LINUX-05A): LittleFS has no links and the loader opens the file it is given, so a family such as the I2C tools or the GPIO tools could share one binary only with a kernel change (BusyBox-style `#!/bin/tool` wrappers). It would save about 5 blocks on the I2C family and 3 on GPIO (estimate) but load the whole family's code for each command, where memory is shortest. For the day flash is really full.
 - The rest of Phase 34: TLS, name services, protocols in the SDK, IPv6 and NAT, network update, Bluetooth, LoRa ([platform.md](project/roadmap/platform.md)).
 - Open items of the Finished Xtensa product milestone: PWR-02, PWR-03 and wake locks, SETTINGS-03..08, the board runs ([milestone-xtensa.md](project/roadmap/milestone-xtensa.md)).
 - The POSIX section, POSIX-04 to POSIX-07 board runs, and the first announced release RELEASE-02 ([milestone-xtensa.md](project/roadmap/milestone-xtensa.md)).
 - Phase 28: finish the Guition (GT911 touch, battery, USB HS OTG, crash containment on RISC-V), the C6 reference board ([platform.md](project/roadmap/platform.md)).
 - Phase 29: the Flipper Zero (STM32WB55), the first port off ESP-IDF, then Cortex-M ([platform.md](project/roadmap/platform.md)).
-- Phase 35, the owner's horizon: leave FreeRTOS and the ESP-IDF drivers. DuneOS's own LK-style micro-scheduler as an OSAL backend, and HALs on the vendors' `*_ll.h` register layers. The path: OSAL-05, WIFI-BLOB, LL HALs, the scheduler on the Flipper, then the back-port to Espressif ([platform.md](project/roadmap/platform.md)).
+- Phase 35, the owner's horizon: leave FreeRTOS and the ESP-IDF drivers. DuneOS's own LK-style micro-scheduler as an OSAL backend, and HALs on the vendors' `*_ll.h` register layers. The path: OSAL-05, WIFI-BLOB, LL HALs, the scheduler on the RP2350, then on the ESP32-S3 with an adapter for the radio blobs, then an install without ESP-IDF ([platform.md](project/roadmap/platform.md)).
 - Robots and apps: bala; the spider robot, an 8-servo quadruped moved from its ESP8266 to an ESP32-S3 DevKitC on the owner's adapter PCB (PWM HAL on LL, a `/dev/pwm` node, servo and gait libraries in the SDK, its `board.yaml` once the PCB pinout exists); the app collection ([apps.md](project/roadmap/apps.md)).
 - Acquisition and instruments, owner 2026-12-21: sampled ADC capture, a real multi-channel logic analyser with triggers and protocol decoders, recordings in sigrok's `.sr` format that waves opens, and later the board as a USB instrument: a sigrok logic analyser, or a socketCAN or Cyphal/canard CAN adapter, which matters most on the SAM and STM32 ports ([apps.md](project/roadmap/apps.md)).
 - Phases 30 to 33: audio and multimedia, power, security, research ([platform.md](project/roadmap/platform.md)).
@@ -111,12 +113,15 @@ Specs merge on green CI and their hardware runs are done together. M = CardPuter
 
 CardPuter, T-Embed and M5Stack Core:
 
+- headless: **MEASURE-01** the measurement kernel (`flash kernel --measure`) and the 240 MHz trial run on all four boards, in the order and with the scripts of `project/latency-ledger.md`; the tables stay "not measured" until then ([row](project/roadmap/board-runs-pending.md)).
 - headless: **SHELL-RUN-01** AC14 `tests/board/shell-run-01.yaml`, AC15 lookup time, AC16 RAM per job, AC17 telnet session end and LEG-37 boots ([row](project/roadmap/board-runs-pending.md)).
 
 CardPuter and T-Embed:
+- headless: **LINUX-05A** `tests/board/linux-05a-hardware.yaml` and the per-board `linux-05a-hardware-<board>.yaml` on the CardPuter, the T-Embed and the M5 Core, reads only; the Guition when on the bench ([row](project/roadmap/board-runs-pending.md)).
 - headless: **TELNET-LOGIN-01** AC10 `tests/board/telnet-login-01.yaml`, then `tests/board/telnet_login_01_pc.py BOARD_ADDRESS` from the bench PC, then `telnet-login-01-after.yaml`, on a WiFi board with the `cardputer-net` image ([row](project/roadmap/board-runs-pending.md)).
 - headless: **LINUX-03** `tests/board/linux-03-daemons.yaml` on the CardPuter, T-Embed and M5 Core with 3 cold boots each, the orchestrator's run; owner: the `kb_iomatrix` FN check on the CardPuter ([row](project/roadmap/board-runs-pending.md)).
 
+- headless: **HAL-LL-01** LL-1, the PWM on `ledc_ll`: the register comparison of both backends on the CardPuter and the Guition, then 3 boots of the shipped image on each board ([row](project/roadmap/board-runs-pending.md)).
 - headless: **NET-RAM-01** AC17-AC21 ledger runs, **NET-RAM-02** AC15-AC21 teardown figures ([row](project/roadmap/board-runs-pending.md)).
 - owner: **NET-SVC-01** AC35, WPA3 and the mixed modes with a phone, turning the AP off (WPA2 passed 2026-12-24) ([row](project/roadmap/board-runs-pending.md)).
 - headless: **Phase 28.5** release profiles, boot-stack margin ([row](project/roadmap/board-runs-pending.md)).

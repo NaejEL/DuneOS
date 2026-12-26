@@ -69,8 +69,8 @@ extern const duneos_api_t *__duneos_api_ptr;
  *
  *   3. CLOSE WHAT YOU OPEN. Memory and file descriptors are reclaimed when
  *      the run ends (SHELL-02): an open() / socket() / dup() fd you leave open
- *      is closed by the kernel, with one klog warning. opendir() handles are
- *      not tracked and stay open in the shell's table: closedir() them.
+ *      is closed by the kernel, with one klog warning. So is an opendir()
+ *      handle you leave open (its SD hold released); closedir() it anyway.
  *      The same holds for the sync objects (pthread_cond_*, pthread_rwlock_*,
  *      sem_*): a captured run has one thread, so they are harmless in it, and
  *      it destroys what it initialises.

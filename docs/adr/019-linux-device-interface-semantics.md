@@ -133,3 +133,7 @@ apps from depending on key codes.
 - [[ADR-006]] — manifest extensibility (additive-change rule).
 - Linux references: `<linux/i2c.h>`, `<linux/i2c-dev.h>`, `<linux/gpio.h>`,
   `<linux/spi/spidev.h>`, `<termios.h>`.
+
+## Addendum 2026-12-24: the commands over these interfaces
+
+`gpioinfo`, `gpioget` and `gpioset` drive `/dev/gpiochipN` through the GPIO v2 requests this ADR describes, with libgpiod v2's syntax ([ADR 083](083-linux-userland-names-and-formats.md)). `i2cget`, `i2cset` and `i2ctransfer` drive `/dev/i2c-N` with `I2C_RDWR`, one combined transfer per command.

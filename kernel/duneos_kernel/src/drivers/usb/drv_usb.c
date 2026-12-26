@@ -112,7 +112,8 @@ const char *drv_usb_serial(void)
 }
 #endif
 
-static const char *s_string_desc[] = {
+/* const: esp_tinyusb copies the table into its own descriptor block and only reads the strings. */
+static const char *const s_string_desc[] = {
     "\x09\x04",          /* 0: language = English (0x0409) */
     MTP_USB_MANUFACTURER,  /* 1 */
     MTP_USB_PRODUCT,       /* 2 */
@@ -274,6 +275,14 @@ static void usb_event_cb(tinyusb_event_t *event, void *arg)
 
 #endif /* CONFIG_DUNEOS_DRV_USB_MSC */
 
+/* SD-WAKE-01: every reset that skips esp_restart() waits for the SD command in flight first. */
+static void sd_quiesce_before_reset(void)
+{
+#if DUNEOS_HAS_SD
+    duneos_vfs_sd_quiesce();
+#endif
+}
+
 #ifdef DUNEOS_USB_OTG_PHY
 
 /* -------------------------------------------------------------------------
@@ -304,6 +313,7 @@ static RTC_NOINIT_ATTR uint32_t s_commission_armed;
  * keeps it armed, so a reboot loop within the window still reaches mode B. */
 static void usb_restart(bool deliberate)
 {
+    sd_quiesce_before_reset();
     if (deliberate)
         duneos_hal_usb_retained_write(DUNEOS_HAL_USB_RET_GUARD, duneos_usb_guard_clear());
 #ifdef CONFIG_DUNEOS_USB_COMMISSION
@@ -486,7 +496,7 @@ void drv_usb_preinit(void)
     tinyusb_config_t tusb_cfg = TINYUSB_DEFAULT_CONFIG();
     tusb_cfg.descriptor.device             = &s_device_desc;
     tusb_cfg.descriptor.full_speed_config  = s_config_desc;
-    tusb_cfg.descriptor.string             = s_string_desc;
+    tusb_cfg.descriptor.string             = (const char **)s_string_desc;
     tusb_cfg.descriptor.string_count       =
         sizeof(s_string_desc) / sizeof(s_string_desc[0]);
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
@@ -724,6 +734,7 @@ _Static_assert(DUNEOS_RTC_FORCE_DOWNLOAD_BOOT == RTC_CNTL_FORCE_DOWNLOAD_BOOT,
 
 void duneos_reboot_download(void)
 {
+    sd_quiesce_before_reset();
     duneos_download_perform((volatile uint32_t *)RTC_CNTL_OPTION1_REG,
                             esp_rom_software_reset_system);
 }
@@ -732,8 +743,10 @@ void drv_usb_touch_perform(duneos_usb_touch_action_t action)
 {
     if (action == DUNEOS_USB_TOUCH_DOWNLOAD)
         duneos_reboot_download();
-    else if (action == DUNEOS_USB_TOUCH_REBOOT)
+    else if (action == DUNEOS_USB_TOUCH_REBOOT) {
+        sd_quiesce_before_reset();
         esp_rom_software_reset_system();
+    }
 }
 
 void duneos_usb_set_boot_mode(int mode)
@@ -741,6 +754,7 @@ void duneos_usb_set_boot_mode(int mode)
     if (mode != DUNEOS_USB_BOOT_MODE_A && mode != DUNEOS_USB_BOOT_MODE_B)
         return;
     REG_WRITE(RTC_CNTL_STORE6_REG, duneos_usb_boot_encode(mode));
+    sd_quiesce_before_reset();
     esp_rom_software_reset_system();
 }
 

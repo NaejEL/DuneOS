@@ -1,0 +1,70 @@
+# HAL-LL-01 LL-1, the SHIPPED image (the PWM on hal/ledc_ll.h): `dbt shell script
+# tests/board/hal-ll-pwm.yaml --usb <path>` on the CardPuter and the Guition, and on the T-Embed
+# and the Core when their image changed. Three boots, each with a clean klog (no alert, no
+# previous-reset record), the backlight node answering, and the boot-stack mark of
+# /proc/meminfo (BootStackPeak: the margin must stay >= 844 B, read by the orchestrator).
+# The idle INTERNAL free of the three boots (MemFreeBytes, median) goes to project/hal-ll-ledger.md.
+description: Three boots with a clean klog, the backlight node, the boot-stack mark and the free memory.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/max_brightness
+    status: 0
+    expect:
+      - '^\d+$'
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/brightness
+    status: 0
+    expect:
+      - '^\d+$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-pwm-klog-1.txt
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/max_brightness
+    status: 0
+    expect:
+      - '^\d+$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-pwm-klog-2.txt
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/max_brightness
+    status: 0
+    expect:
+      - '^\d+$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-pwm-klog-3.txt

@@ -18,10 +18,11 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "driver/gpio.h"
 #include "duneos/osal.h"
 #include "esp_attr.h"
 #include "esp_rom_sys.h"
+#include "hal/gpio_ll.h"
+#include "ll_idf.h"
 #include "soc/efuse_reg.h"
 #include "soc/efuse_struct.h"
 #include "soc/io_mux_struct.h"
@@ -65,8 +66,8 @@ void duneos_hal_usb_phy_take(void)
     USB_SERIAL_JTAG.conf0.usb_pad_enable = 0;
 
     /* esp_hw_support's usb_phy.c raises the drive strength of GPIO26/27 only. */
-    gpio_set_drive_capability(USB_PHY0_DM_GPIO, GPIO_DRIVE_CAP_3);
-    gpio_set_drive_capability(USB_PHY0_DP_GPIO, GPIO_DRIVE_CAP_3);
+    gpio_ll_set_drive_capability(GPIO_LL_GET_HW(0), USB_PHY0_DM_GPIO, GPIO_DRIVE_CAP_3);
+    gpio_ll_set_drive_capability(GPIO_LL_GET_HW(0), USB_PHY0_DP_GPIO, GPIO_DRIVE_CAP_3);
 }
 
 void duneos_hal_usb_phy_release(void)

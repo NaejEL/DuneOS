@@ -1,0 +1,32 @@
+# MEASURE-01 peer for measure-wifi-send.yaml and measure-wifi-usb.yaml: offers the open network
+# `net-ram-peer` and drains the measured board's TCP stream, twice (one sink ends with its first client).
+#   python3 tools/dbt.py shell script tests/board/measure-peer-sink.yaml --usb <port of the OTHER board>
+# Start it first, wait for the first `netmem: sink` line to be listening (about 15 s), then start the measured
+# board's script. The peer runs the ordinary kernel: only the board being measured needs the measurement one.
+# Duration: 5 s of start-up, then up to 2 x 130 s of waiting.
+description: Offer the open peer AP and drain the measured board's TCP stream twice.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ap_smoke net-ram-peer --open > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+  - kind: run
+    command: test_netmem --peer 192.168.4.1 sink 5601 120
+    status: 0
+    timeout: 150
+    expect:
+      - '^netmem: sink bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'

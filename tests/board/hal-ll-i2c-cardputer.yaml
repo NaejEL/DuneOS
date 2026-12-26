@@ -1,0 +1,62 @@
+# Profiles: cardputer-default
+# HAL-LL-01 LL-5 (AC16, AC20), CardPuter (ESP32-S3, 400 kHz, the Grove port): nothing is plugged in, so every
+# address is absent. What this checks is the bus that is opened and closed with the pin group (init and deinit of
+# the HAL balanced) and 1000 NACKed transfers that neither hang nor leave the bus busy. Once per backend:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-i2c-cardputer.yaml --usb <port> --log hal-ll-i2c-cardputer-<backend>.log
+# The comparison kernel is built with DUNEOS_HAL_I2C_BACKEND=idf python3 tools/dbt.py flash kernel --build-only.
+# `free` before and after is read by the person who runs it: the two must agree to the byte (init and deinit
+# free what they allocate). With a chip plugged in on the Grove port, add its read to tests/board/hal-ll-i2c-m5core.yaml's pattern.
+description: 1000 absent-address transfers and 100 opens of the bus on the CardPuter, the heap unchanged.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: i2cdetect -y 0
+    status: 0
+    expect:
+      - '(?m)^00:'
+  - kind: repeat
+    count: 40
+    steps:
+      - kind: run
+        command: 'for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do i2cget -y 0 0x3c 0x00; done'
+        status: any
+        timeout: 90
+        expect:
+          - 'Error: Read failed'
+        expect_not:
+          - 'timed out|timeout|Terminated|panic'
+  - kind: run
+    command: i2cget -y 0 0x3c 0x00
+    status: 2
+    expect:
+      - 'Error: Read failed'
+  - kind: run
+    command: free
+    status: 0
+  # Three reboots, the bus must work on each next boot. A reset in the middle of a transfer is not made here:
+  # the shell runs a `for ... &` loop in the foreground, so no script step can cut one. On the M5Stack Core
+  # tests/board/hal-ll-i2c-reset-mid.py does it through the serial line's RTS (nine clocks and a stop when a
+  # slave was left holding SDA).
+  - kind: repeat
+    count: 3
+    steps:
+      - kind: reboot
+        timeout: 120
+      - kind: sleep
+        seconds: 8
+      - kind: run
+        command: i2cdetect -y 0
+        status: 0
+        expect:
+          - '(?m)^00:'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|was already reserved'
+    save: hal-ll-i2c-cardputer-klog.txt

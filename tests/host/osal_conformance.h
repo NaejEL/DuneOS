@@ -52,6 +52,24 @@ bool osal_conf_overflow_dispatch(osal_task_t task, const char *name);
  * and is the only way to leave one out without failing the run. */
 int osal_conf_run(const char *title, bool skip_scheduler);
 
+/* Where a target main wants every result line as well (klog): set before osal_conf_run, NULL on
+ * the host. The line has no trailing newline. */
+extern void (*osal_conf_line_sink)(const char *line);
+
+/* Runs the one registered test of that clause and name, prints its line and returns 0 passed, 1
+ * failed, 2 skipped, -1 unknown: the seeded-fault programs, which run a test with and without a
+ * fault in the backend. osal_conf_totals gives the counts of the last osal_conf_run. */
+int osal_conf_run_one(const char *clause, const char *name);
+
+/* C10: the waiter's wait for the mutex in the last round, and the longest wait of any round. */
+extern volatile uint32_t osal_conf_boost_last_wait_ms;
+extern volatile uint32_t osal_conf_boost_worst_wait_ms;
+void osal_conf_totals(int *run, int *failed, int *skipped);
+
+/* Whether the backend's osal_mutex donates its waiter's priority to a lower-priority holder (C5
+ * says it is optional and declared by the backend): the runner supplies the answer. */
+bool osal_conf_mutex_inherits(void);
+
 #define OSAL_SKIP(why) do { osal_conf_skip(why); return; } while (0)
 
 #define OSAL_CONF_STACK 8192u

@@ -191,15 +191,15 @@ skips the member with one printed line:
 | `edit` | `display`, `input_events` | a display driver and a keyboard matrix, buttons or an encoder |
 | `companion` | `companion` | a `companions` entry |
 | `usbmode` | `usb_cdc` | `usb.cdc.enabled` |
-| `battery` | `power_supply` | a `battery:` section |
+| `power` | `wake_pin` | `power.wake_pin` |
 | `evtest` | `input_events` | a keyboard matrix, buttons or an encoder |
 | `iw`, `wpa_cli` | `wifi` | `wifi:` |
 | `ping` | `net` | a WiFi radio or a `network:` list |
-| `i2c`, `i2cdetect` | `i2c` | an `i2c:` bus |
+| `i2cget`, `i2cset`, `i2ctransfer`, `i2c_watch`, `i2cdetect` | `i2c` | an `i2c:` bus |
 | `shot` | `screen` | a `display:` section |
 | `sd`, `umount`, `mkfs.vfat` | `sd_card` | `has_sd` not false |
 
-Every other member (the file, text, process and service tools, `gpio`, `ifconfig`, `route`,
+Every other member (the file, text, process and service tools, `gpioinfo`, `gpioget`, `gpioset`, `ifconfig`, `route`,
 `mount`) runs on any board.
 
 ### The shell finds its interpreter

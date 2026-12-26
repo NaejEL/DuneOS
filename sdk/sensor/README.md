@@ -173,7 +173,7 @@ flowchart LR
     CHARGER[BQ25896 charger<br/>I2C] --> DAEMON
     DAEMON[battery_daemon<br/>sole I2C client] -->|write attributes| SYS["/sys/class/power_supply/battery/"]
     SYS -->|read| BAR[ui_statusbar_top]
-    SYS -->|read| BIN[bin/battery, …]
+    SYS -->|read| BIN[cat of the files, …]
 ```
 
 The files are `type`, `status` (`Charging`, `Discharging`, `Full`, `Unknown`),

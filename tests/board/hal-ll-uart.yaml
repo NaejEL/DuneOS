@@ -1,0 +1,74 @@
+# Profiles: m5stack-core-default t-embed-default guition-jc4880p443c-default
+# HAL-LL-01 LL-6, the SHIPPED image (the UART on hal/uart_ll.h, the console port of a UART board
+# off ESP-IDF's driver): `dbt shell script tests/board/hal-ll-uart.yaml --usb <path>` on the M5
+# Stack Core first, then the Guition (the CardPuter has hal-ll-uart-cardputer.yaml: its UART opens on demand and prints no ready line), then
+# the T-Embed. Three boots, each with a clean klog (no alert, no previous-reset record), every UART
+# the board declares reported ready, the boot-stack mark of /proc/meminfo (BootStackPeak: the
+# margin must stay >= 844 B, read by the orchestrator), and the line still answering a command
+# after the klog read. The idle INTERNAL free of the three boots (MemFreeBytes, median) goes to
+# project/hal-ll-ledger.md.
+description: Three boots with a clean klog, the UART ready line, the shell answering, the boot-stack mark and the free memory.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: echo uart-alive
+    status: 0
+    expect:
+      - '^uart-alive$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-klog-1.txt
+    expect:
+      - 'UART\d ready TX=-?\d+ RX=-?\d+ baud=\d+'
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: echo uart-alive
+    status: 0
+    expect:
+      - '^uart-alive$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-klog-2.txt
+    expect:
+      - 'UART\d ready TX=-?\d+ RX=-?\d+ baud=\d+'
+  - kind: reboot
+    timeout: 120
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: echo uart-alive
+    status: 0
+    expect:
+      - '^uart-alive$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^MemFreeBytes: +\d+ B$'
+      - 'BootStackPeak'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-uart-klog-3.txt
+    expect:
+      - 'UART\d ready TX=-?\d+ RX=-?\d+ baud=\d+'

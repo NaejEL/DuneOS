@@ -49,6 +49,9 @@ Items are grouped by impact, not by phase. Each line is one sentence — if it g
 - **i18n / keyboard layouts** — the keymap is hardcoded per board (CardPuter has French AZERTY in code today). Multiple layouts would mean a runtime-selectable keymap; not worth it until there are multiple users on different layouts.
 - **ABI churn policy** — we've bumped to v3; every bump forces user apps to rebuild. No "stable ABI promise" beyond CLAUDE.md prose. Could formalise: "ABI is unstable until v1.0; until then expect a bump per phase that touches `duneos_api_t` layout." Tiny doc, not a phase.
 
+- **CPython (the full interpreter) on a board with PSRAM** — first on the Guition (32 MB of PSRAM), for its worth as a merciless test of the POSIX surface as much as for scripts on the board. No `fork`, so no `subprocess`. Not on the CardPuter nor the RP2350: too little memory. No date.
+- **A Cortex-A port (Raspberry Pi CM0 class: MMU, caches, 64 bits)** — the scheduler, the shell and the apps would carry over; the MMU, the caches and the drivers (USB, display) are new work. A first version would be a screen, a serial port and an SD card. No date.
+
 ## Out of scope / probably never
 
 - **Video output (HDMI, MIPI-DSI)** — only ESP32-P4 has the hardware among current targets; Phase 30 (Audio) doesn't extend to video. Wait until a board demands it.

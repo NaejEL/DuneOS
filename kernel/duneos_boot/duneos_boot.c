@@ -15,6 +15,7 @@
 
 // First: a board with GPIO expanders defines DUNEOS_GPIO_DIR_INPUT as a macro, which breaks the enum.
 #include "duneos/hal_gpio.h"
+#include "duneos/hal_sleep.h"
 #include "board_config.h"
 #include "duneos/abi.h"
 #include "duneos/ambient.h"
@@ -54,6 +55,20 @@ static void log_previous_reset(void)
     case DUNEOS_RESET_INT_WDT:  why = "interrupt watchdog"; break;
     case DUNEOS_RESET_PANIC:    why = "panic"; break;
     default: break;
+    }
+    if (cause == DUNEOS_RESET_DEEP_SLEEP) {
+        int pin = -1;
+        switch (duneos_hal_sleep_wake(&pin)) {
+        case DUNEOS_SLEEP_WAKE_PIN:
+            klog_i(TAG, "previous reset: deep sleep wake (pin %d)", pin);
+            break;
+        case DUNEOS_SLEEP_WAKE_TIMER:
+            klog_i(TAG, "previous reset: deep sleep wake (timer)");
+            break;
+        default:
+            klog_i(TAG, "previous reset: deep sleep wake");
+            break;
+        }
     }
     const char *section = duneos_liveness_guard_take_boot_report();
     char twdt[TWDT_LINE_MAX];

@@ -1307,7 +1307,8 @@ static void *cjson_counting_malloc(size_t n)
     return p;
 }
 
-static cJSON_Hooks s_cjson_hooks = { cjson_counting_malloc, free };
+/* const: cJSON_InitHooks() copies the two pointers and never writes through its argument. */
+static const cJSON_Hooks s_cjson_hooks = { cjson_counting_malloc, free };
 
 static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
                                    const duneos_elf_image_t *img,
@@ -1372,7 +1373,7 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
         }
 
         s_cjson_oom = false;
-        cJSON_InitHooks(&s_cjson_hooks);
+        cJSON_InitHooks((cJSON_Hooks *)&s_cjson_hooks);
         cJSON *root = cJSON_ParseWithLength(raw, sh->sh_size);
         cJSON_InitHooks(NULL);
         free(raw);  /* cJSON owns its own copy — we can free raw now */

@@ -256,5 +256,5 @@ fit, a glob with too many matches, or an app given more arguments than it can ta
 - At most three jobs, and `exit` ends them. `nohup` and `setsid` do not exist: use `start-stop-daemon`.
 - `cmd &; next` is accepted, where Linux reports a syntax error.
 
-A runnable example is `boards/m5stack-cardputer/etc/script01.sh`: copy it to
+A runnable example is `tests/board/scripts/script01.sh` in the DuneOS source tree: copy it to
 `/sd/bin` and type `script01.sh a 'b c'`; every line it prints starts with `PASS`.

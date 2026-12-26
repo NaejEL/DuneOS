@@ -1,4 +1,4 @@
-"""The `i2c` bin opens /dev/i2c-N (the I2C node bit) and reads its argv through
+"""The i2c-tools bins open /dev/i2c-N (the I2C node bit) and reads its argv through
 duneos_bin_args (FS_READ). Missing either, it prints usage on a board or gets
 EACCES on every open. Read from the git index, never the working tree.
 """
@@ -6,6 +6,7 @@ EACCES on every open. Read from the git index, never the working tree.
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -19,8 +20,9 @@ def _show(path: str) -> str:
                           capture_output=True, text=True, check=True).stdout
 
 
-def test_i2c_bin_declares_i2c_and_fs_read():
-    perms = yaml.safe_load(_show("apps/system/bin/i2c/duneos.yaml"))["permissions"]
+@pytest.mark.parametrize("name", ["i2cget", "i2cset", "i2ctransfer", "i2c_watch"])
+def test_i2c_bin_declares_i2c_and_fs_read(name):
+    perms = yaml.safe_load(_show(f"apps/system/bin/{name}/duneos.yaml"))["permissions"]
     assert perms & PERM_I2C
     assert perms & FS_READ
 

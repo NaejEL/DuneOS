@@ -36,6 +36,31 @@ set(SDKCONFIG_DEFAULTS
     "boards/${DUNEOS_BOARD}/sdkconfig.board"
 )
 
+# MEASURE-01 measurement build: opt-in, never the default and never a profile setting. Reached
+# only through `dbt flash kernel --measure`, which gives it its own build dir and sdkconfig; the
+# overlay comes after the board fragment, and an optional second file gives the GPIO probe pin.
+if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.measure")
+    if(NOT "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}" STREQUAL "")
+        list(APPEND SDKCONFIG_DEFAULTS "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}")
+    endif()
+endif()
+
+# MEASURE-01 240 MHz trial: `dbt flash kernel --cpu-trial 240|240dfs`, own build dir. 240dfs adds
+# esp_pm's dynamic frequency (kconfig/sdkconfig.cpu240-dfs holds the 240 MHz setting too).
+if("$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "240")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.cpu240")
+elseif("$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "240dfs")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.cpu240-dfs")
+endif()
+
+# OSAL conformance build: the suite of tests/host on this board's backend, opt-in and never
+# shipped. Reached only through `dbt flash kernel --conformance`, which gives it its own build dir
+# and sdkconfig.
+if(NOT "$ENV{DUNEOS_OSAL_CONFORMANCE}" STREQUAL "" AND NOT "$ENV{DUNEOS_OSAL_CONFORMANCE}" STREQUAL "0")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.osal-conformance")
+endif()
+
 # PSRAM-EXEC-01 A/B build: the opt-out of `psram_app_exec: true` in board.yaml, never
 # the default. Reached only through `dbt flash kernel --no-psram-exec`, which gives it
 # its own build dir and sdkconfig; the overlay comes last so it wins over the board fragment.
@@ -53,6 +78,24 @@ endif()
 # only through `dbt flash kernel --net-tune <variant>`, in its own build dir.
 if(NOT "$ENV{DUNEOS_NET_TUNE}" STREQUAL "")
     list(APPEND SDKCONFIG_DEFAULTS "$ENV{DUNEOS_NET_TUNE}")
+endif()
+
+# MEASURE-01 measurement build: opt-in, never the default and never a profile setting. Reached
+# only through `dbt flash kernel --measure`, which gives it its own build dir and sdkconfig; the
+# overlay comes after the board fragment, and an optional second file gives the GPIO probe pin.
+if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
+    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.measure")
+    if(NOT "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}" STREQUAL "")
+        list(APPEND SDKCONFIG_DEFAULTS "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}")
+    endif()
+endif()
+
+# MEASURE-01 240 MHz trial: `dbt flash kernel --cpu-trial 240|240dfs`, own build dir. 240dfs adds
+# esp_pm's dynamic frequency (sdkconfig.cpu240-dfs holds the 240 MHz setting too).
+if("$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "240")
+    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.cpu240")
+elseif("$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "240dfs")
+    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.cpu240-dfs")
 endif()
 
 # Bench builds that must make no sound (CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF): opt-in, never the

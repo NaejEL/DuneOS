@@ -31,4 +31,4 @@ A value of `ERR` with a negative number on a line means that command could not b
 
 ## See also
 
-* [`i2c`](../../system/bin/i2c/README.md) reads any register of any device on the bus.
+* [`i2cget`](../../system/bin/i2cget/README.md) and [`i2ctransfer`](../../system/bin/i2ctransfer/README.md) read any register of any device on the bus.

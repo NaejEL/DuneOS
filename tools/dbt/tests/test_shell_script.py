@@ -253,6 +253,26 @@ steps:
     assert (new.device, 115200) in bench.opens
 
 
+def test_exit_shell_types_the_line_unchained_and_waits_for_the_prompt(monkeypatch, tmp_path, capsys):
+    seen = []
+
+    def handler(cmd):
+        seen.append(cmd)
+        return Reply("")
+    script = ("steps:\n  - kind: repeat\n    count: 2\n    steps:\n"
+              "      - kind: exit_shell\n        command: 'false; exit'\n        timeout: 6\n")
+    code, out, _e, board = _go(monkeypatch, tmp_path, capsys, script, handler)
+    assert code == 0 and out.splitlines()[-1] == "2 passed, 0 failed"
+    assert seen.count("false; exit") == 2
+    assert not any(b"__DBT_" in w for w in board.writes)
+
+
+@pytest.mark.parametrize("command", ["echo hi", "exit 3; echo x"])
+def test_exit_shell_refuses_a_line_that_does_not_end_the_shell(tmp_path, capsys, command):
+    code, err = _check(capsys, _write(tmp_path, f"steps:\n  - kind: exit_shell\n    command: '{command}'\n"))
+    assert code != 0 and "exit_shell" in err
+
+
 def test_klog_alerts(monkeypatch, tmp_path, capsys):
     script = ("steps:\n  - kind: klog\n    alerts: none\n"
               "  - kind: klog\n    alerts: none\n    this_boot: true\n")
