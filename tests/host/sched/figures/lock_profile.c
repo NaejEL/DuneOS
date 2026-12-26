@@ -27,10 +27,10 @@
 #include "dsched_internal.h"
 
 #define NC DSCHED_SIM_CORES
-#define MAX_LABELS 40
+#define MAX_LABELS 120
 #define MAX_RIPS 4096
 
-static _Alignas(4096) uint8_t arena[96u * 4096u];
+static _Alignas(4096) uint8_t arena[400u * 4096u];
 static size_t arena_used;
 
 static void *obj(size_t n)
@@ -45,10 +45,11 @@ static void *obj(size_t n)
 typedef struct { uintptr_t rip; unsigned n; } rip_t;
 
 typedef struct {
-    char     name[40];
+    char     name[96];
     unsigned worst_instr;
     unsigned worst_nodes;
     unsigned sections;
+    unsigned long total_instr;
     rip_t    rips[MAX_RIPS];
     unsigned rip_n;
 } label_t;
@@ -68,6 +69,8 @@ static uintptr_t reprotect;
 static void *tblk_base;
 static size_t tblk_len;
 static volatile bool measuring;
+
+extern const char *volatile handler_name;
 
 static label_t *label_of(const char *name)
 {
@@ -91,6 +94,7 @@ static void finish_section(void)
     sec_open = false;
     label_t *l = sec_label;
     l->sections++;
+    l->total_instr += sec_instr;
     if (sec_instr > l->worst_instr) {
         l->worst_instr = sec_instr;
         l->worst_nodes = sec_nodes;
@@ -148,7 +152,7 @@ static void on_trap(int sig, siginfo_t *si, void *uc_)
             sec_nodes = 0;
             sec_rip_n = 0;
             last_page = 0;
-            sec_label = label_of(dsched_port_in_irq() ? "(interrupt handlers)" : (const char *)cur_label);
+            sec_label = label_of(dsched_port_in_irq() ? handler_name : (const char *)cur_label);
         }
         sec_instr++;
         uintptr_t rip = (uintptr_t)uc->uc_mcontext.gregs[REG_RIP];
@@ -225,19 +229,39 @@ static void step_off(void)
 
 #define FILL 32
 
-static dsched_sem_t *s_wait, *s_other;
+enum { M_BASE, M_CHAIN, M_EVDEINIT, M_MUTEX, M_QUEUE, M_DEMOTED, M_REAP };
+static int mode = M_BASE;
+
+static dsched_sem_t *s_wait, *s_other, *s_ping;
 static dsched_timer_t *timers[FILL + 1];
 static dsched_evgrp_t *evg;
-
+static dsched_mutex_t *mx_big;
+static dsched_queue_t *q_recv, *q_send;
 static dsched_task_t *svc;
+static dsched_task_t *fillers[FILL];
 static dsched_mutex_t *chain_m[20];
 static int chain_depth;
+
+#define QITEM DSCHED_QUEUE_ITEM_MAX
+
+/* A label is entered when it is set, so that a call that takes no lock shows up with no section. */
+static void measure(const char *l)
+{
+    (void)label_of(l);
+    cur_label = l;
+}
 
 static void filler(void *x) { (void)x; sim_work(100000000u); }
 static void waiter(void *x) { (void)x; (void)dsched_sem_take(s_wait, DSCHED_FOREVER); sim_work(100000000u); }
 static void evwaiter(void *x) { (void)x; (void)dsched_evgrp_wait(evg, 1u, false, false, DSCHED_FOREVER, NULL); sim_work(100000000u); }
+static void mxwaiter(void *x) { (void)x; (void)dsched_mutex_lock(mx_big, DSCHED_FOREVER); sim_work(100000000u); }
+static void pinger(void *x) { (void)x; for (;;) { (void)dsched_sem_take(s_ping, DSCHED_FOREVER); } }
+static void qreceiver(void *x) { (void)x; uint8_t b[QITEM]; (void)dsched_queue_receive(q_recv, b, DSCHED_FOREVER); sim_work(100000000u); }
+static void qsender(void *x) { (void)x; uint8_t b[QITEM]; memset(b, 7, sizeof b); (void)dsched_queue_send(q_send, b, false, DSCHED_FOREVER, NULL); sim_work(100000000u); }
+static void hard_spinner(void *x) { (void)x; sim_work(100000000u); }
 static void tcb(void *x) { (void)x; }
 static void newcomer(void *x) { (void)x; }
+static void ender(void *x) { (void)x; }
 
 static void chain_task(void *x)
 {
@@ -251,24 +275,148 @@ static void chain_task(void *x)
     }
 }
 
-static void measurer(void *x)
+static void measurer_base(void *x)
 {
     (void)x;
     dsched_sleep_us(2000);
     step_on();
 
-    cur_label = "task_init (32 ready tasks)";
+    measure("task_init (32 ready tasks)");
     sim_spawn("newcomer", newcomer, NULL, 30, DSCHED_FIFO, 0);
-    cur_label = "timer_start, earliest of 32";
+    measure("timer_start, earliest of 32");
     (void)dsched_timer_start(timers[FILL], 5000, 0);
-    cur_label = "sem_give, wakes 1 of 32 waiters";
+    measure("timer_stop");
+    (void)dsched_timer_stop(timers[FILL]);
+    measure("timer_active");
+    (void)dsched_timer_active(timers[3]);
+    measure("sem_give, wakes 1 of 32 waiters");
     (void)dsched_sem_give(s_wait, NULL);
-    cur_label = "sem_take, blocks (32 waiters, 32 timers)";
+    measure("sem_give, no waiter");
+    (void)dsched_sem_give(s_other, NULL);
+    measure("sem_take, immediate");
+    (void)dsched_sem_take(s_other, 0);
+    measure("sem_take, blocks (32 waiters, 32 timers)");
     (void)dsched_sem_take(s_other, 5000);
-    cur_label = "evgrp_set, wakes 32 waiters";
+    measure("sem_deinit");
+    dsched_sem_deinit(s_other);
+    measure("sem_give, wakes a task of the other core");
+    (void)dsched_sem_give(s_ping, NULL);
+    measure("mutex_lock, free");
+    (void)dsched_mutex_lock(chain_m[0], 0);
+    measure("mutex_unlock, no waiter");
+    (void)dsched_mutex_unlock(chain_m[0]);
+    measure("mutex_deinit");
+    dsched_mutex_deinit(chain_m[0]);
+    measure("evgrp_wait, blocks (32 waiters)");
+    (void)dsched_evgrp_wait(evg, 2u, false, false, 3000, NULL);
+    measure("evgrp_get");
+    (void)dsched_evgrp_get(evg);
+    measure("evgrp_clear");
+    (void)dsched_evgrp_clear(evg, 2u);
+    measure("evgrp_set, wakes 32 waiters");
     (void)dsched_evgrp_set(evg, 1u, NULL);
-    cur_label = "sleep, 32 timers expire meanwhile";
-    dsched_sleep_us(40000);
+    measure("evgrp_wait, satisfied");
+    (void)dsched_evgrp_wait(evg, 1u, true, false, 0, NULL);
+    measure("yield");
+    dsched_yield();
+    measure("task_suspend, a ready task");
+    (void)dsched_task_suspend(fillers[0]);
+    measure("task_resume");
+    dsched_task_resume(fillers[0]);
+    measure("task_delete, a ready task");
+    (void)dsched_task_delete(fillers[1]);
+    measure("task_wait_dead, a task that is gone");
+    dsched_task_wait_dead(fillers[1]);
+    measure("task_consumed_us");
+    (void)dsched_task_consumed_us(fillers[2]);
+    measure("core_idle_us");
+    (void)dsched_core_idle_us(1);
+    measure("task_overruns");
+    (void)dsched_task_overruns(fillers[2]);
+    measure("stats");
+    (void)dsched_stats();
+    measure("now_us");
+    (void)dsched_now_us();
+    measure("current");
+    (void)dsched_current();
+    measure("task_stack_free");
+    (void)dsched_task_stack_free(fillers[2]);
+    measure("sleep_until, 32 timers expire meanwhile");
+    dsched_sleep_until_us(dsched_now_us() + 20000);
+    measure("sleep, 32 timers expire meanwhile");
+    dsched_sleep_us(20000);
+    measure("task_exit");
+    dsched_task_exit();
+}
+
+static void measurer_evdeinit(void *x)
+{
+    (void)x;
+    dsched_sleep_us(2000);
+    step_on();
+    measure("evgrp_deinit, 32 waiters");
+    dsched_evgrp_deinit(evg);
+    measure("(woken waiters run)");
+    dsched_sleep_us(2000);
+    step_off();
+}
+
+static void measurer_mutex(void *x)
+{
+    (void)x;
+    (void)dsched_mutex_lock(mx_big, 0);
+    dsched_sleep_us(2000);
+    step_on();
+    measure("mutex_unlock, 32 waiters");
+    (void)dsched_mutex_unlock(mx_big);
+    measure("(woken waiters run)");
+    dsched_sleep_us(2000);
+    step_off();
+}
+
+static void measurer_queue(void *x)
+{
+    (void)x;
+    uint8_t b[QITEM];
+    memset(b, 3, sizeof b);
+    dsched_sleep_us(2000);
+    step_on();
+    measure("queue_send, largest item, wakes a receiver");
+    (void)dsched_queue_send(q_recv, b, false, 0, NULL);
+    measure("queue_receive, largest item, wakes a sender");
+    (void)dsched_queue_receive(q_send, b, 0);
+    measure("queue_send, largest item, to the front");
+    (void)dsched_queue_send(q_send, b, true, 0, NULL);
+    measure("queue_send, largest item, queue full");
+    (void)dsched_queue_send(q_send, b, false, 0, NULL);
+    measure("queue_receive, largest item, immediate");
+    (void)dsched_queue_receive(q_send, b, 0);
+    measure("queue_receive, largest item, empty");
+    (void)dsched_queue_receive(q_send, b, 0);
+    measure("queue_deinit");
+    dsched_queue_deinit(q_send);
+    step_off();
+}
+
+static void measurer_demoted(void *x)
+{
+    (void)x;
+    dsched_sleep_us(2000);
+    step_on();
+    measure("(timer interrupts of 32 demoted tasks)");
+    dsched_sleep_us(120000);
+    step_off();
+}
+
+static void measurer_reap(void *x)
+{
+    (void)x;
+    dsched_sleep_us(2000);
+    step_on();
+    measure("reap_one");
+    (void)dsched_reap_one();
+    measure("reap_one, none to reap");
+    (void)dsched_reap_one();
     step_off();
 }
 
@@ -279,14 +427,14 @@ static void chain_measurer(void *x)
     step_on();
     static char name[48];
     snprintf(name, sizeof name, "mutex_lock, chain depth %d", chain_depth);
-    cur_label = name;
+    measure(name);
     (void)dsched_mutex_lock(chain_m[chain_depth], 1000);
     step_off();
 }
 
 static void setup(void)
 {
-    if (chain_depth > 0) {
+    if (mode == M_CHAIN) {
         for (int i = 0; i <= chain_depth; i++) {
             chain_m[i] = obj(sizeof(dsched_mutex_t));
             dsched_mutex_init(chain_m[i], false);
@@ -295,26 +443,90 @@ static void setup(void)
         sim_spawn("measurer", chain_measurer, NULL, 31, DSCHED_FIFO, 0);
         return;
     }
+    if (mode != M_REAP) {
+        svc = obj(sizeof(dsched_task_t));
+        (void)dsched_service_start(svc, obj(SIM_STACK_BYTES), SIM_STACK_BYTES, "svc");
+    }
+    if (mode == M_EVDEINIT) {
+        evg = obj(sizeof *evg);
+        dsched_evgrp_init(evg);
+        for (int i = 0; i < FILL; i++) {
+            sim_spawn("evwaiter", evwaiter, NULL, (uint8_t)(10 + i % 7), DSCHED_FIFO, 0);
+        }
+        sim_spawn("measurer", measurer_evdeinit, NULL, 31, DSCHED_FIFO, 0);
+        return;
+    }
+    if (mode == M_MUTEX) {
+        mx_big = obj(sizeof *mx_big);
+        dsched_mutex_init(mx_big, false);
+        for (int i = 0; i < FILL; i++) {
+            sim_spawn("mxwaiter", mxwaiter, NULL, (uint8_t)(6 + i % 9), DSCHED_FIFO, 0);
+        }
+        sim_spawn("owner", measurer_mutex, NULL, 31, DSCHED_FIFO, 0);
+        return;
+    }
+    if (mode == M_QUEUE) {
+        q_recv = obj(sizeof *q_recv);
+        q_send = obj(sizeof *q_send);
+        (void)dsched_queue_init(q_recv, obj(2u * QITEM), QITEM, 2);
+        (void)dsched_queue_init(q_send, obj(2u * QITEM), QITEM, 1);
+        uint8_t full[QITEM];
+        memset(full, 1, sizeof full);
+        (void)dsched_queue_send(q_send, full, false, 0, NULL);
+        sim_spawn("qreceiver", qreceiver, NULL, 20, DSCHED_FIFO, 0);
+        sim_spawn("qsender", qsender, NULL, 20, DSCHED_FIFO, 0);
+        sim_spawn("measurer", measurer_queue, NULL, 31, DSCHED_FIFO, 0);
+        return;
+    }
+    if (mode == M_DEMOTED) {
+        for (int i = 0; i < FILL; i++) {
+            dsched_task_cfg_t c;
+            memset(&c, 0, sizeof c);
+            c.name = "hard";
+            c.entry = hard_spinner;
+            c.level = (uint8_t)(DSCHED_LEVEL_HARD_MIN + i % 5);
+            c.policy = DSCHED_FIFO;
+            c.core = 0;
+            c.budget_us = 100;
+            c.period_us = 50000u + (uint32_t)i * 700u;
+            if (sim_spawn_cfg(&c) == NULL) {
+                fprintf(stderr, "lock_profile: a hard task was refused\n");
+                exit(2);
+            }
+        }
+        sim_spawn("measurer", measurer_demoted, NULL, 31, DSCHED_FIFO, 0);
+        return;
+    }
+    if (mode == M_REAP) {
+        for (int i = 0; i < 4; i++) {
+            sim_spawn("ender", ender, NULL, 20, DSCHED_FIFO, 0);
+        }
+        sim_spawn("measurer", measurer_reap, NULL, 31, DSCHED_FIFO, 0);
+        return;
+    }
     s_wait = obj(sizeof *s_wait);
     s_other = obj(sizeof *s_other);
+    s_ping = obj(sizeof *s_ping);
     evg = obj(sizeof *evg);
+    chain_m[0] = obj(sizeof(dsched_mutex_t));
     dsched_sem_init(s_wait, 64, 0);
     dsched_sem_init(s_other, 64, 0);
+    dsched_sem_init(s_ping, 64, 0);
+    dsched_mutex_init(chain_m[0], false);
     dsched_evgrp_init(evg);
     for (int i = 0; i < FILL; i++) {
-        sim_spawn("filler", filler, NULL, 10, DSCHED_FIFO, 0);
+        fillers[i] = sim_spawn("filler", filler, NULL, 10, DSCHED_FIFO, 0);
     }
     for (int i = 0; i < FILL; i++) {
         sim_spawn("waiter", waiter, NULL, 20, DSCHED_FIFO, 0);
         sim_spawn("evwaiter", evwaiter, NULL, 20, DSCHED_FIFO, 0);
     }
-    svc = obj(sizeof(dsched_task_t));
-    (void)dsched_service_start(svc, obj(SIM_STACK_BYTES), SIM_STACK_BYTES, "svc");
+    sim_spawn("pinger", pinger, NULL, 20, DSCHED_FIFO, 1);
     for (int i = 0; i <= FILL; i++) {
         timers[i] = obj(sizeof(dsched_timer_t));
         dsched_timer_init(timers[i], tcb, NULL);
     }
-    sim_spawn("measurer", measurer, NULL, 31, DSCHED_FIFO, 0);
+    sim_spawn("measurer", measurer_base, NULL, 31, DSCHED_FIFO, 0);
 }
 
 static void arm_timers(void *x)
@@ -325,9 +537,32 @@ static void arm_timers(void *x)
     }
 }
 
+/* Each interrupt entry is run through a wrapper (the link has --wrap) that names it for the sections it holds. */
+const char *volatile handler_name = "(interrupt)";
+void __real_dsched_on_timer(void);
+void __real_dsched_on_ipi(void);
+void *__real_dsched_switch(void *saved);
+void __wrap_dsched_on_timer(void) { handler_name = "on_timer"; __real_dsched_on_timer(); }
+void __wrap_dsched_on_ipi(void) { handler_name = "on_ipi"; __real_dsched_on_ipi(); }
+void *__wrap_dsched_switch(void *saved) { handler_name = "switch"; return __real_dsched_switch(saved); }
+
 int main(int argc, char **argv)
 {
-    chain_depth = argc > 1 ? atoi(argv[1]) : 0;
+    const char *m = argc > 1 ? argv[1] : "base";
+    if (strncmp(m, "chain:", 6) == 0) {
+        mode = M_CHAIN;
+        chain_depth = atoi(m + 6);
+    } else if (strcmp(m, "evdeinit") == 0) {
+        mode = M_EVDEINIT;
+    } else if (strcmp(m, "mutex") == 0) {
+        mode = M_MUTEX;
+    } else if (strcmp(m, "queue") == 0) {
+        mode = M_QUEUE;
+    } else if (strcmp(m, "demoted") == 0) {
+        mode = M_DEMOTED;
+    } else if (strcmp(m, "reap") == 0) {
+        mode = M_REAP;
+    }
     stack_t ss = { .ss_sp = malloc(65536), .ss_size = 65536 };
     sigaltstack(&ss, NULL);
     struct sigaction sa;
@@ -345,7 +580,7 @@ int main(int argc, char **argv)
     sim_reset(&c);
     tblk_base = sim_task_blocks(&tblk_len);
     setup();
-    if (chain_depth == 0) {
+    if (mode == M_BASE) {
         sim_at(1000, 0, arm_timers, NULL);
     }
     sim_run_hook = run_hook;
@@ -358,10 +593,7 @@ int main(int argc, char **argv)
     }
     for (unsigned i = 0; i < label_n; i++) {
         label_t *l = &labels[i];
-        if (l->sections == 0) {
-            continue;
-        }
-        printf("SECTION %s | %u | %u | %u\n", l->name, l->worst_instr, l->worst_nodes, l->sections);
+        printf("SECTION %s | %u | %u | %u | %lu\n", l->name, l->worst_instr, l->worst_nodes, l->sections, l->total_instr);
         printf("RIPS %s |", l->name);
         for (unsigned k = 0; k < l->rip_n; k++) {
             printf(" %lx:%u", (unsigned long)l->rips[k].rip, l->rips[k].n);

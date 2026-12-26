@@ -128,6 +128,44 @@
  * section with dsched_gate_locked() and repeats it after each wait: a task whose state is not READY asks for its
  * switch and relocks until it runs again, so it takes nothing it was just made to give back.
  *
+ * A caller that is already masked (a non-blocking take, receive or trylock inside a critical section) cannot be
+ * switched away: the gate sees that its core's epoch did not change across the relock and returns false after
+ * that one relock. The call then takes nothing and answers as if the object had nothing for it (sem_take and
+ * queue_receive and evgrp_wait -ETIMEDOUT, a trylock -EBUSY; delete and suspend -EBUSY, which C9 forbids in a
+ * critical section anyway), and the stop it was caught by is taken when the section ends: the request for the
+ * switch is already made, and the core that stopped the task has been waiting for that switch all the time.
+ * Before this the gate waited for a switch that the mask forbids while the stopper waited masked for it:
+ * both cores were dead for good.
+ *
+ * ---- Masked waits against calls allowed in a critical section or an interrupt ---------------------
+ *
+ * A wait that keeps its core's interrupts off ends only when another core does something, and that other core
+ * may be inside a critical section or a handler of its own. Every such wait, and what could hold it for ever:
+ *
+ *   wait                        waits for                             what could block it, and why nothing does
+ *   --------------------------- ------------------------------------- ----------------------------------------
+ *   delete / suspend: the stop  the victim's core to take its switch  a masked section of that core, which is
+ *   (wait_off_core_locked)      (its epoch to change); lock open      finite unless it waits for THIS core: only
+ *                                                                     another delete or suspend does (C9: not
+ *                                                                     in a critical section), and the gate stops
+ *                                                                     a claimed or stopped caller before it
+ *                                                                     starts one; claims are ordered in time,
+ *                                                                     so no cycle of such waits exists
+ *   the gate                    nothing: a masked caller returns      -
+ *   evgrp_set / evgrp_deinit    the lock, between batches             the lock is fair (dsched_port.h) and no
+ *   (batches)                                                         hold waits for anything
+ *   reap_one: a busy slot       a hook of another reaper to return    the hooks do not call the core's masked
+ *                                                                     waits; the wait is made with interrupts on
+ *   every call: the lock        the holder to leave                   holds are bounded (2,400 estimated cycles,
+ *                                                                     figures.py) and wait for nothing
+ *
+ * Against these, every call that dsched.h allows in a critical section or an interrupt ("any"): sem_give,
+ * mutex trylock and the takes with a zero timeout, queue_send and queue_receive with a zero timeout,
+ * evgrp_set / clear / get / deinit, evgrp_wait with a zero timeout, task_resume, timer_start and timer_stop,
+ * the readings. None of them waits for another core, except evgrp_set and evgrp_deinit between their batches
+ * (the lock only), and the three non-blocking takes at the gate, which now return. A masked evgrp_set keeps
+ * its own core masked for the whole call, which project/sched-figures.md gives for 32 waiters.
+ *
  * ---- After a relock: what may have appeared -----------------------------------------------------
  *
  * dsched_relock() opens the lock and the interrupts of this core: every other core, and this core's own
@@ -237,6 +275,9 @@
 
 /* --- State ----------------------------------------------------------------------------------- */
 
+/* Reapers whose hook may run at the same time. A reaper that finds them all busy waits for one. */
+#define DSCHED_REAP_SLOTS 4u
+
 typedef struct dsched_core {
     dsched_node_t  rq;             /* ready queue head: READY tasks whose home is this core, including its idle task */
     dsched_node_t  tq;             /* timer queue head: dsched_tq_t entries armed on this core */
@@ -248,9 +289,11 @@ typedef struct dsched_core {
     uint8_t        started;       /* dsched_start() ran on this core */
     volatile uint8_t fault;       /* dsched_stack_fault(): cur's frame was lost, written without the lock */
     uint8_t        stolen;        /* cur was taken from another core's queue: it ranks as idle on this core */
+    uint8_t        steal_next;    /* the core whose queue this core looks at first when it looks for a task to steal (dsched_class.c) */
     uint16_t       epoch;         /* counts the switches of this core: a task seen current at one epoch has left when it changes */
     dsched_task_t  idle;          /* the idle task block; its stack is the caller's */
     uint64_t       dem_next;      /* lower bound of the next window end of a demoted task of rq (dsched_class.c) */
+    dsched_node_t *dem_cur;       /* the next node of rq for the walk of the demoted tasks, NULL between two walks (dsched_class.c) */
 } dsched_core_t;
 
 typedef struct dsched_sys {
@@ -260,6 +303,7 @@ typedef struct dsched_sys {
     dsched_node_t        fired;       /* expired timers, by tq.node, in order of expiry (dsched_service.c) */
     dsched_task_t       *service;     /* the timer-service task, NULL before dsched_service_start() */
     dsched_stats_t       stats;
+    const dsched_task_t *reaping[DSCHED_REAP_SLOTS]; /* tasks whose hooks->task_dead runs now: their block is read until it returns (dsched.c) */
 } dsched_sys_t;
 
 extern dsched_sys_t dsched_g;
@@ -319,7 +363,7 @@ static inline void dsched_unlock_keep_irq(void)
 /* Called with the lock held at the top of every task call that takes something (a token, a mutex, an item,
  * event bits) and again after each wait: a task that a stop or a delete has already claimed, whose core has not
  * yet taken the switch, goes off its core here and takes nothing. Returns when the task is READY. */
-void dsched_gate_locked(dsched_irq_t *s);
+bool dsched_gate_locked(dsched_irq_t *s);
 
 /* R5: let the others in, then start again. A pending switch, timer or directed interrupt may run here. */
 static inline void dsched_relock(dsched_irq_t *s)
@@ -493,6 +537,9 @@ void dsched_service_fire_locked(dsched_timer_t *tm, uint64_t now);
  * U3  dsched_g.hooks: written by dsched_init() and never again.
  * U4  dsched_g.stats counters: incremented under the lock; read unlocked by tests: a torn read is not
  *     possible on an aligned 32-bit word.
+ * U8  dsched_g.core[c].fault: set by dsched_stack_fault() from core c's own fault handler, above the interrupt
+ *     mask, where no lock may be taken; read and cleared by core c in dsched_switch() under the lock. Only
+ *     core c writes it outside the lock, one byte, and the handler returns into the switch on the same core.
  * U7  timer.cb: written once by dsched_timer_init() before the timer is shared and read by
  *     dsched_timer_start() to refuse an uninitialised timer; re-initialising a timer that is in use
  *     is a caller error, as for any object.

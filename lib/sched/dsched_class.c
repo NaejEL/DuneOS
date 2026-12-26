@@ -64,6 +64,7 @@ static inline uint64_t weighted(const dsched_task_t *t, uint64_t d)
 /* --- Task configuration ----------------------------------------------------------------------- */
 
 #define DSCHED_TICK_PROMOTIONS 4u
+#define DSCHED_TICK_VISITS     8u
 
 #define W48_MASK  0xFFFFFFFFFFFFull
 
@@ -382,6 +383,9 @@ uint64_t dsched_class_next_event_locked(unsigned c, uint64_t now)
             next = k->stamp_us + t->cls.left_us;
         }
     }
+    if (k->dem_cur != NULL) {
+        return now;
+    }
     return k->dem_next < next ? k->dem_next : next;
 }
 
@@ -411,42 +415,53 @@ dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now)
             }
         }
     }
-    /* One walk of the queue finds the windows that have ended (at most a few per call: the rest is
-     * announced by an immediate bound, so the timer fires again) and the next end of the others. */
+    /* The windows of the demoted tasks of the queue are looked at when the lower bound says one may have ended.
+     * The walk takes DSCHED_TICK_VISITS nodes and at most DSCHED_TICK_PROMOTIONS promotions per hold and goes on
+     * at the next timer interrupt, which dsched_class_next_event_locked() announces at once; `dem_next` collects
+     * the earliest end met on the way, and the insertions of the queue add to it as always. */
+    if (k->dem_cur == NULL) {
+        if (now < k->dem_next) {
+            return over;
+        }
+        k->dem_next = UINT64_MAX;
+        k->dem_cur = k->rq.next;
+    }
     dsched_task_t *lapsed[DSCHED_TICK_PROMOTIONS];
     unsigned nl = 0;
-    bool more = false;
-    uint64_t next = UINT64_MAX;
-    for (const dsched_node_t *n = k->rq.next; n != &k->rq; n = n->next) {
+    unsigned seen = 0;
+    dsched_node_t *n = k->dem_cur;
+    for (; n != &k->rq && seen < DSCHED_TICK_VISITS && nl < DSCHED_TICK_PROMOTIONS; n = n->next, seen++) {
         dsched_task_t *p = DSCHED_TASK_OF_LINK(n);
         if (is_idle(p) || !is_hard(p) || !is_demoted(p)) {
             continue;
         }
         if (!window_lapsed(p, now)) {
             uint64_t e = window_end_abs(p, now);
-            next = e < next ? e : next;
-        } else if (nl < DSCHED_TICK_PROMOTIONS) {
-            lapsed[nl++] = p;
+            k->dem_next = e < k->dem_next ? e : k->dem_next;
         } else {
-            more = true;
+            lapsed[nl++] = p;
         }
     }
+    k->dem_cur = n == &k->rq ? NULL : n;
     for (unsigned i = 0; i < nl; i++) {
         refill(lapsed[i], now);
         promote_queued(lapsed[i]);
     }
-    k->dem_next = more ? now : next;
     return over;
 }
 
 /* --- Placement ------------------------------------------------------------------------------------- */
 
 #if DSCHED_NUM_CORES > 1
-/* The highest ready task of another core's queue that is marked "any" and that core c may run. */
+/* The highest ready task of another core's queue that is marked "any" and that core c may run. Of equals the
+ * first one met wins, and the walk starts after the core that the last steal of c took from, so that equal tasks
+ * of several busy cores each get their turn on an idle core instead of the lowest numbered core's always. */
 static dsched_task_t *find_steal(unsigned c)
 {
     dsched_task_t *best = NULL;
-    for (unsigned o = 0; o < DSCHED_NUM_CORES; o++) {
+    unsigned first = dsched_core(c)->steal_next;
+    for (unsigned i = 0; i < DSCHED_NUM_CORES; i++) {
+        unsigned o = (first + i) % DSCHED_NUM_CORES;
         const dsched_core_t *k = dsched_core(o);
         if (o == c) {
             continue;
@@ -476,6 +491,7 @@ dsched_task_t *dsched_place_steal_locked(unsigned c)
 {
     dsched_task_t *t = find_steal(c);
     if (t != NULL) {
+        dsched_g.core[c].steal_next = (uint8_t)((t->home + 1u) % DSCHED_NUM_CORES);
         dsched_rq_remove_locked(t);
         credit_clamp(t, c, dsched_port_now_us());
     }
