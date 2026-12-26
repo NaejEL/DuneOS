@@ -19,12 +19,12 @@ steps:
   - kind: run
     command: ls /bin | wc -l
     status: 0
-    expect: ['^\d+$']
+    expect: ['^ *\d+$']
   - kind: run
     command: mkdir -p /sd/duneos-test; ls /sd/duneos-test
     status: 0
   - kind: run
-    command: cat /bin/ls.dap | sha256sum
+    command: sha256sum /bin/ls.dap
     status: 0
   - kind: run
     command: echo first > /tmp/s; cat /tmp/s; rm /tmp/s
