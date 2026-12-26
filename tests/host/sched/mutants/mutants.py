@@ -14,6 +14,9 @@ A copy that does not compile is an error, not a catch. The unmutated tree is run
 """
 import argparse
 import concurrent.futures
+import glob
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -38,10 +41,14 @@ EXPLORER_CORES = (2, 3)
 # Mutations that no test can tell from the core, each with the argument that they behave the same. The run reports them and does not
 # fail on them; any other survivor fails it.
 EQUIVALENT = {
-    55: "dsched.c wait_off_core_locked (the `while` over `cur == t && epoch == epoch && state != READY`): the epoch only tells apart a switch that "
-        "made the same task current again. dsched_switch sets `k->cur = NULL` and `epoch++` (dsched.c:743-744) and a task becomes current only from "
-        "a ready queue, which holds READY tasks only (stop_locked sets SUSPENDED, delete sets ZOMBIE, dsched.c:456-466 and 569). A victim that is "
-        "current again is therefore READY, and the third clause ends the loop. Without the epoch the loop leaves at the same moments",
+    55: "dsched.c wait_off_core_locked (the `while` over `cur == t && epoch == epoch && state != READY`): a stopper returns when the victim is "
+        "off the core, and both loops end only then or when the victim is READY (resumed). The epoch ends the wait at the first switch of the "
+        "core. Without it the wait ends when the core is no longer running the victim: a victim that became current again after that switch "
+        "(it was resumed, so READY, and the wait ended on the third clause) and is not READY at the next look (it blocked, or was stopped "
+        "again) keeps the stopper waiting until the switch that follows its block or stop, which that very block or stop requests "
+        "(dsched_port_switch_request, dsched.c suspend_self and park). The difference is how long the stopper waits, by one switch of "
+        "that core, in a case where the victim was resumed in the meantime; what the stopper returns with (the victim off its core, or "
+        "READY) is the same, and no promise of the API bounds that wait by a number of switches",
     71: "dsched_sync.c dsched_queue_send, `if (q->count < q->length) wake_first_locked(&q->sq, ...)`: every receive that frees a slot wakes one "
         "sender (dsched_queue_receive) and revoke_locked passes the slot of a woken sender that is stopped or deleted to the next one, so a "
         "blocked sender exists only while the queue is full or every free slot is already handed to a woken sender. The sender this line wakes "
@@ -194,7 +201,7 @@ mut(40, "a thief takes the lowest task it may run", [("dsched_class.c",
 mut(31, "a stop that cannot recall a claimed callback says it did", [("dsched_service.c",
     "        r = -DSCHED_EBUSY;", "        r = 0;")])
 mut(32, "the event group is cleared after its waiters were woken", [("dsched_sync.c",
-    "    g->bits &= ~clear;\n    unsigned in_hold = 0;", "    unsigned in_hold = 0;"),
+    "    g->bits &= ~clear;\n    while (!dsched_waitq_empty(&batch)) {", "    while (!dsched_waitq_empty(&batch)) {"),
     ("dsched_sync.c", "    dsched_unlock(s);\n    if (woke_higher != NULL) {\n        *woke_higher = any_higher;", "    g->bits &= ~clear;\n    dsched_unlock(s);\n    if (woke_higher != NULL) {\n        *woke_higher = any_higher;")])
 mut(33, "bits of a clearing waiter go before the next waiter is judged", [("dsched_sync.c",
     "                clear |= w->wait_arg & WA_MASK;", "                g->bits &= ~(w->wait_arg & WA_MASK);\n                snapshot = g->bits;")])
@@ -276,7 +283,27 @@ mut(84, "a masked wait goes on after the victim was resumed", [("dsched.c", " &&
 mut(85, "a stack fault flag stays after the switch", [("dsched.c", "        k->fault = 0u;\n", "")])
 mut(86, "the stack pointer of a lost frame is stored", [("dsched.c", "        if (!lost) {\n            t->sp = saved;\n        }", "        t->sp = saved;")])
 mut(87, "a stack fault of an idle or service task is not fatal", [("dsched.c", "                if ((t->flags & DSCHED_TF_IDLE) || t == dsched_g.service) {", "                if (0) {")])
-mut(88, "the event group wakes all its waiters in one hold of the lock", [("dsched_sync.c", "        if (++in_hold == DSCHED_EVGRP_WAKES && !dsched_waitq_empty(&batch)) {", "        if (0 && ++in_hold == DSCHED_EVGRP_WAKES && !dsched_waitq_empty(&batch)) {")])
+mut(88, "the event group wakes all its waiters in one hold of the lock", [("dsched_sync.c", "        for (unsigned i = 0; i < DSCHED_EVGRP_WAKES; i++) {", "        for (;;) {")])
+mut(89, "dsched_init does not reset the statics of the sync file", [("dsched.c", "    dsched_sync_reset();\n", "")])
+mut(90,"gate looks once, not again after the relock",[(S,"        dsched_port_switch_request();\n        dsched_relock(s);\n    }\n}","        dsched_port_switch_request();\n        dsched_relock(s);\n        return;\n    }\n}")])
+mut(91,"gate also stops an interrupt handler",[(S,"t->state == DSCHED_ST_READY || dsched_port_in_irq()) {\n            return;","t->state == DSCHED_ST_READY) {\n            return;")])
+mut(92,"evgrp waiter in the batch still names the group's list",[(Y,"            w->wait = &batch;\n","")])
+mut(93,"evgrp batch wakes the lowest waiter first",[(Y,"dsched_list_add_tail(&batch.head, &w->link);","dsched_list_add_after(&batch.head, &w->link);")])
+mut(94,"a stolen task's core is not told of an equal",[(C,"(k->cur->level > p->level || (k->cur->level == p->level && k->slice_end != UINT64_MAX))","(k->cur->level >= p->level)")])
+mut(95,"local offer to a stolen task's core does not arm its slice",[(C,"                } else {\n                    dsched_timer_rearm_locked(c);\n                }\n            } else {\n                dsched_g.stats.ipis++;","                }\n            } else {\n                dsched_g.stats.ipis++;")])
+mut(96,"a higher any task waits for the end of the stolen task's slice",[(S,"    if (k->stolen && dsched_place_steal_level_locked(c) > t->level) {\n        return true;\n    }\n","")])
+mut(97,"the fifth window that ends in one tick is forgotten",[(C,"    k->dem_next = more ? now : next;","    (void)more;\n    k->dem_next = next;")])
+mut(98,"window bound kept on the calling core, not on the task's home",[(C,"        dsched_core_t *k = dsched_core(t->home);\n        uint64_t e","        dsched_core_t *k = dsched_core(dsched_this_core());\n        uint64_t e")])
+mut(99,"a faulted task's mutexes keep it as owner",[(S,"                    dsched_unwait_locked(t);\n                    dsched_sync_task_gone_locked(t);\n                    t->state = DSCHED_ST_ZOMBIE;\n                    dsched_list_add_tail","                    dsched_unwait_locked(t);\n                    t->state = DSCHED_ST_ZOMBIE;\n                    dsched_list_add_tail")])
+mut(100,"a faulted task that was blocked stays in its wait list",[(S,"                if (t->state != DSCHED_ST_ZOMBIE) {\n                    dsched_unwait_locked(t);\n                    dsched_sync_task_gone_locked(t);","                if (t->state != DSCHED_ST_ZOMBIE) {\n                    dsched_sync_task_gone_locked(t);")])
+mut(101,"a faulted task claimed by a delete also goes to the reaper",[(S,"                if (t->state != DSCHED_ST_ZOMBIE) {\n                    dsched_unwait_locked(t);","                if (1) {\n                    dsched_unwait_locked(t);")])
+mut(102,"wait_dead returns when the task is off its core, not reaped",[(S,"        bool dead = t->state != DSCHED_ST_ZOMBIE;","        bool dead = t->state != DSCHED_ST_ZOMBIE || t->on_core == 0u;")])
+mut(103,"delete and suspend wait with interrupts on",[(S,"        dsched_unlock_keep_irq();\n#if DSCHED_NUM_CORES > 1\n        dsched_port_lock();\n#endif\n    }\n}\n\nvoid dsched_gate","        dsched_irq_t s_ = 0;\n        dsched_relock(&s_);\n    }\n}\n\nvoid dsched_gate")])
+mut(104,"evgrp_set opens interrupts between two wakes",[(Y,"        dsched_unlock_keep_irq();\n#if DSCHED_NUM_CORES > 1\n        dsched_port_lock();\n#endif\n        for (unsigned i = 0","        dsched_relock(&s);\n        for (unsigned i = 0")])
+mut(105,"no window bound check when a waiter with a done result times out: result dropped",[(Y,"        if ((self->wait_arg & WA_DONE) != 0u) {\n            seen","        if ((self->wait_arg & WA_DONE) != 0u && self->wake != DSCHED_WAKE_TIMEOUT) {\n            seen")])
+mut(106,"eight wakes per hold",[(Y,"#define DSCHED_EVGRP_WAKES  1u","#define DSCHED_EVGRP_WAKES  8u")])
+mut(107,"all the wakes in one hold",[(Y,"#define DSCHED_EVGRP_WAKES  1u","#define DSCHED_EVGRP_WAKES  1000u")])
+mut(108,"destroyed at the end only: task_sem / gone skipped for a delete's own wait: suspend waits past a resume of a claimed task",[(S," && t->state != DSCHED_ST_READY) {\n        dsched_unlock_keep_irq();",") {\n        dsched_unlock_keep_irq();")])
 
 def apply(libdir, edits):
     for fname, old, new in edits:
@@ -368,6 +395,7 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--only-suite", default="", help="run only the binaries whose name contains this text (probing a new test)")
     ap.add_argument("--no-baseline", action="store_true")
+    ap.add_argument("--results", default="", help="a JSON-lines file of results: a mutation with a result for the same sources is skipped")
     ap.add_argument("--explorer-only", action="store_true", help="skip the simulator tests: which mutations the explorer finds by itself")
     a = ap.parse_args()
     if a.list:
@@ -377,28 +405,96 @@ def main():
     assert len({m[0] for m in M}) == len(M)
     only = {int(x) for x in a.only.split(",") if x}
     todo = [m for m in M if not only or m[0] in only]
+    broken = stale(todo)
+    if broken:
+        for n, why in broken:
+            print("%2d  does not apply: %s" % (n, why))
+        print("%d of %d mutations no longer match the core: fix their edits first" % (len(broken), len(todo)))
+        return 2
     bad = 0
     if not a.no_baseline:
         for guard in (False, True):
             n, v, name, text = check(0, "unmutated", [], guard, False, True, False, a.only_suite)
-            print("baseline%s: %s %s %s" % (" (guard)" if guard else "", "passes" if v == "SURVIVED" else v, name, text))
+            print("baseline%s: %s %s %s" % (" (guard)" if guard else "", "passes" if v == "SURVIVED" else v, name, text), flush=True)
             if v != "SURVIVED":
                 return 1
+    core = core_hash()
+    keys = {n: core + hashlib.sha1(repr((e, g)).encode()).hexdigest()[:6] for n, d, e, g in todo}
+    done = load_results(a.results, keys) if a.results else {}
+    res = {}
+    run_now = []
+    for n, d, e, g in todo:
+        if n in done:
+            res[n] = tuple(done[n])
+            print("%2d %-8s %-58s %s %s  (earlier result, same sources and edit)" % ((n, res[n][0], d, res[n][1], res[n][2])), flush=True)
+        else:
+            run_now.append((n, d, e, g))
+
+    def one(n, d, e, g):
+        try:
+            return check(n, d, e, g, a.keep, False, a.explorer_only, a.only_suite)
+        except Exception as ex:
+            return n, "ERROR", "", "%s: %s" % (type(ex).__name__, ex)
+
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        futs = {pool.submit(check, n, d, e, g, a.keep, False, a.explorer_only, a.only_suite): (n, d) for n, d, e, g in todo}
-        res = {}
+        futs = {pool.submit(one, n, d, e, g): (n, d) for n, d, e, g in run_now}
         for f in concurrent.futures.as_completed(futs):
             n, v, name, text = f.result()
             res[n] = (v, name, text)
+            print("%2d %-8s %-58s %s %s" % (n, v, futs[f][1], name, text), flush=True)
+            if a.results and a.only_suite == "" and not a.explorer_only:
+                with open(a.results, "a") as fh:
+                    fh.write(json.dumps({"core": keys[n], "n": n, "r": [v, name, text]}) + "\n")
     for n, d, e, g in todo:
         v, name, text = res[n]
-        print("%2d %-8s %-58s %s %s" % (n, v, d, name, text))
         if v == "SURVIVED" and n in EQUIVALENT:
-            print("   equivalent, by the argument in mutants.py: %s" % EQUIVALENT[n])
+            print("%2d equivalent, by the argument in mutants.py: %s" % (n, EQUIVALENT[n]))
         elif v != "CAUGHT":
             bad += 1
-    print("%d of %d mutations caught" % (len(todo) - bad, len(todo)))
+            print("%2d %s: %s %s" % (n, v, name, text))
+    print("%d of %d mutations caught" % (len(todo) - bad, len(todo)), flush=True)
     return 1 if bad else 0
+
+
+def stale(todo):
+    out = []
+    for n, d, e, g in todo:
+        work = tempfile.mkdtemp(prefix="dsched-chk%02d-" % n)
+        try:
+            shutil.copytree(os.path.join(ROOT, "lib/sched"), os.path.join(work, "lib/sched"), ignore=shutil.ignore_patterns("port"))
+            apply(os.path.join(work, "lib/sched"), e)
+        except RuntimeError as ex:
+            out.append((n, str(ex)))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+    return out
+
+
+def core_hash():
+    h = hashlib.sha1()
+    d = os.path.join(ROOT, "lib/sched")
+    for root, _, files in sorted(os.walk(d)):
+        for f in sorted(files):
+            if f.endswith((".c", ".h")):
+                h.update(f.encode())
+                h.update(open(os.path.join(root, f), "rb").read())
+    for fn in ("sched/test_dsched_*.c", "sched/sim/sim.c", "sched/explore/*.c"):
+        for f in sorted(glob.glob(os.path.join(HOST, fn))):
+            h.update(open(f, "rb").read())
+    return h.hexdigest()[:12]
+
+
+def load_results(path, keys):
+    out = {}
+    if os.path.exists(path):
+        for line in open(path):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if keys.get(r.get("n")) == r.get("core"):
+                out[r["n"]] = r["r"]
+    return out
 
 
 if __name__ == "__main__":

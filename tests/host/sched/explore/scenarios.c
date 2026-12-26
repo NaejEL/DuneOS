@@ -1284,6 +1284,10 @@ static const char *h_final(void)
         return "a suspended task took the result it was waiting for, or is no longer suspended";
     }
     unsigned left = gh.obj == OBJ_SEM ? gh.s->count : gh.obj == OBJ_EVGRP ? (unsigned)(dsched_evgrp_get(gh.eg) & 1u) : (unsigned)gh.q->count;
+    if (gh.obj == OBJ_EVGRP && gh.x != X_NONE) {
+        /* One set satisfies every waiter on the value it made, so two waiters can both take the one bit. */
+        return left == 0u && taken >= 1 && taken <= 2 ? NULL : "the bit that was set was lost, or left in the group after a waiter took it";
+    }
     return (unsigned)taken + left == 1u ? NULL : "the one unit that was made was lost or counted twice around the stop";
 }
 

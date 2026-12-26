@@ -122,6 +122,8 @@ bool  sim_lock_held(void);
 bool  sim_in_locked_section(void);
 bool  sim_running_handler(void);   /* the running activity is an interrupt handler */
 unsigned long sim_lock_epoch(void);
+/* The same for the core of the running activity alone: the sections this core opened (on one core: its masked sections). */
+unsigned long sim_core_lock_takes(void);
 /* A hash of everything the simulator itself keeps that a step can change: time, lock, per-core pending flags and pending operation. */
 uint64_t sim_fingerprint(void);
 /* A finding made outside the simulator (the page guard): kept as the first violation. */

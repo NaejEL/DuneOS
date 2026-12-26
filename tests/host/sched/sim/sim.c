@@ -54,6 +54,7 @@ typedef struct {
     ext_t      hext;
     void      *next;        /* H_SWITCH: what dsched_switch() returned */
     bool       masked;
+    unsigned long takes;
     bool       pend_switch, pend_first, pend_ipi;
     ext_t      ext[SIM_EXT_QUEUE];
     unsigned   ext_n;
@@ -210,6 +211,7 @@ bool sim_lock_held(void)
 bool sim_running_handler(void) { return S.core[S.cur].in_handler; }
 bool sim_in_locked_section(void) { return S.cur_ctx != NULL && holds_lock(S.cur); }
 unsigned long sim_lock_epoch(void) { return S.lock_epoch; }
+unsigned long sim_core_lock_takes(void) { return S.core[S.cur].takes; }
 
 void sim_report(const char *msg) { violation(msg); }
 
@@ -253,6 +255,7 @@ dsched_irq_t dsched_port_irq_off(void)
 #if DSCHED_NUM_CORES == 1
     if (old == 0u) {
         S.lock_epoch++;
+        k->takes++;
     }
     guard(true);
 #endif
@@ -285,6 +288,7 @@ void dsched_port_lock(void)
     }
     S.lock_holder = (int)S.cur;
     S.lock_epoch++;
+    me()->takes++;
     guard(true);
 }
 

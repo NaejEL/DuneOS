@@ -38,14 +38,16 @@ static dsched_queue_t dq;
 static uint32_t       dqb[2];
 static int            d_obj, d_got, d_del, d_gap;
 
-/* A mutex whose owner is deleted stays held (C2): only a mutex the victim had not taken when it was deleted can have lost its result.
- * The delete says which in its own locked section, so no other core can change it between the look and the claim. */
-static int d_owned;
+/* A result the victim had already taken when the delete claimed it went with the victim, rightly: for a mutex that is C2 (the locks a
+ * deleted task held stay held), for a token or an item the victim consumed and had not yet noted. Only a result still waiting for the
+ * victim (it was in the wait list, or handed to it) must come back. The delete says which in its own locked section, so no other core
+ * can change it between the look and the claim. The first such loss of a token or an item is at seed 416 at cost 1. */
+static int d_past;
 
 void dsched_check_delete_begun(const dsched_task_t *t)
 {
     if (t == dv) {
-        d_owned = d_obj == 0 && dm.owner == t && (t->wait_kind & DSCHED_WK_HANDED) == 0u;
+        d_past = t->wait == NULL && (t->wait_kind & DSCHED_WK_HANDED) == 0u;
     }
 }
 
@@ -90,10 +92,8 @@ static void d_killer(void *a)
 }
 
 /* What the core promises: a result that a waker handed to a waiter, which has not taken it, goes back when a delete claims the waiter, and
- * a claimed task takes nothing. It promises nothing more about a mutex: C2 says the locks a deleted task held stay held, so a victim
- * that had really taken the mutex and was claimed before it noted it leaves the mutex held, rightly. The check therefore asks the
- * delete itself, inside its locked section (`dsched_check_delete_begun`), whether the victim had taken the mutex; only the other
- * cases are counted as a result that went with the victim. The original fault (a claimed victim that goes on and takes the result,
+ * a claimed task takes nothing. It promises nothing for a result the victim had taken. The check therefore asks the delete itself,
+ * inside its locked section (`dsched_check_delete_begun`), whether the victim still waited for its result; only that case counts. The original fault (a claimed victim that goes on and takes the result,
  * leaving it with a dead owner) still shows: on the core before the fix this reports 3, 3 and 3 of 400 seeds at cost 0 and 47
  * (mutex) at cost 1 on 2 cores. */
 static void test_a_result_given_back_by_a_delete_from_the_other_core_is_not_taken_again_by_the_victim(void)
@@ -103,17 +103,17 @@ static void test_a_result_given_back_by_a_delete_from_the_other_core_is_not_take
         for (d_obj = 0; d_obj < 3; d_obj++) {
             unsigned lost = 0;
             uint32_t first = 0;
-            for (uint32_t s = 1; s <= 400; s++) {
+            for (uint32_t s = 1; s <= 800; s++) {
                 begin_rand(s, cost, NULL);
                 d_gap = cost != 0 ? (int)(s % 4) : 0;
-                d_got = d_del = d_owned = 0;
+                d_got = d_del = d_past = 0;
                 dsched_mutex_init(&dm, false);
                 dsched_sem_init(&dse, 1, 0);
                 dsched_queue_init(&dq, dqb, 4, 2);
                 sim_spawn("K", d_killer, NULL, 5, DSCHED_FIFO, 0);
                 dv = sim_spawn("V", d_victim, NULL, 5, DSCHED_FIFO, 1);
                 sim_run_until(2000);
-                bool gone = d_del != 0 && d_got == 0 && !d_owned &&
+                bool gone = d_del != 0 && d_got == 0 && !d_past &&
                             (d_obj == 0 ? dm.depth != 0 : d_obj == 1 ? dse.count == 0 : dq.count == 0);
                 if (gone) {
                     lost++;
@@ -122,7 +122,7 @@ static void test_a_result_given_back_by_a_delete_from_the_other_core_is_not_take
             }
             CHECK_INT(lost, 0);
             if (lost != 0) {
-                fprintf(stderr, "  %s, kernel cost %u us: the result went with the deleted waiter in %u of 400 seeds (first %u)\n",
+                fprintf(stderr, "  %s, kernel cost %u us: the result went with the deleted waiter in %u of 800 seeds (first %u)\n",
                         nm[d_obj], (unsigned)cost, lost, (unsigned)first);
             }
         }
@@ -270,9 +270,9 @@ static void eb_setter(void *a)
 {
     (void)a;
     dsched_sleep_us(200);
-    unsigned long before = sim_lock_epoch();
+    unsigned long before = sim_core_lock_takes();
     (void)dsched_evgrp_set(&eb_g, 1u, NULL);
-    eb_sections = sim_lock_epoch() - before;
+    eb_sections = sim_core_lock_takes() - before;
     eb_done = true;
     FOREVER_SLEEP
 }
@@ -287,7 +287,7 @@ static void eb_poll(void *a)
     }
 }
 
-static void test_an_event_group_wakes_its_waiters_a_batch_at_a_time_and_clears_its_bits_before_the_first_batch_runs(void)
+static void test_an_event_group_wakes_one_waiter_in_each_hold_and_clears_its_bits_before_the_first_wake(void)
 {
     sim_cfg_t k;
     memset(&k, 0, sizeof k);
@@ -305,8 +305,12 @@ static void test_an_event_group_wakes_its_waiters_a_batch_at_a_time_and_clears_i
     CHECK(sim_spawn("poll", eb_poll, NULL, 5, DSCHED_FIFO, 1) != NULL);
     sim_run_until(5000);
     CHECK(eb_done);
-    /* 20 waiters at 8 a batch: the lock is opened after the 8th and the 16th wake, so the set takes it three times. */
-    CHECK(eb_sections >= 3u);
+    /* One wake in each hold: the scan takes the lock and every one of the waiters takes it again, by this core alone. A set that
+     * wakes several in a hold, or all of them, takes it fewer times and keeps the other cores out for as long. */
+    CHECK(eb_sections >= (unsigned long)EB_N);
+    if (eb_sections < (unsigned long)EB_N) {
+        fprintf(stderr, "  the set of %u waiters took the lock %lu times\n", (unsigned)EB_N, eb_sections);
+    }
     /* The bits the waiters clear are cleared in the hold that set them: nobody sees them between two batches. */
     CHECK_INT(eb_seen, 0);
     if (eb_seen != 0u) {
@@ -866,6 +870,378 @@ static void test_a_give_from_the_other_core_is_not_held_up_by_every_timer_that_e
 }
 #endif
 
+
+/* ================================================ Fourth review: faults that no suite killed ================================================ */
+
+#if DSCHED_SIM_CORES > 1
+/* ---- A task deleted while it deletes another does not leave its victim a zombie for good ---- */
+
+static dsched_task_t *r4_b, *r4_a;
+static int r4_ret;
+
+static void r4_victim(void *a)
+{
+    (void)a;
+    for (;;) {
+        dsched_irq_t s = dsched_port_irq_off();
+        sim_work(30);
+        dsched_port_irq_restore(s);
+        sim_work(1);
+    }
+}
+static void r4_deleter(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(100);
+    (void)dsched_task_delete(r4_b);
+    r4_ret = 1;
+    FOREVER_SLEEP
+}
+static void r4_killer(void *a)
+{
+    dsched_sleep_until_us(100u + (uint64_t)(uintptr_t)a);
+    (void)dsched_task_delete(r4_a);
+    FOREVER_SLEEP
+}
+
+static void test_a_victim_whose_deleter_is_deleted_in_the_middle_is_not_left_a_zombie_for_good(void)
+{
+    /* Delete and suspend wait for the victim's core with this core's interrupts off: with them on, the waiting core takes the interrupt
+     * that deletes the waiter, leaves the claim of the victim behind, and nobody reaps it (1262 of 2000 seeds without it). */
+    unsigned orphans = 0;
+    for (uint32_t s = 1; s <= 300; s++) {
+        begin_rand(s, 1, NULL);
+        r4_ret = 0;
+        r4_b = sim_spawn("B", r4_victim, NULL, 4, DSCHED_FIFO, 1);
+        r4_a = sim_spawn("A", r4_deleter, NULL, 5, DSCHED_FIFO, 0);
+        (void)sim_spawn("K", r4_killer, (void *)(uintptr_t)(s % 40u), 9, DSCHED_FIFO, 0);
+        sim_run_until(5000);
+        orphans += r4_b->state == DSCHED_ST_ZOMBIE ? 1u : 0u;
+    }
+    CHECK_INT(orphans, 0);
+}
+
+/* ---- A set of an event group is not interrupted between two wakes ---- */
+
+static dsched_evgrp_t r4_eg;
+static int r4_woke;
+
+static void r4_ew(void *a) { (void)a; (void)dsched_evgrp_wait(&r4_eg, 1u, false, false, DSCHED_FOREVER, NULL); r4_woke++; FOREVER_SLEEP }
+static void r4_es(void *a) { (void)a; dsched_sleep_until_us(100); (void)dsched_evgrp_set(&r4_eg, 1u, NULL); FOREVER_SLEEP }
+static void r4_ek(void *a)
+{
+    dsched_sleep_until_us(100u + (uint64_t)(uintptr_t)a);
+    (void)dsched_task_delete(r4_a);
+    FOREVER_SLEEP
+}
+
+static void test_a_setter_deleted_in_the_middle_of_a_set_leaves_no_waiter_asleep(void)
+{
+    /* The set keeps this core's interrupts off between its wakes, so the delete that lands on its core waits for the set to end. With
+     * the interrupts open between two wakes the setter is deleted with waiters still on its stack and they sleep for good. */
+    unsigned lost = 0;
+    for (uint32_t s = 1; s <= 300; s++) {
+        begin_rand(s, 1, NULL);
+        dsched_evgrp_init(&r4_eg);
+        r4_woke = 0;
+        for (int i = 0; i < 8; i++) {
+            (void)sim_spawn("w", r4_ew, NULL, 4, DSCHED_FIFO, 0);
+        }
+        r4_a = sim_spawn("S", r4_es, NULL, 9, DSCHED_FIFO, 0);
+        (void)sim_spawn("K", r4_ek, (void *)(uintptr_t)(s % 25u), 9, DSCHED_FIFO, 1);
+        sim_run_until(5000);
+        lost += (sim_violation() != NULL || (r4_eg.bits != 0u && r4_woke < 8)) ? 1u : 0u;
+    }
+    CHECK_INT(lost, 0);
+}
+
+/* ---- The task of the busy core's equal that was woken from there runs on the idle core ---- */
+
+static uint64_t r4_used[4];
+static dsched_sem_t r4_g;
+
+static void r4_hog(void *a) { for (;;) { sim_work(100); r4_used[(uintptr_t)a] += 100; } }
+static void r4_wait_hog(void *a) { (void)dsched_sem_take(&r4_g, DSCHED_FOREVER); r4_hog(a); }
+static void r4_give(void *a) { (void)a; (void)dsched_sem_give(&r4_g, NULL); }
+
+static void test_an_equal_woken_from_the_busy_home_core_shares_the_idle_core_with_the_stolen_task(void)
+{
+    sim_begin(1, NULL);
+    memset(r4_used, 0, sizeof r4_used);
+    dsched_sem_init(&r4_g, 1, 0);
+    (void)sim_spawn("H", r4_hog, (void *)0, 9, DSCHED_RR, DSCHED_SIM_CORES - 1);
+    (void)sim_spawn("a", r4_hog, (void *)1, 3, DSCHED_RR, -1);
+    (void)sim_spawn("b", r4_wait_hog, (void *)2, 3, DSCHED_RR, -1);
+    sim_at(20000, DSCHED_SIM_CORES - 1, r4_give, NULL);
+    sim_run_until(1000000);
+    CHECK(r4_used[1] > 100000u);
+    CHECK(r4_used[2] > 100000u);
+    if (r4_used[2] <= 100000u) {
+        fprintf(stderr, "  the equal woken from the busy core got %llu us of 1 s\n", (unsigned long long)r4_used[2]);
+    }
+}
+
+/* ---- The core of a stolen task that is itself the waker's core arms its slice for the equal it was woken for ---- */
+
+static void test_an_equal_woken_by_an_interrupt_on_the_core_of_the_stolen_task_shares_that_core(void)
+{
+    sim_begin(1, NULL);
+    memset(r4_used, 0, sizeof r4_used);
+    dsched_sem_init(&r4_g, 1, 0);
+    (void)sim_spawn("H", r4_hog, (void *)0, 9, DSCHED_RR, 0);
+    dsched_task_cfg_t ca = cfg_of("a", r4_hog, (void *)1, 3, DSCHED_RR, 0);
+    dsched_task_cfg_t cb = cfg_of("b", r4_wait_hog, (void *)2, 3, DSCHED_RR, 0);
+    ca.allowed = cb.allowed = 3u;
+    CHECK(sim_spawn_cfg(&ca) != NULL);
+    CHECK(sim_spawn_cfg(&cb) != NULL);
+    sim_at(20000, 1, r4_give, NULL);
+    sim_run_until(1000000);
+    CHECK(r4_used[1] > 100000u);
+    CHECK(r4_used[2] > 100000u);
+    if (r4_used[2] <= 100000u || r4_used[1] <= 100000u) {
+        fprintf(stderr, "  the two equals on the one free core got %llu and %llu us of 1 s\n", (unsigned long long)r4_used[1], (unsigned long long)r4_used[2]);
+    }
+}
+
+/* ---- A task that a stack fault ends leaves every list and every mutex it was in ---- */
+
+static dsched_sem_t r4_s;
+static dsched_mutex_t r4_m;
+static dsched_task_t *r4_v;
+static int r4_hooks, r4_dead, r4_wgot;
+static dsched_task_t r4_v0;
+static uint8_t r4_vs[SIM_STACK_BYTES] __attribute__((aligned(16)));
+
+static bool r4_ovf(dsched_task_t *t) { (void)t; r4_hooks++; return true; }
+static void r4_gone(dsched_task_t *t) { (void)t; r4_dead++; }
+static void r4_sv(void *a) { (void)a; dsched_sleep_until_us(100); (void)dsched_sem_take(&r4_s, DSCHED_FOREVER); FOREVER_SLEEP }
+static void r4_fault(void *a)
+{
+    (void)a;
+    dsched_task_t *t = dsched_g.core[sim_core()].cur;
+    if (t != r4_v || r4_hooks != 0 || r4_v->state == DSCHED_ST_ZOMBIE) {
+        return;
+    }
+    dsched_stack_fault();
+    dsched_port_switch_request();
+}
+static void r4_sgive(void *a) { (void)a; dsched_sleep_until_us(1000); (void)dsched_sem_give(&r4_s, NULL); FOREVER_SLEEP }
+static void r4_sdel(void *a)
+{
+    dsched_sleep_until_us(100u + (uint64_t)(uintptr_t)a);
+    if (dsched_task_delete(r4_v) == 0) {
+        r4_dead += 100;
+    }
+    FOREVER_SLEEP
+}
+
+static void test_a_task_ended_by_a_stack_fault_is_in_no_wait_list_and_is_handed_back_once(void)
+{
+    static const dsched_hooks_t hk = { .stack_overflow = r4_ovf, .task_dead = r4_gone };
+    unsigned in_list = 0, twice = 0, faults = 0;
+    for (uint32_t k = 1; k <= 1500; k++) {
+        sim_cfg_t c;
+        memset(&c, 0, sizeof c);
+        c.chooser = chr_;
+        c.kernel_cost_us = 1u + k % 4u;
+        c.hooks = &hk;
+        rs = k * 7919u;
+        r4_hooks = r4_dead = 0;
+        sim_reset(&c);
+        dsched_sem_init(&r4_s, 1, 0);
+        s2_service();
+        dsched_task_cfg_t q = cfg_of("V", r4_sv, NULL, 5, DSCHED_FIFO, 1);
+        q.stack = r4_vs;
+        q.stack_size = sizeof r4_vs;
+        r4_v = &r4_v0;
+        (void)dsched_task_init(r4_v, &q);
+        (void)sim_spawn("G", r4_sgive, NULL, 5, DSCHED_FIFO, 0);
+        if ((k & 1u) != 0u) {
+            (void)sim_spawn("D", r4_sdel, (void *)(uintptr_t)(k % 37u), 6, DSCHED_FIFO, 0);
+        }
+        sim_at(100u + k % 23u, 1, r4_fault, NULL);
+        sim_run_until(5000);
+        faults += (unsigned)r4_hooks;
+        if (sim_violation() != NULL || (r4_hooks != 0 && !dsched_waitq_empty(&r4_s.wq))) {
+            in_list++;
+        }
+        if (r4_dead > 100 || r4_dead == 2) {
+            twice++;
+        }
+    }
+    CHECK(faults > 0u);
+    CHECK_INT(in_list, 0);
+    CHECK_INT(twice, 0);
+}
+
+static void r4_mv(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(50);
+    if (dsched_mutex_lock(&r4_m, DSCHED_FOREVER) == 0) {
+        (void)dsched_mutex_unlock(&r4_m);
+    }
+    FOREVER_SLEEP
+}
+static void r4_mw(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(60);
+    if (dsched_mutex_lock(&r4_m, 3000) == 0) {
+        r4_wgot++;
+        (void)dsched_mutex_unlock(&r4_m);
+    }
+    FOREVER_SLEEP
+}
+static void r4_mk(void *a)
+{
+    (void)a;
+    (void)dsched_mutex_lock(&r4_m, DSCHED_FOREVER);
+    dsched_sleep_until_us(100);
+    (void)dsched_mutex_unlock(&r4_m);
+    FOREVER_SLEEP
+}
+static void r4_mfault(void *a)
+{
+    (void)a;
+    dsched_task_t *t = dsched_g.core[sim_core()].cur;
+    if (t != r4_v || r4_hooks != 0 || r4_v->state == DSCHED_ST_ZOMBIE) {
+        return;
+    }
+    if (r4_v->held != NULL && (r4_v->wait_kind & DSCHED_WK_HANDED) == 0u) {
+        return;
+    }
+    dsched_stack_fault();
+    dsched_port_switch_request();
+}
+
+static void test_a_mutex_handed_to_a_task_that_a_stack_fault_ends_goes_to_the_next_waiter(void)
+{
+    static const dsched_hooks_t hk = { .stack_overflow = r4_ovf, .task_dead = r4_gone };
+    unsigned stuck = 0, faulted = 0;
+    for (uint32_t k = 1; k <= 600; k++) {
+        sim_cfg_t c;
+        memset(&c, 0, sizeof c);
+        c.chooser = chr_;
+        c.kernel_cost_us = 1u + k % 4u;
+        c.hooks = &hk;
+        rs = k * 7919u;
+        r4_hooks = r4_dead = r4_wgot = 0;
+        sim_reset(&c);
+        dsched_mutex_init(&r4_m, false);
+        s2_service();
+        dsched_task_cfg_t q = cfg_of("V", r4_mv, NULL, 5, DSCHED_FIFO, 1);
+        q.stack = r4_vs;
+        q.stack_size = sizeof r4_vs;
+        r4_v = &r4_v0;
+        (void)dsched_task_init(r4_v, &q);
+        (void)sim_spawn("W", r4_mw, NULL, 4, DSCHED_FIFO, 0);
+        (void)sim_spawn("K", r4_mk, NULL, 6, DSCHED_FIFO, 0);
+        sim_at(95u + k % 15u, 1, r4_mfault, NULL);
+        sim_run_until(6000);
+        if (r4_hooks != 0) {
+            faulted++;
+            if (r4_wgot != 1 || r4_m.owner != NULL || sim_violation() != NULL) {
+                stuck++;
+            }
+        }
+    }
+    CHECK(faulted > 0u);
+    CHECK_INT(stuck, 0);
+}
+
+/* ---- A waiter that a set served and whose timeout expires before it runs got its result ---- */
+
+#define R4_N 12u
+static dsched_evgrp_t r4_dg;
+static int r4_dr[R4_N];
+static uint64_t r4_ddl[R4_N], r4_dent[R4_N], r4_dset;
+
+static void r4_dw(void *a)
+{
+    unsigned i = (unsigned)(uintptr_t)a;
+    uint64_t to = 100u + 3u * i;
+    r4_dent[i] = sim_now();
+    r4_ddl[i] = r4_dent[i] + to;
+    r4_dr[i] = dsched_evgrp_wait(&r4_dg, 1u, true, false, to, NULL);
+    FOREVER_SLEEP
+}
+static void r4_dset_task(void *a)
+{
+    dsched_sleep_until_us(60u + (uint64_t)(uintptr_t)a);
+    r4_dset = sim_now();
+    (void)dsched_evgrp_set(&r4_dg, 1u, NULL);
+    FOREVER_SLEEP
+}
+
+static void test_a_waiter_served_by_a_set_whose_timeout_ends_before_it_runs_returns_its_result(void)
+{
+    unsigned wrong = 0;
+    for (uint32_t k = 1; k <= 200; k++) {
+        begin_rand(k, 4, NULL);
+        dsched_evgrp_init(&r4_dg);
+        for (unsigned i = 0; i < R4_N; i++) {
+            r4_dr[i] = 99;
+            r4_ddl[i] = 0;
+            r4_dent[i] = UINT64_MAX / 2u;
+            (void)sim_spawn("w", r4_dw, (void *)(uintptr_t)i, 5, DSCHED_FIFO, 0);
+        }
+        (void)sim_spawn("S", r4_dset_task, (void *)(uintptr_t)(k % 40u), 9, DSCHED_FIFO, 0);
+        sim_run_until(3000);
+        for (unsigned i = 0; i < R4_N; i++) {
+            /* In the list when the set scanned it, so served: the timeout that expired afterwards does not take the result back. */
+            if (r4_dent[i] + 30u < r4_dset && r4_ddl[i] > r4_dset + 20u && r4_dr[i] != 0) {
+                wrong++;
+            }
+        }
+    }
+    CHECK_INT(wrong, 0);
+}
+#endif
+
+/* ---- The windows of more demoted hard tasks than one tick promotes end together: the rest follow at once ---- */
+
+static uint64_t r4_first[8];
+
+static void r4_hard(void *a)
+{
+    unsigned i = (unsigned)(uintptr_t)a;
+    for (;;) {
+        sim_work(10);
+        if (r4_first[i] == 0u && sim_now() >= 10000u) {
+            r4_first[i] = sim_now();
+        }
+    }
+}
+static void r4_hard_late(void *a) { dsched_sleep_until_us(10005); r4_hard(a); }
+static void r4_spin(void *a) { (void)a; for (;;) { sim_work(50); } }
+
+static void test_the_demoted_hard_task_a_tick_could_not_promote_is_promoted_at_once_and_before_a_task_woken_after_it(void)
+{
+    /* Five demoted tasks whose windows end together, four to a tick: the fifth is promoted by the immediate tick the first sets, so it
+     * is queued before the equal task that wakes five microseconds into the new windows. Promoted by the tick that ends the first
+     * task's budget instead, it would be queued behind that task. */
+    sim_begin(1, NULL);
+    memset(r4_first, 0, sizeof r4_first);
+    for (int i = 0; i < 5; i++) {
+        dsched_task_cfg_t g = cfg_of("h", r4_hard, (void *)(uintptr_t)i, 64, DSCHED_FIFO, 0);
+        g.budget_us = 100;
+        g.period_us = 10000;
+        CHECK(sim_spawn_cfg(&g) != NULL);
+    }
+    dsched_task_cfg_t g = cfg_of("l", r4_hard_late, (void *)(uintptr_t)5, 64, DSCHED_FIFO, 0);
+    g.budget_us = 100;
+    g.period_us = 10000;
+    CHECK(sim_spawn_cfg(&g) != NULL);
+    CHECK(sim_spawn("S", r4_spin, NULL, 1, DSCHED_ORDINARY, 0) != NULL);
+    sim_run_until(12000);
+    CHECK(r4_first[4] != 0u && r4_first[5] != 0u);
+    CHECK(r4_first[4] < r4_first[5]);
+    if (r4_first[4] >= r4_first[5]) {
+        fprintf(stderr, "  the fifth demoted task ran at %llu us, the task woken at 10005 us at %llu\n", (unsigned long long)r4_first[4], (unsigned long long)r4_first[5]);
+    }
+}
+
 int main(void)
 {
 #if DSCHED_SIM_CORES > 1
@@ -876,7 +1252,7 @@ int main(void)
     test_a_task_deleted_while_it_enters_an_event_group_wait_does_not_park_in_it();
     test_a_task_suspended_while_it_enters_an_event_group_wait_stays_suspended();
     test_the_stack_overflow_hook_is_called_with_the_scheduler_lock_open();
-    test_an_event_group_wakes_its_waiters_a_batch_at_a_time_and_clears_its_bits_before_the_first_batch_runs();
+    test_an_event_group_wakes_one_waiter_in_each_hold_and_clears_its_bits_before_the_first_wake();
     test_a_task_woken_while_it_is_still_on_its_core_goes_behind_its_equal();
     test_a_budget_spent_when_the_task_is_switched_out_is_not_given_again_at_once();
     test_a_hard_task_switched_in_after_its_window_ended_gets_the_next_window();
@@ -888,11 +1264,19 @@ int main(void)
 #endif
 #if DSCHED_SIM_CORES > 1
     test_a_give_from_the_other_core_is_not_held_up_by_every_timer_that_expires_together();
+    test_a_victim_whose_deleter_is_deleted_in_the_middle_is_not_left_a_zombie_for_good();
+    test_a_setter_deleted_in_the_middle_of_a_set_leaves_no_waiter_asleep();
+    test_an_equal_woken_from_the_busy_home_core_shares_the_idle_core_with_the_stolen_task();
+    test_an_equal_woken_by_an_interrupt_on_the_core_of_the_stolen_task_shares_that_core();
+    test_a_task_ended_by_a_stack_fault_is_in_no_wait_list_and_is_handed_back_once();
+    test_a_mutex_handed_to_a_task_that_a_stack_fault_ends_goes_to_the_next_waiter();
+    test_a_waiter_served_by_a_set_whose_timeout_ends_before_it_runs_returns_its_result();
 #endif
     test_a_second_give_on_a_binary_semaphore_that_returned_zero_gave_a_token_that_is_taken();
     test_the_item_sent_to_a_receiver_that_is_stopped_before_it_runs_reaches_the_next_receiver();
     test_a_slot_freed_for_a_sender_that_is_stopped_before_it_runs_reaches_the_next_sender();
     test_a_round_robin_task_that_blocked_starts_its_next_slice_whole();
     test_a_hard_task_keeps_the_grid_of_its_windows_when_the_tick_that_ends_one_is_late();
+    test_the_demoted_hard_task_a_tick_could_not_promote_is_promoted_at_once_and_before_a_task_woken_after_it();
     return t_report("test_dsched_review3");
 }
