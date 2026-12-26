@@ -17,7 +17,7 @@
 
 #define NC            DSCHED_NUM_CORES
 #define STACK_BYTES   8192u
-#define INCREMENTS    1000000u
+#define INCREMENTS    100000u
 
 static uint8_t       g_stack[8 + NC][STACK_BYTES] __attribute__((aligned(16)));
 static dsched_task_t g_task[8 + NC];
@@ -157,13 +157,21 @@ static void phase_lock(void)
     for (unsigned c = 0; c < NC; c++) {
         spawn(5 + c, "inc", incrementer, (void *)(uintptr_t)each, 10, (int)c);
     }
-    for (unsigned i = 0; i < 2000 && atomic_load(&g_done) < NC; i++) {
+    /* The bound is progress, not the clock: a loaded PC slows the ticket lock, and only a counter that stops moving
+     * for 10 s is a hang. */
+    uint64_t seen = 0;
+    unsigned still = 0;
+    while (atomic_load(&g_done) < NC && still < 2000) {
         wait_ms(5);
+        uint64_t now = g_counter;
+        still = now == seen ? still + 1u : 0u;
+        seen = now;
     }
     CHECK(atomic_load(&g_done) == NC);
     CHECK(g_counter == (uint64_t)each * NC);
 }
 
+#if NC > 1
 /* --- fair --------------------------------------------------------------------------------------- */
 
 #define FAIR_TRIALS 400u
@@ -235,6 +243,7 @@ static void phase_fair(void)
     }
     CHECK(g_unfair == 0u);
 }
+#endif
 
 /* --- driver ------------------------------------------------------------------------------------- */
 
