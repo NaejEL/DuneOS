@@ -57,10 +57,10 @@ board:
     width: 240
     # source: maker, src/board/twatch2020_v1.h
     height: 240
-    # source: bench 2026-12-26: the maker's rotation 2 shows upside down
-    rotation: 0
-    # source: maker, TFT_Drivers/ST7789_Rotation.h, rotation 0: BGR
-    madctl: 0x08
+    # Upright with the side button on the right.
+    rotation: 2
+    # source: maker, TFT_Drivers/ST7789_Rotation.h, rotation 2: MY | MX | BGR
+    madctl: 0xC8
     spi_host: SPI3_HOST
     # source: maker, src/board/twatch2020_v1.h
     mosi_pin: 19
@@ -79,7 +79,7 @@ board:
       mode: pwm
     freq_hz: 40000000
     col_offset: 0
-    row_offset: 0
+    row_offset: 80
 
   touch:
     type: ft6236
