@@ -17,11 +17,14 @@ from pathlib import Path
 # A name an image does not link is skipped (a kernel without WiFi); REQUIRED ones must be there.
 REQUIRED = (
     "dsched_xtensa_dispatch", "dsched_switch", "dsched_esp32s3_timer_irq", "dsched_xtensa_line", "dsched_port_ipi",
-    "esp_crosscore_isr", "esp_timer_impl_get_time",
+    "esp_crosscore_isr", "esp_timer_get_time",
     # The way to a flash write and back, and what ESP-IDF calls meanwhile (platform/esp_idf/sched/freertos/flash_stop.c).
     "caches_off", "caches_back", "dsched_xtensa_park", "xTaskGetSchedulerState", "xPortEnterCriticalTimeout",
     "vPortExitCritical",
 )
+# In internal RAM too, but they also call code in flash, before the caches go off and after they are back.
+AROUND = ("__wrap_spi_flash_disable_interrupts_caches_and_other_cpu",
+          "__wrap_spi_flash_enable_interrupts_caches_and_other_cpu")
 ROOTS = tuple(name for name in REQUIRED if name != "dsched_switch") + (
     "tick_hook",
     "vTaskGenericNotifyGiveFromISR", "xPortInIsrContext",
@@ -155,7 +158,7 @@ def follow(code: Code, roots=ROOTS) -> tuple[dict[int, tuple[str, ...]], list[st
     return path, out
 
 
-def problems(code: Code, roots=ROOTS, required=REQUIRED) -> list[str]:
+def problems(code: Code, roots=ROOTS, required=REQUIRED + AROUND) -> list[str]:
     return [f"{name}: not found in internal RAM (moved to flash, renamed, or no longer linked)"
             for name in required if name not in code.starts] + follow(code, roots)[1]
 

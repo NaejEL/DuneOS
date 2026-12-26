@@ -72,13 +72,13 @@ static bool park_other(unsigned c)
     return true;
 }
 
-static void IRAM_ATTR caches_off(unsigned c)
+static void IRAM_ATTR __attribute__((noinline)) caches_off(unsigned c)
 {
     esp_intr_noniram_disable();
     spi_flash_disable_cache(c, &s_cache);
 }
 
-static void IRAM_ATTR caches_back(unsigned c)
+static void IRAM_ATTR __attribute__((noinline)) caches_back(unsigned c)
 {
     spi_flash_restore_cache(c, s_cache);
     __asm__ volatile("memw" : : : "memory");
@@ -94,7 +94,7 @@ static bool one_task(void)
 
 /* A task killed in the middle must not take the lock with it. A stop takes effect at a switch, and none happens on this
  * core from the lock to the unlock. */
-void __wrap_spi_flash_disable_interrupts_caches_and_other_cpu(void)
+static void __attribute__((noinline)) stop_others(void)
 {
     while (!one_task()) {
         dsched_xtensa_hold();
@@ -107,16 +107,28 @@ void __wrap_spi_flash_disable_interrupts_caches_and_other_cpu(void)
         dsched_xtensa_release();
         dsched_sleep_us(RETRY_US);
     }
-    caches_off(xPortGetCoreID());
 }
 
-void __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(void)
+static void __attribute__((noinline)) let_others(void)
 {
-    caches_back(xPortGetCoreID());
     if (!one_task()) {
         dsched_mutex_unlock(&s_lock);
         dsched_xtensa_release();
     }
+}
+
+/* These two are entered or left with the caches off, so they are in internal RAM; what they call beside the caches is
+ * not, and runs with them on. */
+void IRAM_ATTR __wrap_spi_flash_disable_interrupts_caches_and_other_cpu(void)
+{
+    stop_others();
+    caches_off(xPortGetCoreID());
+}
+
+void IRAM_ATTR __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(void)
+{
+    caches_back(xPortGetCoreID());
+    let_others();
 }
 
 /* --- A function on another core ---------------------------------------------------------------- *
