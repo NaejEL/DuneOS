@@ -1,7 +1,7 @@
 /*
  * duneos/dsched_chip.h — the RP2350's half of the scheduler port that every instruction set shares (SPEC-SCHED-02).
  * Included by the port's duneos/dsched_port_arch.h. Pure C and no instruction set: the same file is compiled for the
- * Cortex-M33 cores and, later, for the Hazard3 cores.
+ * Cortex-M33 cores and for the Hazard3 cores.
  */
 #ifndef DUNEOS_DSCHED_CHIP_H
 #define DUNEOS_DSCHED_CHIP_H

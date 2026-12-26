@@ -46,7 +46,7 @@ jobs:
           python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python pillow
 
           # Raise it with the tests you add; junit counts a skip as not run.
-          FLOOR=5387
+          FLOOR=5391
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
