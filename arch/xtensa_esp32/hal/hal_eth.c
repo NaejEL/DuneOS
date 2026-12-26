@@ -233,7 +233,7 @@ static int mac_reset(void)
     emac_ll_checksum_offload_mode(&EMAC_MAC, ETH_CHECKSUM_HW);
     emac_ll_drop_tcp_err_frame_enable(&EMAC_DMA, true);
     emac_ll_pass_all_multicast_enable(&EMAC_MAC, true);
-    emac_ll_set_addr(&EMAC_MAC, s.mac);
+    LL_PLAIN_REG(emac_ll_set_addr(&EMAC_MAC, s.mac));
 
     emac_ll_recv_store_forward_enable(&EMAC_DMA, true);
     emac_ll_opt_second_frame_enable(&EMAC_DMA, true);
@@ -248,8 +248,8 @@ static void mac_run(const eth_phy_link_t *l)
 {
     emac_ring_reset(&s.rx, true);
     emac_ring_reset(&s.tx, false);
-    emac_ll_set_rx_desc_addr(&EMAC_DMA, emac_dma_addr(s.rx.desc));
-    emac_ll_set_tx_desc_addr(&EMAC_DMA, emac_dma_addr(s.tx.desc));
+    LL_PLAIN_REG(emac_ll_set_rx_desc_addr(&EMAC_DMA, emac_dma_addr(s.rx.desc)));
+    LL_PLAIN_REG(emac_ll_set_tx_desc_addr(&EMAC_DMA, emac_dma_addr(s.tx.desc)));
     emac_ll_set_port_speed(&EMAC_MAC, l->mbps == 100 ? ETH_SPEED_100M : ETH_SPEED_10M);
     emac_ll_set_duplex(&EMAC_MAC, l->full_duplex ? ETH_DUPLEX_FULL : ETH_DUPLEX_HALF);
 
@@ -312,7 +312,7 @@ static void receive(void)
                 s.rx_cb(f.head, f.head_len, f.tail, f.tail_len);
             emac_rx_release(&s.rx, f.descs);
         }
-        emac_ll_receive_poll_demand(&EMAC_DMA, 0);   /* it sleeps once it has met a full ring */
+        LL_PLAIN_REG(emac_ll_receive_poll_demand(&EMAC_DMA, 0));   /* it sleeps once it has met a full ring */
     }
 
     /* A frame the ring had no room for is counted here, the ones it cut short included: the FIFO
@@ -553,7 +553,7 @@ int duneos_hal_eth_tx(const uint8_t *frame, size_t len)
     int rc = -ENETDOWN;
     if (s.running) {
         rc = emac_tx_frame(&s.tx, frame, len) ? 0 : -ENOBUFS;
-        emac_ll_transmit_poll_demand(&EMAC_DMA, 0);
+        LL_PLAIN_REG(emac_ll_transmit_poll_demand(&EMAC_DMA, 0));
     }
     osal_mutex_unlock(s.tx_lock);
     return rc;

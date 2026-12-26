@@ -34,6 +34,16 @@
 #include "esp_private/periph_ctrl.h"
 #include "ll_pad.h"
 
+/* A few registers are plain members of ESP-IDF's structs (the EMAC's ring addresses, poll demands
+ * and low address word): without this the compiler may move the write past the one that starts the
+ * DMA, and at -O2 it does. tools/dbt/tests/test_hal_ll_guard.py lists the LL calls concerned. */
+#define LL_PLAIN_REG(write)                         \
+    do {                                            \
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);    \
+        write;                                      \
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);    \
+    } while (0)
+
 /* Clock and reset gates: the spinlock ESP-IDF's periph_ctrl.c, the PHY and every driver take. */
 #define LL_PERIPH_ATOMIC() PERIPH_RCC_ATOMIC()
 

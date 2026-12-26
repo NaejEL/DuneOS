@@ -17,6 +17,9 @@ THIN_LAYER_PART = "arch/xtensa_esp32s3/hal/ll_pad.h"
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
 USES_THIN_LAYER = re.compile(r'#\s*include\s*"(?:[\w.]+/)*ll_idf\.h"')
 
+# The LL calls that write a register ESP-IDF's struct declares without `volatile`.
+PLAIN_REGISTER = re.compile(r"\bemac_ll_(?:set_addr|set_[rt]x_desc_addr|(?:receive|transmit)_poll_demand)\(")
+
 
 def git(*args: str) -> bytes:
     return subprocess.run(["git", "-C", str(REPO_ROOT), *args],
@@ -61,6 +64,18 @@ def test_the_thin_layer_refuses_any_esp_idf_version_but_the_pinned_one():
 
 def test_every_arch_file_that_includes_an_ll_header_includes_the_thin_layer():
     assert files_without_the_layer(blobs_under("arch")) == []
+
+
+def unordered_writes(files: dict[str, str]) -> list[str]:
+    return sorted(f"{p}: {m[0]}" for p, t in files.items() for m in PLAIN_REGISTER.finditer(t)
+                  if not t[:m.start()].endswith("LL_PLAIN_REG("))
+
+
+def test_a_write_to_a_plain_register_is_fenced():
+    call = "emac_ll_set_rx_desc_addr(&EMAC_DMA, a)"
+    assert unordered_writes({"a.c": f"LL_PLAIN_REG({call});"}) == []
+    assert unordered_writes({"a.c": f"{call};"}) == ["a.c: emac_ll_set_rx_desc_addr("]
+    assert unordered_writes(blobs_under("arch")) == []
 
 
 def test_the_pad_half_is_reached_only_through_the_thin_layer():
