@@ -61,7 +61,15 @@ static int env_wait(void *ctx, uint32_t ms)
     return 0;
 }
 static uint64_t env_now(void) { return now_us += 3; }
-static void env_reset(void *ctx) { (void)ctx; int r = hw.resets; memset(&hw, 0, sizeof hw); hw.resets = r + 1; }
+static void env_reset(void *ctx)
+{
+    (void)ctx;
+    int r = hw.resets;
+    bool selected = hw.dma_selected;     /* not a register of the controller */
+    memset(&hw, 0, sizeof hw);
+    hw.resets = r + 1;
+    hw.dma_selected = selected;
+}
 static uint8_t *env_bounce(void *ctx) { (void)ctx; bounces++; return no_bounce ? NULL : bounce_mem; }
 
 #ifndef FAKE_S3
