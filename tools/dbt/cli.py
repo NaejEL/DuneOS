@@ -776,7 +776,7 @@ def main(argv=None) -> None:
         help="OSAL conformance build in build-<board>.conformance/: the host's conformance suite "
              "runs at boot on this board's cores and prints one line per test and a last line with "
              "the totals; never a shipped configuration, the default build is untouched. On the "
-             "RP2350 (needs --ram) IMAGE is bringup, contract or clauses (the bare flag is clauses); "
+             "RP2350 and, with --ram, on the ESP32-S3, IMAGE is bringup, contract or clauses (the bare flag is clauses); "
              "each has its own build directory")
     p_flash_kernel.add_argument(
         "--measure", action="store_true",
@@ -796,7 +796,7 @@ def main(argv=None) -> None:
     p_flash_kernel.add_argument(
         "--ram", action="store_true",
         help="Load the RAM-only image (nothing is written to flash); only on a board whose chip "
-             "can run from SRAM (the RP2350)")
+             "can run from SRAM (the RP2350, the ESP32-S3)")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

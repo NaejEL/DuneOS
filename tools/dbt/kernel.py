@@ -158,6 +158,31 @@ def _overlay_env(fn):
     return wrapper
 
 
+def _load_sram_image(args, plugin, board: str, console) -> None:
+    """`--ram` on a chip whose plugin builds SRAM test images: no Kconfig, no variant, nothing for flash."""
+    refused = [flag for flag, name in (("--net-tune", "net_tune"), ("--no-psram-exec", "no_psram_exec"),
+                                       ("--measure", "measure"), ("--cpu-trial", "cpu_trial"),
+                                       ("--sd-probe", "sd_probe")) if getattr(args, name, None)]
+    if refused:
+        sys.exit(f"ERROR: --ram loads a test image, not a kernel: it does not combine with {', '.join(refused)}.")
+    asked = getattr(args, "conformance", False)
+    image = asked if isinstance(asked, str) else "clauses" if asked else "bare"
+    build_dir = kernel_build_dir(board, f"ram-{image}")
+    if not getattr(args, "flash_only", False):
+        _msg(console, f"\n[bold]Building the test image {image}…[/bold]", f"\nBuilding the test image {image}…")
+        rc = plugin.build_ram_image(build_dir, image)
+        if rc != 0:
+            sys.exit(f"ERROR: image build failed (exit {rc})")
+    if getattr(args, "build_only", False):
+        return
+    resolved = _resolve_flash_port(args, console)
+    for note in resolved.notes:
+        print(f"  {note}")
+    rc = plugin.load_ram_image(build_dir, resolved.device, 460800, resolved.reset_args(after="no-reset"))
+    if rc != 0:
+        sys.exit(f"ERROR: image load failed (exit {rc})")
+
+
 @_overlay_env
 def cmd_flash_kernel(args) -> None:
     """Build and/or flash the DuneOS kernel."""
@@ -201,10 +226,14 @@ def cmd_flash_kernel(args) -> None:
     if not (DUNEOS_ROOT / plugin.TOOLCHAIN_MARKER).exists():
         plugin.write_toolchain_path_marker(toolchain_root)
 
+    if ram_load and cpu in getattr(plugin, "RAM_IMAGE_CPUS", ()):
+        _load_sram_image(args, plugin, board, console)
+        return
+
     board_dir = DUNEOS_ROOT / "boards" / board
     if ram_load and not getattr(plugin, "SUPPORTS_RAM_LOAD", False):
         sys.exit(f"ERROR: --ram is not available on {board}: its chip ({cpu}) cannot do it. "
-                 "It exists for the RP2350 bare image.")
+                 "It exists for the RP2350 and the ESP32-S3.")
     if no_psram_exec and not _board_psram_app_exec(board_cfg):
         sys.exit(f"ERROR: --no-psram-exec has nothing to turn off: "
                  f"boards/{board}/board.yaml does not set psram_app_exec: true.")
@@ -221,8 +250,8 @@ def cmd_flash_kernel(args) -> None:
         sys.exit("ERROR: --sd-probe is its own variant; combine it with none of --net-tune, "
                  "--no-psram-exec, --conformance, --measure or --cpu-trial.")
     if isinstance(conformance, str) and getattr(plugin, "USES_SDKCONFIG", True):
-        sys.exit(f"ERROR: --conformance={conformance}: images are named only on the bare RP2350 image; "
-                 "this board has one conformance build (--conformance).")
+        sys.exit(f"ERROR: --conformance={conformance}: the named images are loaded in RAM, with --ram; "
+                 "without it this board has one conformance build (--conformance).")
     if conformance and not getattr(plugin, "USES_SDKCONFIG", True) and not ram_load:
         sys.exit("ERROR: --conformance on this board needs --ram: the test images run from SRAM and "
                  "write nothing to flash.")
