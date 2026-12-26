@@ -100,12 +100,8 @@ steps:
       cycled: 'MemFreeBytes:\s+(\d+)'
   - kind: loss
     from: joined
-    to: pinged
-    max: 3072
-  - kind: loss
-    from: pinged
     to: cycled
-    max: 512
+    max: 3200
   - kind: klog
     this_boot: true
     alerts: none
