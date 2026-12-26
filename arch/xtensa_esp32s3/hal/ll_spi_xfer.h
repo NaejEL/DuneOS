@@ -131,10 +131,19 @@ static inline void ll_spi_link(dma_descriptor_align4_t *d, const uint8_t *p, siz
     }
 }
 
+#ifdef IO_BENCH
+#include "ll_spi_trace.h"
+#else
+#define LL_SPI_DBG(f) 0
+#endif
+
 /* The order of ESP-IDF 6.1.1's driver (spi_master.c, s_spi_dma_prepare_data): receive first. */
 static inline void ll_spi_dma_arm(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, size_t n)
 {
     spi_dev_t *hw = s->hw;
+#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
+    if (ll_spi_trace_arm(s, &tx, rx, n)) return;
+#endif
     if (rx) {
         ll_spi_link(s->rx, rx, n, true);
 #if SOC_GDMA_SUPPORTED
@@ -175,15 +184,6 @@ static inline void ll_spi_dma_arm(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, s
     }
     s->dma_armed = true;
 }
-
-#ifdef IO_BENCH
-/* The bench compares a sector read these ways (src/diag/io_bench.c). */
-enum { LL_SPI_DBG_FIFO_ONLY = 1, LL_SPI_DBG_NO_DMA_RESET = 2 };
-extern unsigned ll_spi_dbg, ll_spi_dbg_raw, ll_spi_dbg_status;
-#define LL_SPI_DBG(f) (ll_spi_dbg & (f))
-#else
-#define LL_SPI_DBG(f) 0
-#endif
 
 /* The controller takes its data from the DMA for as long as a link is started, so the next short
  * transfer would not see its own buffer. On the ESP32 the DMA is part of the controller and is
@@ -238,7 +238,7 @@ static __attribute__((noinline)) int ll_spi_run(ll_spi_t *s, const uint8_t *tx, 
 {
     spi_dev_t *hw = s->hw;
     uint32_t wire_us = (uint32_t)((uint64_t)n * 8000000u / s->cur->hz);
-    bool sleep = wire_us > LL_SPI_POLL_US;
+    bool sleep = wire_us > LL_SPI_POLL_US && !LL_SPI_DBG(LL_SPI_DBG_POLL);
 
     spi_ll_clear_int_stat(hw);
     spi_ll_set_mosi_bitlen(hw, n * 8);
@@ -257,9 +257,15 @@ static __attribute__((noinline)) int ll_spi_run(ll_spi_t *s, const uint8_t *tx, 
     spi_ll_apply_config(hw);
     if (sleep)
         spi_ll_enable_int(hw);
+#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
+    ll_spi_trace_start(s, n, dma, sleep);
+#endif
     spi_ll_user_start(hw);
 
     int rc = ll_spi_wait_done(s, sleep, wire_us);
+#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
+    ll_spi_trace_done(s, dma);
+#endif
     if (sleep)
         spi_ll_disable_int(hw);
     if (rc != 0) {
@@ -271,12 +277,6 @@ static __attribute__((noinline)) int ll_spi_run(ll_spi_t *s, const uint8_t *tx, 
         ll_spi_hw_setup(s);
         return rc;
     }
-#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
-    if (dma && rx) {
-        ll_spi_dbg_raw = hw->dma_int_raw.val;
-        ll_spi_dbg_status = hw->dma_status.val;
-    }
-#endif
     if (rx && !dma)
         spi_ll_read_buffer(hw, rx, n * 8);
     return 0;
