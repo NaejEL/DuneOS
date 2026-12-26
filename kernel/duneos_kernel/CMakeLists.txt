@@ -62,7 +62,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 list(APPEND DUNEOS_KERNEL_REQUIRES
     nvs_flash           # arch/xtensa_esp32s3/hal/hal_wifi.c:17
     esp_wifi            # arch/xtensa_esp32s3/hal/hal_wifi.c:14
-    esp_event           # arch/xtensa_esp32s3/hal/hal_wifi.c:15
+    esp_event           # arch/xtensa_esp32s3/hal/wifi_blob.c:11
     lwip                # src/drivers/net/wifi_netif.c:22
 )
 

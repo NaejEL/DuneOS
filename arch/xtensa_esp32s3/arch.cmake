@@ -29,8 +29,31 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_glue.c"  # VFS-NATIVE-01 S3 — lwIP's esp_vfs registration made empty (the --wrap below)
-    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi control-plane HAL: NVS, event loop, esp_wifi (the portable driver calls only hal_wifi.h)
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi HAL (the portable driver calls only hal_wifi.h)
 )
+
+# What runs under hal_wifi.c (wifi_backend.h): DuneOS's adapter on the S3, ESP-IDF's esp_wifi wrapper on
+# the plain ESP32. DUNEOS_HAL_WIFI_BACKEND=idf puts the wrapper back on the S3: a comparison build, never
+# a shipped image, recorded in the cache as the ones below.
+if("$ENV{DUNEOS_HAL_WIFI_BACKEND}" STREQUAL "idf")
+    set(_hal_wifi_idf ON)
+    message(WARNING "DUNEOS_HAL_WIFI: this is a comparison build, not a shipped image")
+else()
+    set(_hal_wifi_idf OFF)
+endif()
+if(NOT "${_hal_wifi_idf}" STREQUAL "${DUNEOS_HAL_WIFI_BUILT}")
+    message(STATUS "DUNEOS_HAL_WIFI idf: ${DUNEOS_HAL_WIFI_BUILT} -> ${_hal_wifi_idf}")
+endif()
+set(DUNEOS_HAL_WIFI_BUILT "${_hal_wifi_idf}" CACHE INTERNAL "WiFi backend of the last configure")
+if(IDF_TARGET STREQUAL "esp32s3" AND NOT _hal_wifi_idf)
+    list(APPEND DUNEOS_KERNEL_SRCS
+        "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_blob.c"
+        "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_blob_osi.c"
+        "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_blob_osal.c"
+        "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_blob_events.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi_idf.c")
+endif()
 
 # NET-RAM-03 calibration build only (DUNEOS_NET_RAM_PROBE): the heap region walk behind
 # duneos/hal_heap.h. A shipped image does not carry this file.
@@ -252,6 +275,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_rmt      # hal/hal_ir.c:12
     esp_adc             # hal/hal_adc.c:12
     esp_timer           # hal/hal_time.c:10
+    wpa_supplicant      # hal/wifi_blob.c:16 (esp_wpa.h)
     esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
 )                       # targets; the RMII impl is plain-ESP32 only
 
