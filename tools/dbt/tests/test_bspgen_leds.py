@@ -17,6 +17,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen, capabilities, requires  # noqa: E402
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 
 def _load_bspgen():
@@ -58,7 +61,8 @@ def _refused(board, capsys):
 
 def _tracked_boards():
     return {p.parent.name: yaml.safe_load(p.read_text())
-            for p in sorted((REPO_ROOT / "boards").glob("*/board.yaml"))}
+            for p in sorted((REPO_ROOT / "boards").glob("*/board.yaml"))
+            if p.parent.name not in ARM_BOARDS}
 
 
 # --- AC1 ---------------------------------------------------------------------

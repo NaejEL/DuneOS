@@ -159,6 +159,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
+| `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
+| `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |
 
 ## dbt and bspgen
 
@@ -193,6 +195,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/toolchain/__init__.py` | cfg, isa, tool | toolchain-plugin | keep | `RISCV_CPUS` already maps to `riscv32`; only a board with no `cpu` field falls back to `xtensa-esp32s3` |
 | `tools/dbt/toolchain/_esp_idf_env.py` | cfg, isa, tool | toolchain-plugin | retarget | ESP-IDF locating, environment and install wizard (moved from `setup.py`); the install hint names `esp32s3`, add `esp32p4` |
 | `tools/dbt/toolchain/esp_idf.py` | cfg, isa, tool | toolchain-plugin | retarget | the `riscv32-esp-elf-` prefix and `CFLAGS_RISCV` exist; the RISC-V branch passes `-march` from `RISCV_MARCH` (`rv32imafc` for the P4) and `-mabi` from `riscv_float_abi` (`ilp32f` for the P4, `ilp32` for the others) |
+| `tools/dbt/toolchain/pico_sdk.py` | cfg | toolchain-plugin | keep | the neutral plugin of the RP2350: it names `sdkconfig` only to say it has none |
 | `tools/dbt/tui.py` | cfg | none | keep | builds, flashes and monitors through the plugin |
 | `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |
 

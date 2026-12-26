@@ -274,3 +274,28 @@ dependencies:
     consumers: []
     port_layer: ["platform/esp_idf/duneos_hosted/idf_component.yml"]
     switch: none; a transitive pin, unused
+
+  - name: pico-sdk
+    class: D
+    upstream: https://github.com/raspberrypi/pico-sdk
+    version: 2.3.1
+    commit: 079c6f39023649b154152db30f1d781e884879bc
+    license: BSD-3-Clause
+    notice: LICENSES/BSD-3-Clause.txt
+    patches: none
+    consumers: ["arch/rp2350/**", "platform/pico_sdk/**"]
+    port_layer: ["tools/dbt/toolchain/pico_sdk.py", "tools/dbt/toolchain/pins.yaml", "platform/pico_sdk/**", "arch/rp2350/**"]
+    switch: fetched and pinned by dbt (release asset, sha256 in pins.yaml); only its register headers and clock set-up are used, never its spinlocks, mutexes, alarms, multicore, stdio, runtime or crt0
+
+  - name: tinyusb-hathach
+    class: A
+    upstream: https://github.com/hathach/tinyusb
+    version: "0.18.0"
+    commit: 86ad6e56c1700e85f1c5678607a762cfe3aa2f47
+    license: MIT
+    notice: third_party/tinyusb/LICENSE
+    patches: none
+    path: third_party/tinyusb
+    consumers: ["platform/pico_sdk/**"]
+    port_layer: ["platform/pico_sdk/**"]
+    switch: vendored everywhere already (the commit pico-sdk 2.3.1 pins; the ESP-IDF boards use esp_tinyusb instead)

@@ -10,6 +10,9 @@ from pathlib import Path
 
 import pytest
 import yaml
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GUITION = "guition-jc4880p443c"
@@ -70,7 +73,8 @@ def test_no_other_board_emits_a_companion(regenerated_root):
         if board.name == GUITION:
             continue
         assert "COMPANION" not in (board / "board_config.h").read_text(), board.name
-        assert "DRV_COMPANION" not in (board / "sdkconfig.board").read_text(), board.name
+        if board.name not in ARM_BOARDS:
+            assert "DRV_COMPANION" not in (board / "sdkconfig.board").read_text(), board.name
 
 
 def test_the_app_header_carries_the_companion_only_when_declared():

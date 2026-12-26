@@ -1,0 +1,7 @@
+# The pico-sdk source files linked into the image, relative to the SDK's root. The link map is
+# compared with this list: an SDK object that is not here fails the build (AC8).
+src/rp2_common/hardware_clocks/clocks.c
+src/rp2_common/hardware_pll/pll.c
+src/rp2_common/hardware_xosc/xosc.c
+src/rp2_common/hardware_ticks/ticks.c
+src/rp2_common/hardware_watchdog/watchdog.c

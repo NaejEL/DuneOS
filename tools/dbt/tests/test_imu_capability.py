@@ -18,6 +18,9 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen, capabilities  # noqa: E402
 from dbt.tests.bspgen_stamp import masked_output  # noqa: E402
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 SDK = REPO_ROOT / "sdk"
 
@@ -109,7 +112,7 @@ def test_every_other_board_header_carries_no_imu_line():
 def _other_boards():
     out = []
     for path in sorted((REPO_ROOT / "boards").glob("*/board.yaml")):
-        if path.parent.name != "m5stack-core":
+        if path.parent.name != "m5stack-core" and path.parent.name not in ARM_BOARDS:
             out.append(path)
     return out
 

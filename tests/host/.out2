@@ -1,0 +1,7 @@
+ok   switch_masked
+ok   switch_merge
+ok   switch_unmasked
+ok   ipi
+ok   timer
+ok   idle_race
+FAIL: the other core hangs

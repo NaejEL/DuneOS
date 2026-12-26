@@ -36,6 +36,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_twdt_report test_gfx_band test_klog_ring \
            test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness test_auth
 
+# SCHED-02
+TESTS += test_bare_image
 # MEASURE-01
 TESTS += test_measure
 
@@ -744,6 +746,13 @@ test_fb_xform: test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c \
                $(ROOT)/kernel/duneos_kernel/include/duneos/fb_ioctl.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/lib/fb_xform/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_fb_xform.c $(ROOT)/lib/fb_xform/fb_xform.c -o $@
+
+# SCHED-02: the formatter, the text log and the command parser of the RP2350 bare image.
+BARE := $(ROOT)/platform/pico_sdk
+test_bare_image: test_bare_image.c $(BARE)/bare_fmt.c $(BARE)/bare_log.c $(BARE)/bare_cmd.c \
+                 $(BARE)/bare_fmt.h $(BARE)/bare_log.h $(BARE)/bare_cmd.h tassert.h
+	$(CC) $(CFLAGS) -I$(BARE) test_bare_image.c $(BARE)/bare_fmt.c $(BARE)/bare_log.c \
+	    $(BARE)/bare_cmd.c -o $@
 
 # PORT-P4-03: the ST7701S init table against its transcribed source.
 test_st7701_init: test_st7701_init.c $(ROOT)/lib/st7701/st7701_init.c \

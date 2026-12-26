@@ -1,0 +1,229 @@
+"""pico-sdk toolchain plugin for dbt (SCHED-02, ADR 065).
+
+  sdk=pico-sdk, arch=arm_cortex_m   (RP2350, Cortex-M33 cores)
+
+Neutral tools only: the xPack Arm compiler and the pico-sdk register headers, fetched and
+pinned by `_neutral_fetch.py` into one per-user folder. Nothing of Espressif is used and
+the PATH is never searched: a compiler found only there is reported and refused.
+
+Search order for the folder holding the tools: `DUNEOS_PICO_SDK_ROOT`, then the marker
+file `.duneos_pico_sdk`, then dbt's own folder.
+"""
+
+SDK      = "pico-sdk"
+SDK_SLUG = "pico_sdk"
+ARCH     = ["arm_cortex_m"]
+TOOLCHAIN_MARKER = ".duneos_pico_sdk"
+ROOT_ENV = "DUNEOS_PICO_SDK_ROOT"
+USES_SDKCONFIG = False   # no Kconfig on this chip: dbt skips the sdkconfig guard
+SUPPORTS_RAM_LOAD = True
+SUPPORTS_CONFORMANCE = True
+
+import os
+import platform
+import shutil
+import sys
+from pathlib import Path
+
+from ..constants import DUNEOS_ROOT
+from . import _neutral_fetch as nf
+
+ARM_TOOL = "arm-none-eabi-gcc"
+ARM_PREFIX = "arm-none-eabi-"
+RISCV_TOOL = "riscv-none-elf-gcc"
+RISCV_PREFIX = "riscv-none-elf-"
+SDK_TOOL = "pico-sdk"
+QEMU_TOOL = "qemu-arm"
+STARTUP_TOOLS = (ARM_TOOL, SDK_TOOL, QEMU_TOOL)
+
+CORTEX_M33_FLAGS = ["-mcpu=cortex-m33", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-sp-d16"]
+CFLAGS_BARE = ["-std=gnu17", "-Os", "-g3", "-ffreestanding", "-ffunction-sections",
+               "-fdata-sections", "-Wall", "-Wextra"]
+
+
+def version() -> str:
+    return nf.load_pins()[SDK_TOOL]["version"]
+
+
+def _candidate_roots() -> list[Path]:
+    roots = []
+    if os.environ.get(ROOT_ENV):
+        roots.append(Path(os.environ[ROOT_ENV]))
+    marker = DUNEOS_ROOT / TOOLCHAIN_MARKER
+    if marker.exists() and marker.read_text().strip():
+        roots.append(Path(marker.read_text().strip().splitlines()[0]))
+    roots.append(nf.tools_dir())
+    return roots
+
+
+def find_toolchain_root() -> Path | None:
+    """The first folder of the search order that holds the pinned pico-sdk."""
+    pins = nf.load_pins()
+    for root in _candidate_roots():
+        if nf.is_present(SDK_TOOL, root, pins):
+            return root
+    return None
+
+
+def sdk_dir() -> Path | None:
+    root = find_toolchain_root()
+    return nf.unpacked_path(SDK_TOOL, root) if root else None
+
+
+def write_toolchain_path_marker(root: Path) -> None:
+    (DUNEOS_ROOT / TOOLCHAIN_MARKER).write_text(f"{root}\n")
+
+
+def explain_missing() -> str:
+    return (f"The pinned pico-sdk {version()} and the Arm compiler are not in "
+            f"{', '.join(str(r) for r in _candidate_roots())}.\n"
+            f"Fetch them with: {nf.FETCH_COMMAND}")
+
+
+def tool_dir(name: str) -> Path | None:
+    """The unpacked folder of a pinned tool, from the first root that has it."""
+    pins = nf.load_pins()
+    for root in _candidate_roots():
+        if nf.is_present(name, root, pins):
+            return nf.unpacked_path(name, root, pins)
+    return None
+
+
+def _refuse_path_only(prefix: str, tool: str) -> None:
+    found = shutil.which(prefix + "gcc")
+    on_path = (f"\n{prefix}gcc was found on the PATH at {found}; it is not used: "
+               "the pinned compiler is the only one this chip is built with." if found else "")
+    sys.exit(f"ERROR: the pinned {tool} {nf.load_pins()[tool]['version']} is not fetched.{on_path}\n"
+             f"Fetch it with: {nf.FETCH_COMMAND}")
+
+
+def build_env() -> dict:
+    env = dict(os.environ)
+    sdk = sdk_dir()
+    if sdk:
+        env["PICO_SDK_PATH"] = str(sdk)
+    return env
+
+
+def setup_wizard(console=None) -> bool:
+    """The toolchain step of `dbt setup`: fetch the pinned tools, True when all are there."""
+    try:
+        for name in STARTUP_TOOLS:
+            nf.fetch(name)
+    except nf.FetchError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return False
+    root = find_toolchain_root()
+    if root and not (DUNEOS_ROOT / TOOLCHAIN_MARKER).exists():
+        write_toolchain_path_marker(root)
+    return root is not None
+
+
+def setup_cmake() -> Path:
+    return DUNEOS_ROOT / "platform" / SDK_SLUG / "setup.cmake"
+
+
+def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
+    """{cc, ld, objcopy, readelf, nm, ar, size, objdump} of the pinned xPack compiler:
+    Arm for `arm_cortex_m`, RISC-V for `riscv32`."""
+    if arch == "riscv32":
+        tool, prefix = RISCV_TOOL, RISCV_PREFIX
+    elif arch in ARCH:
+        tool, prefix = ARM_TOOL, ARM_PREFIX
+    else:
+        sys.exit(f"ERROR: the pico-sdk plugin builds for {ARCH + ['riscv32']}, not {arch!r}")
+    folder = tool_dir(tool)
+    if folder is None:
+        _refuse_path_only(prefix, tool)
+    exe = ".exe" if platform.system() == "Windows" else ""
+    names = {"cc": "gcc", "ld": "ld", "objcopy": "objcopy", "readelf": "readelf",
+             "nm": "nm", "ar": "ar", "size": "size", "objdump": "objdump"}
+    return {key: folder / "bin" / f"{prefix}{name}{exe}" for key, name in names.items()}
+
+
+def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
+    return CORTEX_M33_FLAGS + CFLAGS_BARE
+
+
+def ldflags(board_cfg: dict) -> list[str]:
+    return CORTEX_M33_FLAGS + ["-nostdlib", "-Wl,--gc-sections"]
+
+
+def linker_script(board_dir: Path) -> Path | None:
+    return None
+
+
+def _not_yet(what: str) -> int:
+    print(f"ERROR: {what} is not available for the pico-sdk plugin yet.", file=sys.stderr)
+    return 1
+
+
+def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
+                 sdkconfig: Path | None = None, stream=None, conformance=False) -> int:
+    from . import _pico_image
+    sdk = sdk_dir()
+    if sdk is None:
+        print(f"ERROR: {explain_missing()}", file=sys.stderr)
+        return 1
+    tc = find_compiler("arm_cortex_m", "rp2350")
+    build_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        return _pico_image.build(board_dir, build_dir, tc, sdk, conformance=conformance, stream=stream)
+    except _pico_image.ImageError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+def find_boot_drive() -> Path | None:
+    """The mounted USB drive the boot ROM presents (volume label RP2350)."""
+    user = os.environ.get("USER", "")
+    for base in (Path("/run/media") / user, Path("/media") / user, Path("/media"), Path("/mnt"),
+                 Path("/Volumes")):
+        drive = base / "RP2350"
+        if (drive / "INFO_UF2.TXT").exists():
+            return drive
+    return None
+
+
+def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],
+                 sdkconfig: Path | None = None, stream=None, ram: bool = False) -> int:
+    import shutil
+    name = "bare_ram.uf2" if ram else "bare_flash.uf2"
+    image = build_dir / name
+    if not image.exists():
+        print(f"ERROR: {image} is missing: build first.", file=sys.stderr)
+        return 1
+    drive = find_boot_drive()
+    if drive is None:
+        print("ERROR: no drive named RP2350 is mounted. Hold BOOT, press and release RESET, "
+              "then release BOOT (docs/dev/rp2350-recovery.md); or type `bootsel` on the "
+              "running image's console.", file=sys.stderr)
+        return 1
+    shutil.copyfile(image, drive / name)
+    print(f"  copied {name} to {drive}"
+          + (" (RAM only: nothing was written to flash)" if ram else ""))
+    return 0
+
+
+def monitor(port: str, build_dir: Path | None = None, sdkconfig: Path | None = None) -> None:
+    _not_yet("the monitor")
+
+
+def run_qemu(build_dir: Path, flash_image: Path | None, timeout_s: float, consume,
+             sdkconfig: Path | None = None, gdb_port: int | None = None,
+             before_kill=None, psram_mb: int = 0) -> tuple:
+    return ("unsupported: this chip has no DuneOS kernel to emulate; the scheduler tests "
+            "run under qemu-arm directly", 1)
+
+
+def flash_partition(image: Path, offset: int, partition: str, port: str,
+                    baud: int, reset: list[str]) -> int:
+    return _not_yet(f"writing the {partition} partition: this chip has no partition table")
+
+
+def read_kernel_version(port: str, baud: int, app_offset: int, reset: list[str]) -> str | None:
+    return None
+
+
+def image_kernel_version(image: Path) -> str | None:
+    return None
