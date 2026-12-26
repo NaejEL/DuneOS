@@ -49,6 +49,11 @@ EQUIVALENT = {
         "(dsched_port_switch_request, dsched.c suspend_self and park). The difference is how long the stopper waits, by one switch of "
         "that core, in a case where the victim was resumed in the meantime; what the stopper returns with (the victim off its core, or "
         "READY) is the same, and no promise of the API bounds that wait by a number of switches",
+    89: "dsched_sync.c dsched_sync_reset() resets one static, `s_chain`, the depth of the priority-inheritance follow in progress; every "
+        "follow that ends leaves it at 0, so dsched_init() finds a stale value only after a run that was abandoned inside a follow (a panic, "
+        "which the simulator turns into a stop of that run), and the image calls dsched_init() once, at boot. No suite abandons a run inside "
+        "a follow, so none sees the difference; the one that found it (a fuzz seed, kept in test_dsched_fuzz.c) did so by a panic of the "
+        "core's own check on a schedule that no later core reproduces. Not provable equivalent: it is unobserved, and noted as such",
     90: "dsched.c dsched_gate_locked, the `return true` after the `if` that follows the relock: this is reached only when the epoch changed, "
         "which means the caller was unmasked and was switched away and back inside the relock. The loop would then look once more at "
         "`state == READY`; the two differ only if a stop landed between its switch-in and the moment it holds the lock again (the "

@@ -657,6 +657,56 @@ static void test_a_round_robin_task_that_blocked_starts_its_next_slice_whole(voi
     (void)sb_x_ran_after;
 }
 
+/* ---- A slice that a preemption left behind is dropped when the task blocks with no peer ---- */
+
+static dsched_task_t *r5_sy;
+static uint64_t r5_sx_run;
+
+static void r5_sx(void *a)
+{
+    (void)a;
+    sim_work(2500);
+    dsched_sleep_us(1000);
+    for (;;) {
+        sim_work(100);
+    }
+}
+static void r5_sy_body(void *a)
+{
+    (void)a;
+    uint64_t prev = 0;
+    for (;;) {
+        sim_work(100);
+        uint64_t now = sim_now();
+        if (prev != 0u && now - prev > 5000u && now > 12000u && r5_sx_run == 0u) {
+            r5_sx_run = now - prev;
+        }
+        prev = now;
+    }
+}
+static void r5_sp(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(2000);
+    (void)dsched_task_suspend(r5_sy);
+    dsched_sleep_until_us(2600);
+    dsched_task_resume(r5_sy);
+    FOREVER_SLEEP
+}
+
+static void test_a_slice_a_preemption_left_is_dropped_when_the_task_blocks_without_a_peer(void)
+{
+    /* x is preempted inside its slice, its peer y is stopped, x runs on with no slice and blocks; y comes back and x wakes behind it.
+     * x's next slice is a whole one, not what the preemption left. */
+    sim_begin(1, NULL);
+    r5_sx_run = 0;
+    (void)sim_spawn("x", r5_sx, NULL, 5, DSCHED_RR, 0);
+    r5_sy = sim_spawn("y", r5_sy_body, NULL, 5, DSCHED_RR, 0);
+    (void)sim_spawn("p", r5_sp, NULL, 9, DSCHED_FIFO, 0);
+    sim_run_until(30000);
+    CHECK(r5_sx_run >= 9500u);
+}
+
 /* ---- The windows of a hard task stay on the grid of its period when the tick that ends one is late ---- */
 
 static dsched_task_t *wg_h;
@@ -1551,33 +1601,48 @@ static void r5_cremover(void *a)
     }
 }
 
+static void r5_cursor_run(uint32_t cost, bool stagger, bool remove)
+{
+    r5_chit = 0;
+    r5_clate = 0;
+    sim_cfg_t k;
+    memset(&k, 0, sizeof k);
+    k.chooser = r5_cchooser;
+    k.kernel_cost_us = cost;
+    rs = 5u;
+    sim_reset(&k);
+    for (unsigned i = 0; i < R5_CN; i++) {
+        dsched_task_cfg_t c = cfg_of("h", r5_chog, NULL, 64, DSCHED_FIFO, 0);
+        c.budget_us = 100;
+        c.period_us = stagger ? 20000u + 777u * i : 20000u;
+        r5_ct[i] = sim_spawn_cfg(&c);
+    }
+    (void)sim_spawn("svc", r5_chog, NULL, 5, DSCHED_FIFO, 0);
+    if (remove) {
+        (void)sim_spawn("rm", r5_cremover, NULL, 5, DSCHED_FIFO, DSCHED_NUM_CORES - 1);
+    }
+    (void)sim_run_until(100000);
+    CHECK(sim_violation() == NULL);
+    CHECK(!remove || r5_chit == 1u);
+    CHECK(r5_clate <= 500u);
+    CHECK(sim_timer_irqs(0) < 1000ul);
+}
+
 static void test_the_task_under_the_cursor_of_the_walk_is_removed_and_the_walk_goes_on_in_time(void)
 {
     /* 32 demoted hard tasks whose windows end together are walked eight at a time. The task the cursor stands on is suspended by the
      * other core between two interrupts. The walk must go on from the next node: the windows are served within a few interrupts' time,
      * and the core is not interrupted again and again for a walk that does not progress. */
     for (uint32_t cost = 1; cost <= 4; cost += 3) {
-        r5_chit = 0;
-        r5_clate = 0;
-        sim_cfg_t k;
-        memset(&k, 0, sizeof k);
-        k.chooser = r5_cchooser;
-        k.kernel_cost_us = cost;
-        rs = 5u;
-        sim_reset(&k);
-        for (unsigned i = 0; i < R5_CN; i++) {
-            dsched_task_cfg_t c = cfg_of("h", r5_chog, NULL, 64, DSCHED_FIFO, 0);
-            c.budget_us = 100;
-            c.period_us = 20000;
-            r5_ct[i] = sim_spawn_cfg(&c);
-        }
-        (void)sim_spawn("svc", r5_chog, NULL, 5, DSCHED_FIFO, 0);
-        (void)sim_spawn("rm", r5_cremover, NULL, 5, DSCHED_FIFO, DSCHED_NUM_CORES - 1);
-        (void)sim_run_until(100000);
-        CHECK(sim_violation() == NULL);
-        CHECK(r5_chit == 1u);
-        CHECK(r5_clate <= 500u);
-        CHECK(sim_timer_irqs(0) < 1000ul);
+        r5_cursor_run(cost, false, true);
+    }
+}
+
+static void test_demoted_hard_tasks_whose_windows_end_one_after_the_other_are_each_refilled_in_time(void)
+{
+    /* The walk records the earliest end of the windows it did not serve, so the next one comes when that one ends. */
+    for (uint32_t cost = 0; cost <= 4; cost += 2) {
+        r5_cursor_run(cost, true, false);
     }
 }
 
@@ -1696,6 +1761,40 @@ static void test_an_item_of_a_size_that_is_not_a_multiple_of_four_is_copied_whol
         CHECK(memcmp(in, out, size) == 0);
     }
 }
+/* ---- The gate does not apply to an interrupt handler ---- */
+
+static unsigned r5_ihits, r5_ifail;
+static void r5_ihandler(void *a)
+{
+    (void)a;
+    r5_ihits++;
+    if (dsched_sem_take(&r4_gs, 0) != 0) {
+        r5_ifail++;
+    } else {
+        (void)dsched_sem_give(&r4_gs, NULL);
+    }
+}
+
+static void test_a_handler_that_takes_what_is_there_succeeds_while_the_task_it_interrupted_is_being_stopped(void)
+{
+    /* The gate speaks for the task that calls: a handler that runs on the core of a task with a stop pending is not refused. */
+    r5_ihits = r5_ifail = 0;
+    r4_gkind = 1;
+    for (uint32_t k = 1; k <= 120; k++) {
+        begin_rand(k, k % 3u == 0u ? 4u : (k & 1u), NULL);
+        r4_gk = k % 45u;
+        r4_gret = 0;
+        dsched_sem_init(&r4_gs, 1, 1);
+        r4_gv = sim_spawn("V", r4_gvictim, NULL, 5, DSCHED_FIFO, 1);
+        (void)sim_spawn("S", r4_gstopper, NULL, 5, DSCHED_FIFO, 0);
+        for (uint32_t j = 0; j < 4; j++) {
+            sim_at(1000u + (k % 45u) + j * 3u, 1, r5_ihandler, NULL);
+        }
+        sim_run_until(3000);
+    }
+    CHECK(r5_ihits > 0u);
+    CHECK_INT(r5_ifail, 0);
+}
 #endif
 
 int main(void)
@@ -1733,6 +1832,8 @@ int main(void)
     test_a_waiter_of_a_destroyed_group_that_inherits_a_priority_is_kept_in_the_batch_and_woken();
     test_a_stop_that_lands_as_a_task_comes_back_from_the_gate_is_not_lost();
     test_the_task_under_the_cursor_of_the_walk_is_removed_and_the_walk_goes_on_in_time();
+    test_a_handler_that_takes_what_is_there_succeeds_while_the_task_it_interrupted_is_being_stopped();
+    test_demoted_hard_tasks_whose_windows_end_one_after_the_other_are_each_refilled_in_time();
     test_a_receive_that_wakes_a_sender_and_a_receiver_wakes_the_second_only_while_an_item_is_left();
     test_a_receive_that_leaves_an_item_wakes_the_next_receiver_in_a_hold_of_its_own();
     test_an_item_of_a_size_that_is_not_a_multiple_of_four_is_copied_whole();
@@ -1741,6 +1842,7 @@ int main(void)
     test_the_item_sent_to_a_receiver_that_is_stopped_before_it_runs_reaches_the_next_receiver();
     test_a_slot_freed_for_a_sender_that_is_stopped_before_it_runs_reaches_the_next_sender();
     test_a_round_robin_task_that_blocked_starts_its_next_slice_whole();
+    test_a_slice_a_preemption_left_is_dropped_when_the_task_blocks_without_a_peer();
     test_a_hard_task_keeps_the_grid_of_its_windows_when_the_tick_that_ends_one_is_late();
     test_the_demoted_hard_task_a_tick_could_not_promote_is_promoted_at_once_and_before_a_task_woken_after_it();
     return t_report("test_dsched_review3");
