@@ -15,6 +15,7 @@ void qemu_core_irqs(void);
 void qemu_release_core1(const void *vectors1);
 
 const int contract_lock_handoff_required = 1;
+const unsigned contract_lock_handoff_misses_allowed = 20u;
 const unsigned contract_lock_iters = 100000u;
 const int contract_timer_unmask_sync = 0;
 const uint64_t contract_hang_us = 30u * 1000u * 1000u;

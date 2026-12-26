@@ -24,6 +24,8 @@ void contract_exit(int rc) __attribute__((noreturn));
 void contract_clock_set(uint64_t now_us);
 /* Non-zero where the lock must serve a waiting core in turn (the PC test-and-set lock does not). */
 extern const int contract_lock_handoff_required;
+/* How many of the hand-off rounds may miss their turn: 0 on the chip, a few where the host can preempt a core. */
+extern const unsigned contract_lock_handoff_misses_allowed;
 /* Locked increments per core in the exclusion test: strict alternation of a fair lock costs a host context switch
  * per hand-off where the cores are threads of a loaded machine, so the figure is the platform's. */
 extern const unsigned contract_lock_iters;

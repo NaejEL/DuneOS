@@ -26,6 +26,7 @@ void dsched_rp2350_install_vectors(void (**table)(void));
 #define WAIT_US 200000u
 
 const int contract_lock_handoff_required = 1;
+const unsigned contract_lock_handoff_misses_allowed = 0u;
 const unsigned contract_lock_iters = 100000u;
 const int contract_timer_unmask_sync = 1;
 

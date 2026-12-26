@@ -496,8 +496,9 @@ static volatile uint32_t g_ho_unfair;
 #define HANDOFF_QUEUE_SPINS 3000u
 
 /* Core "a" holds the lock, waits until core "b" has called for it and had time to queue, releases and asks again at
- * once: a fair lock serves b first. A core preempted by the host (QEMU) in that window shows as a miss, so a few are
- * allowed; an unfair lock misses nearly every round. */
+ * once: a fair lock serves b first, within one round, because delete and suspend of the core spin on this lock with
+ * interrupts off. A core preempted by the host (QEMU) in that window shows as a miss, so the emulator allows a few
+ * (contract_lock_handoff_misses_allowed); the chip allows none. An unfair lock misses nearly every round. */
 static void handoff_rounds(unsigned c)
 {
     for (uint32_t r = 1; r <= HANDOFF_ROUNDS; r++) {
@@ -556,7 +557,7 @@ static void t_lock(unsigned c)
     handoff_rounds(c);
     barrier(c);
     if (contract_lock_handoff_required) {
-        CHECK(c, g_ho_unfair <= HANDOFF_ROUNDS / 20u);
+        CHECK(c, g_ho_unfair <= contract_lock_handoff_misses_allowed);
     }
     if (c == 0) {
         contract_puts("lock: hand-off rounds that were not served in turn: ");
