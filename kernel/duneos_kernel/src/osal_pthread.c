@@ -770,6 +770,18 @@ int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
     return rc;
 }
 
+uint32_t osal_queue_count(osal_queue_t queue)
+{
+    if (!queue) {
+        return 0;
+    }
+    osal_host_queue_t *q = (osal_host_queue_t *)queue;
+    pthread_mutex_lock(&q->m);
+    uint32_t n = q->count;
+    pthread_mutex_unlock(&q->m);
+    return n;
+}
+
 void osal_queue_destroy(osal_queue_t queue)
 {
     if (queue) {
@@ -949,9 +961,10 @@ int osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
     return rc;
 }
 
-/* --- Microsecond one-shot timer ----------------------------------------------
+/* --- Microsecond timer -------------------------------------------------------
  * One thread per arming: it sleeps on a condition variable until the deadline
- * and runs the callback unless a stop or a re-arm got there first. */
+ * and runs the callback unless a stop or a re-arm got there first; a periodic
+ * one moves the deadline and sleeps again. */
 
 typedef struct {
     pthread_mutex_t m;
@@ -959,6 +972,7 @@ typedef struct {
     osal_timer_cb_t cb;
     void           *arg;
     struct timespec deadline;
+    uint32_t        period_us;   /* 0 = once */
     uint32_t        generation;
     bool            armed;
     bool            have_thread;
@@ -970,27 +984,50 @@ typedef struct {
     uint32_t            generation;
 } utimer_run_t;
 
+/* Set when the callback stops, re-arms or destroys its own timer: this thread is then done with it. */
+static _Thread_local bool t_utimer_gone;
+
+static void deadline_add_us(struct timespec *d, uint64_t us)
+{
+    d->tv_sec  += (time_t)(us / 1000000u);
+    d->tv_nsec += (long)(us % 1000000u) * 1000L;
+    if (d->tv_nsec >= 1000000000L) {
+        d->tv_sec  += 1;
+        d->tv_nsec -= 1000000000L;
+    }
+}
+
 static void *utimer_thread(void *raw)
 {
     utimer_run_t run = *(utimer_run_t *)raw;
     free(raw);
     osal_host_utimer_t *t = run.t;
-    bool fire = false;
+    bool again;
 
-    pthread_mutex_lock(&t->m);
-    while (t->armed && t->generation == run.generation) {
-        if (pthread_cond_timedwait(&t->cv, &t->m, &t->deadline) == ETIMEDOUT) {
-            if (t->armed && t->generation == run.generation) {
-                t->armed = false;
-                fire = true;
+    do {
+        bool fire = false;
+        again = false;
+        pthread_mutex_lock(&t->m);
+        while (t->armed && t->generation == run.generation) {
+            if (pthread_cond_timedwait(&t->cv, &t->m, &t->deadline) == ETIMEDOUT) {
+                if (t->armed && t->generation == run.generation) {
+                    fire  = true;
+                    again = t->period_us != 0;
+                    if (again) deadline_add_us(&t->deadline, t->period_us);
+                    else t->armed = false;
+                }
+                break;
             }
-            break;
         }
-    }
-    pthread_mutex_unlock(&t->m);
-    if (fire) {
-        t->cb(t->arg);
-    }
+        osal_timer_cb_t cb = t->cb;
+        void *arg = t->arg;
+        pthread_mutex_unlock(&t->m);
+        if (fire) {
+            t_utimer_gone = false;
+            cb(arg);
+            again = again && !t_utimer_gone;
+        }
+    } while (again);
     return NULL;
 }
 
@@ -1031,6 +1068,7 @@ static void utimer_reap(osal_host_utimer_t *t)
     t->have_thread = false;
     if (pthread_equal(t->thread, pthread_self())) {
         pthread_detach(t->thread);
+        t_utimer_gone = true;
     } else {
         pthread_join(t->thread, NULL);
     }
@@ -1051,7 +1089,7 @@ int osal_utimer_stop(osal_utimer_t timer)
     return 0;
 }
 
-int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
+static int utimer_start(osal_utimer_t timer, uint64_t delay_us, uint32_t period_us)
 {
     if (!timer) {
         return -EINVAL;
@@ -1065,12 +1103,8 @@ int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
     }
     pthread_mutex_lock(&t->m);
     clock_gettime(CLOCK_MONOTONIC, &t->deadline);
-    t->deadline.tv_sec  += (time_t)(delay_us / 1000000u);
-    t->deadline.tv_nsec += (long)(delay_us % 1000000u) * 1000L;
-    if (t->deadline.tv_nsec >= 1000000000L) {
-        t->deadline.tv_sec  += 1;
-        t->deadline.tv_nsec -= 1000000000L;
-    }
+    deadline_add_us(&t->deadline, delay_us);
+    t->period_us = period_us;
     t->armed = true;
     run->t = t;
     run->generation = t->generation;
@@ -1083,6 +1117,16 @@ int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
     }
     pthread_mutex_unlock(&t->m);
     return rc == 0 ? 0 : -EAGAIN;
+}
+
+int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
+{
+    return utimer_start(timer, delay_us, 0);
+}
+
+int osal_utimer_start_periodic(osal_utimer_t timer, uint32_t period_us)
+{
+    return period_us == 0 ? -EINVAL : utimer_start(timer, period_us, period_us);
 }
 
 void osal_utimer_destroy(osal_utimer_t timer)

@@ -59,6 +59,7 @@ TESTS += test_console_log
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
+TESTS += test_wifi_blob_osi test_wifi_blob_events
 
 # OSAL-05A, OSAL-05B
 TESTS += test_osal_conformance test_osal_conformance_runner test_osal_conformance_freertos
@@ -1650,6 +1651,18 @@ test_osal_utimer: test_osal_utimer.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 
 test_osal_misc: test_osal_misc.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_misc.c $(OSAL_SRC) -o $@
+
+# The WiFi blob's OS adapter, its OSAL half (arch/xtensa_esp32s3/hal/wifi_blob_*.c), on the host backend.
+WIFI_BLOB_DIR := $(ROOT)/arch/xtensa_esp32s3/hal
+WIFI_BLOB_CC   = $(CC) $(CFLAGS) -pthread -DIRAM_ATTR= -I$(KINC) -I$(WIFI_BLOB_DIR)
+
+test_wifi_blob_osi: test_wifi_blob_osi.c $(WIFI_BLOB_DIR)/wifi_blob_osal.c $(WIFI_BLOB_DIR)/wifi_blob.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(WIFI_BLOB_CC) test_wifi_blob_osi.c $(WIFI_BLOB_DIR)/wifi_blob_osal.c $(OSAL_SRC) \
+	    -Wl,--wrap=osal_mem_alloc,--wrap=osal_mem_calloc,--wrap=osal_mem_free,--wrap=osal_queue_create,--wrap=osal_utimer_create,--wrap=osal_queue_send_from_isr -o $@
+
+test_wifi_blob_events: test_wifi_blob_events.c $(WIFI_BLOB_DIR)/wifi_blob_events.c $(WIFI_BLOB_DIR)/wifi_blob.h $(WIFI_BLOB_DIR)/wifi_events.h $(KINC)/duneos/hal_wifi.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(WIFI_BLOB_CC) test_wifi_blob_events.c $(WIFI_BLOB_DIR)/wifi_blob_events.c $(OSAL_SRC) \
+	    -Wl,--wrap=osal_task_create,--wrap=osal_queue_create -o $@
 
 # OSAL-05A: the backend contract (ADR 050) as a suite that sees only duneos/osal.h, run on the
 # host pthread backend, single-core (the runner asserts OSAL_NUM_CORES == 1 at compile time).

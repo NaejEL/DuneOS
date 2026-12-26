@@ -548,6 +548,30 @@ OSAL_TEST(C8, portable, utimer_stop_cancels_and_start_rearms)
     osal_utimer_destroy(t);
 }
 
+OSAL_TEST(C8, portable, utimer_periodic_repeats_until_stopped_or_started_once)
+{
+    utimer_probe_t p = { 0, 0 };
+    osal_utimer_t t = osal_utimer_create("c8p", utimer_cb, &p);
+    OSAL_CHECK_INT(osal_utimer_start_periodic(t, 0), -EINVAL);
+    uint32_t t0 = osal_uptime_ms();
+    OSAL_CHECK_INT(osal_utimer_start_periodic(t, 25000), 0);
+    osal_delay_ms(220);
+    OSAL_CHECK_INT(osal_utimer_stop(t), 0);
+    int fired = p.fired;
+    OSAL_CHECK(fired >= 5);
+    OSAL_CHECK((uint32_t)fired <= (osal_uptime_ms() - t0) / 25 + 1);
+    osal_delay_ms(100);
+    OSAL_CHECK(p.fired <= fired + 1);
+
+    osal_delay_ms(30);
+    p.fired = 0;
+    OSAL_CHECK_INT(osal_utimer_start_periodic(t, 400000), 0);
+    OSAL_CHECK_INT(osal_utimer_start_once(t, 20000), 0);
+    osal_delay_ms(200);
+    OSAL_CHECK_INT(p.fired, 1);
+    osal_utimer_destroy(t);
+}
+
 OSAL_TEST(C18, portable, timers_are_late_never_early_while_the_caller_sleeps)
 {
     utimer_probe_t p = { 0, 0 };
@@ -796,6 +820,7 @@ OSAL_TEST(C12, portable, queue_is_fifo_copies_and_front_jumps_the_line)
     OSAL_CHECK_INT(osal_queue_send(q, &v, 0), 0);
     v = 2;
     OSAL_CHECK_INT(osal_queue_send(q, &v, 0), 0);
+    OSAL_CHECK_INT(osal_queue_count(q), 2);
     v = 3;
     OSAL_CHECK_INT(osal_queue_send(q, &v, 0), 0);
     v = 99;

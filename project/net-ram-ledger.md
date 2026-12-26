@@ -78,12 +78,12 @@ date and commit.
 | Board | Component | DRAM | IRAM | Source | Date | Commit or basis |
 | --- | --- | --- | --- | --- | --- | --- |
 | m5stack-cardputer | wifi_blob | 18247 | 6727 | map | 2026-12-24 | 4760078f |
-| m5stack-cardputer | esp_wifi | 486 | 305 | map | 2026-12-24 | 4760078f |
+| m5stack-cardputer | esp_wifi | 0 | 0 | map | 2026-12-26 | c0d77683 |
 | m5stack-cardputer | lwip | 2084 | 0 | map | 2026-12-24 | 4760078f |
 | m5stack-cardputer | dhcps_glue | 136 | 0 | map | 2026-12-24 | 4760078f |
 | m5stack-cardputer | esp_netif | 0 | 0 | map | 2026-12-24 | 4760078f |
-| m5stack-cardputer | esp_event | 4 | 0 | map | 2026-12-24 | 4760078f |
-| m5stack-cardputer | duneos_wifi_driver | 308 | 0 | map | 2026-12-24 | 4760078f |
+| m5stack-cardputer | esp_event | 0 | 0 | map | 2026-12-26 | c0d77683 |
+| m5stack-cardputer | duneos_wifi_driver | 806 | 101 | map | 2026-12-26 | c0d77683 |
 | m5stack-cardputer | netdev_registry | 1015 | 0 | map | 2026-12-24 | 4760078f |
 | m5stack-cardputer | socket_vfs_bridge | 216 | 0 | map | 2026-12-24 | 4760078f |
 | m5stack-cardputer | lwip_start | 0 | 0 | map | 2026-12-24 | 4760078f |
