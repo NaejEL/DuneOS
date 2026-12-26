@@ -228,6 +228,10 @@ static const char *ls(void *ctx, const char *path)
 
 static void test_directories(void)
 {
+    /* The host reports no free heap, so what is written goes to the fixed pool. */
+    static _Alignas(8) uint8_t pool[8 * TMPFS_CHUNK_BYTES];
+    chunk_pool_init(&s_pool, pool, sizeof pool, TMPFS_CHUNK_BYTES);
+
     struct stat st;
     CHECK_INT(put(NULL, "/d/f"), -ENOENT);                 /* no directory, no file */
     CHECK_INT(be->mkdir(NULL, "/d/e", 0777), -ENOENT);
