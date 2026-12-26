@@ -21,6 +21,7 @@ apps_flash:
   - wpa_migrate
   - ntpd
   - networking
+  - syslogd
   - hello_world
   - test_float
   - test_audio
@@ -46,6 +47,7 @@ init_flash:
   - { path: /bin/ntpd.dap, restart: always }
   - { path: /bin/companion.dap, restart: "no" }
   - { path: /bin/networking.dap, restart: no }
+  - { path: /bin/syslogd.dap, restart: always }
 
 apps_sd: []
 init_sd: []
