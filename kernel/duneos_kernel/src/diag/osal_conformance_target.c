@@ -358,6 +358,54 @@ static bool refusals_hold(void)
 #endif
 }
 
+/* A task is deleted from the other core while it stops both for the flash, over and over: the delete returns, and the
+ * flash is not left locked. The reads go to the chip itself, not through the cache, and change nothing. */
+#define FLASH_KILLS 60
+
+#ifdef OSAL_BACKEND_DSCHED_ESP_IDF
+/* esp_flash.h, whose component the kernel does not require. */
+esp_err_t esp_flash_read(void *chip, void *buffer, uint32_t address, uint32_t length);
+
+static volatile unsigned s_flash_reads;
+
+static void flash_reader(void *arg)
+{
+    (void)arg;
+    uint32_t word[16];
+    for (;;) {
+        if (esp_flash_read(NULL, word, 0x1000, sizeof word) == ESP_OK) {
+            s_flash_reads++;
+        }
+    }
+}
+
+static bool flash_survives_kills(void)
+{
+    unsigned stuck = 0;
+    for (unsigned i = 0; i < FLASH_KILLS; i++) {
+        osal_task_t h = NULL;
+        const osal_task_config_t cfg = { .name = "flashrd", .func = flash_reader, .stack_size = 4096, .priority = 3,
+                                         .core_id = OSAL_NUM_CORES - 1 };
+        const unsigned before = s_flash_reads;
+        if (osal_task_create(&cfg, &h) != 0) {
+            return false;
+        }
+        osal_delay_ms(1u + i % 5u);
+        osal_task_delete(h);
+        uint32_t word = 0;
+        stuck += esp_flash_read(NULL, &word, 0x1000, sizeof word) != ESP_OK || s_flash_reads == before;
+    }
+    klog_i(TAG, "OSAL-CONFORMANCE-FLASH-KILLS reads=%u stuck=%u %s", s_flash_reads, stuck, stuck == 0u ? "PASS" : "FAIL");
+    printf("OSAL-CONFORMANCE-FLASH-KILLS reads=%u stuck=%u %s\n", s_flash_reads, stuck, stuck == 0u ? "PASS" : "FAIL");
+    return stuck == 0u;
+}
+#else
+static bool flash_survives_kills(void)
+{
+    return true;
+}
+#endif
+
 static void to_klog(const char *line)
 {
     klog_i(TAG, "%s", line);
@@ -382,7 +430,7 @@ static void runner_task(void *arg)
 #endif
     bool boost_caught = boost_fault_caught();
     bool delete_caught = delete_fault_caught();
-    if (!errno_is_per_task() || !refusals_hold() || !boost_caught || !delete_caught) {
+    if (!errno_is_per_task() || !refusals_hold() || !flash_survives_kills() || !boost_caught || !delete_caught) {
         rc = 1;
     }
     char last[96];

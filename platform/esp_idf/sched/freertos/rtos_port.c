@@ -15,6 +15,7 @@
 #include "freertos/freertos_debug.h"
 #include "esp_intr_alloc.h"
 #include "esp_log.h"
+#include "esp_private/esp_ipc_isr.h"
 #include "esp_private/systimer.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
@@ -77,6 +78,7 @@ static void start_this_core(void)
     dsched_port_timer_arm(UINT64_MAX);
     systimer_ll_enable_alarm(&SYSTIMER, c, true);
     systimer_ll_enable_alarm_int(&SYSTIMER, c, true);
+    esp_ipc_isr_init();
     port_xSchedulerRunning[c] = 1;
     xthal_window_spill();
     dsched_start(s_idle_stack[c], IDLE_STACK);
@@ -342,14 +344,6 @@ void IRAM_ATTR vTaskSuspendAll(void)
     if (port_xSchedulerRunning[xPortGetCoreID()] != 0u) {
         dsched_xtensa_hold();
     }
-}
-
-BaseType_t IRAM_ATTR xTaskResumeAll(void)
-{
-    if (port_xSchedulerRunning[xPortGetCoreID()] != 0u) {
-        dsched_xtensa_release();
-    }
-    return pdFALSE;
 }
 
 BaseType_t IRAM_ATTR xTaskGetSchedulerState(void)

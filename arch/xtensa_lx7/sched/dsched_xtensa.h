@@ -89,6 +89,7 @@ typedef struct {
 #ifdef DSCHED_XTENSA_CHAIN
     uint32_t held;            /* the running task keeps the core: vTaskSuspendAll */
     uint32_t held_switch;     /* a switch was asked for meanwhile */
+    uint32_t parked;          /* this core waits for the end of a flash write of the other */
 #else
     dsched_xtensa_fault_t fault;
 #endif
@@ -109,6 +110,10 @@ void dsched_xtensa_release(void);
 bool dsched_xtensa_is_held(void);
 /* Before each switch: stops the chip if the flash cannot be read, because the next task may run from it. */
 void dsched_xtensa_check_switch(void);
+/* The other core is about to turn the flash cache off: this one waits in internal RAM, inside the handler of the
+ * directed interrupt, with its other interrupts on. */
+bool dsched_xtensa_park_asked(void);
+void dsched_xtensa_park(void);
 /* This task's thread-local storage: takes its room under `top`, returns the new top. */
 uintptr_t dsched_xtensa_tls(uintptr_t top, uint32_t *threadptr);
 /* Set once the core has left the stack it started on. */

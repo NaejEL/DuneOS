@@ -1,6 +1,6 @@
 # The kernel on DuneOS's own scheduler (`dbt flash kernel --sched dsched`), on the image the board already has:
 #   dbt shell script tests/board/sched-dsched.yaml --usb <path>
-# It writes nothing on the SD card and nothing in /data. Run it on the FreeRTOS kernel too, for the figures of free and
+# On the SD card it touches /sd/duneos-test only: the rest is the owner's. It writes nothing in /data. Run it on the FreeRTOS kernel too, for the figures of free and
 # /proc/meminfo at the same point: the two kernels differ in their scheduler only.
 description: Boots, tasks, pipes, Ctrl-C, timing, SD and flash reads on DuneOS's own scheduler, and the free heap.
 steps:
@@ -21,7 +21,7 @@ steps:
     status: 0
     expect: ['^\d+$']
   - kind: run
-    command: ls /sd
+    command: mkdir -p /sd/duneos-test; ls /sd/duneos-test
     status: 0
   - kind: run
     command: cat /bin/ls.dap | sha256sum

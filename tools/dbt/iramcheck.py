@@ -18,8 +18,9 @@ from pathlib import Path
 REQUIRED = (
     "dsched_xtensa_dispatch", "dsched_switch", "dsched_esp32s3_timer_irq", "dsched_xtensa_line", "dsched_port_ipi",
     "esp_crosscore_isr", "esp_timer_impl_get_time",
-    # ESP-IDF calls these with the caches off, or on the way there and back.
-    "vTaskSuspendAll", "xTaskResumeAll", "xTaskGetSchedulerState", "xPortEnterCriticalTimeout", "vPortExitCritical",
+    # The way to a flash write and back, and what ESP-IDF calls meanwhile (platform/esp_idf/sched/freertos/flash_stop.c).
+    "caches_off", "caches_back", "dsched_xtensa_park", "xTaskGetSchedulerState", "xPortEnterCriticalTimeout",
+    "vPortExitCritical",
 )
 ROOTS = tuple(name for name in REQUIRED if name != "dsched_switch") + (
     "tick_hook",
@@ -34,7 +35,7 @@ PANIC = ("esp_system_abort", "__assert_func", "abort", "dsched_port_panic", "_es
 REPORT = ("task_wdt_timeout_abort", "esp_backtrace_print")
 
 # Reached on paper only. A wait is for tasks: the same function serves both, and an interrupt asks for no time at all.
-# The switch is held back while the caches are off (vTaskSuspendAll): it is in internal RAM for its speed.
+# The switch is held back while the caches are off (dsched_xtensa_hold): it is in internal RAM for its speed.
 NEVER = ("park_locked", "dsched_block_locked", "dsched_gate_locked", "dsched_switch")
 
 FLASH_CODE = range(0x42000000, 0x44000000)

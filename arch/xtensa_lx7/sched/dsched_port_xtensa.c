@@ -85,6 +85,33 @@ IRAM void dsched_port_switch_request(void)
     dsched_port_irq_restore(s);
 }
 
+#ifdef DSCHED_XTENSA_CHAIN
+/* Runs `fn` inside this handler with every interrupt on, and no switch until it returns. The interrupted task cannot
+ * tell: `fn` has the interrupt stack, and a handler that cuts into it runs below it on the same stack. */
+IRAM static void run_open(dsched_xtensa_cpu_t *cpu, void (*fn)(void))
+{
+    const uint32_t ps = RSR(ps);
+    const uint32_t sp = cpu->irq_sp;
+    const uint32_t limit = cpu->limit;
+    cpu->parked = 1u;
+    cpu->held++;
+    cpu->irq_sp = 0u;
+    cpu->limit = RSR(dbreaka1) + DSCHED_XT_GUARD;
+    __asm__ volatile("wsr.ps %0\n\trsync" : : "a"((ps & ~0xFu) | 0x20u) : "memory");
+    fn();
+    __asm__ volatile("rsil a2, 3\n\twsr.ps %0\n\trsync" : : "a"(ps) : "a2", "memory");
+    cpu->limit = limit;
+    cpu->irq_sp = sp;
+    cpu->held--;
+    cpu->parked = 0u;
+    if (cpu->held == 0u && cpu->held_switch != 0u) {
+        cpu->held_switch = 0u;
+        WSR(intset, SWITCH_BIT);
+        __asm__ volatile("rsync");
+    }
+}
+#endif
+
 /* Runs the handler of every pending line; true when a switch was among them. */
 IRAM bool dsched_xtensa_dispatch(void)
 {
@@ -94,6 +121,10 @@ IRAM bool dsched_xtensa_dispatch(void)
         if (pending == 0u) {
 #ifdef DSCHED_XTENSA_CHAIN
             dsched_xtensa_cpu_t *cpu = &g_cpu[dsched_port_core_id()];
+            if (cpu->parked == 0u && dsched_xtensa_park_asked()) {
+                run_open(cpu, dsched_xtensa_park);
+                continue;
+            }
             if (wanted && cpu->held != 0u) {
                 cpu->held_switch = 1u;
                 return false;
