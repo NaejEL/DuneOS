@@ -24,6 +24,7 @@
 #include "usb_desc.h"
 
 #include "tusb.h"
+#include "tusb_osal.h"
 
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
 #include "drv_usb_msc_priv.h"

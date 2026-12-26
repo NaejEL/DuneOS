@@ -102,7 +102,7 @@ endif()
 # controller driver is compiled by arch/xtensa_esp32s3/hal/hal_usb_dwc2.c.
 if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
     set(_tinyusb "${DUNEOS_ROOT}/third_party/tinyusb/src")
-    if(NOT EXISTS "${_tinyusb}/tusb.c")
+    if(NOT EXISTS "${_tinyusb}/tusb.h")
         message(FATAL_ERROR "third_party/tinyusb is not checked out (git submodule update --init).")
     endif()
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/tusb/tusb_osal.c"

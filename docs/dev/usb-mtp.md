@@ -43,7 +43,9 @@ The transport follows `mtp.h`: `mtp_command()` returns the phase.
 
 Everything runs in the TinyUSB task, like the MSC callbacks did. The filesystem ops are
 plain POSIX calls on `/sd`, so each SD command takes the SD command-stream lock and runs
-inside an `sd/xfer` liveness section; nothing here holds a lock across commands.
+inside an `sd/xfer` liveness section; nothing here holds a lock across commands. The shell's
+CDC port waits meanwhile: an operation that takes more than half a second, the free space of a
+large card for one, is named in the kernel log.
 
 ### The handle table
 
