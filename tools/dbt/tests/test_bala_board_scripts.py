@@ -149,7 +149,7 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     assert "bala probe --timing 1000" in commands
     assert "service launcher stop" in commands and "bala --motors-off > /dev/null 2>&1 &" in commands
     assert "service bala stop" in commands and "killall bala" in commands
-    assert "start launcher" in commands
+    assert "service launcher start" in commands
     assert [s["kind"] for s in steps].count("reboot") == 4
     klogs = [s for s in steps if s["kind"] == "klog"]
     assert len(klogs) == 5
