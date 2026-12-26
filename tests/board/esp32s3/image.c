@@ -15,6 +15,7 @@
 #include "soc/rtc_cntl_reg.h"
 #include "soc/system_reg.h"
 #include "soc/systimer_reg.h"
+#include "soc/timer_group_reg.h"
 #include "soc/usb_serial_jtag_reg.h"
 
 #include "bare_fmt.h"
@@ -63,6 +64,38 @@ static const char *volatile g_doing = "start";
 static uint64_t g_last_sof, g_last_rx, g_last_feed;
 static volatile bool g_finished;
 
+/* --- Trace ------------------------------------------------------------------------------------------------------ */
+
+/* How far an image went, in the end of the RTC memory, which DuneOS leaves alone: the next image prints it. */
+typedef struct {
+    uint32_t magic;
+    uint32_t step;
+    uint32_t cause;             /* of the reset before that image */
+    uint32_t fault_pc, fault_cause;
+    char     image[12];
+    char     doing[32];
+} trace_t;
+
+#define TRACE       ((volatile trace_t *)(uintptr_t)0x50001F00u)
+#define TRACE_MAGIC 0x53334454u
+
+static const char *const g_steps[] = { "entry", "watchdogs", "clock", "80 MHz", "USB", "running", "finished", "report",
+                                       "reset asked" };
+
+static void trace_step(uint32_t step)
+{
+    TRACE->step = step;
+}
+
+static void trace_text(volatile char *to, uint32_t cap, const char *s)
+{
+    uint32_t i = 0u;
+    for (; i + 1u < cap && s[i] != 0; i++) {
+        to[i] = s[i];
+    }
+    to[i] = 0;
+}
+
 /* --- Clock and resets ------------------------------------------------------------------------------------------- */
 
 uint64_t image_wall_us(void)
@@ -100,6 +133,21 @@ static void rwdt_feed(void)
     R(RTC_CNTL_WDTWPROTECT_REG) = 0u;
 }
 
+/* All four watchdogs. Timer group 0 and the RTC one have a flash-boot mode, on from reset, that runs whenever the
+ * strapping pins say flash: it starts as soon as the forced download mode is cleared. */
+static void watchdogs_off(void)
+{
+    for (unsigned i = 0; i < 2u; i++) {
+        R(TIMG_WDTWPROTECT_REG(i)) = RWDT_KEY;
+        R(TIMG_WDTCONFIG0_REG(i)) = 0u;
+        R(TIMG_WDTFEED_REG(i)) = 1u;
+        R(TIMG_WDTWPROTECT_REG(i)) = 0u;
+    }
+    R(RTC_CNTL_WDTWPROTECT_REG) = RWDT_KEY;
+    R(RTC_CNTL_WDTCONFIG0_REG) = 0u;
+    R(RTC_CNTL_WDTWPROTECT_REG) = 0u;
+}
+
 /* A hang is an interrupt after 3 s, then a reset of the whole chip 10 s later whatever the report does. */
 static void rwdt_arm(void)
 {
@@ -113,6 +161,7 @@ static void rwdt_arm(void)
 
 static __attribute__((noreturn)) void reset_to_flash(void)
 {
+    trace_step(8u);
     rwdt_set(RWDT_ACT_CHIP, RWDT_HZ / 100u, RWDT_ACT_CHIP, RWDT_HZ / 100u);
     for (;;) {
     }
@@ -353,10 +402,12 @@ void image_poll(void)
 void image_doing(const char *what)
 {
     g_doing = what;
+    trace_text(TRACE->doing, sizeof TRACE->doing, what);
 }
 
 void image_finished(void)
 {
+    trace_step(6u);
     g_last_rx = image_wall_us();
     g_finished = true;
 }
@@ -427,6 +478,9 @@ void dsched_xtensa_fatal(const dsched_xtensa_fault_t *f)
         }
     }
     bool hang = f->kind == 4u;
+    trace_step(7u);
+    TRACE->fault_pc = f->pc;
+    TRACE->fault_cause = (f->kind << 8) | f->cause;
     if (g_cores > 1u) {
         R(SYSTEM_CPU_INTR_FROM_CPU_3_REG) = 1u;
         uint64_t end = image_wall_us() + 100000u;
@@ -492,28 +546,50 @@ static void clock_80mhz(void)
 
 void image_start0(void)
 {
+    /* First, so that nothing below can leave the board waiting for a hand. */
+    trace_t before = *TRACE;
+    uint32_t wdt0 = R(TIMG_WDTCONFIG0_REG(0)), wdt1 = R(TIMG_WDTCONFIG0_REG(1)), rwdt0 = R(RTC_CNTL_WDTCONFIG0_REG);
+    watchdogs_off();
+    rwdt_arm();
+    uint32_t option1 = R(RTC_CNTL_OPTION1_REG);
+    R(RTC_CNTL_OPTION1_REG) = option1 & ~RTC_CNTL_FORCE_DOWNLOAD_BOOT;
+    uint32_t cause = R(RTC_CNTL_RESET_STATE_REG) & RTC_CNTL_RESET_CAUSE_PROCPU;
+    TRACE->magic = TRACE_MAGIC;
+    TRACE->cause = cause;
+    TRACE->fault_pc = TRACE->fault_cause = 0u;
+    trace_text(TRACE->image, sizeof TRACE->image, image_name);
+    trace_text(TRACE->doing, sizeof TRACE->doing, "");
+    trace_step(1u);
     for (uint32_t *p = image_bss; p < image_bss_end; p++) {
         *p = 0u;
     }
-    /* First, so that nothing below can leave the board waiting for a hand. */
-    R(RTC_CNTL_OPTION1_REG) &= ~RTC_CNTL_FORCE_DOWNLOAD_BOOT;
-    rwdt_arm();
-    uint32_t cause = R(RTC_CNTL_RESET_STATE_REG) & RTC_CNTL_RESET_CAUSE_PROCPU;
     uint32_t clk0 = R(SYSTEM_SYSCLK_CONF_REG), per0 = R(SYSTEM_CPU_PER_CONF_REG), usb0 = R(RTC_CNTL_USB_CONF_REG);
     dsched_esp32s3_clock_init();
     core_setup(0u, image_stack0);
     uint32_t mhz0 = measured_mhz();
+    trace_step(2u);
     clock_80mhz();
+    uint32_t mhz1 = measured_mhz();
+    trace_step(3u);
     console_init();
+    trace_step(4u);
     g_last_sof = g_last_rx = g_last_feed = image_wall_us();
     for (void (**f)(void) = image_ctors; f < image_ctors_end; f++) {
         (*f)();
     }
     image_printf("\r\nDuneOS test image, ESP32-S3\r\nimage %s, built %s %s\r\n", image_name, __DATE__, __TIME__);
-    image_printf("reset cause %u, SYSCLK %08x, CPU_PER %08x, USB %08x\r\n", (unsigned)cause, (unsigned)clk0,
-                 (unsigned)per0, (unsigned)usb0);
-    image_printf("clock: %u MHz from the ROM, now %u MHz\r\n", (unsigned)mhz0, (unsigned)measured_mhz());
+    if (before.magic == TRACE_MAGIC && before.step < sizeof g_steps / sizeof g_steps[0]) {
+        before.image[sizeof before.image - 1u] = before.doing[sizeof before.doing - 1u] = 0;
+        image_printf("previous image: %s, last step: %s, doing: %s, fault %03x at %08x, started by reset cause %u\r\n",
+                     before.image, g_steps[before.step], before.doing, (unsigned)before.fault_cause,
+                     (unsigned)before.fault_pc, (unsigned)before.cause);
+    }
+    image_printf("reset cause %u, SYSCLK %08x, CPU_PER %08x, USB %08x, OPTION1 %08x\r\n", (unsigned)cause,
+                 (unsigned)clk0, (unsigned)per0, (unsigned)usb0, (unsigned)option1);
+    image_printf("watchdogs found: TIMG0 %08x, TIMG1 %08x, RTC %08x\r\n", (unsigned)wdt0, (unsigned)wdt1, (unsigned)rwdt0);
+    image_printf("clock: %u MHz from the ROM, now %u MHz\r\n", (unsigned)mhz0, (unsigned)mhz1);
     image_describe();
+    trace_step(5u);
     image_main();
 }
 
