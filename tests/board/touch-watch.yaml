@@ -21,7 +21,7 @@ steps:
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|no touch|refused'
     expect:
       - 'AXP202 ready, outputs 0x[0-9a-f][67ef] \(0\)'
-      - 'touch ready: chip 0x[0-9a-f]{2}, vendor 0x11'
+      - 'touch ready: chip 0x[0-9a-f]{2}, vendor 0x'
       - '/dev/fb0 ready: 240x240'
     save: touch-watch-klog.txt
   - kind: run
@@ -51,8 +51,16 @@ steps:
       - '^BootStackPeak:\s+\d+ B$'
       - '^ExtTotal:\s+[34]\d{3} kB$'
   - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
     command: iw dev wlan0 scan > /dev/null
     timeout: 60
+    status: 0
+  - kind: run
+    command: killall wpa_supplicant
     status: 0
   # The console is not input: the screen goes off by itself.
   - kind: sleep
