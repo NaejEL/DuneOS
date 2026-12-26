@@ -47,8 +47,20 @@ static bool expired(uint64_t deadline)
 }
 
 /* No <string.h> in lib/sched. */
+typedef uint32_t __attribute__((may_alias)) word_t;
+
+/* A word at a time when both ends and the size allow it: the copy runs with the lock held, and a byte loop of a
+ * 160-byte item took more than half of the hold limit. */
 static void copy_bytes(uint8_t *d, const uint8_t *s, size_t n)
 {
+    if ((((uintptr_t)d | (uintptr_t)s | n) & 3u) == 0u) {
+        word_t *dw = (word_t *)d;
+        const word_t *sw = (const word_t *)s;
+        for (size_t i = n / 4u; i > 0u; i--) {
+            *dw++ = *sw++;
+        }
+        return;
+    }
     while (n--) {
         *d++ = *s++;
     }
@@ -519,7 +531,12 @@ int dsched_queue_receive(dsched_queue_t *q, void *item, uint64_t timeout_us)
             q->count--;
             wake_first_locked(&q->sq, WA_H_Q, NULL);
             if (q->count > 0u) {
-                wake_first_locked(&q->rq, WA_H_Q, NULL);
+                /* A second wake in a hold of its own: the copy and two wakes together passed the hold limit. */
+                dsched_unlock(s);
+                s = dsched_lock();
+                if (q->count > 0u) {
+                    wake_first_locked(&q->rq, WA_H_Q, NULL);
+                }
             }
             r = 0;
             break;
