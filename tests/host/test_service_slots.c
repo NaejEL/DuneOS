@@ -1,6 +1,6 @@
 /*
- * The shipped apps/system/bin/services/services.c against rows the kernel's own writer fills
- * (services_slots_kernel.c). A bin whose row is not the kernel's prints garbage from the second
+ * The shipped apps/system/bin/service/service.c against rows the kernel's own writer fills
+ * (service_slots_kernel.c). A bin whose row is not the kernel's prints garbage from the second
  * row on; built with -fsanitize=address, a table longer than its array is an ASan report.
  */
 #include <errno.h>
@@ -17,14 +17,14 @@
 #define open     t_open
 #define read     t_read
 #define close    t_close
-#define app_main services_app_main
+#define app_main service_app_main
 
 static ssize_t t_write(int fd, const void *buf, size_t n);
 static int     t_open(const char *path, int flags, ...);
 static ssize_t t_read(int fd, void *buf, size_t n);
 static int     t_close(int fd);
 
-#include "../../apps/system/bin/services/services.c"
+#include "../../apps/system/bin/service/service.c"
 
 #undef write
 #undef open
@@ -37,6 +37,11 @@ extern size_t k_row_size(void);
 static jmp_buf s_exit;
 static char    s_out[8192];
 static size_t  s_len;
+
+int duneos_supervisor_stop_by_name(const char *name)    { (void)name; return -ENOENT; }
+int duneos_supervisor_start_by_name(const char *name)   { (void)name; return -ENOENT; }
+int duneos_supervisor_restart_by_name(const char *name) { (void)name; return -ENOENT; }
+int duneos_supervisor_launch(const char *path)          { (void)path; return -ENOENT; }
 
 void duneos_exit(int code)
 {
@@ -63,7 +68,7 @@ static int t_open(const char *path, int flags, ...)
 
 static ssize_t t_read(int fd, void *buf, size_t n)
 {
-    static const char args[] = "/\n1\nservices\n";
+    static const char args[] = "/\n2\nservice\n--status-all\n";
     (void)fd;
     if (n > sizeof(args) - 1) n = sizeof(args) - 1;
     memcpy(buf, args, n);
@@ -78,25 +83,21 @@ static void test_the_row_is_the_frozen_one(void)
     CHECK_INT(k_row_size(), 76);
 }
 
-/* `apps` running apps: the first DUNEOS_MAX_RUNNING_APPS of them, each row right. */
+/* `apps` running apps: the first MAX_ROWS of them, each row right. */
 static void check_table(int apps)
 {
-    static const char *const policy[] = { "no", "always", "on-failure" };
-    char want[sizeof(s_out)];
-    int  n = snprintf(want, sizeof(want), "%s\r\n%s\r\n",
-                      "NAME                STATE   POLICY      RESTARTS",
-                      "--------------------------------------------------");
-    for (int i = 0; i < apps && i < DUNEOS_MAX_RUNNING_APPS; i++) {
+    char want[sizeof(s_out)] = "";
+    int  n = 0;
+    for (int i = 0; i < apps && i < MAX_ROWS; i++) {
         char name[32];
         snprintf(name, sizeof(name), "app%d", i);
-        n += snprintf(want + n, sizeof(want) - (size_t)n, "%-20s%-8s%-12s%d\r\n", name,
-                      i % 2 == 0 ? "active" : "stopped", policy[i % 3], 1000 + i);
+        n += snprintf(want + n, sizeof(want) - (size_t)n, " [ %c ]  %s\r\n", i % 2 == 0 ? '+' : '-', name);
     }
     k_apps   = apps;
     s_len    = 0;
     s_out[0] = '\0';
     int rc = setjmp(s_exit);
-    if (rc == 0) services_app_main();
+    if (rc == 0) service_app_main();
     CHECK_INT(rc, 0);
     CHECK_STR(s_out, want);
 }
@@ -105,8 +106,8 @@ int main(void)
 {
     test_the_row_is_the_frozen_one();
     check_table(2);
-    check_table(DUNEOS_MAX_RUNNING_APPS);
-    check_table(DUNEOS_MAX_RUNNING_APPS + 1);
-    check_table(DUNEOS_MAX_RUNNING_APPS + 24);
-    return t_report("test_services_slots");
+    check_table(MAX_ROWS);
+    check_table(MAX_ROWS + 1);
+    check_table(MAX_ROWS + 24);
+    return t_report("test_service_slots");
 }

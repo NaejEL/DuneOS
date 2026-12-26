@@ -15,9 +15,9 @@ DUMP = ("[I] old boot line\n" + MARKER + "\n[I] middle boot\n" + MARKER
         + "\n[I] this boot a\n[W] this boot b\n")
 
 
-def _klog(monkeypatch, tmp_path, capsys, *argv):
+def _klog(monkeypatch, tmp_path, capsys, *argv, handler=lambda c: Reply(DUMP)):
     clock = Clock()
-    Bench(monkeypatch, tmp_path, FakeBoard(clock, lambda c: Reply(DUMP)),
+    Bench(monkeypatch, tmp_path, FakeBoard(clock, handler),
           [SP.PortRecord("/dev/ttyACM0", 0x303A, 0x4DAE, location="3-2:1.0")], clock)
     code = 0
     try:
@@ -44,6 +44,22 @@ def test_klog_out_writes_the_file_and_prints_nothing(monkeypatch, tmp_path, caps
     code, out = _klog(monkeypatch, tmp_path, capsys, "--this-boot", "--out", str(target))
     assert code == 0 and out == ""
     assert target.read_text() == "[I] this boot a\n[W] this boot b\n"
+
+
+def test_klog_types_dmesg_and_falls_back_on_an_older_image(monkeypatch, tmp_path, capsys):
+    def board(*known):
+        def handler(cmd):
+            typed.append(cmd)
+            return Reply(DUMP) if cmd in known else Reply(f"{cmd}: command not found\n", 127)
+        return handler
+
+    for known, want in ((("dmesg",), ["dmesg"]), (("klog",), ["dmesg", "klog"])):
+        typed = []
+        code, out = _klog(monkeypatch, tmp_path, capsys, handler=board(*known))
+        assert (code, out, typed) == (0, DUMP, want)
+    typed = []
+    code, out = _klog(monkeypatch, tmp_path, capsys, handler=board())
+    assert code == shell.EXIT_ERROR and out == ""
 
 
 def test_klog_this_boot_without_a_marker_is_the_whole_dump():

@@ -23,7 +23,7 @@ steps:
   - kind: reboot
     timeout: 120
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: any
   - kind: sleep
     seconds: 3
@@ -99,7 +99,7 @@ steps:
     expect_not:
       - '^measure: census_end lines=\d+ dropped=[1-9]'
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: any
   - kind: klog
     this_boot: true
