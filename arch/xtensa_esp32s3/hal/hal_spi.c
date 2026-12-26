@@ -40,7 +40,6 @@ static const char *TAG = "duneos/hal_spi";
  * ESP-IDF adds to it. */
 #define ESP32_MATRIX_DELAY_NS  26u
 
-
 struct duneos_hal_spi {
     ll_spi_t              x;           /* first: its descriptors are read by the DMA */
     osal_mutex_t          lock;
