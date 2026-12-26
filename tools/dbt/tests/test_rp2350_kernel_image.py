@@ -64,7 +64,7 @@ def test_what_runs_while_the_flash_is_unreadable_is_in_ram(image):
         seen.add(name)
         if name in bells:       # what follows the wait may read flash again
             continue
-        todo += [callee for callee in re.findall(r"\bbl?(?:\.w)?\s+[0-9a-f]+ <(\w+)>", body) if callee not in seen]
+        todo += [callee for callee in re.findall(r"\bb[a-z]*(?:\.[nw])?\s+[0-9a-f]+ <(\w+)>", body) if callee not in seen]
     # The ROM's functions are called through a table in RAM; these are ours.
     assert {"reads_stop", "reads_start", "fast_read", "serial_command"} <= seen
     assert "memcpy" not in seen and "memset" not in seen
