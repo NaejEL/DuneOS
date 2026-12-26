@@ -448,6 +448,18 @@ Speed, the same bench (`DUNEOS_IO_BENCH=1`) on the same CardPuter and card, 20 M
 | `cat` of it to `/dev/null` | 24.6 s | 13.7 s |
 | free heap at the prompt (`MemFreeBytes`) | 159716 | 163104 |
 
+The same on the M5Stack Core (59.6 GB card and 320x240 panel on one bus, commit c4cd8fa1):
+
+| Bench | ESP-IDF's drivers (3f659dc6) | ours |
+| --- | --- | --- |
+| card, 4096 B reads in a row | 1032 KB/s, mean 3875 us, worst 4087 | 1393 KB/s, 2870, 3312 |
+| card, 512 B scattered | 444 KB/s, mean 1125 us, worst 1295 | 876 KB/s, 570, 753 |
+| a frame of 153600 B, 4096 B at a time | 32900 us, 0 % of core 0 left | 32482 us, 92 % |
+| the same, 640 B at a time | 39255 us, 0 % | 38509 us, 68 % |
+| the same, 32 B at a time | 198054 us, 0 % | 111636 us, 0 % |
+
+One rule of the ESP32 comes from that board: a DMA channel selected while the controller sends from its own buffer fails every receive after it, until the DMA is reset. The channel is therefore selected for DMA transfers only.
+
 ### What the hardware can do and we do not use yet
 
 Nothing here is built. The sizes are estimates in lines of C, tests not counted. "Room" is about our contracts, `hal_spi.h` and `sd_card.h`.
