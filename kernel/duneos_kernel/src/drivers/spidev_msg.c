@@ -63,7 +63,12 @@ int spidev_message_validate(const struct spi_ioc_transfer *x, unsigned n,
     for (unsigned i = 0; i < n; i++) {
         const struct spi_ioc_transfer *t = &x[i];
 
-        if (spidev_bits_valid(t->bits_per_word) != 0) return -EINVAL;
+#ifdef CONFIG_DUNEOS_SPI_WORDS
+        bool words = t->bits_per_word == 16 && t->len % 2 == 0 && !t->rx_buf;
+#else
+        const bool words = false;
+#endif
+        if (!words && spidev_bits_valid(t->bits_per_word) != 0) return -EINVAL;
         if (t->tx_nbits > 1 || t->rx_nbits > 1)       return -EINVAL;
         if (t->delay_usecs > SPIDEV_MAX_DELAY_US)     return -EINVAL;
         if (t->speed_hz != 0 && t->speed_hz != device_speed_hz) return -EINVAL;

@@ -5,6 +5,8 @@ apps_flash:
 - {group: cli-core}
 - usb_shell
 - gfx_demo
+- launcher
+- settings
 - sha256sum
 - test_disp
 - test_float

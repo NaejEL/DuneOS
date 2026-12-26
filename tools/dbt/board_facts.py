@@ -443,6 +443,9 @@ def touch(board: dict) -> dict | None:
             "turns": (display_rotation(board["display"]) - TOUCH_TYPES[node["type"]]) % 4}
 
 
+# Chips whose spidev takes messages of 16-bit words (CONFIG_DUNEOS_SPI_WORDS).
+SPI_WORD_CPUS = frozenset({"rp2350"})
+
 # What dbt gives the launcher at most on a chip whose apps and kernel share one large SRAM.
 LARGE_POOL_BYTES = {"rp2350": 208 * 1024}
 

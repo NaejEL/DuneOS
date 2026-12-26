@@ -21,7 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import board_facts
-from .input_map import has_source
+from .input_map import boot_key, has_source
 
 
 def _flatten(board_cfg: dict) -> dict:
@@ -69,6 +69,8 @@ def _display_block(board: dict, lines: list[str]) -> None:
         path = board_facts.spidev_path(board, "display")
         if path is not None:
             lines.append(f'#define DUNEOS_DISPLAY_SPI_DEV   "{path}"')
+            if board.get("cpu") in board_facts.SPI_WORD_CPUS:
+                lines.append("#define DUNEOS_DISPLAY_SPI_WORDS 1")
         if board_facts.large_pool(board, 1):
             lines.append("#define DUNEOS_LARGE_POOL        1")
         for k in ("cs_pin", "dc_pin", "rst_pin"):
@@ -96,6 +98,8 @@ def _input_dev_block(board: dict, lines: list[str]) -> None:
         lines.append('#define DUNEOS_INPUT_DEV         "/dev/input/event0"')
         if board.get("touch"):
             lines.append("#define DUNEOS_HAVE_TOUCH        1")
+        if boot_key(board):
+            lines.append("#define DUNEOS_HAVE_BOOT_KEY     1")
         lines.append("")
 
 

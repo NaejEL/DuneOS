@@ -10,12 +10,14 @@
 #include <string.h>
 
 #include "board_config.h"
+#include "duneos/klog.h"
 #include "duneos/osal.h"
 #include "rp2350_hal.h"
 #include "rp2350_park.h"
 
 #include "hardware/regs/addressmap.h"
 #include "hardware/regs/pads_qspi.h"
+#include "hardware/regs/qmi.h"
 
 #define SECTOR      4096u
 #define PAGE        256u
@@ -43,10 +45,52 @@ static struct {
     void (*program)(uint32_t at, const uint8_t *data, size_t n);
 } s_rom;
 
-/* The ROM leaves in boot RAM, which cannot be executed, a function that puts back the fast read mode it found. */
+/* The ROM leaves in boot RAM, which cannot be executed, a function that puts back the read mode it found. */
 static uint32_t     s_xip_setup[XIP_SETUP_WORDS];
 static osal_mutex_t s_lock;
 static uint8_t      s_page[PAGE];
+
+#define QMI(r)          RP2350_REG(XIP_QMI_BASE + QMI_##r##_OFFSET)
+#define FIELD(v, f)     (((v) & QMI_##f##_BITS) >> QMI_##f##_LSB)
+#define QUAD_READ       0xEBu
+#define CONTINUOUS      0xA0u    /* the mode byte after which the flash takes a next address without a command */
+#define QUAD_DIVISOR    2u       /* 75 MHz at 150: the pico-sdk's, for the same part */
+#define QUAD_RXDELAY    2u
+
+/* The boot ROM reads safely, not fast: a command before every address, at a lower clock. What the pico-sdk's second
+ * stage (boot2_w25q080.S) sets instead halves a cache miss. Kept as the ROM left it if it did not find quad reads. */
+RP2350_IN_RAM static void fast_read(void)
+{
+    if (FIELD(QMI(M0_RCMD), M0_RCMD_PREFIX) != QUAD_READ) return;
+    RP2350_REG(PADS_QSPI_BASE + PADS_QSPI_GPIO_QSPI_SCLK_OFFSET) =
+        (RP2350_REG(PADS_QSPI_BASE + PADS_QSPI_GPIO_QSPI_SCLK_OFFSET) & ~PADS_QSPI_GPIO_QSPI_SCLK_DRIVE_BITS)
+        | 2u << PADS_QSPI_GPIO_QSPI_SCLK_DRIVE_LSB | PADS_QSPI_GPIO_QSPI_SCLK_SLEWFAST_BITS;
+    QMI(M0_TIMING) = 1u << QMI_M0_TIMING_COOLDOWN_LSB | QUAD_RXDELAY << QMI_M0_TIMING_RXDELAY_LSB
+                     | QUAD_DIVISOR << QMI_M0_TIMING_CLKDIV_LSB;
+    QMI(M0_RCMD) = QUAD_READ << QMI_M0_RCMD_PREFIX_LSB | CONTINUOUS << QMI_M0_RCMD_SUFFIX_LSB;
+    uint32_t format = QMI_M0_RFMT_PREFIX_WIDTH_VALUE_S << QMI_M0_RFMT_PREFIX_WIDTH_LSB
+                      | QMI_M0_RFMT_ADDR_WIDTH_VALUE_Q << QMI_M0_RFMT_ADDR_WIDTH_LSB
+                      | QMI_M0_RFMT_SUFFIX_WIDTH_VALUE_Q << QMI_M0_RFMT_SUFFIX_WIDTH_LSB
+                      | QMI_M0_RFMT_DUMMY_WIDTH_VALUE_Q << QMI_M0_RFMT_DUMMY_WIDTH_LSB
+                      | QMI_M0_RFMT_DATA_WIDTH_VALUE_Q << QMI_M0_RFMT_DATA_WIDTH_LSB
+                      | QMI_M0_RFMT_SUFFIX_LEN_VALUE_8 << QMI_M0_RFMT_SUFFIX_LEN_LSB
+                      | QMI_M0_RFMT_DUMMY_LEN_VALUE_16 << QMI_M0_RFMT_DUMMY_LEN_LSB;
+    QMI(M0_RFMT) = format | QMI_M0_RFMT_PREFIX_LEN_VALUE_8 << QMI_M0_RFMT_PREFIX_LEN_LSB;
+    (void)*(volatile uint8_t *)XIP_NOCACHE_NOALLOC_BASE;
+    __asm__ volatile("" ::: "memory");
+    QMI(M0_RFMT) = format;
+}
+
+static void go_fast(void)
+{
+    uint32_t cmd = QMI(M0_RCMD), clock = QMI(M0_TIMING);
+    dsched_irq_t irq = rp2350_park_other_core();
+    fast_read();
+    rp2350_release_other_core(irq);
+    klog_i("duneos/flash", "read command 0x%02x, clock divided by %u from the boot ROM, now %u",
+           (unsigned)FIELD(cmd, M0_RCMD_PREFIX), (unsigned)FIELD(clock, M0_TIMING_CLKDIV),
+           (unsigned)FIELD(QMI(M0_TIMING), M0_TIMING_CLKDIV));
+}
 
 static int start(void)
 {
@@ -59,7 +103,9 @@ static int start(void)
     if (!s_rom.connect || !s_rom.exit_xip || !s_rom.flush_cache || !s_rom.erase || !s_rom.program) return -ENOSYS;
     for (unsigned i = 0; i < XIP_SETUP_WORDS; i++) s_xip_setup[i] = RP2350_REG(BOOTRAM_BASE + 4u * i);
     s_lock = osal_mutex_create();
-    return s_lock ? 0 : -ENOMEM;
+    if (!s_lock) return -ENOMEM;
+    go_fast();
+    return 0;
 }
 
 /* data NULL erases the sector at `at`, else its page is programmed. */
@@ -76,6 +122,7 @@ RP2350_IN_RAM static void flash_op(uint32_t at, const uint8_t *data)
     ((void (*)(void))((uintptr_t)s_xip_setup | 1u))();
     for (unsigned i = 0; i < QSPI_PADS; i++)
         RP2350_REG(PADS_QSPI_BASE + PADS_QSPI_GPIO_QSPI_SCLK_OFFSET + 4u * i) = pads[i];
+    fast_read();
 }
 
 static void guarded_op(uint32_t at, const uint8_t *data)

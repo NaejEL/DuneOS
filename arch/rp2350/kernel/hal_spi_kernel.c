@@ -25,7 +25,6 @@
 #define FIFO_DEPTH   8u
 #define DMA_FROM     48u     /* bytes: below, waking a task costs more than the transfer */
 #define DMA_SLACK_MS 50u
-#define BLOCK_DSS_8  7u
 
 struct duneos_hal_spi {
     uintptr_t             base;      /* 0 while the bus is not started */
@@ -33,6 +32,7 @@ struct duneos_hal_spi {
     osal_mutex_t          lock;
     osal_sem_t            done;
     duneos_hal_spi_dev_t *set_for;   /* the device whose mode and speed are in the registers */
+    unsigned              set_bits;
 };
 
 struct duneos_hal_spi_dev {
@@ -75,15 +75,16 @@ static void clock_choose(duneos_hal_spi_dev_t *d, uint32_t hz)
     d->hz = in / d->prescale / (d->divide + 1u);
 }
 
-static void apply(duneos_hal_spi_t *b, duneos_hal_spi_dev_t *d)
+static void apply(duneos_hal_spi_t *b, duneos_hal_spi_dev_t *d, unsigned bits)
 {
-    if (b->set_for == d) return;
+    if (b->set_for == d && b->set_bits == bits) return;
     REG(b, CR1) = 0;
     REG(b, CPSR) = d->prescale;
-    REG(b, CR0) = BLOCK_DSS_8 | (uint32_t)d->divide << SPI_SSPCR0_SCR_LSB
+    REG(b, CR0) = (bits - 1u) | (uint32_t)d->divide << SPI_SSPCR0_SCR_LSB
                   | (d->mode & 2u ? SPI_SSPCR0_SPO_BITS : 0u) | (d->mode & 1u ? SPI_SSPCR0_SPH_BITS : 0u);
     REG(b, CR1) = SPI_SSPCR1_SSE_BITS;
     b->set_for = d;
+    b->set_bits = bits;
 }
 
 static void by_fifo(duneos_hal_spi_t *b, const uint8_t *tx, uint8_t *rx, size_t len)
@@ -102,19 +103,21 @@ static void by_fifo(duneos_hal_spi_t *b, const uint8_t *tx, uint8_t *rx, size_t 
     }
 }
 
-static uint32_t channel_ctrl(unsigned channel, unsigned request, uint32_t step)
+static uint32_t channel_ctrl(unsigned channel, unsigned request, uint32_t how)
 {
-    return DMA_CH0_CTRL_TRIG_EN_BITS | step | channel << DMA_CH0_CTRL_TRIG_CHAIN_TO_LSB
+    return DMA_CH0_CTRL_TRIG_EN_BITS | how | channel << DMA_CH0_CTRL_TRIG_CHAIN_TO_LSB
            | request << DMA_CH0_CTRL_TRIG_TREQ_SEL_LSB;
 }
 
-static int by_dma(duneos_hal_spi_t *b, const uint8_t *tx, uint8_t *rx, size_t len, uint32_t hz)
+/* `len` counts the words of `bits`, 8 or 16. */
+static int by_dma(duneos_hal_spi_t *b, const void *tx, void *rx, size_t len, unsigned bits, uint32_t hz)
 {
-    static const uint8_t zero;
+    static const uint16_t zero;
+    uint32_t size = bits == 16u ? 1u << DMA_CH0_CTRL_TRIG_DATA_SIZE_LSB : 0u;
     unsigned send = b->tx_channel, take = send + 1u;
     unsigned request = b == &s_bus[1] ? DREQ_SPI1_TX : DREQ_SPI0_TX;
     uintptr_t fifo = b->base + SPI_SSPDR_OFFSET;
-    uint8_t dump;
+    uint16_t dump;
 
     /* Everything received is taken, wanted or not: its last byte is the end of the transfer. */
     CHANNEL(take, READ_ADDR) = fifo;
@@ -124,10 +127,10 @@ static int by_dma(duneos_hal_spi_t *b, const uint8_t *tx, uint8_t *rx, size_t le
     CHANNEL(send, WRITE_ADDR) = fifo;
     CHANNEL(send, TRANS_COUNT) = (uint32_t)len;
     REG(b, DMACR) = SPI_SSPDMACR_TXDMAE_BITS | SPI_SSPDMACR_RXDMAE_BITS;
-    CHANNEL(take, CTRL_TRIG) = channel_ctrl(take, request + 1u, rx ? DMA_CH0_CTRL_TRIG_INCR_WRITE_BITS : 0u);
-    CHANNEL(send, CTRL_TRIG) = channel_ctrl(send, request, tx ? DMA_CH0_CTRL_TRIG_INCR_READ_BITS : 0u);
+    CHANNEL(take, CTRL_TRIG) = channel_ctrl(take, request + 1u, size | (rx ? DMA_CH0_CTRL_TRIG_INCR_WRITE_BITS : 0u));
+    CHANNEL(send, CTRL_TRIG) = channel_ctrl(send, request, size | (tx ? DMA_CH0_CTRL_TRIG_INCR_READ_BITS : 0u));
 
-    int rc = osal_sem_take(b->done, (uint32_t)((uint64_t)len * 8000u / hz) + DMA_SLACK_MS);
+    int rc = osal_sem_take(b->done, (uint32_t)((uint64_t)len * bits * 1000u / hz) + DMA_SLACK_MS);
     if (rc != 0) {
         CHANNEL(send, CTRL_TRIG) = 0;
         CHANNEL(take, CTRL_TRIG) = 0;
@@ -152,10 +155,28 @@ int duneos_hal_spi_transfer(duneos_hal_spi_dev_t *dev, const void *tx_buf, void 
     bool in_flash = tx_buf && (uintptr_t)tx_buf < SRAM_BASE;
     int rc = 0;
     osal_mutex_lock(b->lock);
-    apply(b, dev);
+    apply(b, dev, 8);
     if (dev->cs_pin >= 0) (void)duneos_hal_gpio_set_level(dev->cs_pin, 0);
     if (len < DMA_FROM || in_flash) by_fifo(b, tx_buf, rx_buf, len);
-    else rc = by_dma(b, tx_buf, rx_buf, len, dev->hz);
+    else rc = by_dma(b, tx_buf, rx_buf, len, 8, dev->hz);
+    if (dev->cs_pin >= 0) (void)duneos_hal_gpio_set_level(dev->cs_pin, 1);
+    osal_mutex_unlock(b->lock);
+    if (rc == 0) return 0;
+    errno = EIO;
+    return -1;
+}
+
+int duneos_hal_spi_write_words(duneos_hal_spi_dev_t *dev, const uint16_t *words, size_t count)
+{
+    if (!dev || !words || (uintptr_t)words % 2u || (uintptr_t)words < SRAM_BASE) {
+        errno = EINVAL;
+        return -1;
+    }
+    duneos_hal_spi_t *b = dev->bus;
+    osal_mutex_lock(b->lock);
+    apply(b, dev, 16);
+    if (dev->cs_pin >= 0) (void)duneos_hal_gpio_set_level(dev->cs_pin, 0);
+    int rc = by_dma(b, words, NULL, count, 16, dev->hz);
     if (dev->cs_pin >= 0) (void)duneos_hal_gpio_set_level(dev->cs_pin, 1);
     osal_mutex_unlock(b->lock);
     if (rc == 0) return 0;

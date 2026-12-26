@@ -247,9 +247,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dbt import board_facts, firmware  # noqa: E402
 from dbt.input_map import (  # noqa: E402
     BATCH_CLAMP,
+    BOOT_DOUBLE_MS,
+    INTENT_TO_KEY,
     InputTopologyError,
+    boot_key,
     button_codes,
     button_pull_ups,
+    gpio_buttons,
     has_source,
     topology as input_topology,
     unreachable_intents,
@@ -2083,8 +2087,20 @@ def generate(board: dict) -> str:
     # Interrupt-driven and kernel-side (INPUT-ISR-01, ADR 069): btn_irq.c arms
     # these pins. The key code each button injects is derived from its `intent:`
     # (input_map.INTENT_TO_KEY), so a button is described once.
-    buttons = board.get("buttons")
-    if isinstance(buttons, list) and buttons:
+    try:
+        boot = boot_key(board)
+    except InputTopologyError as exc:
+        die(f"board '{board.get('name', '?')}' buttons: {exc}")
+    if boot:
+        code = {k: INTENT_TO_KEY.get(boot[k], 0) for k in ("short", "long", "double")}
+        lines += ["/* ---------- The BOOT key: what each kind of press sends ---------- */",
+                  _define("DUNEOS_BOOT_KEY_SHORT", code["short"]),
+                  _define("DUNEOS_BOOT_KEY_LONG", code["long"]),
+                  _define("DUNEOS_BOOT_KEY_DOUBLE", code["double"]),
+                  _define("DUNEOS_BOOT_KEY_LONG_MS", boot["long_ms"]),
+                  _define("DUNEOS_BOOT_KEY_DOUBLE_MS", BOOT_DOUBLE_MS), ""]
+    buttons = gpio_buttons(board)
+    if buttons:
         try:
             codes = button_codes(board)
         except InputTopologyError as exc:
@@ -2513,11 +2529,13 @@ def generate_arm_config(board: dict) -> str:
     if board.get("i2c"):
         lines.append("CONFIG_DUNEOS_DRV_I2C=y")
     if board_facts.raw_spi_buses(board):
-        lines.append("CONFIG_DUNEOS_DRV_SPI=y")
+        lines += ["CONFIG_DUNEOS_DRV_SPI=y", "CONFIG_DUNEOS_SPI_WORDS=y"]
     if board.get("display") and board_facts.display_bl_pin(board["display"]) >= 0:
         lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
     if has_source(board):
         lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
+    if boot_key(board):
+        lines.append("CONFIG_DUNEOS_DRV_INPUT_BOOT_KEY=y")
     if board.get("touch"):
         lines += ["CONFIG_DUNEOS_DRV_TOUCH=y", f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
     if board.get("display"):

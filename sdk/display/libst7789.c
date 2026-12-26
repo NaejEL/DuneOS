@@ -196,6 +196,45 @@ static uint16_t st7789_backend_height(const disp_ctx_t *c) { return c ? c->heigh
 
 #ifdef DUNEOS_DISPLAY_SPI_DEV
 
+#ifdef DUNEOS_DISPLAY_SPI_WORDS
+
+#define ST_FILL_PIECES 6    /* transfers of one line buffer in a message */
+_Static_assert(ST_FILL_PIECES * ST_LINE_PX * 2 <= SPIDEV_MAX_MESSAGE_BYTES, "a fill message is too long");
+
+/* The SPI block sends 16-bit words, so the pixels go out from where they are, whole messages at a time. */
+static void st_push(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t h,
+                    const uint16_t *pixels, uint16_t color)
+{
+    if (!c || !w || !h) return;
+    st_set_window(c, x, y, w, h);
+    gpio_write(c->gpio_fd, 0, 1);
+    size_t left = (size_t)w * h * 2;
+    if (pixels) {
+        while (left) {
+            size_t n = left > SPIDEV_MAX_MESSAGE_BYTES ? SPIDEV_MAX_MESSAGE_BYTES : left;
+            struct spi_ioc_transfer t = { .tx_buf = (uintptr_t)pixels, .len = (uint32_t)n, .bits_per_word = 16 };
+            ioctl(c->spi_fd, SPI_IOC_MESSAGE(1), &t);
+            pixels += n / 2;
+            left -= n;
+        }
+        return;
+    }
+    uint16_t line[ST_LINE_PX];
+    struct spi_ioc_transfer t[ST_FILL_PIECES];
+    for (int i = 0; i < ST_LINE_PX; i++) line[i] = color;
+    while (left) {
+        unsigned k = 0;
+        for (; k < ST_FILL_PIECES && left; k++) {
+            size_t n = left > sizeof(line) ? sizeof(line) : left;
+            t[k] = (struct spi_ioc_transfer){ .tx_buf = (uintptr_t)line, .len = (uint32_t)n, .bits_per_word = 16 };
+            left -= n;
+        }
+        ioctl(c->spi_fd, SPI_IOC_MESSAGE(k), t);
+    }
+}
+
+#else
+
 /* One window for the rectangle, then as many whole rows per write as the line
  * buffer holds: each write is one SPI transaction, whose fixed cost dwarfs a
  * short row on the wire. ST7789 expects big-endian RGB565, so the pixels are
@@ -215,6 +254,8 @@ static void st_push(disp_ctx_t *c, uint16_t x, uint16_t y, uint16_t w, uint16_t 
         io_data(c, line, (size_t)w * k * 2);
     }
 }
+
+#endif
 
 static void st7789_backend_write_area(disp_ctx_t *c,
                                        uint16_t x, uint16_t y,

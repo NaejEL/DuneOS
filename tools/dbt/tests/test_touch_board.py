@@ -90,7 +90,7 @@ def test_the_power_key_is_the_only_back_button():
 
 @pytest.mark.parametrize("section,change", [
     ("touch", {"type": "gt911"}), ("touch", {"i2c_id": 2}), ("touch", {"int_pin": -1}),
-    ("touch", {"rst_pin": 4}), ("pmic", {"type": "axp192"}), ("pmic", {"i2c_id": 1}),
+    ("touch", {"rst_pin": -1}), ("touch", {"reset": 4}), ("pmic", {"type": "axp192"}), ("pmic", {"i2c_id": 1}),
     ("pmic", {"irq_pin": "35"}), ("pmic", {"irq_pin": True}),
 ])
 def test_a_wrong_section_is_refused(section, change):
@@ -98,6 +98,13 @@ def test_a_wrong_section_is_refused(section, change):
     board[section].update(change)
     with pytest.raises(SystemExit):
         getattr(board_facts, section)(board)
+
+
+def test_a_wired_reset_line_reaches_the_kernel():
+    board = _board()
+    assert "DUNEOS_TOUCH_RST_PIN" not in _defines(BSPGEN.generate(board))
+    board["touch"].update(type="cst3530", rst_pin=17)
+    assert _defines(BSPGEN.generate(board))["DUNEOS_TOUCH_RST_PIN"] == "17"
 
 
 def test_touch_needs_a_display():

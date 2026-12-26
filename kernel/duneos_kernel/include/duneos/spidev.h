@@ -29,7 +29,8 @@
  *     transfers needs the bus held with no bound on the wait, which the
  *     T-Embed's shared bus cannot afford.
  *   - A per-transfer speed_hz that is neither 0 nor the device speed is EINVAL.
- *   - bits_per_word is 0 or 8; tx_nbits and rx_nbits are 0 or 1 (no dual or
+ *   - bits_per_word is 0 or 8, and 16 in a message that only sends, on a chip whose SPI has 16-bit words (RP2350): the
+ *     words go out most significant bit first, so RGB565 pixels need no byte swap. tx_nbits and rx_nbits are 0 or 1 (no dual or
  *     quad I/O). delay_usecs is honoured up to SPIDEV_MAX_DELAY_US.
  *   - Only SPI_MODE_0..3 are accepted. SPI_CS_HIGH, SPI_LSB_FIRST, SPI_3WIRE,
  *     SPI_LOOP, SPI_NO_CS and SPI_READY are EINVAL. SPI_IOC_RD_LSB_FIRST reads 0.

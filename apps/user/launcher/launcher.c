@@ -419,12 +419,14 @@ static void render_home(ui_t *ui, bool whole)
         ui_carousel_redraw(ui, &s_car);
     }
     icon_pack_end();
-    char st[32];
+    char st[56];
     /* The bar is repainted whole only when the field changes width; a move rewrites it.
      * A trailing '+' on the total means the list hit MAX_APPS and more apps
      * exist than are shown (MAGIC-04) — the cap is visible, not silent. */
 #ifdef DUNEOS_HAVE_TOUCH
 #define BAR_KEYS "   "
+#elif defined(DUNEOS_HAVE_BOOT_KEY)
+#define BAR_KEYS "   Press next  Hold open  Twice back"
 #else
 #define BAR_KEYS "   < >  Enter"
 #endif

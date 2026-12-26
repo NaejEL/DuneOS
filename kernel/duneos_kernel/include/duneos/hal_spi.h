@@ -53,3 +53,6 @@ void duneos_hal_spi_dev_remove(duneos_hal_spi_dev_t *dev);
 /* Full-duplex transfer. tx_buf or rx_buf may be NULL. Returns 0 on success. */
 int  duneos_hal_spi_transfer(duneos_hal_spi_dev_t *dev,
                               const void *tx_buf, void *rx_buf, size_t len);
+
+/* `count` 16-bit words, most significant bit first: pixels as they are in memory. Only with CONFIG_DUNEOS_SPI_WORDS. */
+int  duneos_hal_spi_write_words(duneos_hal_spi_dev_t *dev, const uint16_t *words, size_t count);
