@@ -160,7 +160,9 @@ MUTATIONS = [
     ("a single list takes a write the FIFO cannot hold",
      [("n + 2u <= I2C_LL_FIFO_LEN)", "n + 2u <= I2C_LL_FIFO_LEN + 1u)")], ("S3", "P4")),
     ("the state machine is not reset after a NACK that aborts a write (P4, as ESP-IDF's driver does)",
-     [("        else if (!j->probe)\n", "        else if (0)\n")], ("P4",)),
+     [("            i2c_ll_master_fsm_rst(hw);\n#elif !LL_I2C_STOP_INDEP", "            (void)hw;\n#elif !LL_I2C_STOP_INDEP")], ("P4",)),
+    ("the controller is not reset after a NACK that aborts a write (S3, as ESP-IDF's driver does)",
+     [("            ll_i2c_recover(x, false);\n#endif\n    } else if (rc)", "            (void)x;\n#endif\n    } else if (rc)")], ("S3",)),
     ("the hardware reset does not run on the chip that has one",
      [("    i2c_ll_master_fsm_rst(x->hw);\n", "")], ("P4",)),
 ]

@@ -259,13 +259,19 @@ static void test_zero_length_touches_nothing(void)
     CHECK_INT(hw.start_count, 0);
 }
 
-/* ESP-IDF's driver resets the state machine after every failed transfer (i2c_master.c, `err:`); on the
- * ESP32-P4 a NACK that aborts a WRITE with bytes still to send otherwise leaves it unable to run the next
- * write-then-read. Only the state machine: no peripheral reset, no bus clear. */
-#if defined(FAKE_P4)
+/* ESP-IDF's driver resets the controller after every failed transfer (i2c_master.c, `err:`); on the
+ * ESP32-P4 and the ESP32-S3 a NACK that aborts a WRITE with bytes still to send otherwise leaves it unable to
+ * run the next write-then-read. The P4 resets only its state machine, the S3 the whole block (it has no
+ * state-machine reset): no bus clear on either. */
+#if defined(FAKE_P4) || defined(FAKE_S3)
 #define NACK_FSM_RESETS 1
 #else
 #define NACK_FSM_RESETS 0
+#endif
+#if defined(FAKE_S3)
+#define NACK_PERIPH_RESETS 1
+#else
+#define NACK_PERIPH_RESETS 0
 #endif
 
 static void test_an_absent_address(void)
@@ -279,7 +285,7 @@ static void test_an_absent_address(void)
     CHECK_INT(rd(0x33, 0, b, 2), -ENXIO);
     CHECK_INT(hw.bus_busy, 0);
     CHECK_INT(hw.rst_count + hw.fsm_rst_count, NACK_FSM_RESETS);
-    CHECK_INT(hw.rst_count, 0);
+    CHECK_INT(hw.rst_count, NACK_PERIPH_RESETS);
     clean("absent transfer");
     CHECK_INT(ll_i2c_probe(&x, 0x50, 50), 0);
     CHECK_INT(rd(0x50, 4, b, 2), 0);

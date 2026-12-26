@@ -457,11 +457,17 @@ static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
             ll_i2c_recover(x, true);
 #if LL_I2C_HW_RECOVER
         else if (!j->probe)
-            /* A NACK that aborts a WRITE with bytes still to send leaves the P4's state machine in a
-             * state where the next write-then-read fails (seen on the Guition: ESP-IDF's driver resets
+            /* A NACK that aborts a WRITE with bytes still to send leaves the controller in a state where
+             * the next write-then-read fails (seen on the Guition, an ESP32-P4: ESP-IDF's driver resets
              * the state machine after every failed transfer, i2c_master.c `err:`). The bus is already
              * idle here, so no bus clear. */
             i2c_ll_master_fsm_rst(hw);
+#elif !LL_I2C_STOP_INDEP
+        else if (!j->probe)
+            /* The same fault on the ESP32-S3 (seen on the T-Embed): ESP-IDF resets the whole block there
+             * (the !I2C_LL_SUPPORT_HW_FSM_RST branch of s_i2c_hw_fsm_reset), so the peripheral reset and
+             * the set-up, and no bus clear: the bus is idle. */
+            ll_i2c_recover(x, false);
 #endif
     } else if (rc) {
         ll_i2c_recover(x, true);

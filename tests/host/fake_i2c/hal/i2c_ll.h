@@ -89,7 +89,7 @@ typedef struct i2c_dev {
     uint64_t *clock, seg_cost_us;
     uint8_t mem[128][256], ptr[128];
     int nack_at_write[128];
-    /* The ESP32-P4's controller after a NACK that aborts a WRITE with bytes still to be sent (seen on the
+    /* The ESP32-P4's and the ESP32-S3's controller after a NACK that aborts a WRITE with bytes still to be sent (seen on the
      * Guition): every command list that starts with a START is NACKed until the state machine is reset;
      * a one-byte address probe lets the controller out of it, as ESP-IDF's probe does. */
     bool wedged;
@@ -186,7 +186,7 @@ static inline void i2c_ll_read_rxfifo(i2c_dev_t *hw, uint8_t *p, uint8_t n)
             (hw)->int_raw |= I2C_LL_INTR_MST_COMPLETE | I2C_LL_INTR_END_DETECT;               \
     } while (0)
 
-#if defined(FAKE_P4)
+#if defined(FAKE_P4) || defined(FAKE_S3)
 #define FAKE_WEDGE_IF_BYTES_LEFT(hw, c, k)  \
     do {                                    \
         if ((c).byte_num > (k) + 1u)        \
@@ -200,7 +200,7 @@ static inline bool i2c_ll_is_bus_busy(i2c_dev_t *hw) { return hw->bus_busy || hw
 
 static inline void fake_run_list(i2c_dev_t *hw)
 {
-#if defined(FAKE_P4)
+#if defined(FAKE_P4) || defined(FAKE_S3)
     if (hw->wedged && hw->cmd[0].op_code != I2C_LL_CMD_STOP) {
         const bool probe = hw->cmd[1].op_code == I2C_LL_CMD_WRITE && hw->cmd[1].byte_num == 1 &&
                            hw->cmd[2].op_code == I2C_LL_CMD_STOP;
@@ -321,6 +321,8 @@ static inline void i2c_ll_start_trans(i2c_dev_t *hw)
 static inline void fake_reset_registers(i2c_dev_t *hw)
 {
     hw->rst_count++;
+    if (hw->bus_busy)
+        hw->fsm_rst_while_busy++;
     hw->wedged = false;
     hw->master = hw->od = hw->arb = hw->fifo_mode = hw->ctrl_clock = hw->src_set = 0;
     hw->filter = hw->filter_set = hw->tout = 0;
