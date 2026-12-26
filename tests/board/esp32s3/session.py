@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The scheduler's test images on a CardPuter, one after the other, with no hand on the board (about three minutes).
 
-    python tests/board/esp32s3/session.py --usb 3-2 [--logs DIR]        with dbt's Python (it needs pyserial)
+    python tests/board/esp32s3/session.py --usb PATH [--logs DIR]       with dbt's Python (it needs pyserial)
 
 `--usb` is the physical USB port of the board: every DuneOS board has the same identity, and only the one there is
 touched. The images live in RAM, so DuneOS stays in flash. The order: bare and `reboot`, bringup, contract, clauses, then
@@ -122,7 +122,7 @@ def back_to_duneos(usb: str, ser, command: str, report, logs: Path):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--usb", required=True, help="the USB port path of the CardPuter, as `dbt` prints it (3-2)")
+    ap.add_argument("--usb", required=True, help="the USB port path of the CardPuter now, as `dbt` prints it (3-4.1)")
     ap.add_argument("--logs", type=Path, default=Path("."))
     a = ap.parse_args()
     marked = ROOT / ".duneos_board"

@@ -11,6 +11,7 @@
 #include <stdatomic.h>
 
 #include "soc/extmem_reg.h"
+#include "soc/gpio_reg.h"
 #include "soc/interrupt_core0_reg.h"
 #include "soc/interrupt_core1_reg.h"
 #include "soc/rtc_cntl_reg.h"
@@ -37,8 +38,7 @@
 #define IDLE_US      120000000u     /* nothing received after the verdict */
 #define FEED_US      100000u
 
-/* RTC watchdog, in ticks of its 136 kHz oscillator. Stage 0 counts double. Without CHIP_RESET_EN its reset keeps the
- * boot mode the USB lines latched, and an image loaded through USB serial/JTAG would come back to the ROM's loader. */
+/* RTC watchdog, in ticks of its 136 kHz oscillator. Stage 0 counts double. */
 #define RWDT_KEY       0x50D83AA1u
 #define RWDT_HZ        136000u
 #define RWDT_ACT_IRQ   1u
@@ -162,9 +162,12 @@ static void rwdt_arm(void)
     rwdt_set(RWDT_ACT_IRQ, 3u * RWDT_HZ, RWDT_ACT_CHIP, 10u * RWDT_HZ);
 }
 
+static void console_forget_pc(void);
+
 static __attribute__((noreturn)) void reset_to_flash(void)
 {
     trace_step(8u);
+    console_forget_pc();
     rwdt_set(RWDT_ACT_CHIP, RWDT_HZ / 100u, RWDT_ACT_CHIP, RWDT_HZ / 100u);
     for (;;) {
     }
@@ -185,6 +188,7 @@ static __attribute__((noreturn)) void reset_to_download(void)
 #define UART0_FIFO   0x60000000u
 #define UART0_STATUS 0x6000001Cu
 static void console_init(void) { }
+static void console_forget_pc(void) { }
 static bool console_pc(void) { return true; }
 static bool console_put(const char *s, uint32_t n)
 {
@@ -227,6 +231,16 @@ static void console_init(void)
         conf = (conf & ~USB_SERIAL_JTAG_PAD_PULL_OVERRIDE) | USB_SERIAL_JTAG_DP_PULLUP;
         R(USB_SERIAL_JTAG_CONF0_REG) = conf;
     }
+}
+
+/* The block keeps the serial lines the PC last set across a reset of the chip, and they can choose the ROM's loader.
+ * Unplugged, then held in reset, it has forgotten them when the chip starts again. */
+static void console_forget_pc(void)
+{
+    uint32_t conf = R(USB_SERIAL_JTAG_CONF0_REG) & ~(USB_SERIAL_JTAG_DP_PULLUP | USB_SERIAL_JTAG_DM_PULLUP);
+    R(USB_SERIAL_JTAG_CONF0_REG) = conf | USB_SERIAL_JTAG_PAD_PULL_OVERRIDE;
+    wait_us(50000u);
+    R(SYSTEM_PERIP_RST_EN1_REG) |= SYSTEM_USB_DEVICE_RST;
 }
 
 /* The PC sends a frame every millisecond while the cable is there. */
@@ -589,8 +603,8 @@ void image_start0(void)
                      before.image, g_steps[before.step], before.doing, (unsigned)before.fault_cause,
                      (unsigned)before.fault_pc, (unsigned)before.cause);
     }
-    image_printf("reset cause %u, SYSCLK %08x, CPU_PER %08x, USB %08x, OPTION1 %08x\r\n", (unsigned)cause,
-                 (unsigned)clk0, (unsigned)per0, (unsigned)usb0, (unsigned)option1);
+    image_printf("reset cause %u, strapping %02x, SYSCLK %08x, CPU_PER %08x, USB %08x, OPTION1 %08x\r\n", (unsigned)cause,
+                 (unsigned)R(GPIO_STRAP_REG), (unsigned)clk0, (unsigned)per0, (unsigned)usb0, (unsigned)option1);
     image_printf("watchdogs found: TIMG0 %08x, TIMG1 %08x, RTC %08x\r\n", (unsigned)wdt0, (unsigned)wdt1, (unsigned)rwdt0);
     image_printf("clock: %u MHz from the ROM, now %u MHz\r\n", (unsigned)mhz0, (unsigned)mhz1);
     image_describe();
