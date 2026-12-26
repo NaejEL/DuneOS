@@ -22,6 +22,7 @@ cheap even over SPI.
 | `ui_carousel` | `<duneos/ui_carousel.h>` | the launcher's coverflow icon strip, reusable by any picker |
 | `ui_action_menu` | `<duneos/ui_action_menu.h>` | a short verb menu opened on `INPUT_INTENT_MENU` |
 | `ui_pager` | `<duneos/ui_pager.h>` | a scrollable read-only text view |
+| `ui_step` | `<duneos/ui_step.h>` | the next place in a list of your own: it stops at the ends, and starts again after the last one on a board whose one button only says "next" |
 | `ui_hexview` | `<duneos/ui_hexview.h>` | a scrollable hexdump of a byte buffer |
 | `ui_wave` | `<duneos/ui_wave.h>` | a digital-timing (logic-analyzer) chronogram |
 | `ui_text_entry` | `<duneos/ui_text_entry.h>` | portable "ask for a string": line editor or on-screen keyboard |
