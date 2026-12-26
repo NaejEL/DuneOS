@@ -390,10 +390,14 @@ static bool flash_survives_kills(void)
         if (osal_task_create(&cfg, &h) != 0) {
             return false;
         }
-        osal_delay_ms(1u + i % 5u);
+        for (unsigned ms = 0; ms < 1000u && s_flash_reads == before; ms++) {
+            osal_delay_ms(1);
+        }
+        const bool reads = s_flash_reads != before;
+        osal_delay_ms(i % 3u);
         osal_task_delete(h);
         uint32_t word = 0;
-        stuck += esp_flash_read(NULL, &word, 0x1000, sizeof word) != ESP_OK || s_flash_reads == before;
+        stuck += esp_flash_read(NULL, &word, 0x1000, sizeof word) != ESP_OK || !reads;
     }
     klog_i(TAG, "OSAL-CONFORMANCE-FLASH-KILLS reads=%u stuck=%u %s", s_flash_reads, stuck, stuck == 0u ? "PASS" : "FAIL");
     printf("OSAL-CONFORMANCE-FLASH-KILLS reads=%u stuck=%u %s\n", s_flash_reads, stuck, stuck == 0u ? "PASS" : "FAIL");
