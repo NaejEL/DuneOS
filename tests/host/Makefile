@@ -830,6 +830,20 @@ test_hal_ll_uart: test_hal_ll_uart.c $(UARTLL_BUILD)/hal_uart_under_test.c $(KSR
 	$(CC) $(CFLAGS) -pthread -Istubs_uart_ll -I$(UARTLL_BUILD) -I$(ROOT)/arch/xtensa_esp32s3/hal -I$(KINC) test_hal_ll_uart.c \
 	    $(KSRC)/osal_pthread.c -o $@
 
+# The shipped hal_adc.c, staged so that its quoted ll_idf.h is the stand-in, on the two chips it serves.
+ADCLL_BUILD := build_hal_ll_adc
+TESTS += test_hal_ll_adc_esp32 test_hal_ll_adc_s3
+$(ADCLL_BUILD)/hal_adc_under_test.c: $(ROOT)/arch/xtensa_esp32s3/hal/hal_adc.c
+	mkdir -p $(ADCLL_BUILD)
+	cp $< $@
+ADCLL_DEPS := test_hal_ll_adc.c $(ADCLL_BUILD)/hal_adc_under_test.c $(KINC)/duneos/hal_adc.h \
+              $(wildcard stubs_adc_ll/*.h stubs_adc_ll/*/*.h) tassert.h
+ADCLL_INC  := -Istubs_adc_ll -I$(ADCLL_BUILD) -I$(ROOT)/arch/xtensa_esp32s3/hal -I$(KINC)
+test_hal_ll_adc_esp32: $(ADCLL_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_ESP32 $(ADCLL_INC) test_hal_ll_adc.c -o $@
+test_hal_ll_adc_s3: $(ADCLL_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_ESP32S3 $(ADCLL_INC) test_hal_ll_adc.c -o $@
+
 # The pad calls of the HAL files (ll_pad.h) over the stub pad LL of stubs_uart_ll, with the ESP32-P4
 # USB-bit model: nothing may write a USB controller's bit on GPIO24-27 while the PHYs are swapped.
 TESTS += test_hal_ll_pad

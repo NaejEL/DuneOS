@@ -2,7 +2,7 @@
  * duneos/hal_adc.h — DuneOS Hardware Interface: ADC (analog-to-digital converter)
  *
  * Pure-C public API.  No ESP-IDF types, no proprietary headers.
- * Implementation: arch/xtensa_esp32s3/hal/hal_adc.c (ESP-IDF adc_oneshot).
+ * Implementation: arch/xtensa_esp32s3/hal/hal_adc.c.
  */
 #pragma once
 
@@ -57,7 +57,8 @@ int duneos_hal_adc_read(duneos_hal_adc_t *adc, int *raw_out);
  * voltage at the ADC pin, in millivolts, through *pin_mv_out.
  * Returns 0 on success, -errno on failure: -EINVAL for a NULL argument,
  * -ENOTSUP when the chip has no usable calibration (reported once by
- * duneos_hal_adc_init), -EIO on a hardware error.
+ * duneos_hal_adc_init), -ETIMEDOUT when the conversion never completes, -EIO
+ * on any other hardware error (ADC2 is WiFi's, for one).
  */
 int duneos_hal_adc_read_mv(duneos_hal_adc_t *adc, int *pin_mv_out);
 

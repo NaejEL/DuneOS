@@ -1,124 +1,188 @@
 /*
- * arch/xtensa_esp32s3/hal/hal_adc.c — ESP-IDF implementation of duneos/hal_adc.h
- *
- * Uses esp_adc/adc_oneshot.h internally.  No ESP-IDF types cross the public boundary.
- *
- * unit_id convention: 1 = ADC1, 2 = ADC2 (1-based, matches chip naming).
- * ESP-IDF adc_unit_t is 0-based internally (ADC_UNIT_1=0, ADC_UNIT_2=1).
+ * duneos/hal_adc.h on the RTC controller of the SAR ADC (hal/adc_ll.h), for the ESP32 and the ESP32-S3.
+ * Every conversion programs the whole controller, so nothing is assumed from the previous owner.
  */
 #include "duneos/hal_adc.h"
 #include "duneos/klog.h"
 
-#include "esp_adc/adc_oneshot.h"
-#include "esp_adc/adc_cali.h"
-#include "esp_adc/adc_cali_scheme.h"
+#include "hal_gpio_priv.h"
+#include "ll_idf.h"
+
+#include "esp_rom_sys.h"
+#include "hal/adc_ll.h"
+#include "hal/adc_periph.h"
+#include "soc/soc_caps.h"
+#if CONFIG_IDF_TARGET_ESP32
+#include "hal/dac_ll.h"
+#endif
 
 #include <errno.h>
 #include <stdlib.h>
 
+#if !CONFIG_IDF_TARGET_ESP32 && !CONFIG_IDF_TARGET_ESP32S3
+#error "This chip's one-shot conversion has another start and clock sequence: build hal_adc_idf.c"
+#endif
+
+/* Spent with interrupts off, and only when the ADC is dead: a conversion takes tens of microseconds. */
+#define CONVERT_TIMEOUT_US 1000
+
 static const char *TAG = "duneos/hal_adc";
 
 struct duneos_hal_adc_s {
-    adc_oneshot_unit_handle_t handle;
-    adc_channel_t             channel;
-    adc_cali_handle_t         cali;
+    adc_cali_handle_t cali;
+    uint8_t           unit;
+    uint8_t           channel;
+    uint8_t           atten;
+    uint8_t           bits;
 };
 
-static esp_err_t cali_create(adc_unit_t unit, adc_channel_t ch, adc_atten_t atten,
-                             adc_bitwidth_t bits, adc_cali_handle_t *out)
+#if CONFIG_IDF_TARGET_ESP32
+/* The DAC drives the pads it shares with ADC2, and follows ADC1's conversions by default. */
+static void dac_quiet(adc_unit_t unit, adc_channel_t channel)
 {
-#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
-    adc_cali_curve_fitting_config_t cc = {
-        .unit_id  = unit,
-        .chan     = ch,
-        .atten    = atten,
-        .bitwidth = bits,
-    };
-    return adc_cali_create_scheme_curve_fitting(&cc, out);
-#elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED
-    (void)ch;
-    adc_cali_line_fitting_config_t lc = {
-        .unit_id  = unit,
-        .atten    = atten,
-        .bitwidth = bits,
-    };
-    return adc_cali_create_scheme_line_fitting(&lc, out);
+    if (unit == ADC_UNIT_1)
+        dac_ll_sync_by_adc(false);
+    else if (channel == ADC_CHANNEL_8)
+        dac_ll_pad_power_down(DAC_CHAN_0);
+    else if (channel == ADC_CHANNEL_9)
+        dac_ll_pad_power_down(DAC_CHAN_1);
+}
+#endif
+
+static void controller_setup(const duneos_hal_adc_t *adc)
+{
+    const adc_unit_t unit = (adc_unit_t)adc->unit;
+    const adc_channel_t channel = (adc_channel_t)adc->channel;
+    const adc_atten_t atten = (adc_atten_t)adc->atten;
+
+#if CONFIG_IDF_TARGET_ESP32
+    adc_ll_hall_disable();
+    adc_ll_amp_disable();
+    dac_quiet(unit, channel);
+#endif
+    adc_ll_set_sar_clk_div(unit, ADC_LL_SAR_CLK_DIV_DEFAULT(unit));
+    if (unit == ADC_UNIT_2)
+        adc_ll_pwdet_set_cct(ADC_LL_PWDET_CCT_DEFAULT);
+    adc_oneshot_ll_output_invert(unit, ADC_LL_DATA_INVERT_DEFAULT(unit));
+    adc_oneshot_ll_set_atten(unit, channel, atten);
+    adc_oneshot_ll_set_output_bits(unit, (adc_bitwidth_t)adc->bits);
+    adc_oneshot_ll_set_channel(unit, channel);
+#if SOC_ADC_ARBITER_SUPPORTED
+    adc_ll_set_controller(unit, unit == ADC_UNIT_2 ? ADC_LL_CTRL_ARB : ADC_LL_CTRL_RTC);
+    const adc_arbiter_t arb = ADC_ARBITER_CONFIG_DEFAULT();
+    adc_ll_set_arbiter_work_mode(arb.mode);
+    adc_ll_set_arbiter_priority(arb.rtc_pri, arb.dig_pri, arb.pwdet_pri);
 #else
-    (void)unit; (void)ch; (void)atten; (void)bits; (void)out;
-    return ESP_ERR_NOT_SUPPORTED;
+    adc_ll_set_controller(unit, ADC_LL_CTRL_RTC);
+#endif
+#if SOC_ADC_CALIBRATION_V1_SUPPORTED
+    adc_ll_calibration_init(unit);
+    ll_adc_init_code_apply(unit, atten);
 #endif
 }
 
-static void cali_delete(adc_cali_handle_t cali)
+static int conversion_run(adc_unit_t unit, int *raw_out)
 {
-#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
-    adc_cali_delete_scheme_curve_fitting(cali);
-#elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED
-    adc_cali_delete_scheme_line_fitting(cali);
-#else
-    (void)cali;
-#endif
+    const uint32_t done = unit == ADC_UNIT_1 ? ADC_LL_EVENT_ADC1_ONESHOT_DONE
+                                             : ADC_LL_EVENT_ADC2_ONESHOT_DONE;
+    uint32_t left = CONVERT_TIMEOUT_US;
+
+    /* adc_oneshot_ll_start() waits for ADC1 to be idle with no limit. */
+    while (unit == ADC_UNIT_1 && HAL_FORCE_READ_U32_REG_FIELD(SENS.sar_slave_addr1, meas_status) != 0) {
+        if (left-- == 0) return -ETIMEDOUT;
+        esp_rom_delay_us(1);
+    }
+    adc_oneshot_ll_start(unit, true);
+    while (!adc_oneshot_ll_get_event(done)) {
+        if (left-- == 0) return -ETIMEDOUT;
+        esp_rom_delay_us(1);
+    }
+
+    const uint32_t raw = adc_oneshot_ll_get_raw_result(unit);
+    if (!adc_oneshot_ll_raw_check_valid(unit, raw)) return -EIO;
+    *raw_out = (int)raw;
+    return 0;
+}
+
+static int convert(const duneos_hal_adc_t *adc, int *raw_out)
+{
+    const adc_unit_t unit = (adc_unit_t)adc->unit;
+
+    if (!ll_adc_try_lock(unit)) return -EIO;
+    LL_RTC_ENTER();
+    ll_adc_analog_clock(true);
+    controller_setup(adc);
+    int rc = conversion_run(unit, raw_out);
+    ll_adc_analog_clock(false);
+    LL_RTC_EXIT();
+    ll_adc_unlock(unit);
+    return rc;
 }
 
 duneos_hal_adc_t *duneos_hal_adc_init(const duneos_hal_adc_config_t *cfg)
 {
-    if (!cfg || cfg->unit_id < 1) return NULL;
+    if (!cfg || cfg->unit_id < 1 || cfg->unit_id > SOC_ADC_PERIPH_NUM) return NULL;
 
-    duneos_hal_adc_t *adc = calloc(1, sizeof(*adc));
-    if (!adc) return NULL;
-
-    adc->channel = (adc_channel_t)cfg->channel;
-
-    /* board.yaml / board_config.h use 1-based ADC unit numbers; ESP-IDF is 0-based */
-    adc_oneshot_unit_init_cfg_t unit_cfg = {
-        .unit_id = (adc_unit_t)(cfg->unit_id - 1),
-    };
-    if (adc_oneshot_new_unit(&unit_cfg, &adc->handle) != ESP_OK) {
-        klog_e(TAG, "adc_oneshot_new_unit(unit=%u) failed", (unsigned)cfg->unit_id);
-        free(adc);
+    const uint32_t unit = cfg->unit_id - 1;
+    const uint32_t bits = cfg->bitwidth ? cfg->bitwidth : SOC_ADC_RTC_MAX_BITWIDTH;
+    if (cfg->channel >= (uint32_t)SOC_ADC_CHANNEL_NUM(unit) ||
+        bits < SOC_ADC_RTC_MIN_BITWIDTH || bits > SOC_ADC_RTC_MAX_BITWIDTH) {
+        klog_e(TAG, "ADC%u has no channel %u of %u bits", (unsigned)cfg->unit_id,
+               (unsigned)cfg->channel, (unsigned)bits);
         return NULL;
     }
 
-    static const adc_atten_t atten_map[] = {
+    static const uint8_t atten_map[] = {
         [DUNEOS_ADC_ATTEN_0DB]  = ADC_ATTEN_DB_0,
         [DUNEOS_ADC_ATTEN_2DB5] = ADC_ATTEN_DB_2_5,
         [DUNEOS_ADC_ATTEN_6DB]  = ADC_ATTEN_DB_6,
         [DUNEOS_ADC_ATTEN_12DB] = ADC_ATTEN_DB_12,
     };
-    adc_oneshot_chan_cfg_t ch_cfg = {
-        .atten    = atten_map[cfg->atten & 3],
-        .bitwidth = cfg->bitwidth ? (adc_bitwidth_t)cfg->bitwidth : ADC_BITWIDTH_DEFAULT,
-    };
-    if (adc_oneshot_config_channel(adc->handle, adc->channel, &ch_cfg) != ESP_OK) {
-        klog_e(TAG, "adc_oneshot_config_channel(ch=%u) failed", (unsigned)cfg->channel);
-        adc_oneshot_del_unit(adc->handle);
+    duneos_hal_adc_t *adc = calloc(1, sizeof(*adc));
+    if (!adc) return NULL;
+    adc->unit    = (uint8_t)unit;
+    adc->channel = (uint8_t)cfg->channel;
+    adc->atten   = atten_map[cfg->atten & 3];
+    adc->bits    = (uint8_t)bits;
+
+    if (hal_gpio_analog(adc_channel_io_map[unit][cfg->channel]) != 0) {
         free(adc);
         return NULL;
     }
+    ll_adc_power(true);
 
-    esp_err_t cerr = cali_create(unit_cfg.unit_id, adc->channel, ch_cfg.atten,
-                                 ch_cfg.bitwidth, &adc->cali);
-    if (cerr != ESP_OK) {
+    /* On a chip with no calibration in efuse, loading the init code runs conversions with no limit. */
+    int raw;
+    if (convert(adc, &raw) == -ETIMEDOUT) {
+        klog_e(TAG, "ADC%u does not convert", (unsigned)cfg->unit_id);
+        ll_adc_power(false);
+        free(adc);
+        return NULL;
+    }
+    ll_adc_init_code_load((adc_unit_t)unit, (adc_atten_t)adc->atten);
+
+    esp_err_t err = ll_adc_cali_create((adc_unit_t)unit, (adc_channel_t)adc->channel,
+                                       (adc_atten_t)adc->atten, (adc_bitwidth_t)bits, &adc->cali);
+    if (err != ESP_OK) {
         adc->cali = NULL;
         klog_w(TAG, "adc calibration unavailable (%s): millivolt reads will fail",
-               esp_err_to_name(cerr));
+               esp_err_to_name(err));
     }
-
     return adc;
 }
 
 void duneos_hal_adc_deinit(duneos_hal_adc_t *adc)
 {
     if (!adc) return;
-    if (adc->cali) cali_delete(adc->cali);
-    adc_oneshot_del_unit(adc->handle);
+    if (adc->cali) ll_adc_cali_delete(adc->cali);
+    ll_adc_power(false);
     free(adc);
 }
 
 int duneos_hal_adc_read(duneos_hal_adc_t *adc, int *raw_out)
 {
     if (!adc || !raw_out) return -1;
-    return adc_oneshot_read(adc->handle, adc->channel, raw_out) == ESP_OK ? 0 : -1;
+    return convert(adc, raw_out) == 0 ? 0 : -1;
 }
 
 int duneos_hal_adc_read_mv(duneos_hal_adc_t *adc, int *pin_mv_out)
@@ -127,6 +191,7 @@ int duneos_hal_adc_read_mv(duneos_hal_adc_t *adc, int *pin_mv_out)
     if (!adc->cali) return -ENOTSUP;
 
     int raw = 0;
-    if (adc_oneshot_read(adc->handle, adc->channel, &raw) != ESP_OK) return -EIO;
+    int rc = convert(adc, &raw);
+    if (rc != 0) return rc;
     return adc_cali_raw_to_voltage(adc->cali, raw, pin_mv_out) == ESP_OK ? 0 : -EIO;
 }

@@ -119,3 +119,88 @@ static inline esp_err_t ll_intr_free(intr_handle_t handle)
 {
     return esp_intr_free(handle);
 }
+
+#if CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_private/adc_share_hw_ctrl.h"
+#include "esp_private/esp_sleep_internal.h"
+#include "esp_private/regi2c_ctrl.h"
+#include "esp_private/sar_periph_ctrl.h"
+
+/* On the ESP32 WiFi holds ADC2's lock for as long as it runs. On the ESP32-S3 it never takes it: the
+ * hardware arbiter gives ADC2 to the PHY first and flags the sample that lost. ADC1 is free on both. */
+static inline bool ll_adc_try_lock(adc_unit_t unit)
+{
+    return adc_lock_try_acquire(unit) == ESP_OK;
+}
+
+static inline void ll_adc_unlock(adc_unit_t unit)
+{
+    (void)adc_lock_release(unit);
+}
+
+/* The SAR power is one count shared with the PHY's power detector. */
+static inline void ll_adc_power(bool on)
+{
+    if (!on) {
+        sar_periph_ctrl_adc_oneshot_power_release();
+        return;
+    }
+    sar_periph_ctrl_adc_oneshot_power_acquire();
+#if CONFIG_IDF_TARGET_ESP32
+    (void)esp_sleep_sub_mode_force_disable(ESP_SLEEP_ANALOG_LOW_POWER_MODE);
+#endif
+}
+
+static inline void ll_adc_analog_clock(bool on)
+{
+    if (on) {
+        ANALOG_CLOCK_ENABLE();
+    } else {
+        ANALOG_CLOCK_DISABLE();
+    }
+}
+
+/* The offset code of a unit and attenuation, from efuse; ESP-IDF's constructor that loads them all is
+ * linked only with its one-shot driver. */
+static inline void ll_adc_init_code_load(adc_unit_t unit, adc_atten_t atten)
+{
+#if SOC_ADC_CALIBRATION_V1_SUPPORTED
+    adc_calc_hw_calibration_code(unit, atten);
+#else
+    (void)unit; (void)atten;
+#endif
+}
+
+#if SOC_ADC_CALIBRATION_V1_SUPPORTED
+static inline void ll_adc_init_code_apply(adc_unit_t unit, adc_atten_t atten)
+{
+    adc_set_hw_calibration_code(unit, atten);
+}
+#endif
+
+static inline esp_err_t ll_adc_cali_create(adc_unit_t unit, adc_channel_t channel, adc_atten_t atten,
+                                           adc_bitwidth_t bits, adc_cali_handle_t *out)
+{
+#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
+    const adc_cali_curve_fitting_config_t cfg = {
+        .unit_id = unit, .chan = channel, .atten = atten, .bitwidth = bits,
+    };
+    return adc_cali_create_scheme_curve_fitting(&cfg, out);
+#else
+    (void)channel;
+    const adc_cali_line_fitting_config_t cfg = { .unit_id = unit, .atten = atten, .bitwidth = bits };
+    return adc_cali_create_scheme_line_fitting(&cfg, out);
+#endif
+}
+
+static inline void ll_adc_cali_delete(adc_cali_handle_t cali)
+{
+#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
+    (void)adc_cali_delete_scheme_curve_fitting(cali);
+#else
+    (void)adc_cali_delete_scheme_line_fitting(cali);
+#endif
+}
+#endif

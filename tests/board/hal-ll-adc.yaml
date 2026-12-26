@@ -1,0 +1,62 @@
+# Profiles: cardputer-default
+# The battery read 100 times with WiFi off, then 100 times associated (wpa_supplicant's saved network must be
+# in reach). Run it on the shipped kernel, then on DUNEOS_HAL_ADC_BACKEND=idf, same session, same power source:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-adc.yaml --usb <port> --log adc-<ll|idf>.log
+# Medians in microvolts of the pack, one line per phase; the two logs must agree within 10000:
+#   awk '/^wifi-/{p=$1} /^[0-9]+\r?$/{print p,$1+0}' adc-ll.log | sort -k1,1 -k2,2n |
+#     awk '{v[$1,++n[$1]]=$2} END{for(p in n) print p,n[p],v[p,int((n[p]+1)/2)]}'
+description: 200 readings of the ADC battery, with WiFi off and associated.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: klog
+    this_boot: true
+    alerts: none
+    expect:
+      - 'adc_simple battery: unit=1 ch=9'
+  - kind: run
+    command: stop wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: echo wifi-off
+  - kind: repeat
+    count: 4
+    steps:
+      - kind: run
+        command: for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do cat /sys/class/power_supply/battery/voltage_now; done
+        timeout: 90
+        expect:
+          - '^[34]\d{6}$'
+        expect_not:
+          - 'cat:|rror|timed out'
+  - kind: run
+    command: start wpa_supplicant
+  - kind: sleep
+    seconds: 40
+  - kind: run
+    command: wpa_cli status
+    expect:
+      - 'wpa_state=COMPLETED'
+  - kind: run
+    command: echo wifi-on
+  - kind: repeat
+    count: 4
+    steps:
+      - kind: run
+        command: for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do cat /sys/class/power_supply/battery/voltage_now; done
+        timeout: 90
+        expect:
+          - '^[34]\d{6}$'
+        expect_not:
+          - 'cat:|rror|timed out'
+  - kind: run
+    command: wpa_cli status
+    expect:
+      - 'wpa_state=COMPLETED'
+  - kind: klog
+    this_boot: true
+    alerts: none
