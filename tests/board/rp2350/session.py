@@ -79,6 +79,8 @@ def wait_gone(ser, command: bytes, seconds: float, comports=None) -> str:
     """Sends the command and reads until the board's port goes away (the read fails, or the port is no longer listed).
     Reopening the port that is about to leave raises on the PC, so nothing is reopened here."""
     port = ser.port if hasattr(ser, "port") else None
+    ser.write(b"\r")   # ends whatever a PC service typed into the port
+    time.sleep(0.2)
     ser.write(command)
     end = time.time() + seconds
     text = ""

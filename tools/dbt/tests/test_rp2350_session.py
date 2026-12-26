@@ -85,7 +85,9 @@ class Board:
         return PtyPort(path, self.ports[path])
 
     def run(self):
-        command = os.read(self.master["/fake/1"], 100)
+        command = b""
+        while not command.strip():
+            command = os.read(self.master["/fake/1"], 100)
         os.write(self.master["/fake/1"], b"reply to " + command)
         time.sleep(0.3)
         self.dead.add("/fake/1")
