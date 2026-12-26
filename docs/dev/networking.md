@@ -26,7 +26,7 @@ The hardware address of an Ethernet port is `SIOCGIFHWADDR`, and whether its cab
 
 `eth0` is a normal interface: it is listed before its cable is plugged in, keeps its address method, static address, netmask, metric and gateway across any number of unplugs and replugs, and a replug on a DHCP interface starts the client again. `ifconfig eth0 down` stops the port, powers its PHY down and gives its frame buffers back, and `ifconfig eth0 up` starts it again. A frame lost because no buffer was free is counted in `dropped`.
 
-On a board whose ESP32 makes the 50 MHz clock of the Ethernet PHY (`clk_mode: ETH_CLOCK_GPIO16_OUT` or `GPIO17_OUT`, as on the KinCony A16), Ethernet is not reliable while WiFi runs: item 3.22 of Espressif's errata for the ESP32, which no setting avoids. The kernel log says so once when both are up. Use one or the other on such a board.
+On a board whose ESP32 makes the 50 MHz clock of the Ethernet PHY (`clk_mode: ETH_CLOCK_GPIO16_OUT` or `GPIO17_OUT`, as on the KinCony A16), Ethernet is not reliable while WiFi runs: item 3.22 of Espressif's errata for the ESP32, which no setting avoids. The kernel log says so once when both are up. A KinCony A16 ran both at room temperature for some minutes with no error, no lost frame and no link drop; nothing longer or warmer was tried, so a system that must not lose its network uses one or the other.
 
 The device node `/dev/eth0` (`ETH_GET_MAC`, `ETH_GET_LINK_STATUS` from `<duneos/eth_ioctl.h>`) and the `duneos_eth_get_info` export are **deprecated**: Linux has neither. They still work, for apps built against that header, and go in the next release that changes the ABI. Use the faces above.
 

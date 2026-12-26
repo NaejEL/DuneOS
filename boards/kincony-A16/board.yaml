@@ -47,7 +47,8 @@ board:
       phy_mdio_pin: 18
       # The ESP32 makes the 50 MHz clock: GPIO17 goes to the LAN8720A's CLKIN, which has no crystal
       # (KC868-A16 schematic, net CLK_NET). Espressif's erratum CLK-3.22: that clock is unstable while
-      # WiFi runs. On this board use Ethernet with WiFi off, or WiFi alone.
+      # WiFi runs. Both ran here at room temperature for some minutes with no error, no lost frame and
+      # no link drop (2026-12-27); not tried longer or warmer.
       clk_mode: ETH_CLOCK_GPIO17_OUT
       interface: rmii
 
