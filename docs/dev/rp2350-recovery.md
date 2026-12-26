@@ -33,6 +33,16 @@ runs DuneOS, `dbt` sends it to the drive first, so only the very first load need
 with `--port` or `--usb`. The drive must be mounted by the desktop. `/data` is never written.
 The shell is on the USB serial port (`dbt shell run "ps"`).
 
+## What the flash costs a running board
+
+The kernel runs from flash, and the flash cannot be read while something else uses its lines:
+
+- a write or an erase stops both cores, interrupts included: about 0.5 ms for a 256-byte page, 45 ms for a 4 KB sector;
+- where the BOOT key is an input (`pin: boot` in `board.yaml`), it is looked at every 15 ms, which stops both cores for
+  some 30 microseconds. `klog` gives the time measured at the start.
+
+An interrupt that comes in the meantime waits. DMA between memory and a peripheral goes on.
+
 ## The bare images
 
 ```bash

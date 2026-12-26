@@ -13,9 +13,9 @@
 #include "hardware/regs/sio.h"
 
 #define SS_CTRL     RP2350_REG(IO_QSPI_BASE + IO_QSPI_GPIO_QSPI_SS_CTRL_OFFSET)
-/* About 5 us at 150 MHz: the pad's weak pull-up has to raise the line, and the flash controller to end the burst it
+/* About 5 us at 150 MHz, 8 cycles a loop: the pad's weak pull-up has to raise the line, and the flash controller to end the burst it
  * keeps open for up to 192 cycles after a read. */
-#define SETTLE_LOOPS 250u
+#define SETTLE_LOOPS 100u
 
 RP2350_IN_RAM static bool look(void)
 {

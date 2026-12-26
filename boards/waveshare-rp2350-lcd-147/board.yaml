@@ -42,8 +42,7 @@ board:
       # source: SCH table LCD_CLK GPIO18
       clk_pin: 18
       role: raw
-      # source: DEMO DEV_Config.c spi_init 30 MHz
-      max_freq_hz: 30000000
+      max_freq_hz: 37500000
 
   display:
     driver: st7789
@@ -63,8 +62,9 @@ board:
     # cathode to ground: high is on (SCH LCD, Q1).
     backlight:
       mode: switch
-    # source: DEMO DEV_Config.c spi_init 30 MHz
-    freq_hz: 30000000
+    # source: ST7789V3 specification, serial write clock of 16 ns at least (62.5 MHz); 37.5 is the chip's next step
+    # above the demo's 30, which its dividers bring down to 25
+    freq_hz: 37500000
     # Lying down with the USB socket on the right (3: on the left). Bench 2026-12-26: held that way, the upright
     # picture's top left corner is at the bottom left.
     rotation: 1

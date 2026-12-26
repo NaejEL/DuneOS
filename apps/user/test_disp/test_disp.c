@@ -8,7 +8,9 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <errno.h>
 #include <fcntl.h>
+#include <string.h>
 
 #include "duneos/board.h"
 #include "duneos/disp.h"
@@ -78,7 +80,8 @@ void app_main(void)
 {
     disp_ctx_t *d = disp_open();
     if (!d) {
-        dprintf(STDOUT_FILENO, "test_disp: the display did not open\n");
+        dprintf(STDOUT_FILENO, "test_disp: the display did not open: %s%s\n", strerror(errno),
+                errno == EBUSY ? " (another app holds it: stop launcher)" : "");
         duneos_exit(1);
     }
     int w = disp_width(d), h = disp_height(d);
