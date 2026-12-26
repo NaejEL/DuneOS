@@ -27,6 +27,7 @@ Plain ESP32:
 | Board | Profiles | What runs | Waits on a board |
 | --- | --- | --- | --- |
 | `m5stack-core` | `m5stack-core-default`, `m5stack-core-netram` | `uart_shell` on the CP2104 port, the 320x240 display apps, three buttons, WiFi, `bala` for the M5Bala base; headless smoke 21/21 on 2026-12-20 | Owner check AC17, the bala sessions, the NET-FIX-01 station points |
+| `lilygo-t-watch-2020-v1` | `lilygo-t-watch-2020-v1-default` | `uart_shell` on the CP2104 port, launcher and apps in flash, touch, WiFi | First boot, then the touch session |
 | `kincony-A16` | `kincony-a16-default` | UART shell, WiFi, Ethernet, 4x PCF8574 | Not on the bench; NET-CORE-02b needs it |
 
 ESP32-P4 and RISC-V:

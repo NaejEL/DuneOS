@@ -18,7 +18,8 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
-- Boards: Guition JC4880P443C (ESP32-P4: screen, touch, SD, audio, WiFi through its ESP32-C6) and M5Stack Core.
+- Boards: Guition JC4880P443C (ESP32-P4: screen, SD, audio, WiFi through its ESP32-C6), M5Stack Core and LilyGO T-Watch 2020 V1.
+- Touch screens: tap, swipe and long press drive every app, and the launcher follows the finger.
 - Deep sleep and wake locks: `/dev/power` and the `power` command.
 - Access point, addressing and DHCP: `hostapd`, `dnsmasq`, `ifup`.
 - `/bin/sh` scripts: jobs, functions, positional parameters, subshells.
