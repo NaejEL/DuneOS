@@ -523,8 +523,9 @@ bool dsched_gate_locked(dsched_irq_t *s)
         dsched_relock(s);
         /* An unmasked caller was switched away inside the relock, which adds one to its core's epoch. A core
          * that did not switch is masked by the caller's own section: the switch cannot come, and the core that
-         * stopped this task waits for it with its interrupts off. */
-        if (dsched_g.core[c].epoch == epoch) {
+         * stopped this task waits for it with its interrupts off. The epoch is 16 bits and wraps: a task that was
+         * resumed meanwhile is READY and goes round again. */
+        if (dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {
             return false;
         }
     }
