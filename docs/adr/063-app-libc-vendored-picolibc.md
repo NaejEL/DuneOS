@@ -1,6 +1,6 @@
 # ADR 063 — The app libc is a vendored, TLS-free PicoLibc; the kernel keeps the SDK's
 
-**Status:** Proposed · 2026-12-17 — accepted once the extended `test_posix_libc` board run passes on both boards (`specs/SPEC-osal-03-picolibc.md`, AC13).
+**Status:** Proposed · 2026-12-17 — accepted once the extended `test_posix_libc` board run passes on both boards (AC13).
 
 ## Context
 

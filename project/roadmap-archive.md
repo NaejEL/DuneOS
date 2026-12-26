@@ -49,7 +49,7 @@ A Yocto without Yocto's complexity. The central concept is the **profile**: a YA
   - `duneos.yaml`: the `icon:` field is recognised (string ≤ 64 chars), with parse validation and a warning on unknown keys (typo guard). Embedded as-is in the JSON manifest; no ABI bump (consumed by the future launcher).
   - `dbt` TUI: a `SplashScreen` with an ASCII "DuneOS" wordmark + desert tagline, 1 s at startup, dismissable by any key. Can be suppressed through `DUNEOS_TUI_NO_SPLASH=1` (CI).
 
-- [x] **25.7 — Headless board shell (`dbt shell`)** (owner, 2026-12-14; [spec](../specs/SPEC-25-7-dbt-shell-run.md))
+- [x] **25.7 — Headless board shell (`dbt shell`)** (owner, 2026-12-14; spec)
   - Delivered on the host: `dbt shell run "<cmd>"` (output, `[exit N]`, exit 0..123 / 1 / 124 timeout / 125 dbt error), `wait`, `klog [--this-boot]`, `script FILE` over `tests/board/*.yaml` (first script `smoke.yaml`), `--usb <path>` on the shell family and `dbt reboot` (`--wait-prompt`), one session per board. The interactive console is `dbt flash kernel --monitor`; there is no `dbt monitor`.
   - Also delivered: deploy and sysbin staging refuse an `app.elf` not recorded (`build/app.board`) for the target board. Existing build dirs must be rebuilt once.
 
@@ -78,15 +78,15 @@ one compile unit; DUP-02 did the same for the ST7789 command layer, and DUP-04 g
 
 | # | Pair | Duplicated | Diverged | Exercised | Size | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| DUP-01 | `kernel/duneos_loader/src/elf_parse.c` ↔ `sdk/app/libappmeta.c` | ELF32 parse + `.duneos_manifest` | yes — SDK side had no bounds, no tests | one only | M | **DELIVERED (host, build and QEMU gates), CardPuter pass open** — the one reader now lives at `lib/elf/elf_parse.c`, [specs/SPEC-dup-01-elf-parse-dedup.md](../specs/SPEC-dup-01-elf-parse-dedup.md) |
-| DUP-02 | `kernel/.../display/st7789_hw.c` ↔ `sdk/display/libst7789.c` | ST7789 init + windowing, RGB565 byte-swap | yes — init order, `RAMCTRL` | one board each | M | **DELIVERED (host and build gates), board runs open** — one command layer at `lib/st7789/st7789_seq.c` (T-Embed sequence retained, `RAMCTRL` now also on the CardPuter), [specs/SPEC-dup-02-st7789-shared-layer.md](../specs/SPEC-dup-02-st7789-shared-layer.md) |
-| DUP-03 | `arch/xtensa_esp32/arch.cmake` ↔ `arch/xtensa_esp32s3/arch.cmake` | guarded HAL list + `REQUIRES` | yes — stated in the file itself | one copy never compiled | S | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](../specs/SPEC-dup-10-small-duplication-sweep.md) |
-| DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 15 `DUNEOS_*` macros, MADCTL table, `/dev/spi-N` index | yes — `HAS_SD` source (`has_sd` vs `sd_card`), legacy `spi_host` for `DISPLAY_DEV_INDEX`, `FREQ_HZ`/`BL_PIN` defaults, `MADCTL` `int()` cast | both | M | DELIVERED — one module, `tools/dbt/board_facts.py`; [specs/SPEC-dup-04-board-macros-dedup.md](../specs/SPEC-dup-04-board-macros-dedup.md) |
-| DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | **DELIVERED (host and build gates), board run open** — one writer, `known_yaml_serialize`/`known_yaml_save`/`known_yaml_store_save` in `sdk/net/known_yaml.c`; [specs/SPEC-dup-05-known-yaml-writer.md](../specs/SPEC-dup-05-known-yaml-writer.md) |
-| DUP-06 | `ambient.h` ↔ `boardgen.py` ↔ `bin/battery.c` | `/tmp/battery` path and blob format | no | all three | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](../specs/SPEC-dup-10-small-duplication-sweep.md) |
-| DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | **DONE** (board run 2026-12-14, main `fc8c2e7`) — [specs/SPEC-dup-10-small-duplication-sweep.md](../specs/SPEC-dup-10-small-duplication-sweep.md) |
-| DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | **DONE** (board run 2026-12-14, main `fc8c2e7`) — [specs/SPEC-dup-10-small-duplication-sweep.md](../specs/SPEC-dup-10-small-duplication-sweep.md). The same hand-built `I2C_RDWR` pattern remains in `libbq25896.c` and `bqinfo.c` |
-| DUP-09 | `abi.h` ↔ `tools/dbt/capability_map.py` | permission bitmask (ABI) | no | no cross-check test | XS | DELIVERED — [specs/SPEC-dup-10-small-duplication-sweep.md](../specs/SPEC-dup-10-small-duplication-sweep.md) |
+| DUP-01 | `kernel/duneos_loader/src/elf_parse.c` ↔ `sdk/app/libappmeta.c` | ELF32 parse + `.duneos_manifest` | yes — SDK side had no bounds, no tests | one only | M | **DELIVERED (host, build and QEMU gates), CardPuter pass open** — the one reader now lives at `lib/elf/elf_parse.c`, specs/SPEC-dup-01-elf-parse-dedup.md |
+| DUP-02 | `kernel/.../display/st7789_hw.c` ↔ `sdk/display/libst7789.c` | ST7789 init + windowing, RGB565 byte-swap | yes — init order, `RAMCTRL` | one board each | M | **DELIVERED (host and build gates), board runs open** — one command layer at `lib/st7789/st7789_seq.c` (T-Embed sequence retained, `RAMCTRL` now also on the CardPuter), specs/SPEC-dup-02-st7789-shared-layer.md |
+| DUP-03 | `arch/xtensa_esp32/arch.cmake` ↔ `arch/xtensa_esp32s3/arch.cmake` | guarded HAL list + `REQUIRES` | yes — stated in the file itself | one copy never compiled | S | DELIVERED — specs/SPEC-dup-10-small-duplication-sweep.md |
+| DUP-04 | `tools/duneos-bspgen.py` ↔ `tools/dbt/boardgen.py` | 15 `DUNEOS_*` macros, MADCTL table, `/dev/spi-N` index | yes — `HAS_SD` source (`has_sd` vs `sd_card`), legacy `spi_host` for `DISPLAY_DEV_INDEX`, `FREQ_HZ`/`BL_PIN` defaults, `MADCTL` `int()` cast | both | M | DELIVERED — one module, `tools/dbt/board_facts.py`; specs/SPEC-dup-04-board-macros-dedup.md |
+| DUP-05 | `apps/user/wifi/wifi.c` ↔ `apps/system/bin/iw/iw.c` | *writing* `known.yaml` | yes — overflow handling | both | S | **DELIVERED (host and build gates), board run open** — one writer, `known_yaml_serialize`/`known_yaml_save`/`known_yaml_store_save` in `sdk/net/known_yaml.c`; specs/SPEC-dup-05-known-yaml-writer.md |
+| DUP-06 | `ambient.h` ↔ `boardgen.py` ↔ `bin/battery.c` | `/tmp/battery` path and blob format | no | all three | XS | DELIVERED — specs/SPEC-dup-10-small-duplication-sweep.md |
+| DUP-07 | `shell_cmds.c sh_globmatch` ↔ `bin/find/find.c globmatch` | glob matcher | no — identical | both | XS | **DONE** (board run 2026-12-14, main `fc8c2e7`) — specs/SPEC-dup-10-small-duplication-sweep.md |
+| DUP-08 | `sdk/sensor/libbq27220.c` ↔ `sdk/i2c/smbus.c` | 16-bit SMBus register read | no | one only | XS | **DONE** (board run 2026-12-14, main `fc8c2e7`) — specs/SPEC-dup-10-small-duplication-sweep.md. The same hand-built `I2C_RDWR` pattern remains in `libbq25896.c` and `bqinfo.c` |
+| DUP-09 | `abi.h` ↔ `tools/dbt/capability_map.py` | permission bitmask (ABI) | no | no cross-check test | XS | DELIVERED — specs/SPEC-dup-10-small-duplication-sweep.md |
 
 `sdk/net/known_yaml.c` had `parse`/`read`/`load` but no writer, which forced
 DUP-05. It now owns the writer too: the file is built whole first (`-ENOSPC` or
@@ -270,13 +270,13 @@ Owed, each its own cycle:
 
 <a id="r-003"></a>
 
-- [x] **TLSF-02 — a pool for captured runs**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: the pool reclaims a leaking captured bin on the CardPuter (8 KiB) and the T-Embed, `run test_crash` returns to the prompt ([spec](../specs/SPEC-tlsf-02-captured-pool.md)). A captured run is lent a fixed pool (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, 8 KiB, carved from the app arena at boot) that is reset when the run ends, by return or by the `duneos_exit` longjmp. An allocator inside `libdune.a` is opened only if the in-kernel decision is revisited.
+- [x] **TLSF-02 — a pool for captured runs**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: the pool reclaims a leaking captured bin on the CardPuter (8 KiB) and the T-Embed, `run test_crash` returns to the prompt (spec). A captured run is lent a fixed pool (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, 8 KiB, carved from the app arena at boot) that is reset when the run ends, by return or by the `duneos_exit` longjmp. An allocator inside `libdune.a` is opened only if the in-kernel decision is revisited.
 
 ## - [x] **TLSF-03 — the captured pool on PSRAM boards**: **DONE — board run 2026-12-14 (main
 
 <a id="r-004"></a>
 
-- [x] **TLSF-03 — the captured pool on PSRAM boards**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: T-Embed 32 KiB pool in PSRAM, CardPuter 8 KiB unchanged, leaks reclaimed on both ([spec](../specs/SPEC-tlsf-03-captured-pool-psram.md)). PSRAM boards carve the TLSF-02 pool too: 32 KiB from PSRAM (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, `default 32 if SPIRAM`), where a leaking captured run used to lose about 36 KB of PSRAM each time.
+- [x] **TLSF-03 — the captured pool on PSRAM boards**: **DONE — board run 2026-12-14 (main `fc8c2e7`)**: T-Embed 32 KiB pool in PSRAM, CardPuter 8 KiB unchanged, leaks reclaimed on both (spec). PSRAM boards carve the TLSF-02 pool too: 32 KiB from PSRAM (`CONFIG_DUNEOS_CAPTURED_POOL_KB`, `default 32 if SPIRAM`), where a leaking captured run used to lose about 36 KB of PSRAM each time.
 
 ## - [x] **USB CDC (console)**: `drv_usb_cdc.c` — mutex-serialised TX (a single non-blocking 
 
@@ -294,31 +294,31 @@ Owed, each its own cycle:
 
 <a id="r-007"></a>
 
-- [x] **SHELL-02 — captured stdout keeps working, run after run and restart after restart** (`specs/SPEC-shell-02-captured-stdout-fd.md`). Hardware found SHELL-01's per-run close/`/dev/null` reopen of fd 1 failing for good after a few runs (T: after 4 restarts, M:
+- [x] **SHELL-02 — captured stdout keeps working, run after run and restart after restart**. Hardware found SHELL-01's per-run close/`/dev/null` reopen of fd 1 failing for good after a few runs (T: after 4 restarts, M:
 
 ## - [x] **SHELL-SPAWN-01 — every shell command is a foreground child in its own task; pipeli
 
 <a id="r-008"></a>
 
-- [x] **SHELL-SPAWN-01 — every shell command is a foreground child in its own task; pipelines stream** (`specs/SPEC-shell-spawn-01.md`, [ADR 059](../docs/adr/059-shell-spawn-and-wait.md), ABI 7). Host and build gates done: `duneos_child_*` exports, streaming `/bin` pipes, Ctrl-C, `usb_shell` stack 20480 to 12288 B. Board runs M0-M10 passed (board run 4); M11 (WiFi on the CardPuter) met 2026-12-18 (§6).
+- [x] **SHELL-SPAWN-01 — every shell command is a foreground child in its own task; pipelines stream** ([ADR 059](../docs/adr/059-shell-spawn-and-wait.md), ABI 7). Host and build gates done: `duneos_child_*` exports, streaming `/bin` pipes, Ctrl-C, `usb_shell` stack 20480 to 12288 B. Board runs M0-M10 passed (board run 4); M11 (WiFi on the CardPuter) met 2026-12-18 (§6).
 
-## - [x] **SHELL-ARGS-01** ([spec](../specs/SPEC-shell-args-01.md)): no bin runs without its arg
+## - [x] **SHELL-ARGS-01** (spec): no bin runs without its arg
 
 <a id="r-009"></a>
 
-- [x] **SHELL-ARGS-01** ([spec](../specs/SPEC-shell-args-01.md)): no bin runs without its args; `/tmp` keeps 8 KiB for them, and a command whose arguments cannot be written is refused (exit 126). Board run 2026-12-16 passed on both boards (CardPuter `cardputer-full` and T-Embed `t-embed-release`, spec "Board run (orchestrator, 2026-12-16)"). The refusal path was not forced on a board: it is covered by host tests only.
+- [x] **SHELL-ARGS-01** (spec): no bin runs without its args; `/tmp` keeps 8 KiB for them, and a command whose arguments cannot be written is refused (exit 126). Board run 2026-12-16 passed on both boards (CardPuter `cardputer-full` and T-Embed `t-embed-release`, spec "Board run (orchestrator, 2026-12-16)"). The refusal path was not forced on a board: it is covered by host tests only.
 
 ## - [x] **TWDT-01 — a killed app no longer leaks its select slot** (`specs/SPEC-twdt-01-kill
 
 <a id="r-010"></a>
 
-- [x] **TWDT-01 — a killed app no longer leaks its select slot** (`specs/SPEC-twdt-01-kill-watchdog.md`, [ADR 060](../docs/adr/060-stop-is-a-request.md)). Board run 2026-12-16 passed on both boards: the repro sequence 3 times in one boot and 10 run/kill cycles, no reset, no forced stop (spec "Board run 2026-12-16"). Orphan pthreads of a killed app stay out of scope (Q6).
+- [x] **TWDT-01 — a killed app no longer leaks its select slot** ([ADR 060](../docs/adr/060-stop-is-a-request.md)). Board run 2026-12-16 passed on both boards: the repro sequence 3 times in one boot and 10 run/kill cycles, no reset, no forced stop (spec "Board run 2026-12-16"). Orphan pthreads of a killed app stay out of scope (Q6).
 
 ## - [x] **LOADER-01 — an app with an unresolved symbol is refused** (`specs/SPEC-loader-01-u
 
 <a id="r-011"></a>
 
-- [x] **LOADER-01 — an app with an unresolved symbol is refused** (`specs/SPEC-loader-01-unresolved-symbols.md`). Board run 3 logged `unresolved symbol: 'strpbrk'` on every boot: the loader relocated the call to address 0 and `wifi_daemon` would crash saving a network. _(detail: the spec's "Roadmap record")_
+- [x] **LOADER-01 — an app with an unresolved symbol is refused**. Board run 3 logged `unresolved symbol: 'strpbrk'` on every boot: the loader relocated the call to address 0 and `wifi_daemon` would crash saving a network. _(detail: the spec's "Roadmap record")_
 
 ## - [x] **Guaranteed USB MSC ordering before init**: verified in the `main.c` flow
 
@@ -391,7 +391,7 @@ Owed, each its own cycle:
 <a id="r-022"></a>
 
 - [x] **SUP-03 — A clean exit no longer trips the restart circuit breaker**
-  ([spec](../specs/SPEC-sup-03-breaker-clean-exit.md)). Found on the T-Embed: typing `exit` four
+  (spec). Found on the T-Embed: typing `exit` four
   times in 30 s in `jtag_shell` tripped the breaker and left the board with no console. The
   decision moved into the pure `duneos_supervisor_breaker_record()` (host suite
   `tests/host/test_svc_policy.c`): an exit counts when its code is non-zero, or when it is 0 and
@@ -407,7 +407,7 @@ Owed, each its own cycle:
 <a id="r-023"></a>
 
 - [x] **SUP-03c — ~2.1 KB of internal RAM lost after a series of SD app runs**
-  ([spec](../specs/SPEC-sup-03-restart-keeps-arena.md)). Second loss of board run 4, not explained by
+  (spec). Second loss of board run 4, not explained by
   the restart path of SUP-03b (those are captured runs on the shared pool, a different cause).
   **Closed as by design (2026-12-14)**: not a leak. `test_hardening`'s `/tmp/.hw_state` (one 2 KiB
   chunk) plus ~124 B once on the first pthread use.
@@ -417,7 +417,7 @@ Owed, each its own cycle:
 <a id="r-024"></a>
 
 - [x] **TMPFS-03 — `ls /tmp` lists every file, `run` finds `/bin` commands**
-  ([spec](../specs/SPEC-tmpfs-03-readdir-and-run-path.md)). Board run 4 found `ls /tmp` showing one of
+  (spec). Board run 4 found `ls /tmp` showing one of
   eight files and `run test_crash` failing on the T-Embed (no SD apps). `tmpfs_opendir` returned a
   context that did not begin with a `DIR`, so ESP-IDF's `dd_vfs_idx`/`dd_rsv` write overwrote the
   scan cursor; the context now starts with a `DIR` member (`devfs` already did, no other in-tree
@@ -498,11 +498,11 @@ Owed, each its own cycle:
    core/SDK line the port has to respect, so it comes before Phase 28, not after.
 2. **Power management**, pulled forward from Phase 31.
 
-## - [x] **SDK-SLIM-01 — smaller SDK code in every app** ([spec](../specs/SPEC-sdk-slim-01.md), 
+## - [x] **SDK-SLIM-01 — smaller SDK code in every app** (spec, 
 
 <a id="r-036"></a>
 
-   - [x] **SDK-SLIM-01 — smaller SDK code in every app** ([spec](../specs/SPEC-sdk-slim-01.md), ADR 022 addendum). `cardputer-full` exec 322216 -> 304840 B (-5.4%), launcher 19680 -> 18248 B, settings 20860 -> 19992 B. Board run passed 2026-12-18 (headless, §6).
+   - [x] **SDK-SLIM-01 — smaller SDK code in every app** (spec, ADR 022 addendum). `cardputer-full` exec 322216 -> 304840 B (-5.4%), launcher 19680 -> 18248 B, settings 20860 -> 19992 B. Board run passed 2026-12-18 (headless, §6).
 
 ## - [x] **`DUNEOS_ARCH` variable introduced**: the triple guard (`CONFIG_IDF_TARGET_ARCH_XTE
 

@@ -1,6 +1,6 @@
 # ADR 064 — Signals are stop requests delivered at safe points
 
-**Status:** Proposed · 2026-12-17 — accepted once the POSIX-04 board run passes (`specs/SPEC-posix-04-env-and-signals.md`, AC12-AC14).
+**Status:** Proposed · 2026-12-17 — accepted once the POSIX-04 board run passes (AC12-AC14).
 
 ## Context
 

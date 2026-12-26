@@ -1,6 +1,6 @@
 # ADR 065 — The SDK boundary: a neutral boot core, a per-SDK directory, a dispatching build root
 
-**Status:** Proposed · 2026-12-17 — accepted once the Phase 28.5 board run passes on both boards (`specs/SPEC-28-5-esp-idf-decoupling.md`, AC18).
+**Status:** Proposed · 2026-12-17 — accepted once the Phase 28.5 board run passes on both boards (AC18).
 
 ## Context
 
