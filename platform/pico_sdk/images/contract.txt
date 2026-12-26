@@ -1,0 +1,18 @@
+# What the contract image of the bare RP2350 adds to the bare image (SPEC-SCHED-02): the Cortex-M33 port, the RP2350
+# half, the port-contract suite with its stand-in for the scheduler core, and the contract main. Built by
+# `dbt flash kernel --ram --conformance=contract`; `--conformance=bringup` and `--conformance=clauses` build the others.
+inc lib/sched/include
+inc arch/arm_cortex_m/sched/include
+inc arch/arm_cortex_m/sched
+inc arch/rp2350/sched/include
+inc arch/rp2350/sched
+inc tests/host/sched/contract
+src arch/arm_cortex_m/sched/dsched_port_armv8m.c
+src arch/rp2350/sched/dsched_rp2350.c
+src arch/arm_cortex_m/sched/dsched_rp2350_arm.c
+src arch/rp2350/sched/dsched_ticket_lock.c
+src tests/host/sched/contract/contract_suite.c
+src tests/host/sched/contract/contract_core.c
+src tests/host/sched/contract/contract_regs.c
+src tests/board/rp2350/board_common.c
+src tests/board/rp2350/contract_main.c

@@ -37,8 +37,11 @@ VALID_CPUS = {"esp32", "esp32s2", "esp32s3",
               "esp32c2", "esp32c3", "esp32c5", "esp32c6",
               "esp32h2", "esp32p4"}
 XTENSA_CPUS = {"esp32", "esp32s2", "esp32s3"}
+# The chips of the pico-sdk family: built by dbt with the pinned neutral compiler, in a job
+# that has no ESP-IDF (duneos-bspgen.py ARM_CPUS).
+ARM_CPUS = {"rp2350"}
 
-OUTPUT_KEYS = ("kernel_boards", "qemu_boards", "check_profiles",
+OUTPUT_KEYS = ("kernel_boards", "qemu_boards", "arm_boards", "check_profiles",
                "build_profiles", "pack_boards", "excluded")
 
 # An empty matrix is valid YAML that expands to zero jobs and reports success,
@@ -52,6 +55,8 @@ class MatrixError(Exception):
 
 
 def arch_dir_for_cpu(cpu: str) -> str:
+    if cpu in ARM_CPUS:
+        return "arm_cortex_m"
     return f"xtensa_{cpu}" if cpu in XTENSA_CPUS else "riscv32"
 
 
@@ -74,7 +79,7 @@ def _boards(root: Path) -> dict[str, dict]:
             out[name] = {"cpu": None, "qemu": False, "arch_dir": None,
                          "reason": "board.cpu is absent or not a string"}
             continue
-        if cpu not in VALID_CPUS:
+        if cpu not in VALID_CPUS | ARM_CPUS:
             out[name] = {"cpu": cpu, "qemu": False, "arch_dir": None,
                          "reason": f"cpu {cpu!r} is not one bspgen accepts"}
             continue
@@ -128,7 +133,9 @@ def discover(root: Path = REPO_ROOT) -> dict:
 
     buildable = {n for n, b in boards.items() if b["reason"] is None}
 
-    kernel_boards = sorted(n for n in buildable if not boards[n]["qemu"])
+    arm_boards = sorted(n for n in buildable if boards[n]["cpu"] in ARM_CPUS)
+    kernel_boards = sorted(n for n in buildable
+                           if not boards[n]["qemu"] and boards[n]["cpu"] not in ARM_CPUS)
     qemu_boards = sorted(n for n in buildable if boards[n]["qemu"])
     excluded = {n: boards[n]["reason"] for n in sorted(boards) if boards[n]["reason"]}
 
@@ -162,6 +169,7 @@ def discover(root: Path = REPO_ROOT) -> dict:
     return {
         "kernel_boards": kernel_boards,
         "qemu_boards": qemu_boards,
+        "arm_boards": arm_boards,
         "check_profiles": check_profiles,
         "build_profiles": build_profiles,
         "pack_boards": pack_boards,

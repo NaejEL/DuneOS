@@ -19,6 +19,9 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import board_facts, boardgen  # noqa: E402
 from dbt.tests.bspgen_stamp import masked_output  # noqa: E402
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).parent))
+from arm_boards import ARM_BOARDS  # noqa: E402
 
 BSPGEN_PATH = REPO_ROOT / "tools" / "duneos-bspgen.py"
 BASE_COMMIT = "6d6dd330f49396aa3d7e8a0499a6620aab17e308"
@@ -245,6 +248,8 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
     boards = {}
     for rel in _tracked_board_files():
         name = Path(rel).parent.name
+        if name in ARM_BOARDS:
+            continue  # an Arm chip: the base generator does not know it
         dest = tmp_path / "boards" / name
         dest.mkdir(parents=True)
         (dest / "board.yaml").write_bytes(_index_bytes(rel))

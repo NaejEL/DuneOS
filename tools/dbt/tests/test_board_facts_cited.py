@@ -160,3 +160,31 @@ def test_the_usb_facts_are_cited_and_name_the_full_speed_port_on_phy_0():
     assert usb["otg_port"] == {"speed": "full", "phy": 0}
     left = text[text.index("  # Left undeclared"):]
     assert "the high-speed controller" in left and "unused by decision" in left
+
+
+RP2350_BOARD = REPO_ROOT / "boards" / "waveshare-rp2350-touch-lcd-28" / "board.yaml"
+RP2350_SOURCES = ("SCH-1", "BSP", "ST7789T3", "DS ")
+
+
+def test_the_rp2350_board_names_a_source_for_every_pin_and_size():
+    lines = RP2350_BOARD.read_text(encoding="utf-8").splitlines()
+    assert _uncited(lines) == []
+    for i, line in enumerate(lines):
+        if PIN_KEY.match(line) or SIZE_KEY.match(line):
+            above = lines[i - 1] if i else ""
+            cited = (line + above).split("source:", 1)[-1]
+            assert cited.strip().startswith(RP2350_SOURCES), (i + 1, line.strip())
+
+
+def test_the_rp2350_board_facts_and_the_audio_pins_left_alone():
+    text = RP2350_BOARD.read_text(encoding="utf-8")
+    board = yaml.safe_load(text)["board"]
+    assert (board["arch"], board["sdk"], board["cpu"]) == ("arm_cortex_m", "pico-sdk", "rp2350")
+    assert board["flash_size_mb"] == 16 and board["psram_size_mb"] == 0
+    assert board["pwr_enable_pin"] == 26
+    assert board["uart"][0]["tx_pin"] == 0 and board["uart"][0]["rx_pin"] == 1
+    assert "NEVER DRIVEN" in text
+    declared = [int(m) for m in re.findall(r"^\s*(?:-\s*)?\w*_pin\s*:\s*(\d+)", text, re.M)]
+    assert not {2, 3, 4} & set(declared)
+    for section in ("touch", "imu", "audio", "sd_card", "battery"):
+        assert section not in board, section

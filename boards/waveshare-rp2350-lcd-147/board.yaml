@@ -1,0 +1,85 @@
+board:
+  name: "waveshare-rp2350-lcd-147"
+  arch: arm_cortex_m
+  sdk: pico-sdk
+  cpu: rp2350
+  # Waveshare RP2350-LCD-1.47-A: RP2350A, no PSRAM, USB-C on the chip's own USB.
+  # Sources: SCH = Waveshare schematic RP2350-LCD-1.47-A (RP2350-LCD-1.47-A.pdf, sheet 1);
+  # DEMO = headers of the maker's C demo (RP2350-LCD-1.47/C: 01-LCD lib/Config/DEV_Config.h and
+  # lib/LCD/LCD_1in47.c, 03-RGB); DS = RP2350 datasheet, 2026-11-19.
+  # The images on this chip are the bare scheduler images: no file system, no loader, no app.
+  # source: SCH U2 W25Q128JVSIQ on QSPI (16 MB)
+  flash_size_mb: 16
+  # source: SCH, no PSRAM part on the board
+  psram_size_mb: 0
+  # The micro SD slot is not declared yet (its lines are listed at the end).
+  has_sd: false
+
+  uart:
+    # The header pins GPIO0 and GPIO1 are the chip's UART0 TX and RX (DS GPIO function table);
+    # nothing else on the board uses them.
+    - id: 0
+      # source: SCH header table GPIO0
+      tx_pin: 0
+      # source: SCH header table GPIO1
+      rx_pin: 1
+      default_baud: 115200
+
+  spi:
+    # SPI0 serves the display only: the panel has a data-in line and no data-out line.
+    # source: DEMO DEV_Config.h SPI_PORT spi0
+    - id: 0
+      # source: SCH table LCD_DIN GPIO19
+      mosi_pin: 19
+      # source: SCH table LCD_CLK GPIO18
+      clk_pin: 18
+      role: raw
+      # source: DEMO DEV_Config.c spi_init 30 MHz
+      max_freq_hz: 30000000
+
+  display:
+    driver: st7789
+    # source: SCH LCD1 1.47inch LCD (ST7789V3), 172 x 320 portrait; DEMO LCD_1in47.h
+    width: 172
+    height: 320
+    spi_id: 0
+    # source: SCH table LCD_CS GPIO17
+    cs_pin: 17
+    # source: SCH table LCD_DC GPIO16
+    dc_pin: 16
+    # source: SCH table LCD_RST GPIO20
+    rst_pin: 20
+    # source: SCH table LCD_BL GPIO21
+    bl_pin: 21
+    # GPIO21 drives the gate of Q1 (SI2302CDS, R4 1K, R5 10K to ground) that pulls the backlight
+    # cathode to ground: high is on (SCH LCD, Q1).
+    backlight:
+      mode: switch
+    # source: DEMO DEV_Config.c spi_init 30 MHz
+    freq_hz: 30000000
+    # source: DEMO LCD_1in47.c LCD_1IN47_SetAttributes, scan direction with memory access 0x00
+    rotation: 0
+    # source: DEMO LCD_1in47.c LCD_1IN47_SetWindows, column offset 0x22 in that scan direction
+    col_offset: 34
+    row_offset: 0
+    # source: DEMO LCD_1in47.c LCD_1IN47_InitReg, command 0x21 (display inversion on)
+    invert: true
+
+  leds:
+    # One WS2812B (WS2812B-0807, SCH LED1) whose data input is GPIO22 through the net RGB_IO.
+    # source: SCH table RGB_IO GPIO22; DEMO 03-RGB RP2350_WS2812B_Test.c (pin 22, green-red-blue)
+    - id: status
+      pin: 22
+      type: ws2812
+      size: 1
+      order: grb
+      # Low, for a person looking at the board: the images light it at about an eighth.
+      max_brightness: 32
+      max_ma: 20
+
+  # Not declared yet (all from the SCH tables):
+  #   sd_card  micro SD on four data lines, wired as SDIO: CLK GPIO10, CMD GPIO11, D0 GPIO12,
+  #            D1 GPIO13, D2 GPIO14, D3 GPIO15
+  #   header   GPIO2 to GPIO9 and GPIO25 to GPIO29 on the pin headers
+  # The board has no audio, no battery, no touch and no IMU. BOOT (Key1, QSPI chip select
+  # through 1K) and RESET (Key2, RUN) are the two keys.

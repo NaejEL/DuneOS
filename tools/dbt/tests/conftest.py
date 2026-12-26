@@ -40,6 +40,9 @@ def regenerated_root(tmp_path_factory):
         if proc.returncode != 0:
             raise RuntimeError(f"bspgen rejected {yaml_path}:\n"
                                f"{proc.stderr.decode(errors='replace')}")
+        policy = yaml_path.parent / "gpio_policy.h"
+        if policy.is_file():
+            shutil.copyfile(policy, dest / "gpio_policy.h")
     return root
 
 

@@ -63,6 +63,18 @@ third_party/nanosvg    NanoSVG      zlib
                        renders the SD icon cache on the device. Not linked
                        into the kernel.
 
+third_party/tinyusb    TinyUSB      MIT
+                       Copyright (c) 2018, hathach (tinyusb.org). Git submodule,
+                       unpatched (0.18.0); compiled into the bare image of the
+                       RP2350 only (platform/pico_sdk), never into an ESP-IDF
+                       kernel, which uses esp_tinyusb.
+
+pico-sdk 2.3.1         Raspberry Pi Pico SDK  BSD-3-Clause
+                       Copyright (c) 2020 Raspberry Pi (Trading) Ltd. Not in the
+                       tree: fetched and pinned by dbt (tools/dbt/toolchain/
+                       pins.yaml); the bare image of the RP2350 compiles its
+                       register headers and a few clock files.
+
 third_party/DEPENDENCIES.yaml
                        The manifest of every third-party stack DuneOS builds on
                        (ESP-IDF, the Espressif WiFi, PHY and coex libraries,

@@ -1,0 +1,29 @@
+# What the conformance image of the bare RP2350 adds to the bare image (SPEC-SCHED-02): the scheduler core, the Cortex-M33
+# port, the RP2350 half, the dsched backend of the OSAL, the runner and the suite of the OSAL conformance run, and the
+# conformance main. `dbt flash kernel --conformance` compiles these with the bare image's flags, -Werror included.
+# Order matters for -I: the stdio shim is before the toolchain's headers.
+inc tests/board/rp2350/shim
+inc lib/sched/include
+inc lib/sched
+inc arch/arm_cortex_m/sched/include
+inc arch/arm_cortex_m/sched
+inc arch/rp2350/sched/include
+inc arch/rp2350/sched
+inc kernel/duneos_kernel/include/duneos/backend/dsched
+inc kernel/duneos_kernel/include
+inc tests/host
+src lib/sched/dsched.c
+src lib/sched/dsched_timer.c
+src lib/sched/dsched_class.c
+src lib/sched/dsched_sync.c
+src lib/sched/dsched_service.c
+src arch/arm_cortex_m/sched/dsched_port_armv8m.c
+src arch/rp2350/sched/dsched_rp2350.c
+src arch/arm_cortex_m/sched/dsched_rp2350_arm.c
+src arch/rp2350/sched/dsched_ticket_lock.c
+src kernel/duneos_kernel/src/osal_dsched.c
+src tests/host/osal_conformance_runner.c
+src tests/host/osal_conformance_suite.c
+src tests/board/rp2350/libc_shim.c
+src tests/board/rp2350/board_common.c
+src tests/board/rp2350/conformance_main.c
