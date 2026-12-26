@@ -186,5 +186,5 @@ def test_the_rp2350_board_facts_and_the_audio_pins_left_alone():
     assert "NEVER DRIVEN" in text
     declared = [int(m) for m in re.findall(r"^\s*(?:-\s*)?\w*_pin\s*:\s*(\d+)", text, re.M)]
     assert not {2, 3, 4} & set(declared)
-    for section in ("touch", "imu", "audio", "sd_card", "battery"):
+    for section in ("imu", "audio", "sd_card", "battery"):
         assert section not in board, section

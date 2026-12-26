@@ -4,7 +4,7 @@
  * DuneOS SDK — libinput: events to intents.
  *
  * One .dap navigates a CardPuter (keyboard matrix), a T-Embed (rotary + two
- * buttons) and later a touchscreen board, with no per-board source edit. The
+ * buttons) and a touch screen, with no per-board source edit. The
  * board says what its hardware can express through ioctl(INPUT_GET_TOPOLOGY);
  * this library turns the events it emits into the ten intents the sdk/ui
  * widgets dispatch on. Same shape as display portability: the geometry is
@@ -75,6 +75,44 @@
 #include "duneos/input_ioctl.h"
 
 /*
+ * Touch, on a board that has it (DUNEOS_HAVE_TOUCH in <duneos/board.h>; compiled out elsewhere):
+ *
+ *   tap                            VALIDATE
+ *   finger up / down               NEXT / PREV, one at once and one more every 32 px
+ *   finger left / right            ALT_PREV / ALT_NEXT, the same way
+ *   right from the left edge       BACK, when the finger leaves
+ *   held still, then released      MENU
+ *
+ * Every widget with one axis takes both pairs, so any swipe moves it. For the position itself, read
+ * `st.touch` after each duneos_input_read(), or the ABS_X / ABS_Y events from the fd.
+ */
+#if !defined(DUNEOS_HAVE_TOUCH) && defined(__has_include)
+#  if __has_include(<_board.h>)
+#    include <_board.h>
+#  endif
+#endif
+
+#ifdef DUNEOS_HAVE_TOUCH
+#define INPUT_TOUCH_SLOP_PX  12    /* a finger that moved less has not moved */
+#define INPUT_TOUCH_STEP_PX  32
+#define INPUT_TOUCH_EDGE_PX  20
+#define INPUT_TOUCH_BACK_PX  48
+#define INPUT_TOUCH_LONG_MS  600
+
+enum { INPUT_TOUCH_STILL = 0, INPUT_TOUCH_HORIZONTAL, INPUT_TOUCH_VERTICAL, INPUT_TOUCH_BACK };
+
+typedef struct {
+    bool     down;
+    uint8_t  has;            /* bit 0: x is known, bit 1: y                          */
+    uint8_t  move;           /* INPUT_TOUCH_*, decided once per touch                */
+    int16_t  x, y;           /* screen pixels; the last position stays after a release */
+    int16_t  x0, y0;         /* where the finger landed                              */
+    int16_t  anchor;         /* position of the last step along the axis             */
+    uint32_t since_ms;
+} duneos_touch_t;
+#endif
+
+/*
  * Translation state. CALLER-OWNED and never file-scope BSS in a captured app:
  * static BSS lives in the app's heap pool, outside the shell slot's bounds, and
  * api_read's pointer validation rejects it (CLAUDE.md). Put it on the stack or
@@ -105,6 +143,13 @@ typedef struct {
      * never touches it is unchanged. App-owned, compiled per app: no topology
      * or ABI version is involved (INPUT-03c). */
     bool     alt_latch_off;
+
+#ifdef DUNEOS_HAVE_TOUCH
+    duneos_touch_t touch;
+    /* App opt-out from the horizontal steps, for one that follows `touch` itself. Taps, BACK and
+     * MENU still come. */
+    bool     touch_follow;
+#endif
 } duneos_input_state_t;
 
 /*

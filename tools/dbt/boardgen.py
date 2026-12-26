@@ -21,6 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import board_facts
+from .input_map import boot_key, has_source, reachable_intents, topology
 
 
 def _flatten(board_cfg: dict) -> dict:
@@ -58,6 +59,8 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append(f"#define DUNEOS_DISPLAY_WIDTH     {int(disp['width'])}")
     if "height" in disp:
         lines.append(f"#define DUNEOS_DISPLAY_HEIGHT    {int(disp['height'])}")
+    if "corner_radius" in disp:
+        lines.append(f"#define DUNEOS_DISPLAY_CORNER_RADIUS {board_facts.display_corner_radius(disp)}")
     if board_facts.display_is_dsi(disp) and "invert" in disp:
         raise SystemExit("ERROR: display.invert is not accepted on a bus: mipi_dsi display")
     if "invert" in disp:
@@ -68,6 +71,10 @@ def _display_block(board: dict, lines: list[str]) -> None:
         path = board_facts.spidev_path(board, "display")
         if path is not None:
             lines.append(f'#define DUNEOS_DISPLAY_SPI_DEV   "{path}"')
+            if board.get("cpu") in board_facts.SPI_WORD_CPUS:
+                lines.append("#define DUNEOS_DISPLAY_SPI_WORDS 1")
+        if board_facts.large_pool(board, 1):
+            lines.append("#define DUNEOS_LARGE_POOL        1")
         for k in ("cs_pin", "dc_pin", "rst_pin"):
             if k in disp:
                 lines.append(f"#define DUNEOS_DISPLAY_{k.upper()}     {int(disp[k])}")
@@ -88,9 +95,16 @@ def _input_dev_block(board: dict, lines: list[str]) -> None:
     """Emit only the /dev/input/event0 path — universally useful and cheap.
     Consumers (g_shell, any app reading events) just open this. Always
     emitted regardless of declared capabilities."""
-    if board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder"):
+    if has_source(board):
         lines.append("/* ----- input device path ----- */")
         lines.append('#define DUNEOS_INPUT_DEV         "/dev/input/event0"')
+        if board.get("touch"):
+            lines.append("#define DUNEOS_HAVE_TOUCH        1")
+        reach = reachable_intents(topology(board))
+        if "NEXT" in reach and "PREV" not in reach:
+            lines.append("#define DUNEOS_INPUT_ONE_WAY     1")
+        if boot_key(board):
+            lines.append("#define DUNEOS_HAVE_BOOT_KEY     1")
         lines.append("")
 
 
@@ -131,6 +145,11 @@ def _input_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _touch_owns(board: dict, i2c_id: int) -> bool:
+    touch = board.get("touch")
+    return i2c_id != 0 and isinstance(touch, dict) and touch.get("i2c_id") == i2c_id
+
+
 def _i2c_block(board: dict, lines: list[str]) -> None:
     i2c = board.get("i2c")
     if not i2c:
@@ -139,7 +158,8 @@ def _i2c_block(board: dict, lines: list[str]) -> None:
     # board.yaml schema: i2c: [{id: 0, ...}, ...] OR i2c: {id: 0, ...}
     if isinstance(i2c, list):
         for bus in i2c:
-            if isinstance(bus, dict) and "id" in bus:
+            # The kernel serves bus 0; another one belongs to the touch driver.
+            if isinstance(bus, dict) and "id" in bus and not _touch_owns(board, bus["id"]):
                 lines.append(f'#define DUNEOS_I2C{bus["id"]}_DEV         "/dev/i2c-{bus["id"]}"')
     elif isinstance(i2c, dict) and "id" in i2c:
         lines.append(f'#define DUNEOS_I2C{i2c["id"]}_DEV         "/dev/i2c-{i2c["id"]}"')

@@ -21,6 +21,10 @@
 extern void enc_quadrature_init(void);
 #endif
 
+#ifdef CONFIG_DUNEOS_DRV_TOUCH
+#include "touch_point.h"
+#endif
+
 #include "duneos/osal.h"
 
 #include <string.h>
@@ -84,6 +88,12 @@ void drv_input_push_event(const input_event_t *ev)
 
     osal_critical_enter_safe(&s_mux);
     deliver = screen_power_decide(&stamped, &wake);
+#ifdef CONFIG_DUNEOS_DRV_TOUCH
+    if (deliver && touch_coalesce(s_ring, INPUT_RING_SIZE, s_head, s_tail, &stamped)) {
+        osal_critical_exit_safe(&s_mux);
+        return;
+    }
+#endif
     if (deliver) {
 #ifdef CONFIG_DUNEOS_LEDTRIG_INPUT
         trig_kick = ledtrig_input_event(&stamped, trig_now, trig_press);
@@ -197,6 +207,9 @@ static ssize_t input_read(duneos_devfd_t *fd, void *buf, size_t len)
 #ifndef DUNEOS_INPUT_HAS_KEYBOARD
 #define DUNEOS_INPUT_HAS_KEYBOARD 0
 #endif
+#ifndef DUNEOS_INPUT_HAS_TOUCH
+#define DUNEOS_INPUT_HAS_TOUCH 0
+#endif
 #ifndef DUNEOS_INPUT_N_KEYS
 #define DUNEOS_INPUT_N_KEYS 0
 #endif
@@ -206,7 +219,8 @@ static ssize_t input_read(duneos_devfd_t *fd, void *buf, size_t len)
 
 static const input_topology_t s_topology = {
     .version   = INPUT_TOPOLOGY_VERSION,
-    .flags     = DUNEOS_INPUT_HAS_KEYBOARD ? INPUT_TOPO_KEYBOARD : 0,
+    .flags     = (DUNEOS_INPUT_HAS_KEYBOARD ? INPUT_TOPO_KEYBOARD : 0) |
+                 (DUNEOS_INPUT_HAS_TOUCH ? INPUT_TOPO_TOUCH : 0),
     .n_keys    = DUNEOS_INPUT_N_KEYS,
     .n_axes    = DUNEOS_INPUT_N_AXES,
     .batch_max = INPUT_INTENT_BATCH_MAX,
