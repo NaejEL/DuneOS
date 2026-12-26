@@ -1,4 +1,4 @@
-"""PROC-01 — every image with a shell ships ps, kill, stop, services and start,
+"""PROC-01 — every image with a shell ships ps, kill and service,
 and `dbt system check` refuses one that does not.
 
 Tracked content is read from the git index (LEG-38): `git add` before running
@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import system  # noqa: E402
 
 SHELLS = {"usb_shell", "uart_shell", "jtag_shell", "telnetd"}
-TOOLS = {"ps", "kill", "stop", "services", "start"}
+TOOLS = {"ps", "kill", "service"}
 DEVKITS = ("esp32s3-devkitc-default", "esp32c3-devkitc-default",
            "esp32p4-devkitm-default")
 
@@ -89,8 +89,7 @@ def _profile(apps):
 @pytest.mark.parametrize("shell,missing", [
     ("usb_shell", "kill"),
     ("usb_shell", "ps"),
-    ("uart_shell", "stop"),
-    ("usb_shell", "services"),
+    ("uart_shell", "service"),
 ])
 def test_check_profile_refuses_a_shell_without_a_process_tool(
         monkeypatch, tmp_path, capsys, shell, missing):

@@ -16,14 +16,14 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: stop launcher
+    command: service launcher stop
   - kind: repeat
     count: 6
     steps:
       - kind: run
-        command: start launcher
+        command: service launcher start
       - kind: run
-        command: stop launcher
+        command: service launcher stop
   - kind: repeat
     count: 6
     steps:
@@ -42,9 +42,9 @@ steps:
     count: 30
     steps:
       - kind: run
-        command: start launcher
+        command: service launcher start
       - kind: run
-        command: stop launcher
+        command: service launcher stop
   - kind: repeat
     count: 30
     steps:

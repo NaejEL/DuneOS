@@ -79,7 +79,7 @@ TESTS += test_pinmux test_drv_i2c_ungrouped
 TESTS += test_axp202 test_axp202_battery
 
 # Touch: controller, event ring, gestures; the carousel under a finger
-TESTS += test_touch test_touch_ft6236 test_ui_carousel_drag test_evtest_fmt_touch
+TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_btn_click test_ui_statusbar_round test_ui_one_way test_spidev_msg_words test_ui_carousel_drag test_evtest_fmt_touch
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -382,6 +382,10 @@ test_gfx_backends: test_gfx_backends.c $(ROOT)/sdk/display/gfx_backends.h \
                    $(ROOT)/sdk/display/gfx_priv.h tassert.h nofb0/_board.h
 	$(CC) $(CFLAGS) -Inofb0 -I$(ROOT)/sdk/display -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_backends.c -o $@
+
+test_ui_one_way: test_ui_one_way.c $(ROOT)/sdk/ui/ui_action_menu.c $(ROOT)/sdk/ui/include/duneos/ui_step.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_INPUT_ONE_WAY=1 -I$(ROOT)/sdk/ui/include -I$(KINC) test_ui_one_way.c \
+	    $(ROOT)/sdk/ui/ui_action_menu.c -o $@
 
 test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
                      $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \
@@ -1143,6 +1147,11 @@ test_ui_statusbar: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk
                    $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
+test_ui_statusbar_round: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk/ui/ui.c \
+                   theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+                   $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
+	$(CC) $(CFLAGS) -Wno-unused-function -DDUNEOS_DISPLAY_CORNER_RADIUS=23 -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
 
 # BALA-01: the gauge widgets' placement and their rectangle, from the shipped sources.
 test_ui_gauge: test_ui_gauge.c $(ROOT)/sdk/ui/ui_gauge.c $(ROOT)/sdk/ui/include/duneos/ui_gauge.h \
@@ -1195,6 +1204,11 @@ test_spidev_abi: test_spidev_abi.c $(KINC)/duneos/spidev.h tassert.h
 test_spidev_msg: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
                  $(KINC)/duneos/spidev.h tassert.h
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
+	    $(DRV_DIR)/spidev_msg.c -o $@
+
+test_spidev_msg_words: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
+                 $(KINC)/duneos/spidev.h tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_SPI_WORDS=1 -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
 	    $(DRV_DIR)/spidev_msg.c -o $@
 
 test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
@@ -1917,14 +1931,12 @@ test_tmpfs_control: test_tmpfs_control.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_
 	$(CC) $(CFLAGS) -Istubs -I$(KINC) -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=32 \
 	    test_tmpfs_control.c stubs/hal_heap_map_none.c -o $@
 
-# SHELL-ARGS-01: stop/start/restart with no exec-args file, against a supervisor stub.
-bin_stop: bin_host_main.c $(BINSRC)/stop/stop.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
-	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/stop/stop.c stubs/supervisor_stub.c -o $@
-bin_start: bin_host_main.c $(BINSRC)/start/start.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
-	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/start/start.c stubs/supervisor_stub.c -o $@
-bin_restart: bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
-	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c -o $@
-test_bin_noargs: test_bin_noargs.c bin_stop bin_start bin_restart tassert.h
+# `service` against a supervisor stub, with init.yaml where the test puts it.
+bin_service: bin_host_main.c $(BINSRC)/service/service.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) -I$(KINC) '-DSERVICE_INIT_FLASH=(getenv("T_INIT"))' \
+	    '-DSERVICE_INIT_SD=(getenv("T_INIT_SD"))' \
+	    bin_host_main.c $(BINSRC)/service/service.c stubs/supervisor_stub.c -o $@
+test_bin_noargs: test_bin_noargs.c bin_service tassert.h
 	$(CC) $(CFLAGS) test_bin_noargs.c -o $@
 
 # SD-ESP32-01: cp and touch with a close() that fails with EIO (--wrap=close).
@@ -1936,10 +1948,9 @@ test_bin_close: test_bin_close.c bin_cp_eio bin_touch_eio tassert.h
 	$(CC) $(CFLAGS) test_bin_close.c -o $@
 
 # LINUX-01: exit statuses and stderr diagnostics of the real bins, run as host processes.
-BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch services
+BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch
 BINX_find     := $(ROOT)/sdk/re/glob.c
 BINX_sed      := $(ROOT)/sdk/re/re.c
-BINX_services := stubs/supervisor_stub.c
 BINX_du       := $(ROOT)/apps/system/bin/du/du_walk.c
 BINX_df       := $(ROOT)/apps/system/bin/df/df_fmt.c
 BINX_tail     := $(ROOT)/apps/system/bin/tail/tail_cli.c
@@ -1948,7 +1959,7 @@ bin_$(1): bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) $(KINC)/duneos/bin_
 	$$(CC) $$(CFLAGS) $$(BINFLAGS) -I$(BINSRC)/$(1) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
 endef
 $(foreach b,$(BIN_EXIT_NEW),$(eval $(call BIN_RULE,$(b))))
-BIN_EXIT_ALL := ls wc grep stop start restart $(BIN_EXIT_NEW)
+BIN_EXIT_ALL := ls wc grep service $(BIN_EXIT_NEW)
 TESTS += test_bin_exit_codes
 all: test_bin_exit_codes
 test_bin_exit_codes: test_bin_exit_codes.c $(addprefix bin_,$(BIN_EXIT_ALL)) tassert.h
@@ -2080,10 +2091,13 @@ test_axp202_battery: test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c \
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c -o $@
 
-test_touch_ft6236: test_touch_ft6236.c $(KSRC)/drivers/input/touch_ft6236.c $(KSRC)/drivers/input/touch_point.c \
-                   $(KSRC)/drivers/input/input_work.h stubs_touch/board_config.h tassert.h
-	$(CC) $(CFLAGS) -Istubs_touch -I$(KINC) -I$(KSRC)/drivers test_touch_ft6236.c \
-	    $(KSRC)/drivers/input/touch_point.c -o $@
+test_btn_click: test_btn_click.c $(KSRC)/drivers/input/btn_click.c $(KSRC)/drivers/input/btn_click.h tassert.h
+	$(CC) $(CFLAGS) -I$(KSRC)/drivers test_btn_click.c $(KSRC)/drivers/input/btn_click.c -o $@
+
+TOUCH_SHARED := $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_bus.c
+test_touch_ft6236 test_touch_cst3530: test_touch_%: test_touch_%.c $(KSRC)/drivers/input/touch_%.c $(TOUCH_SHARED) \
+                   $(KSRC)/drivers/input/input_work.h $(KSRC)/drivers/input/touch_bus.h stubs_touch/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_touch -I$(KINC) -I$(KSRC)/drivers $< $(TOUCH_SHARED) -o $@
 
 test_touch: test_touch.c $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_point.h \
             $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/input/include/duneos/input.h \
@@ -2417,16 +2431,16 @@ LINUX02_TESTS := test_sleep_cli test_killall_cli test_ps_fmt test_free_fmt test_
                  test_evtest_fmt test_route_fmt test_ls_fmt test_tail_cli test_i2cdetect_cli test_logread_cli test_reboot_cli test_ping_fmt test_iw_cli test_wpa_cli
 TESTS += $(LINUX02_TESTS)
 
-# The slot rows as `services` reads them, from the SHIPPED services.c and the kernel's row
+# The slot rows as `service` reads them, from the SHIPPED service.c and the kernel's row
 # writer, under AddressSanitizer so a row past the bin's array is a report.
-TESTS += test_services_slots
-all: test_services_slots
+TESTS += test_service_slots
+all: test_service_slots
 
-test_services_slots: test_services_slots.c services_slots_kernel.c \
-                     $(ROOT)/apps/system/bin/services/services.c $(KINC)/duneos/slot_info.h \
+test_service_slots: test_service_slots.c service_slots_kernel.c \
+                     $(ROOT)/apps/system/bin/service/service.c $(KINC)/duneos/slot_info.h \
                      $(KINC)/duneos/slot_row.h $(KINC)/duneos/bin_args.h tassert.h
 	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -I$(KINC) \
-	    test_services_slots.c services_slots_kernel.c -o $@
+	    test_service_slots.c service_slots_kernel.c -o $@
 all: $(LINUX02_TESTS)
 
 test_sleep_cli: test_sleep_cli.c $(L2)/sleep/sleep_cli.c $(L2)/sleep/sleep_cli.h tassert.h

@@ -198,14 +198,14 @@ steps:
     expect:
       - 'state=ENABLED'
   - kind: run
-    command: stop hostapd
+    command: service hostapd stop
   - kind: sleep
     seconds: 3
   - kind: run
     command: free
     status: 0
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     timeout: 20
     expect_not:

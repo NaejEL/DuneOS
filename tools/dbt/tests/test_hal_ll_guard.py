@@ -15,7 +15,7 @@ THIN_LAYER = "arch/xtensa_esp32s3/hal/ll_idf.h"
 # ll_pad.h is the pad half of the thin layer: only ll_idf.h includes it (test_the_pad_half_is_reached_only_through_the_thin_layer).
 THIN_LAYER_PART = "arch/xtensa_esp32s3/hal/ll_pad.h"
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
-USES_THIN_LAYER = re.compile(r'#\s*include\s*"ll_idf\.h"')
+USES_THIN_LAYER = re.compile(r'#\s*include\s*"(?:[\w.]+/)*ll_idf\.h"')
 
 
 def git(*args: str) -> bytes:
@@ -41,6 +41,7 @@ def files_without_the_layer(files: dict[str, str]) -> list[str]:
 def test_a_file_with_an_ll_include_and_no_thin_layer_is_named():
     files = {"arch/x/hal/a.c": '#include "hal/ledc_ll.h"\n',
              "arch/x/hal/b.c": '#include "hal/ledc_ll.h"\n#include "ll_idf.h"\n',
+             "arch/y/hal/b.c": '#include "hal/ledc_ll.h"\n#include "../../x/hal/ll_idf.h"\n',
              "arch/x/hal/c.c": '#include "driver/ledc.h"\n'}
     assert files_without_the_layer(files) == ["arch/x/hal/a.c"]
 

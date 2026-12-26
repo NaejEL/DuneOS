@@ -95,7 +95,7 @@ again: the card is unmounted and mounted again, so the read comes from the card 
   the card has no write protect switch set but supports locking groups of sectors, which is normal
   on small cards; on its own it does not mean a group is locked.
 - `writes` says `failed since mount` once a write was refused or its status was bad since the card
-  was mounted. The kernel log (`klog`) then holds one `SD write failed` line with the card's status.
+  was mounted. The kernel log (`dmesg`) then holds one `SD write failed` line with the card's status.
 
 A card that is not write protected, whose writes do not fail and whose data does not come back after
 a remount has silently dropped its writes: replace it.

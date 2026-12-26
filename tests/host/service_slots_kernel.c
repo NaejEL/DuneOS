@@ -1,4 +1,4 @@
-/* The kernel side of test_services_slots: rows written with the kernel's own header and
+/* The kernel side of test_service_slots: rows written with the kernel's own header and
  * row writer, in a file of its own so the bin under test keeps its own view of the type. */
 #include <stdio.h>
 

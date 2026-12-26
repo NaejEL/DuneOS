@@ -12,13 +12,15 @@ change ([release process](docs/dev/release.md)).
 - The daemons take their Linux names and configuration files: `logd` is `syslogd`, `wifi_daemon` is `wpa_supplicant`, `telnet_shell` is `telnetd`. No alias.
 - `/tmp/state` is `/run`.
 - `gpio` is `gpioinfo`, `gpioget` and `gpioset`; `i2c` is `i2cget`, `i2cset`, `i2ctransfer` and `i2c_watch`; `battery` and `run` are gone.
+- `klog` is `dmesg`. No alias.
+- `service NAME start|stop|restart|status` and `service --status-all` replace `services`, `start`, `stop` and `restart`. No alias.
 - SPI is Linux's spidev: `/dev/spidev<B>.<C>` replaces `/dev/spi-N` and its ioctls.
 - `telnetd` asks for a login, and refuses every session until a password is set.
 - The T-Embed's system image is 2 MiB: flash the kernel, then the system image.
 
 ### Added
 
-- DuneOS runs on two RP2350 boards from Waveshare, on its own scheduler, with the shell over USB.
+- DuneOS runs on two RP2350 boards from Waveshare, on its own scheduler, with the launcher and the shell over USB: touch on the 2.8 inch one, the BOOT key as the only button on the 1.47 inch one.
 - Boards: Guition JC4880P443C (ESP32-P4: screen, SD, audio, WiFi through its ESP32-C6), M5Stack Core and LilyGO T-Watch 2020 V1.
 - Touch screens: tap, swipe and long press drive every app, and the launcher follows the finger.
 - Deep sleep and wake locks: `/dev/power` and the `power` command.

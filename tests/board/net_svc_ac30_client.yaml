@@ -19,7 +19,7 @@ steps:
     expect:
       - 'DuneOS web OK'
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     timeout: 20
     expect_not:

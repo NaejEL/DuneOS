@@ -9,7 +9,7 @@
  *   3. Production builds can silence the kernel entirely with DUNEOS_KERNEL_SILENT
  *
  * Only errors (klog_e) are forwarded to ESP_LOGx — I/W/D stay in the ring
- * buffer only, readable via /dev/kmsg (the `klog` command in the shell).
+ * buffer only, readable via /dev/kmsg (the `dmesg` command in the shell).
  *
  * To silence: add CONFIG_DUNEOS_KERNEL_SILENT=y to sdkconfig.defaults.
  */

@@ -93,7 +93,7 @@ steps:
 
   # The icon cache and each graphical app in the place of the launcher, which then loads again (point 3).
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: 0
   - kind: sleep
     seconds: 3
@@ -102,7 +102,7 @@ steps:
     status: 0
     timeout: 180
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0
   - kind: sleep
     seconds: 6
@@ -112,7 +112,7 @@ steps:
     expect:
       - '\blauncher\b'
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: 0
   - kind: sleep
     seconds: 3
@@ -126,7 +126,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0
   - kind: sleep
     seconds: 6
@@ -136,7 +136,7 @@ steps:
     expect:
       - '\blauncher\b'
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: 0
   - kind: sleep
     seconds: 3
@@ -159,7 +159,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0
   - kind: sleep
     seconds: 6
@@ -169,7 +169,7 @@ steps:
     expect:
       - '\blauncher\b'
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: 0
   - kind: sleep
     seconds: 3
@@ -178,7 +178,7 @@ steps:
     status: 0
     timeout: 60
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0
   - kind: sleep
     seconds: 6
@@ -220,7 +220,7 @@ steps:
     command: wpa_migrate -Z
     status: 2
   - kind: run
-    command: restart syslogd
+    command: service syslogd restart
     status: 0
   - kind: sleep
     seconds: 3
@@ -288,13 +288,13 @@ steps:
     command: free
     status: 0
   - kind: run
-    command: services
+    command: service --status-all
     status: 0
   - kind: run
     command: kill -l
     status: 0
   - kind: run
-    command: klog > /dev/null
+    command: dmesg > /dev/null
     status: 0
     timeout: 60
   - kind: run

@@ -122,11 +122,11 @@ def send_to_drive(board: Board, seams) -> None:
         ser.close()
 
 
-def find(board_name: str, port: str | None = None, usb: str | None = None, wait_s: float = 30.0) -> Path:
+def find(board_name: str, port: str | None = None, usb: str | None = None, wait_s: float = 30.0) -> Drive:
     """The mounted drive to copy to, sending the board there first when it runs DuneOS."""
     chosen = choose(boards(), drives(), board_name, port, usb)
     if isinstance(chosen, Drive):
-        return chosen.path
+        return chosen
     from .. import board_reset
     print(f"  sending {chosen.name or 'the board'} on {chosen.device} to its boot drive", flush=True)
     try:
@@ -138,7 +138,25 @@ def find(board_name: str, port: str | None = None, usb: str | None = None, wait_
     while time.monotonic() < end:
         for d in drives():
             if d.usb == chosen.usb or d.usb is None:
-                return d.path
+                return d
         time.sleep(0.3)
     raise Refusal(f"the board on USB port {chosen.usb} was asked for its boot drive, and none was mounted within "
                   f"{wait_s:.0f} s: mount the drive named {LABEL} and run the command again. {KEYS}")
+
+
+START_S = 25.0       # the ROM restarts on the last block; the kernel's USB is there two seconds later
+
+
+def wait_for_start(drive: Drive, before: list[Board], look=None, wait_s: float = START_S, seams=None) -> Board | None:
+    """The board that came back as DuneOS after a copy, None when it did not. The ROM leaves its drive only once every
+    block has arrived, so a copy that was cut leaves the board there."""
+    from .. import board_reset
+    seams, look = seams or board_reset.Seams(), look or boards
+    known = {b.device for b in before}
+    end = seams.monotonic() + wait_s
+    while seams.monotonic() < end:
+        for b in look():
+            if b.usb == drive.usb if drive.usb else b.device not in known:
+                return b
+        seams.sleep(0.3)
+    return None
