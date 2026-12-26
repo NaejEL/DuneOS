@@ -1,6 +1,6 @@
 # BLE cost audit — internal heap and static image (CardPuter, T-Embed, December 2026)
 
-BLE-01 ([spec](../specs/SPEC-ble-01-measure-ble-cost.md)). What the BT controller
+BLE-01 (spec). What the BT controller
 and the NimBLE host cost in internal RAM, measured before any board is promised
 BLE. [ADR 048](adr/048-ble-board-scope.md) reads the result: its rule is bound
 to row 8 of the results table below.

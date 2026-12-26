@@ -3,7 +3,7 @@
 What DuneOS's own scheduler and the placement of work on two cores need to know, measured on the
 kernels that exist today (FreeRTOS in ESP-IDF 6.0.1). Stage 1 of the scheduler design and CP-0 of
 [`specs/SPEC-core-place-01.md`](../specs/SPEC-core-place-01.md); the instrument is
-[`specs/SPEC-measure-01.md`](../specs/SPEC-measure-01.md). Every cell is "not measured" until a board has
+`specs/SPEC-measure-01.md`. Every cell is "not measured" until a board has
 run it: nothing in this file was measured on a board when it was written.
 
 The worst latency of a hard task is `L = I + N x S + E`. This ledger gives **I**, the longest time

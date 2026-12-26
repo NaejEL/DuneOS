@@ -1,6 +1,6 @@
 # ADR 075 — A rotated MIPI-DSI `/dev/fb0`, and drawing on a screen wider than 320 px
 
-**Status:** Proposed · 2026-12-18 — accepted once the Guition JC4880P443C display board run passes (`specs/SPEC-port-p4-03-dsi-display.md`, AC16 and AC17) and the two-board run on the CardPuter and the T-Embed passes.
+**Status:** Proposed · 2026-12-18 — accepted once the Guition JC4880P443C display board run passes (AC16 and AC17) and the two-board run on the CardPuter and the T-Embed passes.
 
 Amends [058](058-gfx-drawing-models.md) (the 320 px row limit) and [024](024-board-driven-responsive-views.md) (the fixed glyph and the 64 px icon cap). Builds on [072](072-riscv32-arch-layer.md) and [019](019-linux-device-interface-semantics.md).
 

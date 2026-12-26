@@ -155,7 +155,6 @@ def test_no_tracked_file_cites_a_moved_header_at_its_old_path():
         "kernel/duneos_loader/include/duneos/elf_parse.h",
     )
     DESCRIBES_THE_MOVE = {
-        "specs/SPEC-dup-01-elf-parse-dedup.md",
         "docs/adr/043-shared-pure-units.md",
         "tools/dbt/tests/test_one_elf_reader.py",
     }

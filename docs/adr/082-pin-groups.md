@@ -1,6 +1,6 @@
 # ADR 082 — Pin groups: functions that share a port take its pins when opened and give them back when closed
 
-**Status:** Proposed · 2026-12-21 — accepted once the headless run `tests/board/pinmux-01.yaml` passes on the CardPuter and the LEG-37 cold boots pass on the CardPuter, the T-Embed and the M5Stack Core (`specs/SPEC-pinmux-01-shared-port-functions.md`).
+**Status:** Proposed · 2026-12-21 — accepted once the headless run `tests/board/pinmux-01.yaml` passes on the CardPuter and the LEG-37 cold boots pass on the CardPuter, the T-Embed and the M5Stack Core.
 
 ## Context
 
