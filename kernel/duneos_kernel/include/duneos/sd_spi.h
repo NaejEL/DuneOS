@@ -39,6 +39,7 @@ typedef struct {
     uint8_t  wrote;      /* the kind of write the last command was */
     bool     crc_on;     /* CMD59: the card checks what it receives, and so do we */
     bool     stuck;      /* the last wait for the card ran out: the next ones are short */
+    uint16_t access_us;  /* what the card takes to find a sector, lately */
     uint16_t held;       /* the status a recovery read, for the next CMD13 */
     uint32_t t0_us;
     uint32_t recoveries;

@@ -17,10 +17,12 @@
 #define SCAN        (R1_WITHIN + POLL)
 /* A block, its CRC16 and its answer: what completes any block the card is inside of. */
 #define DRAIN       528u
-/* How long a wait looks at the line before it sleeps, a millisecond at a time. Most cards find a
- * sector in less than one: sleeping earlier would cost a read more than it frees. */
+/* How long a wait looks at the line before it sleeps, a millisecond at a time. A card finds a
+ * sector in one to two milliseconds, much the same each time: the wait sleeps the part it has seen
+ * the last ones take, then looks, so it neither misses the token by a tick nor holds the core. */
 #define SPIN_BUSY_US    300u
-#define SPIN_ACCESS_US  1000u
+#define SPIN_ACCESS_US  1500u
+#define ACCESS_LEARNT_US 20000u
 #define STUCK_MS    100u
 /* The first byte of a block; the specification says 100 ms. */
 #define ACCESS_MS   500u
@@ -140,20 +142,35 @@ static int judge(uint8_t r1)
 
 /* ---- data ------------------------------------------------------------------ */
 
+/* What the first block of a read took to come, for the next one. A token already there after the
+ * sleep came sooner than expected, by an unknown time; one stall says little of the next read. */
+static void learn_access(duneos_sd_spi_t *s, uint32_t us, bool looked)
+{
+    uint32_t a = s->access_us;
+    if (!looked) a = a * 3u / 4u;
+    else if (us < a) a = (a + us) / 2u;
+    else a += (us - a < 1000u ? us - a : 1000u) / 2u;
+    s->access_us = (uint16_t)(a < ACCESS_LEARNT_US ? a : ACCESS_LEARNT_US);
+}
+
 /* Leaves the first bytes of the block in b[0..have). */
-static int find_token(duneos_sd_spi_t *s, uint8_t b[SCAN], size_t *have)
+static int find_token(duneos_sd_spi_t *s, uint8_t b[SCAN], size_t *have, bool first)
 {
     uint32_t since = s->io->now_us(s->io->ctx);
-    for (;;) {
+    uint32_t doze = first ? s->access_us / 1000u : 0;
+    unsigned looks = 0;
+    for (;; looks++) {
         for (size_t i = 0; i < *have; i++) {
             if (b[i] == 0xFF) continue;
             /* 0000xxxx is the card's error token; anything else is not a card in step with us. */
             if (b[i] != TOKEN_BLOCK) return b[i] & 0xF0u ? -EILSEQ : -EIO;
             *have -= i + 1;
             memmove(b, b + i + 1, *have);
+            if (first) learn_access(s, elapsed_us(s, since), looks != 1 || !doze);
             return 0;
         }
-        int rc = still_time(s, since, ACCESS_MS, SPIN_ACCESS_US);
+        if (looks == 0 && doze) s->io->sleep_ms(s->io->ctx, doze);
+        int rc = still_time(s, since, ACCESS_MS, doze * 1000u + SPIN_ACCESS_US);
         if (rc == 0) rc = receive(s, b, POLL);
         if (rc != 0) return rc;
         *have = POLL;
@@ -164,7 +181,7 @@ static int read_blocks(duneos_sd_spi_t *s, duneos_sd_cmd_t *c, uint8_t b[SCAN], 
 {
     for (; c->done < c->blocks; c->done++) {
         uint8_t *dst = c->data + c->done * c->blklen;
-        int rc = find_token(s, b, &have);
+        int rc = find_token(s, b, &have, c->done == 0);
         if (rc != 0) return rc;
         memcpy(dst, b, have);
         if ((rc = receive(s, dst + have, c->blklen - have)) != 0) return rc;

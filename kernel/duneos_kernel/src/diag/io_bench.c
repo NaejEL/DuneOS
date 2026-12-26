@@ -30,20 +30,21 @@ static void card(uint8_t *buf)
 {
     duneos_sd_medium_t *m = duneos_vfs_get_sd_card();
     if (!m) { klog_w(TAG, "no card"); return; }
-    static const uint32_t sizes[] = { CHUNK / 512u, 1 };
-    for (unsigned s = 0; s < 2; s++) {
+    static const uint32_t sizes[] = { CHUNK / 512u, 2, 1 };
+    for (unsigned s = 0; s < 3; s++) {
+        bool in_a_row = s < 2;
         uint32_t count = s == 0 ? 512 : 256;
         uint64_t t0 = duneos_hal_monotonic_us(), worst = 0;
         for (uint32_t i = 0; i < count; i++) {
             uint64_t t = duneos_hal_monotonic_us();
-            uint32_t lba = s == 0 ? i * sizes[s] : (i * 7919u) % 65536u;
+            uint32_t lba = in_a_row ? i * sizes[s] : (i * 7919u) % 65536u;
             if (m->read(m, buf, lba, sizes[s]) != 0) { klog_w(TAG, "read failed at %u", (unsigned)lba); return; }
             t = duneos_hal_monotonic_us() - t;
             if (t > worst) worst = t;
         }
         uint64_t us = duneos_hal_monotonic_us() - t0;
         klog_w(TAG, "card, %u B reads %s: %u KB/s, mean %u us, worst %u us", (unsigned)(sizes[s] * 512u),
-               s == 0 ? "in a row" : "scattered", (unsigned)kb_per_s((uint64_t)count * sizes[s] * 512u, us),
+               in_a_row ? "in a row" : "scattered", (unsigned)kb_per_s((uint64_t)count * sizes[s] * 512u, us),
                (unsigned)(us / count), (unsigned)worst);
     }
 }

@@ -213,6 +213,34 @@ static void test_slow(void)
     clean();
 }
 
+/* The wait for a sector sleeps the time the card has been taking, and no tick more. */
+static void test_steady_access(void)
+{
+    static const uint32_t access[] = { 200, 900, 1700, 2600, 5300 };
+    for (unsigned k = 0; k < 5; k++) {
+        CHECK_INT(start(SDHC), 0);
+        sim.access_us = access[k];
+        for (unsigned i = 0; i < 10; i++) CHECK_INT(duneos_sd_card_read(&card, b, i * 7, 1), 0);
+        uint64_t t0 = sim_us(&sim), s0 = sim.slept_ms;
+        for (unsigned i = 0; i < 100; i++) CHECK_INT(duneos_sd_card_read(&card, b, i * 7, 1), 0);
+        uint64_t each = (sim_us(&sim) - t0) / 100;
+        CHECK(each < access[k] + 210 + 120);
+        CHECK((sim.slept_ms - s0) * 10 + 900 >= access[k] - access[k] % 1000);
+        sim.access_us = 90000;                    /* one stall is not a habit */
+        CHECK_INT(duneos_sd_card_read(&card, b, 3, 1), 0);
+        sim.access_us = access[k];
+        t0 = sim_us(&sim);
+        CHECK_INT(duneos_sd_card_read(&card, b, 3, 1), 0);
+        CHECK(sim_us(&sim) - t0 < access[k] + 210 + 120 + 1000);
+        sim.access_us = 300;                      /* and it follows a card that gets faster */
+        for (unsigned i = 0; i < 30; i++) CHECK_INT(duneos_sd_card_read(&card, b, i * 7, 1), 0);
+        t0 = sim_us(&sim);
+        for (unsigned i = 0; i < 20; i++) CHECK_INT(duneos_sd_card_read(&card, b, i * 7, 1), 0);
+        CHECK((sim_us(&sim) - t0) / 20 < 300 + 210 + 120 + 300);
+        clean();
+    }
+}
+
 /* Busy for longer than anything is allowed to be. */
 static void test_stuck_busy(void)
 {
@@ -449,6 +477,7 @@ int main(void)
     test_nobody();
     test_register_read_again();
     test_slow();
+    test_steady_access();
     test_stuck_busy();
     test_transfer_cut_in_a_write();
     test_transfer_cut_in_a_read();
