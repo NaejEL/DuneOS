@@ -59,21 +59,28 @@ const char *bare_image_name(void)
     return "conformance";
 }
 
-/* Each result line is kept as "the last test that ended", so a reset in the middle of the next one names where. */
 static void log_line(const char *line)
 {
     bare_print(line);
     bare_print("\r\n");
-    if (line[0] == 'P' || line[0] == 'F') {
-        const char *name = line;
-        while (*name != 0 && *name != ' ') {
-            name++;
-        }
-        while (*name == ' ') {
-            name++;
-        }
-        bare_run_test(name);
+}
+
+/* Kept before the test runs, so a reset in the middle of it names it at the next boot. */
+static void test_started(const char *clause, const char *name)
+{
+    char both[40];
+    unsigned n = 0;
+    for (; n + 1 < sizeof both && *clause != 0; n++) {
+        both[n] = *clause++;
     }
+    if (n + 1 < sizeof both) {
+        both[n++] = '/';
+    }
+    for (; n + 1 < sizeof both && *name != 0; n++) {
+        both[n] = *name++;
+    }
+    both[n] = 0;
+    bare_run_test(both);
 }
 
 static const char *task_name(void)
@@ -141,6 +148,7 @@ static void neighbour(void *arg)
 
 static void task_overflow(unsigned core)
 {
+    bare_run_test(core == 0u ? "fault overflow core 0" : "fault overflow core 1");
     static char vname[2][4] = { "v0", "v1" };
     static char nname[2][4] = { "n0", "n1" };
     osal_task_config_t nc = { .name = nname[core], .func = neighbour, .stack_size = 2048, .priority = 2,
@@ -170,6 +178,7 @@ static void runner_task(void *arg)
 {
     (void)arg;
     osal_conf_line_sink = log_line;
+    osal_conf_start_sink = test_started;
     int rc = osal_conf_run("test_osal_conformance_dsched_2", false);
     int ran, failed, skipped;
     osal_conf_totals(&ran, &failed, &skipped);

@@ -13,6 +13,12 @@
 #define RP2350_SIO(off) (*(volatile uint32_t *)(uintptr_t)(RP2350_SIO_BASE + (off)))
 #endif
 
+/* What the caller wrote before a doorbell ring is visible to the other core before its interrupt can arrive. The host
+ * test replaces it with a counter. */
+#ifndef RP2350_SIO_FENCE
+#define RP2350_SIO_FENCE() __atomic_thread_fence(__ATOMIC_SEQ_CST)
+#endif
+
 #define SIO_CPUID          0x000u   /* 3.1.2 */
 #define SIO_FIFO_ST        0x050u   /* 3.1.5: bit0 VLD, bit1 RDY, bit2 WOF, bit3 ROE (write clears) */
 #define SIO_FIFO_WR        0x054u

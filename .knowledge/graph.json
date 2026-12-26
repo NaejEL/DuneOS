@@ -6407,11 +6407,6 @@
   },
   {
    "count": 2,
-   "dst": "test_flags_and_ids_equal_linux",
-   "src": "tests/host/test_gpio_v2_abi.c"
-  },
-  {
-   "count": 2,
    "dst": "test_struct_layouts_equal_linux",
    "src": "tests/host/test_gpio_v2_abi.c"
   },
@@ -9182,11 +9177,6 @@
   },
   {
    "count": 2,
-   "dst": "test_format_unmounted_sequence",
-   "src": "tests/host/test_sd_admin.c"
-  },
-  {
-   "count": 2,
    "dst": "test_ledger_counts_sd_paths_only",
    "src": "tests/host/test_sd_admin.c"
   },
@@ -9504,11 +9494,6 @@
    "count": 2,
    "dst": "test_the_state_a_hand_off_brings_back_fails_with_enomem",
    "src": "tests/host/test_shell_fit01_vars.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_for_word_limit_through_sh",
-   "src": "tests/host/test_shell_handoff.c"
   },
   {
    "count": 2,
@@ -15708,11 +15693,6 @@
   {
    "count": 1,
    "dst": "test_an_unbuilt_image_is_noted_and_left_out",
-   "src": "tools/dbt/tests/test_companion_staging.py"
-  },
-  {
-   "count": 1,
-   "dst": "test_flash_gets_the_same_files",
    "src": "tools/dbt/tests/test_companion_staging.py"
   },
   {
@@ -24622,6 +24602,26 @@
   },
   {
    "count": 1,
+   "dst": "test_a_board_that_never_resets_is_a_named_failure_not_a_hang",
+   "src": "tools/dbt/tests/test_rp2350_session.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_command_that_resets_the_board_waits_for_the_old_port_to_go_then_for_the_new_one",
+   "src": "tools/dbt/tests/test_rp2350_session.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_a_log_of_another_board_is_refused",
+   "src": "tools/dbt/tests/test_rp2350_session.py"
+  },
+  {
+   "count": 1,
+   "dst": "test_the_port_is_chosen_by_usb_identity_and_never_by_name",
+   "src": "tools/dbt/tests/test_rp2350_session.py"
+  },
+  {
+   "count": 1,
    "dst": "test_no_source_names_a_pin_by_number_to_the_gpio_calls",
    "src": "tools/dbt/tests/test_rp2350_sources.py"
   },
@@ -31438,6 +31438,7 @@
    "tools/dbt/tests/test_riscv_small_data.py",
    "tools/dbt/tests/test_roadmap_split.py",
    "tools/dbt/tests/test_rp2350_board_checks.py",
+   "tools/dbt/tests/test_rp2350_session.py",
    "tools/dbt/tests/test_rp2350_sources.py",
    "tools/dbt/tests/test_rp2350_ws2812.py",
    "tools/dbt/tests/test_rtos_fork_confinement.py",
@@ -31797,6 +31798,7 @@
    "test_a_board_that_carries_a_firmware_image_gets_a_larger_sysbin",
    "test_a_board_that_declares_its_floor_overrides_the_default",
    "test_a_board_that_declares_no_psram_has_none",
+   "test_a_board_that_never_resets_is_a_named_failure_not_a_hang",
    "test_a_board_that_only_has_tinyusb_has_no_usb_serial_jtag_console",
    "test_a_board_version_change_alone_is_caught",
    "test_a_board_whose_profiles_list_no_app_is_not_packed",
@@ -31916,6 +31918,7 @@
    "test_a_colliding_chip_select_is_refused_naming_the_key",
    "test_a_command_byte_is_defined_once_in_the_unit",
    "test_a_command_sent_blind_into_the_discard_window_is_lost",
+   "test_a_command_that_resets_the_board_waits_for_the_old_port_to_go_then_for_the_new_one",
    "test_a_comment_may_name_what_the_code_does_not_use",
    "test_a_commit_that_is_not_a_hash_is_refused",
    "test_a_companion_that_never_answers_is_a_timeout",
@@ -32208,6 +32211,7 @@
    "test_a_log_line_never_lands_inside_a_shell_write",
    "test_a_log_line_that_does_not_fit_leaves_no_fragment",
    "test_a_log_line_waits_for_room_then_goes_out_whole",
+   "test_a_log_of_another_board_is_refused",
    "test_a_lone_rr_task_is_never_cut_short",
    "test_a_lone_task_computing_takes_no_timer_interrupt",
    "test_a_long_echo_keeps_its_newline_last",
@@ -33912,14 +33916,12 @@
    "test_first_sentence_is_the_first_of_the_first_paragraph",
    "test_fit_picks_compact_only_when_needed",
    "test_fixtures_at_every_buffer_size",
-   "test_flags_and_ids_equal_linux",
    "test_flags_other_than_resethand_are_refused",
    "test_flash_and_monitor_carry_the_same_target_as_the_build",
    "test_flash_args_without_a_flash_size_is_refused",
    "test_flash_changes_only_the_two_exec_symbols",
    "test_flash_data_wins_over_a_stale_sd_copy_after_a_profile_switch",
    "test_flash_generic_icon_is_the_default_themes",
-   "test_flash_gets_the_same_files",
    "test_flash_help_no_longer_lists_sysbin",
    "test_flash_holds_only_boot_critical_apps",
    "test_flash_icon_without_an_sd_copy",
@@ -33941,7 +33943,6 @@
    "test_flashimg_writes_into_the_boards_directory",
    "test_float_helpers_replace_the_libgcc_and_libm_calls",
    "test_folders_are_created_once_parents_first",
-   "test_for_word_limit_through_sh",
    "test_force_ignores_the_manifest",
    "test_force_lifts_only_downgrade_and_no_recovery",
    "test_force_needs_a_reason_and_carries_it_to_both_commands",
@@ -33955,7 +33956,6 @@
    "test_format_klog_ring_before_the_first_wrap",
    "test_format_klog_ring_handles_an_untouched_ring",
    "test_format_prints_zero_for_an_absent_archive",
-   "test_format_unmounted_sequence",
    "test_four_threads_leave_every_name_present",
    "test_frame_lean_from_accelerometer",
    "test_frames_in_and_out_are_counted",
@@ -35932,6 +35932,7 @@
    "test_the_pool_replay_holds_at_most_the_bound_in_two_ranges",
    "test_the_pool_stays_under_the_ceiling",
    "test_the_port_agrees_with_the_loader_on_resolved_and_unresolved_entries",
+   "test_the_port_is_chosen_by_usb_identity_and_never_by_name",
    "test_the_port_is_found_again_after_a_flash_by_serial_then_location",
    "test_the_portable_folder_has_files_and_no_assembler",
    "test_the_portable_folder_includes_no_arm_only_header",

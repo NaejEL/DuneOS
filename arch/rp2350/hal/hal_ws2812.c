@@ -12,6 +12,9 @@ static const uint16_t program[4] = { 0x6221u, 0x1123u, 0x1400u, 0xa442u };
 static const uint32_t CYCLES_PER_BIT = 10u;
 static const uint32_t BIT_RATE_HZ = 800000u;
 static const unsigned PUT_TRIES = 100000u;
+/* The data line has a pull-up (10 k on the 1.47 board), so until the state machine drives it low a pixel sees it high:
+ * holding it low for longer than the reset time before the first word keeps that word from starting mid-bit. */
+static const uint32_t LINE_LOW_US = 300u;
 
 static uint32_t reg(uintptr_t off)
 {
@@ -53,6 +56,9 @@ int rp2350_ws2812_init(unsigned pin, uint32_t sys_hz)
     reg_set(PIO_SM0_INSTR_OFFSET, 0xe081u);   /* set pindirs, 1: the pin becomes an output */
     reg_set(PIO_SM0_INSTR_OFFSET, 0x0000u);   /* jmp 0 */
     reg_set(PIO_CTRL_OFFSET, reg(PIO_CTRL_OFFSET) | 1u);
+    uint64_t end = rp2350_time_us() + LINE_LOW_US;
+    while (rp2350_time_us() < end) {
+    }
     return 0;
 }
 

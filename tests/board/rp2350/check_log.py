@@ -11,8 +11,9 @@ CRYSTAL_KHZ = 12000
 SYS_KHZ = 150000
 
 
-def check_boot_log(text: str, audio_pins=(2, 3, 4)) -> list[str]:
+def check_boot_log(text: str, audio_pins=(2, 3, 4), board=None) -> list[str]:
     problems = []
+    problems += _board_line(text, board)
     chip = re.search(r"chip id ([0-9a-f]{8}), revision (\d+), boot ROM (\d+)", text)
     if not chip:
         problems.append("no stepping / boot ROM line")
@@ -39,6 +40,13 @@ def check_boot_log(text: str, audio_pins=(2, 3, 4)) -> list[str]:
     return problems
 
 
+def _board_line(text: str, board) -> list[str]:
+    """The image printed the name of the board it was built for: a log read from another board is refused."""
+    if board is not None and f"board {board}\n" not in text.replace("\r", ""):
+        return [f"the log does not say `board {board}`: wrong board, or a log of another image"]
+    return []
+
+
 def check_fault_report(text: str, kind: str) -> list[str]:
     problems = []
     if kind == "hang":
@@ -58,10 +66,10 @@ def check_fault_report(text: str, kind: str) -> list[str]:
     return problems
 
 
-def check_image_log(text: str, image: str) -> list[str]:
+def check_image_log(text: str, image: str, board=None) -> list[str]:
     """The log of one of the scheduler images (bringup, contract, clauses): it named itself, printed the registers of
     both cores, and ended on its verdict line."""
-    problems = []
+    problems = _board_line(text, board)
     name = {"bringup": "bringup", "contract": "contract", "clauses": "conformance"}[image]
     if f"image {name}, built" not in text:
         problems.append("the image did not name itself")

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The owner's session on an RP2350 board, as one program (about five minutes).
 
-Run:  python3 tests/board/rp2350/session.py --board <name> [--port /dev/ttyACM0]
+Run:  python3 tests/board/rp2350/session.py --board <name> [--port <device>]
       <name> is waveshare-rp2350-touch-lcd-28 or waveshare-rp2350-lcd-147, and `.duneos_board` must hold it.
 
-It reads the board's USB serial port, never touches a drive on its own, and stops at every
+It finds the board's serial port by its USB identity (2e8a:0009, product "DuneOS bare image"), never by a name, and
+refuses to go on when there is none or more than one (other boards may be plugged in). It never touches a drive on its own, and stops at every
 physical step to say what to do and wait for Enter. Every image is RAM-only (`dbt flash kernel --ram`), so
 nothing is written to the board's flash. The first load needs the BOOT and RESET keys; each next image is
 reached by the `bootsel` command of the one that runs, with no key. The order: the bare image (clocks, the
@@ -31,27 +32,101 @@ FAULTS = (("bad", "fault bad"), ("illegal", "fault illegal"), ("hang", "fault ha
 FAULT_DEADLINE_S = 20
 
 
+USB_VID, USB_PID, USB_PRODUCT = 0x2E8A, 0x0009, "DuneOS"
+
+
 def _serial(port: str, timeout: float = 1.0):
     import serial
     return serial.Serial(port, 115200, timeout=timeout)
+
+
+def find_ports(comports=None) -> list:
+    """The serial ports of the boards that run one of these images, by USB identity, never by name."""
+    if comports is None:
+        from serial.tools import list_ports
+        comports = list_ports.comports
+    return sorted(p.device for p in comports()
+                  if p.vid == USB_VID and p.pid == USB_PID and USB_PRODUCT in (p.product or ""))
+
+
+def choose_port(explicit, comports=None) -> str:
+    ports = find_ports(comports)
+    if explicit is not None:
+        if explicit not in ports:
+            raise SystemExit(f"{explicit} is not a DuneOS image's serial port (USB {USB_VID:04x}:{USB_PID:04x}); "
+                             f"found: {ports or 'none'}")
+        return explicit
+    if not ports:
+        raise SystemExit("no serial port with USB identity 2e8a:0009 (\"DuneOS bare image\"): is the image running?")
+    if len(ports) > 1:
+        raise SystemExit(f"several DuneOS image ports ({', '.join(ports)}): unplug the others, or pass --port")
+    return ports[0]
 
 
 def _read_until(ser, marker: str, seconds: float) -> str:
     end = time.time() + seconds
     text = ""
     while time.time() < end and marker not in text:
-        text += ser.read(4096).decode("utf-8", "replace")
+        try:
+            text += ser.read(4096).decode("utf-8", "replace")
+        except OSError:
+            break
     return text
 
 
-def _wait_port(port: str, seconds: float):
+def wait_gone(ser, command: bytes, seconds: float, comports=None) -> str:
+    """Sends the command and reads until the board's port goes away (the read fails, or the port is no longer listed).
+    Reopening the port that is about to leave raises on the PC, so nothing is reopened here."""
+    port = ser.port if hasattr(ser, "port") else None
+    ser.write(command)
+    end = time.time() + seconds
+    text = ""
+    try:
+        while time.time() < end:
+            try:
+                text += ser.read(4096).decode("utf-8", "replace")
+            except OSError:
+                break
+            if port is not None and port not in find_ports(comports):
+                break
+        else:
+            raise SystemExit(f"the board did not reset within {seconds:.0f} s after {command!r}")
+    finally:
+        try:
+            ser.close()
+        except OSError:
+            pass
+    return text
+
+
+def wait_port(seconds: float, comports=None, opener=_serial):
+    """The new port of the board, once it is listed and opens; refuses when several are listed."""
     end = time.time() + seconds
     while time.time() < end:
-        try:
-            return _serial(port)
-        except OSError:
-            time.sleep(0.3)
-    raise SystemExit(f"{port} did not come back within {seconds:.0f} s")
+        ports = find_ports(comports)
+        if len(ports) > 1:
+            raise SystemExit(f"several DuneOS image ports ({', '.join(ports)}): unplug the others")
+        if ports:
+            try:
+                return opener(ports[0])
+            except OSError:
+                pass
+        time.sleep(0.3)
+    raise SystemExit(f"the board's port did not come back within {seconds:.0f} s")
+
+
+def reset_through(ser, command: bytes, seconds: float, comports=None, opener=_serial):
+    """A command after which the board resets: waits for the old port to go, then for the new one."""
+    before = wait_gone(ser, command, seconds, comports)
+    return wait_port(seconds, comports, opener), before
+
+
+def read_report(ser, final_marker: str, seconds: float) -> str:
+    """The reporter holds the image for ten seconds after a report, or until a command: one is sent once it says so."""
+    text = _read_until(ser, "reporter: waiting", seconds)
+    if "reporter: waiting" in text:
+        ser.write(b"help\r")
+    return text + _read_until(ser, final_marker, seconds)
 
 
 def audio_pins(board: str) -> tuple:
@@ -69,28 +144,26 @@ def load(image: str, board: str) -> int:
     return subprocess.run(args, cwd=REPO_ROOT).returncode
 
 
-def run_image(ser, port, image, marker, seconds, board):
+def run_image(ser, image, marker, seconds, board):
     """Asks the running image for the drive, loads the next one, reads until its verdict."""
     import re
-    ser.write(b"bootsel\r")
-    ser.close()
-    time.sleep(3)
+    wait_gone(ser, b"bootsel\r", 20)
     if load(image, board) != 0:
         return None, ["the image did not load"]
-    ser = _wait_port(port, 20)
+    ser = wait_port(20)
     text = _read_until(ser, "image ", 10)
     deadline = time.time() + seconds
     while time.time() < deadline and not re.search(marker, text):
         text += ser.read(4096).decode("utf-8", "replace")
     Path(f"rp2350-{image}.log").write_text(text)
-    problems = check_image_log(text, image)
+    problems = check_image_log(text, image, board)
     print(f"{image}: {'OK' if not problems else problems} (log rp2350-{image}.log)")
     return ser, problems
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--port", default="/dev/ttyACM0")
+    ap.add_argument("--port", default=None, help="the device; by default the one with USB identity 2e8a:0009")
     ap.add_argument("--board", required=True, choices=BOARDS)
     args = ap.parse_args()
     marked = (REPO_ROOT / ".duneos_board").read_text().strip() if (REPO_ROOT / ".duneos_board").exists() else ""
@@ -110,22 +183,21 @@ def main() -> int:
     rc = load("bare", args.board)
     if rc != 0:
         return rc
-    ser = _wait_port(args.port, 15)
+    ser = wait_port(15)
+    choose_port(args.port)
     text = _read_until(ser, "ready: type help", 15)
     ser.write(b"log\r")
     text += _read_until(ser, "ready: type help", 5)
     log = Path("rp2350-boot.log")
     log.write_text(text)
-    problems = check_boot_log(text, audio_pins(args.board))
+    problems = check_boot_log(text, audio_pins(args.board), args.board)
     print(f"boot log saved to {log}: {'OK' if not problems else problems}")
     print(f"4. Look at {light}: does it blink once a second? Answer to the PC session lead, then press Enter.")
     input()
     for kind, command in FAULTS:
-        ser.write(command.encode() + b"\r")
         started = time.time()
-        ser.close()
-        ser = _wait_port(args.port, FAULT_DEADLINE_S)
-        report = _read_until(ser, "ready: type help", FAULT_DEADLINE_S)
+        ser, _ = reset_through(ser, command.encode() + b"\r", FAULT_DEADLINE_S)
+        report = read_report(ser, "ready: type help", FAULT_DEADLINE_S)
         took = time.time() - started
         bad = check_fault_report(report, kind)
         if took > FAULT_DEADLINE_S:
@@ -136,15 +208,13 @@ def main() -> int:
               "waveshare-rp2350-lcd-147": "blue, then green"}[args.board]
     for image, marker, seconds in IMAGES:
         print(f"5. Next image: {image}. Look at {light} while it runs and at the end: {colour} when it passes.")
-        ser, bad = run_image(ser, args.port, image, marker, seconds, args.board)
+        ser, bad = run_image(ser, image, marker, seconds, args.board)
         problems += bad
         if ser is None:
             return 1
     print("6. Last check, `fault irqstack` on the clauses image: the board resets by itself within 20 s.")
-    ser.write(b"fault irqstack\r")
-    ser.close()
-    ser = _wait_port(args.port, FAULT_DEADLINE_S)
-    report = _read_until(ser, "image conformance", FAULT_DEADLINE_S)
+    ser, _ = reset_through(ser, b"fault irqstack\r", FAULT_DEADLINE_S)
+    report = read_report(ser, "image conformance", FAULT_DEADLINE_S)
     Path("rp2350-irqstack.log").write_text(report)
     seen = "FAULT REPORT" if "=== FAULT REPORT ===" in report else "HANG REPORT" if "=== HANG REPORT ===" in report else None
     print(f"irqstack: {seen or 'NO REPORT'} (log rp2350-irqstack.log; either report is an expected answer)")

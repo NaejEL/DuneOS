@@ -72,7 +72,6 @@ static int wait_for(volatile uint32_t *v, uint32_t above)
 
 static void verdict(const char *name, int ok, const char *detail)
 {
-    bare_run_test(name);
     bare_printf("bringup %s: %s%s%s\r\n", name, ok ? "ok" : "FAIL", detail[0] != 0 ? " " : "", detail);
     if (!ok) {
         g_failed++;
@@ -138,6 +137,7 @@ unsigned contract_regs_round(unsigned seed)
 
 static void check_alive(void)
 {
+    bare_run_test("both cores alive");
     verdict("both cores alive", wait_for(&g_c1_alive, 0u), "");
 }
 
@@ -146,6 +146,7 @@ static void check_alive(void)
  * report. */
 static void check_mtime(void)
 {
+    bare_run_test("MTIME at 1 us");
     uint64_t m0 = dsched_port_now_us();
     uint32_t t0 = raw_us();
     while (raw_us() - t0 < 20000u) {
@@ -163,6 +164,7 @@ static void check_mtime(void)
 
 static void check_doorbells(void)
 {
+    bare_run_test("one doorbell each way");
     uint32_t n1 = contract_ipi_calls[1];
     dsched_port_ipi(1u);
     int a = wait_for(&contract_ipi_calls[1], n1);
@@ -176,6 +178,7 @@ static void check_doorbells(void)
 
 static void check_exclusives(void)
 {
+    bare_run_test("exclusive contention");
     g_cmd = 2u;
     for (uint32_t i = 0; i < LOCK_ROUNDS; i++) {
         dsched_port_lock();
@@ -193,6 +196,7 @@ static void check_exclusives(void)
 
 static void check_wfi(void)
 {
+    bare_run_test("WFI woken with PRIMASK set");
     uint32_t n = contract_timer_calls[0];
     dsched_irq_t s = dsched_port_irq_off();
     dsched_port_timer_arm(dsched_port_now_us() + 1000u);
@@ -267,6 +271,7 @@ static uint8_t g_probe[64] __attribute__((aligned(8)));
 
 static void check_psplim(void)
 {
+    bare_run_test("PSPLIM fault caught");
     arm_isr_t saved_hard = __vectors_core0[3];
     arm_isr_t saved_usage = __vectors_core0[6];
     __vectors_core0[3] = bringup_fault_entry;

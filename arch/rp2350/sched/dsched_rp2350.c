@@ -72,7 +72,7 @@ void dsched_rp2350_timer_irq(void)
 void dsched_port_ipi(unsigned core)
 {
     /* What the caller wrote before ringing is visible to the other core before its interrupt can arrive. */
-    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    RP2350_SIO_FENCE();
     if (core == dsched_port_core_id()) {
         RP2350_SIO(SIO_DOORBELL_IN_SET) = 1u;
     } else {
@@ -84,7 +84,7 @@ void dsched_rp2350_bell_irq(void)
 {
     uint32_t flags = RP2350_SIO(SIO_DOORBELL_IN_CLR);
     RP2350_SIO(SIO_DOORBELL_IN_CLR) = flags;
-    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    RP2350_SIO_FENCE();
     dsched_irq_t s = dsched_port_irq_off();
     dsched_on_ipi();
     dsched_port_irq_restore(s);

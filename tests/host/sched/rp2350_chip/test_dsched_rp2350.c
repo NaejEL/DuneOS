@@ -21,10 +21,20 @@
 
 #include "duneos/dsched.h"
 #include "dsched_rp2350.h"
-#include "rp2350_sio.h"
+
+/* The model's own copy of the datasheet's numbers (RP2350 datasheet, 3.1 and the interrupt table of 3.2): it does not
+ * read the code's header, so a wrong offset or interrupt number there is a failure here. */
+enum {
+    LIT_FIFO_ST = 0x050, LIT_FIFO_WR = 0x054, LIT_FIFO_RD = 0x058,
+    LIT_DOORBELL_OUT_SET = 0x180, LIT_DOORBELL_IN_SET = 0x188, LIT_DOORBELL_IN_CLR = 0x18C,
+    LIT_MTIME_CTRL = 0x1A4, LIT_MTIME = 0x1B0, LIT_MTIMEH = 0x1B4, LIT_MTIMECMP = 0x1B8, LIT_MTIMECMPH = 0x1BC,
+    LIT_FIFO_VLD = 1, LIT_FIFO_RDY = 2, LIT_MTIME_EN = 1,
+    LIT_IRQ_SIO_BELL = 26, LIT_IRQ_SIO_MTIMECMP = 29,
+};
 
 unsigned fake_sio_core;
 unsigned fake_irq_off_depth;
+unsigned fake_fences;
 
 static int g_failed;
 static unsigned g_checks;
@@ -41,6 +51,17 @@ static uint64_t g_now;
 static unsigned g_last_off = 0xFFFFu;
 static unsigned g_last_core;
 static unsigned g_in_clr_phase;
+static unsigned g_events;
+static unsigned g_last_events;
+static unsigned g_irq_enabled[32];
+static unsigned g_fences_at_ipi_call;
+static unsigned g_last_depth;
+static unsigned g_last_fences;
+static unsigned g_fences_at_ring;
+static unsigned g_fences_at_clr_write;
+static unsigned g_events_at_wr[8];
+static unsigned g_wr_n;
+static unsigned g_cmp_writes_unmasked;
 
 static uint32_t g_in[2];
 static uint64_t g_cmp[2] = { UINT64_MAX, UINT64_MAX };
@@ -97,9 +118,10 @@ static void settle(void)
     }
     uint32_t v = g_regs[off / 4u];
     unsigned c = g_last_core;
+    unsigned depth = g_last_depth;
     g_last_off = 0xFFFFu;
     switch (off) {
-    case SIO_FIFO_RD:
+    case LIT_FIFO_RD:
         if (g_rx_n > 0u) {
             for (unsigned i = 1; i < g_rx_n; i++) {
                 g_rx[i - 1u] = g_rx[i];
@@ -107,27 +129,41 @@ static void settle(void)
             g_rx_n--;
         }
         break;
-    case SIO_FIFO_WR:
+    case LIT_FIFO_WR:
+        if (g_wr_n < 8u) {
+            g_events_at_wr[g_wr_n++] = g_last_events;
+        }
         rom_write(v);
         break;
-    case SIO_DOORBELL_OUT_SET:
+    case LIT_DOORBELL_OUT_SET:
+        g_fences_at_ring = g_last_fences;
         g_in[1u - c] |= v;
         break;
-    case SIO_DOORBELL_IN_SET:
+    case LIT_DOORBELL_IN_SET:
+        g_fences_at_ring = g_last_fences;
         g_in[c] |= v;
         break;
-    case SIO_DOORBELL_IN_CLR:
+    case LIT_DOORBELL_IN_CLR:
         /* The handler reads the flags, then writes them back: the second access clears. */
         g_in_clr_phase ^= 1u;
         if (g_in_clr_phase == 0u) {
+            g_fences_at_clr_write = g_last_fences;
             g_in[c] &= ~v;
         }
         break;
-    case SIO_MTIMECMP:
+    case LIT_MTIME_CTRL:
+        break;
+    case LIT_MTIMECMP:
+        if (g_track_cmp && depth == 0u) {
+            g_cmp_writes_unmasked++;
+        }
         g_cmp[c] = (g_cmp[c] & 0xFFFFFFFF00000000ull) | v;
         cmp_changed(c);
         break;
-    case SIO_MTIMECMPH:
+    case LIT_MTIMECMPH:
+        if (g_track_cmp && depth == 0u) {
+            g_cmp_writes_unmasked++;
+        }
         g_cmp[c] = (g_cmp[c] & 0xFFFFFFFFull) | ((uint64_t)v << 32);
         cmp_changed(c);
         break;
@@ -142,20 +178,23 @@ volatile uint32_t *fake_sio_reg(unsigned off)
     g_now++;
     g_last_off = off;
     g_last_core = fake_sio_core;
+    g_last_depth = fake_irq_off_depth;
+    g_last_events = g_events;
+    g_last_fences = fake_fences;
     switch (off) {
-    case SIO_MTIME:
+    case LIT_MTIME:
         g_regs[off / 4u] = (uint32_t)g_now;
         break;
-    case SIO_MTIMEH:
+    case LIT_MTIMEH:
         g_regs[off / 4u] = (uint32_t)(g_now >> 32);
         break;
-    case SIO_FIFO_ST:
-        g_regs[off / 4u] = SIO_FIFO_RDY | (g_rx_n > 0u ? SIO_FIFO_VLD : 0u);
+    case LIT_FIFO_ST:
+        g_regs[off / 4u] = LIT_FIFO_RDY | (g_rx_n > 0u ? LIT_FIFO_VLD : 0u);
         break;
-    case SIO_FIFO_RD:
+    case LIT_FIFO_RD:
         g_regs[off / 4u] = g_rx_n > 0u ? g_rx[0] : 0u;
         break;
-    case SIO_DOORBELL_IN_CLR:
+    case LIT_DOORBELL_IN_CLR:
         if (g_in_clr_phase == 0u) {
             g_regs[off / 4u] = g_in[fake_sio_core];
         }
@@ -178,8 +217,6 @@ static unsigned g_ipi_calls;
 static uint64_t g_cmp_at_timer_call;
 static uint32_t g_in_at_ipi_call;
 static int g_ring_in_handler;
-static unsigned g_events;
-
 void dsched_on_timer(void)
 {
     sync();
@@ -191,6 +228,7 @@ void dsched_on_ipi(void)
 {
     sync();
     g_in_at_ipi_call = g_in[fake_sio_core];
+    g_fences_at_ipi_call = fake_fences;
     g_ipi_calls++;
     if (g_ring_in_handler) {
         g_ring_in_handler = 0;
@@ -200,7 +238,9 @@ void dsched_on_ipi(void)
 
 void dsched_arch_irq_enable(unsigned irq)
 {
-    (void)irq;
+    if (irq < 32u) {
+        g_irq_enabled[irq]++;
+    }
 }
 
 void dsched_arch_send_event(void)
@@ -234,9 +274,11 @@ static void arm_checked(uint64_t old, uint64_t new)
     g_cmp[0] = old;
     g_cmp_floor = old;
     g_track_cmp = 1;
+    g_cmp_writes_unmasked = 0;
     dsched_port_timer_arm(new);
     sync();
     g_track_cmp = 0;
+    CHECK(g_cmp_writes_unmasked == 0u);   /* with interrupts masked, or a timer interrupt could land between the halves */
     CHECK(g_cmp[0] == new);
     CHECK(g_cmp_floor >= (old < new ? old : new));
 }
@@ -285,9 +327,11 @@ static void test_doorbell(void)
 {
     fake_sio_core = 0;
     g_in[0] = g_in[1] = 0;
+    unsigned fences = fake_fences;
     dsched_port_ipi(1u);
     sync();
     CHECK(g_in[1] == 1u && g_in[0] == 0u);
+    CHECK(g_fences_at_ring > fences);   /* what was written before the ring is visible before the other core is interrupted */
 
     fake_sio_core = 1;
     unsigned n = g_ipi_calls;
@@ -296,6 +340,7 @@ static void test_doorbell(void)
     sync();
     CHECK(g_ipi_calls == n + 1u);
     CHECK(g_in_at_ipi_call == 0u);   /* the flags were cleared before the core was called */
+    CHECK(g_fences_at_ipi_call > g_fences_at_clr_write);   /* and ordered before what the core then reads */
     CHECK(g_in[1] == 1u);            /* the ring made during the handler is still raised: the level answers again */
 
     fake_sio_core = 1;
@@ -312,6 +357,7 @@ static void rom_reset(int mode)
     g_rom_pos = 0u;
     g_rom_wrong_done = 0;
     g_rom_started = 0;
+    g_wr_n = 0u;
     g_rx_n = 2u;
     g_rx[0] = 0xDEAD0001u;
     g_rx[1] = 0xDEAD0002u;
@@ -326,9 +372,18 @@ static void test_core1(void)
 {
     fake_sio_core = 0;
     rom_reset(ROM_NORMAL);
+    unsigned ev_start = g_events;
     CHECK(dsched_rp2350_start_core1(0x20000200u, 0x20081000u, 0x10000101u) == 0);
     sync();
     CHECK(g_rom_started);
+    /* 5.3: the other core sleeps in WFE, so every write is followed by an event, and a command 0 is preceded by one more
+     * (after the FIFO was drained). */
+    CHECK(g_wr_n == 6u);
+    CHECK(g_events_at_wr[0] - ev_start >= 1u);
+    for (unsigned i = 1; i < g_wr_n; i++) {
+        CHECK(g_events_at_wr[i] - g_events_at_wr[i - 1u] >= (i < 2u ? 2u : 1u));
+    }
+    CHECK(g_events - g_events_at_wr[5] >= 1u);
     CHECK(g_rom_got[3] == 0x20000200u && g_rom_got[4] == 0x20081000u && g_rom_got[5] == 0x10000101u);
     CHECK(g_rx_n == 0u);
 
@@ -345,8 +400,30 @@ static void test_core1(void)
     CHECK(waited > 90000u && waited < 400000u);
 }
 
+static void test_init_functions(void)
+{
+    fake_sio_core = 0;
+    sync();
+    g_regs[LIT_MTIME_CTRL / 4u] = 0x4u;
+    dsched_rp2350_clock_init();
+    sync();
+    CHECK(g_regs[LIT_MTIME_CTRL / 4u] == (0x4u | LIT_MTIME_EN));   /* counting, other bits kept */
+
+    g_cmp[0] = 1234u;
+    dsched_rp2350_core_irqs();
+    sync();
+    CHECK(g_cmp[0] == UINT64_MAX);   /* no deadline until the core arms one */
+    CHECK(g_irq_enabled[LIT_IRQ_SIO_BELL] == 1u && g_irq_enabled[LIT_IRQ_SIO_MTIMECMP] == 1u);
+    unsigned others = 0;
+    for (unsigned i = 0; i < 32u; i++) {
+        others += g_irq_enabled[i];
+    }
+    CHECK(others == 2u);
+}
+
 int main(void)
 {
+    test_init_functions();
     test_clock();
     test_timer();
     test_doorbell();

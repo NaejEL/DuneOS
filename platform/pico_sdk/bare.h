@@ -44,6 +44,7 @@ const char *bare_image_name(void);
 void bare_run_begin(void);
 void bare_run_test(const char *name);
 void bare_run_end(uint32_t run, uint32_t failed);
+const char *bare_run_test_name(void);
 
 /* What a person in front of the board sees (SPEC-SCHED-02 board session): on a board that declares a WS2812B
  * (`leds:` in board.yaml) a steady colour at the board's low brightness cap, blue while running, green when the

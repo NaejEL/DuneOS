@@ -82,7 +82,11 @@ extern const unsigned contract_test_count;
 void contract_exit(int rc)
 {
     bare_printf("contract %s (%d)\r\n", rc == 0 ? "PASSED" : "FAILED", rc);
-    bare_run_end(contract_test_count, rc != 0 ? 1u : 0u);
+    if (rc > 1) {
+        bare_printf("stopped inside the test %s: the run is not finished\r\n", bare_run_test_name());
+    } else {
+        bare_run_end(contract_test_count, rc != 0 ? 1u : 0u);
+    }
     bare_status_set(rc == 0 ? BARE_STATE_PASSED : BARE_STATE_FAILED);
     for (;;) {
         beat();

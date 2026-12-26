@@ -56,6 +56,10 @@ int osal_conf_run(const char *title, bool skip_scheduler);
  * the host. The line has no trailing newline. */
 extern void (*osal_conf_line_sink)(const char *line);
 
+/* Called just before each test runs, with its clause and name: a target that can reset in the middle of a test keeps the
+ * name, so that the next boot says which one it was. NULL on the host. */
+extern void (*osal_conf_start_sink)(const char *clause, const char *name);
+
 /* Runs the one registered test of that clause and name, prints its line and returns 0 passed, 1
  * failed, 2 skipped, -1 unknown: the seeded-fault programs, which run a test with and without a
  * fault in the backend. osal_conf_totals gives the counts of the last osal_conf_run. */

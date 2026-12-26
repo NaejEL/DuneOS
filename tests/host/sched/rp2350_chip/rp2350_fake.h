@@ -7,4 +7,8 @@
 volatile uint32_t *fake_sio_reg(unsigned off);
 #define RP2350_SIO(off) (*fake_sio_reg(off))
 
+
+extern unsigned fake_fences;
+#define RP2350_SIO_FENCE() (fake_fences++)
+
 #endif

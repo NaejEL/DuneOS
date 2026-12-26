@@ -46,16 +46,26 @@ The image's USB serial port (CDC) and UART0 carry the same text. Commands, one p
 | `log` | Prints the whole log kept in RAM again |
 | `bootsel` | Reboots to the `RP2350` drive |
 | `fault` / `fault illegal` / `fault hang` | Provokes a bad-address read, an undefined instruction, or an endless loop with interrupts off, to see the report |
-| `fault irqstack` | An interrupt that overflows its own stack: the board resets by itself and the next start prints which report it got |
+| `fault irqstack` | An interrupt that overflows its own stack: the board resets by itself and the next start prints which report it got. An image that sets no limit on its interrupt stack (the bare one) says so and does nothing |
 | `help` | Lists these |
 
 After a fault or a hang the image reboots by itself within three seconds and prints, before its
 banner, which core stopped, the exception, the registers, the name of the task that was running,
 and for a hang the heartbeat of each core.
 
+Every start prints the name of the board the image was built for (`board waveshare-rp2350-lcd-147`), and after a report the
+image stays in its reporter for ten seconds, or until any command arrives, before it starts again: a PC that was not
+connected when the board reset, or an image that crashes before its USB is up, can still be read.
+
 ## If the maker's demo is gone
 
-Copy the maker's `factory.uf2` (in the vendor package under `C/firmware/lvgl/`) onto the drive.
+Put the board on its drive (the BOOT and RESET keys, above) and copy the maker's file onto it:
+
+* on the 2.8 inch board, `factory.uf2` from the vendor package, under `C/firmware/lvgl/`;
+* on the 1.47 inch board, `01-LCD.uf2` from its package, under `C/uf2/` (the screen demo; `03-RGB.uf2` in the same folder
+  is the light's).
+
+DuneOS images load into SRAM only and never write flash, so this is needed only after a flash image of your own.
 
 ## The status light
 
@@ -66,7 +76,9 @@ screen's backlight: steady while running, one blink a second when passed, five w
 
 ## A test session with the board in front of you
 
-`python3 tests/board/rp2350/session.py --board <name>` takes about five minutes and asks for one action at a time.
+`python3 tests/board/rp2350/session.py --board <name>` takes about five minutes and asks for one action at a time. It finds the
+board's serial port by its USB identity (`2e8a:0009`, "DuneOS bare image"), never by a name such as `ttyACM0`, and stops when
+there is none or when two are plugged in.
 `.duneos_board` must hold the same name. It needs the BOOT and RESET keys once, for the first load; every next image
 is reached with the `bootsel` command of the one that runs. The images, each built by
 `python3 tools/dbt.py flash kernel --ram --conformance=<image>` (the flag is refused without `--ram`):

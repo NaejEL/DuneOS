@@ -33,6 +33,14 @@ int rp2350_gpio_function(unsigned pin, unsigned funcsel)
 }
 
 static uint32_t g_scratch;
+static uint64_t g_time;
+static uint64_t g_time_at_last_instr;
+
+uint64_t rp2350_time_us(void)
+{
+    g_time += 50u;
+    return g_time;
+}
 
 volatile uint32_t *fake_reg(uintptr_t addr)
 {
@@ -40,6 +48,9 @@ volatile uint32_t *fake_reg(uintptr_t addr)
     if (addr < 0x50200000u || off >= sizeof g_mem) {
         g_scratch = 0;
         return &g_scratch;
+    }
+    if (off == 0x0d8u) {
+        g_time_at_last_instr = g_time;
     }
     if (off == 0x004u) {
         g_mem[1] = g_full_reads > 0 ? (1u << 16) : 0u;
@@ -82,6 +93,7 @@ static void test_init(void)
     CHECK((pinctrl >> 29) == 1u && (pinctrl >> 10 & 0x1f) == 22u && (pinctrl >> 26 & 7u) == 1u && (pinctrl >> 5 & 0x1f) == 22u);
     CHECK((g_mem[0] & 1u) == 1u);
     CHECK(g_mem[0x0d8 / 4] == 0x0000u);   /* the last instruction forced is jmp 0 */
+    CHECK(g_time - g_time_at_last_instr >= 300u);   /* the line stays low 300 us before init returns, so before any word */
 }
 
 static void test_refusals(void)

@@ -13,6 +13,7 @@ static bare_log_reader_t uart_reader;
 static bare_cmd_state_t usb_cmd;
 static bare_cmd_state_t uart_cmd;
 static int usb_was_connected;
+static volatile unsigned commands_served;
 static char uart_pending[64];
 static size_t uart_pending_len;
 static size_t uart_pending_pos;
@@ -21,6 +22,18 @@ void bare_console_init(void)
 {
     rp2350_uart0_init(bare_clock_peri_hz(), DUNEOS_UART0_BAUD, DUNEOS_UART0_TX_PIN, DUNEOS_UART0_RX_PIN);
     bare_usb_init();
+}
+
+static bare_cmd_t count(bare_cmd_t cmd)
+{
+    if (cmd != BARE_CMD_NONE)
+        commands_served++;
+    return cmd;
+}
+
+unsigned bare_console_command_count(void)
+{
+    return commands_served;
 }
 
 static void run(bare_cmd_t cmd)
@@ -50,6 +63,11 @@ static void run(bare_cmd_t cmd)
         bare_arch_inject_fault(2);
         break;
     case BARE_CMD_FAULT_IRQSTACK:
+        if (!bare_arch_irqstack_limited()) {
+            bare_print("fault irqstack: this image sets no limit on the interrupt stack, so there is none to overflow: "
+                       "nothing done (use an image of the scheduler suites)\r\n");
+            break;
+        }
         bare_print("fault: an interrupt that overflows its stack\r\n");
         bare_console_flush(100);
         bare_arch_inject_fault(3);
@@ -108,11 +126,11 @@ void bare_console_poll(void)
     while (tud_cdc_available()) {
         char c;
         if (tud_cdc_read(&c, 1) == 1)
-            run(bare_cmd_feed(&usb_cmd, c));
+            run(count(bare_cmd_feed(&usb_cmd, c)));
     }
     int c;
     while ((c = rp2350_uart0_try_get()) >= 0)
-        run(bare_cmd_feed(&uart_cmd, (char)c));
+        run(count(bare_cmd_feed(&uart_cmd, (char)c)));
     drain_usb();
     drain_uart();
 }
