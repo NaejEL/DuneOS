@@ -97,23 +97,45 @@ __attribute__((noinline)) static uint32_t alloca_chain(uint32_t n)
     return p[0] == n ? q[0] + n : 0u;
 }
 
-/* The first instruction for a coprocessor traps, and finds zeroed registers. */
+/* The first instruction for a coprocessor traps and finds zeroed registers, even after another task left its own. */
 static uint32_t first_use(void)
 {
-    uint32_t before = RSR(cpenable), f, after_fpu, after_pie;
-    __asm__ volatile("rfr %0, f7" : "=a"(f));
-    after_fpu = RSR(cpenable);
-    bool ok = before == 0u && f == 0u && after_fpu == 1u;
+    uint32_t seen = 1u;
+    for (unsigned i = 0; i < 2u; i++) {
+        uint32_t before = RSR(cpenable), f, after;
+        __asm__ volatile("rfr %0, f7" : "=a"(f));
+        after = RSR(cpenable);
+        if (before != 0u || f != 0u || after != 1u) {
+            seen = 0x100u | after;
+        }
+        /* An interrupt that switches nothing leaves them on, with their contents. */
+        __asm__ volatile("wfr f7, %0" : : "a"(0x5A5Au));
+        uint32_t n = contract_timer_calls[dsched_port_core_id()];
+        dsched_port_timer_arm(0u);
+        while (contract_timer_calls[dsched_port_core_id()] == n) {
+        }
+        if (RSR(cpenable) != 1u) {
+            seen = 0x300u;
+        }
+        __asm__ volatile("rfr %0, f7" : "=a"(f));
+        if (f != 0x5A5Au) {
+            seen = 0x400u;
+        }
 #ifndef IMAGE_ON_QEMU
-    static uint32_t q[4] __attribute__((aligned(16))) = { 1u, 1u, 1u, 1u };
-    uint32_t *p = q;
-    __asm__ volatile("ee.vst.128.ip q5, %0, 0" : "+a"(p) : : "memory");
-    after_pie = RSR(cpenable);
-    ok = ok && after_pie == 9u && (q[0] | q[1] | q[2] | q[3]) == 0u && USER_REG(accx_0) == 0u;
-#else
-    after_pie = 0u;
+        static uint32_t q[2][4] __attribute__((aligned(16)));
+        uint32_t *p = q[dsched_port_core_id()];
+        p[0] = p[1] = p[2] = p[3] = 0x5A5Au;
+        __asm__ volatile("ee.vst.128.ip q5, %0, 0" : "+a"(p) : : "memory");
+        after = RSR(cpenable);
+        if (after != 9u || (p[0] | p[1] | p[2] | p[3]) != 0u || USER_REG(accx_0) != 0u) {
+            seen = 0x200u | after;
+        }
+        p[0] = 0x5A5Au;
+        __asm__ volatile("ee.vld.128.ip q5, %0, 0\n\twur.accx_0 %1" : "+a"(p) : "a"(1u));
 #endif
-    return ok ? 1u : 0x100u | after_fpu << 4 | after_pie;
+        __asm__ volatile("wsr.cpenable %0\n\trsync" : : "a"(0u));
+    }
+    return seen;
 }
 
 /* --- Core 1 ----------------------------------------------------------------------------------------------------------------- */

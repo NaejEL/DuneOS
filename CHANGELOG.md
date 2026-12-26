@@ -33,6 +33,7 @@ change ([release process](docs/dev/release.md)).
 - One data directory per app, `share/<app>/`.
 - A POSIX conformance suite, `posix_suite`.
 - DuneOS's own scheduler, with test images for two RP2350 boards; no DuneOS image uses it yet.
+- `dbt flash kernel --ram` runs the scheduler's test images on an ESP32-S3, from RAM: flash is not written.
 - `dbt shell` drives a board's shell from the PC.
 - `dbt flash kernel --measure` builds a kernel that measures interrupt and scheduling delays.
 - Firmware updates for companion chips: `dbt companion`.

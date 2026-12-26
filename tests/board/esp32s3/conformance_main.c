@@ -10,6 +10,7 @@
 #include "bare_fmt.h"
 #include "image.h"
 #include "osal_conformance.h"
+#include "duneos/dsched.h"
 
 #define RUNNER_PRIORITY 5
 #define IDLE_STACK 1024u
@@ -128,9 +129,33 @@ static void overflow(unsigned core, const char *how, void (*fn)(void *))
     FAULT_CHECK(g_hooks[core] == 1u);
     FAULT_CHECK(g_level[core] == level);
     FAULT_CHECK(g_returned == 0u);
+    /* The watchpoint stops the recursion at the end of the stack, before any interrupt could. */
+    FAULT_CHECK(fn != recurser || level <= 1024u / 32u);
     FAULT_CHECK(g_neighbour[core] > alive + 20u);
     image_printf("fault %s, core %u: hook %u, victim stopped at %u, neighbour kept running\r\n", how, core,
                  (unsigned)g_hooks[core], (unsigned)level);
+}
+
+static void returns(void *arg)
+{
+    *(volatile uint32_t *)arg = 1u;
+}
+
+/* A task whose entry returns ends as if it had called dsched_task_exit(): the OSAL's own tasks never do it. */
+static void task_that_returns(void)
+{
+    static osal_static_tcb_t tcb;
+    static uint8_t stack[1024] __attribute__((aligned(16)));
+    static volatile uint32_t ran;
+    image_doing("a task returns");
+    dsched_task_t *t = (dsched_task_t *)&tcb;
+    dsched_task_cfg_t cfg = { .name = "ret", .entry = returns, .arg = (void *)&ran, .stack = stack, .stack_size = sizeof stack,
+                              .level = 1, .policy = DSCHED_ORDINARY, .core = 1 };
+    FAULT_CHECK(dsched_task_init(t, &cfg) == 0);
+    for (unsigned i = 0; i < 400u && *(volatile uint8_t *)&t->state != DSCHED_ST_FREE; i++) {
+        osal_delay_ms(1);
+    }
+    FAULT_CHECK(ran == 1u && *(volatile uint8_t *)&t->state == DSCHED_ST_FREE);
 }
 
 static void runner_task(void *arg)
@@ -150,6 +175,7 @@ static void runner_task(void *arg)
         overflow(core, "stack recursion", recurser);
         overflow(core, "stack leap", leaper);
     }
+    task_that_returns();
     image_printf("faults of tasks %s\r\n", g_failed == 0 ? "PASSED" : "FAILED");
     image_finished();
     for (;;) {

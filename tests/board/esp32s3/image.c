@@ -37,7 +37,8 @@
 #define IDLE_US      120000000u     /* nothing received after the verdict */
 #define FEED_US      100000u
 
-/* RTC watchdog, in ticks of its 136 kHz oscillator. Stage 0 counts double. */
+/* RTC watchdog, in ticks of its 136 kHz oscillator. Stage 0 counts double. Without CHIP_RESET_EN its reset keeps the
+ * boot mode the USB lines latched, and an image loaded through USB serial/JTAG would come back to the ROM's loader. */
 #define RWDT_KEY       0x50D83AA1u
 #define RWDT_HZ        136000u
 #define RWDT_ACT_IRQ   1u
@@ -123,7 +124,8 @@ static void rwdt_set(uint32_t act0, uint32_t ticks0, uint32_t act1, uint32_t tic
     R(RTC_CNTL_WDTCONFIG2_REG) = ticks1;
     R(RTC_CNTL_WDTFEED_REG) = RTC_CNTL_WDT_FEED;
     R(RTC_CNTL_WDTCONFIG0_REG) = RTC_CNTL_WDT_EN | (act0 << RTC_CNTL_WDT_STG0_S) | (act1 << RTC_CNTL_WDT_STG1_S) |
-                                 (7u << RTC_CNTL_WDT_CPU_RESET_LENGTH_S) | (7u << RTC_CNTL_WDT_SYS_RESET_LENGTH_S);
+                                 (7u << RTC_CNTL_WDT_CPU_RESET_LENGTH_S) | (7u << RTC_CNTL_WDT_SYS_RESET_LENGTH_S) |
+                                 RTC_CNTL_WDT_CHIP_RESET_EN | (20u << RTC_CNTL_WDT_CHIP_RESET_WIDTH_S);
     R(RTC_CNTL_WDTWPROTECT_REG) = 0u;
 }
 
