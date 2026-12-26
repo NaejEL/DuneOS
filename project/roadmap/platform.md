@@ -392,6 +392,16 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 | Sigma-delta | a variable voltage on any pin, with a filter | ESP32, S3, P4 |
 | ULP coprocessor | watches a sensor or a pin while the board sleeps, and wakes it: goes with PWR-03 | ESP32, S3, P4 |
 | USB host | keyboards, sticks | S3, P4 |
+| PWM, several outputs | servos, motors, buzzers, LEDs | ESP32, S3, P4, RP2350 |
+| UART, `select()` and reads that return at once | GPS, radars, modems without a thread each | all |
+| UART, RS-485 and RTS/CTS pins | Modbus devices, modems | all |
+| UART, lost bytes counted, buffer size chosen | a link that loses data says so | all |
+| UART, break | DMX512 lights, LIN | all |
+| GPIO, open drain and debounce | 1-Wire and DHT sensors, buttons | all |
+| ADC, input range and mean | small and noisy signals | ESP32, S3, P4 |
+| I2C, whole message lists, `I2C_TIMEOUT` | chips that need one transaction, slow sensors | ESP32, S3, P4 |
+
+The last eight are the "soon" gaps of [the ledger](../hal-ll-ledger.md#what-ours-lacks-and-does-better), which has the rest and the questions they raise.
 
 ### Phase 33 — Future research
 
