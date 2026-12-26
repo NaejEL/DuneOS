@@ -1,0 +1,44 @@
+# DuneOS image profile — LilyGO T-Watch 2020 V1.
+
+name: lilygo-t-watch-2020-v1-default
+board: lilygo-t-watch-2020-v1
+description: "LilyGO T-Watch 2020 V1 — uart_shell on the USB port, launcher and apps in flash (no card slot), WiFi"
+
+apps_flash:
+  - uart_shell
+  - {group: cli-core}
+  - rx
+  - rb
+  - stty
+  - sha256sum
+  - battery_daemon
+  - launcher
+  - recover
+  - settings
+  - splash
+  - gfx_demo
+  - snake
+  - tetris
+  - waves
+  - files
+  - hello_world
+  - test_fb
+  - wpa_supplicant
+  - wpa_migrate
+  - ntpd
+  - networking
+  - wifiscan
+
+init_flash:
+  - { path: /bin/uart_shell.dap, restart: always }
+  - { path: /bin/battery_daemon.dap, restart: always }
+  - { path: /bin/launcher.dap, restart: always }
+  - { path: /bin/networking.dap, restart: no }
+
+network:
+  modes: [sta]
+  sockets: 1
+  tcp_connections: 1
+
+apps_sd: []
+init_sd: []

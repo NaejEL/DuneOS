@@ -269,6 +269,8 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
         assert grouped == (name == "m5stack-cardputer"), name
         if grouped:
             continue
+        if name == "lilygo-t-watch-2020-v1":
+            continue  # newer than the base, which refuses `pmic:` and `touch:`
         if name == "guition-jc4880p443c":
             continue  # the Guition's usb section is the intended change of PORT-P4-11 (test_bspgen_usb_otg_port.py)
         header = (now / "board_config.h").read_text(encoding="utf-8")
@@ -301,7 +303,7 @@ def test_every_board_but_the_cardputer_is_byte_identical_to_the_base_generator(t
         compared += 1
     assert "m5stack-cardputer" in boards
     assert not refused_by_base, refused_by_base
-    assert compared == len(boards) - 2, (compared, sorted(boards))
+    assert compared == len(boards) - 3, (compared, sorted(boards))
 
 
 def test_the_boards_that_share_pins_between_sections_are_not_refused(regenerated_root):

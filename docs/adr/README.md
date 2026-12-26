@@ -95,6 +95,7 @@ This directory holds DuneOS' Architecture Decision Records (ADRs) — short, dat
 | [088](088-scheduler-port-armv8m-rp2350.md) | The scheduler port for the cores of the RP2350 | Accepted 2026-12-26 | Three layers: instruction set, chip, image |
 | [089](089-scheduler-port-lx7-esp32s3.md) | The scheduler port for the Xtensa LX7 cores of the ESP32-S3 | Accepted 2026-12-26 | One interrupt level, windows spilled only by a switch, coprocessors on demand, RAM-only images |
 | [090](090-duneos-on-the-rp2350.md) | DuneOS on the RP2350, without an SDK underneath | Accepted 2026-12-26 | One source list, kernel in flash, always back to the ROM drive |
+| [091](091-touch-input.md) | Touch input: positions from the kernel, gestures in libinput | Proposed 2026-12-26 | `BTN_TOUCH`, `ABS_X`, `ABS_Y` on `/dev/input/event0`; tap, swipe, edge and long press become intents |
 
 ## Reading order for new contributors
 

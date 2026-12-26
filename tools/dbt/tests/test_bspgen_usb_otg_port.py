@@ -154,6 +154,8 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
         name = yaml_path.parent.name
         if name == GUITION or name in ARM_BOARDS:
             continue
+        if name == "lilygo-t-watch-2020-v1":
+            continue  # newer than the base, which refuses `pmic:` and `touch:`
         now, then = tmp_path / "now" / name, tmp_path / "then" / name
         # wake_pin is a key newer than the base generator, which refuses it; what it emits is
         # tested in test_bspgen_power.py.

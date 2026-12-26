@@ -74,6 +74,12 @@ TESTS += test_share_path
 # PINMUX-01
 TESTS += test_pinmux test_drv_i2c_ungrouped
 
+# The AXP202 power chip: its driver, its battery backend
+TESTS += test_axp202 test_axp202_battery
+
+# Touch: controller, event ring, gestures; the carousel under a finger
+TESTS += test_touch test_touch_ft6236 test_ui_carousel_drag test_evtest_fmt_touch
+
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
 
@@ -349,6 +355,12 @@ test_ui_carousel_dirty: test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/sdk/image/include -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
+	    theme_model.c -o $@
+
+test_ui_carousel_drag: test_ui_carousel_drag.c $(ROOT)/sdk/ui/ui_carousel.c theme_model.c theme_model.h \
+                       $(ROOT)/sdk/ui/ui_themes.c $(ROOT)/sdk/ui/include/duneos/ui_carousel.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/sdk/image/include -I$(KINC) test_ui_carousel_drag.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    theme_model.c -o $@
 
 # TEMBED-UI-02: dlog's SD-only path, from the SHIPPED sdk/log/dlog.c (included).
@@ -2034,6 +2046,29 @@ test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/inc
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c -o $@
 
+# The AXP202 driver behind /dev/i2c-0, and its battery backend, from the shipped sources.
+test_axp202: test_axp202.c $(KSRC)/drivers/power/drv_axp202.c $(wildcard $(KSRC)/drivers/power/*axp202*) \
+             $(KSRC)/drivers/drv_i2c.c stubs_axp202/board_config.h tassert.h
+	$(CC) $(CFLAGS) -include stubs_axp202/board_config.h -Istubs_axp202 -I$(KINC) -I$(KSRC)/drivers \
+	    test_axp202.c -o $@
+
+test_axp202_battery: test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c \
+                     $(ROOT)/sdk/sensor/include/duneos/battery.h stubs_ip5306/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
+	    test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c -o $@
+
+test_touch_ft6236: test_touch_ft6236.c $(KSRC)/drivers/input/touch_ft6236.c $(KSRC)/drivers/input/touch_point.c \
+                   $(KSRC)/drivers/input/input_work.h stubs_touch/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_touch -I$(KINC) -I$(KSRC)/drivers test_touch_ft6236.c \
+	    $(KSRC)/drivers/input/touch_point.c -o $@
+
+test_touch: test_touch.c $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_point.h \
+            $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/input/include/duneos/input.h \
+            $(ROOT)/sdk/ui/ui_vkbd.c $(KINC)/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(KINC) -I$(KSRC)/drivers/input -I$(ROOT)/sdk/input/include \
+	    -I$(ROOT)/sdk/ui/include test_touch.c $(KSRC)/drivers/input/touch_point.c \
+	    $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/ui/ui_vkbd.c -o $@
+
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \
                  tassert.h
@@ -2391,6 +2426,9 @@ test_du_walk: test_du_walk.c $(L2)/du/du_walk.c $(L2)/du/du_walk.h tassert.h
 
 test_evtest_fmt: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
+
+test_evtest_fmt_touch: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
 
 test_route_fmt: test_route_fmt.c $(L2)/route/route_fmt.c $(L2)/route/route_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/route test_route_fmt.c $(L2)/route/route_fmt.c -o $@

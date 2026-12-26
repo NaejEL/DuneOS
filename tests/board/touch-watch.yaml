@@ -1,0 +1,77 @@
+# Profiles: lilygo-t-watch-2020-v1-default
+# LilyGO T-Watch 2020 V1, one serial session, nobody at the board:
+#   python3 tools/dbt.py shell script tests/board/touch-watch.yaml --port <port> --log touch-watch.log
+# The refused write aims at a scratch register of the power chip (0x04), never at an output.
+description: Services, chips, power chip guard, touch controller, battery, PSRAM, WiFi scan, screen off cuts the panel's supply.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: ps
+    status: 0
+    expect:
+      - 'uart_shell'
+      - 'battery_daemon'
+      - 'launcher'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|no touch|refused'
+    expect:
+      - 'AXP202 ready, outputs 0x[0-9a-f][67ef] \(0\)'
+      - 'touch ready: chip 0x[0-9a-f]{2}, vendor 0x'
+      - '/dev/fb0 ready: 240x240'
+    save: touch-watch-klog.txt
+  - kind: run
+    command: i2cdetect -y 0
+    status: 0
+    expect:
+      - '(?m)^10:.* 19( |$)'
+      - '(?m)^30:.* 35( |$)'
+      - '(?m)^50:.* 51( |$)'
+  - kind: run
+    command: i2cset -y 0 0x35 0x04 0x00
+    status: 1
+  - kind: run
+    command: cat /sys/class/power_supply/battery/capacity
+    status: 0
+    expect:
+      - '^(\d|[1-9]\d|100)$'
+  - kind: run
+    command: cat /sys/class/power_supply/battery/voltage_now
+    status: 0
+    expect:
+      - '^[34]\d{6}$'
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^BootStackPeak:\s+\d+ B$'
+      - '^ExtTotal:\s+[34]\d{3} kB$'
+  - kind: run
+    command: wpa_supplicant > /dev/null &
+    status: 0
+  - kind: sleep
+    seconds: 5
+  - kind: run
+    command: iw dev wlan0 scan > /dev/null
+    timeout: 60
+    status: 0
+  - kind: run
+    command: killall wpa_supplicant
+    status: 0
+  # The console is not input: the screen goes off by itself.
+  - kind: sleep
+    seconds: 35
+  - kind: run
+    command: cat /sys/class/backlight/backlight0/actual_brightness
+    status: 0
+    expect:
+      - '^0$'
+  - kind: run
+    command: i2cget -y 0 0x35 0x12
+    status: 0
+    expect:
+      - '^0x[0-9a-f][23ab]$'
