@@ -5,8 +5,6 @@
 #include "dsched_posix.h"
 #include "rtos_internal.h"
 
-void rtos_task_end(osal_task_t t);
-
 void *pvPortMalloc(size_t n) { return malloc(n); }
 void  vPortFree(void *p)     { free(p); }
 
@@ -24,7 +22,6 @@ static void (*s_make_tasks)(void);
 static void first_tasks(void *arg)
 {
     (void)arg;
-    osal_set_task_end_hook(rtos_task_end);
     if (osal_dsched_start() != 0) {
         abort();
     }

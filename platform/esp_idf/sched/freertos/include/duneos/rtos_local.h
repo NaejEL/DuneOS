@@ -1,6 +1,6 @@
 /*
- * duneos/rtos_local.h — what the FreeRTOS adapter keeps with every task, whoever made it: a driver may notify or name
- * a task that DuneOS created, and pthread's keys hang on the task that calls. Included by the OSAL backend header of
+ * duneos/rtos_local.h — what an ESP-IDF image keeps with every task, whoever made it: a driver may notify or name a
+ * task that DuneOS created, and pthread's keys hang on the task that calls. Included by the OSAL backend header of
  * a build that answers FreeRTOS's API over dsched.
  */
 #pragma once
@@ -12,8 +12,10 @@
 #define RTOS_NAME_MAX 16
 
 typedef struct {
-    void         *tls;                    /* thread-local pointer 0, the only one ESP-IDF is configured for */
-    void        (*tls_del)(int, void *);
+    void         *keys, *thread;          /* kernel/duneos_posix/src/pthread.c */
+#ifndef ESP_PLATFORM
+    void         *tls;                    /* FreeRTOS's thread-local pointer 0, for the PC tests only */
+#endif
     uint32_t      note;                   /* the notification value and state: under the scheduler's lock, rtos_task.c */
     uint8_t       note_state;
     char          name[RTOS_NAME_MAX];

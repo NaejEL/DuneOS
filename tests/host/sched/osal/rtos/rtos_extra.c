@@ -1,5 +1,5 @@
-/* FreeRTOS's software timers and event groups over dsched: no caller in the images needs them, but osal_freertos.c does,
- * and with them its whole suite runs over the adapter. */
+/* FreeRTOS's software timers, event groups and thread-local pointer over dsched: no caller in the images needs them, but
+ * osal_freertos.c does, and with them its whole suite runs over the adapter. */
 #include "rtos_internal.h"
 
 /* --- Event groups ---------------------------------------------------------------------------- */
@@ -159,4 +159,19 @@ BaseType_t xTimerPendFunctionCall(PendedFunction_t fn, void *a, uint32_t b, Tick
     (void)ticks;
     fn(a, b);
     return pdPASS;
+}
+
+/* --- Thread-local pointer --------------------------------------------------------------------- */
+
+void *pvTaskGetThreadLocalStoragePointer(TaskHandle_t h, BaseType_t index)
+{
+    const osal_task_local_t *l = osal_task_local(h != NULL ? (osal_task_t)h : osal_task_current());
+    return l != NULL && index == 0 ? l->tls : NULL;
+}
+
+void vTaskSetThreadLocalStoragePointer(TaskHandle_t h, BaseType_t index, void *value)
+{
+    osal_task_local_t *l = osal_task_local(h != NULL ? (osal_task_t)h : osal_task_current());
+    configASSERT(l != NULL && index == 0);
+    l->tls = value;
 }

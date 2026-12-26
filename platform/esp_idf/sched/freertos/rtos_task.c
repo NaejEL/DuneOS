@@ -136,39 +136,6 @@ BaseType_t xTaskGetCoreID(TaskHandle_t h)
 }
 #endif
 
-/* --- Thread-local pointers ------------------------------------------------------------------- */
-
-void *pvTaskGetThreadLocalStoragePointer(TaskHandle_t h, BaseType_t index)
-{
-    const osal_task_local_t *l = osal_task_local(task_of(h));
-    return l != NULL && index == 0 ? l->tls : NULL;
-}
-
-void vTaskSetThreadLocalStoragePointerAndDelCallback(TaskHandle_t h, BaseType_t index, void *value,
-                                                     void (*del)(int, void *))
-{
-    osal_task_local_t *l = osal_task_local(task_of(h));
-    configASSERT(l != NULL && index == 0);
-    l->tls = value;
-    l->tls_del = del;
-}
-
-void vTaskSetThreadLocalStoragePointer(TaskHandle_t h, BaseType_t index, void *value)
-{
-    vTaskSetThreadLocalStoragePointerAndDelCallback(h, index, value, NULL);
-}
-
-/* The end of any task, in its own context or its deleter's (osal_set_task_end_hook). */
-void rtos_task_end(osal_task_t t)
-{
-    osal_task_local_t *l = osal_task_local(t);
-    if (l != NULL && l->tls_del != NULL) {
-        void (*del)(int, void *) = l->tls_del;
-        l->tls_del = NULL;
-        del(0, l->tls);
-    }
-}
-
 /* --- Time ------------------------------------------------------------------------------------ */
 
 TickType_t RTOS_ISR xTaskGetTickCount(void)

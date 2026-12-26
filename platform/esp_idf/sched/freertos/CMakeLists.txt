@@ -18,6 +18,7 @@ idf_component_register(
         "boot_guard.c"
         "boot_guard_s3.c"
         "flash_stop.c"
+        "libc_locks.c"
         "rtos_port.c"
         "rtos_port_asm.S"
         "rtos_queue.c"
@@ -74,6 +75,13 @@ foreach(_sym esp_intr_alloc esp_intr_alloc_bind esp_intr_alloc_intrstatus esp_in
              spi_flash_init_lock spi_flash_disable_interrupts_caches_and_other_cpu
              spi_flash_enable_interrupts_caches_and_other_cpu
              # The last one has no caller left; wrapped, it does not bring ESP-IDF's tasks back in.
-             esp_ipc_call_blocking esp_ipc_call esp_ipc_call_nonblocking)
+             esp_ipc_call_blocking esp_ipc_call esp_ipc_call_nonblocking
+             esp_libc_locks_init _lock_init _lock_init_recursive _lock_close _lock_close_recursive
+             _lock_acquire _lock_acquire_recursive _lock_try_acquire _lock_try_acquire_recursive
+             _lock_release _lock_release_recursive
+             __retarget_lock_init __retarget_lock_init_recursive __retarget_lock_close
+             __retarget_lock_close_recursive __retarget_lock_acquire __retarget_lock_acquire_recursive
+             __retarget_lock_try_acquire __retarget_lock_try_acquire_recursive __retarget_lock_release
+             __retarget_lock_release_recursive)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
 endforeach()

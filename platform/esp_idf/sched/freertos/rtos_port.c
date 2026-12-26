@@ -41,8 +41,6 @@ static StackType_t s_idle_stack[portNUM_PROCESSORS][IDLE_STACK] __attribute__((a
 volatile unsigned port_xSchedulerRunning[portNUM_PROCESSORS];
 volatile unsigned port_uxCoreStartupDone[portNUM_PROCESSORS];
 
-void rtos_task_end(osal_task_t t);
-
 static bool s_caches_shown;
 
 static inline __attribute__((always_inline)) bool caches_on(void)
@@ -60,7 +58,6 @@ void rtos_ready(void)
     if (!done) {
         done = true;
         dsched_init(osal_dsched_hooks());
-        osal_set_task_end_hook(rtos_task_end);
     }
 }
 
