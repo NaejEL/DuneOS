@@ -1,7 +1,7 @@
 # DuneOS image profile — M5Stack CardPuter recovery image.
 #
-# Minimal flash payload: usb_shell plus `reboot`, `sd` and the process tools
-# (`ps`, `kill`, `service`). Use when you want the device to
+# Minimal flash payload: usb_shell plus `reboot`, the SD card's commands (`lsblk`,
+# `mount`, `umount`, `mkfs.vfat`) and the process tools (`ps`, `kill`, `service`). Use when you want the device to
 # come up to the CDC console with nothing else running — e.g. after a
 # bricking series of crashing daemons. `reboot` is a /bin app, not a shell
 # builtin: without it `reboot download` (the only software path to ROM download
@@ -10,14 +10,17 @@
 
 name: cardputer-recovery
 board: m5stack-cardputer
-description: "CardPuter recovery — usb_shell, reboot, sd and the process tools, no daemons"
+description: "CardPuter recovery — usb_shell, reboot, the SD card's commands and the process tools, no daemons"
 
 # Minimal on purpose: this image names its few commands by hand and does not use the cli-core
 # group (the recovery path must stay small and must not depend on what the group grows into).
 apps_flash:
   - usb_shell
   - reboot
-  - sd
+  - lsblk
+  - mount
+  - umount
+  - mkfs.vfat
   - ps
   - kill
   - service

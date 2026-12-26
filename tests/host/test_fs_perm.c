@@ -357,6 +357,9 @@ static void test_sys_and_proc(void)
     check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/class/power_supply", 0, 0, "opendir power_supply");
     check_case(0, DUNEOS_FS_OP_OPENDIR, "/sys/class/power_supply", 0, -EACCES, "opendir, no bit");
     check_case(R, DUNEOS_FS_OP_STAT, "/sys/class/backlight/backlight0", 0, 0, "stat backlight0");
+    check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/block", 0, 0, "opendir /sys/block");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/sys/block/mmcblk0/size", O_RDONLY, 0, "read a disk's size");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/proc/mtd", O_RDONLY, 0, "read /proc/mtd");
     check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/fs", 0, 0, "opendir /sys/fs");
     check_case(R, DUNEOS_FS_OP_OPEN, "/sys/fs/pstore/console-ramoops-0", O_RDONLY, 0, "read the previous boot's log");
     check_case(0, DUNEOS_FS_OP_OPEN, "/sys/fs/pstore/console-ramoops-0", O_RDONLY, -EACCES, "the same, no FS_READ");

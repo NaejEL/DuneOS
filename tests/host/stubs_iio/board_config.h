@@ -2,6 +2,11 @@
 
 #include <stdint.h>
 
+#define DUNEOS_HAS_SD 1
+#define DUNEOS_MTD_PARTS(X) \
+    X(0, "nvs", 0x9000, 0x6000) \
+    X(1, "sysbin", 0x190000, 0x100000)
+
 #ifdef TEST_IIO
 /* The CardPuter's port and battery, and a channel of a second unit on a port of its own. */
 #define DUNEOS_SHARED_COUNT 2

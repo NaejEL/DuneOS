@@ -11,6 +11,9 @@
  *   /sys/class/backlight/backlight0/{brightness,max_brightness,actual_brightness}
  *   /sys/bus/iio/devices/iio:deviceN/{name,in_voltageC_raw,in_voltageC_input}, one device per ADC
  *     unit and only the channels of DUNEOS_IIO_CHANNEL_LIST
+ *   /sys/block/{mtdblockN,mmcblk0,mmcblk0/mmcblk0p1}/{size,dev,ro,removable}: one mtdblock per
+ *     flash partition, and mmcblk0 (with device/name) while a card answers. No such node is in
+ *     /dev: an app cannot open a disk (ADR 055)
  *   /sys/fs/pstore/console-ramoops-0, the log of the boot before this one, there only while
  *     the ring still holds some of its lines
  *

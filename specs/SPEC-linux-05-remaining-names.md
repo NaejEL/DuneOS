@@ -21,7 +21,7 @@ Facts are from `factory/linux-03` e2b53c05. That branch is still being built, so
 | Part | Subject | Kernel | Why this place |
 | --- | --- | --- | --- |
 | **A, this spec** | GPIO, I2C and battery commands; `exit`; small names; every written reason | no | no kernel risk, and it brings the old-name gate |
-| B | Storage: `lsblk`, `/sys/block`, real device names, `sd` goes | yes | frees flash |
+| B | Storage: what is left in `vfs.c` | yes | after the SD driver's rewrite |
 
 - B changes what every board links, so LEG-37 applies: no merge before its board run.
 - The old service names (`wifi_daemon`, `logd`, `telnet_shell`) are better removed **in LINUX-03, before it merges**. What goes is `duneos_init_rename_legacy()` and its table in `init.c`, `LEGACY_APP_NAMES` in `tools/dbt/system.py`, their tests and the doc rows. If LINUX-03 merges with them, part D removes them.
@@ -162,43 +162,15 @@ ADR 083 gets one table, "Names with no Linux counterpart", holding every "Stays"
 
 ### Brief for part B (decisions made)
 
-**B. Storage**
+**B. Storage**, what is left (the rest is delivered: `lsblk`, `/sys/block`, `/proc/mtd`, the device names, `sd` gone)
 
-What `lsblk` prints, from the CardPuter's partition table and an example card. The tree characters are the ones util-linux prints without UTF-8 (checked).
+These change `vfs.c`, which the rewrite of the SD driver holds; they follow it.
 
-```
-NAME        MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS
-mtdblock0    31:0    0    24K  0 disk
-mtdblock1    31:1    0     4K  0 disk
-mtdblock2    31:2    0   1.5M  0 disk
-mtdblock3    31:3    0     1M  0 disk /
-mtdblock4    31:4    0   5.4M  0 disk /data
-mmcblk0     179:0    0  29.7G  0 disk
-`-mmcblk0p1 179:1    0  29.7G  0 part /sd
-```
-
-- **Flash partitions are shown,** as Linux does with `mtdblock`. `/proc/mtd` gives their names (`sysbin`, `userdata`).
-- **Flags:** `-b`, `-f`, `-n`, `-o LIST`. `-f` adds type, FAT version, label and free space. It costs a few hundred bytes in the same file; `blkid` would be another 2 blocks.
-- **Sources:** `/sys/block/*` and `/proc/mounts`, as on Linux. The type and label come from `/dev/sdctl`: Linux reads them from the raw card, which an app cannot open here (ADR 055).
-- **Kernel cost ceiling:** 64 B of RAM and 3 KB of flash. The tables are constants.
-- **Real device names:** `/proc/mounts` names `/dev/mmcblk0p1` and `/dev/mtdblock3`, and `df` and `mount` then print them. These are names only: opening them fails.
-- **After `umount /sd`** the card stays listed, as on Linux, until a `mount /sd` finds none.
-
-| `sd info` showed | Now |
-| --- | --- |
-| state | `lsblk`, `mount` |
-| card name, size | `/sys/block/mmcblk0/device/name` and `size`; `lsblk -o NAME,MODEL,SIZE` |
-| size of the file system, free space | `df` |
-| FAT type, label | `lsblk -f` |
-| write protection | `/sys/block/mmcblk0/ro`, and `(ro)` on the kernel's line when the card is mounted, as Linux logs it |
-| a failed write | `dmesg` (the kernel already logs it) |
-| who holds the card, open files | the message of `umount` when it answers busy |
-| cluster size, write-protect groups | dropped |
-
-- **`sd check` is dropped.** `mount` and `ls /sd` already say what it said. `fsck.vfat -n` would be a false name: nothing here can check a FAT, and apps cannot read raw sectors.
-- **The two recovery images** carry `sd` but none of `mount`, `umount`, `mkfs.vfat`. They get those three, plus `lsblk`, in the same change.
-- The three texts that say `sd format --yes` or `klog` change too.
-- Flash: -4 blocks for `sd`, +2 for `lsblk`.
+- After `umount /sd` the card stays listed, as on Linux, until a `mount /sd` finds none. Today it leaves `/sys/block`.
+- `/sys/block/mmcblk0/mmcblk0p1/size` is the partition's own size. Today it is that of its file system.
+- `(ro)` on the kernel's line when a write-protected card is mounted, as Linux logs it.
+- The kernel's line for a card that does not mount says `mkfs.vfat /dev/mmcblk0p1`, not `sd format --yes`.
+- `/sys/block/mmcblk0` asks a cheap call for the card's name, size and protection, not the whole of `duneos_vfs_sd_info`, which reads the label from the card each time.
 
 ## Acceptance criteria (part A)
 

@@ -54,6 +54,8 @@ A command takes a Linux name only when someone who knows the Linux tool succeeds
 
 `klog` is now `dmesg`, with no alias. It prints util-linux's lines (`[   12.340000] duneos/vfs: SD ejected`) and takes `-l`, `-r`, `-t`, `-w` and `-x`. `-c`, `-C`, `-n` and `-T` are refused: the ring cannot be cleared, there is no console level, and no line has a calendar date. It shows this boot only; the previous one's lines are in `/sys/fs/pstore/console-ramoops-0`, which cannot be deleted.
 
+`sd` is gone, with no alias: `lsblk` (`-b`, `-f`, `-n`, `-o`) lists the flash partitions and the card from `/sys/block`, and `/proc/mounts`, `df` and `mount` name their devices (`/dev/mtdblock3`, `/dev/mmcblk0p1`). These are names only, no app opens a disk ([055](055-sd-card-administration.md)).
+
 `services`, `start`, `stop` and `restart` are now `service NAME start|stop|restart|status` and `service --status-all`, the front end of sysvinit, not `systemctl` (there is no systemd here), with no alias. `start` also starts a service of `init.yaml` that has not run or has ended; the statuses are the LSB's (`status` gives 3 for a stopped service). A service is any running app, not only those of `init.yaml`.
 
 ## Addendum 2026-12-23: the daemons

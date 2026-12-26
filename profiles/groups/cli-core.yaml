@@ -32,7 +32,7 @@ members:
   - killall
   - service
   - reboot
-  - sd
+  - lsblk
   - mount
   - umount
   - mkfs.vfat

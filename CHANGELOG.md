@@ -18,6 +18,7 @@ change ([release process](docs/dev/release.md)).
 - An app the kernel ends reports 128 plus the signal, as on Linux: 139, 132, 136, 134 or 137, no longer 125 to 127.
 - `/tmp` and `/run` have real directories: `mkdir` before you write inside one.
 - `/sd/autoboot` is no longer read.
+- `sd` is gone: `lsblk` lists the disks, `mount`, `umount` and `mkfs.vfat` do the rest. `df` and `mount` name the devices.
 - SPI is Linux's spidev: `/dev/spidev<B>.<C>` replaces `/dev/spi-N` and its ioctls.
 - `telnetd` asks for a login, and refuses every session until a password is set.
 - The T-Embed's system image is 2 MiB: flash the kernel, then the system image.

@@ -143,7 +143,7 @@ static bool within(const char *rest, const char *want)
     return strncmp(rest, want, n) == 0 && (rest[n] == '\0' || rest[n] == '/');
 }
 
-/* /sys serves the power_supply and backlight classes, the ADCs and pstore (ADR 084). Like Linux's
+/* /sys serves the power_supply and backlight classes, the ADCs, the disks and pstore (ADR 084). Like Linux's
  * world-readable attributes, reading needs FS_READ alone; the value returned is the device
  * bit that writing an attribute adds. Any other path is refused, fail-closed as /dev is. */
 static uint32_t sys_node_perm(const char *rest)
@@ -151,6 +151,7 @@ static uint32_t sys_node_perm(const char *rest)
     if (rest[0] == '\0' || strcmp(rest, "class") == 0 || strcmp(rest, "class/") == 0) return 0;
     if (strcmp(rest, "bus") == 0 || strcmp(rest, "bus/") == 0) return 0;
     if (strncmp(rest, "bus/", 4) == 0) return within(rest + 4, "iio") ? 0 : DUNEOS_FS_PERM_UNMAPPED;
+    if (within(rest, "block")) return 0;
     if (strcmp(rest, "fs") == 0 || strcmp(rest, "fs/") == 0 || within(rest, "fs/pstore")) return 0;
     if (strncmp(rest, "class/", 6) != 0) return DUNEOS_FS_PERM_UNMAPPED;
     rest += 6;
@@ -167,7 +168,7 @@ static uint32_t proc_node_perm(const char *rest)
         if (strcmp(rest, "net") == 0 || strcmp(rest, "net/") == 0) return 0;
         return strcmp(rest, "net/route") == 0 ? 0 : DUNEOS_FS_PERM_UNMAPPED;
     }
-    if (within(rest, "meminfo") || within(rest, "mounts")) return 0;
+    if (within(rest, "meminfo") || within(rest, "mounts") || within(rest, "mtd")) return 0;
 
     const char *slash = strchr(rest, '/');
     size_t      len   = slash ? (size_t)(slash - rest) : strlen(rest);

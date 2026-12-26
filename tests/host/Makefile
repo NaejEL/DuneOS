@@ -1803,15 +1803,12 @@ test_sd_wake: test_sd_wake.c $(KSRC)/sd_wake.c $(KINC)/duneos/sd_wake.h tassert.
 test_sd_lostwrite: test_sd_lostwrite.c $(KINC)/duneos/sd_lostwrite.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_lostwrite.c -o $@
 
-# SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
-# SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.
-SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
-# LINUX-04: the Linux-shaped mount, umount and mkfs.vfat over the same pure unit.
+# mount, umount and mkfs.vfat without the kernel or libdune, from the SHIPPED sources.
 SDFS_BIN_DIR := $(ROOT)/apps/system/bin/mount
-test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
+test_sd_cli: test_sd_cli.c $(SDFS_BIN_DIR)/sd_msg.c $(SDFS_BIN_DIR)/sd_msg.h \
              $(SDFS_BIN_DIR)/sdfs_cli.c $(SDFS_BIN_DIR)/sdfs_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(SDFS_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SDFS_BIN_DIR)/sdfs_cli.c -o $@
+	$(CC) $(CFLAGS) -I$(SDFS_BIN_DIR) -I$(KINC) test_sd_cli.c $(SDFS_BIN_DIR)/sd_msg.c $(SDFS_BIN_DIR)/sdfs_cli.c -o $@
 
 # The i2c-tools commands' pure half (arguments, messages, output) and `i2c_watch`'s arguments,
 # from the SHIPPED sources.
@@ -2470,8 +2467,10 @@ test_tail_cli: test_tail_cli.c $(L2)/tail/tail_cli.c $(L2)/tail/tail_cli.h tasse
 test_i2cdetect_cli: test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/i2cdetect test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c -o $@
 
-TESTS += test_dmesg_cli test_syslogd_prev test_path_norm
-all: test_dmesg_cli test_syslogd_prev test_path_norm
+TESTS += test_dmesg_cli test_syslogd_prev test_path_norm test_lsblk_cli
+all: test_dmesg_cli test_syslogd_prev test_path_norm test_lsblk_cli
+test_lsblk_cli: test_lsblk_cli.c $(L2)/lsblk/lsblk_cli.c $(L2)/lsblk/lsblk_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/lsblk test_lsblk_cli.c $(L2)/lsblk/lsblk_cli.c -o $@
 test_path_norm: test_path_norm.c $(KINC)/duneos/path_norm.h $(BINSRC)/rm/rm_refuse.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_path_norm.c -o $@
 test_dmesg_cli: test_dmesg_cli.c $(L2)/dmesg/dmesg_cli.c $(L2)/dmesg/dmesg_cli.h tassert.h
