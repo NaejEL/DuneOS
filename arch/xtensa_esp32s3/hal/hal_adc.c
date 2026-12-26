@@ -28,7 +28,7 @@
 #define CONVERT_TIMEOUT_US 1000
 
 /* Another reader keeps a unit for one conversion; on the ESP32, WiFi keeps ADC2 for as long as it runs. */
-#define UNIT_WAIT_MS 10
+#define LOCK_WAIT_MS 10
 
 static const char *TAG = "duneos/hal_adc";
 
@@ -111,7 +111,7 @@ static int conversion_run(adc_unit_t unit, int *raw_out)
 static bool unit_lock(adc_unit_t unit)
 {
     for (int ms = 0; !ll_adc_try_lock(unit); ms++) {
-        if (ms == UNIT_WAIT_MS) return false;
+        if (ms == LOCK_WAIT_MS) return false;
         osal_delay_ms(1);
     }
     return true;
