@@ -3,7 +3,7 @@
  *
  *   test_dsched_explore                  make test: four short scenarios, 1 s each at most (a smoke test of the explorer)
  *   test_dsched_explore fast             sched-explore-fast (CI, before a change of lib/sched): every schedule with at most 2 forced preemptions on 2 cores (`complete at bound 2`,
- *                                        `cut` fails); time-capped on 3 cores and in the guard build
+ *                                        `cut` fails; a scenario that finished in under 3 CPU s is then searched at bound 3 for 10 s, a cut there is only printed); time-capped on 3 cores and in the guard build
  *   test_dsched_explore full             sched-explore: on 2 cores the scenarios AC17 names are enumerated completely up to 2 forced
  *                                        preemptions, then up to 3 if that ends in 30 minutes; 3 cores: up to 2 preemptions.
  *                                        EX_UNBOUNDED=1 runs the unbounded search instead, with its budget (EX_MUST_SECONDS)
@@ -26,7 +26,7 @@ static double g_secs;
 static double now_s(void)
 {
     struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
+    clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts);
     return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
 }
 
@@ -142,7 +142,7 @@ int main(int argc, char **argv)
 #endif
             if (strict) {
                 o.max_runs = 0;
-                o.max_seconds = sc->kcost_us != 0u ? 240 : 90;
+                o.max_seconds = sc->kcost_us != 0u || sc->long_run ? 240 : 90;
             }
             double t0 = now_s();
             ex_dfs(sc, &o, r);
@@ -151,6 +151,16 @@ int main(int argc, char **argv)
             if (strict && !r->failed && !r->complete) {
                 printf("FAIL %s: cut before every schedule up to 2 preemptions ran\n", sc->name);
                 rc = 1;
+            }
+            if (strict && !r->failed && r->complete && g_secs < 3.0) {
+                /* A scenario that bound 2 finished in seconds is searched one preemption deeper, in at most 10 CPU seconds; a cut is only printed. */
+                ex_opts_t o3 = o;
+                o3.max_preempt = 3;
+                o3.max_seconds = 10;
+                t0 = now_s();
+                ex_dfs(sc, &o3, r);
+                g_secs = now_s() - t0;
+                rc |= report(sc, "dfs<=3p", r, false);
             }
             if (rc != 0 && strcmp(mode, "mutant") == 0) {
                 break;

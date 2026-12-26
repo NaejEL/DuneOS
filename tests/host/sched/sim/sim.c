@@ -54,6 +54,7 @@ typedef struct {
     ext_t      hext;
     void      *next;        /* H_SWITCH: what dsched_switch() returned */
     bool       masked;
+    unsigned long takes;
     bool       pend_switch, pend_first, pend_ipi;
     ext_t      ext[SIM_EXT_QUEUE];
     unsigned   ext_n;
@@ -102,6 +103,9 @@ static struct {
     const dsched_hooks_t *user_hooks;
     uint32_t         reaper_period_us;
     uint32_t         kernel_cost_us;
+    const char      *stuck_msg;
+    uint64_t         stuck_at;
+    unsigned         stuck_n;
     char            *trace;
     size_t           trace_len, trace_cap;
     char            *sched;
@@ -207,6 +211,7 @@ bool sim_lock_held(void)
 bool sim_running_handler(void) { return S.core[S.cur].in_handler; }
 bool sim_in_locked_section(void) { return S.cur_ctx != NULL && holds_lock(S.cur); }
 unsigned long sim_lock_epoch(void) { return S.lock_epoch; }
+unsigned long sim_core_lock_takes(void) { return S.core[S.cur].takes; }
 
 void sim_report(const char *msg) { violation(msg); }
 
@@ -250,6 +255,7 @@ dsched_irq_t dsched_port_irq_off(void)
 #if DSCHED_NUM_CORES == 1
     if (old == 0u) {
         S.lock_epoch++;
+        k->takes++;
     }
     guard(true);
 #endif
@@ -282,6 +288,7 @@ void dsched_port_lock(void)
     }
     S.lock_holder = (int)S.cur;
     S.lock_epoch++;
+    me()->takes++;
     guard(true);
 }
 
@@ -424,11 +431,22 @@ static void hook_dead(dsched_task_t *t)
     guard(holds_lock(S.cur));
 }
 
+/* A FREE block is still the reaper's while its dead hook runs (dsched_reap_one). */
+static bool being_reaped(const dsched_task_t *t)
+{
+    for (unsigned i = 0; i < DSCHED_REAP_SLOTS; i++) {
+        if (dsched_g.reaping[i] == t) {
+            return true;
+        }
+    }
+    return false;
+}
+
 dsched_task_t *sim_spawn_cfg(const dsched_task_cfg_t *cfg)
 {
     slot_t *s = NULL;
     for (unsigned i = 0; i < SIM_MAX_TASKS && s == NULL; i++) {
-        if (!pool[i].used || tblk[i].t.state == DSCHED_ST_FREE) {
+        if (!pool[i].used || (tblk[i].t.state == DSCHED_ST_FREE && !being_reaped(&tblk[i].t))) {
             s = &pool[i];
         }
     }
@@ -636,7 +654,7 @@ const char *sim_check_invariants(void)
                 if (cur->state != DSCHED_ST_READY) {
                     return "a core keeps a task that cannot run and no switch is on its way";
                 }
-                if (head->level > (k->stolen ? 0u : cur->level)) {
+                if (k->rq.next != &k->rq && head->level > (k->stolen ? 0u : cur->level)) {
                     return "the head of a ready queue outranks the running task and no switch is on its way";
                 }
             }
@@ -689,7 +707,8 @@ const char *sim_check_stuck(void)
             continue;
         }
         const dsched_task_t *head = DSCHED_TASK_OF_LINK(dc->rq.next);
-        if (head->level > 0u) {
+        /* The queue always holds the idle task, but the sentinel of an empty one is not a task: its `level` field lies past the sentinel. */
+        if (dc->rq.next != &dc->rq && head->level > 0u) {
             return "a core sleeps with a ready task in its queue and no interrupt on its way";
         }
 #if DSCHED_NUM_CORES > 1
@@ -988,6 +1007,19 @@ bool sim_step_once(void)
         run_activity(acts[idx].core);
     }
     const char *v = sim_check_invariants();
+    if (v == NULL) {
+        /* Not only when everything is quiet: a core that spins (a stop waiting for a core, at no cost) keeps the run from ever being quiet.
+         * Another core may be one step from its notification, so the same stuck state has to last 64 steps with time standing still. */
+        const char *stuck = S.lock_holder == -1 ? sim_check_stuck() : NULL;
+        if (stuck == NULL || stuck != S.stuck_msg || S.now != S.stuck_at) {
+            S.stuck_n = 0;
+        }
+        S.stuck_msg = stuck;
+        S.stuck_at = S.now;
+        if (stuck != NULL && ++S.stuck_n > 64u) {
+            v = stuck;
+        }
+    }
     if (v != NULL) {
         violation(v);
     }

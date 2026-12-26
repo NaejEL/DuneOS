@@ -36,6 +36,7 @@ typedef struct {
     const char *(*final)(void);   /* after the run: NULL when what the scenario promises holds */
     uint32_t    kcost_us;         /* sim_cfg_t.kernel_cost_us: not 0 = kernel code takes virtual time, so a timer can come due inside a call */
     bool        full_only;        /* run by `full` and `random`, not by `fast` (a variant of another scenario) */
+    bool        long_run;         /* its bound-2 space is the largest of the table: `fast` gives it the budget of a scenario with kernel cost */
 } ex_scenario_t;
 
 typedef struct {
