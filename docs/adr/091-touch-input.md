@@ -1,4 +1,4 @@
-# ADR 090 — Touch input
+# ADR 091 — Touch input
 
 Status: Proposed 2026-12-26. Builds on [ADR 019](019-linux-device-interface-semantics.md) (Linux device semantics), [ADR 042](042-input-intents-in-the-sdk.md) (intents in the SDK), [ADR 051](051-screen-idle-policy.md) (screen idle) and [ADR 069](069-event-driven-input-and-light-sleep.md) (interrupt-driven input).
 

@@ -67,7 +67,7 @@ intent at once and one more every 32 pixels.
 An app that wants the position reads `in.st.touch` after each `duneos_input_read()`, under
 `#ifdef DUNEOS_HAVE_TOUCH`; `in.st.touch_follow = true` stops the horizontal intents for an app that
 moves with the finger. The raw events are `BTN_TOUCH`, `ABS_X` and `ABS_Y`, in screen pixels
-([ADR 090](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/090-touch-input.md)).
+([ADR 091](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/091-touch-input.md)).
 
 > **Note: `INPUT_INTENT_BATCH_MAX`**
 > A single fast spin can yield several intents from one `read()`. The count is
