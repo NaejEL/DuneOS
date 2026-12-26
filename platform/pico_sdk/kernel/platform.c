@@ -16,28 +16,52 @@
 #include "duneos/sys_backend.h"
 #include "duneos_posix.h"
 
+#ifdef __riscv
+#define dsched_arch_report dsched_riscv_report
+#define REGISTERS_1 "  a0 %08lx a1 %08lx a2 %08lx a3 %08lx"
+#define REGISTERS_2 "  a4 %08lx ra %08lx pc %08lx mstatus %08lx sp %08lx"
+#else
+#define dsched_arch_report dsched_arm_report
+#define REGISTERS_1 "  r0 %08lx r1 %08lx r2 %08lx r3 %08lx"
+#define REGISTERS_2 "  r12 %08lx lr %08lx pc %08lx xpsr %08lx sp %08lx"
+#endif
+
 static const char *TAG = "platform";
 static void (*s_panic_put)(char c);
 
-/* The kept fault goes to the log ring, which outlives resets as well, so it can be read whenever a PC connects. */
-static void log_kept_fault(void)
+static void log_fault(const bare_report_t *r)
+{
+    unsigned long v[9];
+    for (unsigned i = 0; i < 9u; i++) v[i] = r->r[i];
+    klog_e(TAG, "previous run: exception %lu on core %lu, task %s", (unsigned long)r->exc, (unsigned long)r->core,
+           r->task);
+    klog_e(TAG, REGISTERS_1, v[0], v[1], v[2], v[3]);
+    klog_e(TAG, REGISTERS_2, v[4], v[5], v[6], v[7], v[8]);
+#ifndef __riscv
+    klog_e(TAG, "  cfsr %08lx hfsr %08lx mmfar %08lx bfar %08lx", (unsigned long)r->cfsr, (unsigned long)r->hfsr,
+           (unsigned long)r->mmfar, (unsigned long)r->bfar);
+#endif
+}
+
+/* How the last run ended goes to the log ring, which outlives resets too: a PC can read it whenever it connects. */
+static void log_last_run(void)
 {
     bare_report_t r;
-    if (!bare_report_take(&r)) return;
-    if (r.kind == BARE_REPORT_PANIC) {
-        klog_e(TAG, "previous run: %s", r.note);
-        return;
+    bare_kept_state_t beat;
+    if (bare_report_take(&r)) {
+        if (r.kind == BARE_REPORT_PANIC) klog_e(TAG, "previous run: %s", r.note);
+        else log_fault(&r);
+    } else if (boot_record_cause() == BOOT_AFTER_HANG && bare_kept_state_load(&beat)) {
+        for (unsigned c = 0; c < 2u; c++)
+            if (beat.registered & ~beat.feed_ok & (1u << c))
+                klog_e(TAG, "previous run: core %u stopped answering at %lu ms", c, (unsigned long)beat.uptime_ms);
     }
-    klog_e(TAG, "previous run: exception %lu on core %lu, task %s", (unsigned long)r.exc, (unsigned long)r.core, r.task);
-    klog_e(TAG, "  pc 0x%08lx lr 0x%08lx sp 0x%08lx r0 0x%08lx r1 0x%08lx", (unsigned long)r.r[6],
-           (unsigned long)r.r[5], (unsigned long)r.r[8], (unsigned long)r.r[0], (unsigned long)r.r[1]);
-    klog_e(TAG, "  cfsr 0x%08lx hfsr 0x%08lx mmfar 0x%08lx bfar 0x%08lx", (unsigned long)r.cfsr,
-           (unsigned long)r.hfsr, (unsigned long)r.mmfar, (unsigned long)r.bfar);
+    bare_kept_state_clear();
 }
 
 void duneos_platform_early_console(void)
 {
-    log_kept_fault();
+    log_last_run();
 }
 
 duneos_reset_cause_t duneos_platform_reset_cause(void)
@@ -135,7 +159,7 @@ static void __attribute__((noreturn)) die(const char *text)
     bare_reboot_to_reporter();
 }
 
-void dsched_arm_report(const char *why)
+void dsched_arch_report(const char *why)
 {
     die(why);
 }
