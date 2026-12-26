@@ -274,7 +274,7 @@ mut(68,"service does not see a task that ended on another core",[(S,"        } e
 mut(69,"credit of a task stolen counts on its home (time on the thief not charged to vtime)",[(C,"    if (t->policy == DSCHED_ORDINARY) {\n        t->cls.vtime","    if (t->policy == DSCHED_ORDINARY && t->home == (uint8_t)(k - dsched_g.core)) {\n        t->cls.vtime")])
 mut(70,"inheritance limit one shorter",[(Y,"s_chain >= DSCHED_MUTEX_CHAIN_MAX","s_chain >= DSCHED_MUTEX_CHAIN_MAX - 1u")])
 mut(71,"queue: the sender that fills it wakes no second sender",[(Y,"            if (q->count < q->length) {\n                wake_first_locked(&q->sq, WA_H_Q, NULL);\n            }","")])
-mut(72,"slice kept across a block",[(S,"            if (t->state != DSCHED_ST_READY) {\n                t->slice_left = 0u;\n            } else if","            if (t->state != DSCHED_ST_READY) {\n                ;\n            } else if")])
+mut(72, "slice kept across a block", [("dsched.c", "    t->state = DSCHED_ST_READY;\n    t->slice_left = 0u;\n", "    t->state = DSCHED_ST_READY;\n")])
 mut(73,"stack hook: task let go before the hook",[(S,"            dsched_unlock(s);\n            const dsched_hooks_t *h","            t->on_core = 0u;\n            dsched_unlock(s);\n            const dsched_hooks_t *h")])
 mut(74, "event group timeout clears the bits", [('dsched_sync.c', '        if (timeout_us == 0u || (timed && expired(deadline))) {\n            seen = g->bits;\n            r = -DSCHED_ETIMEDOUT;', '        if (timeout_us == 0u || (timed && expired(deadline))) {\n            seen = g->bits;\n            if (clear_on_exit) {\n                g->bits &= ~bits;\n            }\n            r = -DSCHED_ETIMEDOUT;')])
 

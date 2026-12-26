@@ -431,11 +431,22 @@ static void hook_dead(dsched_task_t *t)
     guard(holds_lock(S.cur));
 }
 
+/* A FREE block is still the reaper's while its dead hook runs (dsched_reap_one). */
+static bool being_reaped(const dsched_task_t *t)
+{
+    for (unsigned i = 0; i < DSCHED_REAP_SLOTS; i++) {
+        if (dsched_g.reaping[i] == t) {
+            return true;
+        }
+    }
+    return false;
+}
+
 dsched_task_t *sim_spawn_cfg(const dsched_task_cfg_t *cfg)
 {
     slot_t *s = NULL;
     for (unsigned i = 0; i < SIM_MAX_TASKS && s == NULL; i++) {
-        if (!pool[i].used || tblk[i].t.state == DSCHED_ST_FREE) {
+        if (!pool[i].used || (tblk[i].t.state == DSCHED_ST_FREE && !being_reaped(&tblk[i].t))) {
             s = &pool[i];
         }
     }

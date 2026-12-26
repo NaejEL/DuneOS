@@ -657,15 +657,18 @@ static void test_a_round_robin_task_that_blocked_starts_its_next_slice_whole(voi
     (void)sb_x_ran_after;
 }
 
-/* ---- A slice that a preemption left behind is dropped when the task blocks with no peer ---- */
+/* ---- A slice a task kept when its peer left is dropped when it blocks ---- */
 
 static dsched_task_t *r5_sy;
-static uint64_t r5_sx_run;
+static uint64_t r5_sy_gap;
 
 static void r5_sx(void *a)
 {
     (void)a;
-    sim_work(2500);
+    dsched_sleep_until_us(20);
+    sim_work(7900);
+    (void)dsched_task_suspend(r5_sy);
+    sim_work(300);
     dsched_sleep_us(1000);
     for (;;) {
         sim_work(100);
@@ -675,36 +678,39 @@ static void r5_sy_body(void *a)
 {
     (void)a;
     uint64_t prev = 0;
+    dsched_sleep_until_us(20);
     for (;;) {
         sim_work(100);
         uint64_t now = sim_now();
-        if (prev != 0u && now - prev > 5000u && now > 12000u && r5_sx_run == 0u) {
-            r5_sx_run = now - prev;
+        if (prev != 0u && now - prev > 1000u && prev > 8500u && r5_sy_gap == 0u) {
+            r5_sy_gap = now - prev;
         }
         prev = now;
     }
 }
+static void r5_sl(void *a) { (void)a; dsched_sleep_until_us(8050); for (;;) { dsched_sleep_us(1000000); } }
 static void r5_sp(void *a)
 {
     (void)a;
-    dsched_sleep_until_us(2000);
-    (void)dsched_task_suspend(r5_sy);
-    dsched_sleep_until_us(2600);
+    dsched_sleep_until_us(8500);
     dsched_task_resume(r5_sy);
     FOREVER_SLEEP
 }
 
-static void test_a_slice_a_preemption_left_is_dropped_when_the_task_blocks_without_a_peer(void)
+static void test_a_slice_kept_when_the_peer_left_is_dropped_when_the_task_blocks(void)
 {
-    /* x is preempted inside its slice, its peer y is stopped, x runs on with no slice and blocks; y comes back and x wakes behind it.
-     * x's next slice is a whole one, not what the preemption left. */
+    /* x suspends its peer y itself, so the slice it had armed ends with what is left of it; a task of a lower level wakes and sleeps
+     * again, which makes the core look at the slice; x blocks, y comes back and x wakes behind it. x's next slice is a whole one
+     * (about 10 ms), not the 2 ms that were left. */
     sim_begin(1, NULL);
-    r5_sx_run = 0;
+    r5_sy_gap = 0;
     (void)sim_spawn("x", r5_sx, NULL, 5, DSCHED_RR, 0);
     r5_sy = sim_spawn("y", r5_sy_body, NULL, 5, DSCHED_RR, 0);
+    (void)sim_spawn("l", r5_sl, NULL, 2, DSCHED_FIFO, 0);
     (void)sim_spawn("p", r5_sp, NULL, 9, DSCHED_FIFO, 0);
-    sim_run_until(30000);
-    CHECK(r5_sx_run >= 9500u);
+    sim_run_until(60000);
+    CHECK(sim_violation() == NULL);
+    CHECK(r5_sy_gap >= 9500u);
 }
 
 /* ---- The windows of a hard task stay on the grid of its period when the tick that ends one is late ---- */
@@ -1842,7 +1848,7 @@ int main(void)
     test_the_item_sent_to_a_receiver_that_is_stopped_before_it_runs_reaches_the_next_receiver();
     test_a_slot_freed_for_a_sender_that_is_stopped_before_it_runs_reaches_the_next_sender();
     test_a_round_robin_task_that_blocked_starts_its_next_slice_whole();
-    test_a_slice_a_preemption_left_is_dropped_when_the_task_blocks_without_a_peer();
+    test_a_slice_kept_when_the_peer_left_is_dropped_when_the_task_blocks();
     test_a_hard_task_keeps_the_grid_of_its_windows_when_the_tick_that_ends_one_is_late();
     test_the_demoted_hard_task_a_tick_could_not_promote_is_promoted_at_once_and_before_a_task_woken_after_it();
     return t_report("test_dsched_review3");
