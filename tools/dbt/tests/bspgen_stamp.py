@@ -19,6 +19,9 @@ _KEPT_AS_6_0 = re.compile(r"# Keeps FatFs buffers in PSRAM [^\n]*\nCONFIG_FATFS_
                           r"|# Flash not declared quad: [^\n]*\nCONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP=y\n\n")
 _NO_RADIO = re.compile(r"# No radio here: [^\n]*\n(?:(?:# )?CONFIG_WIFI_RMT_[^\n]*\n)+\n")
 
+# The partition table in board_config.h, which the base generators did not write there.
+_MTD_PARTS = re.compile(rb"/\* -+ Flash partitions \(partitions\.csv\)[^\n]*\n.*?\n\n", re.S)
+
 
 def mask(data):
     raw = data.encode() if isinstance(data, str) else data
@@ -36,7 +39,9 @@ def masked_output(fname, data):
     on a hosted radio, all of them on an ESP32-P4 without a radio. Two lines that only say
     what 6.0 did by default go too: FatFs in PSRAM and the octal flash driver."""
     if fname == HEADER:
-        return mask(data)
+        raw = data.encode() if isinstance(data, str) else data
+        masked = mask(_MTD_PARTS.sub(b"", raw))
+        return masked.decode() if isinstance(data, str) else masked
     text = data if isinstance(data, str) else data.decode()
     text = _NO_RADIO.sub("", text.replace(_OLD_MEMPROT, _NEW_MEMPROT)).replace(_HOSTED_OWE, "")
     text = _KEPT_AS_6_0.sub("", text)
