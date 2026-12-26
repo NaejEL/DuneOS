@@ -1,6 +1,6 @@
 # ADR 077 — Addressable LED strips: `/dev/ledstrip<N>`, linear-light writes, and limits the kernel enforces
 
-**Status:** Proposed · 2026-12-20 — accepted once the headless run on the CardPuter and the T-Embed passes (`tests/board/ledstrip.yaml`) and the owner's visual checks are done (`specs/SPEC-led-01-addressable-leds.md`, AC27 and AC28).
+**Status:** Proposed · 2026-12-20 — accepted once the headless run on the CardPuter and the T-Embed passes (`tests/board/ledstrip.yaml`) and the owner's visual checks are done (AC27 and AC28).
 
 ## Context
 

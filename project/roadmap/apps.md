@@ -100,7 +100,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
   hardware run — AC13 (`PN532 v1.6` on the T-Embed with `battery_daemon` still reporting) and
   AC14 (NTAG and MIFARE Classic 1K read; BACK within 1 s; second launch without a reboot) have
   not been run on a board.
-  **NFC-02** ([spec](../../specs/SPEC-nfc-02-flipper-level-nfc.md)) takes it to Flipper level in
+  **NFC-02** (spec) takes it to Flipper level in
   five slices. Delivered on the host and build gates (PR1 + PR2: AC1-AC14 and AC18, plus the
   saved list and NDEF view of AC15-AC16): the pure `sdk/nfc` core (`.nfc` Version 4, key
   dictionary, card model, NDEF parser, names, the read state machine), `libpn532` widened to
@@ -118,7 +118,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
   stated in the user page: no ISO15693, no 125 kHz, no Classic or NTAG emulation, `08 xx xx xx`
   UIDs only.
 - [ ] **6bis.2a — USB-CDC NFC relay (Proxmark-style, host-driven).** A userspace bridge
-  (NFC-USB-01, `specs/SPEC-nfc-usb-01-pn532-usb-relay.md`) exposes the PN532 to a host PC
+  (NFC-USB-01) exposes the PN532 to a host PC
   over USB-CDC so libnfc (`pn532_uart`) drives it: `nfc-list`, firmware/UID, and known-key
   `InDataExchange`/APDU relay. **Honest limit:** `mfoc`/`mfcuk` nested/darkside attacks are
   **not** reliable over this path — USB-CDC latency + I2C @ 100 kHz + status-byte polling
@@ -157,7 +157,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
   (AUDIO-04 (capture)); the hardware runs AC17-AC20 (audible tone, NAV/VALIDATE/BACK, second launch,
   display after cold and warm boot on the T-Embed, `free` deltas, `EBUSY` on a second open).
 - [ ] **AUDIO-02 — one universal audio-file player (WAV + RTTTL).**
-  [`specs/SPEC-audio-02-universal-player.md`](../../specs/SPEC-audio-02-universal-player.md). A pure,
+  `specs/SPEC-audio-02-universal-player.md`. A pure,
   host-testable decoder layer under `sdk/audio/` behind `duneos/audio_decode.h`
   (probe/open/read_pcm/close, caller-owned state, S16_LE only, no float/ESP-IDF/allocation in
   the hot path, bytes via a read/seek callback pair). Tier 1 both reliable this cycle:
@@ -178,7 +178,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
 - [ ] **6bis.4 — Infrared.** A kernel `drv_ir` on the ESP32 RMT before any userspace codec,
   then learn a remote's carrier + timing and replay it. The device follows ADR 019: it is
   `/dev/lirc0` with LIRC mode2 samples, not the `/dev/ir0` first sketched here.
-  Status: **receive is code-complete** (IR-01, `specs/SPEC-ir-01-infrared-receive.md`):
+  Status: **receive is code-complete** (IR-01):
   `ir:` (`rx_pin`, optional `active_low`) in `board.yaml` and `KNOWN_BOARD_KEYS`, the kernel
   `/dev/lirc0` (`drv_ir.c` over `hal_ir.h`, RMT claimed at `open()`, gated on
   `CONFIG_DUNEOS_DRV_IR`) whose run-to-mode2 conversion is host-tested by
@@ -196,12 +196,12 @@ The order is deliberate: each step reuses a bus the one before it proved.
   button, the TX RMT channel claims/releases across ≥20 cycles with no leak) have not been run on
   a board. The CardPuter's emitter is declared on GPIO44 (IR-03, M5Stack's pinout, unverified
   until the first run); it has no receiver.
-  **tvbgone** (TV-B-Gone) is **code complete, hardware validation open** (`specs/SPEC-tvbgone.md`):
+  **tvbgone** (TV-B-Gone) is **code complete, hardware validation open**:
   a T-Embed-only side-loaded app that sweeps a built-in ~40-entry const table of NEC/RC5/SIRC
   consumer power-toggle codes out `/dev/lirc0` (no SD file, unlike `infrared`), its table and
   sweep cursor host-tested in `tests/host/test_tvbgone` (AC4/AC5/AC6); AC8 — a nearby TV powering
   off on the T-Embed — is the open hardware run.
-  **IR-03** (`specs/SPEC-ir-03-flipper-parity.md`) is **delivered on the host and build gates**: fourteen
+  **IR-03** is **delivered on the host and build gates**: fourteen
   Flipper protocols, the streaming `.ir` reader, exact serializer and crash-safe edits
   (`tests/host/test_ir_decode`, `test_ir_encode`, `test_ir_file`, opt-in `irdb-corpus`), and the
   `infrared` app (learn, name, save to `/sd/infrared`, browse, send, edit) which supersedes the two earlier IR apps
@@ -212,7 +212,7 @@ The order is deliberate: each step reuses a bus the one before it proved.
   capture storage on SD, and the UI to browse and replay captures. The `launchable` flag it
   once waited on is done (§4quinquies).
   - **Launcher categories — code complete, board runs open** (LAUNCH-01 (categories),
-    [spec](../../specs/SPEC-launch-01-launcher-categories.md)). Manifest `category:` (radio, nfc,
+    spec). Manifest `category:` (radio, nfc,
     wifi, tools, games, utilities, system; untagged → Other), checked by dbt, read by
     libappmeta; the launcher opens on a category screen and each category on its carousel.
     Open: the CardPuter and T-Embed runs (criteria 11 and 12).
@@ -243,7 +243,7 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
 ### Infrastructure, in dependency order
 
 - [~] **APP-DATA-01 — One data directory per app, in flash or on the SD, looked up SD first.**
-  ([spec](../../specs/SPEC-app-data-01-app-data-in-flash-or-sd.md), [ADR 080](../../docs/adr/080-per-app-data-directories.md)),
+  (spec, [ADR 080](../../docs/adr/080-per-app-data-directories.md)),
   ABI unchanged. `data:` in `duneos.yaml` installs an app's files under `share/<app>/`: in the sysbin for an
   `apps_flash` app (the only place on a card-less board), on the SD for an `apps_sd` app or a flash app in the
   profile's new `data_on_sd`. libdune's `duneos_share_path()`/`duneos_share_dir()` (and the `DUNEOS_SHARE_*`
@@ -276,14 +276,14 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   listed with a warning icon and stays launchable; `snake` and `tetris` go back into
   `profiles/t-embed-gfx`. No marker without the launcher half. Depends on: REQ-01. Verified by:
   snake listed with the marker on the T-Embed and launchable from it.
-  Status: code-complete (`specs/SPEC-req-02-keyboard-marker.md`, key row in
+  Status: code-complete (key row in
   [ADR 045](../../docs/adr/045-manifest-requires.md)); the hardware run (AC10, both boards) is open.
 - [ ] **DATA-01 — App writable state under `/data/<app>/`.** A libdune `duneos_data_path()`
   mirroring `duneos_config_path()` (`libdune_sys.c:154`), on the `/data` mount (`vfs.c:34`).
   Small state goes in `/data/<app>/`, bulk captures on `/sd`. Depends on: nothing. Verified by: a
   value an app writes survives a reboot on the CardPuter.
   Code: `libdune/src/libdune_data.c`, host suite `tests/host/test_data_path.c`, probe
-  `apps/user/test_data` ([spec](../../specs/SPEC-data-01-app-data-path.md)). Open: the reboot run on
+  `apps/user/test_data` (spec). Open: the reboot run on
   the CardPuter.
 - [ ] **DATA-02 — Move the hand-built `/data` paths onto `duneos_data_path()`.** `wifi_daemon.c:41`
   and `apps/user/wifi/wifi.c:141` build `/data/wifi/…` and `mkdir` it themselves. Depends on:
@@ -297,7 +297,7 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   `save_known` (a refused save shows in the bottom bar, `:319` `note_save`), `iw.c:150`
   `update_known`. Without `/data` reads see the `/etc/wifi/known.yaml` seed only and writes are
   refused with the helper's errno — nothing is written to sysbin. Host suite
-  `tests/host/test_known_yaml.c` (`test_store_*`) ([spec](../../specs/SPEC-data-02-wifi-data-path.md)).
+  `tests/host/test_known_yaml.c` (`test_store_*`) (spec).
   Open: the reboot runs on the CardPuter (wifi app join, then `iw join`).
   Follow-up for SETTINGS-01, done at merge: `settings.c` `known_count()` walks
   `known_yaml_store_read()` into its heap scratch (`known_yaml_store_load()` would put the
@@ -313,7 +313,7 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   permissions per task (captured app on its own task, slot, thread creator; none otherwise).
   `duneos_data_path_lookup()` and `known_yaml_store_lookup()` find `/data/wifi/known.yaml`
   without creating it. `test_hardening` gained FS_WRITE
-  ([spec](../../specs/SPEC-perm-01-fs-write-enforcement.md)). Open: the post-merge CardPuter runs (AC10).
+  (spec). Open: the post-merge CardPuter runs (AC10).
   Follow-up PERM-02: FS_READ and device-node bits at call time, below.
 - [ ] **PERM-02 — FS_READ and device-node bits at call time** ([ADR 047](../../docs/adr/047-fs-read-and-device-bits-at-call-time.md)).
   `duneos_fs_perm_needed()` (`fs_perm.c`, `tests/host/test_fs_perm.c`) now also asks FS_READ of
@@ -322,7 +322,7 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   unattributed task reads nothing. `api.c` and `symbols.c` wrap `stat` and `opendir`. No
   caller-holds-callee check on launch (ADR 047 §7). Every manifest under `apps/` audited: display
   apps gain GPIO|SPI|FB, the bins that read `/tmp/.exec_args` gain FS_READ, the serial shells
-  gain UART ([spec](../../specs/SPEC-perm-02-read-and-device-bits.md)). Open: the post-merge CardPuter
+  gain UART (spec). Open: the post-merge CardPuter
   run (AC12).
 - [ ] **PERM-03 — the ESP-IDF console VFS paths need UART; unmapped `/dev` names are refused**
   ([ADR 047](../../docs/adr/047-fs-read-and-device-bits-at-call-time.md)). `open` of `/dev/console`,
@@ -331,11 +331,11 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   `… denied, unmapped device`. Every in-tree devfs node has a row in `tests/host/test_fs_perm.c`;
   every `/dev` path opened under `apps/`, `sdk/` and `libdune/` was audited for every board: no
   manifest change. Kernel and ESP-IDF stdio opens stay raw
-  ([spec](../../specs/SPEC-perm-03-console-vfs-paths.md)). Open: the post-merge T-Embed run (AC13:
+  (spec). Open: the post-merge T-Embed run (AC13:
   `jtag_shell` prompt, `cat /dev/console` refused at once with
   `app 'cat': open /dev/console denied, no UART`, `ls /dev` intact) and, if a board is at hand,
   `uart_shell` on the kincony-A16 (AC14).
-- [ ] **SVC-01 — `stop` / `start` for supervised services** ([spec](../../specs/SPEC-svc-01-stop-start.md)).
+- [ ] **SVC-01 — `stop` / `start` for supervised services** (spec).
   `stop <name>` tears a service down without relaunching it whatever its policy; `start <name>`
   relaunches it from its RAM-only stopped record; `services` lists stopped rows. Open: the
   post-merge CardPuter run (AC10). Its follow-ups are SUP-02, below.
@@ -347,10 +347,10 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   only the task inside the app body unwinds or is refused threads; a second shell gets
   `ESP_ERR_TIMEOUT` ("busy"), a nested run `ESP_ERR_INVALID_STATE`; the exit code is kept per
   task; reaping a crashed host drops the run, its checkpoint and its code instead of leaking a
-  mutex held by a deleted task ([spec](../../specs/SPEC-exit-01-per-task-captured.md)). Frames of both
+  mutex held by a deleted task (spec). Frames of both
   runners and `duneos_exit` unchanged (208/128/32 B). Open: the post-merge `cardputer-net`
   run (AC11). Its follow-ups are SUP-02, below.
-- [ ] **SUP-02 — Supervisor hardening follow-ups** ([spec](../../specs/SPEC-sup-02-supervisor-hardening.md)).
+- [ ] **SUP-02 — Supervisor hardening follow-ups** (spec).
   `restart_by_name` refuses before any side effect and returns -errno (`-EINVAL`, `-ENOENT`,
   `-EAGAIN` for a slot still loading) through the pure `duneos_supervisor_target_check()` it
   shares with `stop_by_name`; the `restart` bin prints each case. Each slot carries a generation
@@ -364,9 +364,9 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   an active slot's task may acquire the captured run; a thread gets `ESP_ERR_NOT_ALLOWED`, so no
   task the reap cannot see can die holding it ([ADR 016](../../docs/adr/016-captured-app-exit.md) addendum).
   Open: the post-merge CardPuter run (AC12).
-- [x] **SUP-03 — A clean exit no longer trips the restart circuit breaker** ([spec](../../specs/SPEC-sup-03-breaker-clean-exit.md)). [detail](../roadmap-archive.md#r-022)
+- [x] **SUP-03 — A clean exit no longer trips the restart circuit breaker** (spec). [detail](../roadmap-archive.md#r-022)
 - [x] **SUP-03b — A restarted service lands back in the app arena**
-  ([spec](../../specs/SPEC-sup-03-restart-keeps-arena.md)). Board run 4: after the first `exit` of
+  (spec). Board run 4: after the first `exit` of
   `usb_shell` (`restart: always`) free internal RAM fell from ~55.8 KB to 33.2 KB and `/tmp` was
   full. Reasoned from the code, not measured (no board in the cycle): the restart path freed the
   slot's 20 KiB stack, then relaunched; the new image's data pool took the span the old instance
@@ -378,7 +378,7 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   4 KiB or more logs one `klog_w` with the size. Each launch allocation (data pool, heap pool, stack)
   logs size and arena/heap at debug level. Board run 2026-12-14 (main `fc8c2e7`): 5 shell restarts on the
   CardPuter, free RAM within 8 B of boot; 3 on the T-Embed.
-- [x] **SUP-03c — ~2.1 KB of internal RAM lost after a series of SD app runs** ([spec](../../specs/SPEC-sup-03-restart-keeps-arena.md)). [detail](../roadmap-archive.md#r-023)
+- [x] **SUP-03c — ~2.1 KB of internal RAM lost after a series of SD app runs** (spec). [detail](../roadmap-archive.md#r-023)
 - [ ] **Board-run follow-ups (2026-12-14, main `fc8c2e7`)**, all small:
   - `splash`'s 16 KiB heap pool and 6 KiB stack do not fit the CardPuter app arena at boot, so the
     SUP-03 fallback warning fires on every boot (transient app, harmless, noisy).
@@ -388,9 +388,9 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
     logs cannot be read on the board.
   - After a Kconfig default change, existing build trees kept the old value until `sdkconfig` was
     regenerated; DBT-SDKCONFIG-02 addresses it (`specs/`).
-- [x] **TMPFS-03 — `ls /tmp` lists every file, `run` finds `/bin` commands** ([spec](../../specs/SPEC-tmpfs-03-readdir-and-run-path.md)). [detail](../roadmap-archive.md#r-024)
+- [x] **TMPFS-03 — `ls /tmp` lists every file, `run` finds `/bin` commands** (spec). [detail](../roadmap-archive.md#r-024)
 - [ ] **USB-02 — bin apps that read arguments must declare FS_READ**
-  ([spec](../../specs/SPEC-usb-02-bin-arg-permission.md)). Follow-up to USB-01 (`SPEC-usb-01-mode-switch`,
+  (spec). Follow-up to USB-01 (`SPEC-usb-01-mode-switch`,
   #75), found on the CardPuter 2026-12-12: `usbmode jtag` printed usage and `reboot download`
   degraded to a plain reboot. Both manifests declared `permissions: 0`, but both call
   `duneos_bin_args()`, which `open()`s `/tmp/.exec_args` — gated on FS_READ (bit 32); with no bit
@@ -401,22 +401,22 @@ transmit functions aimed at third parties (deauth, jamming, BLE spam) are out of
   change). Open, board-only (AC7): `usbmode jtag` brings the next boot up in mode B, `usbmode otg` /
   cold cycle return to mode A, and `reboot download` enters ROM download without the BOOT button.
 - [~] **DBT-FLASH-01 — flash through whatever port the board enumerates as**
-  ([spec](../../specs/SPEC-dbt-flash-01-rom-port.md)). Found on the CardPuter 2026-12-13: `system flash`
+  (spec). Found on the CardPuter 2026-12-13: `system flash`
   resolved its port apart from `flash kernel` and queried the ROM class per esptool call, so after
   `reboot download` the write ran with no `--before/--after` and exited 2. One pure resolver
   (`tools/dbt/serial_ports.py`) now serves both commands, the staleness read included. Board run 2026-12-14: ROM-mode flash 6/6, the T-Embed flashes normally.
 - [~] **DBT-FLASH-02 — never flash the wrong board, survive ROM re-enumeration**
-  ([spec](../../specs/SPEC-dbt-flash-02-port-safety.md)). A listed running-DuneOS configured port is
+  (spec). A listed running-DuneOS configured port is
   refused instead of swapped for a JTAG board; `system flash` waits for the ROM port to return
   between the read and the write. Board run 2026-12-14: a running DuneOS board is refused when another is attached.
-- [~] **DBT-BUILDDIR-01 — one kernel build directory per board** ([spec](../../specs/SPEC-dbt-builddir-01.md)). `dbt` builds in `build-<board>/` with its own sdkconfig, so switching boards needs no clean. Open: the four-run check on real ESP-IDF.
+- [~] **DBT-BUILDDIR-01 — one kernel build directory per board** (spec). `dbt` builds in `build-<board>/` with its own sdkconfig, so switching boards needs no clean. Open: the four-run check on real ESP-IDF.
 - [ ] **BLE-01 — Measure what BLE costs before promising it.** The cost has never been measured;
   the only radio figure on record is WiFi + lwIP at ~70 KiB
   ([ADR 030](../../docs/adr/030-wifi-frugal-memory.md)). Method: free internal heap
   (`heap_caps_get_free_size(MALLOC_CAP_INTERNAL)`) with and without the controller and NimBLE,
   WiFi on and off, on the CardPuter and the T-Embed. An ADR then decides "every board" or
   "PSRAM-gated via REQ-01". Depends on: CTRL-01. Verified by: the measured figures and that ADR.
-  Spec: [specs/SPEC-ble-01-measure-ble-cost.md](../../specs/SPEC-ble-01-measure-ble-cost.md). The
+  Spec: specs/SPEC-ble-01-measure-ble-cost.md. The
   opt-in measurement build (`DUNEOS_BLE_PROBE=1`, `sdkconfig.ble-probe`), its probe and the
   static-image figures were delivered, and KCONFIG-TIDY-01 removed the build from the tree (last commit holding it: `61dfe079fbd4`; a board run needs a checkout of that commit); the record is
   [docs/audit-ble-cost-2026-12.md](../../docs/audit-ble-cost-2026-12.md) and the decision rule is
@@ -481,7 +481,7 @@ them is a follow-on.
 ### WIFISCAN-01
 
 **`wifiscan` — a read-only WiFi scanner and 2.4 GHz channel analyser**
-([spec](../../specs/SPEC-wifiscan-01-wifi-analyser-app.md)). One row per BSSID, hidden SSIDs included,
+(spec). One row per BSSID, hidden SSIDs included,
 sortable by RSSI, SSID or channel; a channel view (AP count and strongest RSSI on channels 1-13);
 a detail view; auto-refresh and active/passive scan, all reachable by intents through the action
 menu. It never touches the radio: it starts `wifi_daemon` on demand and sends it the new

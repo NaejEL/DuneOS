@@ -1,6 +1,6 @@
 # ADR 081 — LED triggers: the kernel animates a board's encoder ring from input events
 
-**Status:** Proposed · 2026-12-20 — accepted once the headless run `tests/board/ledring.yaml` passes on the T-Embed and the CardPuter and the owner's visual checks are done (`specs/SPEC-led-ring-01-encoder-ring-feedback.md`).
+**Status:** Proposed · 2026-12-20 — accepted once the headless run `tests/board/ledring.yaml` passes on the T-Embed and the CardPuter and the owner's visual checks are done.
 
 ## Context
 

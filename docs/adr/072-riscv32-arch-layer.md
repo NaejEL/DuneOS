@@ -1,6 +1,6 @@
 # ADR 072 — The RISC-V architecture layer: shared HAL, code in the data pool, P4 apps are hard-float (ilp32f)
 
-**Status:** Proposed · 2026-12-18 — accepted once the Guition JC4880P443C headless board run passes (`specs/SPEC-port-p4-01-guition-headless.md`, AC13).
+**Status:** Proposed · 2026-12-18 — accepted once the Guition JC4880P443C headless board run passes (AC13).
 
 **Board run 2026-12-18** (USB 3-1, ESP32-P4 v1.3, 32 MB PSRAM): R1-R3 and R5-R7 passed, R4 (SD) not met as planned, R6 run from flash because there is no SD mount. Still Proposed until R4 passes in the SDMMC slice (PORT-P4-02, `specs/SPEC-port-p4-02-sdmmc.md`: the SD card on the Guition, R2-R6 of its board run). The full record is the ROADMAP §6 PORT-P4-01 row.
 

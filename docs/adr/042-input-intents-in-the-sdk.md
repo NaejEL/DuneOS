@@ -161,7 +161,7 @@ The "six raw readers" of the Consequences section above are no longer six. This
 amendment states the current list; `sdk/input/include/duneos/input.h` carries
 it, with a reason per app, and nothing else enumerates it.
 
-**Ruling, per app** (`specs/SPEC-input-03a-browsing-apps-intents.md`):
+**Ruling, per app**:
 
 | app | ruling | cycle |
 | --- | --- | --- |
@@ -204,7 +204,7 @@ No change under `sdk/input/`, `sdk/ui/`, the kernel or the boards;
 
 The Decision's sentence "2-D continuous control (`snake`, `tetris`,
 `sdk/game`) is not expressible here and keeps raw codes" is **superseded** for
-snake and tetris (`specs/SPEC-input-03c-games-wheel.md`). `sdk/game` reads
+snake and tetris. `sdk/game` reads
 `<duneos/input.h>` instead of `/dev/input/event0`; its tick-or-input wait
 returns one intent per call and delivers the rest of a multi-intent batch on the next
 calls, before any new read, so N notches are N actions. Their
@@ -263,7 +263,7 @@ struct is app-owned and compiled into each app; the kernel never sees it.
 
 ## Amendment — 2026-12-11, INPUT-03b: i2cscope reads intents
 
-i2cscope is migrated (`specs/SPEC-input-03b-i2cscope-wheel.md`). Every screen —
+i2cscope is migrated. Every screen —
 the main menu, the no-I2C screen, scan, xfer, sniff and scenario — reads
 `<duneos/input.h>`; the screen interface carries a `duneos_intent_t`, and
 sniff's mid-capture stop check reads the libinput fd and looks for BACK. The

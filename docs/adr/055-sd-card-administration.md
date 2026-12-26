@@ -1,6 +1,6 @@
 # ADR 055 — SD card administration is `/dev/sdctl`, not a new export
 
-**Status:** Proposed · 2026-12-15 — accepted once SETTINGS-05's board run (`specs/SPEC-settings-05-sd-card-panel.md`, AC12-AC17) is recorded.
+**Status:** Proposed · 2026-12-15 — accepted once SETTINGS-05's board run (AC12-AC17) is recorded.
 
 ## Context
 

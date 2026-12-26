@@ -1,6 +1,6 @@
 # ADR 071 — Sub-GHz raw capture: the RMT on GDO2, read as `/dev/lirc1`
 
-**Status:** Proposed · 2026-12-18 — accepted once the headless T-Embed run passes (`specs/SPEC-subghz-03-raw-capture.md`, AC12 and AC13).
+**Status:** Proposed · 2026-12-18 — accepted once the headless T-Embed run passes (AC12 and AC13).
 
 ## Context
 
