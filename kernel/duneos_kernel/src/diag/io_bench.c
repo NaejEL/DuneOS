@@ -1,8 +1,8 @@
 /*
- * What the SD card and the panel's bus deliver, in klog at boot. Compiled only with
- * DUNEOS_IO_BENCH=1 in the environment of the configure, never in a shipped image. It reads the
- * card's raw sectors, writes none and prints no content; on the panel's bus it clocks bytes with
- * no chip select low, which no device sees.
+ * What the SD card and the panel's bus deliver, in klog at boot. Only in a build that asks for it
+ * (the kernel's CMakeLists.txt), never in a shipped image. It reads the card's raw sectors, writes
+ * none and prints no content; on the panel's bus it clocks bytes with no chip select low, which no
+ * device sees.
  */
 #include "io_bench.h"
 

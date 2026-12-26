@@ -78,7 +78,7 @@ def test_the_sd_code_never_names_the_chip():
 def test_the_sdmmc_host_is_chosen_by_the_generated_define():
     sources = _kernel_sources()
     assert re.search(r"#if\s+defined\(DUNEOS_SD_SDMMC\)\s*&&\s*DUNEOS_SD_SDMMC\b", sources[SLOT])
-    assert "!(defined(DUNEOS_SD_SDMMC) && DUNEOS_SD_SDMMC)" in sources[SLOT_SPI]
+    assert re.search(r"#if DUNEOS_SD_SDMMC == 0\n", sources[SLOT_SPI])
     assert "sdmmc_host_init_slot(" in sources[SLOT] and "sdmmc_host_init()" in sources[SLOT]
 
 

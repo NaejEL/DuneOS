@@ -218,7 +218,7 @@ endif()
 
 if(_io_bench)
     message(WARNING "DUNEOS_IO_BENCH: this is a bench build, not a shipped image")
-    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_IO_BENCH=1)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE IO_BENCH=1)
 endif()
 
 if(DUNEOS_NET_COUNTERS)

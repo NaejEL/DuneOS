@@ -7,7 +7,16 @@
 #include "duneos/hal_gpio.h"
 #include "board_config.h"
 
-#if (!defined(DUNEOS_HAS_SD) || DUNEOS_HAS_SD) && !(defined(DUNEOS_SD_SDMMC) && DUNEOS_SD_SDMMC)
+/* The defaults of vfs.c. */
+#ifndef DUNEOS_HAS_SD
+#define DUNEOS_HAS_SD 1
+#endif
+#ifndef DUNEOS_SD_SDMMC
+#define DUNEOS_SD_SDMMC 0
+#endif
+
+#if DUNEOS_HAS_SD
+#if DUNEOS_SD_SDMMC == 0
 
 #include "duneos/hal_spi.h"
 #include "duneos/hal_time.h"
@@ -302,7 +311,7 @@ int duneos_sd_slot_open(bool powered_now, duneos_sd_medium_t **out)
     m->status = medium_status;
 #ifdef SDSLOT_READ_ONLY
     m->read_only = true;
-    klog_w(TAG, "this kernel never writes to the card (DUNEOS_SD_READ_ONLY)");
+    klog_w(TAG, "this kernel never writes to the card (read-only build)");
 #endif
     *out = m;
     return 0;
@@ -318,4 +327,5 @@ bool duneos_sd_slot_empty(void)
     return false;
 }
 
+#endif
 #endif

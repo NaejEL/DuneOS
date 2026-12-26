@@ -26,7 +26,7 @@
 #endif
 
 #include "board_info.h"
-#ifdef DUNEOS_IO_BENCH
+#ifdef IO_BENCH
 #include "diag/io_bench.h"
 #endif
 
@@ -1027,7 +1027,7 @@ int duneos_vfs_init(void)
 #ifdef SDPROBE_FAIL_CMD25
     sd_probe_run();
 #endif
-#ifdef DUNEOS_IO_BENCH
+#ifdef IO_BENCH
     duneos_io_bench();
 #endif
     return 0;
