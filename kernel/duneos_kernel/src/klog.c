@@ -21,8 +21,7 @@
 #include "duneos/klog.h"
 #include "duneos/klog_ring.h"
 
-#include "esp_log.h"
-#include "esp_rom_sys.h"
+#include "duneos/sys_backend.h"
 #include "duneos/osal.h"
 
 #include <stdio.h>
@@ -31,11 +30,10 @@
 #include <stddef.h>
 
 #ifdef CONFIG_DUNEOS_KLOG_RING_RTC
-#include "esp_attr.h"
 /* RTC SLOW is 8 KiB shared with the liveness and TWDT records; 7680 B plus the
  * header leaves 284 B of rtc_slow_seg free on the m5stack-core link map. */
 #define KLOG_RING_CAP  7680
-#define KLOG_RING_ATTR RTC_NOINIT_ATTR
+#define KLOG_RING_ATTR DUNEOS_NOINIT
 #else
 #define KLOG_RING_CAP  16384
 #define KLOG_RING_ATTR
@@ -100,7 +98,7 @@ static void rom_putc(char c)
 void klog_capture_rom_output(void)
 {
     ring_ensure();
-    esp_rom_install_channel_putc(1, rom_putc);
+    duneos_sys_capture_panic_output(rom_putc);
 }
 
 /* ----- public API -------------------------------------------------------- */
@@ -145,7 +143,7 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
     }
 
     /* Forward only errors to ESP_LOG — I/W stay in the ring buffer only. */
-    if (level == 'E') ESP_LOGE(tag, "%s", line + prefix_len);
+    if (level == 'E') duneos_sys_console_error(tag, line + prefix_len);
 }
 
 /* ----- ring read API (used by /dev/kmsg in drv_klog.c) -------------------- */

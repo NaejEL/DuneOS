@@ -497,6 +497,7 @@ def cmd_system_flash(args) -> None:
     a = _A()
     a.build   = False
     a.port    = getattr(args, "port", None)
+    a.usb     = getattr(args, "usb", None)
     a.baud    = getattr(args, "baud", 460800)
     a.profile = profile
     cmd_flashimg(a)
@@ -760,8 +761,7 @@ def main(argv=None) -> None:
     p_flash_kernel.add_argument(
         "--monitor", action="store_true",
         help="Open serial monitor after flashing")
-    p_flash_kernel.add_argument(
-        "--port", help="Serial port (overrides .duneos_port)")
+    _add_board_selection(p_flash_kernel)
     p_flash_kernel.add_argument(
         "--no-psram-exec", dest="no_psram_exec", action="store_true",
         help="PSRAM-EXEC-01 A/B build: app code back in the IRAM exec pool on a "
@@ -776,7 +776,7 @@ def main(argv=None) -> None:
         help="OSAL conformance build in build-<board>.conformance/: the host's conformance suite "
              "runs at boot on this board's cores and prints one line per test and a last line with "
              "the totals; never a shipped configuration, the default build is untouched. On the "
-             "RP2350 (needs --ram) IMAGE is bringup, contract or clauses (the bare flag is clauses); "
+             "RP2350 and, with --ram, on the ESP32-S3, IMAGE is bringup, contract or clauses (the bare flag is clauses); "
              "each has its own build directory")
     p_flash_kernel.add_argument(
         "--measure", action="store_true",
@@ -796,7 +796,7 @@ def main(argv=None) -> None:
     p_flash_kernel.add_argument(
         "--ram", action="store_true",
         help="Load the RAM-only image (nothing is written to flash); only on a board whose chip "
-             "can run from SRAM (the RP2350)")
+             "can run from SRAM (the RP2350, the ESP32-S3)")
     p_flash_kernel.add_argument(
         "--arch", choices=("arm", "riscv"), default="arm",
         help="Which of the RP2350's two kinds of cores the image is for (riscv needs --ram); a power "
@@ -1109,7 +1109,7 @@ def main(argv=None) -> None:
         help="Stage the profile's apps_flash + init_flash and flash the sysbin partition",
     )
     p_sys_flash.add_argument("--profile", help="Profile name (default: active)")
-    p_sys_flash.add_argument("--port", help="Serial port (overrides .duneos_port)")
+    _add_board_selection(p_sys_flash)
     p_sys_flash.add_argument("--baud", type=int, default=460800)
     p_sys_flash.add_argument("--no-build", action="store_true",
                              help="Skip rebuilding the profile's apps before flashing")

@@ -68,7 +68,7 @@
 #include "duneos/recv_wait.h"
 #include "drivers/pinmux.h"
 
-#include "esp_system.h"
+#include "duneos/sys_backend.h"
 #include "multi_heap.h"
 
 #include <errno.h>
@@ -1082,6 +1082,27 @@ static void exc_handlers_on_other_cores(void)
 
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
 
+#ifdef CONFIG_DUNEOS_FAULT_EXIT
+/* From the fault handler of an architecture that can change where the task goes on: an app's task is marked
+ * crashed and leaves through the returned function; NULL when the fault is the kernel's. */
+static void safe_app_exit(void)
+{
+    duneos_supervisor_app_exited(DUNEOS_EXIT_CRASHED);
+}
+
+void (*duneos_supervisor_fault_exit(uint32_t cause, uint32_t pc))(void)
+{
+    app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
+    if (!slot || !slot->active || slot->crashed) return NULL;
+    slot->crashed   = true;
+    slot->exc_cause = cause;
+    slot->exc_pc    = pc;
+    osal_panic_print("[KERN] app '%s' exception cause=%lu PC=0x%08lx — killing\n",
+                     slot->name, (unsigned long)cause, (unsigned long)pc);
+    return safe_app_exit;
+}
+#endif
+
 /* ----- Phase 20: FreeRTOS stack overflow hook ---------------------------- */
 
 /* Called from ISR (tick) context, through the OSAL's overflow hook, when the
@@ -1267,7 +1288,7 @@ static void wdt_timer_cb(void *arg)
             s_limbo          = false;
         } else if (duneos_recover_limbo_expired(s_limbo_since_ms, now, false)) {
             osal_panic_print("[KERN] handoff: no app could be brought back — restarting\n");
-            esp_restart();
+            duneos_sys_restart();
         }
     }
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next) slot_watch(s, now);

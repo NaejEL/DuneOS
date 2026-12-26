@@ -50,7 +50,27 @@ def test_the_pins_of_the_board_table_are_in_the_header(generated):
 
 
 def test_no_espressif_file_is_written(generated):
-    assert sorted(p.name for p in generated.iterdir()) == ["board_config.h"]
+    assert sorted(p.name for p in generated.iterdir()) == ["board_config.h", "partitions.csv", "sdkconfig.board"]
+    config = (generated / "sdkconfig.board").read_text()
+    lines = [line for line in config.splitlines() if not line.startswith("#")]
+    assert lines and all(line.startswith("CONFIG_DUNEOS_DRV_") for line in lines)
+    assert "CONFIG_DUNEOS_DRV_USB_CDC=y" in lines
+
+
+def test_the_flash_zones_follow_each_other_and_leave_the_last_sector(generated):
+    rows = [[c.strip() for c in line.split(",")] for line in (generated / "partitions.csv").read_text().splitlines()
+            if not line.startswith("#")]
+    zones = [(name, int(offset, 0), int(size, 0)) for name, _, _, offset, size in rows]
+    assert [z[0] for z in zones] == ["factory", "sysbin", "userdata"]
+    at = 0
+    for _, offset, size in zones:
+        assert offset == at and size % 4096 == 0
+        at += size
+    assert at == 16 * 1024 * 1024 - 4096
+    defines = _defines((generated / "board_config.h").read_text())
+    for name, offset, size in zones[1:]:
+        assert int(defines[f"DUNEOS_FLASH_{name.upper()}_OFFSET"], 0) == offset
+        assert int(defines[f"DUNEOS_FLASH_{name.upper()}_SIZE"], 0) == size
 
 
 def test_the_audio_pins_are_never_in_the_header(generated):
@@ -59,14 +79,13 @@ def test_the_audio_pins_are_never_in_the_header(generated):
         assert not re.search(rf"^#define\s+\w+_PIN\s+{pin}\s*$", text, re.M), pin
 
 
-def test_dry_run_prints_the_header_only():
+def test_dry_run_prints_no_espressif_target():
     proc = subprocess.run([sys.executable, str(BSPGEN), "--dry-run",
                            str(REPO_ROOT / "boards" / BOARD / "board.yaml")],
                           capture_output=True, text=True)
     assert proc.returncode == 0
     assert "=== board_config.h ===" in proc.stdout
-    for absent in ("sdkconfig.board", "partitions.csv", "idf_target.txt"):
-        assert absent not in proc.stdout
+    assert "idf_target.txt" not in proc.stdout
 
 
 def test_an_unknown_cpu_is_still_refused(tmp_path):

@@ -123,7 +123,9 @@ def test_a_fault_reboot_keeps_the_crash_guard_armed(driver):
     # A stop stuck in a kernel section reboots from the timer's or the app's own task, whose name says nothing.
     assert "!duneos_liveness_guard_rebooting()" in cb
     guard = _blob("kernel/duneos_kernel/src/liveness_guard.c")
-    assert len(re.findall(r"s_rebooting = true;\s*esp_restart\(\);", guard)) == guard.count("esp_restart();") == 2
+    assert len(re.findall(r"s_rebooting = true;\s*duneos_sys_restart\(\);", guard)) == guard.count("duneos_sys_restart();") == 2
+    assert re.search(r"#define duneos_sys_restart\s+esp_restart\b", _blob(
+        "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/sys_backend.h"))
     assert "\"duneos_live\"" in _git("show", f":{HAL}") and "\"duneos_live\"" in _git(
         "show", ":kernel/duneos_kernel/src/liveness_guard.c")
 

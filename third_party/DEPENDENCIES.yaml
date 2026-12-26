@@ -141,8 +141,8 @@ dependencies:
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
     patches: none
-    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_raw80211.c"]
-    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c", "arch/xtensa_esp32s3/hal/hal_raw80211.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
     switch: never; DuneOS's own OS adapter replaces esp_adapter.c (ADR 078)
 
   - name: esp-phy-lib
@@ -154,8 +154,8 @@ dependencies:
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
     patches: none
-    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
-    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
     switch: never; linked unmodified
 
   - name: esp-coex-lib
@@ -167,8 +167,8 @@ dependencies:
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
     patches: none
-    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
-    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
     switch: never; linked unmodified
 
   - name: wpa_supplicant
@@ -180,8 +180,8 @@ dependencies:
     license: BSD-3-Clause
     notice: LICENSES/BSD-3-Clause.txt
     patches: none
-    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
-    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c"]
+    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
     switch: consumed unmodified, pinned with the blob
 
   - name: tinyusb
@@ -299,3 +299,16 @@ dependencies:
     consumers: ["platform/pico_sdk/**"]
     port_layer: ["platform/pico_sdk/**"]
     switch: vendored everywhere already (the commit pico-sdk 2.3.1 pins; the ESP-IDF boards use esp_tinyusb instead)
+
+  - name: tlsf
+    class: A
+    upstream: https://github.com/mattconte/tlsf
+    version: "3.2"
+    commit: 046e3031054492dde4d9ff4b2e2e4a2bc61afdc4
+    license: BSD-3-Clause
+    notice: LICENSES/BSD-3-Clause.txt
+    patches: none
+    path: third_party/tlsf
+    consumers: ["kernel/duneos_posix/**"]
+    port_layer: ["kernel/duneos_posix/src/multi_heap.c", "kernel/duneos_posix/src/tlsf_quiet.c"]
+    switch: none; ESP-IDF's boards use the TLSF of its heap component

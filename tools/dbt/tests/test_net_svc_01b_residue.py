@@ -15,7 +15,8 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import shell  # noqa: E402
 
 LEDGER = "boards/m5stack-cardputer/ram_budget.yaml"
-HAL_WIFI = "arch/xtensa_esp32s3/hal/hal_wifi.c"
+HAL_WIFI = "arch/xtensa_esp32s3/hal/hal_wifi_idf.c"
+HAL_BLOB = "arch/xtensa_esp32s3/hal/wifi_blob.c"
 SHARED = "arch/xtensa_esp32s3/hal/wifi_shared.h"
 
 
@@ -49,12 +50,15 @@ def test_the_hostapd_state_file_is_one_chunk_and_is_never_unlinked():
 
 def test_the_driver_release_gives_back_what_the_init_started():
     src = _show(HAL_WIFI)
-    init = src.split("int hal_wifi_init(", 1)[1].split("\n}\n", 1)[0]
-    deinit = src.split("int hal_wifi_deinit(", 1)[1].split("\n}\n", 1)[0]
+    init = src.split("int wifi_backend_up(", 1)[1].split("\n}\n", 1)[0]
+    deinit = src.split("int wifi_backend_down(", 1)[1].split("\n}\n", 1)[0]
     assert "wifi_shared_up(" in init and "nvs_flash_init" not in init
     assert "wifi_shared_down(" in deinit
     assert deinit.index("esp_wifi_deinit") < deinit.index("wifi_shared_down")
     assert "esp_event_loop_delete_default" in src and "nvs_flash_deinit" in src
+    blob = _show(HAL_BLOB)
+    down = blob.split("int wifi_backend_down(", 1)[1].split("\n}\n", 1)[0]
+    assert down.index("driver_down(") < down.index("wifi_blob_events_down(") < down.index("nvs_flash_deinit(")
 
 
 def test_a_loop_the_bring_up_did_not_create_is_not_deleted():

@@ -38,6 +38,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 
 # SCHED-02
 TESTS += test_bare_image
+# The kernel without ESP-IDF
+TESTS += test_reloc_arm test_multi_heap test_boot_record
 # MEASURE-01
 TESTS += test_measure
 
@@ -59,6 +61,7 @@ TESTS += test_console_log
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
+TESTS += test_wifi_blob_osi test_wifi_blob_events
 
 # OSAL-05A, OSAL-05B
 TESTS += test_osal_conformance test_osal_conformance_runner test_osal_conformance_freertos
@@ -1663,6 +1666,18 @@ test_osal_utimer: test_osal_utimer.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 test_osal_misc: test_osal_misc.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_misc.c $(OSAL_SRC) -o $@
 
+# The WiFi blob's OS adapter, its OSAL half (arch/xtensa_esp32s3/hal/wifi_blob_*.c), on the host backend.
+WIFI_BLOB_DIR := $(ROOT)/arch/xtensa_esp32s3/hal
+WIFI_BLOB_CC   = $(CC) $(CFLAGS) -pthread -DIRAM_ATTR= -I$(KINC) -I$(WIFI_BLOB_DIR)
+
+test_wifi_blob_osi: test_wifi_blob_osi.c $(WIFI_BLOB_DIR)/wifi_blob_osal.c $(WIFI_BLOB_DIR)/wifi_blob.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(WIFI_BLOB_CC) test_wifi_blob_osi.c $(WIFI_BLOB_DIR)/wifi_blob_osal.c $(OSAL_SRC) \
+	    -Wl,--wrap=osal_mem_alloc,--wrap=osal_mem_calloc,--wrap=osal_mem_free,--wrap=osal_queue_create,--wrap=osal_utimer_create,--wrap=osal_queue_send_from_isr -o $@
+
+test_wifi_blob_events: test_wifi_blob_events.c $(WIFI_BLOB_DIR)/wifi_blob_events.c $(WIFI_BLOB_DIR)/wifi_blob.h $(WIFI_BLOB_DIR)/wifi_events.h $(KINC)/duneos/hal_wifi.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(WIFI_BLOB_CC) test_wifi_blob_events.c $(WIFI_BLOB_DIR)/wifi_blob_events.c $(OSAL_SRC) \
+	    -Wl,--wrap=osal_task_create,--wrap=osal_queue_create -o $@
+
 # OSAL-05A: the backend contract (ADR 050) as a suite that sees only duneos/osal.h, run on the
 # host pthread backend, single-core (the runner asserts OSAL_NUM_CORES == 1 at compile time).
 # The suite is also syntax-checked for two cores, so the two-core tests cannot rot unseen.
@@ -2238,6 +2253,22 @@ test_reloc_riscv: test_reloc_riscv.c $(ROOT)/arch/riscv32/reloc/loader_reloc_ris
                   $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.h $(ELF_HDR) tassert.h
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/riscv32/reloc test_reloc_riscv.c \
 	    $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.c -o $@
+
+test_reloc_arm: test_reloc_arm.c $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c \
+                $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.h $(ELF_HDR) tassert.h
+	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/arm_cortex_m/reloc test_reloc_arm.c \
+	    $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c -o $@
+
+POSIX_LAYER := $(ROOT)/kernel/duneos_posix
+test_multi_heap: test_multi_heap.c $(wildcard $(POSIX_LAYER)/src/*heap*) $(POSIX_LAYER)/src/tlsf_quiet.c \
+                 $(POSIX_LAYER)/include/multi_heap.h $(ROOT)/third_party/tlsf/tlsf.c tassert.h
+	$(CC) $(CFLAGS) -w -iquote $(POSIX_LAYER)/include -iquote $(POSIX_LAYER)/src -I$(ROOT)/third_party/tlsf test_multi_heap.c \
+	    $(POSIX_LAYER)/src/multi_heap.c $(POSIX_LAYER)/src/list_heap.c $(POSIX_LAYER)/src/tlsf_quiet.c -o $@
+
+PICO_KERNEL := $(ROOT)/platform/pico_sdk/kernel
+test_boot_record: test_boot_record.c $(PICO_KERNEL)/boot_record.c $(PICO_KERNEL)/boot_record.h tassert.h
+	$(CC) $(CFLAGS) -I$(PICO_KERNEL) -I$(ROOT)/platform/pico_sdk -I$(ROOT)/arch/rp2350/hal \
+	    -I$(ROOT)/tests/host/sched/rp2350_chip test_boot_record.c $(PICO_KERNEL)/boot_record.c -o $@
 
 # NET-RAM-01: the network memory ledger from its shipped source, with klog and then with the
 # kernel silenced (the record must not depend on klog_d); `free`'s formatting unit; the probe app's

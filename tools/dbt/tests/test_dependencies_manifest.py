@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import deps  # noqa: E402
 
 EXPECTED = {
-    "cjson", "littlefs", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
+    "cjson", "littlefs", "tlsf", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
     "esp-idf-freertos", "freertos-kernel", "esp32-wifi-lib", "esp-phy-lib", "esp-coex-lib", "wpa_supplicant",
     "tinyusb", "esp_tinyusb", "esp_hosted", "esp_wifi_remote", "wifi_remote_over_eppp",
     "eppp_link", "esp_serial_slave_link", "pico-sdk", "tinyusb-hathach",

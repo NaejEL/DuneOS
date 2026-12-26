@@ -1,0 +1,11 @@
+name: waveshare-rp2350-touch-lcd-28-default
+board: waveshare-rp2350-touch-lcd-28
+description: "Waveshare RP2350, 2.8 inch touch screen: the shell over USB"
+apps_flash:
+- {group: cli-core}
+- usb_shell
+init_flash:
+- path: /bin/usb_shell.dap
+  restart: always
+apps_sd: []
+init_sd: []

@@ -1,5 +1,5 @@
 /*
- * osal_dsched.c — the OSAL over DuneOS's scheduler (ADR 050, ADR 086). No image links it yet.
+ * osal_dsched.c — the OSAL over DuneOS's scheduler (ADR 050, ADR 086).
  * The port gives duneos/osal_backend.h: static storage types, critical sections, delays, osal_mem_*.
  */
 #include "duneos/osal.h"
@@ -32,9 +32,18 @@ static int to_errno(int r)
 static osal_stack_overflow_fn s_overflow_handler;
 static void (*s_idle_hook)(void);
 static volatile unsigned s_task_sem_released;
+static void (*s_task_end)(osal_task_t);
 
-static void task_sem_release(dsched_task_t *t)
+void osal_set_task_end_hook(void (*fn)(osal_task_t task))
 {
+    s_task_end = fn;
+}
+
+static void task_end(dsched_task_t *t)
+{
+    if (s_task_end != NULL) {
+        s_task_end((osal_task_t)t);
+    }
     osal_sem_t sem = t->user;
     if (sem != NULL) {
         t->user = NULL;
@@ -48,7 +57,7 @@ static void task_dead(dsched_task_t *t)
     osal_static_tcb_t *tcb = (osal_static_tcb_t *)t;
     /* [C16] A task that the stack check ended never ran its own delete. A semaphore that a delete released is
      * already gone from `user`. */
-    task_sem_release(t);
+    task_end(t);
     if (tcb->owned) {
         osal_mem_free(t->stack_base);
         osal_mem_free(tcb);
@@ -75,7 +84,7 @@ static const dsched_hooks_t s_hooks = {
     .idle = idle_pass,
 };
 
-static dsched_task_t s_service_task;
+static osal_static_tcb_t s_service_task;
 static _Alignas(16) uint8_t s_service_stack[OSAL_DSCHED_SERVICE_STACK];
 
 /* The port calls dsched_init(osal_dsched_hooks()), then osal_dsched_start() once, before its cores run. */
@@ -86,7 +95,7 @@ const dsched_hooks_t *osal_dsched_hooks(void)
 
 int osal_dsched_start(void)
 {
-    return to_errno(dsched_service_start(&s_service_task, s_service_stack, sizeof s_service_stack, "timer"));
+    return to_errno(dsched_service_start(&s_service_task.t, s_service_stack, sizeof s_service_stack, "timer"));
 }
 
 /* The conformance runner's probes. */
@@ -119,6 +128,7 @@ static int task_start(const osal_task_config_t *cfg, osal_static_tcb_t *tcb, voi
         .core = cfg->core_id,
     };
     tcb->owned = owned ? 1u : 0u;
+    tcb->local = (osal_task_local_t){ 0 };
     if (out_handle != NULL) {
         *out_handle = &tcb->t;
     }
@@ -170,7 +180,7 @@ void osal_task_delete(osal_task_t handle)
     dsched_task_t *t = handle;
     if (t == NULL || t == self) {
         /* [C16] the destructor runs in the ending task */
-        task_sem_release(self);
+        task_end(self);
         dsched_task_exit();
     }
     osal_static_tcb_t *tcb = (osal_static_tcb_t *)t;
@@ -184,7 +194,7 @@ void osal_task_delete(osal_task_t handle)
         }
         return;
     }
-    task_sem_release(t);
+    task_end(t);
     if (owned) {
         osal_mem_free(t->stack_base);
         osal_mem_free(tcb);
@@ -456,6 +466,11 @@ int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
     return queue == NULL ? -EINVAL : to_errno(dsched_queue_receive(queue, out_item, ms_to_us(timeout_ms)));
 }
 
+uint32_t osal_queue_count(osal_queue_t queue)
+{
+    return queue == NULL ? 0 : ((const volatile dsched_queue_t *)queue)->count;
+}
+
 void osal_queue_destroy(osal_queue_t queue)
 {
     if (queue != NULL) {
@@ -545,6 +560,12 @@ int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
 
 /* -EBUSY: the timer service had already taken this expiry, so the callback runs or is about to, and
  * the caller may wait for it. 0 means it will not start (again). */
+int osal_utimer_start_periodic(osal_utimer_t timer, uint32_t period_us)
+{
+    return timer == NULL || period_us == 0 ? -EINVAL
+                                           : to_errno(dsched_timer_start(timer, period_us, period_us));
+}
+
 int osal_utimer_stop(osal_utimer_t timer)
 {
     return timer == NULL ? -EINVAL : to_errno(dsched_timer_stop(timer));

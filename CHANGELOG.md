@@ -18,6 +18,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- DuneOS runs on two RP2350 boards from Waveshare, on its own scheduler, with the shell over USB.
 - Boards: Guition JC4880P443C (ESP32-P4: screen, touch, SD, audio, WiFi through its ESP32-C6) and M5Stack Core.
 - Deep sleep and wake locks: `/dev/power` and the `power` command.
 - Access point, addressing and DHCP: `hostapd`, `dnsmasq`, `ifup`.
@@ -36,6 +37,7 @@ change ([release process](docs/dev/release.md)).
 - Analogue inputs under `/sys/bus/iio/devices`, as Linux: the CardPuter's battery and Grove pins.
 - DuneOS's own scheduler, with test images for two RP2350 boards; no DuneOS image uses it yet.
 - `dbt flash kernel --ram --arch riscv` runs the same test images on the RP2350's RISC-V cores.
+- `dbt flash kernel --ram` runs the scheduler's test images on an ESP32-S3, from RAM: flash is not written.
 - `dbt shell` drives a board's shell from the PC.
 - `dbt flash kernel --measure` builds a kernel that measures interrupt and scheduling delays.
 - Firmware updates for companion chips: `dbt companion`.
@@ -46,6 +48,7 @@ change ([release process](docs/dev/release.md)).
 - ESP-IDF 6.1.1.
 - GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
 - WiFi gives its memory back when the last user leaves.
+- WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
 - More free RAM on the ESP32-S3 boards, and smaller apps.
 - Faster file lookup, SD reads and screen drawing.
 - Logs go to the SD card, never to the internal flash.

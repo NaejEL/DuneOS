@@ -40,10 +40,13 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/api.h` | api | abi | keep | table members `esp_restart` and `esp_get_free_heap_size`; both exist on the P4 |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h` | api, inc, rtos | OSAL | keep | the ESP-IDF flavour of what `osal.h` leaves to the backend (`portMUX_TYPE`, the inline hot-path wrappers); the kernel component puts it ahead of `include/` on its path |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h` | api, cfg, inc, rtos | OSAL | keep | what the standard-API part takes from ESP-IDF: header names, stack depth in bytes, the ISR test, the abort, the core count |
+| `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/sys_backend.h` | api, inc | none | keep | the ESP-IDF names behind the kernel's few system calls: restart, free heap, memory a reset keeps, the ROM print, an error line |
 | `kernel/duneos_kernel/include/duneos/heap_map.h` | isa | none | keep | the S3 idle-RAM policy: the chip name in the plan, nothing else; header-only so a host test runs it |
+| `kernel/duneos_kernel/include/duneos/sys_backend.h` | api | none | keep | the same calls on every other platform; it keeps the `ESP_ERR_*` values the loader uses inside |
+| `kernel/duneos_kernel/include/duneos/vfs.h` | cfg | none | keep | the SD card type is ESP-IDF's there and opaque elsewhere |
 | `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
 | `kernel/duneos_kernel/sources.cmake` | cfg, isa | arch.cmake | keep | the source list of the kernel; the measurement kernel's `measure_hi5.S` is added only on Xtensa |
-| `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
+| `kernel/duneos_kernel/src/api.c` | api | abi | keep | `esp_err_t` in the loader entry points |
 | `kernel/duneos_kernel/src/diag/cpu_trial.c` | api, inc | none | keep | `esp_pm_configure` for the 240 MHz dynamic-frequency trial; compiled only into that build |
 | `kernel/duneos_kernel/src/diag/measure.c` | api, cfg, inc, isa, rtos | none | retarget | the measurement build: ESP-IDF timer, GPIO and flash hooks; the level-5 sampler is Xtensa-only, so the RISC-V build keeps only the timer-lateness latency |
 | `kernel/duneos_kernel/src/diag/osal_conformance_target.c` | api, inc, rtos | OSAL | retarget | the OSAL conformance run on a board (never in a shipped image): it seeds faults into the FreeRTOS backend and reaches its diagnostics hooks, so a second backend needs its own seeds |
@@ -64,8 +67,6 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c` | api, inc | none | keep | SD sector callbacks |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c` | api, inc | none | keep | |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h` | inc | none | keep | |
-| `kernel/duneos_kernel/src/klog.c` | api, inc | none | keep | `esp_rom_install_channel_putc`; ROM printf exists on the P4 |
-| `kernel/duneos_kernel/src/liveness_guard.c` | api, inc | none | keep | `esp_restart` and `IRAM_ATTR` |
 | `kernel/duneos_kernel/src/osal_freertos.c` | rtos | OSAL | keep | the FreeRTOS backend, standard-API part: upstream FreeRTOS-Kernel's calls only (the host conformance run builds it on the GCC/Posix port); a port supplies `duneos/osal_backend.h`, `duneos/osal_freertos_port.h` and the allocator; 16-byte stack alignment holds on RISC-V |
 | `kernel/duneos_kernel/src/osal_freertos_esp.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend, Espressif part: core pinning, `heap_caps`, `esp_timer`, the idle-hook table, pthread keys, the task-watchdog record |
 | `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-29 | `#ifndef ESP_PLATFORM` host backend |
@@ -75,7 +76,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/vfs_socket.h` | inc | none | keep | the socket bridge's header (lwIP types), included only by the bridge and `symbols.c` |
 | `kernel/duneos_kernel/src/vfs/vfs_socket.c` | inc | none | keep | sockets as native fds (VFS-NATIVE-01 S3): the one file that calls lwIP's socket functions and wraps the netconn callback; same lwIP API on the P4 |
 | `kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c` | cfg, inc | none | keep | compile-time freeze of `duneos/socket.h` against the compiled lwIP (NET-LWIP-01 P4); the P4 build must pass it too |
-| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | the SD card bring-up, SPI or SDMMC per board by the generated `DUNEOS_SD_SDMMC` (`sdspi_host_init_device` or `sdmmc_host_init_slot` and the on-chip LDO `sd_pwr_ctrl_new_on_chip_ldo`, which the board declares in `sd_card.ldo_chan`; then `sdmmc_card_init`, `sdmmc_read_sectors`/`sdmmc_write_sectors` for the label) and the SPI bus; the file systems are native since VFS-NATIVE-01 S4 (`vfs/vfs_lfs.c`, `vfs/vfs_fat.c`) and none of it calls `esp_vfs_fat_*` or `esp_vfs_littlefs_*`. None of eject, remount or format frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
+| `kernel/duneos_kernel/src/vfs.c` | api, cfg, inc | none | keep | the SD card bring-up, SPI or SDMMC per board by the generated `DUNEOS_SD_SDMMC` (`sdspi_host_init_device` or `sdmmc_host_init_slot` and the on-chip LDO `sd_pwr_ctrl_new_on_chip_ldo`, which the board declares in `sd_card.ldo_chan`; then `sdmmc_card_init`, `sdmmc_read_sectors`/`sdmmc_write_sectors` for the label) and the SPI bus; the file systems are native since VFS-NATIVE-01 S4 (`vfs/vfs_lfs.c`, `vfs/vfs_fat.c`) and none of it calls `esp_vfs_fat_*` or `esp_vfs_littlefs_*`. None of eject, remount or format frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
 | `kernel/duneos_kernel/src/vfs/vfs_fat.c` | api | none | keep | FatFS's own core (`f_*`) and `ff_diskio_*` over the SD card; no `vfs_fat.c` of ESP-IDF. A P4 board with an SD card keeps it as is |
 | `kernel/duneos_kernel/src/vfs_dev.c` | cfg | none | keep | the native devfs backend (VFS-NATIVE-01 S2, no `esp_vfs`); `CONFIG_ESP_CONSOLE_USB_CDC` gates the CDC node |
 | `kernel/duneos_kernel/src/vfs_poll.c` | cfg | none | keep | `ESP_PLATFORM` split around the device entry point; the translation is pure |
@@ -86,7 +87,7 @@ port needs it (Phase 29, the first target on another SDK).
 | --- | --- | --- | --- | --- |
 | `kernel/duneos_loader/CMakeLists.txt` | cfg, isa | none | keep | `idf_component_register` |
 | `kernel/duneos_loader/Kconfig` | cfg, isa | none | retarget | exec-pool options `depends on IDF_TARGET_ARCH_XTENSA`; add the RISC-V arm |
-| `kernel/duneos_loader/include/duneos/loader.h` | api, inc | abi | keep | `esp_err_t` in the public API |
+| `kernel/duneos_loader/include/duneos/loader.h` | api | abi | keep | `esp_err_t` in the public API |
 | `kernel/duneos_loader/src/captured_stdout.c` | api | none | keep | `esp_err_t` mapping |
 | `kernel/duneos_loader/src/loader.c` | api, cfg, inc, isa | arch-ops | extract | Xtensa relocs and `apply_slot0_op` to `loader_reloc_xtensa.c`, the RISC-V relocation arithmetic is already `arch/riscv32/reloc/loader_reloc_riscv.c`; the P4 runs loaded code from the data pool and writes it back and invalidates the instruction cache (`load_commit_exec`), the board run is open |
 
@@ -141,12 +142,22 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_uart_probe.c` | api, cfg, inc | HAL | port | comparison probe: reads the UART registers back and times a line; never shipped |
 | `arch/xtensa_esp32s3/hal/ll_pad.h` | cfg, inc | HAL | port | the pad calls of the HAL files: ESP-IDF's, except on the ESP32-P4's connector pads (GPIO24-27) while the PHYs are swapped, where only the IO MUX field is written (a USB controller's pad bit is never touched); `CONFIG_IDF_TARGET_ESP32P4` branch |
 | `arch/xtensa_esp32s3/hal/ll_idf.h` | api, cfg, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation, ADC lock, power and calibration; another SDK writes its own |
-| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
+| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the WiFi HAL over `esp_wifi_*` and `esp_wifi_internal_*`; how the driver comes up is `wifi_backend.h`; no on-chip radio on the P4, so an esp_hosted/companion backend replaces it |
+| `arch/xtensa_esp32s3/hal/hal_wifi_idf.c` | api, inc | HAL | port | the driver through ESP-IDF's `esp_wifi` wrapper and event loop: the plain ESP32, the C3 and the comparison build |
+| `arch/xtensa_esp32s3/hal/wifi_backend.h` | api, inc | HAL | port | what `hal_wifi.c` asks of the two ways to bring the driver up |
+| `arch/xtensa_esp32s3/hal/wifi_blob.c` | api, cfg, inc | HAL | port | bring-up and shutdown of the ESP32-S3 blob, and the names ESP-IDF's `wifi_init.c` gave the image |
+| `arch/xtensa_esp32s3/hal/wifi_blob_osi.c` | api, cfg, inc, isa | HAL | port | the blob's OS adapter table: interrupts, clocks, PHY, NVS, random; one per SoC |
+| `arch/xtensa_esp32s3/hal/wifi_blob_osal.c` | api, inc | HAL | port | the adapter members the OSAL answers |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
 | `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
 | `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c` | inc | HAL | port | the DHCP server seam over ESP-IDF's `dhcpserver` (lwIP `dhcps_*`), run on the TCP/IP thread; the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`), skipped when a TCP/IP thread already runs (`sys_thread_tcpip`); the P4 runs the same IDF lwIP, copy |
+| `arch/xtensa_esp32s3/sched/dsched_esp32s3.c` | isa | HAL | keep | the scheduler's clock, alarms, directed interrupt and second core on the ESP32-S3 (ADR 089); another chip brings its own |
+| `arch/xtensa_esp32s3/sched/dsched_esp32s3.h` | isa | HAL | keep | what the start code of an image calls |
+| `arch/xtensa_esp32s3/sched/esp32s3_regs.h` | isa | HAL | keep | our own list of the registers that port uses |
+| `arch/xtensa_lx7/sched/dsched_port_xtensa.c` | isa | HAL | keep | the scheduler port of the Xtensa LX7 cores |
+| `arch/xtensa_lx7/sched/dsched_xtensa.h` | isa | HAL | keep | the saved frame and the per-core record of that port |
 
 ## platform/ and the build root
 
@@ -162,6 +173,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 | `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
 | `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |
+| `platform/pico_sdk/kernel/usb_cdc.c` | inc | none | keep | the RP2350 kernel's `/dev/ttyGS0`, against TinyUSB's `tusb.h`; not ESP-IDF |
 
 ## dbt and bspgen
 
@@ -195,7 +207,9 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/system.py` | cfg, tool | none | keep | |
 | `tools/dbt/toolchain/__init__.py` | cfg, isa, tool | toolchain-plugin | keep | `RISCV_CPUS` already maps to `riscv32`; only a board with no `cpu` field falls back to `xtensa-esp32s3` |
 | `tools/dbt/toolchain/_esp_idf_env.py` | cfg, isa, tool | toolchain-plugin | retarget | ESP-IDF locating, environment and install wizard (moved from `setup.py`); the install hint names `esp32s3`, add `esp32p4` |
+| `tools/dbt/toolchain/_esp_image.py` | isa, tool | toolchain-plugin | keep | builds the ESP32-S3 test images that live in SRAM; the load address and the chip number are that chip's |
 | `tools/dbt/toolchain/esp_idf.py` | cfg, isa, tool | toolchain-plugin | retarget | the `riscv32-esp-elf-` prefix and `CFLAGS_RISCV` exist; the RISC-V branch passes `-march` from `RISCV_MARCH` (`rv32imafc` for the P4) and `-mabi` from `riscv_float_abi` (`ilp32f` for the P4, `ilp32` for the others) |
+| `tools/dbt/toolchain/_kernel_image.py` | cfg, tool | toolchain-plugin | keep | builds the kernel without ESP-IDF; it reads the board's `sdkconfig.board` lines |
 | `tools/dbt/toolchain/pico_sdk.py` | cfg | toolchain-plugin | keep | the neutral plugin of the RP2350: it names `sdkconfig` only to say it has none |
 | `tools/dbt/tui.py` | cfg | none | keep | builds, flashes and monitors through the plugin |
 | `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |
@@ -263,6 +277,11 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/ll_pad.h`
 - [ ] `arch/xtensa_esp32s3/hal/hal_raw80211.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_wifi_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/wifi_backend.h`
+- [ ] `arch/xtensa_esp32s3/hal/wifi_blob.c`
+- [ ] `arch/xtensa_esp32s3/hal/wifi_blob_osi.c`
+- [ ] `arch/xtensa_esp32s3/hal/wifi_blob_osal.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_companion_hosted.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c`
 - [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`

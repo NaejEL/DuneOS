@@ -29,9 +29,17 @@ typedef struct {
 } __attribute__((aligned(16))) osal_spinlock_t;
 #define OSAL_SPINLOCK_INIT { 0u, 0u, 0u, 0u }
 
+/* What the POSIX layer keeps with a task: errno, the thread-specific values, the pthread. */
 typedef struct {
-    dsched_task_t t;
-    uint8_t       owned;
+    int   err;
+    void *keys;
+    void *thread;
+} osal_task_local_t;
+
+typedef struct {
+    dsched_task_t     t;
+    uint8_t           owned;
+    osal_task_local_t local;
 } osal_static_tcb_t;
 
 typedef struct { dsched_sem_t sem; } osal_static_sem_t;
@@ -50,6 +58,9 @@ int      osal_dsched_start(void);
 unsigned osal_dsched_task_sem_released(void);
 bool     osal_dsched_stack_overflow_dispatch(osal_task_t task, const char *name);
 
+/* Called when a task ends, in its own context, or by the task that deletes it. */
+void osal_set_task_end_hook(void (*fn)(osal_task_t task));
+
 static inline void osal_task_yield(void) { dsched_yield(); }
 
 static inline osal_task_t osal_task_current(void) { return dsched_current(); }
@@ -57,6 +68,20 @@ static inline osal_task_t osal_task_current(void) { return dsched_current(); }
 static inline const dsched_task_t *osal_dsched_task_or_self(osal_task_t handle)
 {
     return handle != NULL ? (const dsched_task_t *)handle : dsched_current();
+}
+
+/* NULL for an idle task, which is the scheduler's own and has no such record, and for no task. */
+static inline osal_task_local_t *osal_task_local(osal_task_t handle)
+{
+    dsched_task_t *t = handle;
+    return t != NULL && t->base != DSCHED_LEVEL_IDLE ? &((osal_static_tcb_t *)t)->local : NULL;
+}
+
+static inline void osal_sleep_us(uint64_t us) { dsched_sleep_us(us); }
+
+static inline uint32_t osal_sem_count(osal_sem_t sem)
+{
+    return __atomic_load_n(&((const dsched_sem_t *)sem)->count, __ATOMIC_RELAXED);
 }
 
 static inline const char *osal_task_name(osal_task_t handle)

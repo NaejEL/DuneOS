@@ -20,6 +20,7 @@ void bare_watchdog_arm(void);
 void bare_watchdog_service(void);
 uint32_t bare_uptime_ms(void);
 
+void bare_copy_text(char *dst, unsigned cap, const char *src);
 void bare_reboot_to_reporter(void) __attribute__((noreturn));
 void bare_report_print(const bare_report_t *r);
 

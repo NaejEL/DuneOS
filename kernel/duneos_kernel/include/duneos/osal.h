@@ -193,6 +193,7 @@ int  osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeou
 int  osal_queue_send_from_isr(osal_queue_t queue, const void *item,
                               bool *higher_prio_task_woken);
 int  osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms);
+uint32_t osal_queue_count(osal_queue_t queue);   /* items waiting now; from a task */
 void osal_queue_destroy(osal_queue_t queue);
 
 /* --- Recursive mutexes -----------------------------------------------------
@@ -219,12 +220,14 @@ int  osal_evgrp_get(osal_evgrp_t group, uint32_t *out_bits);
 int  osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
                      bool wait_all, uint32_t timeout_ms, uint32_t *out_bits);
 
-/* --- Microsecond one-shot timer --------------------------------------------
+/* --- Microsecond timer -----------------------------------------------------
  * Unlike osal_timer_*, the delay is in microseconds and is given at each start.
  * The callback runs in the timer-service context, not an ISR. Starting a timer
  * that is running re-arms it. osal_utimer_stop on an idle timer returns 0 [C8]. */
 osal_utimer_t osal_utimer_create(const char *name, osal_timer_cb_t cb, void *arg);
 int  osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us);
+/* The same, again every period_us (1..UINT32_MAX) until stopped or started anew. */
+int  osal_utimer_start_periodic(osal_utimer_t timer, uint32_t period_us);
 int  osal_utimer_stop(osal_utimer_t timer);
 void osal_utimer_destroy(osal_utimer_t timer);
 
