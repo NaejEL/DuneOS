@@ -73,9 +73,6 @@ endif()
 # Unguarded: the SD card uses it on a board that declares no raw bus.
 list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi_idf.c")
 
-# The SD slot on the SDMMC controller, through ESP-IDF's driver; empty unless the board declares it.
-list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/storage/sd_slot_sdmmc.c")
-
 # /dev/dsp over the I2S peripheral (ADR 049), the same i2s_std API as on the S3.
 if(CONFIG_DUNEOS_DRV_I2S)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s.c")
