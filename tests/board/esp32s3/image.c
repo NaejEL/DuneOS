@@ -10,6 +10,7 @@
 #include <stdarg.h>
 #include <stdatomic.h>
 
+#include "soc/extmem_reg.h"
 #include "soc/interrupt_core0_reg.h"
 #include "soc/interrupt_core1_reg.h"
 #include "soc/rtc_cntl_reg.h"
@@ -563,6 +564,8 @@ void image_start0(void)
     for (uint32_t *p = image_bss; p < image_bss_end; p++) {
         *p = 0u;
     }
+    R(EXTMEM_ICACHE_CTRL_REG) &= ~EXTMEM_ICACHE_ENABLE;
+    R(EXTMEM_DCACHE_CTRL_REG) &= ~EXTMEM_DCACHE_ENABLE;
     uint32_t clk0 = R(SYSTEM_SYSCLK_CONF_REG), per0 = R(SYSTEM_CPU_PER_CONF_REG), usb0 = R(RTC_CNTL_USB_CONF_REG);
     dsched_esp32s3_clock_init();
     core_setup(0u, image_stack0);

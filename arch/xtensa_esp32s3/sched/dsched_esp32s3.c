@@ -85,7 +85,11 @@ IRAM static void timer_irq(void)
     R(SYSTIMER_INT_CLR_REG) = 1u << c;
     (void)R(SYSTIMER_INT_ST_REG);
     uint64_t deadline = g_deadline[c];
-    if (deadline == UINT64_MAX || dsched_port_now_us() < deadline) {
+    if (deadline == UINT64_MAX) {
+        return;
+    }
+    if (dsched_port_now_us() < deadline) {
+        alarm_set(c, deadline);
         return;
     }
     g_deadline[c] = UINT64_MAX;
