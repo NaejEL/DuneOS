@@ -383,7 +383,7 @@ Procedure, the same for every slot: with two images of the same tree (the driver
 | I2C | at boot, then 52 per device address used | computed: 1476 + 52 each | computed: 1476 + 52 each | computed: 1604 + 52 each | computed: 1480 + 52 each |
 | RMT, one LED strip | while the strip is open; 88 stay after the first close | computed: 772 | computed: 772 | computed: 804 | not used |
 | RMT, infrared and sub-GHz | while the node is open | not measured | not measured | not used | not used |
-| SPI and SDSPI | at boot | not measured | not measured | not measured | not measured |
+| SPI and SDSPI | at boot | measured with the static gain: 3388 B more free at the prompt without them | not measured | not measured | not on SPI |
 | I2S | while `/dev/dsp` is open | not measured | not measured | not used | not measured |
 | ADC | at boot | not measured | not used | not used | not used |
 | PCNT | at boot | not used | not measured | not used | not used |
@@ -410,3 +410,53 @@ The shipped kernels of the M5Stack Core and the CardPuter build with no warning,
 | `hal_i2c, Core, after` | 5223 | 0 | 0 | map | 2026-12-25 | da0a4461 |
 | `libesp_hal_i2c.a, CardPuter, after` | 24 | 0 | 0 | map | 2026-12-25 | da0a4461 |
 | `hal_i2c, CardPuter, after` | 5164 | 0 | 0 | map | 2026-12-25 | da0a4461 |
+
+## SPI and SD card: figures after (2026-12-26, against commit 3f659dc6)
+
+`esp_driver_spi`, `esp_driver_sdspi` and `sdmmc` give no code and no data to the CardPuter, T-Embed and Core images: the linker still opens `spi_common.c` for one name of `spi_flash`, then drops every section of it. No symbol of `spi_bus_*`, `spi_device_*`, `sdspi_*` or `sdmmc_*` is in the ELFs.
+
+| Board | IRAM before / after | DRAM before / after | Heap start | Flash sections before / after | Image before / after |
+| --- | --- | --- | --- | --- | --- |
+| CardPuter | 57856 / 56832 | 61643 / 61355 | 1312 B lower | 1120318 / 1071086 | 1200256 / 1149808 |
+| T-Embed | 66048 / 64768 | 69423 / 69067 | 1632 B lower | 1146834 / 1097838 | 1236064 / 1185648 |
+| M5Stack Core | 57720 / 56020 | 55599 / 55231 | 368 B lower | 1029366 / 979598 | 1106208 / 1054496 |
+
+| Name | flash | DRAM | IRAM | source | date | commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libesp_driver_spi.a, CardPuter, before` | 14409 | 159 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `libesp_driver_sdspi.a, CardPuter, before` | 4752 | 17 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `libesp_hal_gpspi.a, CardPuter, before` | 3897 | 0 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `libesp_hal_gpspi.a, CardPuter, after` | 132 | 0 | 0 | map | 2026-12-26 | 0fe78d7a |
+| `hal_spi, CardPuter, after` | 6245 | 12 | 0 | map | 2026-12-26 | 0fe78d7a |
+| `libesp_driver_spi.a, T-Embed, before` | 14630 | 224 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `hal_spi, T-Embed, after` | 6249 | 12 | 0 | map | 2026-12-26 | 0fe78d7a |
+| `libesp_driver_spi.a, Core, before` | 13125 | 196 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `hal_spi, Core, after` | 5453 | 13 | 0 | map | 2026-12-26 | 0fe78d7a |
+
+On the Core the IRAM is not heap: its 1700 B are free IRAM. Heap, from the structures: a bus 108 B, a device 20 B, an open card 168 B, beside a mutex, a semaphore and an interrupt per bus, and on the S3 ESP-IDF's records of two GDMA channels. The bounce buffer, 512 B, only once a buffer the DMA does not reach has been used.
+
+Speed, the same bench (`DUNEOS_IO_BENCH=1`) on the same CardPuter and card, 20 MHz for the card and 40 MHz for the panel's bus:
+
+| Bench | ESP-IDF's drivers (3f659dc6) | ours (24a74818) |
+| --- | --- | --- |
+| card, 4096 B reads in a row | 670 KB/s, mean 5967 us, worst 8488 | 939 KB/s, 4258, 5999 |
+| card, 512 B scattered | 201 KB/s, mean 2481 us, worst 2854 | 298 KB/s, 1673, 1881 |
+| a frame of 64800 B, 4096 B at a time | 14455 us, 57 % of core 0 left | 13697 us, 85 % |
+| the same, 640 B at a time | 18657 us, 56 % | 15923 us, 64 % |
+| the same, 32 B at a time | 128425 us, 0 % | 44837 us, 0 % |
+| `cp` of 1456128 B on the card | 44.7 s | 34.2 s |
+| `cat` of it to `/dev/null` | 24.6 s | 13.7 s |
+| free heap at the prompt (`MemFreeBytes`) | 159716 | 163104 |
+
+### What is still ESP-IDF's, and what removes it
+
+This stage is not the end: each line below is temporary.
+
+| Still ESP-IDF's | Where | What removes it |
+| --- | --- | --- |
+| `esp_intr_alloc` | `ll_intr_alloc` in `ll_idf.h` | an interrupt allocator of our own |
+| the clock-gate lock, the clock tree, the pad reservation | `ll_idf.h` | our own, once the last ESP-IDF driver and the WiFi PHY no longer take theirs |
+| the claim of a GDMA channel (`gdma_new_ahb_channel`) | `ll_gdma_claim` and `ll_gdma_free` in `ll_idf.h`: a direction in, a channel number out | a GDMA allocator of our own behind the same two calls, with I2S on the registers and the WiFi crypto taking its channels from it |
+| `spi_master` on the C3 and the P4 | `hal_spi_idf.c` | their GDMA, and the P4's cache write-back, in `ll_spi_xfer.h` |
+| the SDMMC controller, ESP-IDF's card protocol and the LDO on the Guition | `sd_slot_sdmmc.c` | a `duneos_sd_host_t` for the controller, the identification of a card in SD mode in `sd_card.c`, a driver of the LDO |
+| FatFS's port (`ff_diskio_*`, its locks) | `vfs_fat.c` | FatFS of our own in `third_party/` |
