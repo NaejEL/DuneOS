@@ -4,6 +4,7 @@
 #include "bare_log.h"
 #include "rp2350_hal.h"
 
+#include "hardware/regs/addressmap.h"
 #include "hardware/regs/resets.h"
 
 static int same_text(const char *a, const char *b)
