@@ -51,7 +51,7 @@ steps:
       - '^BootStackPeak:\s+\d+ B$'
       - '^ExtTotal:\s+[34]\d{3} kB$'
   - kind: run
-    command: wpa_supplicant > /dev/null 2>&1 &
+    command: wpa_supplicant > /dev/null &
     status: 0
   - kind: sleep
     seconds: 5
