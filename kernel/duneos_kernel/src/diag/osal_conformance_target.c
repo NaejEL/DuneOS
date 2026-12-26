@@ -18,7 +18,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "esp_intr_alloc.h"
 #include "esp_timer.h"
+#include "soc/interrupts.h"
 
 #include "duneos/driver_init.h"
 #include "duneos/klog.h"
@@ -31,8 +33,8 @@
 #include "lwip/tcpip.h"
 #endif
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
-#include "tusb.h"
-#include "device/usbd_pvt.h"
+/* TinyUSB's own header names its types as the OSAL does. */
+void usbd_defer_func(void (*fn)(void *), void *arg, bool in_isr);
 #endif
 
 #define TAG "osal_conf"
@@ -336,6 +338,26 @@ static bool errno_is_per_task(void)
     return ok;
 }
 
+/* What the scheduler's image refuses: a C handler above level 1, a FreeRTOS call above the level the scheduler masks. */
+static bool refusals_hold(void)
+{
+#ifdef OSAL_BACKEND_DSCHED_ESP_IDF
+    intr_handle_t h = NULL;
+    const bool level = esp_intr_alloc(ETS_FROM_CPU_INTR3_SOURCE, ESP_INTR_FLAG_LEVEL3, errno_look, NULL, &h) ==
+                       ESP_ERR_NOT_SUPPORTED && h == NULL;
+    uint32_t ps;
+    __asm__ volatile("rsil %0, 4" : "=a"(ps));
+    const BaseType_t r = xTaskNotifyFromISR(xTaskGetCurrentTaskHandle(), 1, eSetBits, NULL);
+    __asm__ volatile("wsr.ps %0\n\trsync" : : "a"(ps));
+    const bool call = r == pdFAIL && ulTaskNotifyTake(pdTRUE, 0) == 0u;
+    klog_i(TAG, "OSAL-CONFORMANCE-REFUSALS level=%d call=%d %s", level, call, level && call ? "PASS" : "FAIL");
+    printf("OSAL-CONFORMANCE-REFUSALS level=%d call=%d %s\n", level, call, level && call ? "PASS" : "FAIL");
+    return level && call;
+#else
+    return true;
+#endif
+}
+
 static void to_klog(const char *line)
 {
     klog_i(TAG, "%s", line);
@@ -360,7 +382,7 @@ static void runner_task(void *arg)
 #endif
     bool boost_caught = boost_fault_caught();
     bool delete_caught = delete_fault_caught();
-    if (!errno_is_per_task() || !boost_caught || !delete_caught) {
+    if (!errno_is_per_task() || !refusals_hold() || !boost_caught || !delete_caught) {
         rc = 1;
     }
     char last[96];

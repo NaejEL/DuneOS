@@ -21,6 +21,7 @@
 #include "hal/systimer_ll.h"
 #include "soc/interrupts.h"
 #include "soc/periph_defs.h"
+#include "xt_utils.h"
 #include "xtensa_api.h"
 #include "xtensa_context.h"
 
@@ -47,7 +48,6 @@ void rtos_ready(void)
     static bool done;
     if (!done) {
         done = true;
-        boot_guard_start();
         dsched_init(osal_dsched_hooks());
         osal_set_task_end_hook(rtos_task_end);
     }
@@ -229,10 +229,33 @@ void IRAM_ATTR vPortAssertIfInISR(void)
 
 static struct { uint32_t depth, level; } s_critical[portNUM_PROCESSORS];
 
-BaseType_t IRAM_ATTR __attribute__((optimize("-O3"))) xPortEnterCriticalTimeout(portMUX_TYPE *mux, BaseType_t timeout)
+/* ESP-IDF's spinlock (spinlock.h): some of its code takes the same words with its own functions. Written again because
+ * its checks carry strings in flash, which this code may not read. A broken lock is an illegal instruction here. */
+static inline __attribute__((always_inline)) bool spin_take(spinlock_t *lock, uint32_t me, int32_t cycles)
+{
+    if (lock->owner == me) {
+        lock->count++;
+        return true;
+    }
+    if (!esp_cpu_compare_and_set(&lock->owner, SPINLOCK_FREE, me)) {
+        const uint32_t start = esp_cpu_get_cycle_count();
+        do {
+            if (cycles != SPINLOCK_WAIT_FOREVER && esp_cpu_get_cycle_count() - start >= (uint32_t)cycles) {
+                return false;
+            }
+        } while (!esp_cpu_compare_and_set(&lock->owner, SPINLOCK_FREE, me));
+    }
+    if (lock->count != 0u) {
+        __builtin_trap();
+    }
+    lock->count = 1u;
+    return true;
+}
+
+BaseType_t IRAM_ATTR __attribute__((optimize("-O2"))) xPortEnterCriticalTimeout(portMUX_TYPE *mux, BaseType_t timeout)
 {
     uint32_t level = portSET_INTERRUPT_MASK_FROM_ISR();
-    if (!spinlock_acquire(mux, timeout)) {
+    if (!spin_take(mux, xt_utils_get_raw_core_id(), timeout)) {
         portCLEAR_INTERRUPT_MASK_FROM_ISR(level);
         return pdFAIL;
     }
@@ -243,11 +266,16 @@ BaseType_t IRAM_ATTR __attribute__((optimize("-O3"))) xPortEnterCriticalTimeout(
     return pdPASS;
 }
 
-void IRAM_ATTR __attribute__((optimize("-O3"))) vPortExitCritical(portMUX_TYPE *mux)
+void IRAM_ATTR __attribute__((optimize("-O2"))) vPortExitCritical(portMUX_TYPE *mux)
 {
-    spinlock_release(mux);
     const BaseType_t c = xPortGetCoreID();
-    configASSERT(s_critical[c].depth != 0u);
+    if (mux->owner != xt_utils_get_raw_core_id() || mux->count == 0u || s_critical[c].depth == 0u) {
+        __builtin_trap();
+    }
+    if (--mux->count == 0u) {
+        __asm__ volatile("memw" : : : "memory");
+        mux->owner = SPINLOCK_FREE;
+    }
     if (--s_critical[c].depth == 0u) {
         portCLEAR_INTERRUPT_MASK_FROM_ISR(s_critical[c].level);
     }

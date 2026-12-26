@@ -152,7 +152,8 @@ timers and watchdog record) and `osal_pthread.c` (the host build used by the C t
 `freertos/*.h` nor `esp_heap_caps.h`. The WiFi driver (`drv_wifi.c`,
 `wifi_netif.c`, `drv_raw80211.c`) includes no ESP-IDF header either: it reaches the
 radio through `hal_wifi.h`, the lwIP start through `hal_lwip.h` and memory through
-the OSAL, so it also builds and runs on the host. FreeRTOS is the scheduler today; the OSAL is the boundary that lets DuneOS replace it with its own small scheduler later.
+the OSAL, so it also builds and runs on the host. FreeRTOS is the scheduler of the Espressif boards. DuneOS's own scheduler (`lib/sched`) runs the RP2350, and can run an
+ESP32-S3 with [`flash kernel --sched dsched`](build-and-flash.md#duneoss-own-scheduler-on-an-esp32-s3).
 See [ADR 050](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/050-osal-boundary.md).
 
 ### The OSAL contract and its conformance suite

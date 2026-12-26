@@ -59,6 +59,14 @@ idf_component_register(
 idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
 
 target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_CHAIN)
+# DUNEOS_SCHED_TRIAL_FAULT=1 or 2 in the environment of the configure: the image loses its scheduler on purpose, to see
+# the chip come back (boot_guard_s3.c). `dbt release` never builds this variant.
+if(DEFINED ENV{DUNEOS_SCHED_TRIAL_FAULT})
+    message(WARNING "DUNEOS_SCHED_TRIAL_FAULT: this is a probe build")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_SCHED_TRIAL_FAULT=$ENV{DUNEOS_SCHED_TRIAL_FAULT})
+endif()
+# For size, whatever the project's setting: most of it sits in internal RAM.
+target_compile_options(${COMPONENT_LIB} PRIVATE "-Os")
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-u app_main")
 foreach(_sym esp_intr_alloc esp_intr_alloc_bind esp_intr_alloc_intrstatus esp_intr_alloc_intrstatus_bind
              esp_intr_alloc_info)

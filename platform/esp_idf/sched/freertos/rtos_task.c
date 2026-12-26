@@ -74,7 +74,7 @@ void vTaskResume(TaskHandle_t h)
 
 /* --- Facts ----------------------------------------------------------------------------------- */
 
-TaskHandle_t RTOS_ISR xTaskGetCurrentTaskHandle(void)
+TaskHandle_t xTaskGetCurrentTaskHandle(void)
 {
     return (TaskHandle_t)dsched_current();
 }
@@ -94,7 +94,7 @@ eTaskState eTaskGetState(TaskHandle_t h)
     return r;
 }
 
-UBaseType_t RTOS_ISR uxTaskPriorityGetFromISR(const TaskHandle_t h)
+UBaseType_t uxTaskPriorityGetFromISR(const TaskHandle_t h)
 {
     unsigned level = task_of(h)->base;
     return level <= DSCHED_LEVEL_ORDINARY ? 0u : level - 1u;
@@ -118,7 +118,7 @@ char *pcTaskGetName(TaskHandle_t h)
 }
 
 #ifdef ESP_PLATFORM
-TaskHandle_t RTOS_ISR xTaskGetCurrentTaskHandleForCore(BaseType_t core)
+TaskHandle_t xTaskGetCurrentTaskHandleForCore(BaseType_t core)
 {
     return (TaskHandle_t)__atomic_load_n(&dsched_g.core[core].cur, __ATOMIC_RELAXED);
 }
@@ -176,7 +176,7 @@ TickType_t RTOS_ISR xTaskGetTickCount(void)
     return (TickType_t)(dsched_port_now_us() / (1000000u / configTICK_RATE_HZ));
 }
 
-TickType_t RTOS_ISR xTaskGetTickCountFromISR(void)
+TickType_t xTaskGetTickCountFromISR(void)
 {
     return xTaskGetTickCount();
 }
@@ -356,7 +356,7 @@ void vTaskPlaceOnEventList(List_t *const list, const TickType_t ticks)
     dsched_unlock(s);
 }
 
-BaseType_t RTOS_ISR xTaskRemoveFromEventList(const List_t *const list)
+BaseType_t xTaskRemoveFromEventList(const List_t *const list)
 {
     event_list_t *e = (event_list_t *)(uintptr_t)list;
     bool woke = false;

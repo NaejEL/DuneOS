@@ -61,7 +61,7 @@ static inline const dsched_task_t *osal_dsched_task_or_self(osal_task_t handle)
 }
 
 /* NULL for an idle task, which is the scheduler's own and has no such record, and for no task. */
-static inline osal_task_local_t *osal_task_local(osal_task_t handle)
+static inline __attribute__((always_inline)) osal_task_local_t *osal_task_local(osal_task_t handle)
 {
     dsched_task_t *t = handle;
     return t != NULL && t->base != DSCHED_LEVEL_IDLE ? &((osal_static_tcb_t *)t)->local : NULL;

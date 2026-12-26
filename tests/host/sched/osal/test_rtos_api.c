@@ -3,6 +3,7 @@
  * FreeRTOS (the reference) and on the adapter over the scheduler core, so a check that fails on one of them only is a
  * difference between the two, not an opinion.
  */
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -226,7 +227,7 @@ static void tasks(void)
     vTaskDelete(t);
     TimeOut_t to;
     TickType_t left = 30;
-    vTaskSetTimeOutState(&to);
+    vTaskInternalSetTimeOutState(&to);
     vTaskDelay(10);
     CHECK(xTaskCheckForTimeOut(&to, &left) == pdFALSE && left <= 21 && left > 0);
     vTaskDelay(left);
@@ -293,6 +294,10 @@ static void make_tasks(void)
 
 #ifdef RTOS_ADAPTER
 void rtos_host_run(void (*make)(void));
+#else
+void vApplicationIdleHook(void)
+{
+}
 #endif
 
 int main(void)

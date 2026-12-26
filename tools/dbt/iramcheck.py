@@ -19,10 +19,9 @@ REQUIRED = (
     # ESP-IDF calls these with the caches off, or on the way there and back.
     "vTaskSuspendAll", "xTaskResumeAll", "xTaskGetSchedulerState", "xPortEnterCriticalTimeout", "vPortExitCritical",
 )
-ROOTS = REQUIRED + (
+ROOTS = tuple(name for name in REQUIRED if name != "dsched_switch") + (
     "tick_hook",
-    "xQueueGenericSendFromISR", "xQueueGiveFromISR", "xQueueReceiveFromISR", "xTaskGenericNotifyFromISR",
-    "vTaskGenericNotifyGiveFromISR", "xTaskGetTickCountFromISR", "xPortInIsrContext",
+    "vTaskGenericNotifyGiveFromISR", "xPortInIsrContext",
     # The radio's interrupt, through its table (arch/xtensa_esp32s3/hal/wifi_blob_osi.c).
     "wb_queue_send_from_isr", "wb_int_disable", "wb_int_restore", "wb_yield_from_isr", "is_from_isr",
     "osal_queue_send_from_isr",
@@ -31,6 +30,10 @@ PANIC = ("esp_system_abort", "__assert_func", "abort", "dsched_port_panic", "_es
 
 # ESP-IDF's report of a task watchdog bite, on the way to a reset: the same with FreeRTOS.
 REPORT = ("task_wdt_timeout_abort", "esp_backtrace_print")
+
+# Reached on paper only. A wait is for tasks: the same function serves both, and an interrupt asks for no time at all.
+# The switch is held back while the caches are off (vTaskSuspendAll): it is in internal RAM for its speed.
+NEVER = ("park_locked", "dsched_block_locked", "dsched_gate_locked", "dsched_switch")
 
 FLASH_CODE = range(0x42000000, 0x44000000)
 FLASH_DATA = range(0x3C000000, 0x3E000000)
@@ -76,16 +79,16 @@ def _ends_in_panic(body: list[tuple[str, int, str]], at: int) -> bool:
     return False
 
 
-def problems(funcs: dict[str, list[tuple[str, int, str]]], roots=ROOTS, required=REQUIRED) -> list[str]:
-    """Each address in flash that an interrupt may touch, with the calls that lead to it."""
-    out = [f"{name}: not found in internal RAM (moved to flash, renamed, or no longer linked)"
-           for name in required if name not in funcs]
+def follow(funcs: dict[str, list[tuple[str, int, str]]], roots=ROOTS) -> tuple[dict[str, tuple[str, ...]], list[str]]:
+    """The functions of internal RAM that an interrupt may run, each with the calls that lead to it, and the addresses
+    in flash that they touch."""
+    out: list[str] = []
     path = {r: (r,) for r in roots if r in funcs}
     todo = list(path)
     while todo:
         fn = todo.pop()
         for i, (kind, addr, name) in enumerate(funcs[fn]):
-            if name in PANIC + REPORT or kind == "callx":
+            if name in PANIC + REPORT + NEVER or kind == "callx":
                 continue
             if addr in FLASH_CODE or addr in FLASH_DATA:
                 if not _ends_in_panic(funcs[fn], i):
@@ -94,7 +97,12 @@ def problems(funcs: dict[str, list[tuple[str, int, str]]], roots=ROOTS, required
             elif name in funcs and name not in path:
                 path[name] = path[fn] + (name,)
                 todo.append(name)
-    return out
+    return path, out
+
+
+def problems(funcs: dict[str, list[tuple[str, int, str]]], roots=ROOTS, required=REQUIRED) -> list[str]:
+    return [f"{name}: not found in internal RAM (moved to flash, renamed, or no longer linked)"
+            for name in required if name not in funcs] + follow(funcs, roots)[1]
 
 
 def check_elf(elf: Path, objdump: str) -> list[str]:

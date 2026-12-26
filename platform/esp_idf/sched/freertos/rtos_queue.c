@@ -119,7 +119,7 @@ static bool mutex_take(obj_t *o, uint64_t us)
     return r == 0;
 }
 
-static RTOS_ISR bool mutex_give(obj_t *o)
+static bool mutex_give(obj_t *o)
 {
     return rtos_before_tasks() || dsched_mutex_unlock(&o->u.m) == 0;
 }
@@ -161,14 +161,14 @@ BaseType_t xQueueGenericSend(QueueHandle_t h, const void *item, TickType_t ticks
                                                                                                   : errQUEUE_FULL;
 }
 
-static RTOS_ISR void woken(BaseType_t *flag, bool woke)
+static void woken(BaseType_t *flag, bool woke)
 {
     if (flag != NULL && woke) {
         *flag = pdTRUE;
     }
 }
 
-BaseType_t RTOS_ISR xQueueGenericSendFromISR(QueueHandle_t h, const void *const item, BaseType_t *const flag,
+BaseType_t xQueueGenericSendFromISR(QueueHandle_t h, const void *const item, BaseType_t *const flag,
                                              const BaseType_t pos)
 {
     obj_t *o = h;
@@ -182,7 +182,7 @@ BaseType_t RTOS_ISR xQueueGenericSendFromISR(QueueHandle_t h, const void *const 
     return r == 0 ? pdTRUE : errQUEUE_FULL;
 }
 
-BaseType_t RTOS_ISR xQueueGiveFromISR(QueueHandle_t h, BaseType_t *const flag)
+BaseType_t xQueueGiveFromISR(QueueHandle_t h, BaseType_t *const flag)
 {
     obj_t *o = h;
     bool woke = false;
@@ -220,7 +220,7 @@ BaseType_t xQueueSemaphoreTake(QueueHandle_t h, TickType_t ticks)
 
 /* A mutex taken in an interrupt (the C library's locks) is held by the interrupted task until the same interrupt gives
  * it back. */
-BaseType_t RTOS_ISR xQueueReceiveFromISR(QueueHandle_t h, void *const item, BaseType_t *const flag)
+BaseType_t xQueueReceiveFromISR(QueueHandle_t h, void *const item, BaseType_t *const flag)
 {
     obj_t *o = h;
     (void)flag;      /* a task that waits for room asks for its switch itself */
@@ -238,7 +238,7 @@ BaseType_t RTOS_ISR xQueueReceiveFromISR(QueueHandle_t h, void *const item, Base
 
 /* --- State ----------------------------------------------------------------------------------- */
 
-static RTOS_ISR UBaseType_t waiting(const obj_t *o)
+static UBaseType_t waiting(const obj_t *o)
 {
     switch (o->kind) {
     case KIND_QUEUE: return __atomic_load_n(&o->u.q.count, __ATOMIC_RELAXED);
@@ -258,7 +258,7 @@ UBaseType_t uxQueueSpacesAvailable(const QueueHandle_t h)
     return (o->kind == KIND_QUEUE ? o->u.q.length : o->u.s.max) - waiting(o);
 }
 
-BaseType_t RTOS_ISR xQueueIsQueueFullFromISR(const QueueHandle_t h)
+BaseType_t xQueueIsQueueFullFromISR(const QueueHandle_t h)
 {
     const obj_t *o = h;
     return waiting(o) >= (o->kind == KIND_QUEUE ? o->u.q.length : o->u.s.max) ? pdTRUE : pdFALSE;

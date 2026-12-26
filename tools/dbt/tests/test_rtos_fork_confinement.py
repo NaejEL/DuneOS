@@ -33,9 +33,12 @@ STANDARD_PART = "kernel/duneos_kernel/src/osal_freertos.c"
 ALLOWED_FILES = frozenset({
     "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h",
     "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h",
+    # The image on DuneOS's own scheduler: its critical sections nest with ESP-IDF's, so they are the same ones.
+    "kernel/duneos_kernel/include/duneos/backend/esp_idf_dsched/duneos/osal_backend.h",
     "kernel/duneos_kernel/src/diag/osal_conformance_target.c",
 })
-ALLOWED_PREFIXES = ()
+# The adapter that answers these calls over that scheduler (platform/esp_idf/sched/ledger.yaml).
+ALLOWED_PREFIXES = ("platform/esp_idf/sched/",)
 SCANNED = (".c", ".h")
 SKIPPED_PREFIXES = ("tests/", "third_party/", "apps/", "docs/", "specs/", "project/")
 

@@ -172,6 +172,10 @@ ALLOWLIST = {
         "the ESP-IDF flavour of the backend header: the hot-path inlines",
     "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h":
         "what the standard backend takes from ESP-IDF's FreeRTOS",
+    "kernel/duneos_kernel/include/duneos/backend/esp_idf_dsched/duneos/osal_backend.h":
+        "ESP-IDF's spinlock under DuneOS's own scheduler, until no ESP-IDF code takes one",
+    "kernel/duneos_kernel/src/osal_esp_idf.c":
+        "the task watchdog's record names tasks through the API, whichever scheduler answers",
     "kernel/duneos_kernel/src/diag/measure.c":
         "the measurement instrument (MEASURE-01, never in a shipped image): it times FreeRTOS itself",
     "kernel/duneos_kernel/src/diag/osal_conformance_target.c":
