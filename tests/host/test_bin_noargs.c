@@ -1,5 +1,5 @@
 /*
- * SHELL-ARGS-01: stop, start and restart run as host processes (the bin_ls
+ * SHELL-ARGS-01: service runs as a host process (the bin_ls
  * pattern) with the exec-args file missing, or holding only argv[0]. A missing
  * file means the shell never delivered the arguments: the bin says so, exits
  * non-zero and never reaches the supervisor.
@@ -44,7 +44,7 @@ static int run_bin(const char *cmd, const char *args, char *out, size_t outsz)
 
 static void test_missing_file(void)
 {
-    static const char *const cmds[] = { "stop", "start", "restart" };
+    static const char *const cmds[] = { "service" };
     char missing[96];
     snprintf(missing, sizeof(missing), "%s/missing", g_dir);
     for (unsigned i = 0; i < sizeof(cmds) / sizeof(cmds[0]); i++) {
@@ -60,7 +60,7 @@ static void test_missing_file(void)
 
 static void test_only_argv0_still_fails_with_usage(void)
 {
-    static const char *const cmds[] = { "stop", "start", "restart" };
+    static const char *const cmds[] = { "service" };
     char path[96];
     snprintf(path, sizeof(path), "%s/argv0", g_dir);
     for (unsigned i = 0; i < sizeof(cmds) / sizeof(cmds[0]); i++) {
@@ -69,7 +69,7 @@ static void test_only_argv0_still_fails_with_usage(void)
         fclose(f);
         char out[256], want[96];
         int st = run_bin(cmds[i], path, out, sizeof(out));
-        snprintf(want, sizeof(want), "%s: usage: %s <name>\r\n", cmds[i], cmds[i]);
+        snprintf(want, sizeof(want), "%s: usage: service NAME start|stop|restart|status | service --status-all\r\n", cmds[i]);
         CHECK_STR(out, want);
         CHECK_INT(st, 1);
         CHECK(strstr(out, "SUPERVISOR-CALL") == NULL);

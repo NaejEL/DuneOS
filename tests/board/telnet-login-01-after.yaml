@@ -33,7 +33,7 @@ steps:
     expect:
       - 'telnetd'
   - kind: run
-    command: stop telnetd
+    command: service telnetd stop
     status: 0
   - kind: run
     command: test -e /data/etc/shadow.owner && rm /data/etc/shadow.bench

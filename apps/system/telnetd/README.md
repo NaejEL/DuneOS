@@ -49,8 +49,8 @@ telnetd [-p PORT] [-b ADDR] [-l /bin/login] [-F]
 first`, and ends with status 0, so a board that has never had a password boots cleanly. There is no default
 password. See [passwd](../bin/passwd/README.md); the password lives in
 `/data/etc/shadow` and survives a new image. A board that started `telnetd` at every boot and has never had a
-password therefore stops offering telnet until you run `passwd` and start it again: `start` only relaunches what `stop` stopped, so after the clean end type
-`start-stop-daemon -S -b -x /bin/telnetd` (with `-- -p PORT` for another port), or reboot. A password file that holds no complete hash counts as no password. A `$6$` hash with a `rounds=` outside 1000 to
+password therefore stops offering telnet until you run `passwd` and start it again with
+`service telnetd start`, or `start-stop-daemon -S -b -x /bin/telnetd -- -p PORT` for another port. A password file that holds no complete hash counts as no password. A `$6$` hash with a `rounds=` outside 1000 to
 20000 is not complete either (a hash of 20000 rounds takes about 3 s on the board).
 
 `login` is started from the fixed path `/bin/login`, with no search: it must be in the flash image next to

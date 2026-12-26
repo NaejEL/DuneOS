@@ -1,8 +1,8 @@
 /*
- * logread — print the userspace logs (ADR 038), the counterpart of `klog`.
+ * logread — print the userspace logs (ADR 038), the counterpart of `dmesg`.
  *
  * Reads /sd/var/log (the app logs and syslogd's files). Logs live on the card or nowhere: a
- * board without one has the kernel ring, `klog`. The flags and the file ordering live in
+ * board without one has the kernel ring, `dmesg`. The flags and the file ordering live in
  * logread_cli.c, which the host suite tests.
  */
 
@@ -67,7 +67,7 @@ void app_main(void)
     DIR *d = opendir(base);
     if (!d) {
         char m[128];
-        snprintf(m, sizeof m, "no logs (%s): without an SD card the kernel log is `klog`", base);
+        snprintf(m, sizeof m, "no logs (%s): without an SD card the kernel log is `dmesg`", base);
         duneos_bin_err("logread", m);
         duneos_exit(LOGREAD_EXIT_FAIL);
     }

@@ -35,7 +35,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: any
 
   # (b)
@@ -177,7 +177,7 @@ steps:
 
   # (f) stop releases the strip
   - kind: run
-    command: stop bala
+    command: service bala stop
     status: 0
   - kind: sleep
     seconds: 3
@@ -206,7 +206,7 @@ steps:
 
   # (g)
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala: motors 0'
@@ -218,7 +218,7 @@ steps:
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|ledstrip.*(fail|error)|rmt.*(fail|error)'
     save: led-m5-klog.txt
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0
 
   # AC19: three cold boots of this image, each with the prompt, the base zeroed, a clean klog, free
@@ -227,7 +227,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'
@@ -244,7 +244,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'
@@ -261,7 +261,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'

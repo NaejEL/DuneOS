@@ -66,9 +66,9 @@ def _services(profile: str) -> set[str]:
 
 
 def started_apps(text: str, services: set[str]) -> list[str]:
-    """The `start <name>` steps whose name is not a service of the profile's init_flash."""
+    """The `service <name> start` steps whose name is not a service of the profile's init_flash."""
     out = []
-    for m in re.finditer(r"^\s*command:\s*start\s+(\S+)", text, re.M):
+    for m in re.finditer(r"^\s*command:\s*service\s+(\S+)\s+start\b", text, re.M):
         if m.group(1) not in services:
             out.append(m.group(1))
     return out
@@ -80,11 +80,11 @@ def test_every_board_script_starts_only_services_of_its_own_profile():
     bad = {}
     for path in scripts:
         text = _git("show", f":{path}")
-        if not re.search(r"^\s*command:\s*start\s", text, re.M):
+        if not re.search(r"^\s*command:\s*service\s+\S+\s+start\b", text, re.M):
             continue
         profile = _profile_of(path, text)
         if profile is None:
-            bad[path] = "has a `start` step and names no profile (`# profile: <name>`)"
+            bad[path] = "has a `service NAME start` step and names no profile (`# profile: <name>`)"
             continue
         wrong = started_apps(text, _services(profile))
         if wrong:
@@ -100,9 +100,9 @@ def test_the_kill_loop_starts_ap_smoke_as_a_job_not_with_start():
 
 def test_a_start_step_is_judged_against_the_scripts_own_profile_not_the_union():
     services = _services("m5stack-core-default")
-    assert started_apps("    command: start launcher\n", services) == []
-    assert started_apps("    command: start ap_smoke --open\n", services) == ["ap_smoke"]
-    assert started_apps("    command: start snake\n    command: start launcher\n",
+    assert started_apps("    command: service launcher start\n", services) == []
+    assert started_apps("    command: service ap_smoke start\n", services) == ["ap_smoke"]
+    assert started_apps("    command: service snake start\n    command: service launcher start\n",
                         {"launcher"}) == ["snake"]
     assert "command: snake > /dev/null 2>&1 &" in _git("show", ":tests/board/net_ram_m5.yaml")
     assert _profile_of("tests/board/x.yaml", "# profile: cardputer-net\n") == "cardputer-net"

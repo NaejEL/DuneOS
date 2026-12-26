@@ -4,7 +4,7 @@
  * logread's pure half: its flags and the ordered list of log files, so the host suite runs
  * the shipped code (tests/host/test_logread_cli.c).
  *
- * `logread` is the userspace-log counterpart of `klog` (dmesg): it prints every `*.log` of
+ * `logread` is the userspace-log counterpart of `dmesg`: it prints every `*.log` of
  * the log directory in name order, each line of a file being what the app logged.
  */
 

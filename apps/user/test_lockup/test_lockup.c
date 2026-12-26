@@ -1,7 +1,7 @@
 /*
  * test_lockup — a core that never answers again. IT REBOOTS THE BOARD BY DESIGN.
  *
- * Expected on an RP2350: the watchdog resets the board within 3 s and `klog` shows `previous reset: task watchdog`.
+ * Expected on an RP2350: the watchdog resets the board within 3 s and `dmesg` shows `previous reset: task watchdog`.
  * Run four times in a row, each within 30 s of the start, it ends in the boot ROM's USB drive (ADR 090).
  * Never list it in a release profile.
  */

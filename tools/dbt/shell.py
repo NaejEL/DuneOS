@@ -2,7 +2,7 @@
 
 `run` types one command, ends its read on a sentinel echo (never on the prompt,
 which a command's own output can imitate) and reports the board's `$?`; `wait`
-blocks until the prompt answers; `klog` dumps the kernel log; `script` runs a
+blocks until the prompt answers; `klog` dumps the kernel log (the board's `dmesg`); `script` runs a
 checked-in multi-step board run with expectations (`tests/board/`).
 
 Exit codes, like timeout(1): the board's status when it is 0..123, 1 for any other
@@ -27,6 +27,7 @@ from . import serial_ports as SP
 SHELL_RATE = BR.SHELL_RATE
 EXIT_TIMEOUT = 124
 EXIT_ERROR = 125
+STATUS_NOT_FOUND = 127     # the board shell's status for a command it cannot find
 LINE_LIMIT = 255
 DEFAULT_TIMEOUT_S = 30.0
 DEFAULT_PROMPT_S = 60.0
@@ -401,13 +402,17 @@ def cmd_wait(args) -> None:
         _die(str(exc), exc.code)
 
 
-def _fetch_klog(session: Session, timeout: float) -> str:
-    result = session.run("klog", timeout)
-    if result.outcome != "ok":
-        raise ShellError("ERROR: `klog` did not finish "
-                         + ("(timed out)" if result.outcome == "timeout"
-                            else "(unterminated block)"))
-    return result.output
+def _fetch_klog(session: Session, timeout: float) -> tuple[str, str]:
+    """(command the board answered to, its output). An image older than the rename has `klog`."""
+    for command in ("dmesg", "klog"):
+        result = session.run(command, timeout)
+        if result.outcome != "ok":
+            raise ShellError(f"ERROR: `{command}` did not finish "
+                             + ("(timed out)" if result.outcome == "timeout"
+                                else "(unterminated block)"))
+        if result.status != STATUS_NOT_FOUND:
+            return command, result.output
+    raise ShellError("ERROR: the board has neither `dmesg` nor `klog`")
 
 
 def cmd_klog(args) -> None:
@@ -415,7 +420,7 @@ def cmd_klog(args) -> None:
     try:
         with _session(args, seams) as session:
             session.open()
-            text = klog_part(_fetch_klog(session, args.timeout), args.this_boot)
+            text = klog_part(_fetch_klog(session, args.timeout)[1], args.this_boot)
     except ShellError as exc:
         _die(str(exc), exc.code)
     if args.out:
@@ -756,7 +761,7 @@ class _Runner:
     def _klog(self, step, label):
         title = "klog" + (" (this boot)" if step["this_boot"] else "")
         try:
-            dump = _fetch_klog(self.session, step["timeout"])
+            command, dump = _fetch_klog(self.session, step["timeout"])
         except NoPrompt as exc:
             self._report(label, title, str(exc))
             return
@@ -766,7 +771,7 @@ class _Runner:
             self._report(label, title, str(exc))
             return
         text = klog_part(dump, step["this_boot"])
-        self._transcript(f"$ klog\n{text}")
+        self._transcript(f"$ {command}\n{text}")
         if step["save"]:
             (self.save_dir / step["save"]).write_text(text, encoding="utf-8")
         mine = klog_part(dump, True)

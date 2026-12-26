@@ -133,7 +133,7 @@ def test_an_untyped_fill_call_is_found(tmp_path):
     assert found == [("apps/x/shell.c", "duneos_supervisor_list_slots")]
 
 
-def test_the_pre_change_shell_and_services_are_flagged():
+def test_the_pre_change_shell_and_service_are_flagged():
     kernel = [blob(KERNEL_HEADERS + "slot_info.h"), PROTO]
     shell = ("extern int  duneos_supervisor_list_slots(void *out, int count);\n"
              "typedef struct {\n    char     name[64];   /* DUNEOS_APP_NAME_MAX */\n"
@@ -144,12 +144,12 @@ def test_the_pre_change_shell_and_services_are_flagged():
                 "    duneos_restart_policy_t restart_policy;\n    unsigned int restart_count;\n"
                 "} duneos_slot_info_t;\n")
     old = {"apps/system/shell_core/shell_cmds.c": shell,
-           "apps/system/bin/services/services.c": services}
+           "apps/system/bin/service/service.c": services}
     assert renamed_copies(kernel, {"s.c": shell}) == [("s.c", "shell_slot_t")]
     assert untyped_fill_calls({"s.c": shell}) == [("s.c", "duneos_supervisor_list_slots")]
     found = all_findings(kernel, old)
     assert any(p.endswith("shell_cmds.c") for p, _ in found)
-    assert any(p.endswith("services.c") for p, _ in found)
+    assert any(p.endswith("service.c") for p, _ in found)
 
 
 def test_a_planted_private_copy_is_found(tmp_path):

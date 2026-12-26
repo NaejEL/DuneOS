@@ -52,7 +52,9 @@ A command takes a Linux name only when someone who knows the Linux tool succeeds
 | `companion` | `fwupdmgr` | `fwupdmgr` talks to the fwupd service and its online catalogue for every device of the PC. `companion` updates only the board's second chip, from a file already on the device, and is named after `/dev/companion<N>`. |
 | `power` | `systemctl suspend`, `rtcwake`, `systemd-inhibit` | `systemctl` and `systemd-inhibit` belong to systemd, which is not here. `rtcwake` always takes a wake time and comes back to the running system, where a sleep here is ended by a key and by a restart. `power` is named after `/dev/power` ([ADR 067](067-wake-locks-and-deep-sleep.md)). |
 
-`klog` (Linux: `dmesg`) is the next rename.
+`klog` is now `dmesg`, with no alias. It prints the ring once and refuses every option by name; the lines keep the `[L][tag] text` form, without the time Linux puts first.
+
+`services`, `start`, `stop` and `restart` are now `service NAME start|stop|restart|status` and `service --status-all`, the front end of sysvinit, not `systemctl` (there is no systemd here), with no alias. `start` also starts a service of `init.yaml` that has not run or has ended; the statuses are the LSB's (`status` gives 3 for a stopped service). A service is any running app, not only those of `init.yaml`.
 
 ## Addendum 2026-12-23: the daemons
 

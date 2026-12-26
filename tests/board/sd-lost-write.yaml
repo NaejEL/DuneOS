@@ -19,7 +19,7 @@ steps:
   - kind: reboot
     timeout: 120
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'SD probe round 0: write -1|SD probe round 0: write 1024 close -1'

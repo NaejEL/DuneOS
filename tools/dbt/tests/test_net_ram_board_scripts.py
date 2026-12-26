@@ -43,8 +43,8 @@ def audit(text: str, max_seconds: int = 600) -> list[str]:
     found = [word for word in FORBIDDEN if word in lowered]
     daemon_up = False
     for cmd in _commands(text):
-        if re.match(r"start\s+ap_smoke\b", cmd):
-            found.append("start ap_smoke")
+        if re.match(r"service\s+ap_smoke\s+start\b", cmd):
+            found.append("service ap_smoke start")
         m = re.match(r"(\S*/)?test_netmem(\.dap)?\s+(--peer\s+\S+\s+)?(sink|source|conns)\b(.*)", cmd)
         if m:
             args = m.group(5).split()
@@ -106,7 +106,7 @@ def test_the_audit_catches_each_forbidden_word():
 
 def test_the_audit_catches_each_unattended_hazard():
     daemon = "command: wpa_supplicant > /dev/null 2>&1 &\n"
-    assert "start ap_smoke" in audit("command: start ap_smoke x --open\n")
+    assert "service ap_smoke start" in audit("command: service ap_smoke start\n")
     assert "probe duration" in audit("command: test_netmem sink 5601 601\n")
     assert audit("command: test_netmem sink 5601 600\n") == []
     assert "probe duration" in audit("command: test_netmem source 10.0.0.2 5601 900\n")

@@ -11,7 +11,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: any
   - kind: sleep
     seconds: 10
@@ -108,7 +108,7 @@ steps:
     alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: wifi-blob-sta-klog.txt
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: any
   - kind: sleep
     seconds: 10

@@ -81,7 +81,7 @@ steps:
       - '^ok$'
   # i2cscope's 18956 B of code does not fit in the exec pool beside the launcher.
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: 0
   - kind: sleep
     seconds: 2
@@ -101,7 +101,7 @@ steps:
   - kind: sleep
     seconds: 2
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0
   - kind: sleep
     seconds: 3

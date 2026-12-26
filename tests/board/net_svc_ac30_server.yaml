@@ -28,7 +28,7 @@ steps:
     expect:
       - 'web_hello: bind: Address already in use'
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     timeout: 20
     expect_not:

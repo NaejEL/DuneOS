@@ -123,10 +123,13 @@ A service is an app that the board starts by itself and that keeps running, such
 
 | Command | What it does |
 | --- | --- |
-| [`services`](../../apps/system/bin/services/README.md) | Lists them |
-| [`stop NAME`](../../apps/system/bin/stop/README.md) | Stops one, and keeps it stopped |
-| [`start NAME`](../../apps/system/bin/start/README.md) | Starts it again |
-| [`restart NAME`](../../apps/system/bin/restart/README.md) | Stops it and starts it again, after you changed its configuration |
+| `service --status-all` | Lists them |
+| `service NAME stop` | Stops one, and keeps it stopped |
+| `service NAME start` | Starts it again |
+| `service NAME restart` | Stops it and starts it again, after you changed its configuration |
+| `service NAME status` | Says whether it runs |
+
+[`service`](../../apps/system/bin/service/README.md) has the details.
 
 `killall NAME` stops a service too, but one that restarts by itself comes back.
 
@@ -139,7 +142,7 @@ A service is an app that the board starts by itself and that keeps running, such
 | `wc < /sd/list.txt` | The command reads the file |
 | `ls 2> /sd/errors.txt` | Error messages go to a file |
 | `ls > /sd/all.txt 2>&1` | Output and errors go to the same file |
-| `klog \| grep wifi` | The output of one command feeds the next |
+| `dmesg \| grep wifi` | The output of one command feeds the next |
 
 You can chain up to four commands with `|`. Pipes and redirections into `/tmp` have
 limits, see [Shell scripting](shell-scripting.md#pipes-and-redirections-into-tmp).
@@ -179,7 +182,7 @@ $ echo $?
 | `126` | The app could not start |
 | `127` | No command has this name |
 | `130` | You pressed Ctrl-C |
-| `143` | It was stopped with `kill`, `killall` or `stop` |
+| `143` | It was stopped with `kill`, `killall` or `service` |
 
 `grep` also returns `1` when nothing matches. An app of your own can return any number.
 

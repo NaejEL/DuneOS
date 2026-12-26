@@ -162,7 +162,7 @@ wait
 
 ## Pipes and redirections into /tmp
 
-A pipe of two to four commands of `/bin` (`klog | grep wifi`, `cat file | wc -c`) streams:
+A pipe of two to four commands of `/bin` (`dmesg | grep wifi`, `cat file | wc -c`) streams:
 the commands run at the same time and each one's output feeds the next through a small
 buffer, so such a pipe has no size limit and uses no `/tmp`.
 

@@ -47,7 +47,7 @@ reminder of the command above, and will be removed.
 | `state` | `mounted`, `ejected`, `unmountable` (a card is there but cannot be read) or `no card` |
 | `card`, `fs size`, `free`, `fat`, `cluster`, `label` | The card's name and size, the space on it, the FAT type, the cluster size and the label |
 | `protect` | The card's own write-protect setting: `none`, `permanent write protect`, `temporary write protect`, or `none set (write protect groups are enabled)` |
-| `writes` | `failed since mount` once a write has failed since the card was mounted (the kernel log, [`klog`](../klog/README.md), then has an `SD write failed` line), otherwise `no error since mount` |
+| `writes` | `failed since mount` once a write has failed since the card was mounted (the kernel log, [`dmesg`](../dmesg/README.md), then has an `SD write failed` line), otherwise `no error since mount` |
 | `usb` | What holds the card over USB: `MSC owns the card`, `usb.msc built in`, `MTP session open`, or `none` |
 | `open` | Number of files and folders open on the card |
 

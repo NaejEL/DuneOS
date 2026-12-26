@@ -136,7 +136,7 @@ steps:
     expect:
       - '^beta$'
   - kind: run
-    command: klog | tail -5 | wc -l
+    command: dmesg | tail -5 | wc -l
     status: 0
     expect:
       - '^\s*5\b'

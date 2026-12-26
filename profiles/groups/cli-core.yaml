@@ -25,15 +25,12 @@ members:
   - df
   - du
   - logread
-  - klog
+  - dmesg
   - free
   - ps
   - kill
   - killall
-  - stop
-  - start
-  - restart
-  - services
+  - service
   - reboot
   - sd
   - mount

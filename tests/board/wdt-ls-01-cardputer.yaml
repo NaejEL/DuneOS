@@ -27,6 +27,6 @@ steps:
     timeout: 60
     status: 130
   - kind: run
-    command: klog
+    command: dmesg
     expect_not:
       - 'previous reset'

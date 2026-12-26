@@ -22,7 +22,7 @@ steps:
 
   # R1, this board's half
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: any
   - kind: run
     command: wpa_supplicant > /dev/null 2>&1 &
@@ -58,7 +58,7 @@ steps:
       - 'motors=off'
       - 'remote=off'
   - kind: run
-    command: stop bala
+    command: service bala stop
     status: 0
   - kind: sleep
     seconds: 3
@@ -118,7 +118,7 @@ steps:
     expect_not:
       - 'remote=drive'
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala: remote driver lost'
@@ -146,12 +146,12 @@ steps:
   - kind: sleep
     seconds: 15
   - kind: run
-    command: stop bala
+    command: service bala stop
     status: 0
   - kind: sleep
     seconds: 3
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala: remote off'
@@ -167,5 +167,5 @@ steps:
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: bala-remote-headless-klog.txt
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0

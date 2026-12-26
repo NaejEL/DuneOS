@@ -7,9 +7,8 @@ Depends on: LINUX-03 and SHELL-RUN-01 merged (`&` is a job, `PATH` finds `/sd/ap
 Delivered when: the verifier approves part A, CI is green, and the orchestrator has run AC12 on the CardPuter, the T-Embed and the M5Stack Core. The Guition runs the same script when it is on the bench; until then it is a row in `project/roadmap/board-runs-pending.md`. Part A changes no kernel file.
 
 ## Owner decisions (2026-12-23), they win over the rest of this file
-1. **A Linux name only when the tool keeps its contract** (ADR 083 as amended by LINUX-02B). Every name of parts A to E is checked against this rule before it is taken; a tool that fails it gets its own name and a written reason.
-2. **Part E is `service`** (the init-agnostic front end of sysvinit, not systemd's `systemctl`, refused by the owner because DuneOS has no systemd): `service NAME start|stop|restart|status` and `service --status-all`. It replaces `services`, `start`, `stop` and `restart`. `service NAME start` also starts a service of `init.yaml` that never ran. Q1 is closed.
-3. `fwupdmgr` is `companion` and `nano` is `edit`: read every mention below that way (`/data/companion/pending`).
+1. **A Linux name only when the tool keeps its contract** (ADR 083 as amended by LINUX-02B). Every name of parts A to D is checked against this rule before it is taken; a tool that fails it gets its own name and a written reason.
+2. `fwupdmgr` is `companion` and `nano` is `edit`: read every mention below that way (`/data/companion/pending`).
 
 ## Context
 
@@ -23,9 +22,8 @@ Facts are from `factory/linux-03` e2b53c05. That branch is still being built, so
 | --- | --- | --- | --- |
 | **A, this spec** | GPIO, I2C and battery commands; `exit`; small names; every written reason | no | no kernel risk, and it brings the old-name gate |
 | B | Storage: `lsblk`, `/sys/block`, real device names, `sd` goes | yes | frees flash |
-| C | Kernel log: `klog` becomes `dmesg` | yes | changes the bench tool too |
+| C | Kernel log: the lines, options and previous boot of `dmesg` (`klog` has the name already) | yes | changes the bench tool too |
 | D | Crash statuses, `/dev/ttyS0`, directories in `/tmp`, `/sd/autoboot` | yes | changes the console node of the M5 Core |
-| E | `services`, `start`, `stop`, `restart` | no | waits for Q1 |
 
 - B, C and D each change what every board links, so LEG-37 applies: no merge before their board runs. One bench session can cover the three.
 - The old service names (`wifi_daemon`, `logd`, `telnet_shell`) are better removed **in LINUX-03, before it merges**. What goes is `duneos_init_rename_legacy()` and its table in `init.c`, `LEGACY_APP_NAMES` in `tools/dbt/system.py`, their tests and the doc rows. If LINUX-03 merges with them, part D removes them.
@@ -42,7 +40,6 @@ Flash is counted in 4 KiB blocks. "Code" is the `.text` figure of `size`, consta
 | `i2c` | 8336 B | 3 | 3383 B |
 | `battery` | 4784 B | 2 | 1840 B |
 | `sd` | 12912 B | 4 | 5314 B |
-| `services`, `start`, `stop`, `restart` | 4064 to 4516 B each | 7 in all | about 1.5 KB each |
 
 - LINUX-03's notes give `cardputer-release` 30 free blocks for a margin of 26. `t-embed-release` has 19 and an owner decision is pending on its partition.
 - The M5 Core has about 1.5 to 2 KB of executable memory left beside `bala`: none of these commands loads there today either.
@@ -210,7 +207,7 @@ mmcblk0     179:0    0  29.7G  0 disk
 - **This boot only,** as on Linux. The marker `ring kept from previous boot` disappears. What was kept is read in `/sys/fs/pstore/console-ramoops-0`, exactly where Linux puts the console of the previous boot. The file exists only while such lines remain. Cost: 4 B.
 - **Times:** today only the last 64 lines have one. See Q3.
 - **`syslogd`** copies the previous boot's file once at start. Without that, the reason of a crash would no longer reach the card.
-- **PC tool:** `dbt shell klog` and the script step `kind: klog` (65 uses) become `dmesg`. `this_boot` disappears; `previous: true` reads the pstore file.
+- **PC tool:** `dbt shell klog` and the script step `kind: klog` (65 uses) become `dmesg` (today dbt already types `dmesg`, then `klog` on an older image). `this_boot` disappears; `previous: true` reads the pstore file.
 - Flash: 2 blocks, as `klog`.
 
 **D. Statuses, serial ports, directories**
@@ -238,11 +235,6 @@ mmcblk0     179:0    0  29.7G  0 disk
   - `mkdir`, `rmdir`, `ls`, `mv` and `stat` then behave as on tmpfs: a missing parent is `ENOENT`, a full directory is `ENOTEMPTY`. A whole path stays under 64 characters.
   - `ifup` must create `/run/network` before it writes there: it works today only because nothing checks.
 - **`/sd/autoboot`** is removed (`loader.c:2194`).
-
-**E. Services**
-- One command replaces four: 7 blocks become 2.
-- `start NAME` also starts a service listed in `init.yaml` that never ran. Today it only knows services stopped since boot.
-- The recovery images get the new command in the same change.
 
 ## Acceptance criteria (part A)
 
@@ -301,7 +293,7 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
 
 ## Out of scope
 
-- Parts B to E: the briefs bind them, but nothing of them is built here.
+- Parts B to D: the briefs bind them, but nothing of them is built here.
 - `kernel/**`, `arch/**`, `lib/**`, the ABI, `third_party/**`, `dependencies.lock`, every `board.yaml` and every bspgen-generated file.
 - `gpiodetect`, `gpiomon`, `i2cdump`, `blkid`, `fsck.vfat`.
 - The daemons and `init.yaml`.
@@ -319,16 +311,6 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
 
 ## Open questions
 
-- Q1 (part E only) — Which command manages services?
-
-  | | At the prompt | Flash | Loaded while it runs |
-  | --- | --- | --- | --- |
-  | a. `systemctl` (most PCs) | `systemctl` lists all; `systemctl restart launcher` | 2 blocks | about 2.6 KB |
-  | b. `sv` (BusyBox runit) | `sv status launcher` prints `run: launcher: (pid 12) 340s`; `sv up`, `sv down`, `sv restart`. It has no command to list everything | 2 blocks | about 2.2 KB |
-  | c. `rc-service` (Alpine) | `rc-service launcher restart`; a second command, `rc-status`, lists | 4 blocks | about 2 KB each |
-
-  Sizes are estimates; the four commands of today take 7 blocks. None keeps anything in RAM.
-  Default: a, `systemctl`. It is the one people already know, and it lists. `enable` and `disable` are refused with a message that names `/init.yaml`.
 - Q2 — Which GPIO and I2C commands go in the flash of the two release images?
   - (a) All seven: +5 blocks on the CardPuter, +7 on the T-Embed, which is already below its margin.
   - (b) `gpioget`, `gpioset`, `i2cdetect`, `i2ctransfer`; the others are downloads for the card.
@@ -342,7 +324,7 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
 
 ## What this spec leaves out
 
-Everything that will still differ from Linux after parts A to E:
+Everything that will still differ from Linux after parts A to D:
 
 1. Key numbers differ from Linux under the same names (INPUT-EVDEV-01).
 2. One merged input node, with DuneOS's own requests on it (INPUT-EVDEV-01).
@@ -356,7 +338,7 @@ Everything that will still differ from Linux after parts A to E:
 10. `shot`, `usbmode`, `i2c_watch`, `reboot download`: no Linux equivalent, reasons written.
 11. `battery_daemon`: on Linux this work is in the kernel.
 12. `kb_iomatrix` and its YAML file: no Linux equivalent, reason written.
-13. `init.yaml` instead of systemd units.
+13. `init.yaml` instead of init scripts. A service that `service NAME start` takes from it runs without its `restart:` rule until the next boot: the kernel exports no start with a rule.
 14. `.dap` in file names.
 15. `/board.info` at the root.
 16. GPIO: lines have no names, the program using a line is not shown, and a pin keeps its level after the command. No `gpiodetect`, `gpiomon`.

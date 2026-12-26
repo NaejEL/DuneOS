@@ -237,8 +237,8 @@ The failure is one line naming the profile and the board. Staging an image with
 ### Process commands
 
 A profile whose `apps_flash` holds a system shell (`usb_shell`, `uart_shell`,
-`jtag_shell` or `telnetd`) must also list `ps`, `kill`, `stop` and
-`services` (and `start`, which `stop` implies). `system.process_tools_error()`
+`jtag_shell` or `telnetd`) must also list `ps`, `kill` and
+`service`. `system.process_tools_error()`
 names the profile and each missing command, and `dbt system check` fails on it.
 `system build` and `system flash` do not enforce it: a missing `ps` costs
 convenience, not recoverability. Profiles with no shell (the devkit ones) are

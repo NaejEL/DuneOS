@@ -36,8 +36,8 @@ kill -l [NUMBER]
 The app leaves at the next moment it waits for something, most often at once. If it has not left after
 one second it is ended anyway. If you stop an app the launcher opened, you are back in the launcher.
 
-A service that restarts by itself (see [`services`](../services/README.md)) comes back after a `kill`.
-To keep it down, use [`stop`](../stop/README.md).
+A service that restarts by itself comes back after a `kill`. To keep it down, use
+[`service NAME stop`](../service/README.md).
 
 | Message | Meaning |
 | --- | --- |

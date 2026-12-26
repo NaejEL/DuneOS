@@ -30,6 +30,6 @@ $ iconcache
 ```
 
 Without a card it ends at once, and every app shows the same plain icon. It stops at the first error of the card, or
-when a PC holds the card, and says why in [`klog`](../bin/klog/README.md).
+when a PC holds the card, and says why in [`dmesg`](../bin/dmesg/README.md).
 
 It takes no argument. `dbt system deploy` draws the same icons on the PC when it prepares a card.

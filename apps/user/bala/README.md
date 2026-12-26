@@ -13,11 +13,11 @@ exits with the motors at zero.
 Check that the sensor and the base answer, with the motors off:
 
 ```text
-$ stop launcher
+$ service launcher stop
 $ bala probe
 imu: who=0x71 ok
 base: ok
-$ start launcher
+$ service launcher start
 ```
 
 ## Starting it
@@ -31,7 +31,7 @@ every launch. The first seconds are a calibration of the gyro: keep the robot st
 the signs by hand with the motors off. `bala probe --timing <n>` measures the control cycle.
 
 The app's code is about 35 KB, more than the launcher leaves free in the code pool on the
-Core. Run `stop launcher` first and `start launcher` when you are done, for `bala` and for
+Core. Run `service launcher stop` first and `service launcher start` when you are done, for `bala` and for
 `bala probe` alike.
 
 ## Enabling the motors
@@ -121,7 +121,7 @@ The remote can also be tried without a browser: `test_bala_remote --host <addr> 
 
 ## Stopping
 
-`stop bala`, `killall bala` and Ctrl-C all zero the motors before the app ends, and so does
+`service bala stop`, `killall bala` and Ctrl-C all zero the motors before the app ends, and so does
 Back. A one-shot service, `bala_safe`, runs at every boot and zeroes the base if one
 answers, so a reset does not leave the wheels running.
 

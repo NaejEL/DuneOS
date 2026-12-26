@@ -3,7 +3,7 @@
 # Run it with `usbmode jtag` in effect, so that jtag_shell is the console. `ping` needs the network
 # up (a Wi-Fi link or the Ethernet); without one it ends at once with status 1 and the step fails
 # for that reason. Ending the shell is not scripted: the Guition starts jtag_shell with restart "no",
-# so an `exit` would leave mode B without a shell. `stop jtag_shell` then `start jtag_shell` from
+# so an `exit` would leave mode B without a shell. `service jtag_shell stop` then `service jtag_shell start` from
 # another console is a hand check, since a script cannot type on a console that has been stopped.
 # Nothing touches /sd, /data, /dev/dsp or a pin.
 description: Ctrl-C stops ping, sleep and cat on the JTAG console with status 130, and the shell answers again after it ends.

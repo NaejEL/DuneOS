@@ -204,7 +204,7 @@ static int args_io_close(void *ctx)
     return fd < 0 ? 0 : close(fd);
 }
 /* A stale file would hand the next bin the previous command's arguments
- * (`stop` read `services`' argc 1 and printed its usage). Better none. */
+ * (a command read another's argc and printed its usage). Better none. */
 static void args_io_remove(void *ctx)
 {
     (void)ctx;

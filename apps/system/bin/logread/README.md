@@ -32,5 +32,5 @@ names, so the lines are not sorted by time across files. It reads at most 16 fil
 only, use [`cat`](../cat/README.md): `cat /sd/var/log/messages`.
 
 The files are written by [syslogd](../../syslogd/README.md) and by the apps themselves. Without an SD
-card there are none, and `logread` says so with status 1: use [`klog`](../klog/README.md), which shows
+card there are none, and `logread` says so with status 1: use [`dmesg`](../dmesg/README.md), which shows
 the last messages of the system from memory.

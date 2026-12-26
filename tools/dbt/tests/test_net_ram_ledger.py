@@ -274,7 +274,7 @@ def _peak_slots(script: dict, stop_after_rms: int) -> tuple[int, int]:
         peak = max(peak or 0, live)
         if cmd == "kill":
             background.discard(words[1])
-        elif cmd == "stop":
+        elif cmd == "service" and words[2] == "stop":
             background.discard(words[1])
             stopped.add(words[1])
         if cmd == "rm":

@@ -1,6 +1,6 @@
 /*
  * killall — send a signal (TERM by default) to every running app of a name. A service
- * with a restart policy is relaunched as after any exit; `stop NAME` ends it for good.
+ * with a restart policy is relaunched as after any exit; `service NAME stop` ends it for good.
  */
 
 #include <string.h>

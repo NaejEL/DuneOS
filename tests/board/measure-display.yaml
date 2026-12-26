@@ -22,7 +22,7 @@ steps:
   - kind: sleep
     seconds: 20
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: any
   - kind: run
     command: echo census > /tmp/measure.ctl
