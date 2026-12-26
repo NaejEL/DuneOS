@@ -78,8 +78,8 @@ if(CONFIG_DUNEOS_DRV_I2S)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s.c")
 endif()
 
-if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_adc.c")
+if(CONFIG_DUNEOS_HAL_ADC)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_adc_idf.c")
 endif()
 
 # HAL-LL-01 LL-6 comparison builds, never a shipped image: DUNEOS_HAL_UART_BACKEND=idf in the
@@ -224,7 +224,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c (SPI SD)
     esp_driver_sdmmc    # kernel/duneos_kernel/src/vfs.c (SDMMC SD, boards that declare it)
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
-    esp_adc             # hal_adc.c
+    esp_adc             # hal_adc_idf.c
     esp_timer           # hal_time.c
     esp_hal_ledc        # hal_pwm.c:15 (hal/ledc_ll.h)
     esp_driver_i2s      # hal_i2s.c

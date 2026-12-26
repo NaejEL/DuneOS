@@ -112,7 +112,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |
 | `arch/xtensa_esp32/hal/hal_exec_ram.c` | inc | HAL | port | reserves the plain ESP32's IRAM-only range from the heap for the loader's exec pool; a target with no instruction-only RAM returns -ENOTSUP |
 | `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c` |
-| `arch/xtensa_esp32s3/hal/hal_adc.c` | api, inc | HAL | port | ADC unit and channel map differ; keep unit ids 1-based |
+| `arch/xtensa_esp32s3/hal/hal_adc.c` | api, cfg, inc, isa | HAL | port | the one-shot read on `hal/adc_ll.h`, any unit and channel, for the ESP32 and the ESP32-S3; ADC unit and channel map differ; keep unit ids 1-based |
+| `arch/xtensa_esp32s3/hal/hal_adc_idf.c` | api, inc | HAL | port | the driver-based backend: `DUNEOS_HAL_ADC_BACKEND=idf` for the comparison, and the RISC-V chips |
 | `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | PCNT API unchanged; copy (its pad reads and wake levels go through `hal_gpio.h` and a private wake-level header, no `driver/gpio.h`) |
 | `arch/xtensa_esp32s3/hal/hal_flash.c` | api, inc | HAL | port | `esp_partition` read/write/erase of a named data partition, the LittleFS medium (VFS-NATIVE-01 S4); the P4 has the same API, copy |
 | `arch/xtensa_esp32s3/hal/hal_gpio.c` | api, cfg, inc | HAL | port | GPIO register layer (`hal/gpio_ll.h`, `hal/rtc_io_ll.h`) through `ll_idf.h`, no `driver/gpio.h`; DuneOS is the one owner of the GPIO interrupt (own handler table, `ll_intr_alloc`); compiled for the S3, the ESP32 and, through `arch/riscv32`, the P4 (`SOC_GPIO_SUPPORT_PIN_HYS_FILTER`); pin ranges from `GPIO_IS_VALID_*` |
@@ -139,7 +140,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_uart_idf.c` | api, inc | HAL | port | the previous UART-driver backend, built only for the comparison; deleted by a later stage |
 | `arch/xtensa_esp32s3/hal/hal_uart_probe.c` | api, cfg, inc | HAL | port | comparison probe: reads the UART registers back and times a line; never shipped |
 | `arch/xtensa_esp32s3/hal/ll_pad.h` | cfg, inc | HAL | port | the pad calls of the HAL files: ESP-IDF's, except on the ESP32-P4's connector pads (GPIO24-27) while the PHYs are swapped, where only the IO MUX field is written (a USB controller's pad bit is never touched); `CONFIG_IDF_TARGET_ESP32P4` branch |
-| `arch/xtensa_esp32s3/hal/ll_idf.h` | api, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation; another SDK writes its own |
+| `arch/xtensa_esp32s3/hal/ll_idf.h` | api, cfg, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation, ADC lock, power and calibration; another SDK writes its own |
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the WiFi HAL over `esp_wifi_*` and `esp_wifi_internal_*`; how the driver comes up is `wifi_backend.h`; no on-chip radio on the P4, so an esp_hosted/companion backend replaces it |
 | `arch/xtensa_esp32s3/hal/hal_wifi_idf.c` | api, inc | HAL | port | the driver through ESP-IDF's `esp_wifi` wrapper and event loop: the plain ESP32, the C3 and the comparison build |
 | `arch/xtensa_esp32s3/hal/wifi_backend.h` | api, inc | HAL | port | what `hal_wifi.c` asks of the two ways to bring the driver up |
@@ -238,6 +239,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 `port`:
 
 - [ ] `arch/xtensa_esp32s3/hal/hal_adc.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_adc_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_encoder.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_flash.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_gpio.c`

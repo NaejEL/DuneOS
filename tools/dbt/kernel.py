@@ -223,6 +223,11 @@ def cmd_flash_kernel(args) -> None:
     if isinstance(conformance, str) and getattr(plugin, "USES_SDKCONFIG", True):
         sys.exit(f"ERROR: --conformance={conformance}: images are named only on the bare RP2350 image; "
                  "this board has one conformance build (--conformance).")
+    riscv = getattr(args, "arch", "arm") == "riscv"
+    if riscv and not getattr(plugin, "SUPPORTS_RISCV", False):
+        sys.exit(f"ERROR: --arch is not available on {board}: its chip ({cpu}) has one kind of core.")
+    if riscv and not ram_load:
+        sys.exit("ERROR: --arch riscv needs --ram: the RISC-V images run from SRAM and write nothing to flash.")
     if conformance and not getattr(plugin, "USES_SDKCONFIG", True) and not ram_load:
         sys.exit("ERROR: --conformance on this board needs --ram: the test images run from SRAM and "
                  "write nothing to flash.")
@@ -241,6 +246,8 @@ def cmd_flash_kernel(args) -> None:
                (f"conformance-{conformance}" if isinstance(conformance, str) and conformance != "clauses" else CONFORMANCE_VARIANT) if conformance else
                NO_PSRAM_EXEC_VARIANT if no_psram_exec
                else (f"net-{net_tune}" if net_tune else measure_variant(measure, cpu_trial)))
+    if riscv:
+        variant = f"{variant}-riscv" if variant else "riscv"
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
@@ -289,6 +296,8 @@ def cmd_flash_kernel(args) -> None:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
         build_kwargs = ({"conformance": conformance}
                         if conformance and not uses_sdkconfig else {})
+        if riscv:
+            build_kwargs["arch"] = "riscv"
         rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")

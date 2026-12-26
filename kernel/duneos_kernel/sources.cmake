@@ -179,6 +179,10 @@ if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
                                    "src/drivers/battery/battery_math.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_IIO_ADC)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/adc/drv_iio_adc.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/drv_spi.c" "src/drivers/spidev_msg.c")
 endif()

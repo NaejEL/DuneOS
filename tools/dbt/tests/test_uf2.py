@@ -10,9 +10,10 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).parent))
 
 from dbt import uf2  # noqa: E402
-from rp2350_image_fixture import built_image, neutral_tools  # noqa: E402,F401
+from rp2350_image_fixture import built_image, built_riscv_image, neutral_tools  # noqa: E402,F401
 
 IMAGE_DEF = struct.pack("<5I", 0xFFFFDED3, 0x10210142, 0x000001FF, 0x00000000, 0xAB123579)
+RISCV_IMAGE_DEF = struct.pack("<5I", 0xFFFFDED3, 0x11010142, 0x000001FF, 0x00000000, 0xAB123579)
 
 
 def test_blocks_are_256_byte_payloads_with_the_rp2350_family():
@@ -47,11 +48,11 @@ def test_a_broken_file_is_refused_by_the_decoder():
         uf2.decode(good[:-4] + bytes(4))
 
 
-def _checked(path: Path, in_flash: bool) -> list[dict]:
+def _checked(path: Path, in_flash: bool, family: int = 0xE48BFF59) -> list[dict]:
     blocks = uf2.decode(path.read_bytes())
     assert blocks
     for n, b in enumerate(blocks):
-        assert b["size"] == 256 and b["family"] == 0xE48BFF59 and b["number"] == n
+        assert b["size"] == 256 and b["family"] == family and b["number"] == n
         lo, hi = (uf2.FLASH_BASE, uf2.FLASH_END) if in_flash else (uf2.SRAM_BASE, uf2.SRAM_END)
         assert lo <= b["address"] and b["address"] + 256 <= hi
     return blocks
@@ -70,6 +71,17 @@ def test_the_ram_uf2_holds_the_vector_table_first_and_the_image_def(built_image)
     sp, reset = struct.unpack_from("<II", blocks[0]["data"])
     assert sp == 0x20081000 and reset & 1 and uf2.SRAM_BASE <= reset < uf2.SRAM_END
     assert b"".join(b["data"] for b in blocks).find(IMAGE_DEF) >= 0
+
+
+def test_the_riscv_image_starts_with_code_and_writes_only_sram(built_riscv_image):
+    """The boot ROM picks the RISC-V cores from the family id and enters the image at its lowest address."""
+    blocks = _checked(built_riscv_image / "bare_ram.uf2", False, 0xE48BFF5A)
+    assert blocks[0]["address"] == uf2.SRAM_BASE
+    data = b"".join(b["data"] for b in blocks)
+    assert struct.unpack_from("<I", data)[0] == 0x30047073   # csrci mstatus, 8
+    assert data.find(RISCV_IMAGE_DEF) % 4 == 0
+    assert data.find(IMAGE_DEF) < 0
+    assert not (built_riscv_image / "bare_flash.uf2").exists()
 
 
 def test_the_elf_and_both_uf2_files_are_built(built_image):

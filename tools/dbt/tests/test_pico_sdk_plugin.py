@@ -65,6 +65,8 @@ def test_pins_match_the_specification():
         "aaaa8060c914851a3e5ee1ba82cc3d6f80972f90638a05c6e823a37557a33758"
     assert pins["qemu-arm"]["hosts"]["linux-x64"]["sha256"] == \
         "203dc2c71e25fcf97b95181328e9b888cc8092ff404bffd4d267b9defabcb698"
+    assert pins["qemu-riscv"]["hosts"]["linux-x64"]["sha256"] == \
+        "7cd69277dcf32bb024351ea225d549577713302cc5141444bad12836d5967b8c"
     assert pins["pico-sdk"]["hosts"]["any"]["sha256"] == \
         "4cd9f1f36feb34b6853ca866b5e0d977e3d344a361b9b7c94ae383693303591a"
 
@@ -154,18 +156,29 @@ def test_only_the_rp2350_plugin_offers_ram_load_and_conformance():
     assert not getattr(esp_idf, "SUPPORTS_CONFORMANCE", False)
 
 
-def test_ram_load_is_refused_on_an_esp_idf_board_through_the_cli(monkeypatch, capsys):
+def _refusal(monkeypatch, capsys, plugin, board, cpu, *flags):
     from dbt import cli, kernel
-    from dbt.toolchain import esp_idf
-    monkeypatch.setattr(kernel, "ensure_board", lambda console=None: "m5stack-cardputer")
+    monkeypatch.setattr(kernel, "ensure_board", lambda console=None: board)
     monkeypatch.setattr(kernel, "run_bspgen", lambda board, console=None: True)
-    monkeypatch.setattr(kernel, "get_board_plugin",
-                        lambda: (esp_idf, "xtensa", "esp32s3", {}))
-    monkeypatch.setattr(esp_idf, "find_toolchain_root", lambda: Path("/nonexistent-idf"))
-    monkeypatch.setattr(esp_idf, "write_toolchain_path_marker", lambda root: None)
+    monkeypatch.setattr(kernel, "get_board_plugin", lambda: (plugin, "", cpu, {}))
+    monkeypatch.setattr(plugin, "find_toolchain_root", lambda: Path("/nonexistent-tools"))
+    monkeypatch.setattr(plugin, "write_toolchain_path_marker", lambda root: None)
     monkeypatch.setattr(kernel, "DUNEOS_ROOT", Path("/nonexistent-repo"))
     with pytest.raises(SystemExit) as stop:
-        cli.main(["flash", "kernel", "--build-only", "--ram"])
-    message = str(stop.value) + capsys.readouterr().err
+        cli.main(["flash", "kernel", "--build-only", *flags])
+    return str(stop.value) + capsys.readouterr().err
+
+
+def test_the_riscv_cores_are_offered_on_the_rp2350_only_and_from_ram_only(monkeypatch, capsys):
+    from dbt.toolchain import esp_idf
+    assert "--arch riscv needs --ram" in _refusal(
+        monkeypatch, capsys, pico_sdk, "waveshare-rp2350-lcd-147", "rp2350", "--arch", "riscv")
+    assert "--arch is not available on m5stack-cardputer" in _refusal(
+        monkeypatch, capsys, esp_idf, "m5stack-cardputer", "esp32s3", "--arch", "riscv")
+
+
+def test_ram_load_is_refused_on_an_esp_idf_board_through_the_cli(monkeypatch, capsys):
+    from dbt.toolchain import esp_idf
+    message = _refusal(monkeypatch, capsys, esp_idf, "m5stack-cardputer", "esp32s3", "--ram")
     assert "--ram is not available on m5stack-cardputer" in message
     assert "esp32s3" in message

@@ -503,13 +503,18 @@ ioctl, 16 calls per full scan.
 ## `/sys` and `/proc`
 
 `src/vfs/vfs_attrfs.c` is one small engine, mounted twice by `vfs_pseudo.c`: `/sys`
-(`vfs_sysfs.c`: `class/power_supply/battery` and `class/backlight/backlight0`) and `/proc`
+(`vfs_sysfs.c`: `class/power_supply/battery`, `class/backlight/backlight0` and `bus/iio/devices`) and `/proc`
 (`vfs_procfs.c`: `meminfo`, `mounts`, `net/route` and `<pid>/status`, the pid being the supervisor's own process number, the one `ps` prints and `kill` takes). The `/proc` directory walk keeps the last pid it returned and asks the supervisor for the smallest running pid above it (`duneos_supervisor_next_pid`), under the slot lock for that one call only: it allocates nothing, has no process limit, and a birth or a death between two `readdir` calls cannot repeat a pid or skip one that lives throughout (the way Linux's `next_tgid` walks). A pid name has up to ten digits, the whole range the counter hands out; it wraps from `INT_MAX` to 2. A node is a row of a const table in flash; its provider renders one text line when the
 file is read, so nothing is stored per node, and each instance holds 6 open handles. A driver adds an
 attribute by registering an ops table (`duneos_sysfs_power_supply_register`,
 `duneos_sysfs_backlight_register`), never a `/dev` node. The permission rows are in `fs_perm.c`
 (`sys_node_perm`, `proc_node_perm`); a path with no row is refused
 ([ADR 084](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/084-sysfs-and-proc-attribute-tree.md)).
+
+`/sys/bus/iio/devices/iio:deviceN` is one ADC unit: `in_voltageC_raw` is a sample of channel C and
+`in_voltageC_input` the calibrated millivolts at its pin. Only the ADC battery's channel and the ADC pins of
+`pin_groups` are there; a pin group is taken for the time of a read, which fails with `EBUSY` while a UART or an
+I2C bus holds it.
 
 ## Wake locks and deep sleep
 

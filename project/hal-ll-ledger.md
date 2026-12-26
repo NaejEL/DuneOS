@@ -139,6 +139,10 @@ The static RAM of the Core does not move because ESP-IDF's console file still li
 
 A DuneOS driver needs one semaphore and the shared interrupt (88 + 68 = 156 B); its position in the frame fits in the static table `hal_ledstrip.c` already has. That table grows by about as much (4 slots of about 24 B) as the 89 B of driver statics that leave. Everything but the vector descriptor goes back at the close. `hal_ir.c` uses the same channels and moves in the same stage, on the CardPuter and the T-Embed.
 
+### LL-2 ADC, result of the build (2026-12-26)
+
+CardPuter against the previous driver: kernel image 1201184 to 1199232 B (-1952), `.dram0.bss` -32 B, IRAM equal. Heap about -200 B, computed. The T-Embed links none of it. With the `/sys/bus/iio` attributes the image is 1200432 B, static RAM unchanged.
+
 ## Order of the later stages, by RAM returned (Core first)
 
 1. LL-5 I2C (1380 B), LL-6 UART (1116 B), then LL-4 RMT (88 B at idle, 648 B while a strip is open). The three wait for OSAL-05 stage D.

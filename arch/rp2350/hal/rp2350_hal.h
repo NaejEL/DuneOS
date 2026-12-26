@@ -58,7 +58,7 @@ void *rp2350_rom_lookup(uint16_t code, uint16_t flags);
 int rp2350_rom_reboot(uint32_t flags, uint32_t delay_ms, uint32_t p0, uint32_t p1);
 
 #if defined(__riscv)
-#define RP2350_ROM_LOOKUP_ADDR 0x00007df8u
+#define RP2350_ROM_LOOKUP_ADDR 0x00007dfau
 #define RP2350_ROM_FUNC_FLAG   0x0001u
 #else
 #define RP2350_ROM_LOOKUP_ADDR 0x00000016u

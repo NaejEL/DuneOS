@@ -2,7 +2,7 @@
 #ifndef DUNEOS_DSCHED_CHIP_H
 #define DUNEOS_DSCHED_CHIP_H
 
-#define DSCHED_ARM_CORES 2u
+#define DSCHED_CHIP_CORES 2u
 
 extern unsigned dsched_compile_core;
 static inline unsigned dsched_port_core_id(void) { return dsched_compile_core; }

@@ -168,6 +168,7 @@ EXCLUDED_SEGMENTS = {
     "DEV": _SUBSYSTEM, "DISPLAY": _SUBSYSTEM, "ENCODER": _SUBSYSTEM,
     "ETH": _SUBSYSTEM, "ETHERNET": _SUBSYSTEM, "FLASH": _SUBSYSTEM,
     "GPIOCHIP": _SUBSYSTEM, "I2C": _SUBSYSTEM, "I2C0": _SUBSYSTEM,
+    "IIO": _SUBSYSTEM,
     "INPUT": _SUBSYSTEM, "KB": _SUBSYSTEM, "KEYBOARD": _SUBSYSTEM,
     "LED": _SUBSYSTEM, "MATRIX": _SUBSYSTEM, "MTP": _SUBSYSTEM,
     "OTG": _SUBSYSTEM, "PHY": _SUBSYSTEM, "PSRAM": _SUBSYSTEM,
@@ -308,7 +309,7 @@ WAIVERS = (
     ),
     Waiver(
         "arch/rp2350/hal/rp2350_hal.h",
-        "RP2350_ROM_LOOKUP_ADDR", "0x00007df8",
+        "RP2350_ROM_LOOKUP_ADDR", "0x00007dfa",
         "False positive: a fact of the RP2350 chip, not of a board: where the RISC-V boot ROM keeps its function lookup "
         "(datasheet section 5.4.1); the board YAML cannot change it.",
     ),

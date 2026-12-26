@@ -311,4 +311,6 @@ test_dlog_ring
 test_sh_restricted
 /gpio_stage/
 /build_hal_ll_uart/
+/build_hal_ll_adc/
 test_measure
+test_iio_adc

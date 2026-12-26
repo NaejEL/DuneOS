@@ -15,7 +15,7 @@
 #include "duneos/osal.h"
 #include "stdio.h"
 
-extern uint32_t __vectors_core1[];
+extern uint8_t __heap_start[];
 extern uint8_t __kept_start[];
 
 FILE shim_stdout = { 1 };
@@ -95,7 +95,11 @@ static uint32_t g_saved_mask[2];
 static void heap_lock(void)
 {
     uint32_t primask;
+#ifdef __riscv
+    __asm__ volatile("csrrci %0, mstatus, 8" : "=r"(primask) : : "memory");
+#else
     __asm__ volatile("mrs %0, primask\n\tcpsid i" : "=r"(primask) : : "memory");
+#endif
     while (atomic_exchange_explicit(&g_lock, 1u, memory_order_acquire) != 0u) {
     }
     g_saved_mask[*(volatile uint32_t *)(uintptr_t)0xD0000000u & 1u] = primask;
@@ -105,15 +109,18 @@ static void heap_unlock(void)
 {
     uint32_t primask = g_saved_mask[*(volatile uint32_t *)(uintptr_t)0xD0000000u & 1u];
     atomic_store_explicit(&g_lock, 0u, memory_order_release);
+#ifdef __riscv
+    __asm__ volatile("csrs mstatus, %0" : : "r"(primask & 8u) : "memory");
+#else
     if ((primask & 1u) == 0u) {
         __asm__ volatile("cpsie i" : : : "memory");
     }
+#endif
 }
 
 static void heap_init(void)
 {
-    /* core 1's vector table is the last object of the data region (68 words). */
-    uintptr_t a = ((uintptr_t)(__vectors_core1 + 68u) + 15u) & ~(uintptr_t)15u;
+    uintptr_t a = ((uintptr_t)__heap_start + 15u) & ~(uintptr_t)15u;
     g_first = (blk_t *)a;
     g_first->size = (size_t)((uintptr_t)__kept_start - a) - HDR;
     g_first->free = 1u;

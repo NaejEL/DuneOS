@@ -1,14 +1,19 @@
 # Image 0 of a board session (SPEC-SCHED-02): the checks QEMU could not show, one line each, before any suite. It
 # built by `dbt flash kernel --ram --conformance=bringup`.
 inc lib/sched/include
-inc arch/arm_cortex_m/sched/include
-inc arch/arm_cortex_m/sched
+inc.arm arch/arm_cortex_m/sched/include
+inc.arm arch/arm_cortex_m/sched
+inc.riscv arch/riscv_hazard3/sched/include
+inc.riscv arch/riscv_hazard3/sched
 inc arch/rp2350/sched/include
 inc arch/rp2350/sched
 inc tests/host/sched/contract
-src arch/arm_cortex_m/sched/dsched_port_armv8m.c
+src.arm arch/arm_cortex_m/sched/dsched_port_armv8m.c
+src.riscv arch/riscv_hazard3/sched/dsched_port_riscv.c
+src.riscv arch/riscv_hazard3/sched/dsched_trap_riscv.S
 src arch/rp2350/sched/dsched_rp2350.c
-src arch/arm_cortex_m/sched/dsched_rp2350_arm.c
+src.arm arch/arm_cortex_m/sched/dsched_rp2350_arm.c
+src.riscv arch/riscv_hazard3/sched/dsched_rp2350_riscv.c
 src arch/rp2350/sched/dsched_ticket_lock.c
 src tests/host/sched/contract/contract_core.c
 src tests/board/rp2350/board_common.c

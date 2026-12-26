@@ -10,7 +10,7 @@
 
 #include "duneos/dsched_chip.h"
 
-#define DSCHED_NUM_CORES       DSCHED_ARM_CORES
+#define DSCHED_NUM_CORES       DSCHED_CHIP_CORES
 #define DSCHED_PORT_CTX_BYTES  128u
 #define DSCHED_STACK_ALIGN     16u
 

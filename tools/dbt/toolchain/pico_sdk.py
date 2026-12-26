@@ -1,8 +1,8 @@
 """pico-sdk toolchain plugin for dbt (SCHED-02, ADR 065).
 
-  sdk=pico-sdk, arch=arm_cortex_m   (RP2350, Cortex-M33 cores)
+  sdk=pico-sdk, arch=arm_cortex_m   (RP2350, Cortex-M33 cores; its RISC-V cores with `--arch riscv`)
 
-Neutral tools only: the xPack Arm compiler and the pico-sdk register headers, fetched and
+Neutral tools only: the xPack Arm and RISC-V compilers and the pico-sdk register headers, fetched and
 pinned by `_neutral_fetch.py` into one per-user folder. Nothing of Espressif is used and
 the PATH is never searched: a compiler found only there is reported and refused.
 
@@ -18,6 +18,7 @@ ROOT_ENV = "DUNEOS_PICO_SDK_ROOT"
 USES_SDKCONFIG = False   # no Kconfig on this chip: dbt skips the sdkconfig guard
 SUPPORTS_RAM_LOAD = True
 SUPPORTS_CONFORMANCE = True
+SUPPORTS_RISCV = True
 
 import os
 import platform
@@ -159,16 +160,23 @@ def _not_yet(what: str) -> int:
 
 
 def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
-                 sdkconfig: Path | None = None, stream=None, conformance=False) -> int:
+                 sdkconfig: Path | None = None, stream=None, conformance=False, arch: str = "arm") -> int:
     from . import _pico_image
     sdk = sdk_dir()
     if sdk is None:
         print(f"ERROR: {explain_missing()}", file=sys.stderr)
         return 1
-    tc = find_compiler("arm_cortex_m", "rp2350")
+    if arch == "riscv" and tool_dir(RISCV_TOOL) is None:
+        try:
+            nf.fetch(RISCV_TOOL)
+        except nf.FetchError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+    tc = find_compiler("riscv32" if arch == "riscv" else "arm_cortex_m", "rp2350")
     build_dir.mkdir(parents=True, exist_ok=True)
     try:
-        return _pico_image.build(board_dir, build_dir, tc, sdk, conformance=conformance, stream=stream)
+        return _pico_image.build(board_dir, build_dir, tc, sdk, conformance=conformance, stream=stream,
+                                 arch=arch)
     except _pico_image.ImageError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

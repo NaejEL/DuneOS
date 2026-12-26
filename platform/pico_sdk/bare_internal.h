@@ -23,7 +23,7 @@ uint32_t bare_uptime_ms(void);
 void bare_reboot_to_reporter(void) __attribute__((noreturn));
 void bare_report_print(const bare_report_t *r);
 
-/* Faults to order: provided by arch/arm_cortex_m/arm_inject.c. kind: 0 bad address,
+/* Faults to order: provided by the architecture (arm_inject.c, rv_inject.c). kind: 0 bad address,
  * 1 illegal instruction, 2 endless loop with interrupts masked, 3 an interrupt that recurses until its stack's limit. */
 void bare_arch_inject_fault(int kind);
 int bare_arch_irqstack_limited(void);
