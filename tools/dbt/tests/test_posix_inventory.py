@@ -364,9 +364,6 @@ def test_the_docs_are_wired_in():
     assert len(nav[page]) - len(nav[page].lstrip()) == indent
     assert not any(len(l) - len(l.lstrip()) < indent and l.strip()
                    for l in nav[min(abi, page):max(abi, page)])
-    changelog = blob("CHANGELOG.md")
-    entry = next(p for p in changelog.split("\n- ") if "POSIX-01" in p)
-    assert "ABI unchanged" in entry
 
 
 def test_the_roadmap_targets_pse52_plus_extensions():

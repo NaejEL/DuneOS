@@ -8,7 +8,7 @@ Open **g_shell** from the launcher. It needs a board with a keyboard. Type a com
 
 ## What it needs
 
-A board with a keyboard, such as the CardPuter. A board with only a wheel and buttons cannot drive it, and the launcher marks it there. It has no on-screen keyboard: the keys you type come from the board's own keyboard.
+A board with a keyboard. A board with only a wheel and buttons cannot drive it, and the launcher marks it there. It has no on-screen keyboard: the keys you type come from the board's own keyboard.
 
 ## Keys
 

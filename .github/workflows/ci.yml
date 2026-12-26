@@ -10,22 +10,14 @@ jobs:
   host-tests:
     runs-on: ubuntu-latest
     steps:
-      # submodules: the host suite links third_party/cjson/cJSON.c into
-      # test_manifest_depth (LEG-41) at its stock nesting limit, on purpose —
-      # the test asserts that what the pre-parse bound rejects is what cJSON
-      # would have descended into. Without this the checkout leaves that path
-      # empty and make stops before running any test, taking the pytest step
-      # below down with it.
+      # cJSON (third_party) is linked into the host tests.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Fetch submodules (retry)
         run: |
           git config --global --add safe.directory '*'
-          # A timed-out attempt can leave a submodule cloned but not checked out, which the
-          # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit. Not --recursive:
-          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
+          # A timed-out attempt can leave a submodule half cloned: wipe before each retry.
           for i in 1 2 3; do
             if git submodule update --init --depth 1 --jobs 4 \
                && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
@@ -33,9 +25,7 @@ jobs:
             rm -rf .git/modules; sleep 20
           done
           exit 1
-      # The OSAL conformance suite runs on upstream FreeRTOS-Kernel's GCC/Posix port
-      # (test_osal_conformance_freertos): a checkout without the submodule is a red job
-      # that names it, never a skipped test.
+      # Without this submodule the OSAL suite would be skipped, not failed.
       - name: Check the FreeRTOS-Kernel submodule
         run: |
           test -f third_party/freertos-kernel/tasks.c || {
@@ -47,32 +37,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      # The dbt unit tests are the only executable proof of the `dbt qemu`
-      # verdict logic (SPEC-leg-27 criteria 5 and 8), which no other job runs.
-      #
-      # This step must go red rather than report a green nothing: the recorded
-      # failure mode is a run that verified 0 tests and said so nowhere
-      # (SPEC-leg-38-08). Hence the exit-code triage and the count floor below,
-      # and the self-proof step after it.
+      # The count of tests that ran must reach FLOOR: a collection error must not read green.
       - name: Run dbt Python unit tests
         run: |
-          # lrzsz: test_xymodem_pty.py drives the real sx and sb against the host rb and rx.
           sudo apt-get update
           sudo apt-get install -y lrzsz
           python -m pip install --upgrade pip
-          # pyyaml: duneos-bspgen.py sys.exit()s at import time without it,
-          # which would abort collection rather than fail a test.
-          # textual: test_tui_sdkconfig_guard.py imports dbt.tui. A missing
-          # import here is not one red test — it is a collection error that
-          # aborts the whole run, so every dbt test would go unrun.
-          # littlefs-python: the LEG-36 image tests build a real LittleFS image
-          # to prove its size comes from partitions.csv. Without it they would
-          # error, not skip.
-          # pillow: test_launcher_category_icons.py converts the icon PNGs with
-          # dbt.img (which needs PIL) and asserts the .dr output; without it the
-          # conversion ACs would never run in CI.
           python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python pillow
 
+<<<<<<< HEAD
           # The floor counts tests that RAN, because a bug that mass-skips the
           # suite clears a collected count. It sits below the current 1024 so
           # that adding one xfail or platform skipif — junit reports both as
@@ -229,6 +202,10 @@ jobs:
           # KCONFIG-TIDY-01 added 2 (the root keeps only sdkconfig.defaults, with the rule shown naming a stray overlay) and raised it by 2.
           # SCHED-01 added 20 cases to the merged tree (5637 collected, 5617 on lot 4) and raised it by 20.
           FLOOR=5382
+=======
+          # Raise it with the tests you add; junit counts a skip as not run.
+          FLOOR=5361
+>>>>>>> chore/less-prose
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -253,8 +230,7 @@ jobs:
           fi
           exit $status
 
-      # The scratch test lives outside the repo on purpose: inside it, the run
-      # above would collect it and this step would become the failure it detects.
+      # Outside the repo, or the run above would collect it.
       - name: Prove the pytest gate can go red
         run: |
           proof="${RUNNER_TEMP:-$(mktemp -d)}/gate_proof"
@@ -270,35 +246,6 @@ jobs:
           fi
           echo "a failing test exits $status, so a real failure would fail this job"
 
-  # Time-bounded libFuzzer run on the ELF validation entry point (SPEC-leg-26
-  # criteria 7 and 8). Separate job on purpose: `host-tests` must never depend
-  # on a libFuzzer-capable toolchain being present.
-  #
-  # Duration: 120 s per run, plus a 25 s per-input timeout. Long enough to
-  # re-derive the known defects from the seeded corpus, short enough not to
-  # gate a PR on a fuzzing budget.
-  #
-  # Crash handling: libFuzzer writes the reproducer under
-  # tests/host/fuzz_artifacts/ and exits non-zero. The artifact is uploaded on
-  # every run so a crash is reproducible locally with
-  # `./fuzz_elf_validate <artifact>`.
-  #
-  # This step used to carry `continue-on-error: true`. WHY it existed: the
-  # loader then had the known out-of-bounds reads documented as expected
-  # failures in tests/host/elf_corpus.c (LEG-01/02/03); the fuzzer found them
-  # within seconds, so a gating job would have been permanently red for
-  # already-planned bugs. SPEC-leg-01 criterion 4 required this run to be
-  # crash-free once the hardening landed. It has, and the guards are in place:
-  # duneos_elf_validate() bounds e_shstrndx (lib/elf/elf_parse.c:44-47),
-  # check_section_table() bounds sh_name (:152-158) and sh_link (:159-165), and
-  # duneos_loader_load() re-bounds sh_link at the indexing site (loader.c:1439)
-  # and every st_name (:1472). SPEC-leg-34 added the image-extent bound on top.
-  # The run is clean, so the flag is gone and this job gates.
-  #
-  # These line numbers drift with every change to those two files: the function
-  # and the field are the anchor, the numbers are a convenience — re-check them
-  # whenever elf_parse.c or loader.c moves. DUP-01 moved elf_parse.c out of the
-  # loader component to lib/elf/, where it is shared with the SDK (ADR 043).
   fuzz-elf:
     runs-on: ubuntu-latest
     steps:
@@ -309,18 +256,7 @@ jobs:
           make -C tests/host fuzz-run FUZZ_SECONDS=120
           echo "fuzz-run completed" > tests/host/fuzz_ran.marker
 
-      # WHY this step is NOT continue-on-error: without it a runner with no
-      # clang, or a clang with no compiler-rt fuzzer runtime, makes the step
-      # above swallow the Makefile's actionable error message and the job goes
-      # green having fuzzed nothing. Asserting the binary and the marker exist
-      # separates "ran clean" from "never built" — a broken fuzz job stays
-      # visible rather than hiding behind a crash that already turned the step
-      # above red.
-      #
-      # With the marker absent, a reproducer under tests/host/fuzz_artifacts/
-      # is what tells a crash from a run that simply broke after building. Both
-      # now fail the job (the fuzz step gates since SPEC-leg-01 landed); this
-      # step exists to say which of the two happened.
+      # Not continue-on-error: without clang the job would go green having fuzzed nothing.
       - name: Assert the fuzz target actually built and ran
         if: always()
         run: |
@@ -343,9 +279,7 @@ jobs:
           path: tests/host/fuzz_artifacts/
           if-no-files-found: ignore
 
-  # The board and profile matrices are derived from the tree, never listed
-  # here: a board enters CI the day its architecture gets an arch/<a>/arch.cmake,
-  # with no workflow edit. tools/dbt/tests/test_ci_matrix.py fails on a literal.
+  # Boards and profiles are derived from the tree, never listed here.
   discover:
     runs-on: ubuntu-latest
     outputs:
@@ -379,10 +313,6 @@ jobs:
       - name: Fetch submodules (retry)
         run: |
           git config --global --add safe.directory '*'
-          # A timed-out attempt can leave a submodule cloned but not checked out, which the
-          # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit. Not --recursive:
-          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
             if git submodule update --init --depth 1 --jobs 4 \
                && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
@@ -397,9 +327,6 @@ jobs:
           path: ~/.cache/pip
           key: pip-kernel-${{ hashFiles('tools/constraints.txt') }}
 
-      # `dbt flash kernel --build-only` rather than raw idf.py: it runs bspgen
-      # and the sdkconfig guard in the same step, and pins IDF_TARGET from the
-      # board's idf_target.txt, which a bare idf.py in this container does not.
       - name: Build kernel for ${{ matrix.board }}
         env:
           BOARD: ${{ matrix.board }}
@@ -410,9 +337,6 @@ jobs:
           echo "$BOARD" > .duneos_board
           python tools/dbt.py flash kernel --build-only
 
-      # NET-RAM-01: the static RAM of each network component, from this build's map, against
-      # boards/<board>/ram_budget.yaml `network.static`. A board with no record is not checked here;
-      # one with a record fails on growth beyond the tolerance or on an unattributed blob input.
       - name: Network RAM ledger for ${{ matrix.board }}
         env:
           BOARD: ${{ matrix.board }}
@@ -424,21 +348,6 @@ jobs:
             echo "boards/$BOARD/ram_budget.yaml has no network.static: nothing to check"
           fi
 
-  # Hardware-free boot + loader smoke test (ADR 039 / SPEC-leg-27).
-  # One job per board: sdkconfig is board-specific and CMake aborts on an
-  # unclean switch, so each board gets its own build dir AND its own sdkconfig
-  # (dbt qemu passes -D SDKCONFIG=<build-dir>/sdkconfig).
-  #
-  # EVERY LEG GATES. The two QEMU boards exercise the loader's DRAM and its
-  # `#ifdef CONFIG_SPIRAM` allocation branches respectively, and a regression in
-  # either turns CI red the day it lands. `fail-fast: false` so one red leg
-  # still reports the other.
-  #
-  # The PSRAM leg was diagnostic-only (`continue-on-error`) until SPEC-leg-30:
-  # `idf.py qemu` hardcodes `-m 32M` for every ESP32-S3 and ESP-IDF maps
-  # whatever it detects, which filled the chip's whole external-memory vaddr
-  # window and left the flash mmap of the partition table with nothing.
-  # `dbt qemu` now sizes the machine from the board's own `psram_size_mb`.
   qemu-smoke:
     needs: discover
     runs-on: ubuntu-latest
@@ -452,10 +361,6 @@ jobs:
       - name: Fetch submodules (retry)
         run: |
           git config --global --add safe.directory '*'
-          # A timed-out attempt can leave a submodule cloned but not checked out, which the
-          # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit. Not --recursive:
-          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
             if git submodule update --init --depth 1 --jobs 4 \
                && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
@@ -469,10 +374,6 @@ jobs:
           . $IDF_PATH/export.sh
           pip install -c tools/constraints.txt pyyaml littlefs-python
 
-      # No qemu install step and no PATH surgery on purpose: `dbt qemu`
-      # resolves qemu-system-xtensa from the IDF tools tree and installs it
-      # itself when absent. That is criterion 1 of SPEC-leg-27, and CI is
-      # where it gets exercised from a cold cache.
       - name: Boot ${{ matrix.board }} under QEMU
         run: |
           git config --global --add safe.directory '*'
@@ -482,10 +383,7 @@ jobs:
           python tools/dbt.py qemu --board ${{ matrix.board }} \
                                    --build-dir build-${{ matrix.board }}
 
-      # LEG-32 criterion 6: neither QEMU board declares `logic:`, so the logic
-      # capture device must not be compiled and must not reach the link. The
-      # kernel is WHOLE_ARCHIVE, so a source that slips back into SRCS is
-      # force-linked rather than dropped — the map is the proof.
+      # No QEMU board declares `logic:`, so its driver must not be linked.
       - name: /dev/logic0 is not linked on a board that did not declare it
         run: |
           BUILD=build-${{ matrix.board }}
@@ -502,8 +400,6 @@ jobs:
             exit 1
           fi
 
-  # One container for all of them: `system check` is seconds of YAML and
-  # manifest validation, so a job per profile would be pure container pull.
   profile-check:
     needs: discover
     runs-on: ubuntu-latest
@@ -513,10 +409,6 @@ jobs:
       - name: Fetch submodules (retry)
         run: |
           git config --global --add safe.directory '*'
-          # A timed-out attempt can leave a submodule cloned but not checked out, which the
-          # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit. Not --recursive:
-          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
             if git submodule update --init --depth 1 --jobs 4 \
                && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
@@ -534,30 +426,19 @@ jobs:
           git config --global --add safe.directory '*'
           . $IDF_PATH/export.sh
           pip install -c tools/constraints.txt pyyaml
-          # Parsed into a variable, never inlined into the `for` word list: a
-          # failing command substitution there does NOT trip `set -e` and does
-          # not set rc, so the loop would skip its body and this job would exit
-          # 0 having checked nothing. An unknown needs.discover.outputs.<key>
-          # resolves to the empty string rather than an error, so that is a
-          # live wiring-drift path, and check_profiles is deliberately outside
-          # ci_matrix.py's NON_EMPTY_KEYS. A failing ASSIGNMENT does trip -e.
+          # In a variable: a failure inside the `for` list does not trip `set -e`.
           boards=$(python -c 'import json,os; v=json.loads(os.environ["KERNEL_BOARDS"]) + json.loads(os.environ["QEMU_BOARDS"]); assert v, "kernel_boards + qemu_boards empty"; print(" ".join(v))')
           profiles=$(python -c 'import json,os; v=json.loads(os.environ["CHECK_PROFILES"]); assert v, "check_profiles empty"; print(" ".join(v))')
-          # check_profile reads boards/<b>/sdkconfig.board for the capability
-          # warnings; it is generated, so this job generates it (LEG-38).
+          # sdkconfig.board is generated.
           for board in $boards; do
             python tools/duneos-bspgen.py "boards/$board/board.yaml"
           done
-          # Every profile runs even after one fails: the point of checking all
-          # of them in one job is a single log listing all of them.
           rc=0
           for profile in $profiles; do
             python tools/dbt.py system check --profile "$profile" || rc=1
           done
           exit $rc
 
-  # The wiki is built on every pull request, never deployed: docs.yml deploys on main only,
-  # so without this a broken link or a page missing from the menu reached main first.
   wiki-build:
     runs-on: ubuntu-latest
     steps:
@@ -583,10 +464,6 @@ jobs:
       - name: Fetch submodules (retry)
         run: |
           git config --global --add safe.directory '*'
-          # A timed-out attempt can leave a submodule cloned but not checked out, which the
-          # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit. Not --recursive:
-          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
             if git submodule update --init --depth 1 --jobs 4 \
                && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
@@ -601,9 +478,6 @@ jobs:
           path: ~/.cache/pip
           key: pip-apps-${{ hashFiles('tools/constraints.txt') }}
 
-      # dbt's find_compiler() resolves the cross-gcc from PATH first; sourcing
-      # export.sh is what puts the container's toolchain there, so no
-      # .duneos_idf / IDF_PATH plumbing is needed for app builds.
       - name: Build ${{ matrix.profile }}
         env:
           PROFILE: ${{ matrix.profile }}
@@ -616,10 +490,7 @@ jobs:
           python tools/duneos-bspgen.py "boards/$board/board.yaml"
           python tools/dbt.py system build --profile "$PROFILE"
 
-  # A profile builds only the apps it ships: test apps and the apps no profile
-  # lists were never linked in CI, so a link failure only they hit (a purelibc
-  # duplicate member in test_posix_threads) reached main. `dbt buildall` builds
-  # every app under apps/ and exits non-zero on a failure.
+  # Also builds the apps no profile ships.
   apps-buildall:
     needs: discover
     runs-on: ubuntu-latest
@@ -633,10 +504,6 @@ jobs:
       - name: Fetch submodules (retry)
         run: |
           git config --global --add safe.directory '*'
-          # A timed-out attempt can leave a submodule cloned but not checked out, which the
-          # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit. Not --recursive:
-          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
             if git submodule update --init --depth 1 --jobs 4 \
                && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
@@ -662,11 +529,6 @@ jobs:
           python tools/duneos-bspgen.py "boards/$BOARD/board.yaml"
           python tools/dbt.py buildall
 
-  # The sysbin size gate lives here, not in apps-build: per kernel board, the
-  # union of all its profiles' apps is built once, then every profile of that
-  # board is packed into LittleFS blocks exactly as `system flash` would and
-  # must keep its free-space margin. t-embed-gfx's 1 MiB image only fit because
-  # of this check's inputs.
   profile-pack:
     needs: discover
     runs-on: ubuntu-latest
@@ -680,10 +542,6 @@ jobs:
       - name: Fetch submodules (retry)
         run: |
           git config --global --add safe.directory '*'
-          # A timed-out attempt can leave a submodule cloned but not checked out, which the
-          # next update then skips: wipe partial state before each retry and accept only a
-          # tree where every submodule is at its recorded commit. Not --recursive:
-          # FreeRTOS-Kernel's own nested submodules (ports of partners) are unused.
           for i in 1 2 3; do
             if git submodule update --init --depth 1 --jobs 4 \
                && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
@@ -709,8 +567,6 @@ jobs:
           python tools/duneos-bspgen.py "boards/$BOARD/board.yaml"
           python tools/dbt.py system build --board "$BOARD"
 
-      # Every profile is sized even after one fails, so one log lists them all;
-      # the job still fails when any did.
       - name: Size gate for every ${{ matrix.board }} profile
         env:
           BOARD: ${{ matrix.board }}

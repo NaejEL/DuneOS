@@ -47,7 +47,7 @@ On a board with a wheel, press Enter on the Input panel to edit it, move to a ch
 
 Choosing `board` again puts the original behaviour back. Settings follows the change at once. Apps that are already running keep what they started with, and pick the new value up the next time they start. A very short hold time makes a slow ordinary press count as a hold; if that happens, choose `board` again.
 
-A board with no wheel, such as the CardPuter, shows the panel as a read-only list: whether there is a keyboard, how many buttons and wheels there are, and the control for each action.
+A board with no wheel shows the panel as a read-only list: whether there is a keyboard, how many buttons and wheels there are, and the control for each action.
 
 ## See also
 

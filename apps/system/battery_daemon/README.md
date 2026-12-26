@@ -2,9 +2,7 @@
 
 Reads the battery gauge of the board every two seconds, for the status bar and the apps.
 
-It is for boards that have a gauge chip, such as the T-Embed and the M5Stack Core. Their images start it at boot,
-and you have nothing to do. A board that measures its battery without a chip, such as the CardPuter, does not need
-it.
+It is for boards that have a gauge chip, and starts at boot.
 
 ## Example
 

@@ -1,10 +1,10 @@
 # radar
 
-Shows what an HLK-LD2450 mmWave radar sensor sees as a radar screen: up to three moving targets on a 120 degree wedge, with their distance, angle and speed. It is made for the CardPuter with the sensor on its Grove port, and it is opened from the launcher. Without the sensor it still starts, in a demo mode that draws made-up targets.
+Shows what an HLK-LD2450 mmWave radar sensor sees as a radar screen: up to three moving targets on a 120 degree wedge, with their distance, angle and speed. It is opened from the launcher. Without the sensor it still starts, in a demo mode that draws made-up targets.
 
 ## Example
 
-Plug the LD2450 into the CardPuter's Grove port (the board's transmit pin G2 goes to the sensor's RX, the board's receive pin G1 comes from the sensor's TX) and open **radar**. The scope fills the left of the screen with range arcs, bearing lines and a sweeping line, and the panel on the right gives the details.
+Wire the LD2450 to the board's serial port (transmit to the sensor's RX, receive to its TX) and open **radar**. The scope fills the left of the screen with range arcs, bearing lines and a sweeping line, and the panel on the right gives the details.
 
 The first line says where the data comes from and the range of the scope. Each target `T1` to `T3` has a row with its distance in metres, its angle from straight ahead (negative to the left) and its speed in kilometres per hour, with a sign. A target that disappears shows `---`. A short trail follows each target.
 
