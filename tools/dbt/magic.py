@@ -157,6 +157,9 @@ EXCLUDED_SEGMENTS = {
     "SYSBIN": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "USERDATA": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "RP2350": "the chip's name, which prefixes the constants of arch/rp2350: chip facts, waived by name where the sweep finds one",
+    "BOOT": _SUBSYSTEM + "; the BOOT key of an RP2350", "KEY": _SUBSYSTEM, "SHORT": _STRUCTURAL + "; a kind of press",
+    "LONG": _STRUCTURAL + "; a kind of press, the MS beside it fires", "DOUBLE": _STRUCTURAL + "; a kind of press",
+    "WORDS": _FLAG, "LARGE": _FLAG, "POOL": _FLAG + "; DUNEOS_LARGE_POOL is 1 where the launcher gets a large heap",
     "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
     "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
     "RIGHT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
@@ -291,6 +294,16 @@ class Waiver:
 # entry that no longer matches a finding — the list can only shrink by fixing
 # the code, and it cannot carry dead weight.
 WAIVERS = (
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_cst3530.c",
+        "CST_I2C_ADDR", "0x58",
+        "False positive: a fact of the Hynitron CST3530, which has this one address; a board cannot change it.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_cst3530.c",
+        "CST_OLD_ADDR", "0x1A",
+        "False positive: the one address of the CST328, looked at only to name the chip in the log.",
+    ),
     Waiver(
         "kernel/duneos_kernel/src/drivers/input/touch_ft6236.c",
         "FT_I2C_ADDR", "0x38",
@@ -513,7 +526,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 34
+WAIVER_COUNT = 36
 
 
 @dataclass(frozen=True)

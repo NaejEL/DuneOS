@@ -11,7 +11,7 @@ app.
 
 | | Keyboard (CardPuter) | Wheel (T-Embed) | Three buttons (M5Stack Core) | Touch screen (T-Watch, RP2350 2.8 inch) | One button (RP2350 1.47 inch) |
 | --- | --- | --- | --- | --- | --- |
-| Previous / next | Arrow keys | Turn the wheel | Left / right button | Slide the row | Press BOOT: next |
+| Previous / next | Arrow keys | Turn the wheel | Left / right button | Slide the row | Press BOOT: next, and the first again after the last |
 | Open | Enter | Press the wheel | Middle button | Tap | Hold BOOT half a second |
 | Back | Esc | Side button | Hold the left or right button | Slide right from the left edge, or the side button of the T-Watch | Press BOOT twice |
 | Menu | | Hold the wheel | Hold the middle button | Keep the finger still, then lift it | |

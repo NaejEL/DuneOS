@@ -317,6 +317,16 @@ def test_each_press_of_the_boot_key_is_a_key_of_its_own():
     assert gpio_buttons(boot_board()) == []
 
 
+def test_an_app_knows_that_a_board_only_goes_forward():
+    def header(board):
+        lines = []
+        boardgen._input_dev_block(board, lines)
+        return "\n".join(lines)
+    assert "DUNEOS_INPUT_ONE_WAY" in header(boot_board())
+    assert "DUNEOS_INPUT_ONE_WAY" not in header(boot_board(intent_double="PREV"))
+    assert "DUNEOS_INPUT_ONE_WAY" not in header({"cpu": "esp32s3", "encoder": {"a_pin": 4, "b_pin": 5}})
+
+
 def test_the_boot_key_may_say_only_one_thing():
     board = {"cpu": "rp2350", "buttons": [{"pin": "boot", "intent": "VALIDATE"}]}
     assert [k["intent"] for k in topology(board)["keys"]] == ["VALIDATE"]

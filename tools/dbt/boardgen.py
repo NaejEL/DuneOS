@@ -21,7 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import board_facts
-from .input_map import boot_key, has_source
+from .input_map import boot_key, has_source, reachable_intents, topology
 
 
 def _flatten(board_cfg: dict) -> dict:
@@ -98,6 +98,9 @@ def _input_dev_block(board: dict, lines: list[str]) -> None:
         lines.append('#define DUNEOS_INPUT_DEV         "/dev/input/event0"')
         if board.get("touch"):
             lines.append("#define DUNEOS_HAVE_TOUCH        1")
+        reach = reachable_intents(topology(board))
+        if "NEXT" in reach and "PREV" not in reach:
+            lines.append("#define DUNEOS_INPUT_ONE_WAY     1")
         if boot_key(board):
             lines.append("#define DUNEOS_HAVE_BOOT_KEY     1")
         lines.append("")

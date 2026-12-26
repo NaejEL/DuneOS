@@ -79,7 +79,7 @@ TESTS += test_pinmux test_drv_i2c_ungrouped
 TESTS += test_axp202 test_axp202_battery
 
 # Touch: controller, event ring, gestures; the carousel under a finger
-TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_btn_click test_spidev_msg_words test_ui_carousel_drag test_evtest_fmt_touch
+TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_btn_click test_ui_one_way test_spidev_msg_words test_ui_carousel_drag test_evtest_fmt_touch
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -382,6 +382,10 @@ test_gfx_backends: test_gfx_backends.c $(ROOT)/sdk/display/gfx_backends.h \
                    $(ROOT)/sdk/display/gfx_priv.h tassert.h nofb0/_board.h
 	$(CC) $(CFLAGS) -Inofb0 -I$(ROOT)/sdk/display -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_backends.c -o $@
+
+test_ui_one_way: test_ui_one_way.c $(ROOT)/sdk/ui/ui_action_menu.c $(ROOT)/sdk/ui/include/duneos/ui_step.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_INPUT_ONE_WAY=1 -I$(ROOT)/sdk/ui/include -I$(KINC) test_ui_one_way.c \
+	    $(ROOT)/sdk/ui/ui_action_menu.c -o $@
 
 test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
                      $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \
