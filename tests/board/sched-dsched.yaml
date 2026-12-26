@@ -1,0 +1,55 @@
+# The kernel on DuneOS's own scheduler (`dbt flash kernel --sched dsched`), on the image the board already has:
+#   dbt shell script tests/board/sched-dsched.yaml --usb <path>
+# It writes nothing on the SD card and nothing in /data. Run it on the FreeRTOS kernel too, for the figures of free and
+# /proc/meminfo at the same point: the two kernels differ in their scheduler only.
+description: Boots, tasks, pipes, Ctrl-C, timing, SD and flash reads on DuneOS's own scheduler, and the free heap.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect: ['^MemFreeBytes: +\d+ B$', '^MemLargest: +\d+ kB$']
+  - kind: run
+    command: free
+    status: 0
+  - kind: run
+    command: ps
+    status: 0
+  - kind: run
+    command: ls /bin | wc -l
+    status: 0
+    expect: ['^\d+$']
+  - kind: run
+    command: ls /sd
+    status: 0
+  - kind: run
+    command: cat /bin/ls.dap | sha256sum
+    status: 0
+  - kind: run
+    command: echo first > /tmp/s; cat /tmp/s; rm /tmp/s
+    status: 0
+    expect: ['^first$']
+  - kind: run
+    command: sleep 5; echo slept
+    status: 0
+    timeout: 12
+    expect: ['^slept$']
+  # The stacks' line and the end of the trial minute (three failed starts would otherwise end in download mode).
+  - kind: run
+    command: sleep 60; echo steady
+    status: 0
+    timeout: 75
+    expect: ['^steady$']
+  - kind: klog
+    this_boot: true
+    save: sched-dsched-klog-1.txt
+  - kind: reboot
+    timeout: 120
+  - kind: run
+    command: echo boot-2; free
+    status: 0
+    expect: ['^boot-2$']
+  - kind: klog
+    this_boot: true
+    save: sched-dsched-klog-2.txt

@@ -107,6 +107,8 @@ void dsched_xtensa_line(unsigned line);
 void dsched_xtensa_hold(void);
 void dsched_xtensa_release(void);
 bool dsched_xtensa_is_held(void);
+/* Before each switch: stops the chip if the flash cannot be read, because the next task may run from it. */
+void dsched_xtensa_check_switch(void);
 /* This task's thread-local storage: takes its room under `top`, returns the new top. */
 uintptr_t dsched_xtensa_tls(uintptr_t top, uint32_t *threadptr);
 /* Set once the core has left the stack it started on. */

@@ -2,6 +2,7 @@
 #include "boot_guard.h"
 
 #include "duneos/klog.h"
+#include "rtos_internal.h"
 #include "duneos/osal.h"
 
 #include "esp_attr.h"
@@ -62,6 +63,7 @@ ESP_SYSTEM_INIT_FN(boot_guard_start, SECONDARY, BIT(0), 1)
 static void settle(void *arg)
 {
     (void)arg;
+    rtos_report_stacks();
     if (!boot_guard_settle(&s_record, tud_mounted == NULL || tud_mounted())) {
         klog_e("sched", "no PC has configured the USB device: this start counts as failed");
         esp_system_abort("unreachable over USB");

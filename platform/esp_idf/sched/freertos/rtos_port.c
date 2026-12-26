@@ -9,6 +9,7 @@
 #include "boot_guard.h"
 #include "dsched_esp32s3.h"
 #include "dsched_xtensa.h"
+#include "duneos/klog.h"
 
 #include "esp_cpu.h"
 #include "freertos/freertos_debug.h"
@@ -19,6 +20,7 @@
 #include "esp_system.h"
 #include "hal/crosscore_int_ll.h"
 #include "hal/systimer_ll.h"
+#include "soc/extmem_reg.h"
 #include "soc/interrupts.h"
 #include "soc/periph_defs.h"
 #include "xt_utils.h"
@@ -39,6 +41,14 @@ volatile unsigned port_xSchedulerRunning[portNUM_PROCESSORS];
 volatile unsigned port_uxCoreStartupDone[portNUM_PROCESSORS];
 
 void rtos_task_end(osal_task_t t);
+
+static bool s_caches_shown;
+
+static inline __attribute__((always_inline)) bool caches_on(void)
+{
+    return (REG_READ(EXTMEM_ICACHE_CTRL_REG) & EXTMEM_ICACHE_ENABLE) != 0u &&
+           (REG_READ(EXTMEM_DCACHE_CTRL_REG) & EXTMEM_DCACHE_ENABLE) != 0u;
+}
 
 /* --- Start ----------------------------------------------------------------------------------- */
 
@@ -62,6 +72,7 @@ static void start_this_core(void)
     systimer_ll_enable_alarm_oneshot(&SYSTIMER, c);
     ESP_ERROR_CHECK(esp_intr_alloc(ETS_SYSTIMER_TARGET0_INTR_SOURCE + c, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
                                    (intr_handler_t)dsched_esp32s3_timer_irq, NULL, NULL));
+    memset(s_irq_stack[c], 0xA5, configISR_STACK_SIZE);
     dsched_xtensa_core_init(c, (uint32_t)s_irq_stack[c], (uint32_t)(s_irq_stack[c] + configISR_STACK_SIZE), 0);
     dsched_port_timer_arm(UINT64_MAX);
     systimer_ll_enable_alarm(&SYSTIMER, c, true);
@@ -69,6 +80,24 @@ static void start_this_core(void)
     port_xSchedulerRunning[c] = 1;
     xthal_window_spill();
     dsched_start(s_idle_stack[c], IDLE_STACK);
+}
+
+static uint32_t irq_stack_free(unsigned c)
+{
+    uint32_t n = 0;
+    while (n < configISR_STACK_SIZE && s_irq_stack[c][n] == 0xA5u) {
+        n++;
+    }
+    return n;
+}
+
+void rtos_report_stacks(void)
+{
+    klog_i("sched", "free stack: idle %u and %u of %u, interrupts %u and %u of %u, timers %u of %u",
+           (unsigned)dsched_task_stack_free(&dsched_g.core[0].idle),
+           (unsigned)dsched_task_stack_free(&dsched_g.core[1].idle), IDLE_STACK, (unsigned)irq_stack_free(0),
+           (unsigned)irq_stack_free(1), (unsigned)configISR_STACK_SIZE,
+           (unsigned)dsched_task_stack_free(dsched_g.service), OSAL_DSCHED_SERVICE_STACK);
 }
 
 /* PS.UM is how the port tells a task from a handler; the start-up code runs with whatever it was given. */
@@ -84,6 +113,10 @@ void vTaskStartScheduler(void)
     rtos_ready();
     ESP_ERROR_CHECK(osal_dsched_start() == 0 ? ESP_OK : ESP_FAIL);
     boot_guard_watch();
+    s_caches_shown = caches_on();
+    if (!s_caches_shown) {
+        ESP_EARLY_LOGW("sched", "the state of the flash caches cannot be read here: switches are not checked");
+    }
     start_this_core();
 }
 
@@ -128,6 +161,17 @@ void IRAM_ATTR dsched_xtensa_line(unsigned line)
         s_ipi[c] = 0u;
         __asm__ volatile("memw");
         dsched_on_ipi();
+    }
+}
+
+/* The code that turns the caches off holds the switch back first (vTaskSuspendAll). This proves it at each switch, on
+ * the chip: the emulator does not show the state of the caches. */
+void IRAM_ATTR dsched_xtensa_check_switch(void)
+{
+    if (s_caches_shown && !caches_on()) {
+        static const DRAM_ATTR char text[] = "E sched: a switch with the flash cache off\n";
+        esp_rom_printf(text);
+        __builtin_trap();
     }
 }
 

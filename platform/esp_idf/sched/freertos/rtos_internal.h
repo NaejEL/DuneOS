@@ -39,6 +39,9 @@ bool rtos_isr_level_ok(void);
 /* The scheduler's state is set up; any number of calls. */
 void rtos_ready(void);
 
+/* One line of klog: how much of the scheduler's own stacks was never used. */
+void rtos_report_stacks(void);
+
 /* No task runs on this core yet: ESP-IDF's start-up code uses locks and semaphores before the scheduler. */
 static inline bool rtos_before_tasks(void)
 {

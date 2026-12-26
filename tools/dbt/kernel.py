@@ -166,9 +166,9 @@ def _overlay_env(fn):
     return wrapper
 
 
-def enforce_dsched_image(build_dir: Path, plugin) -> None:
+def enforce_dsched_image(build_dir: Path, plugin, diagnostic: bool = False) -> None:
     """An image on DuneOS's own scheduler is no build result when an interrupt can leave internal RAM during a flash
-    write, or when a library calls FreeRTOS that did not before."""
+    write, or when a library calls FreeRTOS that did not before (a diagnostic build may: it tests those calls)."""
     from . import iramcheck, rtos_ledger
     build_dir = Path(build_dir)
     prefix = str(plugin.find_compiler("xtensa", "esp32s3")["cc"]).removesuffix("gcc")
@@ -179,7 +179,7 @@ def enforce_dsched_image(build_dir: Path, plugin) -> None:
     calls = rtos_ledger.callers(build_dir, prefix)
     new = rtos_ledger.compare(calls, rtos_ledger.load(DUNEOS_ROOT / rtos_ledger.LEDGER))
     print(rtos_ledger.summary(calls))
-    if new:
+    if new and not diagnostic:
         print("\n".join([f"ERROR: calls of FreeRTOS that {rtos_ledger.LEDGER} does not have:"] + new))
         raise SystemExit(1)
 
@@ -369,7 +369,7 @@ def cmd_flash_kernel(args) -> None:
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
         if dsched:
-            enforce_dsched_image(build_dir, plugin)
+            enforce_dsched_image(build_dir, plugin, bool(conformance or measure))
         _msg(console, "[green]✓ Build OK[/green]", "✓ Build OK")
 
     # 5. Flash

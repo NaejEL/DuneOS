@@ -98,6 +98,9 @@ IRAM bool dsched_xtensa_dispatch(void)
                 cpu->held_switch = 1u;
                 return false;
             }
+            if (wanted) {
+                dsched_xtensa_check_switch();
+            }
 #endif
             return wanted;
         }

@@ -7,18 +7,24 @@ RAM = """
 40380000 <isr>:
 40380000:	004136        	entry	a1, 32
 40380003:	f2de81        	l32r	a8, 40378000 <_iram_text_start> (3fc93000 <g_state>)
-40380006:	0005a5        	call8	40380100 <helper>
-40380009:	000090        	retw.n
+40380006:	001816        	beqz	a8, 40380010 <isr+0x10>
+40380009:	0005a5        	call8	40380100 <helper>
+4038000c:	f01d      	retw.n
+4038000e:	000000        	ill
+40380010:	f01d      	retw.n
 40380100 <helper>:
 40380100:	004136        	entry	a1, 32
 40380103:	f2de81        	l32r	a8, 40378004 <_iram_text_start+0x4> ({target})
 40380106:	0008e0        	{call}
-40380109:	000090        	retw.n
+40380109:	f01d      	retw.n
+4038010c <unreached>:
+4038010c:	f2de81        	l32r	a8, 40378004 <_iram_text_start+0x4> (42000000 <never>)
 """
 
 
 def found(target, call="callx8	a8"):
-    return iramcheck.problems(iramcheck.parse(RAM.format(target=target, call=call)), roots=("isr",), required=("isr",))
+    code = iramcheck.Code(lambda start: "" if start else RAM.format(target=target, call=call))
+    return iramcheck.problems(code, roots=("isr",), required=("isr",))
 
 
 def test_a_path_that_stays_in_ram_and_rom_passes():
@@ -39,9 +45,25 @@ def test_an_address_that_only_ends_in_a_panic_is_accepted():
 
 
 def test_a_root_that_moved_to_flash_is_found():
-    funcs = iramcheck.parse(RAM.format(target="40001b0c <ets_printf>", call="callx8	a8"))
-    assert iramcheck.problems(funcs, roots=("isr", "gone"), required=("isr", "gone")) == [
+    code = iramcheck.Code(lambda start: "" if start else RAM.format(target="40001b0c <ets_printf>", call="callx8	a8"))
+    assert iramcheck.problems(code, roots=("isr", "gone"), required=("isr", "gone")) == [
         "gone: not found in internal RAM (moved to flash, renamed, or no longer linked)"]
+
+
+def test_a_branch_target_that_the_disassembler_read_over_is_read_again():
+    """Padding before a loop: the linear listing decodes it with the first bytes of the target, and misses a call."""
+    whole = """
+40380000 <isr>:
+40380000:	004136        	entry	a1, 32
+40380003:	000146        	j	4038000c <isr+0xc>
+40380006:	20a200        	or	a10, a2, a0
+4038000a:	40ffe500      	garbage
+4038000e:	f01d      	retw.n
+"""
+    again = "4038000c:	0005a5        	call8	42000100 <in_flash>\n4038000f:	f01d      	retw.n\n"
+    code = iramcheck.Code(lambda start: again if start == 0x4038000c else whole)
+    assert iramcheck.problems(code, roots=("isr",), required=("isr",)) == [
+        "isr calls in_flash, in flash at 0x42000100"]
 
 
 MAP = """

@@ -1088,7 +1088,7 @@ def cmd_qemu(args) -> None:
             sys.exit(EXIT_BUILD)
         if dsched:
             from .kernel import enforce_dsched_image
-            enforce_dsched_image(build_dir, plugin)
+            enforce_dsched_image(build_dir, plugin, conformance)
 
         if not conformance:
             _build_payloads(payloads, plugin, arch, cpu, board_cfg)
