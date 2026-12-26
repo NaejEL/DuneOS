@@ -1,6 +1,6 @@
 # The balancing robot
 
-How [`bala`](https://github.com/NaejEL/DuneOS/blob/main/apps/user/bala/README.md) records its runs, and where its gains come from.
+How [`bala`](README.md) records its runs, and where its gains come from.
 
 ## The recording
 

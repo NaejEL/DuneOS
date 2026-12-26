@@ -40,7 +40,7 @@ void bala_model_linear(const bala_model_t *m, float Ac[16], float Bc[4])
     float a = m->m_wheels + m->i_wheels / (r * r) + m->m_body;
     float b = m->m_body * m->l_com;
     float c = m->m_body * m->l_com * m->l_com + m->i_body;
-    /* the gravity term keeps b; the mass matrix takes the rotor (docs/dev/bala.md) */
+    /* the gravity term keeps b; the mass matrix takes the rotor (DEVELOPING.md) */
     float ap = a + m->i_rotor / (r * r);
     float bp = b - m->i_rotor / r;
     float cp = c + m->i_rotor;

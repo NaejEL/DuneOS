@@ -22,7 +22,7 @@
 
 /*
  * Each field is measured (a person measured the robot), documented (a manufacturer's page), fitted to recordings, or
- * assumed. Only ratios of masses, inertias and torques enter the gains (docs/dev/bala.md).
+ * assumed. Only ratios of masses, inertias and torques enter the gains (DEVELOPING.md).
  */
 typedef struct {
     /* body: the Core and the base without the wheels */

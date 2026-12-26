@@ -168,7 +168,7 @@ The top pixel of each bar is a marker when it applies: red blinking when the rem
 
 When a card is in, every run is written to `/sd/bala/<run>-<part>.csv`: the settings, then one row per control
 period. `python3 tools/bala_try.py FILE.csv` sums one up on a PC. While the robot runs, the last rows are in
-`/tmp/bala.live`: `tail -f /tmp/bala.live`. The format is in [the developer page](../../../docs/dev/bala.md).
+`/tmp/bala.live`: `tail -f /tmp/bala.live`. The format is in [the developer page](DEVELOPING.md).
 
 ## Settings: bala.conf
 
