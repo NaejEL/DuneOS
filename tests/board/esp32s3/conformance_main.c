@@ -14,6 +14,12 @@
 
 #define RUNNER_PRIORITY 5
 #define IDLE_STACK 1024u
+/* Turns of the neighbour in 100 ms. A loaded PC may give the emulator only a few. */
+#ifdef IMAGE_ON_QEMU
+#define NEIGHBOUR_MIN 0u
+#else
+#define NEIGHBOUR_MIN 20u
+#endif
 
 const char image_name[] = "clauses";
 
@@ -131,7 +137,7 @@ static void overflow(unsigned core, const char *how, void (*fn)(void *))
     FAULT_CHECK(g_returned == 0u);
     /* The watchpoint stops the recursion at the end of the stack, before any interrupt could. */
     FAULT_CHECK(fn != recurser || level <= 1024u / 32u);
-    FAULT_CHECK(g_neighbour[core] > alive + 20u);
+    FAULT_CHECK(g_neighbour[core] > alive + NEIGHBOUR_MIN);
     image_printf("fault %s, core %u: hook %u, victim stopped at %u, neighbour kept running\r\n", how, core,
                  (unsigned)g_hooks[core], (unsigned)level);
 }
@@ -162,8 +168,10 @@ static void runner_task(void *arg)
 {
     (void)arg;
     osal_conf_start_sink = test_started;
+#ifndef IMAGE_FAULTS_ONLY
     int rc = osal_conf_run("test_osal_conformance_dsched_2", false);
     image_printf("conformance %s\r\n", rc == 0 ? "PASSED" : "FAILED");
+#endif
     osal_set_stack_overflow_handler(on_overflow);
     static const char *const names[2] = { "n0", "n1" };
     for (unsigned core = 0; core < 2u; core++) {

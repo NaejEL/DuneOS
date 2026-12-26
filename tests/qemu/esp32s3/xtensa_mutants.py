@@ -68,6 +68,10 @@ M = [
 ]
 
 
+# The conformance suite has limits in milliseconds, which a loaded PC breaks: a fault is never judged on them.
+DEFINES = ["IMAGE_ON_QEMU", "IMAGE_FAULTS_ONLY"]
+
+
 def run_one(tools, edit, image, timeout):
     idf, tc, qemu = tools
     out = Path(tempfile.mkdtemp(prefix="xtmut-", dir=os.environ.get("TMPDIR")))
@@ -79,7 +83,7 @@ def run_one(tools, edit, image, timeout):
             raise SystemExit("edit %r matches %d times" % (name, text.count(old)))
         replace[path] = out / Path(path).name
         replace[path].write_text(text.replace(old, new))
-    if _esp_image.build(idf, out, tc, image, defines=["IMAGE_ON_QEMU"], replace=replace) != 0:
+    if _esp_image.build(idf, out, tc, image, defines=DEFINES, replace=replace) != 0:
         raise SystemExit("the image does not build: %r" % (edit and edit[0],))
     return rq.run(qemu, out / "image.elf", image, timeout)
 

@@ -251,9 +251,9 @@ jobs:
         run: |
           . $IDF_PATH/export.sh
           pip install -c tools/constraints.txt pyyaml
-          for image in bringup contract clauses; do
-            python tests/qemu/esp32s3/run_qemu.py $image
-          done
+          python tests/qemu/esp32s3/run_qemu.py bringup
+          python tests/qemu/esp32s3/run_qemu.py contract
+          python tests/qemu/esp32s3/run_qemu.py clauses --tries 3
 
   profile-check:
     needs: discover

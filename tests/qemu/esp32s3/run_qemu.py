@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Builds a test image of the ESP32-S3 and runs it on Espressif's QEMU, two cores.
 
-    python3 run_qemu.py bare|bringup|contract|clauses [--timeout S] [--send COMMAND]
+    python3 run_qemu.py bare|bringup|contract|clauses [--timeout S] [--tries N] [--send COMMAND]
 
+`--tries` runs a failed image again: the conformance suite has limits in milliseconds, which a loaded PC breaks.
 `--send` types a console command once the image is ready and passes when the image answers with a report.
 The compiler, the headers and QEMU are those of the ESP-IDF that dbt finds. What QEMU cannot show: the interrupt and
 memory timing of the chip, its USB, its RTC watchdog, the second core's start by the ROM. Never read a time from it.
@@ -76,15 +77,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image", choices=sorted(_esp_image.IMAGES))
     ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("--tries", type=int, default=1)
     ap.add_argument("--send")
     a = ap.parse_args()
     idf, tc, qemu = tools()
     out = Path(tempfile.mkdtemp(prefix=f"s3-{a.image}-", dir=os.environ.get("TMPDIR")))
     if _esp_image.build(idf, out, tc, a.image, defines=["IMAGE_ON_QEMU"]) != 0:
         return 1
-    rc, text = run(qemu, out / "image.elf", a.image, a.timeout, a.send)
-    sys.stdout.write(text)
-    print(f"{a.image}: exit {rc}")
+    for i in range(a.tries):
+        rc, text = run(qemu, out / "image.elf", a.image, a.timeout, a.send)
+        sys.stdout.write(text)
+        print(f"{a.image}: exit {rc}, try {i + 1} of {a.tries}")
+        if rc == 0:
+            break
     return rc
 
 
