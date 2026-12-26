@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -37,7 +38,6 @@ static char        s_log[16384];
 static size_t      s_len;
 
 void duneos_exit(int code) { exit(code); }
-int  log_rotate(const char *file, int keep) { (void)file; (void)keep; return 0; }
 
 static int t_clock(clockid_t c, struct timespec *t) { (void)c; t->tv_sec = 0; t->tv_nsec = 0; return 0; }
 static off_t t_lseek(int fd, off_t o, int w) { (void)fd; (void)o; (void)w; return (off_t)s_len; }
