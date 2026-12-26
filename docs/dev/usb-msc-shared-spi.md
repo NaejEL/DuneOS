@@ -31,8 +31,8 @@ is a CHECK CONDITION on that very command (MEDIUM ERROR), not a silent loss.
 | one whole command, the recovery of the one before included | `sd_spi.c` | 4 s (`DUNEOS_SD_SPI_TOTAL_MS`) |
 | the same command, last resort | the liveness section `sd/xfer` | 5 s, then the board reboots |
 
-A wait for the card looks at the line for 300 µs, then once a millisecond: a card may be
-busy for 250 ms, and the core is free meanwhile. A transfer longer than 60 µs on the wire
+A wait for the card looks at the line for up to a millisecond, then once a millisecond: a
+card may be busy for 250 ms, and the core is free meanwhile. A transfer longer than 60 µs on the wire
 sleeps until its interrupt.
 
 ### A write that is cut

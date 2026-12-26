@@ -17,7 +17,10 @@
 #define SCAN        (R1_WITHIN + POLL)
 /* A block, its CRC16 and its answer: what completes any block the card is inside of. */
 #define DRAIN       528u
-#define SPIN_US     300u
+/* How long a wait looks at the line before it sleeps, a millisecond at a time. Most cards find a
+ * sector in less than one: sleeping earlier would cost a read more than it frees. */
+#define SPIN_BUSY_US    300u
+#define SPIN_ACCESS_US  1000u
 #define STUCK_MS    100u
 /* The first byte of a block; the specification says 100 ms. */
 #define ACCESS_MS   500u
@@ -71,12 +74,12 @@ static uint32_t elapsed_us(const duneos_sd_spi_t *s, uint32_t since)
 }
 
 /* Between two looks at the card. -ETIMEDOUT when this wait, or the whole command, is over. */
-static int still_time(duneos_sd_spi_t *s, uint32_t since, uint32_t limit_ms)
+static int still_time(duneos_sd_spi_t *s, uint32_t since, uint32_t limit_ms, uint32_t spin_us)
 {
     uint32_t waited = elapsed_us(s, since);
     if (waited >= limit_ms * 1000u || elapsed_us(s, s->t0_us) >= DUNEOS_SD_SPI_TOTAL_MS * 1000u)
         return -ETIMEDOUT;
-    if (waited >= SPIN_US) s->io->sleep_ms(s->io->ctx, 1);
+    if (waited >= spin_us) s->io->sleep_ms(s->io->ctx, 1);
     return 0;
 }
 
@@ -93,7 +96,7 @@ static int wait_ready(duneos_sd_spi_t *s)
             s->stuck = false;
             return 0;
         }
-        if ((rc = still_time(s, since, limit)) != 0) {
+        if ((rc = still_time(s, since, limit, SPIN_BUSY_US)) != 0) {
             s->stuck = true;
             return rc;
         }
@@ -150,7 +153,7 @@ static int find_token(duneos_sd_spi_t *s, uint8_t b[SCAN], size_t *have)
             memmove(b, b + i + 1, *have);
             return 0;
         }
-        int rc = still_time(s, since, ACCESS_MS);
+        int rc = still_time(s, since, ACCESS_MS, SPIN_ACCESS_US);
         if (rc == 0) rc = receive(s, b, POLL);
         if (rc != 0) return rc;
         *have = POLL;
