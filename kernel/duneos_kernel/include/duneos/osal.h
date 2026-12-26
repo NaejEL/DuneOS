@@ -244,8 +244,8 @@ uint32_t   osal_core_count(void);              /* 1 on a single-core chip */
 /* The next pthread_create of the calling task starts at `prio` (0: the backend's default) and
  * pinned to `core` (-1: no affinity); osal_thread_place_clear puts the backend's default back.
  * ESP-IDF has no way to delete a pthread config: the first call allocates one small block that
- * the calling task keeps until it exits, and clear overwrites it with the default. A backend with
- * no such control accepts both and does nothing. 0 or -errno. */
+ * the calling task keeps until it exits, and clear overwrites it with the default. The host's
+ * pthread backend has no such control: it accepts both and does nothing. 0 or -errno. */
 int        osal_thread_place_next(int prio, int core);
 void       osal_thread_place_clear(void);
 /* Runs hook from the idle task of core 0 on each pass; the hook must be ISR-safe,

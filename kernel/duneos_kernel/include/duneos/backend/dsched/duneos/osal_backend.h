@@ -34,6 +34,8 @@ typedef struct {
     int   err;
     void *keys;
     void *thread;
+    uint8_t place_prio;    /* osal_thread_place_next: 0 for the default */
+    uint8_t place_core;    /* the core + 1, 0 for any */
 } osal_task_local_t;
 
 typedef struct {

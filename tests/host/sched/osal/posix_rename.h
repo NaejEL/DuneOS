@@ -1,0 +1,70 @@
+#pragma once
+/* DuneOS's POSIX threads beside the host's: the host's types first, then each name of the kernel's header. */
+#include <sched.h>
+#include <stdlib.h>
+#include <sys/types.h>
+#include <time.h>
+
+#define pthread_attr_destroy dn_pthread_attr_destroy
+#define pthread_attr_getdetachstate dn_pthread_attr_getdetachstate
+#define pthread_attr_getstacksize dn_pthread_attr_getstacksize
+#define pthread_attr_init dn_pthread_attr_init
+#define pthread_attr_setdetachstate dn_pthread_attr_setdetachstate
+#define pthread_attr_setstacksize dn_pthread_attr_setstacksize
+#define pthread_attr_t dn_pthread_attr_t
+#define pthread_cancel dn_pthread_cancel
+#define pthread_cond_broadcast dn_pthread_cond_broadcast
+#define pthread_cond_destroy dn_pthread_cond_destroy
+#define pthread_cond_init dn_pthread_cond_init
+#define pthread_cond_signal dn_pthread_cond_signal
+#define pthread_cond_t dn_pthread_cond_t
+#define pthread_cond_timedwait dn_pthread_cond_timedwait
+#define pthread_cond_wait dn_pthread_cond_wait
+#define pthread_condattr_destroy dn_pthread_condattr_destroy
+#define pthread_condattr_getclock dn_pthread_condattr_getclock
+#define pthread_condattr_init dn_pthread_condattr_init
+#define pthread_condattr_setclock dn_pthread_condattr_setclock
+#define pthread_condattr_t dn_pthread_condattr_t
+#define pthread_create dn_pthread_create
+#define pthread_detach dn_pthread_detach
+#define pthread_equal dn_pthread_equal
+#define pthread_exit dn_pthread_exit
+#define pthread_getspecific dn_pthread_getspecific
+#define pthread_join dn_pthread_join
+#define pthread_key_create dn_pthread_key_create
+#define pthread_key_delete dn_pthread_key_delete
+#define pthread_key_t dn_pthread_key_t
+#define pthread_mutex_destroy dn_pthread_mutex_destroy
+#define pthread_mutex_init dn_pthread_mutex_init
+#define pthread_mutex_lock dn_pthread_mutex_lock
+#define pthread_mutex_t dn_pthread_mutex_t
+#define pthread_mutex_timedlock dn_pthread_mutex_timedlock
+#define pthread_mutex_trylock dn_pthread_mutex_trylock
+#define pthread_mutex_unlock dn_pthread_mutex_unlock
+#define pthread_mutexattr_destroy dn_pthread_mutexattr_destroy
+#define pthread_mutexattr_gettype dn_pthread_mutexattr_gettype
+#define pthread_mutexattr_init dn_pthread_mutexattr_init
+#define pthread_mutexattr_settype dn_pthread_mutexattr_settype
+#define pthread_mutexattr_t dn_pthread_mutexattr_t
+#define pthread_once dn_pthread_once
+#define pthread_once_t dn_pthread_once_t
+#define pthread_rwlock_destroy dn_pthread_rwlock_destroy
+#define pthread_rwlock_init dn_pthread_rwlock_init
+#define pthread_rwlock_rdlock dn_pthread_rwlock_rdlock
+#define pthread_rwlock_t dn_pthread_rwlock_t
+#define pthread_rwlock_timedrdlock dn_pthread_rwlock_timedrdlock
+#define pthread_rwlock_timedwrlock dn_pthread_rwlock_timedwrlock
+#define pthread_rwlock_tryrdlock dn_pthread_rwlock_tryrdlock
+#define pthread_rwlock_trywrlock dn_pthread_rwlock_trywrlock
+#define pthread_rwlock_unlock dn_pthread_rwlock_unlock
+#define pthread_rwlock_wrlock dn_pthread_rwlock_wrlock
+#define pthread_rwlockattr_destroy dn_pthread_rwlockattr_destroy
+#define pthread_rwlockattr_init dn_pthread_rwlockattr_init
+#define pthread_rwlockattr_t dn_pthread_rwlockattr_t
+#define pthread_self dn_pthread_self
+#define pthread_setcancelstate dn_pthread_setcancelstate
+#define pthread_setcanceltype dn_pthread_setcanceltype
+#define pthread_setspecific dn_pthread_setspecific
+#define pthread_t dn_pthread_t
+#define pthread_testcancel dn_pthread_testcancel
+#define sched_yield dn_sched_yield

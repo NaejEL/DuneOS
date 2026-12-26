@@ -162,13 +162,14 @@ int pthread_create(pthread_t *out, const pthread_attr_t *attr, void *(*fn)(void 
         return EAGAIN;
     }
     *out = HANDLE(t);
+    const osal_task_local_t *me = osal_task_local(osal_task_current());
     osal_task_config_t cfg = {
         .name = "pthread",
         .func = thread_entry,
         .arg = t,
         .stack_size = (uint32_t)(attr && attr->stacksize > 0 ? attr->stacksize : THREAD_STACK_DEFAULT),
-        .priority = THREAD_PRIORITY,
-        .core_id = OSAL_CORE_ANY,
+        .priority = me && me->place_prio ? me->place_prio : THREAD_PRIORITY,
+        .core_id = me && me->place_core ? me->place_core - 1 : OSAL_CORE_ANY,
     };
     if (osal_task_create(&cfg, NULL) != 0) {
         thread_free(t);
