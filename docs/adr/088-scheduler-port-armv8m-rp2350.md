@@ -23,6 +23,6 @@
 
 ## Proof
 
-The contract suite and the OSAL conformance suite run on the PC, on QEMU's Cortex-M33 machines and on the chip. First run on an RP2350-LCD-1.47-A, two cores at 150 MHz, 2026-12-26: bring-up, contract (1,230,758 checks) and conformance (61 of 61, twice) passed, and a stack overflow on each core stopped only its task.
+The contract suite and the OSAL conformance suite run on the PC, on QEMU's Cortex-M33 and RISC-V machines and on the chip. First run on an RP2350-LCD-1.47-A, two cores at 150 MHz, 2026-12-26: bring-up, contract (1,230,758 checks) and conformance (61 of 61, twice) passed, and a stack overflow on each core stopped only its task. The same day the RISC-V cores passed the same images: contract (1,555,102 checks), conformance (61 of 61, twice), and the overflows.
 
 An overflow of the interrupt stack itself ends in a reset with a fault report.

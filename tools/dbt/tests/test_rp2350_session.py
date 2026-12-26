@@ -110,6 +110,18 @@ def test_a_command_that_resets_the_board_waits_for_the_old_port_to_go_then_for_t
     board.thread.join()
 
 
+def test_a_new_port_gets_an_empty_line_before_its_first_command():
+    master, slave = os.openpty()
+    os.write(slave, b"AT+GCAP")
+    ser = session.wait_port(5, lambda: [listed("/fake/1")], lambda path: PtyPort(path, slave))
+    ser.write(b"log\r")
+    time.sleep(0.1)
+    # The pseudo-terminal turns each carriage return into a line feed or passes it: either ends the line.
+    assert os.read(master, 100).replace(b"\r\n", b"\n").replace(b"\r", b"\n") == b"AT+GCAP\nlog\n"
+    ser.close()
+    os.close(master)
+
+
 def test_a_board_that_never_resets_is_a_named_failure_not_a_hang():
     board = Board(0.05)
     ser = board.opener("/fake/1")

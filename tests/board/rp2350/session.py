@@ -100,8 +100,20 @@ def wait_gone(ser, command: bytes, seconds: float, comports=None) -> str:
     return text
 
 
+SETTLE_S = 0.5
+
+
+def _settle(ser):
+    """A service of the PC writes to a serial port that appears, and the board would glue it to our first command: an
+    empty line ends whatever arrived."""
+    time.sleep(SETTLE_S)
+    ser.write(b"\r")
+    time.sleep(SETTLE_S)
+    return ser
+
+
 def wait_port(seconds: float, comports=None, opener=_serial):
-    """The new port of the board, once it is listed and opens; refuses when several are listed."""
+    """The new port of the board, once it is listed, opens and is ready for a command; refuses when several are listed."""
     end = time.time() + seconds
     while time.time() < end:
         ports = find_ports(comports)
@@ -109,7 +121,7 @@ def wait_port(seconds: float, comports=None, opener=_serial):
             raise SystemExit(f"several DuneOS image ports ({', '.join(ports)}): unplug the others")
         if ports:
             try:
-                return opener(ports[0])
+                return _settle(opener(ports[0]))
             except OSError:
                 pass
         time.sleep(0.3)
