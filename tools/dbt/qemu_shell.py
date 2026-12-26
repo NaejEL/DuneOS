@@ -72,7 +72,7 @@ def _until(port: _Port, pattern: bytes, seconds: float) -> bytes:
     return got
 
 
-def _command(port: _Port, text: str, seconds: float = 15.0) -> bytes:
+def _command(port: _Port, text: str, seconds: float = 15.0, quiet: float = 1.5) -> bytes:
     port.write(text.encode() + b"\r")
     start = last = time.time()
     out = b""
@@ -82,7 +82,7 @@ def _command(port: _Port, text: str, seconds: float = 15.0) -> bytes:
         if data:
             out += data
             last = time.time()
-        elif out and time.time() - last > 1.5:
+        elif out and time.time() - last > quiet:
             break
     return out
 
@@ -222,7 +222,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
                 failures.append(f"rb at {baud}: {result.failed}")
             time.sleep(3)
             names = " ".join(f"/data/{n}" for n, _ in files)
-            out = _command(port, f"sha256sum {names}", 40)
+            out = _command(port, f"sha256sum {names}", 40, quiet=10)    # silent while it reads, on a loaded PC
             for name, data in files:
                 if hashlib.sha256(data).hexdigest().encode() not in out:
                     failures.append(f"rb at {baud}: digest of {name} differs")
