@@ -4,7 +4,9 @@ description: "Waveshare RP2350, 1.47 inch screen: the shell, and the test apps o
 apps_flash:
 - {group: cli-core}
 - usb_shell
+- gfx_demo
 - sha256sum
+- test_disp
 - test_float
 - test_hang
 - test_lockup

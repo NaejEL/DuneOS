@@ -4,6 +4,7 @@ description: "Waveshare RP2350, 1.47 inch screen: the shell over USB"
 apps_flash:
 - {group: cli-core}
 - usb_shell
+- gfx_demo
 init_flash:
 - path: /bin/usb_shell.dap
   restart: always

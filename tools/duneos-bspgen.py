@@ -1580,6 +1580,11 @@ def validate(board: dict, yaml_path: Path) -> None:
 SPI_HOST_NAMES = {2: "SPI2_HOST", 3: "SPI3_HOST", 1: "SPI1_HOST"}
 # board.yaml spi_id (2=SPI2, 3=SPI3) → spi_host_device_t enum value (SPI2_HOST=1, SPI3_HOST=2)
 SPI_HOST_ENUM  = {1: 0, 2: 1, 3: 2}
+
+
+def _spi_host(board: dict, spi_id: int) -> int:
+    """The number the chip's HAL knows a bus by. An RP2350's buses are numbered as in its datasheet."""
+    return spi_id if board["cpu"] in ARM_CPUS else SPI_HOST_ENUM.get(spi_id, spi_id - 1)
 # board.yaml adc_unit (1=ADC1, 2=ADC2) → ESP-IDF adc_unit_t enum value (0-based)
 ADC_UNIT_MAP   = {"ADC_UNIT_1": 1, "ADC_UNIT_2": 2}  # accept legacy string values from old YAMLs
 
@@ -1874,7 +1879,7 @@ def generate(board: dict) -> str:
             shared = (spi_id == sd_spi_id)
             lines += [
                 f"/* spidev{idx}.* ← board.yaml spi[id={spi_id}] */",
-                _define(f"DUNEOS_SPI{idx}_HOST",         SPI_HOST_ENUM.get(spi_id, spi_id - 1)),
+                _define(f"DUNEOS_SPI{idx}_HOST",         _spi_host(board, spi_id)),
                 _define(f"DUNEOS_SPI{idx}_MOSI_PIN",     bus["mosi_pin"]),
                 _define(f"DUNEOS_SPI{idx}_MISO_PIN",     bus.get("miso_pin", -1)),
                 _define(f"DUNEOS_SPI{idx}_CLK_PIN",      bus["clk_pin"]),
@@ -1986,7 +1991,7 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_HAVE_DISPLAY",       1),
                 _define("DUNEOS_DISPLAY_WIDTH",      disp["width"]),
                 _define("DUNEOS_DISPLAY_HEIGHT",     disp["height"]),
-                _define("DUNEOS_DISPLAY_SPI_HOST",   SPI_HOST_ENUM.get(display_spi_id, display_spi_id - 1)),
+                _define("DUNEOS_DISPLAY_SPI_HOST",   _spi_host(board, display_spi_id)),
                 _define("DUNEOS_DISPLAY_MOSI_PIN",   disp_mosi),
                 _define("DUNEOS_DISPLAY_CLK_PIN",    disp_clk),
                 _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
@@ -2470,6 +2475,10 @@ def generate_arm_config(board: dict) -> str:
              "CONFIG_DUNEOS_DRV_GPIO=y"]
     if str(usb.get("mode", "")).lower() == "otg" and (usb.get("cdc") or {}).get("enabled"):
         lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
+    if board_facts.raw_spi_buses(board):
+        lines.append("CONFIG_DUNEOS_DRV_SPI=y")
+    if board.get("display") and board_facts.display_bl_pin(board["display"]) >= 0:
+        lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
     return "\n".join(lines) + "\n"
 
 
