@@ -2,7 +2,7 @@
  * dsched_port_arch.h — the scheduler port for ARMv8-M Mainline (Cortex-M33), SPEC-SCHED-02 part B.
  *
  * The chip half (arch/rp2350/sched, or the QEMU machine of tests/qemu/m33) supplies "duneos/dsched_chip.h",
- * which defines DSCHED_ARM_CORES and the core number (dsched_port_core_id); everything here is the
+ * which defines DSCHED_CHIP_CORES and the core number (dsched_port_core_id); everything here is the
  * architecture's: masking, the first context, the switch (PendSV), the wait for interrupt.
  *
  * The context a task leaves in its stack, lowest address first (ADR 088):
@@ -19,7 +19,7 @@
 
 #include "duneos/dsched_chip.h"
 
-#define DSCHED_NUM_CORES       DSCHED_ARM_CORES
+#define DSCHED_NUM_CORES       DSCHED_CHIP_CORES
 #define DSCHED_PORT_CTX_BYTES  72u
 #define DSCHED_STACK_ALIGN     8u
 

@@ -4,11 +4,11 @@
 
 #include <stdint.h>
 
-#ifndef DSCHED_ARM_CORES
-#define DSCHED_ARM_CORES 2u
+#ifndef DSCHED_CHIP_CORES
+#define DSCHED_CHIP_CORES 2u
 #endif
 
-#if DSCHED_ARM_CORES > 1
+#if DSCHED_CHIP_CORES > 1
 /* SSE-200's CPUID block: the number of the core that reads it. */
 static inline unsigned dsched_port_core_id(void)
 {

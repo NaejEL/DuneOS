@@ -1,23 +1,14 @@
 /*
- * conformance_qemu.c — the unchanged OSAL conformance suite over osal_dsched.c, the real scheduler core and the Arm
- * port, on QEMU's AN521 (SPEC-SCHED-02 AC14). The runner is the one of the host run; this file is its target main:
+ * conformance_qemu.c — the unchanged OSAL conformance suite over osal_dsched.c, the real scheduler core and the
+ * processor's port, on QEMU (qemu_port.h names the machine). The runner is the one of the host run; this file is its target main:
  * one core brings the scheduler up, the suite runs in a task, and the process ends with the suite's status.
  */
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "dsched_armv8m.h"
 #include "osal_conformance.h"
-#include "semihost.h"
-
-extern uint32_t __stack_bottom_core0, __stack_bottom_core1;
-const void *qemu_vectors1(void);
-void qemu_clock_init(void);
-void qemu_core_irqs(void);
-void qemu_release_core1(const void *vectors1);
-void qemu_libc_init(void);
-void qemu_stack_report(void);
+#include "qemu_port.h"
 
 unsigned osal_conf_task_sem_released(void)
 {
@@ -42,24 +33,6 @@ void osal_dsched_panic_print(const char *fmt, ...)
     vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
     sh_puts(line);
-}
-
-void fault_c(uint32_t exc_return, const uint32_t *frame, uint32_t ipsr)
-{
-    if (dsched_arm_stack_fault(exc_return)) {
-        return;
-    }
-    char b[120];
-    snprintf(b, sizeof b, "FAULT ipsr=%u exc_return=%08x cfsr=%08x pc=%08x lr=%08x\n", (unsigned)ipsr,
-             (unsigned)exc_return, (unsigned)DSCHED_ARM_SCS(DSCHED_ARM_CFSR), (unsigned)frame[6], (unsigned)frame[5]);
-    sh_puts(b);
-    sh_exit(2);
-}
-
-void Unexpected_Handler(void)
-{
-    sh_puts("FAULT: an unexpected interrupt\n");
-    sh_exit(2);
 }
 
 #define RUNNER_PRIORITY 5
@@ -95,20 +68,18 @@ static void setup(void)
 
 void qemu_main(unsigned core)
 {
-    uint32_t bottom = core == 0u ? (uint32_t)(uintptr_t)&__stack_bottom_core0 : (uint32_t)(uintptr_t)&__stack_bottom_core1;
-    dsched_arm_core_init(core, bottom + 32u);
-    qemu_core_irqs();
+    qemu_core_setup(core);
     if (core == 0u) {
         qemu_clock_init();
         qemu_libc_init();
         dsched_init(osal_dsched_hooks());
         setup();
 #if DSCHED_NUM_CORES > 1
-        qemu_release_core1(qemu_vectors1());
+        qemu_start_core1();
 #endif
         (void)dsched_port_irq_off();
     } else {
-        __asm__ volatile("cpsie i");
+        qemu_irqs_on();
     }
     dsched_start(g_idle[core], IDLE_STACK);
     for (;;) {

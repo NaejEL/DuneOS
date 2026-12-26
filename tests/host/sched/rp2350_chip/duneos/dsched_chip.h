@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-#define DSCHED_ARM_CORES 2
+#define DSCHED_CHIP_CORES 2
 
 extern unsigned fake_sio_core;
 

@@ -63,6 +63,76 @@ __asm__(
     "pop {r4-r11, pc}\n"
     ".size contract_regs_round, .-contract_regs_round\n");
 
+#elif defined(__riscv)
+
+/* The second half holds the registers a call may change while it waits for a switch taken between two instructions. The
+ * PMP zone must be the task's own: read-only, below the stack pointer and within its 8 KB. */
+#define FILL(r, k)  "addi " #r ", a0, " #k "\n"
+#define CHECK(r, k) "addi a2, a1, " #k "\n bne " #r ", a2, 9f\n"
+#define HOLD(r, k)  "addi " #r ", s0, " #k "\n"
+#define HELD(r, k)  "addi s1, s0, " #k "\n bne " #r ", s1, 9f\n"
+
+__asm__(
+    ".section .text.contract_regs_round,\"ax\"\n"
+    ".global contract_regs_round\n"
+    "contract_regs_round:\n"
+    "addi sp, sp, -64\n"
+    "sw ra, 60(sp)\n"
+    "sw s0, 56(sp)\n"
+    "sw s1, 52(sp)\n"
+    "sw s2, 48(sp)\n"
+    "sw s3, 44(sp)\n"
+    "sw s4, 40(sp)\n"
+    "sw s5, 36(sp)\n"
+    "sw s6, 32(sp)\n"
+    "sw s7, 28(sp)\n"
+    "sw s8, 24(sp)\n"
+    "sw s9, 20(sp)\n"
+    "sw s10, 16(sp)\n"
+    "sw s11, 12(sp)\n"
+    "sw a0, 0(sp)\n"
+    "csrr a1, pmpaddr0\n"
+    "sw a1, 4(sp)\n"
+    FILL(s0, 1) FILL(s1, 2) FILL(s2, 3) FILL(s3, 4) FILL(s4, 5) FILL(s5, 6)
+    FILL(s6, 7) FILL(s7, 8) FILL(s8, 9) FILL(s9, 10) FILL(s10, 11) FILL(s11, 12)
+    "call contract_switch_point\n"
+    "lw a1, 0(sp)\n"
+    CHECK(s0, 1) CHECK(s1, 2) CHECK(s2, 3) CHECK(s3, 4) CHECK(s4, 5) CHECK(s5, 6)
+    CHECK(s6, 7) CHECK(s7, 8) CHECK(s8, 9) CHECK(s9, 10) CHECK(s10, 11) CHECK(s11, 12)
+    "mv s0, a1\n"
+    HOLD(t0, 20) HOLD(t1, 21) HOLD(t2, 22) HOLD(t3, 23) HOLD(t4, 24) HOLD(t5, 25) HOLD(t6, 26)
+    HOLD(a1, 27) HOLD(a2, 28) HOLD(a3, 29) HOLD(a4, 30) HOLD(a5, 31) HOLD(a6, 32) HOLD(a7, 33)
+    "li a0, 60\n"
+    "1: addi a0, a0, -1\n"
+    "bnez a0, 1b\n"
+    HELD(t0, 20) HELD(t1, 21) HELD(t2, 22) HELD(t3, 23) HELD(t4, 24) HELD(t5, 25) HELD(t6, 26)
+    HELD(a1, 27) HELD(a2, 28) HELD(a3, 29) HELD(a4, 30) HELD(a5, 31) HELD(a6, 32) HELD(a7, 33)
+    "lw a1, 4(sp)\n"
+    "csrr a2, pmpaddr0\n"
+    "bne a1, a2, 9f\n"
+    "slli a2, a2, 2\n"
+    "sub a2, sp, a2\n"
+    "li a3, 0x2000\n"
+    "bgeu a2, a3, 9f\n"
+    "li a0, 0\n"
+    "j 8f\n"
+    "9: li a0, 1\n"
+    "8: lw ra, 60(sp)\n"
+    "lw s0, 56(sp)\n"
+    "lw s1, 52(sp)\n"
+    "lw s2, 48(sp)\n"
+    "lw s3, 44(sp)\n"
+    "lw s4, 40(sp)\n"
+    "lw s5, 36(sp)\n"
+    "lw s6, 32(sp)\n"
+    "lw s7, 28(sp)\n"
+    "lw s8, 24(sp)\n"
+    "lw s9, 20(sp)\n"
+    "lw s10, 16(sp)\n"
+    "lw s11, 12(sp)\n"
+    "addi sp, sp, 64\n"
+    "ret\n");
+
 #else
 
 __attribute__((noinline)) unsigned contract_regs_round(unsigned seed)

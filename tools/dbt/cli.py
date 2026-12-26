@@ -797,6 +797,10 @@ def main(argv=None) -> None:
         "--ram", action="store_true",
         help="Load the RAM-only image (nothing is written to flash); only on a board whose chip "
              "can run from SRAM (the RP2350, the ESP32-S3)")
+    p_flash_kernel.add_argument(
+        "--arch", choices=("arm", "riscv"), default="arm",
+        help="Which of the RP2350's two kinds of cores the image is for (riscv needs --ram); a power "
+             "cycle is back on Arm")
     p_flash_kernel.set_defaults(func=cmd_flash_kernel)
 
     p_flash_sd = flash_sub.add_parser(

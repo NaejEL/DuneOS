@@ -1,6 +1,6 @@
 #include <stdarg.h>
 
-#include "arm_cpu.h"
+#include "bare_cpu.h"
 #include "board_config.h"
 #include "bare.h"
 #include "bare_fmt.h"
@@ -10,6 +10,9 @@
 
 #include "hardware/regs/resets.h"
 #include "hardware/watchdog.h"
+#ifdef __riscv
+#include "hardware/structs/psm.h"
+#endif
 
 #define WATCHDOG_MS 3000u
 #define FEED_PERIOD_MS 100u
@@ -122,6 +125,15 @@ void bare_printf(const char *fmt, ...)
     bare_log_write(buf, n < sizeof buf ? n : sizeof buf - 1);
 }
 
+/* A watchdog reset must come back on the same cores: like the boot ROM's own reboot, it leaves the processors' cold
+ * reset, the first stage of the power-on sequence, alone. Nothing to do on Arm, the default. */
+static inline void keep_architecture(void)
+{
+#ifdef __riscv
+    hw_clear_bits(&psm_hw->wdsel, PSM_WDSEL_PROC_COLD_BITS);
+#endif
+}
+
 /* §5.2.4: the watchdog boot vector. The reboot lands in Reset_Handler with the stack reset, so a
  * hang or a fault on either core ends in the reporter, never in the boot path that would start
  * whatever program is in flash. The pico-sdk's watchdog code sets the scratch registers
@@ -130,6 +142,7 @@ void bare_watchdog_arm(void)
 {
     watchdog_reboot((uint32_t)(uintptr_t)Reset_Handler, (uint32_t)(uintptr_t)&__stack_top_core0,
                     WATCHDOG_MS);
+    keep_architecture();
 }
 
 void bare_watchdog_service(void)
@@ -156,32 +169,80 @@ void bare_watchdog_service(void)
 
 void bare_reboot_to_reporter(void)
 {
-    arm_cpsid();
+    cpu_irqs_off();
     watchdog_reboot((uint32_t)(uintptr_t)Reset_Handler, (uint32_t)(uintptr_t)&__stack_top_core0, 1);
+    keep_architecture();
     for (;;)
-        arm_nop();
+        cpu_nop();
 }
 
 void bare_reboot_to_drive(void)
 {
     bare_console_flush(150);
-    arm_cpsid();
+    cpu_irqs_off();
+#ifdef __riscv
+    /* The ROM refuses its reboot call to RISC-V code it entered through the watchdog vector, so this writes what that
+     * call would (§5.2.4.1): the magic entry point, BOOTSEL as the stack pointer, and two zero parameters. */
+    watchdog_hw->scratch[2] = 0;
+    watchdog_hw->scratch[3] = 0;
+    watchdog_reboot(0xb007c0d3u, RP2350_REBOOT_BOOTSEL, 1);
+    keep_architecture();
+#else
     rp2350_rom_reboot(RP2350_REBOOT_BOOTSEL | RP2350_REBOOT_NO_RETURN, 1, 0, 0);
+#endif
     for (;;)
-        arm_nop();
+        cpu_nop();
 }
 
+static inline __attribute__((noreturn)) void keep_fault(bare_report_t *r)
+{
+    const char *name = bare_task_name();
+    for (unsigned i = 0; i + 1 < sizeof r->task && name[i]; i++)
+        r->task[i] = name[i];
+    bare_report_store(r);
+    bare_reboot_to_reporter();
+}
+
+#ifdef __riscv
+/* The record's fields in this architecture: r[] is a0 to a4, ra, mepc, mstatus, sp, and exc is mcause. */
+void rv_on_fault(const rv_fault_t *f)
+{
+    bare_report_t r = { .kind = BARE_REPORT_CPU_FAULT, .core = f->hart, .exc = f->mcause,
+                        .r = { f->x[10], f->x[11], f->x[12], f->x[13], f->x[14], f->x[1], f->mepc, f->mstatus,
+                               f->x[2] } };
+    keep_fault(&r);
+}
+
+static const char *exc_name(uint32_t e)
+{
+    switch (e) {
+    case 1: return "FetchFault";
+    case 2: return "IllegalInstruction";
+    case 3: return "Breakpoint";
+    case 4: return "LoadAlignment";
+    case 5: return "LoadFault";
+    case 6: return "StoreAlignment";
+    case 7: return "StoreFault";
+    case 8:
+    case 11: return "Ecall";
+    default: return "interrupt";
+    }
+}
+
+static void print_registers(const bare_report_t *r)
+{
+    bare_printf("a0 %08x a1 %08x a2 %08x a3 %08x\r\n", r->r[0], r->r[1], r->r[2], r->r[3]);
+    bare_printf("a4 %08x ra %08x pc %08x mstatus %08x\r\n", r->r[4], r->r[5], r->r[6], r->r[7]);
+    bare_printf("sp %08x\r\n", r->r[8]);
+}
+#else
 void arm_on_fault(const arm_fault_t *f)
 {
     bare_report_t r = { .kind = BARE_REPORT_CPU_FAULT, .core = f->core, .exc = f->exc,
                         .cfsr = f->cfsr, .hfsr = f->hfsr, .mmfar = f->mmfar, .bfar = f->bfar };
     for (unsigned i = 0; i < 9; i++)
         r.r[i] = f->r[i];
-    const char *name = bare_task_name();
-    for (unsigned i = 0; i + 1 < sizeof r.task && name[i]; i++)
-        r.task[i] = name[i];
-    bare_report_store(&r);
-    bare_reboot_to_reporter();
+    keep_fault(&r);
 }
 
 static const char *exc_name(uint32_t e)
@@ -197,6 +258,15 @@ static const char *exc_name(uint32_t e)
     }
 }
 
+static void print_registers(const bare_report_t *r)
+{
+    bare_printf("r0 %08x r1 %08x r2 %08x r3 %08x\r\n", r->r[0], r->r[1], r->r[2], r->r[3]);
+    bare_printf("r12 %08x lr %08x pc %08x xpsr %08x\r\n", r->r[4], r->r[5], r->r[6], r->r[7]);
+    bare_printf("frame at %08x\r\n", r->r[8]);
+    bare_printf("CFSR %08x HFSR %08x MMFAR %08x BFAR %08x\r\n", r->cfsr, r->hfsr, r->mmfar, r->bfar);
+}
+#endif
+
 void bare_report_print(const bare_report_t *r)
 {
     bare_printf("\r\n=== FAULT REPORT ===\r\n");
@@ -205,10 +275,7 @@ void bare_report_print(const bare_report_t *r)
         return;
     }
     bare_printf("core %u, %s (exception %u), task %s\r\n", r->core, exc_name(r->exc), r->exc, r->task);
-    bare_printf("r0 %08x r1 %08x r2 %08x r3 %08x\r\n", r->r[0], r->r[1], r->r[2], r->r[3]);
-    bare_printf("r12 %08x lr %08x pc %08x xpsr %08x\r\n", r->r[4], r->r[5], r->r[6], r->r[7]);
-    bare_printf("frame at %08x\r\n", r->r[8]);
-    bare_printf("CFSR %08x HFSR %08x MMFAR %08x BFAR %08x\r\n", r->cfsr, r->hfsr, r->mmfar, r->bfar);
+    print_registers(r);
 }
 
 /* A hang is reported only when this image's own heartbeat state was kept: the boot ROM reboots a RAM image through the

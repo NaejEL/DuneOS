@@ -24,6 +24,7 @@ serial console (or on UART0, 115200 baud).
 echo waveshare-rp2350-touch-lcd-28 > .duneos_board     # or waveshare-rp2350-lcd-147
 python3 tools/dbt.py flash kernel --build-only     # bare.elf, bare_ram.uf2, bare_flash.uf2
 python3 tools/dbt.py flash kernel --ram            # copy the RAM-only image to the drive
+python3 tools/dbt.py flash kernel --ram --arch riscv   # the same image for the chip's RISC-V cores
 python3 tools/dbt.py flash kernel                  # copy the flash image to the drive
 ```
 
@@ -31,10 +32,12 @@ python3 tools/dbt.py flash kernel                  # copy the flash image to the
   to flash**: RESET brings the previous program back.
 * `bare_flash.uf2` writes flash. It holds a small stage that copies the SRAM image out of flash and
   enters it, so the flash image and the RAM image are the same program.
+* `--arch riscv` exists for RAM images only. The boot ROM switches the chip to its RISC-V cores for that image; loading an Arm
+  image, or a power cycle, switches back.
 * `--ram` is refused with a message on a board whose chip cannot run from SRAM.
 
-The build uses only the pinned neutral tools (`python3 tools/dbt.py setup` fetches them): an Arm
-GCC, the pico-sdk 2.3.1 sources for a few clock and register files, and TinyUSB. No compiler found on
+The build uses only the pinned neutral tools (`python3 tools/dbt.py setup` fetches them; the RISC-V GCC comes with the first
+RISC-V build): an Arm GCC, the pico-sdk 2.3.1 sources for a few clock and register files, and TinyUSB. No compiler found on
 `PATH` is used.
 
 ## The console
@@ -79,7 +82,7 @@ screen's backlight: steady while running, one blink a second when passed, five w
 `python3 tests/board/rp2350/session.py --board <name>` takes about five minutes and asks for one action at a time. It finds the
 board's serial port by its USB identity (`2e8a:0009`, "DuneOS bare image"), never by a name such as `ttyACM0`, and stops when
 there is none or when two are plugged in.
-`.duneos_board` must hold the same name. It needs the BOOT and RESET keys once, for the first load; every next image
+`.duneos_board` must hold the same name, and `--arch riscv` runs the session on the RISC-V cores. It needs the BOOT and RESET keys once, for the first load; every next image
 is reached with the `bootsel` command of the one that runs. The images, each built by
 `python3 tools/dbt.py flash kernel --ram --conformance=<image>` (the flag is refused without `--ram`):
 
