@@ -2396,6 +2396,16 @@ test_tail_cli: test_tail_cli.c $(L2)/tail/tail_cli.c $(L2)/tail/tail_cli.h tasse
 test_i2cdetect_cli: test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/i2cdetect test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c -o $@
 
+TESTS += test_dmesg_cli test_syslogd_prev
+all: test_dmesg_cli test_syslogd_prev
+test_dmesg_cli: test_dmesg_cli.c $(L2)/dmesg/dmesg_cli.c $(L2)/dmesg/dmesg_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/dmesg test_dmesg_cli.c $(L2)/dmesg/dmesg_cli.c -o $@
+test_syslogd_prev: test_syslogd_prev.c $(ROOT)/apps/system/syslogd/syslogd.c \
+                   $(ROOT)/apps/system/syslogd/syslogd_cli.c $(ROOT)/sdk/log/logfmt.c tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Wno-unused-result -Dapp_main=syslogd_main -I$(ROOT)/apps/system/syslogd \
+	    -I$(ROOT)/sdk/log/include -I$(KINC) test_syslogd_prev.c $(ROOT)/apps/system/syslogd/syslogd_cli.c \
+	    $(ROOT)/sdk/log/logfmt.c -o $@
+
 test_logread_cli: test_logread_cli.c $(L2)/logread/logread_cli.c $(L2)/logread/logread_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/logread test_logread_cli.c $(L2)/logread/logread_cli.c -o $@
 

@@ -7,7 +7,7 @@ Depends on: LINUX-03 and SHELL-RUN-01 merged (`&` is a job, `PATH` finds `/sd/ap
 Delivered when: the verifier approves part A, CI is green, and the orchestrator has run AC12 on the CardPuter, the T-Embed and the M5Stack Core. The Guition runs the same script when it is on the bench; until then it is a row in `project/roadmap/board-runs-pending.md`. Part A changes no kernel file.
 
 ## Owner decisions (2026-12-23), they win over the rest of this file
-1. **A Linux name only when the tool keeps its contract** (ADR 083 as amended by LINUX-02B). Every name of parts A to D is checked against this rule before it is taken; a tool that fails it gets its own name and a written reason.
+1. **A Linux name only when the tool keeps its contract** (ADR 083 as amended by LINUX-02B). Every name of parts A, B and D is checked against this rule before it is taken; a tool that fails it gets its own name and a written reason.
 2. `fwupdmgr` is `companion` and `nano` is `edit`: read every mention below that way (`/data/companion/pending`).
 
 ## Context
@@ -22,10 +22,9 @@ Facts are from `factory/linux-03` e2b53c05. That branch is still being built, so
 | --- | --- | --- | --- |
 | **A, this spec** | GPIO, I2C and battery commands; `exit`; small names; every written reason | no | no kernel risk, and it brings the old-name gate |
 | B | Storage: `lsblk`, `/sys/block`, real device names, `sd` goes | yes | frees flash |
-| C | Kernel log: the lines, options and previous boot of `dmesg` (`klog` has the name already) | yes | changes the bench tool too |
 | D | Crash statuses, `/dev/ttyS0`, directories in `/tmp`, `/sd/autoboot` | yes | changes the console node of the M5 Core |
 
-- B, C and D each change what every board links, so LEG-37 applies: no merge before their board runs. One bench session can cover the three.
+- B and D each change what every board links, so LEG-37 applies: no merge before their board runs.
 - The old service names (`wifi_daemon`, `logd`, `telnet_shell`) are better removed **in LINUX-03, before it merges**. What goes is `duneos_init_rename_legacy()` and its table in `init.c`, `LEGACY_APP_NAMES` in `tools/dbt/system.py`, their tests and the doc rows. If LINUX-03 merges with them, part D removes them.
 - The one-time import of `known.yaml` stays either way. It protects a user's WiFi, it is not an old name.
 
@@ -202,14 +201,6 @@ mmcblk0     179:0    0  29.7G  0 disk
 - The three texts that say `sd format --yes` or `klog` change too.
 - Flash: -4 blocks for `sd`, +2 for `lsblk`.
 
-**C. Kernel log**
-- **`dmesg`** prints `[   12.340000] duneos/vfs: SD ejected`. The tag becomes the usual `subsystem:` prefix. Flags: `-l LIST`, `-r`, `-t`, `-w`, `-x`. Refused: `-c`, `-C`, `-n`, `-T`.
-- **This boot only,** as on Linux. The marker `ring kept from previous boot` disappears. What was kept is read in `/sys/fs/pstore/console-ramoops-0`, exactly where Linux puts the console of the previous boot. The file exists only while such lines remain. Cost: 4 B.
-- **Times:** today only the last 64 lines have one. See Q3.
-- **`syslogd`** copies the previous boot's file once at start. Without that, the reason of a crash would no longer reach the card.
-- **PC tool:** `dbt shell klog` and the script step `kind: klog` (65 uses) become `dmesg` (today dbt already types `dmesg`, then `klog` on an older image). `this_boot` disappears; `previous: true` reads the pstore file.
-- Flash: 2 blocks, as `klog`.
-
 **D. Statuses, serial ports, directories**
 
 | Why the app ended | Today | Now |
@@ -293,7 +284,7 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
 
 ## Out of scope
 
-- Parts B to D: the briefs bind them, but nothing of them is built here.
+- Parts B and D: the briefs bind them, but nothing of them is built here.
 - `kernel/**`, `arch/**`, `lib/**`, the ABI, `third_party/**`, `dependencies.lock`, every `board.yaml` and every bspgen-generated file.
 - `gpiodetect`, `gpiomon`, `i2cdump`, `blkid`, `fsck.vfat`.
 - The daemons and `init.yaml`.
@@ -316,15 +307,9 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
   - (b) `gpioget`, `gpioset`, `i2cdetect`, `i2ctransfer`; the others are downloads for the card.
 
   Default: (b). `i2ctransfer` can do everything `i2cget` and `i2cset` do, so a board without a card loses only comfort.
-- Q3 (part C only) — Where does the kernel keep the time of each log line?
-  - (a) As today: a table for the last 64 lines. `dmesg` prints 0 for older ones.
-  - (b) In the log itself: every line has its time, 384 B of RAM come back, and the log keeps about 10 % fewer lines.
-
-  Default: (b). Times are the point of `dmesg`, and RAM is the scarce resource.
-
 ## What this spec leaves out
 
-Everything that will still differ from Linux after parts A to D:
+Everything that will still differ from Linux after parts A, B and D:
 
 1. Key numbers differ from Linux under the same names (INPUT-EVDEV-01).
 2. One merged input node, with DuneOS's own requests on it (INPUT-EVDEV-01).
@@ -343,7 +328,7 @@ Everything that will still differ from Linux after parts A to D:
 15. `/board.info` at the root.
 16. GPIO: lines have no names, the program using a line is not shown, and a pin keeps its level after the command. No `gpiodetect`, `gpiomon`.
 17. I2C: no SMBus block mode, no `i2cdump`, and `-y` is required.
-18. `dmesg`: no clearing, no console level, no calendar dates.
+18. `dmesg`: no clearing, no console level, no calendar dates; times are whole milliseconds.
 19. The previous boot's log cannot be deleted from `/sys/fs/pstore`.
 20. `waitpid` reports `abort()` as a normal exit with 134, where Linux reports a signal.
 21. ESP32-P4 (Guition): the code that turns an app's crash into a status exists only for the Xtensa boards. A crash is expected to restart the board; not verified.

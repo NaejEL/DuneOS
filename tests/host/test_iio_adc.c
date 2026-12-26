@@ -17,6 +17,9 @@
 #include "pinmux.h"
 #include "vfs_sysfs.h"
 
+bool   klog_prev_boot(void) { return false; }
+size_t klog_prev_boot_piece(uint32_t *at, char *buf, size_t n) { (void)at; (void)buf; (void)n; return 0; }
+
 #define BE  duneos_sysfs_backend
 #define CTX duneos_sysfs_fs()
 #define D0  "/bus/iio/devices/iio:device0/"

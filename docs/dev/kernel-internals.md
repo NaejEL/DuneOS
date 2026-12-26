@@ -378,19 +378,19 @@ window, so a bad `init.yaml` cannot loop forever and lock the user out.
 `klog.c` is a circular buffer: 7680 B in RTC SLOW memory (`RTC_NOINIT_ATTR`) on
 the ESP32-S3 and the plain ESP32, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for
 those two targets); 16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
-TWDT records, so the ring plus its 20 B header leave about 300 B free
+TWDT records, so the ring plus its 28 B header leave about 290 B free
 (`rtc_slow_seg` in the link map; the link fails if it does not fit). The ring
 left DRAM `.bss`, so the heap starts 16 KiB lower.
 
 The validation, append and read live in `klog_ring.c`, a pure unit the host
 tests (`tests/host/test_klog_ring.c`). The header holds a magic, a layout
-version, the capacity, a check word over those three, and the absolute write
-position (not covered by the check word, so a write torn by a panic never
-invalidates the ring). The first ring access of a boot validates the header,
-whichever API makes it: a valid one keeps the ring and writes one
-`--- ring kept from previous boot ---` line; a cold one (power-on garbage,
-another capacity or version) resets it. So `dmesg` after a warm or panic reboot
-still shows the lines from before. The QEMU GDB report reads
+version, the capacity, a check word over those three, the absolute write
+position, and where the lines of this boot and of the one before start (not covered by the check
+word, so a write torn by a panic never invalidates the ring). The first ring access of a boot validates
+the header, whichever API makes it: a valid one keeps the lines; a cold one (power-on garbage,
+another capacity or version) resets it. `/dev/kmsg` shows this boot only. What the previous one left is
+`/sys/fs/pstore/console-ramoops-0`, console text rendered from the ring as it is read; it exists until
+this boot has overwritten the last of those lines. The QEMU GDB report reads
 `s_klog_store.hdr.write_abs` and `s_klog_store.data`.
 
 Writes always succeed (overwrite
@@ -401,12 +401,12 @@ ring so a shell can read it without touching app stdout. A `read()` returns one 
 record, `pri,seq,ts_us,-;text`, followed by ` TAG=<tag>` on a second line of the
 same record when the line had a tag. `pri` is the syslog severity (error 3, warning 4,
 info 6, debug 7), `seq` counts the ring's lines, and `ts_us` is the monotonic time the line was
-written, kept for the last 64 lines of the boot (0 for an older line, one from a previous boot
-and ROM panic output). A buffer smaller than the record gets `EINVAL`; a reader that has
+written, a whole number of milliseconds: the ring keeps it in the line itself, `[L]<ms>[tag] text`. ROM
+panic output has none and takes that of the line before it. A buffer smaller than the record gets `EINVAL`; a reader that has
 caught up blocks until the next line, or gets `EAGAIN` when it opened the node with
-`O_NONBLOCK`, as on Linux; the `dmesg` command and the other in-tree readers open it non-blocking.
+`O_NONBLOCK`, as on Linux; only `dmesg -w` blocks, the other in-tree readers open it non-blocking.
 `lseek(0, SEEK_SET)` and `SEEK_DATA` go back to the oldest record, `SEEK_END` to the
-next one to be written. The `dmesg` command rebuilds the plain `[L][tag] text` lines.
+next one to be written.
 
 An app can also `write()` to `/dev/kmsg`: each write
 is one record. A leading `<N>` (0..7) sets the level (default info), the record

@@ -143,7 +143,7 @@ static bool within(const char *rest, const char *want)
     return strncmp(rest, want, n) == 0 && (rest[n] == '\0' || rest[n] == '/');
 }
 
-/* /sys serves only the power_supply and backlight classes (ADR 084). Like Linux's
+/* /sys serves the power_supply and backlight classes, the ADCs and pstore (ADR 084). Like Linux's
  * world-readable attributes, reading needs FS_READ alone; the value returned is the device
  * bit that writing an attribute adds. Any other path is refused, fail-closed as /dev is. */
 static uint32_t sys_node_perm(const char *rest)
@@ -151,6 +151,7 @@ static uint32_t sys_node_perm(const char *rest)
     if (rest[0] == '\0' || strcmp(rest, "class") == 0 || strcmp(rest, "class/") == 0) return 0;
     if (strcmp(rest, "bus") == 0 || strcmp(rest, "bus/") == 0) return 0;
     if (strncmp(rest, "bus/", 4) == 0) return within(rest + 4, "iio") ? 0 : DUNEOS_FS_PERM_UNMAPPED;
+    if (strcmp(rest, "fs") == 0 || strcmp(rest, "fs/") == 0 || within(rest, "fs/pstore")) return 0;
     if (strncmp(rest, "class/", 6) != 0) return DUNEOS_FS_PERM_UNMAPPED;
     rest += 6;
     if (within(rest, "power_supply")) return DUNEOS_PERM_BATTERY;

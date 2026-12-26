@@ -1,13 +1,14 @@
 #include "vfs_sysfs.h"
 
 #include "board_config.h"
+#include "duneos/klog.h"
 
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { G_NONE, G_PS, G_BL, G_IIO };
+enum { G_NONE, G_PS, G_BL, G_IIO, G_PSTORE };
 
 enum {
     A_PS_TYPE, A_PS_STATUS, A_PS_CAPACITY, A_PS_VOLTAGE, A_PS_PRESENT,
@@ -35,6 +36,9 @@ static const attrfs_node_t s_nodes[] = {
     FILE_("class/power_supply/battery/capacity",    G_PS, A_PS_CAPACITY, 1),
     FILE_("class/power_supply/battery/voltage_now", G_PS, A_PS_VOLTAGE,  1),
     FILE_("class/power_supply/battery/present",     G_PS, A_PS_PRESENT,  1),
+    DIR_("fs", G_NONE),
+    DIR_("fs/pstore", G_NONE),
+    { "fs/pstore/console-ramoops-0", ATTRFS_SEQ, G_PSTORE, 0, 0 },
     DIR_("class/backlight", G_NONE),
     DIR_("class/backlight/backlight0", G_BL),
     FILE_("class/backlight/backlight0/brightness",        G_BL, A_BL_BRIGHTNESS, 1),
@@ -88,6 +92,7 @@ void duneos_sysfs_iio_register(const duneos_iio_ops_t *ops)
 
 static bool visible(uint8_t group)
 {
+    if (group == G_PSTORE) return klog_prev_boot();
 #ifdef DUNEOS_IIO_CHANNEL_LIST
     if (group == G_IIO) return s_iio_ops != NULL;
 #endif
@@ -168,6 +173,12 @@ static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
     return rc < 0 ? rc : put(buf, n, v);
 }
 
+static int console(uint8_t id, uint32_t *at, char *buf, size_t n)
+{
+    (void)id;
+    return (int)klog_prev_boot_piece(at, buf, n);
+}
+
 static int parse_uint(const char *text, unsigned long max, unsigned long *out)
 {
     if (text[0] < '0' || text[0] > '9') return -EINVAL;
@@ -227,6 +238,7 @@ static const attrfs_def_t s_def = {
     .count   = sizeof(s_nodes) / sizeof(s_nodes[0]),
     .visible = visible,
     .line    = line,
+    .seq     = console,
     .write   = write_attr,
 };
 

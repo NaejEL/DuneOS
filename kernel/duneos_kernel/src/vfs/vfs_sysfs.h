@@ -11,6 +11,8 @@
  *   /sys/class/backlight/backlight0/{brightness,max_brightness,actual_brightness}
  *   /sys/bus/iio/devices/iio:deviceN/{name,in_voltageC_raw,in_voltageC_input}, one device per ADC
  *     unit and only the channels of DUNEOS_IIO_CHANNEL_LIST
+ *   /sys/fs/pstore/console-ramoops-0, the log of the boot before this one, there only while
+ *     the ring still holds some of its lines
  *
  * A kernel driver that owns the hardware registers its ops and the tree reads them. A
  * battery with no kernel driver (a gauge read in userspace by battery_daemon) is a small
