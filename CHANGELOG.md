@@ -63,6 +63,7 @@ change ([release process](docs/dev/release.md)).
 - An app stopped with a directory open no longer leaks it.
 - A task waiting for a mutex held on the other core is no longer kept waiting.
 - The Guition's USB works after a cold start.
+- `dbt flash kernel --usb` and `dbt system flash --usb` reach a board that is in its ROM download mode.
 - A refused connection answers `ECONNREFUSED`.
 - `wpa_cli select_network` works on a board already connected.
 - A 64-byte command line no longer waits for the next key.
