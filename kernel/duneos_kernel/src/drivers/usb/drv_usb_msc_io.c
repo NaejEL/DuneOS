@@ -109,19 +109,14 @@ int32_t tud_msc_write10_cb(uint8_t lun, uint32_t lba, uint32_t offset,
     return msc_xfer(lun, lba, offset, buffer, bufsize, true);
 }
 
-static void inquiry_field(uint8_t *field, size_t n, const char *text)
-{
-    memset(field, ' ', n);
-    memcpy(field, text, strlen(text));
-}
-
+/* The strings the PC has always seen (esp_tinyusb's). TinyUSB fills the rest with spaces. */
 void tud_msc_inquiry_cb(uint8_t lun, uint8_t vendor_id[8], uint8_t product_id[16],
                         uint8_t product_rev[4])
 {
     (void)lun;
-    inquiry_field(vendor_id, 8, "DuneOS");
-    inquiry_field(product_id, 16, "SD card");
-    inquiry_field(product_rev, 4, "1.0");
+    memcpy(vendor_id, "TinyUSB", 7);
+    memcpy(product_id, "TEST MSC Storage", 16);
+    memcpy(product_rev, "0.1", 3);
 }
 
 bool tud_msc_test_unit_ready_cb(uint8_t lun)

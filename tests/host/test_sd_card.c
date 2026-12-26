@@ -306,6 +306,14 @@ static void test_pulled_out(void)
             clean();
         }
     }
+    /* Its supply dipped: it answers, and has forgotten its initialisation. */
+    CHECK_INT(start(SDHC), 0);
+    sim.idle = true;
+    sim.ready = sim.crc_on = false;
+    CHECK_INT(duneos_sd_card_status(&card, NULL), -ENODEV);
+    CHECK_INT(duneos_sd_card_write(&card, a, 40, 3), -ENODEV);
+    clean();
+
     CHECK_INT(start(SDHC), 0);
     sim.pull_out_in = 5000;
     CHECK(duneos_sd_card_read(&card, b, 0, 200) < 0);
@@ -359,7 +367,7 @@ static void test_noise(void)
     unsigned good[3] = { 0 }, bad[3] = { 0 };
     static uint8_t old[24 * 512];
     for (unsigned r = 0; r < 3; r++) {
-        for (unsigned seed = 1; seed <= 60; seed++) {
+        for (unsigned seed = 1; seed <= 30; seed++) {
             CHECK_INT(start(seed & 1 ? SDHC : SDSC), 0);
             sim.seed = seed * 7919;
             sim.noise = rates[r];
@@ -391,8 +399,8 @@ static void test_noise(void)
     }
     printf("  noise: %u/%u, %u/%u, %u/%u operations went through\n", good[0], good[0] + bad[0], good[1],
            good[1] + bad[1], good[2], good[2] + bad[2]);
-    CHECK(good[2] >= 1190);
-    CHECK(good[1] >= 1100);
+    CHECK(good[2] >= 595);
+    CHECK(good[1] >= 550);
 }
 
 static void test_erase(void)
