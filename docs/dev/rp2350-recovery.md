@@ -15,32 +15,39 @@ A drive named `RP2350` appears. Copying a `.uf2` file onto it loads that file. P
 alone, with nothing copied, starts whatever is in flash again: the maker's demo on a board that
 has not been flashed with anything else.
 
-A running DuneOS bare image also reaches the drive without any key: type `bootsel` on its USB
-serial console (or on UART0, 115200 baud).
+A board that runs DuneOS goes there without any key: type `reboot download` in its shell, or let `dbt` ask for it (below).
+It also goes by itself after four starts in a row that end in a fault, a panic or a hang within 30 seconds. A power
+cycle, RESET or a `reboot` ends that count. A running bare image goes with `bootsel` on its console.
 
-## Building and loading
+## Building and loading DuneOS
 
 ```bash
-echo waveshare-rp2350-touch-lcd-28 > .duneos_board     # or waveshare-rp2350-lcd-147
-python3 tools/dbt.py flash kernel --build-only     # bare.elf, bare_ram.uf2, bare_flash.uf2
-python3 tools/dbt.py flash kernel --ram            # copy the RAM-only image to the drive
-python3 tools/dbt.py flash kernel --ram --arch riscv   # the same image for the chip's RISC-V cores
-python3 tools/dbt.py flash kernel                  # copy the flash image to the drive
+python3 tools/dbt.py system use waveshare-rp2350-touch-lcd-28-default    # or waveshare-rp2350-lcd-147-default
+python3 tools/dbt.py flash kernel       # the kernel, at the start of the flash
+python3 tools/dbt.py system build
+python3 tools/dbt.py system flash       # the system image: the shell and its commands
 ```
 
-* `bare_ram.uf2` is loaded into SRAM by the boot ROM and runs from there. **Nothing is written
-  to flash**: RESET brings the previous program back.
-* `bare_flash.uf2` writes flash. It holds a small stage that copies the SRAM image out of flash and
-  enters it, so the flash image and the RAM image are the same program.
-* `--arch riscv` exists for RAM images only. The boot ROM switches the chip to its RISC-V cores for that image; loading an Arm
-  image, or a power cycle, switches back.
+Each command writes one UF2 file to the drive. When no drive is mounted and one board runs DuneOS, `dbt` sends it to the drive
+first, so only the very first load needs the keys. The drive must be mounted by the desktop. `/data` is never written.
+The shell is on the USB serial port (`dbt shell run "ps"`).
+
+## The bare images
+
+```bash
+python3 tools/dbt.py flash kernel --ram                # a test image that runs from SRAM
+python3 tools/dbt.py flash kernel --ram --arch riscv   # the same image for the chip's RISC-V cores
+```
+
+* The boot ROM loads them into SRAM. **Nothing is written to flash**: RESET starts what is in flash again.
+* The boot ROM switches the chip to its RISC-V cores for `--arch riscv`; loading an Arm image, or a power cycle, switches back.
 * `--ram` is refused with a message on a board whose chip cannot run from SRAM.
 
 The build uses only the pinned neutral tools (`python3 tools/dbt.py setup` fetches them; the RISC-V GCC comes with the first
 RISC-V build): an Arm GCC, the pico-sdk 2.3.1 sources for a few clock and register files, and TinyUSB. No compiler found on
 `PATH` is used.
 
-## The console
+## The console of a bare image
 
 The image's USB serial port (CDC) and UART0 carry the same text. Commands, one per line:
 
@@ -68,7 +75,7 @@ Put the board on its drive (the BOOT and RESET keys, above) and copy the maker's
 * on the 1.47 inch board, `01-LCD.uf2` from its package, under `C/uf2/` (the screen demo; `03-RGB.uf2` in the same folder
   is the light's).
 
-DuneOS images load into SRAM only and never write flash, so this is needed only after a flash image of your own.
+The bare images never write flash; `dbt flash kernel` and `dbt system flash` do.
 
 ## The status light
 
