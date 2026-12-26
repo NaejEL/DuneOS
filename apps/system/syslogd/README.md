@@ -18,7 +18,7 @@ Jan  1 00:00:00 duneos wifi[7]: connected to 'MyNetwork'
 ```
 
 `syslogd` looks for new messages every 30 seconds, so a line can take that long to appear. For the latest
-ones, use [`klog`](../bin/klog/README.md).
+ones, use [`dmesg`](../bin/dmesg/README.md).
 
 ## Where the logs are
 

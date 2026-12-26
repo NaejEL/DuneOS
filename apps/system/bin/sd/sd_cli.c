@@ -210,7 +210,7 @@ const char *sd_cli_render_info(const sdctl_info_t *info, char *buf, size_t cap)
            (info->health & SDCTL_HEALTH_WP_GROUP) ? "none set (write protect groups are enabled)" : "none");
     append(buf, cap, "writes:   %s\r\n",
            (info->health & SDCTL_HEALTH_WRITE_ERR)
-               ? "failed since mount (card status in klog)" : "no error since mount");
+               ? "failed since mount (card status in dmesg)" : "no error since mount");
 
     append(buf, cap, "usb:      ");
     if (info->usb == 0) append(buf, cap, "none");

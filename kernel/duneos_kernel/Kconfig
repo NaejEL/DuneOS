@@ -201,7 +201,7 @@ config DUNEOS_ENCODER_TRACE
         previous rest: the raw PCNT count delta, the detents the decode
         emitted, the events /dev/input/event0 dropped on a full ring, and the
         idle level and internal pull-up of both encoder pins. Read it with
-        `klog` over the shell. The PCNT callback only adds to a counter; the
+        `dmesg` over the shell. The PCNT callback only adds to a counter; the
         report runs in its own low-priority task. PCNT backend only: the GPIO
         fallback reports nothing.
 
@@ -569,7 +569,7 @@ config DUNEOS_SUPERVISOR_STACK_SIZE
     range 4096 32768
     help
         RAM-03: the stack of the duneos_sv task. The supervisor logs its
-        measured peak (`klog | grep "supervisor stack peak"`); lower this
+        measured peak (`dmesg | grep "supervisor stack peak"`); lower this
         default to that peak plus 3072 B, rounded up to 1024, once a board
         run has covered the deep paths (restart, after: fan-out, kill). Must
         be a multiple of 16.

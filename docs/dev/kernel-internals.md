@@ -63,7 +63,7 @@ the deferred `after:` launches do not depend on main's frame.
 The supervisor's stack is `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE` (default 7168: the worst board-run peak, 3676 B, plus 3072 B, rounded up to 1024).
 It logs `supervisor stack peak <used> of <total> B` the first time it handles a
 message and again each time the peak grows by 256 B; read it with
-`klog | grep "supervisor stack peak"` after the deep paths (restart, `after:`
+`dmesg | grep "supervisor stack peak"` after the deep paths (restart, `after:`
 fan-out, kill) before lowering the default again. The peak line stays so a regression names itself.
 
 Two points worth knowing before you reorder anything:
@@ -71,7 +71,7 @@ Two points worth knowing before you reorder anything:
 - **`klog_capture_rom_output()` is first on purpose.** Panic, assert and abort
   details go out through `esp_rom_printf` to UART0, which has no header on the
   CardPuter. The hook routes that channel into the klog ring so the output is
-  readable post-mortem via `klog`. Capture it before anything can fault.
+  readable post-mortem via `dmesg`. Capture it before anything can fault.
 - **The deepest point of the boot is the init launch**, because
   `duneos_supervisor_launch()` runs a full `duneos_loader_load()` on the
   `main_task` stack. `publish_boot_stack_mark()` is taken right after it
@@ -389,7 +389,7 @@ position (not covered by the check word, so a write torn by a panic never
 invalidates the ring). The first ring access of a boot validates the header,
 whichever API makes it: a valid one keeps the ring and writes one
 `--- ring kept from previous boot ---` line; a cold one (power-on garbage,
-another capacity or version) resets it. So `klog` after a warm or panic reboot
+another capacity or version) resets it. So `dmesg` after a warm or panic reboot
 still shows the lines from before. The QEMU GDB report reads
 `s_klog_store.hdr.write_abs` and `s_klog_store.data`.
 
@@ -404,9 +404,9 @@ info 6, debug 7), `seq` counts the ring's lines, and `ts_us` is the monotonic ti
 written, kept for the last 64 lines of the boot (0 for an older line, one from a previous boot
 and ROM panic output). A buffer smaller than the record gets `EINVAL`; a reader that has
 caught up blocks until the next line, or gets `EAGAIN` when it opened the node with
-`O_NONBLOCK`, as on Linux; the `klog` command and the other in-tree readers open it non-blocking.
+`O_NONBLOCK`, as on Linux; the `dmesg` command and the other in-tree readers open it non-blocking.
 `lseek(0, SEEK_SET)` and `SEEK_DATA` go back to the oldest record, `SEEK_END` to the
-next one to be written. The `klog` command rebuilds the plain `[L][tag] text` lines.
+next one to be written. The `dmesg` command rebuilds the plain `[L][tag] text` lines.
 
 An app can also `write()` to `/dev/kmsg`: each write
 is one record. A leading `<N>` (0..7) sets the level (default info), the record

@@ -7,7 +7,7 @@
 
 #include <duneos/bin_args.h>
 
-#define USAGE "usage: klog"
+#define USAGE "usage: dmesg"
 
 extern int usleep(unsigned int usec);
 
@@ -69,14 +69,14 @@ void app_main(void)
     char *argv[4]; char *cwd;
     int argc = duneos_bin_args(ab, sizeof(ab), &cwd, argv, 4);
     duneos_opts_t o;
-    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("klog", o.bad, USAGE); duneos_exit(1); }
-    if (o.argi < argc) { duneos_bin_err("klog", USAGE); duneos_exit(1); }
+    if (duneos_bin_getopts(argc, argv, "", &o) != 0) { duneos_bin_badopt("dmesg", o.bad, USAGE); duneos_exit(1); }
+    if (o.argi < argc) { duneos_bin_err("dmesg", USAGE); duneos_exit(1); }
 
     int fd = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
     if (fd < 0) {
         char msg[64];
         snprintf(msg, sizeof(msg), "cannot open /dev/kmsg (errno=%d)", errno);
-        duneos_bin_err("klog", msg);
+        duneos_bin_err("dmesg", msg);
         duneos_exit(1);
     }
 

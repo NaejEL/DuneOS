@@ -139,7 +139,7 @@ A service is an app that the board starts by itself and that keeps running, such
 | `wc < /sd/list.txt` | The command reads the file |
 | `ls 2> /sd/errors.txt` | Error messages go to a file |
 | `ls > /sd/all.txt 2>&1` | Output and errors go to the same file |
-| `klog \| grep wifi` | The output of one command feeds the next |
+| `dmesg \| grep wifi` | The output of one command feeds the next |
 
 You can chain up to four commands with `|`. Pipes and redirections into `/tmp` have
 limits, see [Shell scripting](shell-scripting.md#pipes-and-redirections-into-tmp).

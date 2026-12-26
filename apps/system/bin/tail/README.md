@@ -10,7 +10,7 @@ call Sam
 pay rent
 water plants
 $ tail -f /sd/var/log/messages
-$ klog | tail -n 5
+$ dmesg | tail -n 5
 ```
 
 Without `-n`, `tail` prints 10 lines.

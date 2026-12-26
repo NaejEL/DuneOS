@@ -4,7 +4,7 @@
  * Messages are formatted as "[L][tag] message\n" and written into a circular
  * buffer (RTC SLOW memory on the ESP32 and ESP32-S3, DRAM elsewhere). The buffer is
  * exposed through /dev/kmsg so that a shell can dump it with
- * `klog` without polluting app stdout.
+ * `dmesg` without polluting app stdout.
  *
  * In non-silent builds each message is also forwarded to ESP_LOGx so the
  * USB/UART console shows live output during development.
@@ -86,7 +86,7 @@ static void ring_ensure(void)
 /* ROM-channel output (_esp_error_check_failed file:line, abort details,
  * panic dumps) goes to the ROM console — UART0, physically absent on the
  * CardPuter — so every intercepted-abort diagnosis was flying blind.
- * Route the ROM channel into the ring: readable post-mortem via `klog`
+ * Route the ROM channel into the ring: readable post-mortem via `dmesg`
  * whenever the system survives (app-kill recovery), and, with the ring in RTC
  * memory, after the panic reboot too. Lock-free on purpose:
  * this runs in exception context where taking s_mux could deadlock; a torn

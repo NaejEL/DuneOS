@@ -118,7 +118,7 @@ steps:
     expect_not:
       - 'remote=drive'
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala: remote driver lost'
@@ -151,7 +151,7 @@ steps:
   - kind: sleep
     seconds: 3
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala: remote off'

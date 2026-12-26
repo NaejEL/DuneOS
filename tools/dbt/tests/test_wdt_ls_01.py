@@ -49,7 +49,7 @@ def test_the_script_has_the_four_steps_in_order(tmp_path):
     assert b["status"] == 0
     assert c["command"] == "sh -c 'cat /dev/zero > /dev/null'"
     assert c["interrupt_after"] >= 8 and c["status"] == 130
-    assert d["command"] == "klog"
+    assert d["command"] == "dmesg"
     assert [r.pattern for r in d["expect_not"]] == ["previous reset"]
 
 
@@ -79,7 +79,7 @@ def test_the_no_psram_script_is_the_same_but_for_a_direct_cat(tmp_path):
     assert nopsram[2]["interrupt_after"] >= 8 and nopsram[2]["status"] == 130
     for i in (0, 1, 3):
         assert nopsram[i]["command"] == full[i]["command"]
-    assert nopsram[3]["command"] == "klog"
+    assert nopsram[3]["command"] == "dmesg"
 
 
 def test_each_script_header_names_its_board_and_the_reason_for_its_cat():

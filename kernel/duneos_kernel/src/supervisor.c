@@ -1530,7 +1530,7 @@ static ssize_t child_stdin_read(void *task, void *buf, size_t len);
 
 /* RAM-03: the supervisor's stack has never been measured (LEG-37). The peak is
  * logged once, then again each time it grows by SV_PEAK_STEP, so a board run
- * reads the worst case off `klog | grep "supervisor stack peak"`. */
+ * reads the worst case off `dmesg | grep "supervisor stack peak"`. */
 #define SV_STACK_BYTES  CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE
 #define SV_PEAK_STEP    256u
 
@@ -1810,7 +1810,7 @@ static void supervisor_task(void *arg)
                                         ? " — circuit breaker tripped, restart disabled"
                                         : ""));
         /* The exception handler can only osal_panic_print (invisible with
-         * console none) — persist the crash site in klog so `klog` shows
+         * console none) — persist the crash site in klog so `dmesg` shows
          * it after the fact. PC in kernel IRAM resolves directly with
          * addr2line against build/duneos.elf. When the "exception" is an
          * intercepted abort()/assert (PC lands in panic_abort), the panic

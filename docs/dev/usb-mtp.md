@@ -258,7 +258,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
   taken) while `usb_shell` finds `/dev/ttyGS0` with nothing behind it (`ENODEV`) and idles. In
   the normal mode `jtag_shell` finds the CDC port and exits. The mode is one-shot: it lives in
   `LP_STORE11` (`usb_boot_mode.h`), which reads zero after a power-on reset. Its upper byte
-  holds why (requested, crash guard, no host), and `klog` prints it.
+  holds why (requested, crash guard, no host), and `dmesg` prints it.
 - **Download.** `reboot download` restarts into mode B, where esptool resets the chip into the
   ROM itself, as at every flash of this board; the forced-download bit of the ROM is not used,
   so nothing persistent can trap the board in the ROM. `dbt` accepts a 303a:1001 device on the
@@ -282,7 +282,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
   whatever the host did (the watchdog is fed while the timer lives, so a stopped CPU is still
   reset within 60 s), and once a second it records the OTG controller's and the PHY selector's
   registers, when they changed, in memory a reset keeps. The next boot, in mode B, prints them
-  in `klog` (lines `diag`), so a run that ends in silence still leaves a readable log.
+  in `dmesg` (lines `diag`), so a run that ends in silence still leaves a readable log.
 - **Pins 24 to 27 and the pad bits.** ESP-IDF's pin functions for the ESP32-P4 write the USB pad
   and pull-up bits of the controller their pin number belongs to by default: a call on GPIO24/25
   writes USB-Serial/JTAG's, a call on GPIO26/27 writes the OTG controller's. With the PHYs

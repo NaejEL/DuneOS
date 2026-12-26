@@ -294,7 +294,7 @@ steps:
     command: kill -l
     status: 0
   - kind: run
-    command: klog > /dev/null
+    command: dmesg > /dev/null
     status: 0
     timeout: 60
   - kind: run

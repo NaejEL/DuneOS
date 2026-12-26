@@ -25,7 +25,7 @@ members:
   - df
   - du
   - logread
-  - klog
+  - dmesg
   - free
   - ps
   - kill

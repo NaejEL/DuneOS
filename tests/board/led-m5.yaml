@@ -206,7 +206,7 @@ steps:
 
   # (g)
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala: motors 0'
@@ -227,7 +227,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'
@@ -244,7 +244,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'
@@ -261,7 +261,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'

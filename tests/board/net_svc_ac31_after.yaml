@@ -73,7 +73,7 @@ steps:
     command: ifconfig
     status: 0
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     timeout: 20
     expect_not:

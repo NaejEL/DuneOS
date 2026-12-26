@@ -231,7 +231,7 @@ def test_the_board_script_parses_and_covers_the_run(tmp_path):
     for needed in ("ls /dev", "cat /proc/meminfo", "stop launcher", "ledbench frames 200", "ledbench capped 120",
                    "ledbench cap", "ledbench busy", "ledbench rmt", "ledbench math",
                    "bala_leds demo --hold 200", "bala_leds watch 60 --off", "bala_leds watch 60",
-                   "bala > /dev/null 2>&1 &", "stop bala", "killall bala", "klog", "echo ready > /tmp/bala.txt"):
+                   "bala > /dev/null 2>&1 &", "stop bala", "killall bala", "dmesg", "echo ready > /tmp/bala.txt"):
         assert needed in commands, needed
     assert commands.count("ledbench busy") == 4
     assert [s["kind"] for s in steps].count("reboot") == 3

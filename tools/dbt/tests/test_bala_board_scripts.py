@@ -199,7 +199,7 @@ def test_h4_h5_and_h7_read_only_this_boots_klog_lines(tmp_path):
     from dbt import shell
 
     steps = _parse_headless(tmp_path)
-    assert not [s for s in steps if s["kind"] == "run" and s["command"] == "klog"]
+    assert not [s for s in steps if s["kind"] == "run" and s["command"] == "dmesg"]
     klogs = [s for s in steps if s["kind"] == "klog"]
     h4, h5, *h7 = klogs
     marker = "I (1) klog: ring kept from previous boot\n"
