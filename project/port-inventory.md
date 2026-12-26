@@ -46,6 +46,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
 | `kernel/duneos_kernel/src/diag/cpu_trial.c` | api, inc | none | keep | `esp_pm_configure` for the 240 MHz dynamic-frequency trial; compiled only into that build |
 | `kernel/duneos_kernel/src/diag/measure.c` | api, cfg, inc, isa, rtos | none | retarget | the measurement build: ESP-IDF timer, GPIO and flash hooks; the level-5 sampler is Xtensa-only, so the RISC-V build keeps only the timer-lateness latency |
+| `kernel/duneos_kernel/src/diag/osal_conformance_target.c` | api, inc, rtos | OSAL | retarget | the OSAL conformance run on a board (never in a shipped image): it seeds faults into the FreeRTOS backend and reaches its diagnostics hooks, so a second backend needs its own seeds |
 | `kernel/duneos_kernel/src/diag/measure_sched.h` | api, cfg, inc | none | keep | the schedule, pairing and clock arithmetic of the measurement build; pure C, the one `esp_attr.h` include is behind `ESP_PLATFORM` |
 | `kernel/duneos_kernel/src/drivers/audio/codec_es8311.c` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF`; the codec registers go over `i2c_transfer`, the PA over `hal_gpio.h`; the register sequences are the SDK-neutral `lib/es8311` |
 | `kernel/duneos_kernel/src/drivers/backlight/backlight.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_DRV_BACKLIGHT` |
@@ -103,6 +104,7 @@ port needs it (Phase 29, the first target on another SDK).
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
 | `arch/riscv32/arch.cmake` | cfg, isa | arch.cmake | keep | the RISC-V module (ADR 072): compiles the portable HAL files of `arch/xtensa_esp32s3/hal/` plus `reloc/loader_reloc_riscv.c`; `hal_wifi.c` only when a board enables the native WiFi driver |
+| `arch/riscv32/uart_idf_guard.cmake` | tool | arch.cmake | keep | refuses the comparison UART backend (`DUNEOS_HAL_UART_BACKEND=idf`) on a board whose OTG PHY shares pads with a UART on GPIO24-27: that driver would cut the board's own USB |
 | `arch/riscv32/hal/hal_dsi_display.c` | api, inc | HAL | keep | the DSI bus, DPI scan-out and its vsync buffer flip (an OSAL semaphore from the refresh ISR), PHY LDO and PPA behind `duneos/hal_dsi_display.h` (ADR 075); P4-only, every failure an -errno |
 | `arch/riscv32/hal/hal_usb.c` | api, inc | HAL | keep | the ESP32-P4's PHY selector, the two words that survive a reset, the low-power watchdog and the core reset behind `duneos/hal_usb.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
 | `arch/riscv32/hal/hal_usb_pin.c` | inc | HAL | keep | retired by `ll_pad.h` and referenced by nothing (it carries a note and goes at the next clean-up): the ESP32-P4's pads 24 to 27 configured by plain register writes while the USB PHYs are swapped |
@@ -120,7 +122,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_heap.c` | api, inc | HAL | port | calibration build only: `heap_caps_walk_all` and `soc_memory_regions` give each heap region's size, free and largest block; the P4 has the same API, copy |
 | `arch/xtensa_esp32s3/hal/hal_heap_map.c` | api, cfg, inc, isa | HAL | port | the S3's idle 32 KB bank (back to the allocator, served first) and 16 KB data-cache half (a fixed /tmp chunk pool): `SOC_RESERVE_MEMORY_REGION`, `heap_caps_add_region_with_caps`, ESP-IDF 6.1.1 region rows; empty on every other chip, so the P4 and the plain ESP32 take it unchanged |
 | `arch/xtensa_esp32s3/hal/hal_i2c.c` | api, cfg, inc | HAL | port | the I2C master on `hal/i2c_ll.h` (ADR 085, LL-5); the same file on the ESP32-P4 |
-| `arch/xtensa_esp32s3/hal/ll_i2c_xfer.h` | inc | HAL | port | the transfer engine, no ESP-IDF include but the LL ones; host-tested against a register fake |
+| `arch/xtensa_esp32s3/hal/ll_i2c_xfer.h` | cfg, inc, isa | HAL | port | the transfer engine, no ESP-IDF include but the LL ones; host-tested against a register fake |
 | `arch/xtensa_esp32s3/hal/hal_i2c_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_I2C_BACKEND=idf` for the comparison; deleted by the next stage |
 | `arch/xtensa_esp32s3/hal/hal_i2c_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_I2C_PROBE=1`): reads the I2C timing and pad registers back; never shipped |
 | `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, inc | HAL | port | `driver/i2s_std` unchanged; copy |
@@ -275,6 +277,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `kernel/duneos_kernel/CMakeLists.txt`
 - [ ] `kernel/duneos_loader/Kconfig`
 - [ ] `kernel/duneos_kernel/src/diag/measure.c`
+- [ ] `kernel/duneos_kernel/src/diag/osal_conformance_target.c`
 
 Not in the scan because it does not exist yet: `arch/riscv32/hal/` (the P4 needs no file of its own,
 ADR 072) and `arch/riscv32/exception/` (no crash containment on RISC-V yet).

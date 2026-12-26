@@ -9,9 +9,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#if __has_include("sdkconfig.h")
-#include "sdkconfig.h"
-#endif
 #include "osal_conformance.h"
 
 #define PRIO_HELPER 2
@@ -1528,7 +1525,7 @@ static void boost_hog(void *raw)
  * else the machine runs: the longest correct wait measured there on a loaded PC was 9 ms (1 ms on the boards,
  * six boots), so it takes 60 ms; the fault stays caught, since the seeded one is seen on every try that no
  * other event rescues within 60 ms of the 500 ms wait. */
-#if defined(CONFIG_DUNEOS_TARGET_QEMU)
+#if defined(OSAL_CONF_EMULATOR)
 #define BOOST_PROMPT_MS 60u
 #else
 #define BOOST_PROMPT_MS 20u

@@ -174,6 +174,8 @@ ALLOWLIST = {
         "what the standard backend takes from ESP-IDF's FreeRTOS",
     "kernel/duneos_kernel/src/diag/measure.c":
         "the measurement instrument (MEASURE-01, never in a shipped image): it times FreeRTOS itself",
+    "kernel/duneos_kernel/src/diag/osal_conformance_target.c":
+        "the OSAL conformance run on a board (never in a shipped image): it seeds faults into the FreeRTOS backend",
     "arch/xtensa_esp32s3/hal/wifi_blob_trace.c":
         "the wrapper of the Espressif WiFi blob's own OS adapter (WIFI-BLOB, ADR 078)",
 }

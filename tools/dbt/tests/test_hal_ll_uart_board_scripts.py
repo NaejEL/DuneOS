@@ -41,7 +41,8 @@ def _runs(steps):
 
 
 def test_the_scripts_are_there():
-    assert [p.name for p in SCRIPTS] == ["hal-ll-uart-console.yaml", "hal-ll-uart-probe.yaml",
+    assert [p.name for p in SCRIPTS] == ["hal-ll-uart-cardputer.yaml", "hal-ll-uart-console.yaml",
+                                         "hal-ll-uart-probe-cardputer.yaml", "hal-ll-uart-probe.yaml",
                                          "hal-ll-uart-termios.yaml", "hal-ll-uart.yaml"]
     assert not (REPO_ROOT / "tests/board/hal-ll-uart-transfer.yaml").exists() or \
         "tests/board/hal-ll-uart-transfer.yaml" not in subprocess.run(
