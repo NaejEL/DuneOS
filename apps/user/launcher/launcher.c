@@ -400,7 +400,7 @@ static uint32_t present(ui_t *ui, ui_carousel_dirty_t kind)
 #ifdef DUNEOS_HAVE_TOUCH
 #define BAR_KEYS "   "
 #elif defined(DUNEOS_HAVE_BOOT_KEY)
-#define BAR_KEYS "   Press next  Hold open  Twice back"
+#define BAR_KEYS "   Press next Hold open 2x back"
 #else
 #define BAR_KEYS "   < >  Enter"
 #endif
@@ -439,7 +439,7 @@ static void render_home(ui_t *ui, bool whole)
     int field = (int)(strchr(st, ' ') - st);
     if (!whole && !ui_over(ui) && field == s_st_field) {
         const ui_theme_t *th = ui_theme(ui);
-        ui_label(ui, th->pad, ui_screen_h(ui) - s_bar_h + th->pad,
+        ui_label(ui, UI_BAR_SIDE(ui, th), ui_screen_h(ui) - s_bar_h + th->pad,
                  field * ui_glyph_w(ui), st, UI_ALIGN_LEFT, th->bar_fg, th->bar_bg);
     } else {
         ui_statusbar(ui, st);

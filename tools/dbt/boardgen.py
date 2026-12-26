@@ -59,6 +59,8 @@ def _display_block(board: dict, lines: list[str]) -> None:
         lines.append(f"#define DUNEOS_DISPLAY_WIDTH     {int(disp['width'])}")
     if "height" in disp:
         lines.append(f"#define DUNEOS_DISPLAY_HEIGHT    {int(disp['height'])}")
+    if "corner_radius" in disp:
+        lines.append(f"#define DUNEOS_DISPLAY_CORNER_RADIUS {board_facts.display_corner_radius(disp)}")
     if board_facts.display_is_dsi(disp) and "invert" in disp:
         raise SystemExit("ERROR: display.invert is not accepted on a bus: mipi_dsi display")
     if "invert" in disp:

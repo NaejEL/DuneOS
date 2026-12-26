@@ -478,7 +478,7 @@ ROTATION_MAX = 3
 
 # Keys of a DSI `display:` block, besides `bus`: the shared ones (`width`, `height`,
 # `rotation`, `driver`, `rst_pin`, `bl_pin`, `backlight`) and the DSI-only ones.
-DSI_SHARED_KEYS = ("bus", "driver", "width", "height", "rotation", "rst_pin", "bl_pin",
+DSI_SHARED_KEYS = ("corner_radius", "bus", "driver", "width", "height", "rotation", "rst_pin", "bl_pin",
                    "backlight")
 DSI_ONLY_KEYS = ("panel_width", "panel_height", "lanes", "lane_rate_mbps", "dpi_clock_hz",
                  "hsync_pulse_width", "hsync_back_porch", "hsync_front_porch",
@@ -560,6 +560,14 @@ def display_backlight(disp: dict) -> dict:
         "active_low": bool(bl.get("active_low", False)),
         "pwm_freq_hz": int(bl.get("pwm_freq_hz", DEFAULT_BACKLIGHT_PWM_FREQ_HZ)),
     }
+
+
+def display_corner_radius(disp: dict) -> int:
+    """Pixels, 0 for a panel with square corners. The same at the four corners, so whatever the rotation."""
+    r = disp.get("corner_radius", 0)
+    if isinstance(r, bool) or not isinstance(r, int) or r < 0 or 2 * r > min(int(disp["width"]), int(disp["height"])):
+        raise SystemExit(f"ERROR: display.corner_radius must be a number of pixels, at most half the short side, got {r!r}")
+    return r
 
 
 def display_col_offset(disp: dict) -> int:

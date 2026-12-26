@@ -136,3 +136,15 @@ def test_the_board_uses_existing_keys_only():
     board = yaml.safe_load((REPO_ROOT / "boards" / BOARD / "board.yaml").read_text())["board"]
     assert set(board) <= mod.KNOWN_BOARD_KEYS
     assert (board["cpu"], board["arch"], board["sdk"]) == ("rp2350", "arm_cortex_m", "pico-sdk")
+
+
+def test_the_corner_radius_reaches_the_apps_and_is_checked():
+    sys.path.insert(0, str(REPO_ROOT / "tools"))
+    from dbt import board_facts, boardgen
+    board = yaml.safe_load((REPO_ROOT / "boards" / "waveshare-rp2350-lcd-147" / "board.yaml").read_text())
+    assert "#define DUNEOS_DISPLAY_CORNER_RADIUS 23" in boardgen.generate(board, "x", ["display"])
+    other = yaml.safe_load((REPO_ROOT / "boards" / BOARD / "board.yaml").read_text())
+    assert "CORNER_RADIUS" not in boardgen.generate(other, "x", ["display"])
+    for wrong in (-1, 87, True, "23"):
+        with pytest.raises(SystemExit):
+            board_facts.display_corner_radius({"width": 320, "height": 172, "corner_radius": wrong})

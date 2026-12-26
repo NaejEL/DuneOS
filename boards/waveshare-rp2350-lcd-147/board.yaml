@@ -71,6 +71,9 @@ board:
     # source: DEMO LCD_1in47.c LCD_1IN47_SetWindows, column offset 0x22 of the upright panel
     col_offset: 34
     row_offset: 0
+    # source: 1.47inch_LCD_Datasheet.pdf (LBS147TC-IG01) section 2, measured on the drawing of the visible area, which
+    # carries no figure: 23 of its 172 x 320 pixels, about 2.3 mm
+    corner_radius: 23
     # source: DEMO LCD_1in47.c LCD_1IN47_InitReg, command 0x21 (display inversion on)
     invert: true
 

@@ -1174,6 +1174,8 @@ def validate_display(board: dict, yaml_path: Path) -> None:
             die(f"'{yaml_path}' display.invert is not accepted on a bus: mipi_dsi display.")
     else:
         board_facts.display_invert(disp)
+    if "corner_radius" in disp:
+        board_facts.display_corner_radius(disp)
     if "bus" not in disp:
         return
     bus = board_facts.display_bus(disp)
