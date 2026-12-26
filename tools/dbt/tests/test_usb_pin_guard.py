@@ -11,9 +11,7 @@ The defect is proved by behaviour, not by a scan of the sources: the shipped hal
 and ll_pad.h are compiled against a register model that counts every write of a USB bit and has the
 PHYs swapped (tests/host/test_hal_ll_gpio.c, test_hal_ll_uart.c, test_hal_ll_pad.c), and each must
 pass here. test_hal_ll_pad_mutations.py breaks the wrappers one rule at a time and shows these
-suites fail on each, so a green run cannot be a blind model. The retired raw routines
-(hal_usb_pin.c, hal_usb_pin.h, test_usb_pin_raw.c) stay in the tree until the next clean-up and
-must be referenced by nothing (tests/host/fake_p4/ is their register model).
+suites fail on each, so a green run cannot be a blind model.
 """
 
 import re
@@ -28,9 +26,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from test_hal_ll_pad_mutations import HAL, build_gpio, build_pad, build_uart  # noqa: E402
 
-RETIRED = ("arch/riscv32/hal/hal_usb_pin.c", "kernel/duneos_kernel/include/duneos/hal_usb_pin.h",
-           "tests/host/test_usb_pin_raw.c")
-RETIRED_NOTE = "Lot 4 replaced"
 
 
 def _git(*args: str) -> str:
@@ -53,25 +48,6 @@ def test_the_host_models_count_a_usb_bit_write_on_the_default_wiring():
     for name in ("test_hal_ll_gpio.c", "test_hal_ll_pad.c", "test_hal_ll_uart.c"):
         text = _git("show", f":tests/host/{name}")
         assert re.search(r"usb_bit_writes\s*>\s*0|usb_bit_writes\+\+", text), name
-
-
-def test_the_retired_raw_routines_are_referenced_by_nothing_and_say_so():
-    for path in RETIRED:
-        assert RETIRED_NOTE in _git("show", f":{path}")[:400], f"{path} lacks its retirement note"
-    names = ("hal_usb_pin.c", "hal_usb_pin.h", "duneos/hal_usb_pin.h", "test_usb_pin_raw",
-             "duneos_hal_usb_pin_raw_")
-    allowed = set(RETIRED) | {"project/port-inventory.md", "CHANGELOG.md", "tools/dbt/tests/test_usb_pin_guard.py",
-                              "docs/adr/072-riscv32-arch-layer.md",
-                              "tools/dbt/tests/test_hal_ll_confinement.py"}
-    offenders = []
-    for path in _git("ls-files").splitlines():
-        if path in allowed or path.startswith(("tests/host/fake_p4/", ".knowledge/", "third_party/", "specs/", "project/roadmap/")):
-            continue
-        text = subprocess.run(["git", "-C", str(REPO_ROOT), "show", f":{path}"],
-                              capture_output=True).stdout.decode("utf-8", "ignore")
-        if any(n in text for n in names):
-            offenders.append(path)
-    assert not offenders, f"referenced retired routines: {offenders}"
 
 
 def test_a_board_with_the_connector_gives_gpio24_to_27_only_to_a_uart():

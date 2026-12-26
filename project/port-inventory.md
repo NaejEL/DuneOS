@@ -107,7 +107,6 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/riscv32/uart_idf_guard.cmake` | tool | arch.cmake | keep | refuses the comparison UART backend (`DUNEOS_HAL_UART_BACKEND=idf`) on a board whose OTG PHY shares pads with a UART on GPIO24-27: that driver would cut the board's own USB |
 | `arch/riscv32/hal/hal_dsi_display.c` | api, inc | HAL | keep | the DSI bus, DPI scan-out and its vsync buffer flip (an OSAL semaphore from the refresh ISR), PHY LDO and PPA behind `duneos/hal_dsi_display.h` (ADR 075); P4-only, every failure an -errno |
 | `arch/riscv32/hal/hal_usb.c` | api, inc | HAL | keep | the ESP32-P4's PHY selector, the two words that survive a reset, the low-power watchdog and the core reset behind `duneos/hal_usb.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
-| `arch/riscv32/hal/hal_usb_pin.c` | inc | HAL | keep | retired by `ll_pad.h` and referenced by nothing (it carries a note and goes at the next clean-up): the ESP32-P4's pads 24 to 27 configured by plain register writes while the USB PHYs are swapped |
 | `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
 | `arch/xtensa_esp32/hal/hal_eth.c` | api, inc | HAL | port | RMII EMAC; P4 EMAC clock and PHY pins differ |
 | `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |
