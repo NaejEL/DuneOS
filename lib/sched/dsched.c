@@ -158,11 +158,9 @@ void dsched_slice_update_locked(unsigned c, uint64_t now)
                 has_peer_locked(c, t);
     if (!want) {
         if (t != NULL) {
-            /* A task that is preempted keeps what is left; one that blocks, stops or loses its peer
-             * while READY does too, but a blocked task starts its next slice whole. */
-            if (t->state != DSCHED_ST_READY) {
-                t->slice_left = 0u;
-            } else if (k->slice_end != UINT64_MAX) {
+            /* A task that is preempted or loses its peer while READY keeps what is left; one that blocks or
+             * stops starts its next slice whole (make_ready_locked). */
+            if (t->state == DSCHED_ST_READY && k->slice_end != UINT64_MAX) {
                 t->slice_left = slice_units(k->slice_end, now);
                 if (t->slice_left == 0u) {
                     t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
@@ -249,6 +247,7 @@ static void make_ready_locked(dsched_task_t *t, bool *outranks)
 {
     dsched_class_wake_locked(t, dsched_port_now_us());
     t->state = DSCHED_ST_READY;
+    t->slice_left = 0u;
     if (t->on_core != 0u) {
         t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);
         if (outranks != NULL) {
