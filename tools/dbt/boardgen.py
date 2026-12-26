@@ -69,6 +69,8 @@ def _display_block(board: dict, lines: list[str]) -> None:
         path = board_facts.spidev_path(board, "display")
         if path is not None:
             lines.append(f'#define DUNEOS_DISPLAY_SPI_DEV   "{path}"')
+        if board_facts.large_pool(board, 1):
+            lines.append("#define DUNEOS_LARGE_POOL        1")
         for k in ("cs_pin", "dc_pin", "rst_pin"):
             if k in disp:
                 lines.append(f"#define DUNEOS_DISPLAY_{k.upper()}     {int(disp[k])}")

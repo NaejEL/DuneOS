@@ -12,6 +12,15 @@ touch_point_t ft6x36_parse(const uint8_t r[5])
     };
 }
 
+touch_point_t cst3530_parse(const uint8_t r[CST3530_REPORT_BYTES])
+{
+    return (touch_point_t){
+        .down = (r[3] & 0x0F) != 0 && (r[8] & 0xF0) != 0,
+        .x    = (uint16_t)((r[7] & 0x0F) << 8 | r[4]),
+        .y    = (uint16_t)((r[7] & 0xF0) << 4 | r[5]),
+    };
+}
+
 touch_point_t touch_to_screen(touch_point_t p, uint16_t w, uint16_t h, unsigned turns)
 {
     /* The controller's own width and height. */

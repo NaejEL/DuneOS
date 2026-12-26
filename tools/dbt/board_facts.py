@@ -396,21 +396,23 @@ PMIC_KEYS = ("type", "i2c_id", "irq_pin")
 PMIC_TYPES = ("axp202",)
 
 
-def _chip_section(board: dict, name: str, keys: tuple, types: tuple, pin_key: str) -> dict | None:
+def _chip_section(board: dict, name: str, keys: tuple, types: tuple, pin_key: str,
+                  optional: tuple = ()) -> dict | None:
     """A section naming one I2C chip and its interrupt line, checked; None when absent."""
     node = board.get(name)
     if node is None:
         return None
-    if not isinstance(node, dict) or sorted(node) != sorted(keys):
+    if not isinstance(node, dict) or set(node) - set(optional) != set(keys):
         raise SystemExit(f"ERROR: {name} must be a mapping of exactly {', '.join(keys)}, got {node!r}")
     if node["type"] not in types:
         raise SystemExit(f"ERROR: {name}.type must be one of {', '.join(types)}, got {node['type']!r}")
     ids = [b.get("id") for b in (board.get("i2c") or []) if isinstance(b, dict)]
     if isinstance(node["i2c_id"], bool) or node["i2c_id"] not in ids:
         raise SystemExit(f"ERROR: {name}.i2c_id {node['i2c_id']!r} is not an i2c bus this board declares")
-    pin = node[pin_key]
-    if isinstance(pin, bool) or not isinstance(pin, int) or pin < 0:
-        raise SystemExit(f"ERROR: {name}.{pin_key} must be a GPIO number, got {pin!r}")
+    for key in (pin_key, *(k for k in optional if k in node)):
+        pin = node[key]
+        if isinstance(pin, bool) or not isinstance(pin, int) or pin < 0:
+            raise SystemExit(f"ERROR: {name}.{key} must be a GPIO number, got {pin!r}")
     return node
 
 
@@ -425,13 +427,13 @@ def pmic(board: dict) -> dict | None:
 TOUCH_KEYS = ("type", "i2c_id", "int_pin")
 # Type -> the display rotation (quarter turns) at which the controller's axes are the screen's,
 # as the maker mounts the glass on the panel.
-TOUCH_TYPES = {"ft6236": 2}
+TOUCH_TYPES = {"ft6236": 2, "cst3530": 0}
 
 
 def touch(board: dict) -> dict | None:
     """The `touch:` section, checked, with its bus and `turns`: the quarter turns from the
     controller's axes to the screen's."""
-    node = _chip_section(board, "touch", TOUCH_KEYS, tuple(TOUCH_TYPES), "int_pin")
+    node = _chip_section(board, "touch", TOUCH_KEYS, tuple(TOUCH_TYPES), "int_pin", ("rst_pin",))
     if node is None:
         return None
     if not isinstance(board.get("display"), dict):
@@ -439,6 +441,19 @@ def touch(board: dict) -> dict | None:
     bus = next(b for b in board["i2c"] if b["id"] == node["i2c_id"])
     return {**node, "bus": bus,
             "turns": (display_rotation(board["display"]) - TOUCH_TYPES[node["type"]]) % 4}
+
+
+# What dbt gives the launcher at most on a chip whose apps and kernel share one large SRAM.
+LARGE_POOL_BYTES = {"rp2350": 208 * 1024}
+
+
+def large_pool(board: dict, wanted: int) -> int | None:
+    """The heap pool of an app that asks for `heap_size_psram`: all of it with PSRAM, a bounded part of a large SRAM,
+    None where the app keeps its plain heap_size."""
+    if int(board.get("psram_size_mb", 0) or 0) > 0:
+        return wanted
+    most = LARGE_POOL_BYTES.get(board.get("cpu"))
+    return min(wanted, most) if most else None
 
 
 def has_backlight(board: dict) -> bool:

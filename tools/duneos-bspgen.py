@@ -186,9 +186,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       i2c_id: 0
       irq_pin: N
   touch:               The touch screen, read by the kernel into /dev/input/event0. On a bus
-      type: ft6236     other than i2c 0 the driver owns the bus and apps get no node for it.
+      type: ft6236 | cst3530     other than i2c 0 the driver owns the bus and apps get no node for it.
       i2c_id: N
       int_pin: N
+      rst_pin: N         (cst3530 | ft6236; only where the reset line is wired)
   leds:
     - id: status | ...
       pin: N
@@ -2152,6 +2153,7 @@ def generate(board: dict) -> str:
                   _define("DUNEOS_TOUCH_SCL_PIN", bus["scl_pin"]),
                   _define("DUNEOS_TOUCH_I2C_FREQ_HZ", bus.get("freq_hz", 400_000)),
                   _define("DUNEOS_TOUCH_INT_PIN", touch["int_pin"]),
+                  *([_define("DUNEOS_TOUCH_RST_PIN", touch["rst_pin"])] if "rst_pin" in touch else []),
                   "/* Quarter turns from the controller's axes to the screen's. */",
                   _define("DUNEOS_TOUCH_TURNS", touch["turns"]), ""]
 
@@ -2496,6 +2498,10 @@ def generate_arm_partitions(board: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# A launcher and its back-buffer beside a shell; what is left is the kernel's own heap.
+_ARM_SCREEN_ARENA_KB = 352
+
+
 def generate_arm_config(board: dict) -> str:
     """The kernel drivers this chip's port has, of those the board declares."""
     usb = board.get("usb") or {}
@@ -2510,6 +2516,12 @@ def generate_arm_config(board: dict) -> str:
         lines.append("CONFIG_DUNEOS_DRV_SPI=y")
     if board.get("display") and board_facts.display_bl_pin(board["display"]) >= 0:
         lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
+    if has_source(board):
+        lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
+    if board.get("touch"):
+        lines += ["CONFIG_DUNEOS_DRV_TOUCH=y", f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
+    if board.get("display"):
+        lines.append(f"CONFIG_DUNEOS_APP_ARENA_KB={_ARM_SCREEN_ARENA_KB}")
     return "\n".join(lines) + "\n"
 
 

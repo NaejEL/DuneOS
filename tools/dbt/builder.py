@@ -10,7 +10,7 @@ from pathlib import Path
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
                         SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE,
                         RISCV_FLOAT_ABI_EFLAGS, fpu_save_bytes, riscv_float_abi)
-from . import board_record
+from . import board_facts, board_record
 from .manifest import load_manifest, validate_manifest
 from .relocprune import (FLOAT_ABI_NAMES, prune_noop_relocs, riscv_float_abi_flags,
                          unsupported_relocs)
@@ -192,11 +192,12 @@ DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram", "s
 def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) -> dict:
     """The manifest as the kernel sees it: dbt-only build hints dropped (the
     kernel has no use for them), plus the arch so it can reject cross-arch
-    binaries. On a board with PSRAM the `heap_size_psram` hint is the heap pool."""
+    binaries. On a board with room the `heap_size_psram` hint is the heap pool (board_facts.large_pool)."""
     out = {k: v for k, v in manifest.items() if k not in DBT_ONLY_FIELDS}
-    psram_mb = int(((board_cfg or {}).get("board", {}).get("psram_size_mb", 0)) or 0)
-    if psram_mb > 0 and "heap_size_psram" in manifest:
-        out["heap_size"] = manifest["heap_size_psram"]
+    if "heap_size_psram" in manifest:
+        pool = board_facts.large_pool((board_cfg or {}).get("board", {}), manifest["heap_size_psram"])
+        if pool:
+            out["heap_size"] = pool
     out["arch"] = arch
     return out
 

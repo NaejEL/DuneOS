@@ -204,6 +204,11 @@ config DUNEOS_DRV_TOUCH_FT6236
     default n
     depends on DUNEOS_DRV_TOUCH
 
+config DUNEOS_DRV_TOUCH_CST3530
+    bool "Touch controller — Hynitron CST3530"
+    default n
+    depends on DUNEOS_DRV_TOUCH
+
 config DUNEOS_DRV_AXP202
     bool "AXP202 power chip: the panel's supply and the power key"
     default n
