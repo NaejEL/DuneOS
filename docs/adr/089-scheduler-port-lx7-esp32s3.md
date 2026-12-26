@@ -20,4 +20,4 @@
 
 ## Proof
 
-The three images pass on QEMU's two ESP32-S3 cores, where 34 seeded faults in the port are caught. First run on the chip (CardPuter, two cores at 80 MHz), 2026-12-26: bring-up, contract and conformance (61 of 61) passed, a stack overflow on each core stopped only its task, and two switches with every register file in use took 1,065 cycles.
+The three images pass on QEMU's two ESP32-S3 cores, where 34 seeded faults in the port are caught. First run on the chip (CardPuter, two cores at 80 MHz), 2026-12-26: bring-up, contract and conformance (61 of 61) passed, a stack overflow on each core stopped only its task, and two switches with every register file in use took 1,065 cycles. Every fault ordered from the console (bad address, illegal instruction, hang, interrupt stack) ended in a report, then in DuneOS with no hand on the board.
