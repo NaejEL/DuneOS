@@ -29,50 +29,36 @@ static uint32_t kb_per_s(uint64_t bytes, uint64_t us)
 }
 
 #if DUNEOS_HAS_SD
-extern unsigned ll_spi_dbg, ll_spi_trace_n;
-extern uint8_t *ll_spi_trace_ff;
-int duneos_hal_spi_bench_line(unsigned i, char *out, size_t cap);
+extern unsigned ll_spi_dbg, ll_spi_dbg_dma;
 
-/* One boot sector read through the controller's buffer, then by DMA set up in several ways: what
- * came back, and what the controller held around the transfers of the first try. The ends of the
- * sector are all it prints of the card. */
+/* One boot sector read eight times in each way, after one read that is not counted: a way must not
+ * owe its result to the way before it. Without a failure a read is one DMA transfer; nothing of
+ * the card is printed. */
 static void compare(duneos_sd_medium_t *m, uint8_t *buf)
 {
-    static const struct { uint16_t dbg; bool trace; const char *name; } way[] = {
-        { 1, false, "buffer" }, { 0, true, "DMA" }, { 256, true, "link bits cleared" }, { 512, true, "channel 1" },
-        { 2048, false, "sync reset" }, { 1024, true, "short by DMA too" }, { 512 | 1024 | 8, true, "as ESP-IDF" },
-        { 0, false, "DMA again" },
+    static const struct { uint8_t dbg; const char *name; } way[] = {
+        { 1, "controller's buffer" }, { 0, "as shipped" }, { 2, "as shipped, channel 1" },
+        { 4, "channel kept" }, { 4 | 2, "channel kept, channel 1" }, { 4 | 8, "channel kept, DMA reset" },
+        { 4 | 16, "channel kept, controller reset" }, { 0, "as shipped again" },
     };
     uint8_t *ref = buf + 1024;
-    ll_spi_trace_ff = buf + 2048;
-    memset(ll_spi_trace_ff, 0xFF, 512);
-    uint32_t lba = 0;
-    if (m->read(m, ref, 0, 1) != 0) {
-        ll_spi_dbg = 1;
-        (void)m->read(m, ref, 0, 1);
-    }
-    uint32_t part = sd_admin_mbr_first_lba(ref);
-    if (part) lba = part;
+    ll_spi_dbg = 1;
+    uint32_t lba = m->read(m, ref, 0, 1) == 0 ? sd_admin_mbr_first_lba(ref) : 0;
+    (void)m->read(m, ref, lba, 1);
     for (unsigned w = 0; w < sizeof way / sizeof way[0]; w++) {
-        uint8_t *b = way[w].dbg == 1 ? ref : buf;
-        memset(b, 0xA5, 512);
         ll_spi_dbg = way[w].dbg;
-        ll_spi_trace_n = 0;
-        int rc = m->read(m, b, lba, 1);
-        unsigned traced = ll_spi_trace_n;
-        ll_spi_dbg = 0;
-        unsigned diff = 0, first = 512;
-        for (unsigned i = 0; i < 512; i++)
-            if (b[i] != ref[i] && diff++ == 0) first = i;
-        klog_w(TAG, "sector %u, %s: %d, %u bytes differ from %u: %02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x "
-               "%02x%02x%02x%02x .. %02x%02x", (unsigned)lba, way[w].name, rc, diff, first, b[0], b[1], b[2], b[3],
-               b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15], b[510], b[511]);
-        for (unsigned i = way[w].dbg == 0 ? 0 : 1; way[w].trace && i <= traced && i <= 1; i++) {
-            static char line[160];
-            if (duneos_hal_spi_bench_line(i, line, sizeof line) > 0) klog_w(TAG, " %s", line);
+        (void)m->read(m, buf, lba, 1);
+        ll_spi_dbg_dma = 0;
+        unsigned failed = 0, wrong = 0;
+        for (unsigned i = 0; i < 8; i++) {
+            memset(buf, 0xA5, 512);
+            if (m->read(m, buf, lba, 1) != 0) failed++;
+            else if (memcmp(buf, ref, 512) != 0) wrong++;
         }
+        klog_w(TAG, "sector %u, %s: of 8 reads %u failed, %u wrong, %u DMA transfers", (unsigned)lba, way[w].name,
+               failed, wrong, ll_spi_dbg_dma);
     }
-    ll_spi_trace_n = 1000;
+    ll_spi_dbg = 0;
 }
 
 static void card(uint8_t *buf)

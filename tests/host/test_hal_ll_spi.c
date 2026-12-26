@@ -64,7 +64,21 @@ static uint64_t env_now(void) { return now_us += 3; }
 static void env_reset(void *ctx) { (void)ctx; int r = hw.resets; memset(&hw, 0, sizeof hw); hw.resets = r + 1; }
 static uint8_t *env_bounce(void *ctx) { (void)ctx; bounces++; return no_bounce ? NULL : bounce_mem; }
 
-static const ll_spi_env_t env = { env_wait, env_now, env_reset, fake_dma_reaches, env_bounce };
+#ifndef FAKE_S3
+static void env_dma_select(void *ctx, bool on)
+{
+    (void)ctx;
+    if (on == hw.dma_selected) fake_viol("the DMA channel selected or freed twice");
+    hw.dma_selected = on;
+}
+#endif
+
+static const ll_spi_env_t env = {
+    env_wait, env_now, env_reset, fake_dma_reaches, env_bounce,
+#ifndef FAKE_S3
+    env_dma_select,
+#endif
+};
 static const ll_spi_dev_t fast = { .clock = 11, .hz = 40000000, .mode = 0, .miso_delay = 2 };
 static const ll_spi_dev_t slow = { .clock = 22, .hz = 400000, .mode = 3 };
 

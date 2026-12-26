@@ -29,7 +29,6 @@
 #endif
 
 #include <errno.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 static const char *TAG = "duneos/hal_spi";
@@ -42,30 +41,7 @@ static const char *TAG = "duneos/hal_spi";
 #define ESP32_MATRIX_DELAY_NS  26u
 
 #ifdef IO_BENCH
-unsigned       ll_spi_dbg;
-unsigned       ll_spi_trace_n = LL_SPI_TRACE_LEN;
-ll_spi_trace_t ll_spi_trace[LL_SPI_TRACE_LEN];
-uint32_t       ll_spi_trace_regs[LL_SPI_TRACE_REGS];
-uint8_t       *ll_spi_trace_ff;
-
-int duneos_hal_spi_bench_line(unsigned i, char *out, size_t cap)
-{
-    if (i == 0) {
-        const uint32_t *r = ll_spi_trace_regs;
-        return snprintf(out, cap, "regs %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx",
-                        (unsigned long)r[0], (unsigned long)r[1], (unsigned long)r[2], (unsigned long)r[3],
-                        (unsigned long)r[4], (unsigned long)r[5], (unsigned long)r[6], (unsigned long)r[7],
-                        (unsigned long)r[8], (unsigned long)r[9], (unsigned long)r[10], (unsigned long)r[11],
-                        (unsigned long)r[12], (unsigned long)r[13], (unsigned long)r[14], (unsigned long)r[15],
-                        (unsigned long)r[16]);
-    }
-    if (i > LL_SPI_TRACE_LEN || i > ll_spi_trace_n) return 0;
-    const ll_spi_trace_t *t = &ll_spi_trace[i - 1];
-    return snprintf(out, cap, "%u B %s%s %lu us cmd %lx slave %lx w0 %lx raw %lx st %lx rxd %lx eof %d", t->n,
-                    t->dma ? "dma" : "buf", t->sleep ? " irq" : "", (unsigned long)t->us, (unsigned long)t->cmd,
-                    (unsigned long)t->slave, (unsigned long)t->w0, (unsigned long)t->raw,
-                    (unsigned long)t->status, (unsigned long)t->desc, t->eof_at == t->desc_at);
-}
+unsigned ll_spi_dbg, ll_spi_dbg_dma;
 #endif
 
 struct duneos_hal_spi {
@@ -121,12 +97,33 @@ static uint8_t *env_bounce(void *ctx)
     return h->bounce;
 }
 
+#if !SOC_GDMA_SUPPORTED
+/* Two channels, SPI2 and SPI3: the first has SPI2, the second SPI3. */
+static void env_dma_select(void *ctx, bool on)
+{
+    duneos_hal_spi_t *h = ctx;
+    uint32_t chan = on ? h->host : 0;
+#ifdef IO_BENCH
+    if (LL_SPI_DBG(LL_SPI_DBG_KEPT)) chan = h->host;
+    if (chan && LL_SPI_DBG(LL_SPI_DBG_CHANNEL_1)) chan = 1;
+#endif
+    LL_PERIPH_ATOMIC() {
+        uint32_t sel = DPORT_REG_READ(DPORT_SPI_DMA_CHAN_SEL_REG);
+        sel &= ~(3u << (h->host * 2));
+        DPORT_REG_WRITE(DPORT_SPI_DMA_CHAN_SEL_REG, sel | chan << (h->host * 2));
+    }
+}
+#endif
+
 static const ll_spi_env_t s_env = {
     .wait         = env_wait,
     .now_us       = duneos_hal_monotonic_us,
     .periph_reset = env_periph_reset,
     .dma_reaches  = env_dma_reaches,
     .bounce       = env_bounce,
+#if !SOC_GDMA_SUPPORTED
+    .dma_select   = env_dma_select,
+#endif
 };
 
 static void spi_isr(void *arg)
@@ -179,7 +176,7 @@ static void dma_free(duneos_hal_spi_t *h)
 }
 #else
 /* The ESP32's two SPI DMA channels share one clock gate and one reset. Nothing else in the image
- * takes them: SPI2 always has the first, SPI3 the second. */
+ * takes them. */
 static uint8_t s_dma_users;
 
 static int dma_claim(duneos_hal_spi_t *h)
@@ -189,10 +186,8 @@ static int dma_claim(duneos_hal_spi_t *h)
             spi_dma_ll_enable_bus_clock(h->host, true);
             spi_dma_ll_reset_register(h->host);
         }
-        uint32_t sel = DPORT_REG_READ(DPORT_SPI_DMA_CHAN_SEL_REG);
-        sel &= ~(3u << (h->host * 2));
-        DPORT_REG_WRITE(DPORT_SPI_DMA_CHAN_SEL_REG, sel | ((uint32_t)h->host << (h->host * 2)));
     }
+    env_dma_select(h, false);
     return 0;
 }
 

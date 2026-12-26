@@ -28,6 +28,7 @@ MUTANTS = {
     "a receive of odd length goes to the DMA": (ENGINE, "if (rx) n &= ~(size_t)3u;\n                rc = ll_spi_run(s, tx, rx, n, true);",
                                                 "rc = ll_spi_run(s, tx, rx, n, true);"),
     "the bounced bytes never reach the caller": (ENGINE, "if (rc == 0 && rx) memcpy(rx, b, n);", ""),
+    "the DMA channel stays selected": (ENGINE, "    s->env->dma_select(s->ctx, false);\n", ""),
     "the DMA link stays started": (ENGINE, "        ll_spi_dma_disarm(s);\n", ""),
     "the done flag of the last transfer is kept": (ENGINE, "    spi_ll_clear_int_stat(hw);\n", ""),
     "a timeout leaves the controller as it is": (ENGINE, "        s->env->periph_reset(s->ctx);\n", ""),

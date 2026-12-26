@@ -53,6 +53,10 @@ typedef struct {
     /* LL_SPI_BOUNCE bytes of DMA memory, NULL when there is none: the transfer then goes through
      * the controller's buffer, slower. */
     uint8_t *(*bounce)(void *ctx);
+#if !SOC_GDMA_SUPPORTED
+    /* Give the controller its DMA channel, or take it back. */
+    void     (*dma_select)(void *ctx, bool on);
+#endif
 } ll_spi_env_t;
 
 typedef struct {
@@ -120,7 +124,7 @@ static inline void ll_spi_link(dma_descriptor_align4_t *d, const uint8_t *p, siz
 {
     for (size_t i = 0; n; i++) {
         size_t c = n > LL_SPI_DESC_BYTES ? LL_SPI_DESC_BYTES : n;
-        d[i].dw0.size = rx ? (c + 3u) & ~(size_t)3u : c;
+        d[i].dw0.size = c;
         d[i].dw0.length = rx ? 0 : c;
         d[i].dw0.suc_eof = n == c;
         d[i].dw0.owner = DMA_DESCRIPTOR_BUFFER_OWNER_DMA;
@@ -141,8 +145,9 @@ static inline void ll_spi_link(dma_descriptor_align4_t *d, const uint8_t *p, siz
 static inline void ll_spi_dma_arm(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, size_t n)
 {
     spi_dev_t *hw = s->hw;
-#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
-    if (ll_spi_trace_arm(s, &tx, rx, n)) return;
+#if !SOC_GDMA_SUPPORTED
+    if (!s->dma_armed)
+        s->env->dma_select(s->ctx, true);
 #endif
     if (rx) {
         ll_spi_link(s->rx, rx, n, true);
@@ -186,8 +191,9 @@ static inline void ll_spi_dma_arm(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, s
 }
 
 /* The controller takes its data from the DMA for as long as a link is started, so the next short
- * transfer would not see its own buffer. On the ESP32 the DMA is part of the controller and is
- * reset too, once its links are cleared, or it may keep the receive side. */
+ * transfer would not see its own buffer. The ESP32 needs more: a channel left selected sees the
+ * short transfers go by, and the next receive through it stops after one byte. ESP-IDF never meets
+ * this, it sends every transfer of a bus by DMA. */
 static inline void ll_spi_dma_disarm(ll_spi_t *s)
 {
     if (!s->dma_armed)
@@ -196,14 +202,12 @@ static inline void ll_spi_dma_disarm(ll_spi_t *s)
     spi_ll_dma_tx_enable(s->hw, false);
     spi_ll_dma_rx_enable(s->hw, false);
 #else
-    /* auto_ret is 1 at reset and ESP-IDF leaves it so. */
     s->hw->dma_out_link.val = 0;
-    s->hw->dma_in_link.val = LL_SPI_DBG(LL_SPI_DBG_LINK_ZERO) ? 0 : 1u << 20;
-    if (LL_SPI_DBG(LL_SPI_DBG_NO_DMA_RESET))
-        return;
+    s->hw->dma_in_link.val = 0;
     spi_dma_ll_rx_reset(s->hw, 0);
     spi_dma_ll_tx_reset(s->hw, 0);
     spi_ll_dma_rx_fifo_reset(s->hw);
+    s->env->dma_select(s->ctx, false);
 #endif
     s->dma_armed = false;
 }
@@ -239,8 +243,11 @@ static __attribute__((noinline)) int ll_spi_run(ll_spi_t *s, const uint8_t *tx, 
 {
     spi_dev_t *hw = s->hw;
     uint32_t wire_us = (uint32_t)((uint64_t)n * 8000000u / s->cur->hz);
-    bool sleep = wire_us > LL_SPI_POLL_US && !LL_SPI_DBG(LL_SPI_DBG_POLL);
+    bool sleep = wire_us > LL_SPI_POLL_US;
 
+#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
+    ll_spi_trace_run(s, n, dma);
+#endif
     spi_ll_clear_int_stat(hw);
     spi_ll_set_mosi_bitlen(hw, n * 8);
     spi_ll_set_miso_bitlen(hw, n * 8);
@@ -258,18 +265,13 @@ static __attribute__((noinline)) int ll_spi_run(ll_spi_t *s, const uint8_t *tx, 
     spi_ll_apply_config(hw);
     if (sleep)
         spi_ll_enable_int(hw);
-#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
-    ll_spi_trace_start(s, n, dma, sleep);
-#endif
     spi_ll_user_start(hw);
 
     int rc = ll_spi_wait_done(s, sleep, wire_us);
-#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
-    ll_spi_trace_done(s, n, dma);
-#endif
     if (sleep)
         spi_ll_disable_int(hw);
     if (rc != 0) {
+        ll_spi_dma_disarm(s);
         s->env->periph_reset(s->ctx);
 #if SOC_GDMA_SUPPORTED
         gdma_ll_rx_reset_channel(GDMA_LL_GET_HW(0), (uint32_t)s->dma_rx);
@@ -292,12 +294,6 @@ static inline int ll_spi_xfer(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, size_
         int rc;
 #ifdef IO_BENCH
         if (LL_SPI_DBG(LL_SPI_DBG_FIFO_ONLY) && n > LL_SPI_FIFO) n = LL_SPI_FIFO;
-        if (LL_SPI_DBG(LL_SPI_DBG_ALL_DMA) && n <= LL_SPI_FIFO) {
-            uint8_t *b = ll_spi_trace_ff + 512;
-            if (tx) memcpy(b, tx, n);
-            rc = ll_spi_run(s, tx ? b : NULL, rx ? b : NULL, n, true);
-            if (rc == 0 && rx) memcpy(rx, b, n);
-        } else
 #endif
         if (n <= LL_SPI_FIFO) {
             rc = ll_spi_run(s, tx, rx, n, false);
