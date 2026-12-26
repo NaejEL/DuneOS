@@ -57,11 +57,11 @@ free
 ps
 ifconfig
 gpioinfo -c gpiochip0
-services
+service --status-all
 ping 127.0.0.1 1
 
 echo "--- presence: every tool ---"
-for t in ls cat cp head tail touch wc du df grep sed find mkdir rm mv free ps gpioinfo klog ifconfig ping services restart reboot evtest; do
+for t in ls cat cp head tail touch wc du df grep sed find mkdir rm mv free ps gpioinfo dmesg ifconfig ping service reboot evtest; do
   if test -f /bin/$t.dap; then echo "  $t: ok"; else echo "  $t: MISSING"; fi
 done
 

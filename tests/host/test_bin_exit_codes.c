@@ -261,7 +261,7 @@ static void test_unknown_option_is_a_usage_error(void)
 {
     static const char *const cmds[] = {
         "cat", "mkdir", "mv", "rm", "wc", "head", "tail", "find", "du", "df",
-        "cp", "sed", "touch", "ls", "start", "stop", "restart", "services",
+        "cp", "sed", "touch", "ls", "service",
     };
     make_fixtures();
     for (unsigned i = 0; i < sizeof(cmds) / sizeof(cmds[0]); i++) {
@@ -279,7 +279,7 @@ static void test_unknown_option_is_a_usage_error(void)
 static void test_usage_without_operands(void)
 {
     static const char *const cmds[] = { "mkdir", "mv", "rm", "touch", "cp", "sed",
-                                         "start", "stop", "restart" };
+                                         "service" };
     make_fixtures();
     for (unsigned i = 0; i < sizeof(cmds) / sizeof(cmds[0]); i++) {
         int st = run(cmds[i]);
@@ -288,30 +288,74 @@ static void test_usage_without_operands(void)
         CHECK_STR(g_out, "");
         diag_on_stderr(cmds[i]);
     }
-    CHECK_INT(run("services extra"), 1);
-    diag_on_stderr("services");
-    CHECK_INT(run("services"), 0);
-    CHECK_STR(g_err, "");
-    CHECK_INT(run("start a b"), 1);
-    diag_on_stderr("start");
 }
 
-static void test_supervisor_failures(void)
+#define CALL "SUPERVISOR-CALL "
+
+/* `service`'s statuses: 0 done or nothing to do, 1 failed, 2 unknown action, 3 stopped. */
+static void test_service(void)
 {
-    CHECK_INT(run("start nosuchapp"), 1);
-    CHECK(strstr(g_err, "start: 'nosuchapp' not found") == g_err);
-    CHECK(strstr(g_out, "start: ") == NULL);
+    static const char *const usage[] = { "service up", "service up stop now", "service --status-all up" };
+    char init[128], card[128];
+    snprintf(init, sizeof(init), "%s/a", g_dir);
+    snprintf(card, sizeof(card), "%s/b", g_dir);
+    setenv("T_INIT", init, 1);
+    setenv("T_INIT_SD", card, 1);
+    make_fixtures();
+    put("a", "services:\n  # - path: /bin/hidden.dap\n  - path: /bin/up.dap\n    restart: always\n"
+             "  - restart: no\n    path: bin/once.dap\r\n");
+    put("b", "services:\n- path: /sd/bin/once.dap\n- path: /sd/bin/nomem.dap");
 
-    CHECK_INT(run("stop nosuchapp"), 1);
-    diag_on_stderr("stop");
-    CHECK_INT(run("restart nosuchapp"), 1);
-    diag_on_stderr("restart");
+    CHECK_INT(run("service --status-all"), 0);
+    CHECK_STR(g_out, " [ + ]  up\r\n [ + ]  shell\r\n [ + ]  job\r\n [ - ]  down\r\n"
+                     " [ - ]  once\r\n [ - ]  nomem\r\n");
 
-    CHECK_INT(run("start wifi_daemon"), 0);
-    CHECK(strstr(g_out, "start: 'wifi_daemon' started") != NULL);
-    CHECK_STR(g_err, "");
-    CHECK_INT(run("stop wifi_daemon"), 0);
-    CHECK_INT(run("restart wifi_daemon"), 0);
+    CHECK_INT(run("service up status"), 0);
+    CHECK_STR(g_out, "up is running (restart: always, restarts: 3)\r\n");
+    CHECK_INT(run("service down status"), 3);
+    CHECK_STR(g_out, "down is stopped\r\n");
+    CHECK_INT(run("service once status"), 3);
+
+    CHECK_INT(run("service down start"), 0);
+    CHECK_STR(g_out, CALL "start down\ndown started\r\n");
+    CHECK_INT(run("service up start"), 0);
+    CHECK(strstr(g_out, "up is already running") != NULL);
+    CHECK_INT(run("service once start"), 0);   /* the flash's entry, not the card's */
+    CHECK_STR(g_out, CALL "start once\n" CALL "launch /bin/once.dap\nonce started\r\n");
+    CHECK_INT(run("service nomem start"), 1);
+    CHECK_STR(g_err, "service: nomem: out of memory\r\n");
+
+    CHECK_INT(run("service up stop"), 0);
+    CHECK_STR(g_out, CALL "stop up\nup stopped\r\n");
+    CHECK_INT(run("service down stop"), 0);
+    CHECK(strstr(g_out, "down is not running") != NULL);
+    CHECK_INT(run("service shell stop"), 1);
+    CHECK_STR(g_err, "service: shell is this shell\r\n");
+
+    CHECK_INT(run("service up restart"), 0);
+    CHECK_STR(g_out, CALL "restart up\nup restarting\r\n");
+    CHECK_INT(run("service down restart"), 0);
+    CHECK_STR(g_out, CALL "restart down\n" CALL "start down\ndown started\r\n");
+    CHECK_INT(run("service job restart"), 1);
+    diag_on_stderr("service");
+
+    static const char *const verbs[] = { "start", "stop", "restart", "status" };
+    for (unsigned i = 0; i < 4; i++) {
+        char words[64];
+        snprintf(words, sizeof(words), "service hidden %s", verbs[i]);
+        CHECK_INT(run(words), 1);
+        CHECK_STR(g_err, "service: hidden: unrecognized service\r\n");
+    }
+    CHECK_INT(run("service up reload"), 2);
+    CHECK_STR(g_out, "");
+    diag_on_stderr("service");
+    CHECK_INT(run("service up --full-restart"), 1);
+    CHECK_STR(g_err, "service: --full-restart is not supported\r\n");
+    for (unsigned i = 0; i < sizeof(usage) / sizeof(usage[0]); i++) {
+        CHECK_INT(run(usage[i]), 1);
+        CHECK_STR(g_out, "");
+        CHECK(strstr(g_err, "usage: service") != NULL);
+    }
 }
 
 int main(void)
@@ -323,7 +367,7 @@ int main(void)
     test_operand_failures();
     test_unknown_option_is_a_usage_error();
     test_usage_without_operands();
-    test_supervisor_failures();
+    test_service();
     remove_all();
     rmdir(g_dir);
     return t_report("test_bin_exit_codes");

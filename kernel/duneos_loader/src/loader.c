@@ -201,7 +201,12 @@ static duneos_exec_pool_t s_exec_extents;
 #define EXEC_WORD_ONLY 1
 
 #define EXEC_GUARD_BYTES    512u
+#ifndef CONFIG_SPIRAM
 #define EXEC_OVERFLOW_MAX   12544u
+#else
+/* This chip cannot run code from PSRAM, but the apps' data went there and left the room here. */
+#define EXEC_OVERFLOW_MAX   65536u
+#endif
 #define EXEC_READ_CHUNK     256u
 
 static bool   s_exec_pool_dram = false;   /* the pool is 8-bit D/IRAM, not IRAM-only */

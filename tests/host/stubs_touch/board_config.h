@@ -1,0 +1,10 @@
+#pragma once
+
+#define DUNEOS_DISPLAY_WIDTH      240
+#define DUNEOS_DISPLAY_HEIGHT     240
+#define DUNEOS_TOUCH_I2C_ID       1
+#define DUNEOS_TOUCH_SDA_PIN      23
+#define DUNEOS_TOUCH_SCL_PIN      32
+#define DUNEOS_TOUCH_I2C_FREQ_HZ  100000
+#define DUNEOS_TOUCH_INT_PIN      38
+#define DUNEOS_TOUCH_TURNS        2

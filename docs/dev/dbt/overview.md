@@ -88,7 +88,7 @@ agents test a board with dbt alone.
 | --- | --- |
 | `shell run "<cmd>"` | Waits for a prompt, sends `<cmd>; echo <sentinel>:$?`, prints the command's output on stdout (no prompt, echo, sentinel or `\r`), reports the board's status as `[exit N]` on stderr and exits with it |
 | `shell wait` | Blocks until the shell prompt answers (`--timeout`, default 60 s); follows the board across a re-enumeration |
-| `shell klog` | Prints the `klog` dump; `--this-boot` keeps only the lines after the last `ring kept from previous boot` marker; `--out FILE` writes it instead |
+| `shell klog` | Prints the kernel log, the board's `dmesg` (or `klog`, on an image from before the rename); `--this-boot` keeps only the lines after the last `ring kept from previous boot` marker; `--out FILE` writes it instead |
 | `shell script FILE` | Runs a checked-in test script ([script format](testing.md#board-test-scripts)); `--check` validates it with no port, `--log FILE` keeps the transcript, `--fail-fast` stops at the first failed step |
 
 The end of a command's output is found through a sentinel with a value unique to

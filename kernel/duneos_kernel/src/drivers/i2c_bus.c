@@ -4,6 +4,7 @@
 #include "duneos/osal.h"
 
 #include <errno.h>
+#include <stddef.h>
 
 static duneos_hal_i2c_t *s_bus = NULL;
 

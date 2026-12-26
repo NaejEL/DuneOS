@@ -9,7 +9,7 @@
  *   /sd/var/log/<app>.log   when an SD card is mounted
  *
  * Without a card there is no log file: a line on the internal flash costs an erase, so
- * warnings and errors go to the kernel ring (read them with `klog` or `logread`) and the
+ * warnings and errors go to the kernel ring (read them with `dmesg` or `logread`) and the
  * rest is dropped. dlog picks the backend at dlog_open(). A line is the BSD syslog one,
  * "Mmm dd hh:mm:ss <host> <app>[<pid>]: <msg>" (<duneos/logfmt.h>); the host is the
  * first line of /etc/hostname. The file does not depend on `syslogd`: dlog rotates it

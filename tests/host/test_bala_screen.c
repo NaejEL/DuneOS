@@ -67,7 +67,7 @@ static void test_a_failed_recording_is_said(void)
     bala_screen_in_t i = in(BALA_IDLE, true, true, true, false);
     i.rec_failed = true;
     const char *note = bala_screen_text(&i).note;
-    CHECK_STR(note, "SD recording failed: see klog");
+    CHECK_STR(note, "SD recording failed: see dmesg");
     CHECK(strlen(note) <= BALA_SCREEN_CHARS);
     CHECK(strlen(note) * FONT_PX_MAX <= SCREEN_PX);
 }

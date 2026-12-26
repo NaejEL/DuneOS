@@ -27,7 +27,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 10
@@ -57,5 +57,5 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0

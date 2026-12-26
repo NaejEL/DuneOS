@@ -8,11 +8,11 @@ needs no settings file.
 Check that the sensor and the base answer, with the motors off:
 
 ```text
-$ stop launcher
+$ service launcher stop
 $ bala probe
 imu: who=0x71 ok
 base: ok
-$ start launcher
+$ service launcher start
 ```
 
 ## How to play
@@ -39,7 +39,7 @@ starts with the motors off.
 | SENSOR PROBLEM | The sensor is not answering; it is retried |
 
 A base or a sensor that does not answer never ends the app: it is tried again every second, with the motors off.
-**No SD: not recording** shows when no card was found, **SD recording failed: see klog** when the card refused
+**No SD: not recording** shows when no card was found, **SD recording failed: see dmesg** when the card refused
 the file.
 
 ## The base button
@@ -137,7 +137,7 @@ leaving the network stops the command within 0.3 s.
 
 ## Stopping
 
-`stop bala`, `killall bala` and Ctrl-C all zero the motors before the app ends, and so does
+`service bala stop`, `killall bala` and Ctrl-C all zero the motors before the app ends, and so does
 Back. A one-shot service, `bala_safe`, runs at every boot and zeroes the base if one
 answers, so a reset does not leave the wheels running.
 

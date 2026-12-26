@@ -57,7 +57,7 @@ def _segment_violation(command: str) -> str | None:
         return f"runs bala_leds with {rest[0] if rest else 'nothing'!r}"
     if "bala" not in words:
         return None
-    if words[0] in ("stop", "kill", "killall"):
+    if words[0] in ("kill", "killall") or words == ["service", "bala", "stop"]:
         return None
     rest = words[words.index("bala") + 1:]
     if rest and rest[0] == "probe":
@@ -92,7 +92,7 @@ def violation(command: str) -> str | None:
 
 @pytest.mark.parametrize("command", [
     "bala --motors-off", "bala probe", "bala probe --watch 5", "bala --motors-off &", "bala probe --timing 100 &",
-    "bala --motors-off > /dev/null 2>&1 &", "stop bala", "killall bala", "ps", "bala --motors-off --remote &",
+    "bala --motors-off > /dev/null 2>&1 &", "service bala stop", "killall bala", "ps", "bala --motors-off --remote &",
     "bala --motors-off --remote --port 8080", "bala_leds demo", "bala_leds demo --hold 200", "bala_leds watch 60",
     "bala_leds watch 60 --off", "bala_leds watch 5 --gauge",
     "bala_leds demo && bala_leds watch 5", "bala probe; ps",
@@ -102,7 +102,7 @@ def test_the_allowed_forms_pass(command):
 
 
 @pytest.mark.parametrize("command", [
-    "bala", "bala &", "killall bala; bala", "stop bala; bala", "killall bala && bala", "bala --remote", "bala --remote &", "bala --remote --motors-off", "bala --remote --motors-off --port 8080",
+    "bala", "bala &", "killall bala; bala", "service bala stop; bala", "killall bala && bala", "bala --remote", "bala --remote &", "bala --remote --motors-off", "bala --remote --motors-off --port 8080",
     "bala --remote --port 8080", "bala go > /dev/null 2>&1 &",
     "bala enable", "bala enable &", "bala --motors", "bala go", "bala probe enable",
     "echo enable | bala", "bala --remote enable", "bala --remote --enable", "bala --remote --port",
@@ -147,8 +147,8 @@ def test_the_headless_script_parses_and_covers_h1_to_h8(tmp_path):
     commands = [s["command"] for s in steps if s["kind"] == "run"]
     assert "bala probe" in commands
     assert "bala probe --timing 1000" in commands
-    assert "stop launcher" in commands and "bala --motors-off > /dev/null 2>&1 &" in commands
-    assert "stop bala" in commands and "killall bala" in commands
+    assert "service launcher stop" in commands and "bala --motors-off > /dev/null 2>&1 &" in commands
+    assert "service bala stop" in commands and "killall bala" in commands
     assert "start launcher" in commands
     assert [s["kind"] for s in steps].count("reboot") == 4
     klogs = [s for s in steps if s["kind"] == "klog"]
@@ -204,7 +204,7 @@ def test_h4_h5_and_h7_read_only_this_boots_klog_lines(tmp_path):
     from dbt import shell
 
     steps = _parse_headless(tmp_path)
-    assert not [s for s in steps if s["kind"] == "run" and s["command"] == "klog"]
+    assert not [s for s in steps if s["kind"] == "run" and s["command"] == "dmesg"]
     klogs = [s for s in steps if s["kind"] == "klog"]
     h4, h5, *h7 = klogs
     marker = "I (1) klog: ring kept from previous boot\n"
@@ -222,8 +222,8 @@ def test_h4_h5_and_h7_read_only_this_boots_klog_lines(tmp_path):
 def test_launcher_is_stopped_before_bala_and_the_telemetry_file_exists_before_it_runs(tmp_path):
     cmds = [s["command"] for s in _parse_headless(tmp_path) if s["kind"] == "run"]
     first_bala = next(i for i, c in enumerate(cmds) if c.startswith("bala "))
-    assert cmds.index("stop launcher") < first_bala
-    assert cmds.index("cat /proc/meminfo") < cmds.index("stop launcher")
+    assert cmds.index("service launcher stop") < first_bala
+    assert cmds.index("cat /proc/meminfo") < cmds.index("service launcher stop")
     assert cmds.index("echo ready > /tmp/bala.txt") < cmds.index("bala --motors-off > /dev/null 2>&1 &")
 
 

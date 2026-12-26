@@ -243,7 +243,7 @@ while the caller runs, not only while it waits. Attribute flags other than 0 are
 `waitpid(pid, &status, options)` takes a child's pid or -1, and options 0 or
 `WNOHANG` (0 back while the child still runs); the status is delivered once,
 then `ECHILD`. `status` is the `<sys/wait.h>` word: an app's own exit code,
-`exit(127)` included, is `WIFEXITED`; a stop (Ctrl-C, `kill`, `stop`), a fault, a
+`exit(127)` included, is `WIFEXITED`; a stop (Ctrl-C, `kill`, `service NAME stop`), a fault, a
 stack overflow or the app watchdog is `WIFSIGNALED` (`SIGINT`, `SIGTERM`,
 `SIGKILL` or `SIGSEGV`). A child that is never waited for holds one of the
 eight child records until its parent ends, and a child whose parent ends is
