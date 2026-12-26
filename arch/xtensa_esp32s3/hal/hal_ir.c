@@ -1,37 +1,30 @@
 /*
- * Infrared HAL backend — ESP-IDF RMT receiver and transmitter (see hal_ir.h).
+ * Infrared HAL backend — duneos/hal_ir.h on DuneOS's own RMT channels (ll_rmt.h), not on ESP-IDF's
+ * esp_driver_rmt (ADR 085).
  *
- * The RMT samples the pin at 1 MHz into level/duration symbols and ends a
- * capture once the line holds one level for the timeout. Partial receive is
- * on, so a frame longer than the symbol buffer arrives in chunks rather than
- * being cut; the callback walks each chunk in the ISR and re-arms the next
- * capture from there, so no task sits between two frames.
+ * The RMT samples the pin at 1 MHz into level/duration symbols and ends a capture once the line holds
+ * one level for the timeout. A frame longer than the channel's memory arrives in pieces; the
+ * callback walks each piece in the interrupt, which arms the next capture itself, so no task sits
+ * between two frames.
  *
- * The transmitter runs the mirror image on a separate RMT channel: a copy
- * encoder clocks the LIRC mode2 words out at the same 1 µs tick, with a
- * carrier applied to the pulse (high) runs so the demodulating receiver on the
- * far side sees them (ADR 009 criterion 2 — the µs timing and the carrier
- * only exist in this peripheral).
+ * The transmitter runs the mirror image on a channel of its own: the LIRC mode2 words go out at the
+ * same 1 µs tick, with a carrier applied to the pulse (high) runs so the demodulating receiver on the
+ * far side sees them (ADR 009 criterion 2 — the µs timing and the carrier only exist in this
+ * peripheral).
  */
 #include "duneos/hal_ir.h"
-#include "duneos/lirc_ioctl.h"
 #include "duneos/osal.h"
 #include "duneos/rf_tx_pack.h"
+#include "sdkconfig.h"
 
-#include "driver/rmt_common.h"
-#include "driver/rmt_encoder.h"
-#include "driver/rmt_rx.h"
-#include "driver/rmt_tx.h"
-#include "esp_err.h"
+#include "ll_rmt.h"
 
 #include <errno.h>
-#include <stdatomic.h>
 #include <stdlib.h>
-#include <string.h>
 
 /* 1 tick = 1 µs, so a symbol duration is already in microseconds and the
  * 15-bit idle threshold bounds the timeout at 32767 µs. */
-static const uint32_t s_resolution_hz = 1000000;
+#define IR_RESOLUTION_HZ 1000000u
 
 /* One RMT receiver per consumer: the remote's /dev/lirc0 and, on a board with
  * a CC1101, the sub-GHz capture's /dev/lirc1 (ADR 071). The second instance
@@ -45,31 +38,23 @@ static const uint32_t s_resolution_hz = 1000000;
 #define RECEIVER_TOTAL 0
 #endif
 
-static int to_errno(esp_err_t err)
-{
-    switch (err) {
-    case ESP_OK:                return 0;
-    case ESP_ERR_INVALID_ARG:   return -EINVAL;
-    case ESP_ERR_NO_MEM:        return -ENOMEM;
-    case ESP_ERR_NOT_FOUND:     return -EBUSY;
-    case ESP_ERR_INVALID_STATE: return -EBUSY;
-    case ESP_ERR_NOT_SUPPORTED: return -ENODEV;
-    default:                    return -EIO;
-    }
-}
-
 #if RECEIVER_TOTAL > 0
+#if !SOC_RMT_SUPPORT_RX_PINGPONG
+#error "ll_rmt.h receives on chips whose RMT can wrap its memory; the plain ESP32 cannot, and no board of it declares a receiver"
+#endif
+
 /* Below the ~3.2 µs the 8-bit filter reaches at the 80 MHz APB clock; every IR
  * mark and space is hundreds of microseconds, so nothing real is filtered. */
-static const uint32_t s_glitch_ns = 3000;
+#define IR_GLITCH_NS 3000u
+
+/* An RMT word: two runs, each a 15-bit duration and a level. */
+#define RUN_TICKS(run) ((run) & 0x7FFFu)
+#define RUN_LEVEL(run) ((int)(((run) >> 15) & 1u))
 
 typedef struct {
-    rmt_channel_handle_t          chan;
-    rmt_symbol_word_t             syms[64];
-    rmt_receive_config_t          cfg;
+    ll_rmt_in_t                   in;
     const duneos_hal_ir_rx_ops_t *ops;
     void                         *ctx;
-    atomic_bool                   rearm;
 } rx_inst_t;
 
 static rx_inst_t s_rx[RECEIVER_TOTAL];
@@ -79,35 +64,25 @@ static rx_inst_t *rx_inst(duneos_hal_ir_rx_id_t id)
     return (unsigned)id < RECEIVER_TOTAL ? &s_rx[id] : NULL;
 }
 
-static bool on_recv(rmt_channel_handle_t chan, const rmt_rx_done_event_data_t *ev,
-                    void *user)
+static bool on_symbols(void *arg, const uint32_t *symbols, size_t n, bool last)
 {
-    rx_inst_t *r = user;
-    for (size_t i = 0; i < ev->num_symbols; i++) {
-        const rmt_symbol_word_t *s = &ev->received_symbols[i];
-        r->ops->run(r->ctx, s->level0, s->duration0);
-        r->ops->run(r->ctx, s->level1, s->duration1);
+    rx_inst_t *r = arg;
+    for (size_t i = 0; i < n; i++) {
+        uint32_t then = symbols[i] >> 16;
+        r->ops->run(r->ctx, RUN_LEVEL(symbols[i]), RUN_TICKS(symbols[i]));
+        r->ops->run(r->ctx, RUN_LEVEL(then), RUN_TICKS(then));
     }
-    if (!ev->flags.is_last)
-        return r->ops->chunk_end ? r->ops->chunk_end(r->ctx) : false;
-
-    bool woken = r->ops->frame_end(r->ctx);
-    if (atomic_load(&r->rearm))
-        rmt_receive(chan, r->syms, sizeof(r->syms), &r->cfg);
-    return woken;
-}
-
-static int rx_set_timeout(rx_inst_t *r, uint32_t timeout_us)
-{
-    if (timeout_us == 0 || timeout_us > 32767u) return -EINVAL;
-    r->cfg.signal_range_max_ns = timeout_us * 1000u;
-    return 0;
+    if (last)
+        return r->ops->frame_end(r->ctx);
+    return r->ops->chunk_end ? r->ops->chunk_end(r->ctx) : false;
 }
 
 int duneos_hal_ir_rx_set_timeout(duneos_hal_ir_rx_id_t id, uint32_t timeout_us)
 {
     rx_inst_t *r = rx_inst(id);
-    return r ? rx_set_timeout(r, timeout_us) : -EINVAL;
+    if (!r || timeout_us == 0 || timeout_us > RMT_LL_MAX_IDLE_VALUE) return -EINVAL;
+    r->in.idle_ticks = timeout_us;
+    return 0;
 }
 
 int duneos_hal_ir_rx_start(duneos_hal_ir_rx_id_t id, int pin, uint32_t timeout_us,
@@ -115,61 +90,18 @@ int duneos_hal_ir_rx_start(duneos_hal_ir_rx_id_t id, int pin, uint32_t timeout_u
 {
     rx_inst_t *r = rx_inst(id);
     if (!r) return -EINVAL;
-    if (r->chan) return -EBUSY;
-    if (!ops || !ops->run || !ops->frame_end || pin < 0) return -EINVAL;
-    int rc = rx_set_timeout(r, timeout_us);
-    if (rc < 0) return rc;
-
-    r->cfg.signal_range_min_ns = s_glitch_ns;
-    r->cfg.flags.en_partial_rx = 1;
+    if (r->in.open) return -EBUSY;
+    if (!ops || !ops->run || !ops->frame_end) return -EINVAL;
     r->ops = ops;
     r->ctx = ctx;
-
-    const rmt_rx_channel_config_t cfg = {
-        .gpio_num          = (gpio_num_t)pin,
-        .clk_src           = RMT_CLK_SRC_DEFAULT,
-        .resolution_hz     = s_resolution_hz,
-        .mem_block_symbols = 48,
-    };
-    rmt_channel_handle_t chan = NULL;
-    esp_err_t err = rmt_new_rx_channel(&cfg, &chan);
-    if (err != ESP_OK) return to_errno(err);
-
-    const rmt_rx_event_callbacks_t cbs = { .on_recv_done = on_recv };
-    err = rmt_rx_register_event_callbacks(chan, &cbs, r);
-    if (err == ESP_OK) err = rmt_enable(chan);
-    if (err != ESP_OK) {
-        rmt_del_channel(chan);
-        return to_errno(err);
-    }
-
-    r->chan = chan;
-    atomic_store(&r->rearm, true);
-    err = rmt_receive(chan, r->syms, sizeof(r->syms), &r->cfg);
-    if (err != ESP_OK) {
-        (void)duneos_hal_ir_rx_stop(id);
-        return to_errno(err);
-    }
-    return 0;
+    return ll_rmt_in_open(&r->in, pin, IR_RESOLUTION_HZ, IR_GLITCH_NS, timeout_us, on_symbols, r);
 }
 
 int duneos_hal_ir_rx_stop(duneos_hal_ir_rx_id_t id)
 {
     rx_inst_t *r = rx_inst(id);
     if (!r) return -EINVAL;
-    if (!r->chan) return 0;
-    atomic_store(&r->rearm, false);
-    /* rmt_disable() refuses while the ISR on the other core is between two
-     * captures (RMT_FSM_WAIT); that window is a few instructions long. It
-     * also refuses a channel an earlier failed stop already disabled, so
-     * rmt_del_channel(), which needs a disabled channel, has the last word. */
-    for (int tries = 0; tries < 10; tries++) {
-        if (rmt_disable(r->chan) != ESP_ERR_INVALID_STATE) break;
-        osal_delay_ms(1);
-    }
-    esp_err_t err = rmt_del_channel(r->chan);
-    if (err != ESP_OK) return to_errno(err);
-    r->chan = NULL;
+    ll_rmt_in_close(&r->in);
     return 0;
 }
 
@@ -201,109 +133,46 @@ int duneos_hal_ir_rx_stop(duneos_hal_ir_rx_id_t id)
  * hardware drains (rf_tx_pack), so a frame of any length needs no symbol array
  * and a run of 32768 us or more is split into several symbols, never clamped. */
 typedef struct {
-    rmt_channel_handle_t chan;
-    rmt_encoder_handle_t enc;
-    osal_sem_t           done;     /* given by the driver's done interrupt: the wait logs nothing */
+    ll_rmt_out_t out;
+    rf_tx_pack_t pack;
 } tx_dev_t;
 
-static tx_dev_t    *s_tx;
-static rf_tx_pack_t s_tx_pack;
+/* Memory a transmitter asks for: a longer ring rides out a longer wait of the interrupt. */
+#define TX_SYMBOLS 64u
+#define TX_BLOCKS  ((TX_SYMBOLS + SOC_RMT_MEM_WORDS_PER_CHANNEL - 1u) / SOC_RMT_MEM_WORDS_PER_CHANNEL)
 
-static size_t pack_encode(rf_tx_pack_t *pack, const void *data, size_t data_size,
-                          size_t written, size_t free_syms,
-                          rmt_symbol_word_t *symbols, bool *done)
-{
-    if (written == 0) rf_tx_pack_init(pack, data, data_size / sizeof(uint32_t));
-    uint32_t tmp[16];
-    size_t   n = 0;
-    bool     fin = false;
-    while (n < free_syms && !fin) {
-        size_t room = free_syms - n < 16 ? free_syms - n : 16;
-        size_t got = rf_tx_pack_step(pack, tmp, room, &fin);
-        for (size_t i = 0; i < got; i++) symbols[n + i].val = tmp[i];
-        n += got;
-        if (got == 0) break;
-    }
-    *done = fin;
-    return n;
-}
+static tx_dev_t *s_tx;
 
-static size_t ir_encode(const void *data, size_t data_size, size_t written,
-                        size_t free_syms, rmt_symbol_word_t *symbols, bool *done,
-                        void *arg)
+static size_t pack_fill(void *arg, uint32_t *symbols, size_t room, bool *done)
 {
-    (void)arg;
-    return pack_encode(&s_tx_pack, data, data_size, written, free_syms, symbols, done);
-}
-
-static bool tx_done_isr(rmt_channel_handle_t chan, const rmt_tx_done_event_data_t *ev, void *user)
-{
-    (void)chan; (void)ev;
-    bool woken = false;
-    osal_sem_give_from_isr((osal_sem_t)user, &woken);
-    return woken;
+    return rf_tx_pack_step(arg, symbols, room, done);
 }
 
 static void tx_close(tx_dev_t **slot)
 {
     tx_dev_t *d = *slot;
     if (!d) return;
-    (void)rmt_disable(d->chan);
-    if (d->enc) rmt_del_encoder(d->enc);
-    rmt_del_channel(d->chan);
-    osal_sem_destroy(d->done);
+    ll_rmt_out_close(&d->out);
     free(d);
     *slot = NULL;
 }
 
-static int tx_open(tx_dev_t **slot, int pin, rmt_encode_simple_cb_t encode)
+static int tx_open(tx_dev_t **slot, int pin)
 {
     if (*slot) return -EBUSY;
-    if (pin < 0) return -EINVAL;
-
     tx_dev_t *d = calloc(1, sizeof(*d));
     if (!d) return -ENOMEM;
-    d->done = osal_sem_create_binary();
-    if (!d->done) {
+    int rc = ll_rmt_out_open(&d->out, pin, IR_RESOLUTION_HZ, TX_BLOCKS);
+    if (rc != 0) {
         free(d);
-        return -ENOMEM;
-    }
-
-    const rmt_tx_channel_config_t cfg = {
-        .gpio_num          = (gpio_num_t)pin,
-        .clk_src           = RMT_CLK_SRC_DEFAULT,
-        .resolution_hz     = s_resolution_hz,
-        .mem_block_symbols = 64,
-        .trans_queue_depth = 1,
-        .flags             = { .init_level = 0 },
-    };
-    esp_err_t err = rmt_new_tx_channel(&cfg, &d->chan);
-    if (err != ESP_OK) {
-        osal_sem_destroy(d->done);
-        free(d);
-        return to_errno(err);
-    }
-
-    const rmt_simple_encoder_config_t ecfg = {
-        .callback       = encode,
-        .min_chunk_size = 64,
-    };
-    const rmt_tx_event_callbacks_t cbs = { .on_trans_done = tx_done_isr };
-    err = rmt_new_simple_encoder(&ecfg, &d->enc);
-    if (err == ESP_OK) err = rmt_tx_register_event_callbacks(d->chan, &cbs, d->done);
-    if (err == ESP_OK) err = rmt_enable(d->chan);
-    if (err != ESP_OK) {
-        tx_close(&d);
-        return to_errno(err);
+        return rc;
     }
     *slot = d;
     return 0;
 }
 
-/* Waits for the frame on the done interrupt, in slices: no call into the driver times out,
- * so nothing is logged however long the frame lasts. A frame that is cancelled or stalls
- * is stopped with rmt_disable(), which silences the interrupt and parks the line at the
- * end-of-transmit level before it returns; the channel is enabled again for the next one. */
+/* Waits for the frame on the done interrupt, in slices. A frame that is cancelled or stalls is
+ * stopped, which parks the line low and leaves the channel ready for the next one. */
 static int tx_wait_done(tx_dev_t *d, uint64_t us, const duneos_hal_tx_wait_t *w)
 {
     uint64_t total_ms = us / 1000u + 1000u;
@@ -314,27 +183,29 @@ static int tx_wait_done(tx_dev_t *d, uint64_t us, const duneos_hal_tx_wait_t *w)
         uint64_t left = total_ms - waited;
         uint32_t slice = (!w || w->slice_ms == 0 || left < w->slice_ms) ? (uint32_t)left
                                                                        : w->slice_ms;
-        if (osal_sem_take(d->done, slice) == 0) {
-            (void)rmt_tx_wait_all_done(d->chan, 10);   /* the transaction is already queued back */
+        if (osal_sem_take(d->out.done, slice) == 0)
             return 0;
-        }
         waited += slice;
         int rc = -ETIMEDOUT;
         if (waited < total_ms && w && w->slice_ms) {
             if (w->go_on(w->ctx)) continue;
             rc = -EINTR;
         }
-        (void)rmt_disable(d->chan);
-        (void)rmt_tx_wait_all_done(d->chan, 0);
-        (void)rmt_enable(d->chan);
-        (void)osal_sem_take(d->done, 0);
+        ll_rmt_out_stop(&d->out);
         return rc;
     }
 }
 
+static int tx_send(tx_dev_t *d, const void *words, size_t n, uint64_t us, const duneos_hal_tx_wait_t *wait)
+{
+    rf_tx_pack_init(&d->pack, words, n);
+    ll_rmt_out_start(&d->out, pack_fill, &d->pack);
+    return tx_wait_done(d, us, wait);
+}
+
 int duneos_hal_ir_tx_claim(int pin)
 {
-    return tx_open(&s_tx, pin, ir_encode);
+    return tx_open(&s_tx, pin);
 }
 
 int duneos_hal_ir_tx_release(void)
@@ -354,39 +225,18 @@ int duneos_hal_ir_tx_send(uint32_t carrier_hz, uint32_t duty_pct,
     uint64_t us = rf_tx_total_us(words, n);
     if (us == 0) return -EINVAL;
 
-    const rmt_carrier_config_t carrier = {
-        .frequency_hz = carrier_hz,
-        .duty_cycle   = (float)duty_pct / 100.0f,
-        .flags        = { .polarity_active_low = 0, .always_on = 0 },
-    };
-    esp_err_t err = rmt_apply_carrier(s_tx->chan, carrier_hz ? &carrier : NULL);
-    if (err != ESP_OK) return to_errno(err);
-
-    (void)osal_sem_take(s_tx->done, 0);
-    const rmt_transmit_config_t tx = { .loop_count = 0 };
-    err = rmt_transmit(s_tx->chan, s_tx->enc, words, n * sizeof(uint32_t), &tx);
-    if (err != ESP_OK) return to_errno(err);
-
-    return tx_wait_done(s_tx, us, wait);
+    ll_rmt_out_carrier(&s_tx->out, carrier_hz, duty_pct);
+    return tx_send(s_tx, words, n, us, wait);
 }
 
 /* ----- sub-GHz transmit -------------------------------------------------- */
 
 #ifdef CONFIG_DUNEOS_DRV_SUBGHZ_RX
-static tx_dev_t    *s_rf;
-static rf_tx_pack_t s_rf_pack;
-
-static size_t rf_encode(const void *data, size_t data_size, size_t written,
-                        size_t free_syms, rmt_symbol_word_t *symbols, bool *done,
-                        void *arg)
-{
-    (void)arg;
-    return pack_encode(&s_rf_pack, data, data_size, written, free_syms, symbols, done);
-}
+static tx_dev_t *s_rf;
 
 int duneos_hal_rf_tx_claim(int pin)
 {
-    return tx_open(&s_rf, pin, rf_encode);
+    return tx_open(&s_rf, pin);
 }
 
 int duneos_hal_rf_tx_release(void)
@@ -401,13 +251,7 @@ int duneos_hal_rf_tx_send(const void *words, size_t n, const duneos_hal_tx_wait_
 
     uint64_t us = rf_tx_total_us(words, n);
     if (us == 0) return -EINVAL;
-
-    (void)osal_sem_take(s_rf->done, 0);
-    const rmt_transmit_config_t tx = { .loop_count = 0, .flags = { .eot_level = 0 } };
-    esp_err_t err = rmt_transmit(s_rf->chan, s_rf->enc, words, n * sizeof(uint32_t), &tx);
-    if (err != ESP_OK) return to_errno(err);
-
-    return tx_wait_done(s_rf, us, wait);
+    return tx_send(s_rf, words, n, us, wait);
 }
 #else
 int duneos_hal_rf_tx_claim(int pin) { (void)pin; return -ENODEV; }
