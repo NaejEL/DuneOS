@@ -61,7 +61,7 @@ DISK = 0x80100000
 DISK_BYTES = 1024 * 1024
 APPS = ["usb_shell", "test_posix_threads", "test_posix_signals", "test_posix_libc", "test_spawn", "test_pthread",
         "bin/ls", "bin/ps", "bin/cat", "bin/free", "bin/cp", "bin/rm", "bin/klog", "bin/sleep", "bin/wc", "bin/grep",
-        "bin/sha256sum", "bin/reboot"]
+        "bin/sha256sum", "bin/reboot", "test_hang", "bin/stop"]
 # What the shell is asked and what its answer must hold (a regular expression, over several lines).
 CHECKS = [
     ("ls /", r"^bin$[\s\S]*^init\.yaml$[\s\S]*^dev$"),
@@ -79,6 +79,9 @@ CHECKS = [
     ("for i in 1 2 3 4 5 6 7 8 9 10; do cp /bin/ls.dap /data/$i; rm /data/$i; done", None),
     ("sleep 2 &", r"^\[1\]"),
     ("ps", r" sleep\s*$"),
+    ("test_hang &", r"^\[2\]"),             # spins on a core: its budget leaves the others their turn
+    ("ls /", r"^init\.yaml$"),
+    ("stop test_hang", None),
     ("klog | wc", None),
 ]
 PROMPT = re.compile(rb"\$ $|> $|# $")
