@@ -12,13 +12,10 @@
 #include "esp_err.h"
 #include "esp_system.h"
 #include "esp_task.h"
-#ifdef CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-#include "driver/usb_serial_jtag.h"
-#include "driver/usb_serial_jtag_vfs.h"
-#endif
 
 #include "esp_log.h"
 #include "duneos/hal_uart.h"
+#include "duneos/hal_usj.h"
 #include "duneos/klog.h"
 #include "console_log.h"
 #include "vfs_esp.h"
@@ -29,11 +26,12 @@ static int log_open(const char *path, int flags)
     return h < 0 ? -EIO : h;
 }
 
-/* A UART console takes the log through the port's own writer once it is open, so that a line is
+/* A UART or a USB Serial/JTAG console takes the log through the port's own writer once it is open, so that a line is
  * never cut by a shell write; before that, and on every other console, through the console file. */
 static ssize_t log_write(int handle, const void *buf, size_t n)
 {
     int rc = duneos_hal_uart_console_write(buf, n);
+    if (rc < 0 && DUNEOS_CONSOLE_IS_USJ) rc = duneos_hal_usj_write(buf, n);
     if (rc >= 0) return rc;
     return __real__write_r(__getreent(), handle, buf, n);
 }
@@ -75,15 +73,11 @@ static const char *TAG = "duneos";
 
 void duneos_platform_early_console(void)
 {
-    usb_serial_jtag_driver_config_t cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-    esp_err_t err = usb_serial_jtag_driver_install(&cfg);
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        klog_e(TAG, "usb_serial_jtag_driver_install: %s", esp_err_to_name(err));
+    int rc = duneos_hal_usj_open();
+    if (rc != 0) {
+        klog_e(TAG, "USB Serial/JTAG console: %d", rc);
         return;
     }
-    usb_serial_jtag_vfs_use_driver();
-    usb_serial_jtag_vfs_set_rx_line_endings(ESP_LINE_ENDINGS_CR);
-    usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
     fcntl(fileno(stdin),  F_SETFL, 0);
     fcntl(fileno(stdout), F_SETFL, 0);
     console_log_install();

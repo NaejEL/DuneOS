@@ -30,6 +30,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_glue.c"  # VFS-NATIVE-01 S3 — lwIP's esp_vfs registration made empty (the --wrap below)
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi HAL (the portable driver calls only hal_wifi.h)
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usj.c"  # the USB Serial/JTAG port; stubs on the plain ESP32
 )
 
 # What runs under hal_wifi.c (wifi_backend.h): DuneOS's adapter on the S3, ESP-IDF's esp_wifi wrapper on

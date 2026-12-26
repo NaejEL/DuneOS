@@ -18,7 +18,6 @@ idf_component_register(
     REQUIRES
         duneos_kernel                # kernel/duneos_boot/duneos_boot.c:22
         duneos_loader                # kernel/duneos_boot/duneos_boot.c:24
-        esp_driver_usb_serial_jtag   # platform.c:15
     WHOLE_ARCHIVE
 )
 

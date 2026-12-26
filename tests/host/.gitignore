@@ -316,3 +316,5 @@ test_sh_restricted
 /build_hal_ll_adc/
 test_measure
 test_iio_adc
+test_hal_usj
+usj_stage/

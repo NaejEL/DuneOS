@@ -27,6 +27,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${_DUNEOS_PORTABLE_HAL}/hal_random.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_lwip_glue.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_usj.c"  # the USB Serial/JTAG port
 )
 
 # The RISC-V relocation arithmetic the loader calls (host-tested by tests/host/test_reloc_riscv.c).
@@ -256,7 +257,6 @@ if(IDF_TARGET STREQUAL "esp32p4")
         esp_lcd         # hal_dsi_display.c: DSI bus, DBI command channel, DPI panel
         esp_driver_ppa  # hal_dsi_display.c: the rotating copy
         esp_mm          # hal_dsi_display.c, hal_usb_otg.c: esp_cache_msync
-        esp_driver_usb_serial_jtag  # drv_usb.c: the shell's console in mode B
     )
 endif()
 

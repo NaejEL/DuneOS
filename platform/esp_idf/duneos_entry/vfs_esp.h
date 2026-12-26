@@ -8,6 +8,7 @@
 #include <stdarg.h>
 
 #include "duneos/platform.h"
+#include "sdkconfig.h"
 
 /* The libc originals the kernel's --wrap links keep reachable (kernel component
  * CMakeLists.txt, vfs/vfs_posix.c). Private to the passthrough in vfs_esp.c. */
@@ -29,3 +30,12 @@ extern int     __real_closedir(DIR *dir);
 extern int     __real_ioctl(int fd, int cmd, ...);
 extern int     __real_fsync(int fd);
 extern int     __real_select(int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv);
+
+/* ESP-IDF's /dev/console ends on the USB Serial/JTAG port: the board's console, or the secondary
+ * one beside no other. */
+#if CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG || \
+    (CONFIG_ESP_CONSOLE_NONE && CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG)
+#define DUNEOS_CONSOLE_IS_USJ 1
+#else
+#define DUNEOS_CONSOLE_IS_USJ 0
+#endif

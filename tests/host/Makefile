@@ -459,19 +459,23 @@ test_tty_session: test_tty_session.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session
 	    test_tty_session.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_stdin.c \
 	    $(KSRC)/child_table.c $(KSRC)/osal_pthread.c -o $@
 
-# The USB Serial/JTAG terminal: the platform's one driver call and the kernel layer over it, over a
-# fake of ESP-IDF's driver (stubs_jtag/).
+# The USB Serial/JTAG terminal: the platform's one call and the kernel layer over it, over a fake port.
 test_tty_jtag: test_tty_jtag.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_jtag.c \
                $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
-               $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c $(KINC)/duneos/tty_jtag.h \
-               $(wildcard stubs_jtag/*.h stubs_jtag/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -Istubs_jtag -I$(KINC) test_tty_jtag.c \
+               $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c $(KINC)/duneos/tty_jtag.h tassert.h
+	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -I$(KINC) test_tty_jtag.c \
 	    $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_jtag.c \
 	    $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
 	    $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c -o $@
 
+# The port itself, over a model of the block (stubs_usj/).
+USJ := $(ROOT)/arch/xtensa_esp32s3/hal/hal_usj.c
+test_hal_usj: test_hal_usj.c $(USJ) $(KINC)/duneos/hal_usj.h $(KSRC)/osal_pthread.c $(wildcard stubs_usj/*.h stubs_usj/*/*.h) tassert.h
+	mkdir -p usj_stage && cp $(USJ) usj_stage/   # away from the real ll_idf.h beside it
+	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -Istubs_usj -I$(KINC) test_hal_usj.c usj_stage/hal_usj.c $(KSRC)/osal_pthread.c -o $@
+
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_n_tty test_tty_session test_tty_jtag
+all: test_n_tty test_tty_session test_tty_jtag test_hal_usj
 
 SH_DIR := $(ROOT)/apps/system/bin/sh
 
@@ -2213,7 +2217,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -rf posix_suite/scratch gpio_stage $(UARTLL_BUILD)
+	rm -rf posix_suite/scratch gpio_stage usj_stage $(UARTLL_BUILD)
 	rm -f frt_*.o tusb_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker

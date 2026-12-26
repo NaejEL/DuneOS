@@ -15,9 +15,11 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "sdkconfig.h"
 #include "duneos/hal_uart.h"
+#include "duneos/hal_usj.h"
 #include "duneos/tty_jtag.h"
 #include <reent.h>
 #include <stdarg.h>
@@ -77,43 +79,72 @@ static void console_untrack(int handle)
 #define console_untrack(handle)  ((void)(handle))
 #endif
 
-/* The handles of the USB Serial/JTAG console files. A shell that claimed that port as its
- * terminal (ADR 087) is served by the terminal; every other call, and every handle while no
- * shell has claimed it, goes to ESP-IDF's file as before. A ninth open of the two files is
- * not tracked and keeps ESP-IDF's blocking read. */
-#define JTAG_HANDLES 4
-static int s_jtag_handle[JTAG_HANDLES];   /* handle + 1, 0 = free */
+/* The handles of the USB Serial/JTAG console files. Once the kernel opened that port they are
+ * served by hal_usj.c, and their reads by the terminal of the shell that claimed it (ADR 087), if
+ * one did; before that, by ESP-IDF's file, which has no driver and polls the port. A ninth open
+ * is not tracked and writes past the port's lock. */
+#define JTAG_HANDLES 8
+static int s_jtag_handle[JTAG_HANDLES];      /* handle + 1, 0 = free */
+static int s_usj_console[JTAG_HANDLES];      /* /dev/console, when it ends on this port: writes only */
 
 static bool is_jtag_path(const char *path)
 {
     return !strcmp(path, "/dev/usbserjtag") || !strcmp(path, "/dev/secondary");
 }
 
-static void jtag_track(int handle)
+static void handle_track(int *table, int handle)
 {
     for (int i = 0; i < JTAG_HANDLES; i++) {
         int want = 0;
-        if (__atomic_compare_exchange_n(&s_jtag_handle[i], &want, handle + 1, false,
+        if (__atomic_compare_exchange_n(&table[i], &want, handle + 1, false,
                                         __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
             return;
     }
 }
 
-static bool is_jtag_handle(int handle)
+static bool handle_tracked(const int *table, int handle)
 {
     for (int i = 0; i < JTAG_HANDLES; i++)
-        if (__atomic_load_n(&s_jtag_handle[i], __ATOMIC_ACQUIRE) == handle + 1)
+        if (__atomic_load_n(&table[i], __ATOMIC_ACQUIRE) == handle + 1)
             return true;
     return false;
 }
 
-static void jtag_untrack(int handle)
+static void handle_untrack(int *table, int handle)
 {
     for (int i = 0; i < JTAG_HANDLES; i++) {
         int want = handle + 1;
-        __atomic_compare_exchange_n(&s_jtag_handle[i], &want, 0, false,
+        __atomic_compare_exchange_n(&table[i], &want, 0, false,
                                     __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
     }
+}
+
+static bool is_jtag_handle(int handle)
+{
+    return handle_tracked(s_jtag_handle, handle);
+}
+
+/* The port with no shell on it: looked at every few milliseconds, nothing held meanwhile. */
+#define USJ_POLL_MS 5u
+
+static bool usj_wait(uint32_t ms)
+{
+    for (uint32_t spent = 0; !duneos_hal_usj_readable(); spent += USJ_POLL_MS) {
+        if (spent >= ms) return false;
+        usleep(USJ_POLL_MS * 1000u);
+    }
+    return true;
+}
+
+static ssize_t usj_read(int handle, char *buf, size_t n)
+{
+    bool nonblock = (__real__fcntl_r(__getreent(), handle, F_GETFL, 0) & O_NONBLOCK) != 0;
+    if (!n) return 0;
+    if (!usj_wait(nonblock ? 0 : UINT32_MAX)) return -EAGAIN;
+    int got = duneos_hal_usj_take(buf, n);
+    for (int i = 0; i < got; i++)
+        if (buf[i] == '\r') buf[i] = '\n';
+    return got;
 }
 
 static int pt_open(void *ctx, const char *path, int flags, int mode)
@@ -124,7 +155,8 @@ static int pt_open(void *ctx, const char *path, int flags, int mode)
         (void)__real__close_r(__getreent(), h);
         return -EMFILE;
     }
-    if (h >= 0 && is_jtag_path(path)) jtag_track(h);
+    if (h >= 0 && is_jtag_path(path)) handle_track(s_jtag_handle, h);
+    if (h >= 0 && DUNEOS_CONSOLE_IS_USJ && !strcmp(path, "/dev/console")) handle_track(s_usj_console, h);
     return h < 0 ? fail() : h;
 }
 
@@ -132,7 +164,8 @@ static int pt_close(void *ctx, int handle)
 {
     (void)ctx;
     console_untrack(handle);
-    jtag_untrack(handle);
+    handle_untrack(s_jtag_handle, handle);
+    handle_untrack(s_usj_console, handle);
     int rc = __real__close_r(__getreent(), handle);
     return rc < 0 ? fail() : rc;
 }
@@ -154,6 +187,8 @@ static ssize_t pt_read(void *ctx, int handle, void *buf, size_t n)
         int rc = duneos_tty_jtag_read(buf, n);
         if (rc != -ENXIO)
             return rc;
+        if (duneos_hal_usj_is_open())
+            return usj_read(handle, buf, n);
     }
     ssize_t rc = __real__read_r(__getreent(), handle, buf, n);
     return rc < 0 ? fail() : rc;
@@ -169,6 +204,11 @@ static ssize_t pt_write(void *ctx, int handle, const void *buf, size_t n)
             return rc;
     }
 #endif
+    if (is_jtag_handle(handle) || handle_tracked(s_usj_console, handle)) {
+        int rc = duneos_hal_usj_write(buf, n);
+        if (rc != -ENODEV)
+            return rc;
+    }
     ssize_t rc = __real__write_r(__getreent(), handle, buf, n);
     return rc < 0 ? fail() : rc;
 }
@@ -256,6 +296,7 @@ static int pt_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
             if (!FD_ISSET(fd, r) || !is_jtag_handle(fd)) continue;
             uint32_t ms = tv ? (uint32_t)(tv->tv_sec * 1000 + tv->tv_usec / 1000) : UINT32_MAX;
             int up = duneos_tty_jtag_wait(w ? 0 : ms);
+            if (up == -ENXIO && duneos_hal_usj_is_open()) up = usj_wait(w ? 0 : ms);
             if (up < 0) break;
             int ready = 0;
             for (int i = 0; i < nfds; i++) {
