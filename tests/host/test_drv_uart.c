@@ -18,6 +18,8 @@
 /* ---- the fakes ---------------------------------------------------------------- */
 
 static const duneos_dev_driver_t *g_drv;
+static bool g_active, g_owned;
+static unsigned g_read_dev_calls, g_claims, g_tty_flushes, g_hal_reads;
 static unsigned g_pieces;
 static size_t   g_biggest;
 static size_t   g_sent;
@@ -49,9 +51,19 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
 }
 
 void duneos_hal_uart_deinit(duneos_hal_uart_t *h) { (void)h; }
-int  duneos_hal_uart_read(duneos_hal_uart_t *h, void *buf, size_t len) { (void)h; (void)buf; (void)len; return 0; }
+int  duneos_hal_uart_read(duneos_hal_uart_t *h, void *buf, size_t len) { (void)h; (void)buf; (void)len; g_hal_reads++; return 0; }
 int  duneos_hal_uart_configure(duneos_hal_uart_t *h, const duneos_hal_uart_line_t *l) { (void)h; (void)l; return 0; }
 int  duneos_hal_uart_flush_rx(duneos_hal_uart_t *h) { (void)h; return 0; }
+int  duneos_hal_uart_take(duneos_hal_uart_t *h, void *buf, size_t len) { (void)h; (void)buf; (void)len; return 0; }
+int  duneos_hal_uart_wait(duneos_hal_uart_t *h, uint32_t ms) { (void)h; (void)ms; return 0; }
+static duneos_tty_t g_tty;
+duneos_tty_t *duneos_console_tty(void) { return &g_tty; }
+bool duneos_tty_dev_active(const duneos_tty_t *t, const void *d) { (void)t; (void)d; return g_active; }
+int  duneos_tty_read_dev(duneos_tty_t *t, void *b, size_t n) { (void)t; (void)b; (void)n; g_read_dev_calls++; return 3; }
+int  duneos_tty_claim(duneos_tty_t *t, void *d, const duneos_tty_port_ops_t *p, struct termios *o)
+{ (void)t; (void)d; (void)p; (void)o; g_claims++; return 0; }
+bool duneos_tty_owned(const duneos_tty_t *t, const void *d) { (void)t; (void)d; return g_owned; }
+void duneos_tty_flush(duneos_tty_t *t) { (void)t; g_tty_flushes++; }
 int  duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t t) { (void)h; (void)t; return 0; }
 
 int duneos_hal_uart_write(duneos_hal_uart_t *h, const void *buf, size_t len)
@@ -155,6 +167,49 @@ static void test_a_short_piece_ends_the_write(void)
     CHECK_INT(g_pieces, 2);
 }
 
+static void test_the_terminal_is_claimed_only_on_the_console_port(void)
+{
+    duneos_devfd_t fd;
+    memset(&fd, 0, sizeof(fd));
+    uart_dev_t other = s_uart0;
+    other.cfg.use_as_console = false;
+    g_claims = 0;
+    fd.drv = &s_uart0.drv;
+    CHECK_INT(uart_ioctl_cb(&fd, TIOCSCTTY, NULL), 0);
+    CHECK_INT(g_claims, 1);
+    fd.drv = &other.drv;
+    CHECK_INT(uart_ioctl_cb(&fd, TIOCSCTTY, NULL), -ENOTTY);
+    CHECK_INT(g_claims, 1);
+}
+
+static void test_a_flush_of_the_owned_port_empties_the_terminal_queue(void)
+{
+    g_tty_flushes = 0;
+    g_owned = true;
+    CHECK_INT(uart_flush_rx(&s_uart0), 0);
+    CHECK_INT(g_tty_flushes, 1);
+    g_owned = false;
+    CHECK_INT(uart_flush_rx(&s_uart0), 0);
+    CHECK_INT(g_tty_flushes, 1);
+}
+
+static void test_a_read_goes_through_the_terminal_only_when_it_is_active(void)
+{
+    duneos_devfd_t fd;
+    memset(&fd, 0, sizeof(fd));
+    fd.drv = &s_uart0.drv;
+    char b[8];
+    g_read_dev_calls = g_hal_reads = 0;
+    g_active = true;
+    CHECK_INT(g_drv->read(&fd, b, sizeof(b)), 3);
+    CHECK_INT(g_read_dev_calls, 1);
+    CHECK_INT(g_hal_reads, 0);
+    g_active = false;
+    (void)g_drv->read(&fd, b, sizeof(b));
+    CHECK_INT(g_read_dev_calls, 1);
+    CHECK_INT(g_hal_reads, 1);
+}
+
 int main(void)
 {
     drv_uart_register();
@@ -165,5 +220,8 @@ int main(void)
     test_a_stop_before_the_first_piece_still_sends_one();
     test_a_failed_piece_is_an_error_only_when_nothing_went_out();
     test_a_short_piece_ends_the_write();
+    test_the_terminal_is_claimed_only_on_the_console_port();
+    test_a_flush_of_the_owned_port_empties_the_terminal_queue();
+    test_a_read_goes_through_the_terminal_only_when_it_is_active();
     return t_report("test_drv_uart");
 }

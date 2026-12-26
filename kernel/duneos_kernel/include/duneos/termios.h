@@ -23,13 +23,24 @@
  *   - Only the line is applied: speed, CSIZE, PARENB/PARODD, CSTOPB and
  *     CRTSCTS. CRTSCTS is refused (EINVAL) on a port the board routes no
  *     RTS/CTS pins to, which is every port today. CMSPAR is EINVAL. The input
- *     and output speeds must agree. The c_iflag, c_oflag and c_lflag bits are
- *     stored and reported but never acted on: there is no echo, no canonical
- *     mode and no signal generation in the driver. Shells keep their own line
- *     editor.
+ *     and output speeds must agree. The c_oflag bits are stored and reported
+ *     but never acted on. A port a shell claimed with ioctl(fd, TIOCSCTTY, 0)
+ *     is a terminal (ADR 087): its ISIG, VINTR, NOFLSH and ICRNL bits are
+ *     applied, and Ctrl-C stops the foreground program whoever reads. A port
+ *     nobody claimed passes every byte unchanged. Not applied: ICANON, ECHO and
+ *     the rest of c_lflag, VEOF, VERASE, VKILL, VQUIT, VSUSP, VLNEXT, VWERASE
+ *     and IXON; shells keep their own line editor.
+ *   - TIOCSCTTY takes no argument and makes the caller's shell the terminal's
+ *     owner (EPERM for a second one, ENOTTY on a port that is no terminal).
+ *     There are no process groups: tcsetpgrp, TIOCSPGRP, TIOCGPGRP and
+ *     tcgetsid do not exist, the kernel derives the foreground from the
+ *     shell's children, and a background job that reads the terminal gets EIO
+ *     (Linux stops it with SIGTTIN).
  *   - VMIN and VTIME are stored and reported, but every read() still returns
  *     within 100 ms, with 0 bytes when the line is idle, whatever they say.
  *     A blocking read would remove the safe point a stop request relies on.
+ *     The one exception is fd 0 of a child of a terminal's owner: it blocks
+ *     until a byte arrives, and ends with EINTR within 100 ms of a stop.
  *   - A set value lives until reboot. The board's default_baud is the boot
  *     value. Where a port is also the ESP-IDF console (the T-Embed's
  *     /dev/uart0), changing its rate moves the console text with it.
@@ -201,6 +212,7 @@ _Static_assert(offsetof(struct termios, c_line) == 16 &&
 #define TCSETSF  0x5404
 #define TCSBRK   0x5409
 #define TCFLSH   0x540B
+#define TIOCSCTTY 0x540E
 
 /* The speed codes with a numeric rate; BOTHER means c_ispeed / c_ospeed hold it. */
 typedef struct {

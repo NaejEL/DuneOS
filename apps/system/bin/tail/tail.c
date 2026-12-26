@@ -6,6 +6,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -64,11 +65,19 @@ static void fol_write(void *ctx, const char *buf, size_t n)
     write(STDOUT_FILENO, buf, n);
 }
 
+/* Ctrl-C reaches the program as SIGINT (the terminal's, ADR 087). */
+static volatile sig_atomic_t s_interrupted;
+
+static void on_sigint(int sig)
+{
+    (void)sig;
+    s_interrupted = 1;
+}
+
 static int fol_stop(void *ctx)
 {
     (void)ctx;
-    char c;
-    return read(STDIN_FILENO, &c, 1) > 0 && c == '\x03';
+    return s_interrupted;
 }
 
 static void fol_idle(void *ctx)
@@ -79,12 +88,10 @@ static void fol_idle(void *ctx)
 
 static void follow(int fd)
 {
-    int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
-    fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
+    signal(SIGINT, on_sigint);
     fcntl(fd, F_SETFL, O_NONBLOCK);
     tail_follow_io_t io = { fol_read, fol_write, fol_stop, fol_idle, &fd };
     tail_follow(&io);
-    fcntl(STDIN_FILENO, F_SETFL, flags);
 }
 
 void app_main(void)

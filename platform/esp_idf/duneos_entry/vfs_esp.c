@@ -18,6 +18,7 @@
 
 #include "sdkconfig.h"
 #include "duneos/hal_uart.h"
+#include "duneos/tty_jtag.h"
 #include <reent.h>
 #include <stdarg.h>
 
@@ -76,6 +77,45 @@ static void console_untrack(int handle)
 #define console_untrack(handle)  ((void)(handle))
 #endif
 
+/* The handles of the USB Serial/JTAG console files. A shell that claimed that port as its
+ * terminal (ADR 087) is served by the terminal; every other call, and every handle while no
+ * shell has claimed it, goes to ESP-IDF's file as before. A ninth open of the two files is
+ * not tracked and keeps ESP-IDF's blocking read. */
+#define JTAG_HANDLES 4
+static int s_jtag_handle[JTAG_HANDLES];   /* handle + 1, 0 = free */
+
+static bool is_jtag_path(const char *path)
+{
+    return !strcmp(path, "/dev/usbserjtag") || !strcmp(path, "/dev/secondary");
+}
+
+static void jtag_track(int handle)
+{
+    for (int i = 0; i < JTAG_HANDLES; i++) {
+        int want = 0;
+        if (__atomic_compare_exchange_n(&s_jtag_handle[i], &want, handle + 1, false,
+                                        __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+            return;
+    }
+}
+
+static bool is_jtag_handle(int handle)
+{
+    for (int i = 0; i < JTAG_HANDLES; i++)
+        if (__atomic_load_n(&s_jtag_handle[i], __ATOMIC_ACQUIRE) == handle + 1)
+            return true;
+    return false;
+}
+
+static void jtag_untrack(int handle)
+{
+    for (int i = 0; i < JTAG_HANDLES; i++) {
+        int want = handle + 1;
+        __atomic_compare_exchange_n(&s_jtag_handle[i], &want, 0, false,
+                                    __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+    }
+}
+
 static int pt_open(void *ctx, const char *path, int flags, int mode)
 {
     (void)ctx;
@@ -84,6 +124,7 @@ static int pt_open(void *ctx, const char *path, int flags, int mode)
         (void)__real__close_r(__getreent(), h);
         return -EMFILE;
     }
+    if (h >= 0 && is_jtag_path(path)) jtag_track(h);
     return h < 0 ? fail() : h;
 }
 
@@ -91,6 +132,7 @@ static int pt_close(void *ctx, int handle)
 {
     (void)ctx;
     console_untrack(handle);
+    jtag_untrack(handle);
     int rc = __real__close_r(__getreent(), handle);
     return rc < 0 ? fail() : rc;
 }
@@ -108,6 +150,11 @@ static ssize_t pt_read(void *ctx, int handle, void *buf, size_t n)
             return fail();
     }
 #endif
+    if (is_jtag_handle(handle)) {
+        int rc = duneos_tty_jtag_read(buf, n);
+        if (rc != -ENXIO)
+            return rc;
+    }
     ssize_t rc = __real__read_r(__getreent(), handle, buf, n);
     return rc < 0 ? fail() : rc;
 }
@@ -150,6 +197,11 @@ static int pt_fcntl(void *ctx, int handle, int cmd, int arg)
 static int pt_ioctl(void *ctx, int handle, int cmd, void *arg)
 {
     (void)ctx;
+    if (is_jtag_handle(handle)) {
+        int rc = duneos_tty_jtag_ioctl(cmd, arg);
+        if (rc != -ENXIO)
+            return rc;
+    }
     int rc = __real_ioctl(handle, cmd, arg);
     return rc < 0 ? fail() : rc;
 }
@@ -199,6 +251,22 @@ static int pt_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
         }
     }
 #endif
+    if (r) {
+        for (int fd = 0; fd < nfds; fd++) {
+            if (!FD_ISSET(fd, r) || !is_jtag_handle(fd)) continue;
+            uint32_t ms = tv ? (uint32_t)(tv->tv_sec * 1000 + tv->tv_usec / 1000) : UINT32_MAX;
+            int up = duneos_tty_jtag_wait(w ? 0 : ms);
+            if (up < 0) break;
+            int ready = 0;
+            for (int i = 0; i < nfds; i++) {
+                if (FD_ISSET(i, r) && !(up && i == fd)) FD_CLR(i, r);
+                else if (FD_ISSET(i, r)) ready++;
+                if (w && FD_ISSET(i, w)) ready++;
+                if (e) FD_CLR(i, e);
+            }
+            return ready;
+        }
+    }
     int rc = __real_select(nfds, r, w, e, tv);
     return rc < 0 ? fail() : rc;
 }

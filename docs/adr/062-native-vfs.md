@@ -137,3 +137,7 @@ A listing no longer stats each entry: `readdir` gives the type, and `ls`, `find`
 ## Addendum — ESP-IDF 6.1: the console fds (2026-12)
 
 Clause 3 above describes the 6.0 numbering. In ESP-IDF 6.1 the console is opened three times by `esp_libc_init_global_stdio()`: fd 0 is stdin, fd 1 stdout, fd 2 stderr, three entries of the console passthrough. `dup2` onto fd 1 still replaces one reference to the console, but it now replaces stdout, so the kernel's log line is written through a console handle of its own and not through stdout (ADR 016 addendum). The fd table, its numbers and the passthrough are otherwise unchanged.
+
+## Addendum 2026-12-25: Ctrl-C and the terminal
+
+fd 0 of a foreground child is routed to the owner's terminal inside the existing bodies of `duneos_read`, `api_read`, `duneos_fcntl`, `duneos_ioctl` and `select` (hook pointers, no new export); `O_NONBLOCK` on fd 0 is kept per child record. A `/dev/uart0` open by name goes through the terminal only while it is owned and a byte is queued or `ISIG`/`ICRNL` is set ([ADR 087](087-terminal-line-discipline.md)).

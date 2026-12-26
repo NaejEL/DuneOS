@@ -10,13 +10,13 @@
  * opens its own fd above 2 rather than using fd 0/1, because every command
  * closes the global fd 1 to bind /dev/shellpipe there.
  *
- * No SHELL_FLUSH_ON_START: reads block on the driver, so draining the RX
- * buffer at start would hang until the operator typed something. For the same
- * reason the console is not polled for Ctrl-C while a command runs (a blocking
- * read would hold up the command's output): `kill` from another shell stops it.
+ * No SHELL_FLUSH_ON_START: reads block, so draining the RX buffer at start would hang until the
+ * operator typed something. The shell claims the port as its terminal (ADR 087): the kernel
+ * takes Ctrl-C from it, whoever reads, and stops the running command.
  */
 
 #define SHELL_CONSOLE_BLOCKS
+#define SHELL_TTY "/dev/usbserjtag"
 
 #define SHELL_BANNER "DuneOS jtag_shell"
 #include "../shell_core/shell_core.c"
@@ -33,7 +33,10 @@ void app_main(void)
     }
 
     int fd = shell_open_above_stdio("/dev/usbserjtag", O_RDWR, 0);
-    if (fd < 0) fd = shell_open_above_stdio("/dev/secondary", O_RDWR, 0);
+    if (fd < 0) {
+        fd = shell_open_above_stdio("/dev/secondary", O_RDWR, 0);
+        if (fd >= 0) setenv("TTY", "/dev/secondary", 1);
+    }
     if (fd < 0) {
         duneos_exit(1);
         return;

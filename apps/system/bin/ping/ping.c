@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <errno.h>
 #include <time.h>
-#include <fcntl.h>
+#include <signal.h>
 
 #include "duneos/socket.h"
 #include "duneos/bin_args.h"
@@ -45,10 +45,19 @@ static void err(const char *fmt, ...)
     say(STDERR_FILENO, buf);
 }
 
+/* Ctrl-C reaches the program as SIGINT (the terminal's, ADR 087): the loop ends and the
+ * statistics are still printed. */
+static volatile sig_atomic_t s_interrupted;
+
+static void on_sigint(int sig)
+{
+    (void)sig;
+    s_interrupted = 1;
+}
+
 static int ctrl_c(void)
 {
-    char c;
-    return read(STDIN_FILENO, &c, 1) > 0 && c == '\x03';
+    return s_interrupted;
 }
 
 static uint16_t icmp_cksum(const void *data, size_t len)
@@ -224,14 +233,12 @@ void app_main(void)
         duneos_exit(PING_EXIT_FAIL);
     }
 
-    int stdin_flags = fcntl(STDIN_FILENO, F_GETFL, 0);
-    fcntl(STDIN_FILENO, F_SETFL, stdin_flags | O_NONBLOCK);
+    signal(SIGINT, on_sigint);
 
     ping_io_t io = { .fd = fd, .res = res, .verbose = a.verbose };
     const ping_env_t env = { &io, io_send, io_wait, io_rest, io_line };
     ping_stats_t stats = { 0 };
     ping_run(&a, &env, &stats);
-    fcntl(STDIN_FILENO, F_SETFL, stdin_flags);
 
     char head[96];
     snprintf(head, sizeof head, "--- %s ping statistics ---", a.host);

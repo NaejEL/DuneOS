@@ -410,6 +410,12 @@ WAIVERS = (
         "False positive: the receive time-out, ESP-IDF's 10 characters of 10 bits, not board wiring.",
     ),
     Waiver(
+        "kernel/duneos_kernel/include/duneos/n_tty.h",
+        "N_TTY_QSIZE", "256",
+        "False positive: the length of the console terminal's one line queue, a RAM capacity of the "
+        "line discipline (ADR 087) and not board wiring; no generator emits a queue length.",
+    ),
+    Waiver(
         "arch/xtensa_esp32s3/hal/hal_uart_idf.c",
         "DEFAULT_RX_BUF_SIZE", "256",
         "False positive: the ESP-IDF ring length used when the caller passes rx_buf_size 0, a RAM capacity.",
@@ -494,7 +500,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 31
+WAIVER_COUNT = 32
 
 
 @dataclass(frozen=True)

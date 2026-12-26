@@ -60,6 +60,6 @@ file, never half of one. Hashing the password takes under a second on the board.
 
 - Only `root` exists. There are no other users and no groups.
 - `-d`, `-l`, `-u`, `-e` and the other options are refused.
-- It needs a terminal: run it from a shell, not from a script or a pipe.
+- It needs a terminal: run it from a shell, not from a script or a pipe. Ctrl-C stops it and the password is never shown.
 - A telnet session asks the current password because anyone who can reach the board could otherwise change it;
   on the USB or serial shell, whoever holds the cable is not asked.

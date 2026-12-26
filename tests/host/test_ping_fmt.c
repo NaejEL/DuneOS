@@ -7,12 +7,15 @@
 static char g_lines[16][160];
 static int  g_nl, g_sends, g_rests;
 static int  g_lose_seq = -1;
+static int  g_stop_seq = -1;     /* SIGINT arrives while this request waits */
+static int  g_stop_rest = -1;    /* ... or while the interval after this one runs out */
 
 static int f_send(void *ctx, int seq) { (void)ctx; (void)seq; g_sends++; return 0; }
 static int f_wait(void *ctx, int seq, int wait_s, ping_reply_t *r)
 {
     (void)ctx;
     CHECK_INT(wait_s, 1);
+    if (seq == g_stop_seq) return -2;
     if (seq == g_lose_seq) return 0;
     r->bytes = 64;
     snprintf(r->ip, sizeof r->ip, "10.0.0.1");
@@ -20,7 +23,7 @@ static int f_wait(void *ctx, int seq, int wait_s, ping_reply_t *r)
     r->rtt_us = 1500 + seq;
     return 1;
 }
-static int f_rest(void *ctx) { (void)ctx; g_rests++; return 0; }
+static int f_rest(void *ctx) { (void)ctx; return g_rests++ == g_stop_rest; }
 static void f_line(void *ctx, const char *t) { (void)ctx; snprintf(g_lines[g_nl++], 160, "%s", t); }
 
 static void test_run(void)
@@ -54,9 +57,37 @@ static void test_run(void)
     CHECK_INT(st.received, 2);
 }
 
+/* Ctrl-C ends the loop with a success status and leaves the counts the statistics print. */
+static void test_interrupted(void)
+{
+    const ping_env_t env = { NULL, f_send, f_wait, f_rest, f_line };
+    ping_args_t a = { .count = 0, .wait_s = 1 };
+    ping_stats_t st = { 0 };
+    char lines[2][128];
+
+    g_nl = g_sends = g_rests = 0;
+    g_lose_seq = -1;
+    g_stop_seq = 2;
+    CHECK_INT(ping_run(&a, &env, &st), 0);
+    CHECK_INT(st.sent, 3);
+    CHECK_INT(st.received, 2);
+    CHECK(ping_fmt_stats(&st, lines) > 0);
+    CHECK(strstr(lines[0], "3 packets transmitted, 2 packets received") != NULL);
+
+    g_nl = g_sends = g_rests = 0;
+    g_stop_seq = -1;
+    g_stop_rest = 1;
+    memset(&st, 0, sizeof st);
+    CHECK_INT(ping_run(&a, &env, &st), 0);
+    CHECK_INT(st.sent, 2);
+    CHECK_INT(st.received, 2);
+    g_stop_rest = -1;
+}
+
 int main(void)
 {
     test_run();
+    test_interrupted();
     char bl[64];
     ping_fmt_bad_address("x", bl, sizeof bl);
     CHECK_STR(bl, "ping: bad address 'x'");

@@ -48,6 +48,7 @@ change ([release process](docs/dev/release.md)).
 - Faster file lookup, SD reads and screen drawing.
 - Logs go to the SD card, never to the internal flash.
 - Stopping an app never cuts a kernel call that holds a lock.
+- Ctrl-C stops any command, a pipeline or a loop on every serial console.
 - The clock sits in the middle of the status bar.
 
 ### Fixed

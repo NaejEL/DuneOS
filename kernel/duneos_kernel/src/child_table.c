@@ -106,6 +106,53 @@ bool duneos_child_chain_reaches(duneos_child_table_t *t, const void *start, cons
     return false;
 }
 
+static duneos_child_t *running_of_slot(duneos_child_table_t *t, const void *slot)
+{
+    for (int i = 0; i < DUNEOS_CHILD_MAX && slot; i++)
+        if (t->e[i].state == DUNEOS_CHILD_RUNNING && t->e[i].slot == slot) return &t->e[i];
+    return NULL;
+}
+
+static duneos_child_role_t record_role(duneos_child_table_t *t, const duneos_child_t *rec,
+                                       const void *owner,
+                                       duneos_child_slot_of_task_fn slot_of_task, void *ctx)
+{
+    bool job = false;
+    for (int depth = 0; rec && depth <= DUNEOS_CHILD_MAX; depth++) {
+        if (rec->background) job = true;
+        if (rec->orphan) break;
+        if (rec->parent == owner) return job ? DUNEOS_CHILD_ROLE_JOB : DUNEOS_CHILD_ROLE_FG;
+        rec = running_of_slot(t, slot_of_task(rec->parent, ctx));
+    }
+    return DUNEOS_CHILD_ROLE_FOREIGN;
+}
+
+duneos_child_role_t duneos_child_role(duneos_child_table_t *t, const void *owner,
+                                      const void *caller_task,
+                                      duneos_child_slot_of_task_fn slot_of_task, void *ctx)
+{
+    if (owner && caller_task == owner) return DUNEOS_CHILD_ROLE_OWNER;
+    const duneos_child_t *rec = running_of_slot(t, slot_of_task(caller_task, ctx));
+    if (!rec) return DUNEOS_CHILD_ROLE_NONE;
+    return record_role(t, rec, owner, slot_of_task, ctx);
+}
+
+int duneos_child_foreground(duneos_child_table_t *t, const void *owner,
+                            duneos_child_slot_of_task_fn slot_of_task, void *ctx,
+                            duneos_child_ref_t *out)
+{
+    int n = 0;
+    for (int i = 0; i < DUNEOS_CHILD_MAX; i++) {
+        const duneos_child_t *c = &t->e[i];
+        if (c->state != DUNEOS_CHILD_RUNNING) continue;
+        if (record_role(t, c, owner, slot_of_task, ctx) != DUNEOS_CHILD_ROLE_FG) continue;
+        out[n].slot = c->slot;
+        out[n].gen  = c->gen;
+        n++;
+    }
+    return n;
+}
+
 int duneos_child_signal_guard(duneos_child_table_t *t, const void *caller, const void *target,
                               duneos_child_slot_of_task_fn slot_of_task, void *ctx)
 {
