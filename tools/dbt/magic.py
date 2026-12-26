@@ -103,7 +103,7 @@ from pathlib import Path
 # vocabulary exactly — the converse direction, which the first cut left open.
 LEXICON = frozenset({
     # the quantity itself
-    "WIDTH", "HEIGHT", "ROTATION", "TURNS", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
+    "WIDTH", "HEIGHT", "RADIUS", "ROTATION", "TURNS", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
     "COLS", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
     "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
     "HOST", "CODES",
@@ -161,7 +161,7 @@ EXCLUDED_SEGMENTS = {
     "LONG": _STRUCTURAL + "; a kind of press", "DOUBLE": _STRUCTURAL + "; a kind of press",
     "MS": _CAPACITY + "; DUNEOS_BOOT_KEY_*_MS, how long a press is, a taste and not wiring",
     "ONE": _FLAG, "WAY": _FLAG + "; DUNEOS_INPUT_ONE_WAY is 1 on a board whose input only goes forward",
-    "WORDS": _FLAG, "LARGE": _FLAG, "POOL": _FLAG + "; DUNEOS_LARGE_POOL is 1 where the launcher gets a large heap",
+    "CORNER": _QUALIFIER, "WORDS": _FLAG, "LARGE": _FLAG, "POOL": _FLAG + "; DUNEOS_LARGE_POOL is 1 where the launcher gets a large heap",
     "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
     "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
     "RIGHT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
