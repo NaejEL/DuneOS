@@ -19,6 +19,7 @@ apps_flash:
   - reboot
   - sd
   - ps
+  - tail
   - kill
   - stop
   - services

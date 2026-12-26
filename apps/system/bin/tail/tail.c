@@ -17,6 +17,7 @@ extern int usleep(unsigned int useconds);
 #include <duneos/bin_args.h>
 
 #include "tail_cli.h"
+#include "tail_follow.h"
 
 static long fd_read_at(void *ctx, uint64_t off, char *buf, size_t len)
 {
@@ -55,7 +56,7 @@ static void tail_stream(int fd, long lines, const char *head, size_t head_len)
 
 static long fol_read(void *ctx, char *buf, size_t len)
 {
-    ssize_t n = read(*(int *)ctx, buf, len);
+    ssize_t n = tail_follow_read(*(int *)ctx, buf, len);
     return n > 0 ? (long)n : 0;
 }
 
