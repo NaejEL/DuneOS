@@ -45,6 +45,24 @@ static void test_no_fit(void)
     CHECK_INT(evtest_fmt_event(&ev, b, sizeof b), -1);
 }
 
+#ifdef DUNEOS_HAVE_TOUCH
+static void test_touch(void)
+{
+    char b[128];
+    input_topology_t t = { .flags = INPUT_TOPO_TOUCH };
+    CHECK(evtest_fmt_header(3, "d", &t, b, sizeof b) > 0);
+    CHECK_STR(b, "  Event type 1 (EV_KEY)\n    Event code 330 (BTN_TOUCH)");
+    CHECK(evtest_fmt_header(5, "d", &t, b, sizeof b) > 0);
+    CHECK(strstr(b, "(EV_ABS)") && strstr(b, "(ABS_X)") && strstr(b, "(ABS_Y)"));
+    CHECK(evtest_fmt_header(6, "d", &t, b, sizeof b) > 0);
+    CHECK(strstr(b, "Testing") == b);
+
+    input_event_t ev = { .time_ms = 1, .type = INPUT_EV_ABS, .code = ABS_Y, .value = 239 };
+    CHECK(evtest_fmt_event(&ev, b, sizeof b) > 0);
+    CHECK_STR(b, "Event: time 0.001000, type 3 (EV_ABS), code 1 (ABS_Y), value 239");
+}
+#endif
+
 static void collect(const input_topology_t *t, char out[EVTEST_HEADER_LINES][64])
 {
     for (unsigned i = 0; i < EVTEST_HEADER_LINES; i++) {
@@ -67,7 +85,7 @@ static void test_header(void)
     CHECK_STR(h[2], "Supported events:");
     CHECK_STR(h[3], "  Event type 1 (EV_KEY)");
     CHECK_STR(h[4], "");
-    CHECK_STR(h[5], "Testing ... (interrupt to exit)");
+    CHECK_STR(h[EVTEST_HEADER_LINES - 1], "Testing ... (interrupt to exit)");
 
     memset(&t, 0, sizeof t);
     t.n_axes = 1;
@@ -88,5 +106,8 @@ int main(void)
     test_rel_event();
     test_no_fit();
     test_header();
+#ifdef DUNEOS_HAVE_TOUCH
+    test_touch();
+#endif
     return t_report("test_evtest_fmt");
 }

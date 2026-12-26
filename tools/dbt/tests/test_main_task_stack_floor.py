@@ -26,6 +26,8 @@ WORST_PEAK = {
     "guition-jc4880p443c": 3816,
     # M5CORE-01 board run of 2026-12-20, three boots (flash, reboot, reboot): 4288/4176/4224 of 5632.
     "m5stack-core": 4288,
+    # Board runs of 2026-12-26, two boots: 4292/4308 of 5632.
+    "lilygo-t-watch-2020-v1": 4308,
     # The emulator, not hardware: `dbt qemu` shell session of 2026-12-25 (BootStackPeak, one boot).
     "esp32s3-qemu": 4496,
     "esp32s3-qemu-psram": 4556,

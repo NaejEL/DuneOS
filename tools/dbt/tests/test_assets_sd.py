@@ -106,6 +106,21 @@ def test_stage_puts_no_image_in_flash_but_the_generic_icons(tmp_path, monkeypatc
     assert tree["app_dir"].joinpath("build", "app.elf").is_file()
 
 
+def test_a_board_with_no_card_slot_has_every_icon_in_flash(tmp_path, monkeypatch):
+    tree = _make_tree(tmp_path, monkeypatch)
+    path = tree["root"] / "boards" / BOARD / "board.yaml"
+    board = yaml.safe_load(path.read_text())
+    board.get("board", board)["has_sd"] = False
+    path.write_text(yaml.safe_dump(board))
+    staging = tmp_path / "staging"
+    flashimg._stage(staging, BOARD, _profile(), no_init=True)
+
+    for theme in icons.load_themes(REPO_ROOT):
+        for size in SIZES:
+            for name in ("snake_icon", "cat_games", icons.GENERIC_ICON):
+                assert icons.image_path(staging, theme.name, size, name).is_file()
+
+
 # --- AC6 ---------------------------------------------------------------------
 
 class _Args:
@@ -477,7 +492,8 @@ def test_reboot_and_usbmode_are_in_flash(name):
 USBMODE_EXEMPT = {"kincony-a16-default": "kincony-A16",
                   "m5stack-core-default": "m5stack-core",
                   "m5stack-core-netram": "m5stack-core",
-                  "m5stack-core-led": "m5stack-core"}
+                  "m5stack-core-led": "m5stack-core",
+                  "lilygo-t-watch-2020-v1-default": "lilygo-t-watch-2020-v1"}
 
 
 def _shell_profiles_that_are_not_recovery() -> list[str]:

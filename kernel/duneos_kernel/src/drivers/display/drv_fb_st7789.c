@@ -8,6 +8,9 @@
 #include "duneos/st7789_seq.h"
 #include "duneos/shot_format.h"
 #include "drv_fb_st7789.h"
+#ifdef CONFIG_DUNEOS_DRV_AXP202
+#include "../power/drv_axp202.h"
+#endif
 
 #include "duneos/osal.h"
 #include "duneos/hal_time.h"
@@ -187,13 +190,22 @@ void drv_fb_st7789_set_sleep(bool sleep)
     if (sleep && !s_asleep) {
         backlight_screen_off();
         st7789_hw_sleep_in();
+#ifdef CONFIG_DUNEOS_DRV_AXP202
+        drv_axp202_panel_power(false);
+#endif
         s_slpin_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000);
         s_asleep = true;
     } else if (!sleep && s_asleep) {
         uint32_t elapsed = (uint32_t)(duneos_hal_monotonic_us() / 1000) - s_slpin_ms;
         if (elapsed < ST7789_SLPIN_TO_SLPOUT_MS)
             osal_delay_ms(ST7789_SLPIN_TO_SLPOUT_MS - elapsed);
+#ifdef CONFIG_DUNEOS_DRV_AXP202
+        /* The controller shares the backlight's supply and lost its registers with it. */
+        drv_axp202_panel_power(true);
+        st7789_hw_configure();
+#else
         st7789_hw_sleep_out();
+#endif
         flush_rect(0, 0, s_width, s_height);
         s_asleep = false;
         backlight_screen_on();

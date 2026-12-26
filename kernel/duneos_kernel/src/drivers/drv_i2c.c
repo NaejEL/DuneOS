@@ -3,6 +3,9 @@
 #include "duneos/i2c_ioctl.h"
 #include "i2c_bus.h"
 #include "pinmux.h"
+#ifdef CONFIG_DUNEOS_DRV_AXP202
+#include "power/drv_axp202.h"
+#endif
 #include "board_config.h"
 
 #include <errno.h>
@@ -59,6 +62,20 @@ static int i2c_run(const struct i2c_msg *msgs, int num) { return i2c_transfer(ms
 static int i2c_reset(void) { return i2c_bus_reinit(); }
 #endif
 
+/* The power chip's registers are read here (battery_daemon) and written by its driver only: a
+ * wrong one cuts the supply of the CPU. A one-byte write is the register pointer of a read. */
+static bool kernel_owned_write(const struct i2c_msg *msgs, int num)
+{
+#ifdef CONFIG_DUNEOS_DRV_AXP202
+    for (int i = 0; i < num; i++)
+        if (!(msgs[i].flags & I2C_M_RD) && msgs[i].len > 1 && drv_axp202_owns(msgs[i].addr))
+            return true;
+#else
+    (void)msgs; (void)num;
+#endif
+    return false;
+}
+
 static int i2c_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
 {
     i2c_priv_t *p = (i2c_priv_t *)fd->priv;
@@ -69,6 +86,7 @@ static int i2c_ioctl_cb(duneos_devfd_t *fd, int cmd, void *arg)
     case I2C_RDWR: {
         struct i2c_rdwr_ioctl_data *d = arg;
         if (!d || !d->msgs || d->nmsgs == 0) { errno = EINVAL; return -1; }
+        if (kernel_owned_write(d->msgs, (int)d->nmsgs)) { errno = EBUSY; return -1; }
         int n = i2c_run(d->msgs, (int)d->nmsgs);
         if (n < (int)d->nmsgs) { errno = EIO; return -1; }
         return 0;
@@ -91,6 +109,7 @@ static ssize_t i2c_write_cb(duneos_devfd_t *fd, const void *buf, size_t len)
         .len   = (uint16_t)len,
         .buf   = (uint8_t *)(uintptr_t)buf,
     };
+    if (kernel_owned_write(&m, 1)) { errno = EBUSY; return -1; }
     if (i2c_run(&m, 1) != 1) { errno = EIO; return -1; }
     return (ssize_t)len;
 }

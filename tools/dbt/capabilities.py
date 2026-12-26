@@ -32,6 +32,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from .input_map import has_source
+
 
 CapabilitySpec = dict
 """
@@ -200,9 +202,8 @@ def board_has_power_supply(board_cfg: dict) -> bool:
 
 
 def board_has_input_events(board_cfg: dict) -> bool:
-    """/dev/input/event0 exists only for a board with a keyboard matrix, buttons or an encoder."""
-    return any(board_get(board_cfg, [key])
-               for key in ("keyboard_matrix", "buttons", "encoder"))
+    """/dev/input/event0 exists only for a board with an input source."""
+    return has_source(board_cfg.get("board", board_cfg))
 
 
 def board_has_sd_card(board_cfg: dict) -> bool:
@@ -317,7 +318,7 @@ CAPABILITY_MAP: dict[str, CapabilitySpec] = {
     },
     "input_events": {
         "board_check": board_has_input_events,
-        "requires": "board.yaml keyboard_matrix, buttons or encoder",
+        "requires": "a board.yaml input source (keyboard_matrix, buttons, encoder, touch...)",
         "sources": [],
         "description": "The input event node /dev/input/event0",
     },

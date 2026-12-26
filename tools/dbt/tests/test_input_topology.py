@@ -265,7 +265,7 @@ def test_every_tracked_board_yields_a_complete_map_or_no_input_verdict(path):
     if topo is None:
         return   # the explicit "no input source" verdict
 
-    assert set(topo) == {"has_keyboard", "keys", "axes"}
+    assert set(topo) - {"has_touch"} == {"has_keyboard", "keys", "axes"}
     assert isinstance(topo["has_keyboard"], bool)
     # A map is complete when every entry it carries is fully specified. A key
     # with an intent but no code, or an axis with no step, is the partial map

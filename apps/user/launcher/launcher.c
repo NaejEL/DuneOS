@@ -423,7 +423,12 @@ static void render_home(ui_t *ui, bool whole)
     /* The bar is repainted whole only when the field changes width; a move rewrites it.
      * A trailing '+' on the total means the list hit MAX_APPS and more apps
      * exist than are shown (MAGIC-04) — the cap is visible, not silent. */
-    snprintf(st, sizeof(st), "%d/%d%s   < >  Enter",
+#ifdef DUNEOS_HAVE_TOUCH
+#define BAR_KEYS "   "
+#else
+#define BAR_KEYS "   < >  Enter"
+#endif
+    snprintf(st, sizeof(st), "%d/%d%s" BAR_KEYS,
              s_car.sel + 1, s_car.n, s_cat.capped ? "+" : "");
     PART_START(tb2);
     BG_MARK(bg1);
@@ -558,11 +563,81 @@ static bool input_ready(duneos_input_t *in, long usec)
     return duneos_input_select(ifd + 1, &rfds, &tv) > 0;
 }
 
+#ifdef DUNEOS_HAVE_TOUCH
+/* A tap opens the focused item; on another one it brings that one to the centre. */
+static int aim_tap(duneos_input_t *in, duneos_intent_t *it, int n, int cap)
+{
+    duneos_touch_t *t = &in->st.touch;
+    if (n != 1 || it[0].kind != INPUT_INTENT_VALIDATE || t->down || !t->has) return n;
+    int s = ui_carousel_hit(&s_car, t->x);
+    t->has = 0;
+    if (s == 0) return n;
+    for (n = 0; s != 0 && n < cap; n++, s += s < 0 ? 1 : -1)
+        it[n] = (duneos_intent_t){ .kind = s < 0 ? INPUT_INTENT_ALT_PREV : INPUT_INTENT_ALT_NEXT };
+    return n;
+}
+
+#define TOUCH_READS_MAX 32
+
+static struct {
+    uint32_t touch_ms;   /* which touch: the time it began */
+    int      steps;      /* items it has moved             */
+    bool     live;
+} s_follow;
+
+/* The row follows the finger, the item nearest the centre is the selected one, and on release the
+ * row settles on it. A short flick moves one item. True when the screen changed. */
+static __attribute__((noinline)) bool follow_touch(ui_t *ui, duneos_input_t *in)
+{
+    const duneos_touch_t *t = &in->st.touch;
+    if (t->move != INPUT_TOUCH_HORIZONTAL) return false;
+    if (t->since_ms != s_follow.touch_ms) {
+        s_follow.touch_ms = t->since_ms;
+        s_follow.steps    = 0;
+        s_follow.live     = true;
+    }
+    if (!s_follow.live) return false;
+
+    int pitch = ui_carousel_pitch(&s_car);
+    int dx = t->x - t->x0;
+    int steps = (dx < 0 ? pitch / 2 - dx : -(pitch / 2 + dx)) / pitch;
+    if (!t->down && steps == 0 && (dx >= INPUT_TOUCH_SLOP_PX || dx <= -INPUT_TOUCH_SLOP_PX))
+        steps = dx < 0 ? 1 : -1;
+    while (s_follow.steps != steps) {
+        int by = steps > s_follow.steps ? 1 : -1;
+        duneos_intent_t it = { .kind = by > 0 ? INPUT_INTENT_ALT_NEXT : INPUT_INTENT_ALT_PREV };
+        lm_intent(&s_lm, &it);
+        s_follow.steps += by;
+    }
+    s_car.drag = dx + steps * pitch;
+    s_follow.live = t->down;
+    if (t->down) return true;
+    for (; (s_car.drag > 3 || s_car.drag < -3) && !input_ready(in, 0); s_car.drag /= 2)
+        render_home(ui, false);
+    s_car.drag = 0;
+    return true;
+}
+#endif
+
 /* lm_input_t reader: only what is already queued, never a wait. */
 static int queued_intents(void *ctx, duneos_intent_t *it, int cap)
 {
     duneos_input_t *in = ctx;
+#ifdef DUNEOS_HAVE_TOUCH
+    /* Positions carry no intent: read on to the newest one, but not past the end of a swipe that
+     * follow_touch() has not seen. */
+    const duneos_touch_t *t = &in->st.touch;
+    for (int k = 0; k < TOUCH_READS_MAX && input_ready(in, 0); k++) {
+        int n = duneos_input_read(in, it, cap);
+        if (n != 0) return aim_tap(in, it, n, cap);
+        if (!t->down && t->move == INPUT_TOUCH_HORIZONTAL &&
+            (s_follow.live || s_follow.touch_ms != t->since_ms))
+            return 0;
+    }
+    return 0;
+#else
     return input_ready(in, 0) ? duneos_input_read(in, it, cap) : 0;
+#endif
 }
 
 #ifdef DUNEOS_LEDRING_DEV
@@ -603,6 +678,10 @@ void app_main(void)
     if (duneos_input_open(&in) != 0) {
         DLOGE("/dev/input/event0 open failed"); gfx_close(gfx); duneos_exit(11);
     }
+
+#ifdef DUNEOS_HAVE_TOUCH
+    in.st.touch_follow = true;
+#endif
 
     ui_t *ui = ui_create(gfx);
     if (!ui) { DLOGE("ui_create failed"); duneos_input_close(&in); gfx_close(gfx); duneos_exit(10); }
@@ -674,6 +753,12 @@ void app_main(void)
         PART_START(td);
         lm_drain(&s_lm, &src, &dr);
         PART_END(s_t_drain, td);
+#ifdef DUNEOS_HAVE_TOUCH
+        if (!dr.launch && s_cat.count > 0 && follow_touch(ui, &in)) {
+            dr.moved = true;
+            dr.intents++;
+        }
+#endif
         s_intents_pending += (uint32_t)dr.intents;
         if (dr.intents == 0 || s_cat.count == 0) { poll_top(ui); continue; }
 

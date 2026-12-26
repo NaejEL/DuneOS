@@ -25,7 +25,7 @@ UNCONDITIONAL = {"CONFIG_DUNEOS_DRV_NULL", "CONFIG_DUNEOS_DRV_UART",
 
 RADIO_BOARDS = {"m5stack-cardputer", "esp32s3-devkitc",
                 "lilygo-t-embed-cc1101", "kincony-A16", "guition-jc4880p443c",
-                "m5stack-core"}
+                "m5stack-core", "lilygo-t-watch-2020-v1"}
 
 
 def _load_bspgen():

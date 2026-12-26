@@ -1,0 +1,8 @@
+# DuneOS /init.yaml for lilygo-t-watch-2020-v1
+services:
+  - path: /bin/uart_shell.dap
+    restart: always
+  - path: /bin/battery_daemon.dap
+    restart: always
+  - path: /bin/launcher.dap
+    restart: always

@@ -108,6 +108,55 @@ static void layout_of(const ui_carousel_t *c, layout_t *l)
     l->cy     = c->y + c->h * 42 / 100;   /* icon vertical centre */
 }
 
+#ifdef DUNEOS_HAVE_TOUCH
+static int slot_size(const layout_t *l, int d)
+{
+    return l->sizes[d < UI_ICON_SIZES ? d : UI_ICON_SIZES - 1];
+}
+
+/* Centre of the slot `s` places from the focused one. */
+static int slot_x(const layout_t *l, int s)
+{
+    int d = s < 0 ? -s : s;
+    if (d == 0) return l->cx;
+    int x = l->big / 2 + l->gap + slot_size(l, d) / 2;
+    for (int i = 1; i < d; i++) x += slot_size(l, i) + l->gap;
+    return l->cx + (s < 0 ? -x : x);
+}
+
+int ui_carousel_pitch(const ui_carousel_t *c)
+{
+    layout_t l;
+    layout_of(c, &l);
+    return slot_x(&l, 1) - l.cx;
+}
+
+int ui_carousel_hit(const ui_carousel_t *c, int x)
+{
+    layout_t l;
+    layout_of(c, &l);
+    int off = x < l.cx ? l.cx - x : x - l.cx;
+    int s = 0;
+    for (int right = l.big / 2; s < l.radius && 2 * (s + 1) <= c->n && off > right; s++)
+        right += l.gap + slot_size(&l, s + 1);
+    return x < l.cx ? -s : s;
+}
+
+/* Each item between its slot and the one the drag takes it to, farthest first. */
+static void draw_dragged(ui_t *ui, const ui_carousel_t *c, const layout_t *l)
+{
+    int dir = c->drag > 0 ? 1 : -1, off = c->drag * dir, pitch = slot_x(l, 1) - l->cx;
+    for (int d = l->radius + 1; d >= 0; d--) {
+        if (2 * d > c->n) continue;
+        for (int s = -d; s <= d; s += d ? 2 * d : 1) {
+            int from = slot_x(l, s);
+            draw_at(ui, c, ((c->sel + s) % c->n + c->n) % c->n,
+                    from + (slot_x(l, s + dir) - from) * off / pitch, l->cy, slot_size(l, d));
+        }
+    }
+}
+#endif
+
 static void draw_items(ui_t *ui, const ui_carousel_t *c)
 {
     const ui_theme_t *th = ui_theme(ui);
@@ -116,6 +165,14 @@ static void draw_items(ui_t *ui, const ui_carousel_t *c)
 
     layout_t l;
     layout_of(c, &l);
+#ifdef DUNEOS_HAVE_TOUCH
+    if (c->drag) {
+        draw_dragged(ui, c, &l);
+        ui_label(ui, c->x, l.cy + l.big / 2 + LABEL_GAP, c->w, c->labels[c->sel],
+                 UI_ALIGN_CENTER, th->fg, bg);
+        return;
+    }
+#endif
     const int *sizes = l.sizes;
     int big = l.big, radius = l.radius, gap = l.gap, cx = l.cx, cy = l.cy;
 
@@ -163,6 +220,10 @@ static void band_of(const ui_carousel_t *c, const layout_t *l, ui_rect_t *r)
     }
     int x0 = left < c->x ? c->x : left;
     int x1 = right > c->x + c->w ? c->x + c->w : right;
+#ifdef DUNEOS_HAVE_TOUCH
+    x0 = c->x;              /* a dragged item crosses the screen's edge */
+    x1 = c->x + c->w;
+#endif
     int y0 = l->cy - l->big / 2 < c->y ? c->y : l->cy - l->big / 2;
     int y1 = l->cy + l->big / 2 > c->y + c->h ? c->y + c->h : l->cy + l->big / 2;
     r->x = x0; r->y = y0; r->w = x1 - x0; r->h = y1 - y0;
