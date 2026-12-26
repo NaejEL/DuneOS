@@ -217,9 +217,11 @@ static const char *ls(void *ctx, const char *path)
     if (!d) return strerror(err);
     out[0] = '\0';
     struct dirent *e;
-    while ((e = be->readdir(ctx, d)) != NULL)
-        snprintf(out + strlen(out), sizeof(out) - strlen(out), "%s%s%s", out[0] ? " " : "", e->d_name,
-                 e->d_type == DT_DIR ? "/" : "");
+    while ((e = be->readdir(ctx, d)) != NULL) {
+        if (out[0]) strncat(out, " ", sizeof(out) - strlen(out) - 1);
+        strncat(out, e->d_name, sizeof(out) - strlen(out) - 1);
+        if (e->d_type == DT_DIR) strncat(out, "/", sizeof(out) - strlen(out) - 1);
+    }
     be->closedir(ctx, d);
     return out;
 }
