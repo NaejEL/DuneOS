@@ -25,8 +25,8 @@ CORE_C = "shell_core.c"
 
 # name: (file, text, replacement, variants that must catch it)
 MUTATIONS = {
-    "line_never_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();", "(void)stopped;", ("full",)),
-    "line_always_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();", "sh_tty_restore();", ("full",)),
+    "line_never_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();\n            else sh_tty_note();", "(void)stopped;", ("full",)),
+    "line_always_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();\n            else sh_tty_note();", "sh_tty_restore();", ("full",)),
     "wait_swallows_a_stop": (CMDS, "if (rc == -EINTR && SH_KTTY) { intr = 1; continue; }", "if (rc == -EINTR && SH_KTTY) { continue; }", ("full",)),
     "stream_ignores_a_stop": (CMDS, "if (SH_KTTY && rc == -EINTR) {\n                if (!stop)", "if (0) {\n                if (!stop)", ("full",)),
     "line_not_noted": (CMDS, "            else sh_tty_note();\n", "", ("full",)),

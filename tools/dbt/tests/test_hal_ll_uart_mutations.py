@@ -70,7 +70,7 @@ MUTATIONS = {
     'pads_before_interrupt': ('        pins_release(h);\n        LL_PERIPH', '        (void)pins_release;\n        LL_PERIPH'),
     'console_pads_released': ('    if (h->console) {\n        if (h->old_baud', '    if (h->console) {\n        pins_release(h);\n        if (h->old_baud'),
     'zero_len_read_blocks': ('    if (len == 0) {\n        rc = 0;\n        goto out;\n    }\n', '    if (len == 0 && nonblock) {\n        rc = 0;\n        goto out;\n    }\n'),
-    'take_leaves_itself_counted': ('    int n = (int)ring_pop(h, buf, len);\n    if (counted)\n        console_leave();', '    int n = (int)ring_pop(h, buf, len);'),
+    'take_leaves_itself_counted': ('    int n = (int)ring_pop(h, buf, len);\n    if (counted)\n        console_leave();', '    int n = (int)ring_pop(h, buf, len);\n    (void)counted;'),
     'wait_leaves_itself_counted': ('    if (counted)\n        console_leave();\n    return rc;', '    return rc;'),
     'wait_refuses_a_port_that_is_not_the_console': ('    bool counted = serves_console(h);\n    int rc;', '    bool counted = serves_console(h);\n    if (!counted) return -1;\n    int rc;'),
     'take_refuses_a_port_that_is_not_the_console': ('    bool counted = serves_console(h);\n    int n =', '    bool counted = serves_console(h);\n    if (!counted) return 0;\n    int n ='),
