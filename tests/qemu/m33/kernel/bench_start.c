@@ -8,6 +8,7 @@
 #include "duneos/osal.h"
 #include "duneos/platform.h"
 #include "duneos/sys_backend.h"
+#include "duneos_posix.h"
 #include "dsched_armv8m.h"
 #include "semihost.h"
 
@@ -26,7 +27,6 @@ void qemu_main(unsigned core) __attribute__((noreturn));
 static uint8_t s_idle[DSCHED_NUM_CORES][IDLE_STACK] __attribute__((aligned(16)));
 static void (*s_put)(char c);
 
-void bench_console(const char *text, size_t n);
 int  arm_app_fault(uint32_t *frame, uint32_t exc_return, uint32_t exception);
 void fault_c(uint32_t exc_return, uint32_t *frame, uint32_t ipsr);
 void duneos_reboot_download(void);
@@ -92,23 +92,16 @@ uint32_t duneos_sys_free_heap(void)
 bool duneos_sys_restarted(void)                            { return false; }
 void duneos_sys_capture_panic_output(void (*put)(char c))  { s_put = put; }
 
-void duneos_sys_console_error(const char *tag, const char *line)
-{
-    char out[256];
-    int n = snprintf(out, sizeof(out), "E %s: %s", tag, line);
-    if (n > (int)sizeof(out) - 1) n = (int)sizeof(out) - 1;
-    bench_console(out, (size_t)n);
-}
-
 void                        duneos_platform_early_console(void)     {}
 duneos_reset_cause_t        duneos_platform_reset_cause(void)       { return DUNEOS_RESET_OTHER; }
 uint32_t                    duneos_platform_boot_stack_bytes(void)  { return BOOT_STACK; }
-const duneos_vfs_backend_t *duneos_platform_console_backend(void)   { return NULL; }
+const duneos_vfs_backend_t *duneos_platform_console_backend(void)   { return &duneos_posix_console; }
 int                         duneos_platform_jtag_take(void *b, size_t n) { (void)b; (void)n; return 0; }
 
 static void boot_task(void *arg)
 {
     (void)arg;
+    duneos_posix_stdio_open();
     duneos_boot_run();
     osal_task_delete(NULL);
 }

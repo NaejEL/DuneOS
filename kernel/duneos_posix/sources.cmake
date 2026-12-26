@@ -5,6 +5,7 @@ set(DUNEOS_POSIX_SRCS
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/semaphore.c"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/clock.c"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/syscalls.c"
+    "${DUNEOS_ROOT}/kernel/duneos_posix/src/console.c"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/osal_mem.c"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/multi_heap.c"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/list_heap.c"

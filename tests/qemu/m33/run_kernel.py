@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(HERE)]
 
-from dbt import builder, flashimg                          # noqa: E402
+from dbt import applibc, builder, flashimg                 # noqa: E402
 from dbt.toolchain import _kernel_image, pico_sdk          # noqa: E402
 
 MACHINES = {
@@ -59,8 +59,28 @@ BOARD_CFG = {"board": {"name": "qemu-m33", "arch": "arm_cortex_m", "cpu": "rp235
                        "usb": {"mode": "otg", "cdc": {"enabled": True}}}}
 DISK = 0x80100000
 DISK_BYTES = 1024 * 1024
-APPS = ["usb_shell", "bin/ls", "bin/ps", "bin/cat", "bin/free", "bin/cp", "bin/rm", "bin/klog",
-        "bin/sleep"]
+APPS = ["usb_shell", "test_posix_threads", "test_posix_signals", "test_posix_libc", "test_spawn", "test_pthread",
+        "bin/ls", "bin/ps", "bin/cat", "bin/free", "bin/cp", "bin/rm", "bin/klog", "bin/sleep", "bin/wc", "bin/grep",
+        "bin/sha256sum", "bin/reboot"]
+# What the shell is asked and what its answer must hold (a regular expression, over several lines).
+CHECKS = [
+    ("ls /", r"^bin$[\s\S]*^init\.yaml$[\s\S]*^dev$"),
+    ("ps", r"usb_shell\s*$[\s\S]* ps\s*$"),
+    ("cat /init.yaml", r"path: /bin/usb_shell\.dap"),
+    ("free", r"^Mem:\s+\d+"),
+    ("ls /bin | grep ^ls.dap | wc", r"^\s+1\s+1\s+7\s*$"),
+    ("cp /bin/usb_shell.dap /data/copy", None),
+    ("sha256sum /bin/usb_shell.dap /data/copy", r"^([0-9a-f]{64})  /bin/usb_shell\.dap\s+\1  /data/copy"),
+    ("test_pthread", r"thread ran=1"),
+    ("test_posix_threads", r"checks, 0 failed"),
+    ("test_posix_signals", r"checks, 0 failed"),
+    ("test_posix_libc", r"checks, 0 failed"),
+    ("test_spawn", r"checks, 0 failed"),        # one of its children faults: the kernel must live
+    ("for i in 1 2 3 4 5 6 7 8 9 10; do cp /bin/ls.dap /data/$i; rm /data/$i; done", None),
+    ("sleep 2 &", r"^\[1\]"),
+    ("ps", r" sleep\s*$"),
+    ("klog | wc", None),
+]
 PROMPT = re.compile(rb"\$ $|> $|# $")
 BOOT_S = 60.0
 COMMAND_S = 30.0
@@ -74,19 +94,16 @@ def app_dir(name: str) -> Path:
 def build_apps(machine: str, names: list[str]) -> None:
     """With the machine's own float ABI: the an521's apps are soft float, like its kernel."""
     flags = MACHINES[machine]["flags"]
-    plugin = types.SimpleNamespace(
-        cflags=lambda cfg, tc=None: [f for f in pico_sdk.cflags(cfg, None) if not f.startswith("-m")] + flags
-        if tc is None else [*_includes(tc, flags), *[f for f in pico_sdk.cflags(cfg) if not f.startswith("-m")], *flags],
-        ldflags=pico_sdk.ldflags)
+
+    def cflags(cfg, tc=None):
+        own = [f for f in pico_sdk.cflags(cfg) if not f.startswith("-m")] + flags
+        return applibc.include_flags(tc, own) + own if tc else own
+
+    plugin = types.SimpleNamespace(cflags=cflags, ldflags=pico_sdk.ldflags)
     tc = pico_sdk.find_compiler("arm_cortex_m", "rp2350")
     for name in names:
         if not builder.build_single(app_dir(name), plugin, "arm_cortex_m", "rp2350", BOARD_CFG, tc).built:
             raise _kernel_image.ImageError(f"{name} did not build")
-
-
-def _includes(tc: dict, flags: list[str]) -> list[str]:
-    from dbt import applibc
-    return applibc.include_flags(tc, flags)
 
 
 def make_disk(out: Path, names: list[str]) -> Path:
@@ -163,19 +180,27 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     machine = Machine(a.machine, elf, make_disk(out, APPS))
+    bad = []
     try:
+        text = "boot"
         machine.read_until_prompt(BOOT_S)
-        for text in a.commands or ["ls /", "ps", "cat /init.yaml", "free"]:
-            machine.command(text)
-        rc = 0
+        for text, want in [(c, None) for c in a.commands] or CHECKS:
+            answer = re.sub(r"\x1b\[K|\r", "", machine.command(text))
+            if want and not re.search(want, answer, re.M):
+                bad.append(text)
+            elif not a.commands:
+                print(f"ok   {text}")
     except (TimeoutError, EOFError) as exc:
-        print(f"no prompt: {type(exc).__name__}", file=sys.stderr)
-        rc = 1
+        bad.append(f"no prompt after `{text}` ({type(exc).__name__})")
     finally:
         machine.stop()
-        print("----- console -----")
-        print(machine.log.decode(errors="replace"))
-    return rc
+        if bad or a.commands:
+            print("----- console -----")
+            print(machine.log.decode(errors="replace"))
+    for text in bad:
+        print(f"FAIL {text}")
+    print(f"kernel on {a.machine}: {'FAILED' if bad else 'PASSED'}")
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

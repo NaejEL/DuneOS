@@ -6,9 +6,6 @@
 
 #define KERNEL_BOOT_STACK 8192u
 
-/* Bytes of the log to the USB console, dropped when nobody takes them. */
-void usb_console_log(const char *text, size_t n);
-
 /* Lets the USB controller answer the host for `ms`, from a task, before a reset. */
 void usb_console_settle(unsigned ms);
 

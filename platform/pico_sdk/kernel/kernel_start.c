@@ -15,13 +15,14 @@
 
 #include "duneos/boot.h"
 #include "duneos/osal.h"
+#include "duneos_posix.h"
 
 #include "hardware/regs/resets.h"
 #include "hardware/ticks.h"
 
 #define IDLE_STACK      1024u
 #define BEAT_PERIOD_MS  20u
-#define ROSC_MHZ        12u   /* close enough to time the first watchdog, before the crystal runs */
+#define ROSC_MHZ        12u   /* close enough for the watchdog's millisecond before the crystal runs */
 
 static uint8_t s_idle[2][IDLE_STACK] __attribute__((aligned(16)));
 
@@ -56,6 +57,7 @@ static void beat_task(void *arg)
 static void boot_task(void *arg)
 {
     (void)arg;
+    duneos_posix_stdio_open();
     duneos_boot_run();
     osal_task_delete(NULL);
 }
@@ -83,9 +85,9 @@ static void make_tasks(void)
 
 void bare_start(void)
 {
+    tick_start(TICK_WATCHDOG, ROSC_MHZ);
     boot_record_begin();
     rp2350_unreset(RESETS_RESET_TIMER0_BITS);
-    tick_start(TICK_WATCHDOG, ROSC_MHZ);
     bare_watchdog_arm();
     bare_clocks_init();
 

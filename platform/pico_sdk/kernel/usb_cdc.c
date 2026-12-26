@@ -221,7 +221,7 @@ static ssize_t tty_write(duneos_devfd_t *fd, const void *src, size_t size)
     return (ssize_t)size;
 }
 
-void usb_console_log(const char *text, size_t n)
+void duneos_sys_console_write(const char *text, size_t n)
 {
     if (s_up) duneos_cdc_tx_log(&s_tx, NULL, text, n);
 }

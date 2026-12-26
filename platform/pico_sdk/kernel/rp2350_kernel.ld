@@ -44,7 +44,7 @@ SECTIONS
 
     .text : {
         . = ALIGN(8);
-        *(.text .text.*)
+        *(.text .text.* .time_critical.*)
         *(.rodata .rodata.*)
         . = ALIGN(4);
         __init_array_start = .;

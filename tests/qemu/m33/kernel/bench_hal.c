@@ -16,6 +16,7 @@
 #include "duneos/hal_uart.h"
 #include "duneos/osal.h"
 #include "duneos/supervisor.h"
+#include "duneos/sys_backend.h"
 #include "drivers/termios_dev.h"
 
 #define R(a) (*(volatile uint32_t *)(uintptr_t)(a))
@@ -176,7 +177,7 @@ void drv_usb_cdc_register(void)
 
 void duneos_usb_set_boot_mode(int mode) { (void)mode; }
 
-void bench_console(const char *text, size_t n)
+void duneos_sys_console_write(const char *text, size_t n)
 {
     if (R(UART_CTRL)) put(text, n);
 }

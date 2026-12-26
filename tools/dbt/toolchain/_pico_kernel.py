@@ -21,14 +21,15 @@ def platform(sdk: Path) -> _kernel_image.Platform:
     sources = sorted((PLATFORM / "kernel").glob("*.c")) + sorted((CHIP / "kernel").glob("*.c"))
     sources += [PLATFORM / name for name in SHARED_BARE] + [CHIP / "hal" / name for name in SHARED_HAL]
     sources += [CORE / f"arm_{n}.c" for n in ("core", "fault", "imagedef", "irq", "start", "vectors")]
-    sources += [CORE / "kernel" / "arm_flash_vectors.c", CORE / "sched" / "dsched_rp2350_arm.c",
+    sources += [CORE / "kernel" / "arm_flash_vectors.c", DUNEOS_ROOT / "lib" / "sha256" / "sha256.c", CORE / "sched" / "dsched_rp2350_arm.c",
                 CHIP / "sched" / "dsched_rp2350.c", CHIP / "sched" / "dsched_ticket_lock.c"]
     return _kernel_image.Platform(
         arch=ARCH_DIR["arm"], core_flags=CORE_FLAGS["arm"], link_script=PLATFORM / "kernel" / "rp2350_kernel.ld",
         sources=sources,
         third=[(sdk / rel, []) for rel in sdk_sources()] + [(tinyusb / rel, []) for rel in TINYUSB_SOURCES],
         includes=[PLATFORM / "kernel", PLATFORM / "include", PLATFORM, CHIP / "kernel", CHIP / "hal", CORE,
-                  CHIP / "sched", CHIP / "sched" / "include", tinyusb / "src"],
+                  CHIP / "sched", CHIP / "sched" / "include", tinyusb / "src",
+                  DUNEOS_ROOT / "lib" / "sha256" / "include"],
         system_includes=sdk_include_dirs(sdk),
         defines=[*THIRD_FLAGS, "-DDUNEOS_IMAGE_IN_FLASH=1"])
 

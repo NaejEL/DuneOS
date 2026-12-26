@@ -14,6 +14,7 @@
 #include "duneos/osal.h"
 #include "duneos/platform.h"
 #include "duneos/sys_backend.h"
+#include "duneos_posix.h"
 
 static const char *TAG = "platform";
 static void (*s_panic_put)(char c);
@@ -55,7 +56,7 @@ uint32_t duneos_platform_boot_stack_bytes(void)
 
 const duneos_vfs_backend_t *duneos_platform_console_backend(void)
 {
-    return NULL;
+    return &duneos_posix_console;
 }
 
 int duneos_platform_jtag_take(void *buf, size_t n)
@@ -116,14 +117,6 @@ void osal_dsched_panic_print(const char *fmt, ...)
     vsnprintf(line, sizeof(line), fmt, ap);
     va_end(ap);
     for (const char *p = line; *p && s_panic_put; p++) s_panic_put(*p);
-}
-
-void duneos_sys_console_error(const char *tag, const char *line)
-{
-    char out[256];
-    int n = snprintf(out, sizeof(out), "E %s: %s", tag, line);
-    if (n > (int)sizeof(out) - 1) n = (int)sizeof(out) - 1;
-    if (n > 0) usb_console_log(out, (size_t)n);
 }
 
 /* The bare layer's own pre-reset flush. */

@@ -31,5 +31,7 @@ uint32_t duneos_sys_free_heap(void);
 bool     duneos_sys_restarted(void);
 /* Every character of osal_panic_print() goes to `put` too. */
 void     duneos_sys_capture_panic_output(void (*put)(char c));
-/* One error line on the live console. */
+/* Bytes for whoever watches the board, dropped when nobody does. */
+void     duneos_sys_console_write(const char *text, size_t n);
+/* One error line of the log, to the same place. */
 void     duneos_sys_console_error(const char *tag, const char *line);

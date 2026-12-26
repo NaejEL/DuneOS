@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <stdlib.h>
 
+#include "duneos/hal_gpio.h"
 #include "duneos/osal.h"
 #include "kernel_irq.h"
 #include "rp2350_hal.h"
@@ -102,7 +103,11 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
         return NULL;
     }
     if (cfg->tx_pin >= 0) (void)rp2350_gpio_function((unsigned)cfg->tx_pin, FUNCSEL_UART);
-    if (cfg->rx_pin >= 0) (void)rp2350_gpio_function((unsigned)cfg->rx_pin, FUNCSEL_UART);
+    if (cfg->rx_pin >= 0) {
+        /* Held at the idle level when nothing is connected, or noise would read as characters. */
+        (void)duneos_hal_gpio_set_pull(cfg->rx_pin, DUNEOS_GPIO_PULL_UP);
+        (void)rp2350_gpio_function((unsigned)cfg->rx_pin, FUNCSEL_UART);
+    }
     s_port[cfg->port] = h;
     REG(h, IFLS) = 0;       /* an interrupt every two characters, or after a pause of 32 bits */
     REG(h, IMSC) = UART_UARTIMSC_RXIM_BITS | UART_UARTIMSC_RTIM_BITS;
