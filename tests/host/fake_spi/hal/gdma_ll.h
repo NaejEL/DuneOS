@@ -1,5 +1,5 @@
 #pragma once
-#include "hal/spi_ll.h"
+#include "spi_ll.h"
 typedef struct { int unused; } gdma_dev_t;
 extern spi_dev_t hw;
 static gdma_dev_t fake_gdma;
