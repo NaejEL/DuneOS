@@ -27,19 +27,14 @@
 #define DUNEOS_USB_BOOT_MODE_B  1   /* skip TinyUSB: internal PHY stays USB-Serial-JTAG */
 
 /*
- * STORE-register token: magic in the high 16 bits, mode in the low 16. A
+ * STORE-register token: magic in the high 16 bits, mode in the low 8. A
  * power-on / brownout reset zeroes the STORE registers, so a cold boot never
  * matches the magic and always resolves to mode A — the un-brick guarantee.
  */
 #define DUNEOS_USB_BOOT_MAGIC_MASK  0xFFFF0000u
 #define DUNEOS_USB_BOOT_MAGIC       0x55B00000u
-/* A TU that keeps a reason (DUNEOS_USB_BOOT_REASONS: the ESP32-P4 driver) keeps it in bits 8-15, so its mode is the low byte; the ESP32-S3 keeps the
- * full half-word it always had, which holds its kernels byte for byte. */
-#ifdef DUNEOS_USB_BOOT_REASONS
+/* Bits 8-15 keep the reason, below. */
 #define DUNEOS_USB_BOOT_MODE_MASK   0x000000FFu
-#else
-#define DUNEOS_USB_BOOT_MODE_MASK   0x0000FFFFu
-#endif
 
 /* Why a boot is mode B, kept in bits 8-15 of the same retained word so the next
  * boot can say it (the klog ring is ordinary RAM on the ESP32-P4). */
@@ -62,8 +57,7 @@
 void duneos_download_perform(volatile uint32_t *option1, void (*reset_hook)(void));
 
 /* The same sequence with the chip's own register and bit (Q1 option b of PORT-P4-11: the
- * ESP32-P4 driver restarts into mode B instead and does not call it). Header-only so the ESP32-S3
- * object of usb_boot_mode.c is the one it always was. */
+ * ESP32-P4 driver restarts into mode B instead and does not call it). */
 static inline void duneos_download_perform_mask(volatile uint32_t *reg, uint32_t mask,
                                                 void (*reset_hook)(void))
 {
@@ -126,7 +120,7 @@ static inline int duneos_usb_boot_consume(uint32_t reg, uint32_t *writeback)
 }
 
 /* -------------------------------------------------------------------------
- * Capability 3 — the crash guard (ESP32-P4: the PHY is taken from USB-Serial-JTAG)
+ * Capability 3 — the crash guard (the PHY is taken from USB-Serial-JTAG)
  *
  * One retained word. A boot that takes the PHY arms it; a boot that lives past
  * DUNEOS_USB_GUARD_SHORT_MS clears it, and so does every deliberate restart.

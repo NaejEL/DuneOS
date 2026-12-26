@@ -12,7 +12,7 @@ The owner's question (2026-12-20):
 What exists on `main`:
 - **Pinned upstream submodules, unpatched, compiled in place:** `third_party/cjson` (c859b25), `third_party/littlefs` (6cb4e86) and `third_party/picolibc` 1.8.10 (51a8b32). The last is the app libc (ADR 063).
 - **One adopted, altered copy:** `third_party/nanosvg`. Its README names upstream commit 239e102 and says "ALTERED SOURCE". Copies sit in `apps/system/iconcache` and `apps/system/execbench`.
-- **ESP component-manager pins:** `dependencies.lock` (tinyusb, esp_tinyusb) and `platform/esp_idf/duneos_hosted/idf_component.yml` (esp_hosted ==2.11.7, esp_wifi_remote ==1.6.5 and three transitive pins).
+- **ESP component-manager pins:** `platform/esp_idf/duneos_hosted/idf_component.yml` (esp_hosted ==2.11.7, esp_wifi_remote ==1.6.5 and three transitive pins).
 - **SDK-supplied forks inside ESP-IDF v6.0.1:**
   - lwIP: espressif/esp-lwip, 2.2.0 line.
   - mbedTLS: espressif/mbedtls 4.0.0, with TF-PSA-Crypto.
@@ -39,7 +39,7 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 | **B — vendor binary** | ESP WiFi/PHY/coex blobs (and their SDK-source companion wpa_supplicant), BT controller, CYW43 firmware, STM32WB copro, nRF SoftDevice | Linked unmodified at the version the SoC SDK pins. **DuneOS implements the blob's OS adapter itself, on the OSAL and the arch HAL, under `arch/`.** |
 | **C — RTOS kernel** | ESP-IDF FreeRTOS, upstream FreeRTOS-Kernel, others | Chosen per port, behind the OSAL ([ADR 050](050-osal-boundary.md)). |
 | **D — SoC SDK and HAL** | ESP-IDF hal/ll/soc/esp_rom ld scripts/esp_hw_support/esp_phy/esp_coex sources, STM32Cube LL, nrfx, pico-sdk | Consumed only from `arch/` and `platform/`, at the SDK's version. Never vendored into `kernel/`. |
-| **E — SDK-managed component** | tinyusb, esp_tinyusb, esp_hosted, esp_wifi_remote | Exact pins in `idf_component.yml` plus `dependencies.lock` (LEG-07). Consumed from `arch/` and `platform/` only. |
+| **E — SDK-managed component** | esp_hosted, esp_wifi_remote | Exact pins in `idf_component.yml` plus `dependencies.lock` (LEG-07). Consumed from `arch/` and `platform/` only. |
 
 ### Class A: port layers and when each library moves to the vendored copy
 

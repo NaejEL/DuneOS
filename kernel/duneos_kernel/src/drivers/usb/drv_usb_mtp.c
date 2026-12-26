@@ -7,9 +7,8 @@
  * lock and the BRICK-01 liveness sections like any other VFS caller; the host
  * never sees a sector. Everything runs in the TinyUSB task.
  *
- * Built against the pinned TinyUSB 0.19.0 class-driver API; this file cannot
- * include duneos/osal.h (TinyUSB's osal_mutex_t/osal_queue_t clash with it), so
- * the payload buffer comes from heap_caps directly.
+ * This file cannot include duneos/osal.h (TinyUSB's osal_mutex_t/osal_queue_t
+ * clash with it): its memory comes through tusb_osal.h.
  *
  * RAM-03: the 8 KiB payload buffer is taken when SendObject starts and given
  * back when it ends; only the 1 KiB dataset buffer lives from configuration to
@@ -26,7 +25,6 @@
 
 #include "board_config.h"
 #include "device/usbd_pvt.h"
-#include "esp_heap_caps.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -269,14 +267,13 @@ static void index_notice(void *ctx, int what)
 static void *payload_alloc(void *ctx, size_t n)
 {
     (void)ctx;
-    return heap_caps_aligned_alloc(MTP_DMA_ALIGN, n,
-                                   MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
+    return duneos_tusb_dma_alloc(MTP_DMA_ALIGN, n);
 }
 
 static void payload_release(void *ctx, void *p)
 {
     (void)ctx;
-    heap_caps_free(p);
+    duneos_tusb_free(p);
 }
 
 static const mtp_alloc_t s_payload_alloc = { payload_alloc, payload_release, NULL };
@@ -528,7 +525,7 @@ static void mtp_drv_reset(uint8_t rhport)
 {
     (void)rhport;
     if (s.up) mtp_reset(&s_mtp);
-    heap_caps_free(s.dbuf);
+    duneos_tusb_free(s.dbuf);
     memset(&s, 0, sizeof s);
 }
 
@@ -538,7 +535,7 @@ static uint16_t mtp_drv_open(uint8_t rhport, tusb_desc_interface_t const *itf, u
         max_len < DRV_USB_MTP_DESC_LEN)
         return 0;
 
-    s.dbuf = heap_caps_malloc(MTP_DATASET_MAX, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    s.dbuf = duneos_tusb_alloc(MTP_DATASET_MAX);
     if (!s.dbuf) {
         klog_w(TAG, "no memory for the %d B dataset buffer: MTP unavailable", MTP_DATASET_MAX);
         return 0;

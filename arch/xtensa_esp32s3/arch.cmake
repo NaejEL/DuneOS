@@ -86,6 +86,13 @@ if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
 endif()
 
+# The OTG controller and the connector it shares with USB-Serial-JTAG (hal_usb.h).
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_otg.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_dwc2.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_I2S)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s.c")
 endif()
@@ -149,8 +156,8 @@ if(_hal_gpio_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_idf.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c")
-    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
-    # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
+    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI,
+    # esp_hosted) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
     list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
 endif()
 if(_hal_gpio_probe)
@@ -276,6 +283,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_uart        # hal/hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
+    esp_hal_usb         # hal/hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_driver_spi      # hal/hal_spi.c:9
     esp_driver_i2s      # hal/hal_i2s.c:8
     esp_partition       # hal/hal_flash.c:8

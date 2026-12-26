@@ -355,8 +355,7 @@ Wrapped today:
 - `sd/xfer`, `sd_transaction_guarded` in `vfs.c`: installed as the SD host's
   `do_transaction`, which the card copies at init, so every SD command is one
   section. That covers FatFS, an app's `open`/`read`/`write` on `/sd`, the kernel's
-  own `/sd` accesses and the USB MSC sector callbacks (esp_tinyusb reads and
-  writes the same `sdmmc_card_t`).
+  own `/sd` accesses and the USB MSC sector callbacks.
 - `cdc/tx`, `cdc_write` in `drv_usb_cdc.c`: the queue + flush, after the write
   mutex is taken.
 

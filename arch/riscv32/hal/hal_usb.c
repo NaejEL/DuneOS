@@ -65,7 +65,7 @@ void duneos_hal_usb_phy_take(void)
      * and the RS-485 driver: its pad must not drive them. */
     USB_SERIAL_JTAG.conf0.usb_pad_enable = 0;
 
-    /* esp_hw_support's usb_phy.c raises the drive strength of GPIO26/27 only. */
+    /* The drive strength the PHY's pads need, whatever ran before. */
     gpio_ll_set_drive_capability(GPIO_LL_GET_HW(0), USB_PHY0_DM_GPIO, GPIO_DRIVE_CAP_3);
     gpio_ll_set_drive_capability(GPIO_LL_GET_HW(0), USB_PHY0_DP_GPIO, GPIO_DRIVE_CAP_3);
 }

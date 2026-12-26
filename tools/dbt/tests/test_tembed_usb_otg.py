@@ -31,7 +31,7 @@ def _lines(regenerated_root, board):
 
 
 def _usb_lines(lines):
-    return {l for l in lines if "USB" in l or "TINYUSB" in l}
+    return {l for l in lines if "USB" in l}
 
 
 def test_tembed_usb_equals_the_cardputers():
@@ -76,12 +76,13 @@ def test_msc_sector_path_never_waits_forever():
 
 
 def test_msc_callbacks_go_through_the_helper():
+    """TinyUSB's stubs of the callbacks are weak: one missing here links, and answers for nothing."""
     text = (USB_DIR / "drv_usb_msc_io.c").read_text()
     assert text.count("duneos_msc_guarded_io(") >= 1
-    assert "__wrap_tud_msc_read10_cb" in text and "__wrap_tud_msc_write10_cb" in text
+    for name in ("read10", "write10", "inquiry", "test_unit_ready", "capacity", "scsi"):
+        assert re.search(rf"^\w+ tud_msc_{name}_cb\(", text, re.M), name
     cmake = (REPO_ROOT / "kernel" / "duneos_kernel" / "CMakeLists.txt").read_text()
-    assert "--wrap=tud_msc_read10_cb" in cmake
-    assert "--wrap=tud_msc_write10_cb" in cmake
+    assert "--wrap=tud_msc" not in cmake
 
 
 def test_the_bus_bound_is_a_named_constant_at_the_call_site():

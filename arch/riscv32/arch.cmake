@@ -139,8 +139,8 @@ if(_hal_gpio_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_gpio_idf.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_gpio.c")
-    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
-    # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
+    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI,
+    # esp_hosted) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
     list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
 endif()
 if(_hal_gpio_probe)
@@ -212,6 +212,10 @@ endif()
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb.c")
 endif()
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_usb_otg.c"
+                                   "${_DUNEOS_PORTABLE_HAL}/hal_usb_dwc2.c")
+endif()
 
 list(APPEND DUNEOS_KERNEL_REQUIRES
     riscv               # the RISC-V counterpart of the `xtensa` component
@@ -219,6 +223,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_uart        # hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal_gpio.c (hal/gpio_ll.h, hal/rtc_io_ll.h)
     esp_hal_i2c         # hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
+    esp_hal_usb         # hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_driver_spi      # hal_spi.c
     esp_partition       # hal_flash.c
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c (SPI SD)
@@ -250,7 +255,7 @@ if(IDF_TARGET STREQUAL "esp32p4")
     list(APPEND DUNEOS_KERNEL_REQUIRES
         esp_lcd         # hal_dsi_display.c: DSI bus, DBI command channel, DPI panel
         esp_driver_ppa  # hal_dsi_display.c: the rotating copy
-        esp_mm          # hal_dsi_display.c: esp_cache_msync
+        esp_mm          # hal_dsi_display.c, hal_usb_otg.c: esp_cache_msync
         esp_driver_usb_serial_jtag  # drv_usb.c: the shell's console in mode B
     )
 endif()

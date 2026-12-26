@@ -58,18 +58,16 @@ def test_every_wait_for_cdc_fifo_space_sits_in_a_liveness_section_with_progress(
     assert "ops->queue(ctx, p, n)" in policy
 
 
-def test_all_cdc_tx_goes_through_the_one_mutex_and_every_flush_has_timeout_zero():
+def test_all_cdc_tx_goes_through_the_one_mutex():
     driver = _text(USB / "drv_usb_cdc.c")
-    flushes = re.findall(r"tinyusb_cdcacm_write_flush\(([^;]*)\);", driver)
-    assert flushes and all(args.strip().endswith(", 0") for args in flushes)
-    assert driver.count("tinyusb_cdcacm_write_queue(") == 1
+    assert driver.count("tud_cdc_write(") == 1 and driver.count("tud_cdc_write_flush(") == 1
     sync = _text(USB / "drv_usb_cdc_sync.c")
     assert driver.count("cdc_tx_lock(") == 1 and driver.count("cdc_tx_unlock()") == 1
     assert sync.count("osal_mutex_lock_timeout(s_write_mutex") == 1
     assert sync.count("osal_mutex_unlock(s_write_mutex)") == 1
     assert "duneos_cdc_tx_write(" in driver and "duneos_cdc_tx_log(" in driver
-    assert not re.search(r"^#\s*include\s+[<\"](freertos|esp_|tinyusb)", _text(USB / "cdc_tx.c"), re.M)
-    assert not re.search(r"^#\s*include\s+[<\"](freertos|esp_|tinyusb)", _text(USB / "cdc_tx.h"), re.M)
+    assert not re.search(r"^#\s*include\s+[<\"](freertos|esp_|tinyusb|tusb)", _text(USB / "cdc_tx.c"), re.M)
+    assert not re.search(r"^#\s*include\s+[<\"](freertos|esp_|tinyusb|tusb)", _text(USB / "cdc_tx.h"), re.M)
 
 
 def test_the_no_progress_bounds_are_named_and_below_the_liveness_budget():

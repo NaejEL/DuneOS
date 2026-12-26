@@ -106,6 +106,17 @@ static inline void ll_gpio_release(int gpio)
     (void)esp_gpio_revoke(BIT64(gpio));
 }
 
+#if CONFIG_IDF_TARGET_ESP32S3
+#include "esp_private/rtc_clk.h"
+
+/* The USB PHY runs from the PLL: a count ESP-IDF's clock code reads before it switches it off. */
+static inline void ll_usb_pll_hold(bool on)
+{
+    if (on) rtc_clk_bbpll_add_consumer();
+    else rtc_clk_bbpll_remove_consumer();
+}
+#endif
+
 /* An interrupt for a peripheral's source. The flags are ESP-IDF's (ESP_INTR_FLAG_*); a handler that
  * allocates or frees, or code it calls that sits in flash, never takes ESP_INTR_FLAG_IRAM
  * (test_ram02_static_ram.py). */
