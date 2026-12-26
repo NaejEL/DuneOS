@@ -9,12 +9,12 @@ app.
 
 ## Move around
 
-| | Keyboard (CardPuter) | Wheel (T-Embed) | Three buttons (M5Stack Core) | Touch screen (T-Watch) |
-| --- | --- | --- | --- | --- |
-| Previous / next | Arrow keys | Turn the wheel | Left / right button | Slide the row |
-| Open | Enter | Press the wheel | Middle button | Tap |
-| Back | Esc | Side button | Hold the left or right button | Slide right from the left edge, or the side button |
-| Menu | | Hold the wheel | Hold the middle button | Keep the finger still, then lift it |
+| | Keyboard (CardPuter) | Wheel (T-Embed) | Three buttons (M5Stack Core) | Touch screen (T-Watch, RP2350 2.8 inch) | One button (RP2350 1.47 inch) |
+| --- | --- | --- | --- | --- | --- |
+| Previous / next | Arrow keys | Turn the wheel | Left / right button | Slide the row | Press BOOT: next |
+| Open | Enter | Press the wheel | Middle button | Tap | Hold BOOT half a second |
+| Back | Esc | Side button | Hold the left or right button | Slide right from the left edge, or the side button of the T-Watch | Press BOOT twice |
+| Menu | | Hold the wheel | Hold the middle button | Keep the finger still, then lift it | |
 
 New apps appear by themselves the next time the launcher opens. An app that does not
 name a category is in **Other**.

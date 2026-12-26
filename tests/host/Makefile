@@ -78,7 +78,7 @@ TESTS += test_pinmux test_drv_i2c_ungrouped
 TESTS += test_axp202 test_axp202_battery
 
 # Touch: controller, event ring, gestures; the carousel under a finger
-TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_btn_click test_ui_carousel_drag test_evtest_fmt_touch
+TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_btn_click test_spidev_msg_words test_ui_carousel_drag test_evtest_fmt_touch
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -1184,6 +1184,11 @@ test_spidev_abi: test_spidev_abi.c $(KINC)/duneos/spidev.h tassert.h
 test_spidev_msg: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
                  $(KINC)/duneos/spidev.h tassert.h
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
+	    $(DRV_DIR)/spidev_msg.c -o $@
+
+test_spidev_msg_words: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
+                 $(KINC)/duneos/spidev.h tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_SPI_WORDS=1 -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
 	    $(DRV_DIR)/spidev_msg.c -o $@
 
 test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \

@@ -396,6 +396,15 @@ static uint32_t present(ui_t *ui, ui_carousel_dirty_t kind)
     return px;
 }
 
+/* What the bottom bar says of the controls, after "n/N". */
+#ifdef DUNEOS_HAVE_TOUCH
+#define BAR_KEYS "   "
+#elif defined(DUNEOS_HAVE_BOOT_KEY)
+#define BAR_KEYS "   Press next  Hold open  Twice back"
+#else
+#define BAR_KEYS "   < >  Enter"
+#endif
+
 /* A moved selection repaints the icon band, the label and the bottom bar; a new
  * list, a repaint after a prompt or new icon images repaint the whole screen. Either
  * way only the rectangles that changed are presented, never the full frame. */
@@ -419,17 +428,10 @@ static void render_home(ui_t *ui, bool whole)
         ui_carousel_redraw(ui, &s_car);
     }
     icon_pack_end();
-    char st[56];
+    char st[18 + sizeof(BAR_KEYS)];
     /* The bar is repainted whole only when the field changes width; a move rewrites it.
      * A trailing '+' on the total means the list hit MAX_APPS and more apps
      * exist than are shown (MAGIC-04) — the cap is visible, not silent. */
-#ifdef DUNEOS_HAVE_TOUCH
-#define BAR_KEYS "   "
-#elif defined(DUNEOS_HAVE_BOOT_KEY)
-#define BAR_KEYS "   Press next  Hold open  Twice back"
-#else
-#define BAR_KEYS "   < >  Enter"
-#endif
     snprintf(st, sizeof(st), "%d/%d%s" BAR_KEYS,
              s_car.sel + 1, s_car.n, s_cat.capped ? "+" : "");
     PART_START(tb2);
