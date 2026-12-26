@@ -37,8 +37,13 @@ def tools():
 
 
 def run(qemu, elf: Path, image: str, timeout: float, send=None):
-    cmd = [str(qemu), "-M", "esp32s3", "-kernel", str(elf), "-accel", "tcg,thread=multi", "-display", "none", "-serial",
-           "stdio", "-monitor", "none", "-nic", "none"]
+    rom = Path(qemu).parents[1] / "share" / "qemu" / "esp32s3_rev0_rom.bin"
+    # Core 0 starts in the image. Core 1 has its own copy of the ROM and waits there for its entry point, as on the chip;
+    # the second loader only sets its program counter to the reset vector.
+    cmd = [str(qemu), "-M", "esp32s3", "-m", "2M", "-kernel", str(elf), "-accel", "tcg,thread=multi",
+           "-device", f"loader,file={rom},addr=0x40000000,cpu-num=1,force-raw=on",
+           "-device", "loader,addr=0x40000400,cpu-num=1",
+           "-display", "none", "-serial", "stdio", "-monitor", "none", "-nic", "none"]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     text, end, rc = "", time.time() + timeout, 124
     try:

@@ -12,8 +12,8 @@
     rsync
     movi    a0, 0
     movi    a1, 1
-    wsr.windowbase a0
     wsr.windowstart a1
+    wsr.windowbase a0           /* last: from here on a0 to a15 may be other registers */
     rsync
     movi    a0, 0
     movi    a1, \stack
@@ -27,11 +27,6 @@
     .global image_entry
     .align  4
 image_entry:
-#ifdef IMAGE_ON_QEMU
-    /* The emulator has no ROM here: both cores come out of reset at the entry point. */
-    rsr.prid a2
-    bbsi    a2, 13, image_entry1
-#endif
     begin   image_stack0_top, image_start0
 
     .global image_entry1
