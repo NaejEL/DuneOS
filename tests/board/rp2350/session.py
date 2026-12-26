@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The owner's session on an RP2350 board, as one program (about five minutes).
 
-Run:  python3 tests/board/rp2350/session.py --board <name> [--port <device>]
+Run:  python3 tests/board/rp2350/session.py --board <name> [--arch riscv] [--port <device>]
       <name> is waveshare-rp2350-touch-lcd-28 or waveshare-rp2350-lcd-147, and `.duneos_board` must hold it.
 
 It finds the board's serial port by its USB identity (2e8a:0009, product "DuneOS bare image"), never by a name, and
@@ -10,6 +10,7 @@ physical step to say what to do and wait for Enter. Every image is RAM-only (`db
 nothing is written to the board's flash. The first load needs the BOOT and RESET keys; each next image is
 reached by the `bootsel` command of the one that runs, with no key. The order: the bare image (clocks, the
 board's audio pins, the faults), then `--conformance=bringup`, `contract` and `clauses`, then `fault irqstack`.
+`--arch riscv` runs the same images on the chip's RISC-V cores; a power cycle is back on Arm.
 A log is kept in the current folder for each image; a PC that connects late still gets the totals, because the
 image keeps them across the reset and prints them first at the next boot.
 """
@@ -136,12 +137,16 @@ def audio_pins(board: str) -> tuple:
     return tuple(int(n) for n in re.findall(r"1u << (\d+)", mask))
 
 
-def load(image: str, board: str) -> int:
+def load(image: str, arch: str) -> int:
     import subprocess
-    args = [sys.executable, "tools/dbt.py", "flash", "kernel", "--ram"]
+    args = [sys.executable, "tools/dbt.py", "flash", "kernel", "--ram", "--arch", arch]
     if image != "bare":
         args.append(f"--conformance={image}")
     return subprocess.run(args, cwd=REPO_ROOT).returncode
+
+
+def log_prefix(arch: str) -> str:
+    return "rp2350" if arch == "arm" else f"rp2350-{arch}"
 
 
 MAX_RESETS = 3
@@ -182,24 +187,24 @@ def read_through_resets(ser, marker: str, seconds: float, log: Path, text: str =
     return ser, text, resets
 
 
-def run_image(ser, image, marker, seconds, board):
+def run_image(ser, image, marker, seconds, board, arch="arm"):
     """Asks the running image for the drive, loads the next one, reads until its verdict."""
     wait_gone(ser, b"bootsel\r", 20)
-    if load(image, board) != 0:
+    if load(image, arch) != 0:
         return None, ["the image did not load"]
     ser = wait_port(20)
     text = _read_until(ser, "image ", 10)
-    log = Path(f"rp2350-{image}.log")
+    log = Path(f"{log_prefix(arch)}-{image}.log")
     ser, text, resets = read_through_resets(ser, marker, seconds, log, text)
     if ser is not None and "DuneOS bare image" not in text:
         # The PC opened the port after the first lines.
         ser.write(b"log\r")
         text += _read_until(ser, "image ", 3) + _read_until(ser, "\n", 1)
         log.write_text(text)
-    problems = check_image_log(text, image, board)
+    problems = check_image_log(text, image, board, arch)
     if resets:
         problems.append(f"the image reset {resets} time(s) while it ran" + ("" if ser is not None else "; its port did not come back"))
-    print(f"{image}: {'OK' if not problems else problems} (log rp2350-{image}.log)")
+    print(f"{image}: {'OK' if not problems else problems} (log {log})")
     return ser, problems
 
 
@@ -207,6 +212,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", default=None, help="the device; by default the one with USB identity 2e8a:0009")
     ap.add_argument("--board", required=True, choices=BOARDS)
+    ap.add_argument("--arch", choices=("arm", "riscv"), default="arm", help="the cores that run the images")
     args = ap.parse_args()
     marked = (REPO_ROOT / ".duneos_board").read_text().strip() if (REPO_ROOT / ".duneos_board").exists() else ""
     if marked != args.board:
@@ -222,7 +228,7 @@ def main() -> int:
     print("3. Gesture again, then answer yes to load the RAM image (nothing is written to flash).")
     if input("   load it? [yes/no] ").strip().lower() != "yes":
         return 1
-    rc = load("bare", args.board)
+    rc = load("bare", args.arch)
     if rc != 0:
         return rc
     ser = wait_port(15)
@@ -230,7 +236,7 @@ def main() -> int:
     text = _read_until(ser, "ready: type help", 15)
     ser.write(b"log\r")
     text += _read_until(ser, "ready: type help", 5)
-    log = Path("rp2350-boot.log")
+    log = Path(f"{log_prefix(args.arch)}-boot.log")
     log.write_text(text)
     problems = check_boot_log(text, audio_pins(args.board), args.board)
     print(f"boot log saved to {log}: {'OK' if not problems else problems}")
@@ -241,7 +247,7 @@ def main() -> int:
         ser, _ = reset_through(ser, command.encode() + b"\r", FAULT_DEADLINE_S)
         report = read_report(ser, "ready: type help", FAULT_DEADLINE_S)
         took = time.time() - started
-        bad = check_fault_report(report, kind)
+        bad = check_fault_report(report, kind, args.arch)
         if took > FAULT_DEADLINE_S:
             bad.append(f"took {took:.0f} s")
         print(f"fault {kind}: {'OK' if not bad else bad} ({took:.1f} s)")
@@ -250,16 +256,17 @@ def main() -> int:
               "waveshare-rp2350-lcd-147": "blue, then green"}[args.board]
     for image, marker, seconds in IMAGES:
         print(f"5. Next image: {image}. Look at {light} while it runs and at the end: {colour} when it passes.")
-        ser, bad = run_image(ser, image, marker, seconds, args.board)
+        ser, bad = run_image(ser, image, marker, seconds, args.board, args.arch)
         problems += bad
         if ser is None:
             return 1
     print("6. Last check, `fault irqstack` on the clauses image: the board resets by itself within 20 s.")
     ser, _ = reset_through(ser, b"fault irqstack\r", FAULT_DEADLINE_S)
     report = read_report(ser, "image conformance", FAULT_DEADLINE_S)
-    Path("rp2350-irqstack.log").write_text(report)
+    log = Path(f"{log_prefix(args.arch)}-irqstack.log")
+    log.write_text(report)
     seen = "FAULT REPORT" if "=== FAULT REPORT ===" in report else "HANG REPORT" if "=== HANG REPORT ===" in report else None
-    print(f"irqstack: {seen or 'NO REPORT'} (log rp2350-irqstack.log; either report is an expected answer)")
+    print(f"irqstack: {seen or 'NO REPORT'} (log {log}; either report is an expected answer)")
     if seen is None:
         problems.append("no report after fault irqstack")
     ser.write(b"bootsel\r")

@@ -470,13 +470,19 @@ jobs:
       - name: Fetch the pinned tools
         run: |
           python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python pillow
-          python tools/dbt/toolchain/_neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk riscv-none-elf-gcc
+          python tools/dbt/toolchain/_neutral_fetch.py fetch arm-none-eabi-gcc pico-sdk riscv-none-elf-gcc qemu-riscv
       - name: Build the image for ${{ matrix.board }}
         env:
           BOARD: ${{ matrix.board }}
         run: |
           echo "$BOARD" > .duneos_board
           python tools/dbt.py flash kernel --build-only
+          python tools/dbt.py flash kernel --build-only --ram --arch riscv
+          for image in bringup contract clauses; do
+            python tools/dbt.py flash kernel --build-only --ram --arch riscv --conformance=$image
+          done
+      - name: The scheduler port on emulated RISC-V cores
+        run: make -C tests/host sched-riscv-check sched-qemu-riscv
       - name: Image tests, none skipped
         run: |
           status=0

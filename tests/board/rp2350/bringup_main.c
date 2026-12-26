@@ -1,26 +1,21 @@
 /*
  * bringup_main.c — image 0 of a board session (SPEC-SCHED-02): one line for each thing QEMU could not show, printed
  * before any suite runs, so that a failing suite is never the first news. Both cores start through the boot ROM with
- * the Cortex-M33 port and the RP2350 half under them and the contract suite's stand-in for the scheduler core, which
+ * the processor's port and the RP2350 half under them and the contract suite's stand-in for the scheduler core, which
  * counts the interrupts the port delivers. No scheduler runs: the checks are plain code on two cores.
  * The last line is "bringup PASSED" or "bringup FAILED". Built by `dbt flash kernel --ram --conformance=bringup`.
  */
 #include <stdarg.h>
 #include <stdint.h>
 
-#include "arm_cpu.h"
 #include "bare.h"
 #include "bare_fmt.h"
 #include "board_common.h"
+#include "board_port.h"
 #include "contract.h"
 #include "duneos/dsched.h"
-#include "dsched_armv8m.h"
-#include "dsched_rp2350.h"
 #include "rp2350_sio.h"
 
-void dsched_rp2350_install_vectors(void (**table)(void));
-
-#define INTERRUPT_STACK 4096u
 #define TIMER0_TIMERAWL 0x400b0028u
 #define LOCK_ROUNDS 50000u
 #define WAIT_US 200000u
@@ -29,6 +24,16 @@ const int contract_lock_handoff_required = 1;
 const unsigned contract_lock_handoff_misses_allowed = 0u;
 const unsigned contract_lock_iters = 100000u;
 const int contract_timer_unmask_sync = 1;
+
+#ifdef __riscv
+#define EXCLUSIVES_NAME "exclusive contention"
+#define WFI_NAME "WFI woken with interrupts masked"
+#define WFI_WAITING "bringup WFI with interrupts masked: waiting (a reset here is the failure)\r\n"
+#else
+#define EXCLUSIVES_NAME "exclusive contention, EXTEXCLALL on"
+#define WFI_NAME "WFI woken with PRIMASK set"
+#define WFI_WAITING "bringup WFI with PRIMASK set: waiting (a reset here is the failure)\r\n"
+#endif
 
 static volatile uint32_t g_cmd;
 static volatile uint32_t g_c1_alive;
@@ -191,21 +196,22 @@ static void check_exclusives(void)
     int done = wait_for(&g_c1_lock_done, 0u);
     char d[48];
     bare_vformat_args(d, sizeof d, "counted %u of %u", (unsigned)g_shared, 2u * LOCK_ROUNDS);
-    verdict("exclusive contention, EXTEXCLALL on", done && g_shared == 2u * LOCK_ROUNDS, d);
+    verdict(EXCLUSIVES_NAME, done && g_shared == 2u * LOCK_ROUNDS, d);
 }
 
 static void check_wfi(void)
 {
-    bare_run_test("WFI woken with PRIMASK set");
+    bare_run_test(WFI_NAME);
     uint32_t n = contract_timer_calls[0];
     dsched_irq_t s = dsched_port_irq_off();
     dsched_port_timer_arm(dsched_port_now_us() + 1000u);
-    bare_print("bringup WFI with PRIMASK set: waiting (a reset here is the failure)\r\n");
+    bare_print(WFI_WAITING);
     dsched_port_idle_wait();
     dsched_port_irq_restore(s);
-    verdict("WFI woken with PRIMASK set", contract_timer_calls[0] == n + 1u, "");
+    verdict(WFI_NAME, contract_timer_calls[0] == n + 1u, "");
 }
 
+#ifndef __riscv
 /* A fault with no frame: the process stack pointer sits 16 bytes above its limit and an SVC needs 32, so the entry
  * cannot stack. The main stack is untouched, the handler records what the hardware said and resumes the check by an
  * exception return to thread mode on the main stack with a frame it builds itself. */
@@ -288,6 +294,111 @@ static void check_psplim(void)
     verdict("PSPLIM fault caught", ok, d);
 }
 
+#define CHECKS 6u
+#define check_stack_limit check_psplim
+#else
+/* A write one word under the limit must trap, a read there and a write one word above must not. The trap vector is
+ * replaced for the time of the probe: it counts the trap and skips the instruction. */
+static volatile uint32_t g_guard_traps;
+static volatile uint32_t g_guard_cause;
+void bringup_guard_trap(void);
+
+__asm__(
+    ".section .text.bringup_guard_trap,\"ax\"\n"
+    ".balign 4\n"
+    ".global bringup_guard_trap\n"
+    "bringup_guard_trap:\n"
+    "csrw mscratch, t0\n"
+    "csrr t0, mepc\n"
+    "addi t0, t0, 4\n"
+    "csrw mepc, t0\n"
+    "csrr t0, mscratch\n"
+    "addi t0, t0, 1\n"
+    "mret\n");
+
+/* Returns how many times the probe trapped. */
+static uint32_t guard_probe(volatile uint32_t *at, int write)
+{
+    register uint32_t traps __asm__("t0") = 0u;
+    uint32_t vectors;
+    uint32_t cpu;
+    dsched_irq_t s = dsched_port_irq_off();
+    __asm__ volatile("csrr %0, mscratch\n\tcsrrw %1, mtvec, %2" : "=&r"(cpu), "=r"(vectors) : "r"(bringup_guard_trap));
+    if (write) {
+        __asm__ volatile(".option push\n\t.option norvc\n\tsw zero, 0(%1)\n\t.option pop" : "+r"(traps) : "r"(at)
+                         : "memory");
+    } else {
+        uint32_t v;
+        __asm__ volatile(".option push\n\t.option norvc\n\tlw %1, 0(%2)\n\t.option pop" : "+r"(traps), "=&r"(v)
+                         : "r"(at) : "memory");
+    }
+    uint32_t cause;
+    __asm__ volatile("csrr %0, mcause\n\tcsrw mtvec, %1\n\tcsrw mscratch, %2" : "=&r"(cause) : "r"(vectors), "r"(cpu));
+    if (traps != 0u) {
+        g_guard_cause = cause;
+    }
+    dsched_port_irq_restore(s);
+    return traps;
+}
+
+static uint32_t g_probe[2u * DSCHED_RV_GUARD / 4u] __attribute__((aligned(DSCHED_RV_GUARD)));
+
+static void check_guard(void)
+{
+    bare_run_test("stack guard fault caught");
+    const uint32_t words = DSCHED_RV_GUARD / 4u;
+    __asm__ volatile("csrw pmpaddr0, %0" : : "r"(((uint32_t)(uintptr_t)g_probe >> 2) | (DSCHED_RV_GUARD / 8u - 1u)));
+    uint32_t first = guard_probe(&g_probe[0], 1);
+    uint32_t last = guard_probe(&g_probe[words - 1u], 1);
+    uint32_t read = guard_probe(&g_probe[words - 1u], 0);
+    uint32_t above = guard_probe(&g_probe[words], 1);
+    __asm__ volatile("csrw pmpaddr0, %0" : : "r"(DSCHED_RV_GUARD / 8u - 1u));
+    char d[80];
+    bare_vformat_args(d, sizeof d, "write in %u %u, read in %u, write above %u, MCAUSE %u", first, last, read, above,
+                      g_guard_cause);
+    verdict("stack guard fault caught", first == 1u && last == 1u && read == 0u && above == 0u && g_guard_cause == 7u, d);
+}
+
+/* What the port's switch request rests on: an interrupt forced by the core itself is taken before the next
+ * instruction, once, and one forced while masked is taken by the instruction that unmasks. */
+#define FORCED_IRQ 47u
+static volatile uint32_t g_forced;
+
+static void forced_irq(void)
+{
+    g_forced++;
+}
+
+static void check_forced(void)
+{
+    bare_run_test("forced interrupt at once");
+    const uint32_t bit = (1u << (16u + FORCED_IRQ % 16u)) | (FORCED_IRQ / 16u);
+    rv_irq_table[FORCED_IRQ] = forced_irq;
+    __asm__ volatile("csrs 0xbe0, %0" : : "r"(bit));
+    uint32_t bad = 0u;
+    for (uint32_t i = 0; i < 1000u; i++) {
+        uint32_t n = g_forced;
+        __asm__ volatile("csrs 0xbe2, %0" : : "r"(bit) : "memory");
+        bad += g_forced != n + 1u;
+        dsched_irq_t s = dsched_port_irq_off();
+        __asm__ volatile("csrs 0xbe2, %0" : : "r"(bit) : "memory");
+        bad += g_forced != n + 1u;
+        dsched_port_irq_restore(s);
+        bad += g_forced != n + 2u;
+    }
+    char d[48];
+    bare_vformat_args(d, sizeof d, "%u late or lost of 2000", bad);
+    verdict("forced interrupt at once", bad == 0u, d);
+}
+
+#define CHECKS 7u
+static void check_stack_limit(void)
+{
+    check_guard();
+    check_forced();
+}
+#endif
+
 static void run_checks(void)
 {
     bare_print("bringup: image 0, before any suite\r\n");
@@ -296,27 +407,20 @@ static void run_checks(void)
     check_doorbells();
     check_exclusives();
     check_wfi();
-    check_psplim();
+    check_stack_limit();
     bare_printf("bringup %s\r\n", g_failed == 0 ? "PASSED" : "FAILED");
     g_cmd = 99u;
-    bare_run_end(6u, (uint32_t)g_failed);
+    bare_run_end(CHECKS, (uint32_t)g_failed);
     contract_exit(g_failed);
 }
 
 /* --- Start ------------------------------------------------------------------------------------------------- */
 
-static void core_setup(unsigned core, arm_isr_t *vectors, uint32_t stack_top)
-{
-    arm_core_init(vectors);
-    dsched_arm_core_init(core, stack_top - INTERRUPT_STACK + 32u);
-    dsched_rp2350_core_irqs();
-}
-
 static void core1_main(void)
 {
-    core_setup(1u, __vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1);
+    BOARD_CORE1_SETUP();
     board_describe(1u);
-    arm_cpsie();
+    BOARD_IRQS_ON();
     g_c1_alive = 1u;
     for (;;) {
         bare_core_beat(1u);
@@ -337,23 +441,16 @@ static void core1_main(void)
 
 void bare_main(void)
 {
-    arm_cpsid();
-    dsched_rp2350_install_vectors((void (**)(void))__vectors_core0);
-    for (unsigned i = 0; i < ARM_VECTOR_COUNT; i++) {
-        __vectors_core1[i] = __vectors_core0[i];
-    }
-    __vectors_core1[0] = (arm_isr_t)&__stack_top_core1;
-    core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
+    BOARD_CORE0_SETUP();
     bare_run_begin();
     board_describe(0u);
     bare_status_set(BARE_STATE_RUNNING);
     dsched_rp2350_clock_init();
     bare_core_register(1u);
-    if (dsched_rp2350_start_core1((uint32_t)(uintptr_t)__vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1,
-                                  (uint32_t)(uintptr_t)core1_main | 1u) != 0) {
+    if (BOARD_START_CORE1(core1_main) != 0) {
         bare_print("core 1 did not answer the boot ROM\r\n");
     }
-    arm_cpsie();
+    BOARD_IRQS_ON();
     run_checks();
     for (;;) {
     }

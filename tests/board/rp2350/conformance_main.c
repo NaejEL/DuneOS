@@ -1,5 +1,5 @@
 /*
- * conformance_main.c — the unchanged OSAL conformance suite over osal_dsched.c, the scheduler core and the Cortex-M33
+ * conformance_main.c — the unchanged OSAL conformance suite over osal_dsched.c, the scheduler core and the processor's
  * port, on the two cores of the RP2350 (SPEC-SCHED-02, AC15). The bare image calls bare_main() on core 0; this file
  * starts the scheduler there, starts core 1 through the boot ROM, and runs the suite in a task. Every result line goes
  * to the log kept in RAM (USB serial and UART0 drain it). Built into the image by `dbt flash kernel --ram --conformance=clauses`,
@@ -13,19 +13,14 @@
 #include <stdarg.h>
 #include <stdint.h>
 
-#include "arm_cpu.h"
 #include "bare.h"
 #include "bare_fmt.h"
 #include "board_common.h"
-#include "dsched_armv8m.h"
-#include "dsched_rp2350.h"
+#include "board_port.h"
 #include "osal_conformance.h"
-
-void dsched_rp2350_install_vectors(void (**table)(void));
 
 #define RUNNER_PRIORITY 5
 #define IDLE_STACK 1024u
-#define INTERRUPT_STACK 4096u
 
 static uint8_t g_idle[2][IDLE_STACK] __attribute__((aligned(8)));
 
@@ -214,18 +209,11 @@ static void make_tasks(void)
     (void)osal_task_create(&run, NULL);
 }
 
-static void core_setup(unsigned core, arm_isr_t *vectors, uint32_t stack_top)
-{
-    arm_core_init(vectors);
-    dsched_arm_core_init(core, stack_top - INTERRUPT_STACK + 32u);
-    dsched_rp2350_core_irqs();
-}
-
 static void core1_main(void)
 {
-    core_setup(1u, __vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1);
+    BOARD_CORE1_SETUP();
     board_describe(1u);
-    arm_cpsie();
+    BOARD_IRQS_ON();
     dsched_start(g_idle[1], IDLE_STACK);
     for (;;) {
     }
@@ -233,13 +221,7 @@ static void core1_main(void)
 
 void bare_main(void)
 {
-    arm_cpsid();
-    dsched_rp2350_install_vectors((void (**)(void))__vectors_core0);
-    for (unsigned i = 0; i < ARM_VECTOR_COUNT; i++) {
-        __vectors_core1[i] = __vectors_core0[i];
-    }
-    __vectors_core1[0] = (arm_isr_t)&__stack_top_core1;
-    core_setup(0u, __vectors_core0, (uint32_t)(uintptr_t)&__stack_top_core0);
+    BOARD_CORE0_SETUP();
     bare_run_begin();
     board_describe(0u);
     bare_status_set(BARE_STATE_RUNNING);
@@ -248,8 +230,7 @@ void bare_main(void)
     dsched_init(osal_dsched_hooks());
     make_tasks();
     bare_core_register(1u);
-    if (dsched_rp2350_start_core1((uint32_t)(uintptr_t)__vectors_core1, (uint32_t)(uintptr_t)&__stack_top_core1,
-                                  (uint32_t)(uintptr_t)core1_main | 1u) != 0) {
+    if (BOARD_START_CORE1(core1_main) != 0) {
         bare_print("core 1 did not answer the boot ROM\r\n");
     }
     dsched_start(g_idle[0], IDLE_STACK);

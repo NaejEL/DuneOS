@@ -47,7 +47,14 @@ def _board_line(text: str, board) -> list[str]:
     return []
 
 
-def check_fault_report(text: str, kind: str) -> list[str]:
+# Per architecture: the names a fault may carry, and a word only its register dump has.
+FAULT_NAMES = {"arm": {"bad": {"BusFault", "HardFault"}, "illegal": {"UsageFault", "HardFault"}},
+               "riscv": {"bad": {"LoadFault"}, "illegal": {"IllegalInstruction"}}}
+STATUS_WORD = {"arm": "CFSR", "riscv": "mstatus"}
+LIMIT_WORD = {"arm": "MSPLIM", "riscv": "PMPADDR1"}
+
+
+def check_fault_report(text: str, kind: str, arch: str = "arm") -> list[str]:
     problems = []
     if kind == "hang":
         if "=== HANG REPORT ===" not in text:
@@ -58,15 +65,15 @@ def check_fault_report(text: str, kind: str) -> list[str]:
     m = re.search(r"=== FAULT REPORT ===\r?\ncore (\d), (\w+) \(exception (\d+)\), task (\S+)", text)
     if not m:
         return ["no fault report"]
-    if not re.search(r"pc [0-9a-f]{8}", text) or "CFSR" not in text:
+    if not re.search(r"pc [0-9a-f]{8}", text) or STATUS_WORD[arch] not in text:
         problems.append("the report lacks the program counter or the fault status")
-    expected = {"bad": {"BusFault", "HardFault"}, "illegal": {"UsageFault", "HardFault"}}[kind]
+    expected = FAULT_NAMES[arch][kind]
     if m.group(2) not in expected:
         problems.append(f"{m.group(2)} is not one of {sorted(expected)}")
     return problems
 
 
-def check_image_log(text: str, image: str, board=None) -> list[str]:
+def check_image_log(text: str, image: str, board=None, arch: str = "arm") -> list[str]:
     """The log of one of the scheduler images (bringup, contract, clauses): it named itself, printed the registers of
     both cores, and ended on its verdict line."""
     problems = _board_line(text, board)
@@ -74,7 +81,7 @@ def check_image_log(text: str, image: str, board=None) -> list[str]:
     if f"image {name}, built" not in text:
         problems.append("the image did not name itself")
     for core in (0, 1):
-        if not re.search(rf"core {core}: .*MSPLIM", text):
+        if not re.search(rf"core {core}: .*{LIMIT_WORD[arch]}", text):
             problems.append(f"no register line for core {core}")
     verdict = re.search(rf"{name} (PASSED|FAILED)", text)
     if not verdict:
