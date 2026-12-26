@@ -497,6 +497,7 @@ def cmd_system_flash(args) -> None:
     a = _A()
     a.build   = False
     a.port    = getattr(args, "port", None)
+    a.usb     = getattr(args, "usb", None)
     a.baud    = getattr(args, "baud", 460800)
     a.profile = profile
     cmd_flashimg(a)
@@ -760,8 +761,7 @@ def main(argv=None) -> None:
     p_flash_kernel.add_argument(
         "--monitor", action="store_true",
         help="Open serial monitor after flashing")
-    p_flash_kernel.add_argument(
-        "--port", help="Serial port (overrides .duneos_port)")
+    _add_board_selection(p_flash_kernel)
     p_flash_kernel.add_argument(
         "--no-psram-exec", dest="no_psram_exec", action="store_true",
         help="PSRAM-EXEC-01 A/B build: app code back in the IRAM exec pool on a "
@@ -1109,7 +1109,7 @@ def main(argv=None) -> None:
         help="Stage the profile's apps_flash + init_flash and flash the sysbin partition",
     )
     p_sys_flash.add_argument("--profile", help="Profile name (default: active)")
-    p_sys_flash.add_argument("--port", help="Serial port (overrides .duneos_port)")
+    _add_board_selection(p_sys_flash)
     p_sys_flash.add_argument("--baud", type=int, default=460800)
     p_sys_flash.add_argument("--no-build", action="store_true",
                              help="Skip rebuilding the profile's apps before flashing")

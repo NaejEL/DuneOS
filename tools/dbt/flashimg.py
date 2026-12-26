@@ -29,7 +29,7 @@ from .constants import DUNEOS_ROOT
 from . import board_facts, board_reset, icons, serial_ports
 from .manifest import (PLACE_SYSBIN, DataError, data_placement, find_apps, resolve_data,
                        stage_data)
-from .toolchain import get_board_plugin
+from .toolchain import drive_plugin, get_board_plugin
 from .builder import build_single
 from .deploy import deploy_single
 from . import board_record, firmware, profile_groups, requires
@@ -903,7 +903,16 @@ def cmd_flashimg(args) -> None:
     if getattr(args, "image_only", False):
         return
 
-    resolved = serial_ports.resolve(getattr(args, "port", None))
+    plugin = drive_plugin(board_name)
+    if plugin:
+        rc = plugin.flash_partition(out_path, _get_sysbin_offset(board_name), "sysbin", getattr(args, "port", None) or "",
+                                    0, [], usb=getattr(args, "usb", None))
+        if rc != 0:
+            sys.exit(f"flashing the sysbin failed (exit {rc})")
+        print("\nFlash complete.")
+        return
+
+    resolved = serial_ports.resolve(getattr(args, "port", None), getattr(args, "usb", None))
     if resolved.refusal:
         sys.exit(resolved.refusal)
     resolved = board_reset.ensure_flashable(resolved)

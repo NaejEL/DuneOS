@@ -97,6 +97,9 @@ typedef struct {
     duneos_get_environ_fn_t      get_environ;       /* may be NULL */
 } duneos_loader_ops_t;
 
+/* An architecture's fault handler asks where the faulting app's task goes on; NULL when no app is at fault. */
+void (*duneos_supervisor_fault_exit(uint32_t cause, uint32_t pc))(void);
+
 /* Called by duneos_loader_init() before any supervisor_launch() */
 void duneos_supervisor_register_loader(const duneos_loader_ops_t *ops);
 

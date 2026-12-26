@@ -24,7 +24,6 @@
 
 #include "duneos/klog.h"
 #include "duneos/shellpipe.h"
-#include "esp_rom_sys.h"
 #include "cJSON.h"
 
 #include <setjmp.h>
@@ -37,6 +36,8 @@
 
 #ifdef CONFIG_IDF_TARGET_ARCH_RISCV
 #include "loader_reloc_riscv.h"
+#elif defined(CONFIG_DUNEOS_ARCH_ARM)
+#include "loader_reloc_arm.h"
 #endif
 
 #if defined(CONFIG_DUNEOS_PSRAM_APP_EXEC) || defined(CONFIG_IDF_TARGET_ARCH_RISCV)
@@ -127,6 +128,11 @@ struct duneos_app {
     void  *exec_psram;       /* data-bus view of the PSRAM block; exec_block is its IBUS alias */
     size_t exec_psram_bytes;
 #endif
+#endif
+
+#ifdef CONFIG_DUNEOS_ARCH_ARM
+    uint8_t *veneers;        /* in the data pool, one slot per undefined symbol */
+    uint32_t veneer_count;
 #endif
 
     size_t transient_peak;   /* MEM-01: bytes the load held at once, for `launch mem:` */
@@ -403,6 +409,23 @@ static void *pool_alloc_cache_aligned(size_t bytes, bool external)
 
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
 
+/* What a section needs in the data pool, and how the ISA's compiler writes relocations. */
+#ifdef CONFIG_DUNEOS_ARCH_ARM
+#define POOL_ALIGN          ARM_POOL_ALIGN
+#define POOL_PLACE          arm_place_offset
+#define RELOC_SECTION_TYPE  SHT_REL
+#define RELOC_ADDEND(rel)   0u          /* it is in the place: arm_reloc_apply adds it */
+typedef elf32_rel_t reloc_entry_t;
+#else
+#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
+#define POOL_ALIGN          RISCV_POOL_ALIGN
+#define POOL_PLACE          riscv_place_offset
+#endif
+#define RELOC_SECTION_TYPE  SHT_RELA
+#define RELOC_ADDEND(rel)   ((uint32_t)(rel)->r_addend)
+typedef elf32_rela_t reloc_entry_t;
+#endif
+
 /* duneos_elf_io_t backend: the loader reads app images from a stdio stream.
  * The pure parser never sees the FILE * — it only calls through this. */
 static int file_read_at(void *ctx, long offset, void *buf, size_t len)
@@ -437,6 +460,8 @@ static size_t file_size_of(FILE *f)
 #define LOADER_EXPECT_MACHINE DUNEOS_LOADER_MACHINE_XTENSA
 #elif defined(CONFIG_IDF_TARGET_ARCH_RISCV)
 #define LOADER_EXPECT_MACHINE DUNEOS_LOADER_MACHINE_RISCV
+#elif defined(CONFIG_DUNEOS_ARCH_ARM)
+#define LOADER_EXPECT_MACHINE DUNEOS_LOADER_MACHINE_ARM
 #else
 #define LOADER_EXPECT_MACHINE 0
 #endif
@@ -466,6 +491,8 @@ static void elf_log_reject(const duneos_elf_image_t *img, duneos_elf_reject_t wh
         klog_e(TAG, "e_machine=%u — expected EM_XTENSA (94)", hdr->e_machine);
 #elif defined(CONFIG_IDF_TARGET_ARCH_RISCV)
         klog_e(TAG, "e_machine=%u — expected EM_RISCV (243)", hdr->e_machine);
+#elif defined(CONFIG_DUNEOS_ARCH_ARM)
+        klog_e(TAG, "e_machine=%u — expected EM_ARM (40)", hdr->e_machine);
 #endif
         break;
     case DUNEOS_ELF_REJ_NO_SECTIONS:
@@ -789,8 +816,8 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
             continue;
         }
 #endif
-#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
-        size_t pad = riscv_place_offset(data_total, sh->sh_addralign) - data_total;
+#ifdef POOL_PLACE
+        size_t pad = POOL_PLACE(data_total, sh->sh_addralign) - data_total;
 #else
         size_t pad = 0;
 #endif
@@ -800,6 +827,12 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
         }
         data_total += pad + rounded;
     }
+#ifdef CONFIG_DUNEOS_ARCH_ARM
+    /* At most one veneer per undefined symbol; a symbol table is under LOADER_MAX_SECTION_BYTES. */
+    const size_t veneers_at = data_total;
+    if (data_total > SIZE_MAX - app->veneer_count * ARM_VENEER_BYTES) return ESP_ERR_INVALID_ARG;
+    data_total += app->veneer_count * ARM_VENEER_BYTES;
+#endif
 
     /* --- Allocate exec block from static DRAM pool (Xtensa IRAM alias) --- */
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
@@ -887,8 +920,8 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
          * contiguous DRAM block reserved at boot and isolated from WiFi/system
          * heap fragmentation (ADR 008/025). Falls back to the general heap
          * inside arena_alloc when the arena is absent/exhausted. */
-#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
-        app->data_pool = duneos_supervisor_arena_aligned_alloc(RISCV_POOL_ALIGN, data_total);
+#ifdef POOL_ALIGN
+        app->data_pool = duneos_supervisor_arena_aligned_alloc(POOL_ALIGN, data_total);
 #else
         app->data_pool = duneos_supervisor_arena_alloc(data_total);
 #endif
@@ -912,6 +945,9 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
             return ESP_ERR_NO_MEM;
         }
         app->data_pool_size = data_total;
+#ifdef CONFIG_DUNEOS_ARCH_ARM
+        app->veneers = app->data_pool + veneers_at;
+#endif
         klog_d(TAG, "data pool: %zu B @ %p", data_total, app->data_pool);
     }
 
@@ -941,8 +977,8 @@ static esp_err_t load_sections(const duneos_elf_io_t    *io,
 #endif
         {
             /* Place in data pool at current offset */
-#ifdef CONFIG_IDF_TARGET_ARCH_RISCV
-            data_offset = riscv_place_offset(data_offset, sh->sh_addralign);
+#ifdef POOL_PLACE
+            data_offset = POOL_PLACE(data_offset, sh->sh_addralign);
 #endif
             mem = app->data_pool + data_offset;
             data_offset += (sh->sh_size + 3u) & ~3u;
@@ -1102,11 +1138,29 @@ static esp_err_t apply_riscv_reloc(riscv_reloc_ctx_t *ctx, uint32_t *insn, uint3
 }
 #endif /* CONFIG_IDF_TARGET_ARCH_RISCV */
 
+#ifdef CONFIG_DUNEOS_ARCH_ARM
+/* A branch that cannot reach the kernel goes through the veneer of its symbol. */
+static esp_err_t apply_arm_reloc(const duneos_app_t *app, const elf32_sym_t *sym, uint8_t *place,
+                                 uint32_t pc, uint32_t target, uint8_t type)
+{
+    int rc = arm_reloc_apply(place, pc, target, type);
+    if (rc == -ERANGE && sym->st_shndx == SHN_UNDEF && sym->st_size - 1u < app->veneer_count) {
+        uint8_t *veneer = app->veneers + (sym->st_size - 1u) * ARM_VENEER_BYTES;
+        arm_veneer_write(veneer, target);
+        rc = arm_reloc_apply(place, pc, (uint32_t)(uintptr_t)veneer | 1u, type);
+    }
+    if (rc == 0) return ESP_OK;
+    klog_e(TAG, "Arm: relocation type %u at pc=0x%08lx: %s — refusing the image", type, (unsigned long)pc,
+           rc == -ERANGE ? "target out of range" : "not supported");
+    return rc == -ERANGE ? ESP_ERR_INVALID_SIZE : ESP_ERR_NOT_SUPPORTED;
+}
+#endif
+
 /* MEM-01: relocations are read in fixed chunks. One buffer per RELA section
  * scaled with the code and, on a fragmented heap, was the one allocation that
  * stopped the CardPuter launcher from loading. Heap, not stack (LEG-37). */
 #define RELA_CHUNK_ENTRIES 85u
-#define RELA_CHUNK_BYTES   (RELA_CHUNK_ENTRIES * sizeof(elf32_rela_t))
+#define RELA_CHUNK_BYTES   (RELA_CHUNK_ENTRIES * sizeof(reloc_entry_t))
 _Static_assert(RELA_CHUNK_BYTES <= 1024u, "relocation chunk is at most 1 KiB");
 
 static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
@@ -1124,7 +1178,7 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
     riscv_reloc_ctx_t reloc_ctx;
 #endif
 
-    elf32_rela_t *chunk = malloc(RELA_CHUNK_BYTES);
+    reloc_entry_t *chunk = malloc(RELA_CHUNK_BYTES);
     if (!chunk) {
         klog_e(TAG, "alloc failed: relocation chunk %u B (heap: largest %zu B, free %zu B)",
                (unsigned)RELA_CHUNK_BYTES,
@@ -1135,7 +1189,7 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
 
     for (int i = 0; i < hdr->e_shnum; i++) {
         const elf32_shdr_t *rsh = &shdrs[i];
-        if (rsh->sh_type != SHT_RELA) continue;
+        if (rsh->sh_type != RELOC_SECTION_TYPE) continue;
 
         /* Target section: sh_info for RELA */
         uint32_t target_idx = rsh->sh_info;
@@ -1144,7 +1198,7 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
         void *target_base = app->section_bases[target_idx];
         if (!target_base) continue; /* section not loaded (e.g. .xt.*) */
 
-        int nentries = rsh->sh_size / sizeof(elf32_rela_t);
+        int nentries = rsh->sh_size / sizeof(reloc_entry_t);
 
         uint32_t target_sec_size = shdrs[target_idx].sh_size;
 
@@ -1163,13 +1217,13 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
                 int left = nentries - j;
                 if (left > (int)RELA_CHUNK_ENTRIES) left = (int)RELA_CHUNK_ENTRIES;
                 if (io->read(io->ctx,
-                             (long)(rsh->sh_offset + (uint32_t)j * sizeof(elf32_rela_t)),
-                             chunk, (size_t)left * sizeof(elf32_rela_t)) != 0) {
+                             (long)(rsh->sh_offset + (uint32_t)j * sizeof(reloc_entry_t)),
+                             chunk, (size_t)left * sizeof(reloc_entry_t)) != 0) {
                     free(chunk);
                     return ESP_ERR_INVALID_ARG;
                 }
             }
-            const elf32_rela_t *rel = &chunk[j % RELA_CHUNK_ENTRIES];
+            const reloc_entry_t *rel = &chunk[j % RELA_CHUNK_ENTRIES];
             uint32_t sym_idx  = ELF32_R_SYM(rel->r_info);
             uint8_t  rel_type = ELF32_R_TYPE(rel->r_info);
 
@@ -1198,6 +1252,8 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
             case R_XTENSA_SLOT0_OP: rel_width = 3; break;
             default:                rel_width = 0; break;  /* ASM_EXPAND etc.: no store */
             }
+#elif defined(CONFIG_DUNEOS_ARCH_ARM)
+            rel_width = arm_reloc_width(rel_type);
 #else
             rel_width = riscv_reloc_width(rel_type);
 #endif
@@ -1218,7 +1274,7 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
              * correctly.  On RISC-V to_write_ptr() is the identity. */
             uint8_t *patch_ptr  = (uint8_t *)to_write_ptr((uint8_t *)target_base + rel->r_offset);
             uint32_t patch_pc   = (uint32_t)((uintptr_t)target_base + rel->r_offset);
-            uint32_t target_addr = (uint32_t)(uintptr_t)S + (uint32_t)rel->r_addend;
+            uint32_t target_addr = (uint32_t)(uintptr_t)S + RELOC_ADDEND(rel);
 
 #ifdef EXEC_WORD_ONLY
             if (exec_addr((uintptr_t)target_base + rel->r_offset) &&
@@ -1270,6 +1326,12 @@ static esp_err_t apply_relocations(const duneos_elf_io_t    *io,
             {
                 esp_err_t rerr = apply_riscv_reloc(
                     &reloc_ctx, (uint32_t *)patch_ptr, patch_pc, target_addr, rel_type);
+                if (rerr != ESP_OK) { free(chunk); return rerr; }
+            }
+
+#elif defined(CONFIG_DUNEOS_ARCH_ARM)
+            {
+                esp_err_t rerr = apply_arm_reloc(app, sym, patch_ptr, patch_pc, target_addr, rel_type);
                 if (rerr != ESP_OK) { free(chunk); return rerr; }
             }
 
@@ -1878,6 +1940,8 @@ static int load_check_compat(const duneos_app_manifest_t *m)
         static const char kernel_arch[] = "xtensa-esp32s2";
 #elif defined(CONFIG_IDF_TARGET_ARCH_XTENSA)
         static const char kernel_arch[] = "xtensa-esp32s3";
+#elif defined(CONFIG_DUNEOS_ARCH_ARM)
+        static const char kernel_arch[] = "arm_cortex_m";
 #else
         static const char kernel_arch[] = "riscv32";
 #endif
@@ -1948,6 +2012,14 @@ static int load_commit_exec(duneos_app_t *app)
         return -EIO;
     }
     asm volatile("fence.i" ::: "memory");
+    return 0;
+}
+#elif defined(CONFIG_DUNEOS_ARCH_ARM)
+/* The code was written through the data side of memory no cache covers: only the pipeline can hold old words. */
+static int load_commit_exec(duneos_app_t *app)
+{
+    (void)app;
+    __asm__ volatile("dsb\n\tisb" ::: "memory");
     return 0;
 }
 #else
@@ -2156,6 +2228,10 @@ int duneos_loader_load(const char *path, duneos_app_t **out_app)
                                    st.strtab_size,
                                    st.app->manifest.permissions);
     if (rc != 0) { err = rc; goto out; }
+
+#ifdef CONFIG_DUNEOS_ARCH_ARM
+    st.app->veneer_count = arm_veneer_assign(st.symtab, st.symcount);
+#endif
 
     /* 7. Load sections */
     err = esp_to_errno(load_sections(&st.io, &st.img, st.app));

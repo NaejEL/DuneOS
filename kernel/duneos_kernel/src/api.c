@@ -33,7 +33,7 @@
 #include "duneos/tty_stdin.h"
 #include "duneos/section.h"
 
-#include "esp_system.h"
+#include "duneos/sys_backend.h"
 
 #include <unistd.h>
 #include <fcntl.h>
@@ -518,8 +518,8 @@ static const duneos_api_t s_api = {
         .loader_run_captured        = api_loader_run_captured,
         .loader_unload              = api_loader_unload,
         .loader_get_manifest        = api_loader_get_manifest,
-        .esp_restart                = esp_restart,
-        .esp_get_free_heap_size     = esp_get_free_heap_size,
+        .esp_restart                = duneos_sys_restart,
+        .esp_get_free_heap_size     = duneos_sys_free_heap,
         .errno_fn                   = __errno,
     },
 };

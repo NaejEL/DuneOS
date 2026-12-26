@@ -10,9 +10,18 @@ __attribute__((weak)) int dsched_arm_stack_fault(uint32_t exc_return)
     return 0;
 }
 
-void arm_fault_c(const uint32_t *frame, uint32_t exc_return, uint32_t ipsr)
+/* The kernel's (kernel/arm_app_fault.c): nonzero when the fault was an app's and the frame now leads to its exit. */
+__attribute__((weak)) int arm_app_fault(uint32_t *frame, uint32_t exc_return, uint32_t exception)
 {
-    if (dsched_arm_stack_fault(exc_return))
+    (void)frame;
+    (void)exc_return;
+    (void)exception;
+    return 0;
+}
+
+void arm_fault_c(uint32_t *frame, uint32_t exc_return, uint32_t ipsr)
+{
+    if (dsched_arm_stack_fault(exc_return) || arm_app_fault(frame, exc_return, ipsr & 0x1ffu))
         return;
     arm_fault_t f;
     f.core = *(volatile uint32_t *)(uintptr_t)(SIO_BASE + SIO_CPUID_OFFSET);

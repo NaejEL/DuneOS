@@ -18,6 +18,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
+- DuneOS runs on two RP2350 boards from Waveshare, on its own scheduler, with the shell over USB.
 - Boards: Guition JC4880P443C (ESP32-P4: screen, SD, audio, WiFi through its ESP32-C6), M5Stack Core and LilyGO T-Watch 2020 V1.
 - Touch screens: tap, swipe and long press drive every app, and the launcher follows the finger.
 - Deep sleep and wake locks: `/dev/power` and the `power` command.
@@ -47,6 +48,7 @@ change ([release process](docs/dev/release.md)).
 - ESP-IDF 6.1.1.
 - GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
 - WiFi gives its memory back when the last user leaves.
+- WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
 - More free RAM on the ESP32-S3 boards, and smaller apps.
 - Faster file lookup, SD reads and screen drawing.
 - Logs go to the SD card, never to the internal flash.

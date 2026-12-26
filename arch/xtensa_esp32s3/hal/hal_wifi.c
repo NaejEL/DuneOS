@@ -1,7 +1,7 @@
 /*
- * WiFi control-plane HAL backend — ESP-IDF esp_wifi + esp_event (ADR 013).
- * ESP-IDF types stay entirely inside this translation unit; the public header
- * duneos/hal_wifi.h carries none of them.
+ * WiFi HAL on Espressif's WiFi driver (ADR 013). How the driver is brought up
+ * and how its events arrive is wifi_backend.h's. ESP-IDF types stay in this
+ * directory; the public header duneos/hal_wifi.h carries none of them.
  *
  * The control plane (scan, associate, RSSI, events) and the data plane
  * (hal_wifi_tx_packet / hal_wifi_set_rx_cb) of the station interface. The
@@ -10,12 +10,10 @@
  */
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
-#include "wifi_shared.h"
+#include "wifi_backend.h"
 
 #include "esp_wifi.h"
-#include "esp_event.h"
 #include "esp_private/wifi.h"
-#include "nvs_flash.h"
 #include "soc/soc_caps.h"
 #include "esp_err.h"
 
@@ -29,7 +27,7 @@ static void              *s_event_ctx;
 static hal_wifi_rx_cb_t   s_rx_cb;
 static void              *s_rx_ctx;
 
-static int errno_of(esp_err_t err)
+int hal_wifi_errno(esp_err_t err)
 {
     switch (err) {
     case ESP_OK:                    return 0;
@@ -84,82 +82,19 @@ static wifi_mode_t mode_of(hal_wifi_mode_t m)
     }
 }
 
-static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data);
-
-static int shared_handler_register(void)
-{
-    esp_err_t a = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
-                                             on_wifi_event, NULL);
-    if (a != ESP_OK) klog_w(TAG, "event handler register failed");
-    return errno_of(a);
-}
-
-static void shared_handler_unregister(void)
-{
-    esp_event_handler_unregister(WIFI_EVENT, ESP_EVENT_ANY_ID, on_wifi_event);
-}
-
-static int shared_nvs_init(void)
-{
-    esp_err_t err = nvs_flash_init();
-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        nvs_flash_erase();
-        err = nvs_flash_init();
-    }
-    return errno_of(err);
-}
-
-static void shared_nvs_deinit(void)
-{
-    nvs_flash_deinit();
-}
-
-static int shared_loop_create(void)
-{
-    esp_err_t err = esp_event_loop_create_default();
-    if (err == ESP_ERR_INVALID_STATE) return -EEXIST;
-    return errno_of(err);
-}
-
-static void shared_loop_delete(void)
-{
-    esp_event_loop_delete_default();
-}
-
-static const wifi_shared_ops_t s_shared_ops = {
-    .nvs_init      = shared_nvs_init,
-    .nvs_deinit    = shared_nvs_deinit,
-    .loop_create   = shared_loop_create,
-    .loop_delete   = shared_loop_delete,
-    .handler_register   = shared_handler_register,
-    .handler_unregister = shared_handler_unregister,
-};
-
 int hal_wifi_init(const hal_wifi_config_t *cfg)
 {
     if (!cfg) return -EINVAL;
 
-    const bool started_here = !wifi_shared_is_up();
-    int rc = wifi_shared_up(&s_shared_ops);
+    int rc = wifi_backend_up();
     if (rc != 0) return rc;
-    wifi_shared_handler_attach(&s_shared_ops, s_event_cb != NULL);
-
-    wifi_init_config_t ic = WIFI_INIT_CONFIG_DEFAULT();
-    esp_err_t err = esp_wifi_init(&ic);
-    if (err != ESP_OK) {
-        if (started_here) wifi_shared_down(&s_shared_ops);
-        return errno_of(err);
-    }
 
     /* Before any esp_wifi_set_config: the default is flash, which would write
      * the station and soft-AP passwords to NVS. */
-    err = esp_wifi_set_storage(WIFI_STORAGE_RAM);
+    esp_err_t err = esp_wifi_set_storage(WIFI_STORAGE_RAM);
     if (err == ESP_OK) err = esp_wifi_set_mode(mode_of(cfg->mode));
-    if (err != ESP_OK) {
-        esp_wifi_deinit();
-        if (started_here) wifi_shared_down(&s_shared_ops);
-    }
-    return errno_of(err);
+    if (err != ESP_OK) wifi_backend_down();
+    return hal_wifi_errno(err);
 }
 
 static int cmp_rssi_desc(const void *a, const void *b)
@@ -175,10 +110,10 @@ static int scan_run(const wifi_scan_config_t *cfg, hal_wifi_ap_info_t *out,
     *count = 0;
 
     esp_err_t err = esp_wifi_start();
-    if (err != ESP_OK) return errno_of(err);
+    if (err != ESP_OK) return hal_wifi_errno(err);
 
     err = esp_wifi_scan_start(cfg, true);
-    if (err != ESP_OK) return errno_of(err);
+    if (err != ESP_OK) return hal_wifi_errno(err);
 
     uint16_t n = 0;
     esp_wifi_scan_get_ap_num(&n);
@@ -196,7 +131,7 @@ static int scan_run(const wifi_scan_config_t *cfg, hal_wifi_ap_info_t *out,
     err = esp_wifi_scan_get_ap_records(&n, recs);
     if (err != ESP_OK) {
         free(recs);
-        return errno_of(err);
+        return hal_wifi_errno(err);
     }
 
     qsort(recs, n, sizeof(*recs), cmp_rssi_desc);
@@ -236,26 +171,22 @@ int hal_wifi_survey(hal_wifi_ap_info_t *out, size_t max, int *count, bool passiv
 int hal_wifi_stop(void)
 {
     esp_err_t err = esp_wifi_stop();
-    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return errno_of(err);
+    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return hal_wifi_errno(err);
     return 0;
 }
 
 int hal_wifi_deinit(void)
 {
     esp_err_t err = esp_wifi_stop();
-    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return errno_of(err);
+    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return hal_wifi_errno(err);
 
-    err = esp_wifi_deinit();
-    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT) return errno_of(err);
-
-    wifi_shared_down(&s_shared_ops);
-    return 0;
+    return wifi_backend_down();
 }
 
 int hal_wifi_get_mac(uint8_t mac[6])
 {
     if (!mac) return -EINVAL;
-    return errno_of(esp_wifi_get_mac(WIFI_IF_STA, mac));
+    return hal_wifi_errno(esp_wifi_get_mac(WIFI_IF_STA, mac));
 }
 
 int hal_wifi_get_ap_info(hal_wifi_ap_info_t *out)
@@ -264,7 +195,7 @@ int hal_wifi_get_ap_info(hal_wifi_ap_info_t *out)
 
     wifi_ap_record_t ap;
     esp_err_t err = esp_wifi_sta_get_ap_info(&ap);
-    if (err != ESP_OK) return errno_of(err);
+    if (err != ESP_OK) return hal_wifi_errno(err);
 
     memset(out, 0, sizeof(*out));
     memcpy(out->ssid, ap.ssid, sizeof(out->ssid) - 1);
@@ -301,13 +232,13 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk)
         err  = esp_wifi_connect();
     }
     if (err != ESP_OK) klog_w(TAG, "%s: %s", step, esp_err_to_name(err));
-    return errno_of(err);
+    return hal_wifi_errno(err);
 }
 
 int hal_wifi_disconnect(void)
 {
     esp_err_t err = esp_wifi_disconnect();
-    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_STARTED) return errno_of(err);
+    if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_STARTED) return hal_wifi_errno(err);
     return 0;
 }
 
@@ -385,16 +316,16 @@ int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel, const 
 
     esp_err_t err = esp_wifi_set_config(WIFI_IF_AP, &wc);
     wipe(&wc, sizeof(wc));
-    if (err != ESP_OK) return errno_of(err);
+    if (err != ESP_OK) return hal_wifi_errno(err);
 
     err = esp_wifi_start();
-    return errno_of(err);
+    return hal_wifi_errno(err);
 }
 
 int hal_wifi_set_mode(hal_wifi_mode_t mode)
 {
     if (mode != HAL_WIFI_MODE_STA && mode != HAL_WIFI_MODE_APSTA) return -EINVAL;
-    return errno_of(esp_wifi_set_mode(mode_of(mode)));
+    return hal_wifi_errno(esp_wifi_set_mode(mode_of(mode)));
 }
 
 static hal_wifi_rx_cb_t s_ap_rx_cb;
@@ -413,7 +344,7 @@ int hal_wifi_set_ap_rx_cb(hal_wifi_rx_cb_t cb, void *ctx)
     s_ap_rx_cb  = cb;
     s_ap_rx_ctx = ctx;
     esp_err_t err = esp_wifi_internal_reg_rxcb(WIFI_IF_AP, cb ? ap_rx_shim : NULL);
-    return errno_of(err);
+    return hal_wifi_errno(err);
 }
 
 int hal_wifi_ap_tx_packet(const uint8_t *data, size_t len)
@@ -421,7 +352,7 @@ int hal_wifi_ap_tx_packet(const uint8_t *data, size_t len)
     if (!data || len == 0) return -EINVAL;
 
     int err = esp_wifi_internal_tx(WIFI_IF_AP, (void *)data, (uint16_t)len);
-    return errno_of((esp_err_t)err);
+    return hal_wifi_errno((esp_err_t)err);
 }
 
 int hal_wifi_stop_ap(void)
@@ -430,14 +361,14 @@ int hal_wifi_stop_ap(void)
     esp_err_t err = esp_wifi_deauth_sta(0);
     if (err != ESP_OK && err != ESP_ERR_WIFI_NOT_INIT && err != ESP_ERR_WIFI_NOT_STARTED &&
         err != ESP_ERR_WIFI_MODE)
-        return errno_of(err);
+        return hal_wifi_errno(err);
     return 0;
 }
 
 int hal_wifi_get_ap_mac(uint8_t mac[6])
 {
     if (!mac) return -EINVAL;
-    return errno_of(esp_wifi_get_mac(WIFI_IF_AP, mac));
+    return hal_wifi_errno(esp_wifi_get_mac(WIFI_IF_AP, mac));
 }
 
 int hal_wifi_get_ap_channel(uint8_t *out)
@@ -447,7 +378,7 @@ int hal_wifi_get_ap_channel(uint8_t *out)
     uint8_t primary = 0;
     wifi_second_chan_t second;
     esp_err_t err = esp_wifi_get_channel(&primary, &second);
-    if (err != ESP_OK) return errno_of(err);
+    if (err != ESP_OK) return hal_wifi_errno(err);
     *out = primary;
     return 0;
 }
@@ -458,7 +389,7 @@ int hal_wifi_ap_stations(uint8_t (*macs)[6], int max)
 
     wifi_sta_list_t list;
     esp_err_t err = esp_wifi_ap_get_sta_list(&list);
-    if (err != ESP_OK) return errno_of(err);
+    if (err != ESP_OK) return hal_wifi_errno(err);
 
     int n = list.num < max ? list.num : max;
     for (int i = 0; i < n; i++) memcpy(macs[i], list.sta[i].mac, 6);
@@ -471,43 +402,26 @@ int hal_wifi_get_rssi(int8_t *out)
 
     wifi_ap_record_t ap;
     esp_err_t err = esp_wifi_sta_get_ap_info(&ap);
-    if (err != ESP_OK) return errno_of(err);
+    if (err != ESP_OK) return hal_wifi_errno(err);
 
     *out = ap.rssi;
     return 0;
 }
 
-static void on_wifi_event(void *arg, esp_event_base_t base,
-                          int32_t id, void *data)
+void hal_wifi_deliver(int event, unsigned reason)
 {
-    (void)arg;
     hal_wifi_event_cb_t cb = s_event_cb;
     if (!cb) return;
-
-    if (base != WIFI_EVENT) return;
-
-    int ev;
-    switch (id) {
-    case WIFI_EVENT_STA_CONNECTED:      ev = HAL_WIFI_EVENT_STA_CONNECTED; break;
-    case WIFI_EVENT_STA_DISCONNECTED: {
-        const wifi_event_sta_disconnected_t *d = data;
-        if (d) klog_i(TAG, "station link down, reason %u", (unsigned)d->reason);
-        ev = d && d->reason == WIFI_REASON_ASSOC_LEAVE ? HAL_WIFI_EVENT_STA_LEFT
-                                                       : HAL_WIFI_EVENT_STA_DISCONNECTED;
-        break;
-    }
-    case WIFI_EVENT_AP_STACONNECTED:    ev = HAL_WIFI_EVENT_AP_STACONNECTED; break;
-    case WIFI_EVENT_AP_STADISCONNECTED: ev = HAL_WIFI_EVENT_AP_STADISCONNECTED; break;
-    default: return;
-    }
-    cb(ev, s_event_ctx);
+    if (event == HAL_WIFI_EVENT_STA_DISCONNECTED || event == HAL_WIFI_EVENT_STA_LEFT)
+        klog_i(TAG, "station link down, reason %u", reason);
+    cb(event, s_event_ctx);
 }
 
 void hal_wifi_set_event_cb(hal_wifi_event_cb_t cb, void *ctx)
 {
     s_event_cb  = cb;
     s_event_ctx = ctx;
-    wifi_shared_handler_attach(&s_shared_ops, cb != NULL);
+    if (cb) wifi_backend_listen();
 }
 
 static esp_err_t rx_shim(void *buffer, uint16_t len, void *eb)
@@ -524,7 +438,7 @@ int hal_wifi_set_rx_cb(hal_wifi_rx_cb_t cb, void *ctx)
     s_rx_ctx = ctx;
 
     esp_err_t err = esp_wifi_internal_reg_rxcb(WIFI_IF_STA, cb ? rx_shim : NULL);
-    return errno_of(err);
+    return hal_wifi_errno(err);
 }
 
 int hal_wifi_tx_packet(const uint8_t *data, size_t len)
@@ -532,5 +446,5 @@ int hal_wifi_tx_packet(const uint8_t *data, size_t len)
     if (!data || len == 0) return -EINVAL;
 
     int err = esp_wifi_internal_tx(WIFI_IF_STA, (void *)data, (uint16_t)len);
-    return errno_of((esp_err_t)err);
+    return hal_wifi_errno((esp_err_t)err);
 }

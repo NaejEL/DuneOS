@@ -1,9 +1,18 @@
 # arch/arm_cortex_m/arch.cmake
 #
-# Self-selecting arch module for the Arm Cortex-M cores (RP2350 first). The pico-sdk plugin
-# builds without CMake, so this file only keeps the arch/*/arch.cmake discovery (the CI
-# matrix, kernel/duneos_kernel/sources.cmake's file(GLOB)) uniform: it returns at once
-# unless a non-IDF plugin selected this architecture, and adds no kernel source.
+# The Arm Cortex-M cores (RP2350 first). Selected by DUNEOS_ARCH alone: this architecture's kernel is built by
+# dbt from kernel/dsched_kernel.cmake, never by ESP-IDF.
 if(NOT DUNEOS_ARCH STREQUAL "arm_cortex_m")
     return()
 endif()
+
+list(APPEND DUNEOS_KERNEL_SRCS
+    "${CMAKE_CURRENT_LIST_DIR}/reloc/loader_reloc_arm.c"
+    "${CMAKE_CURRENT_LIST_DIR}/sched/dsched_port_armv8m.c"
+    "${CMAKE_CURRENT_LIST_DIR}/kernel/arm_app_fault.c"
+)
+list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
+    "${CMAKE_CURRENT_LIST_DIR}/reloc"
+    "${CMAKE_CURRENT_LIST_DIR}/sched"
+    "${CMAKE_CURRENT_LIST_DIR}/sched/include"
+)

@@ -174,6 +174,20 @@ then a `PATH` scan. The ESP-IDF plugin delegates to `find_idf_root()` in
 `tools/dbt/toolchain/_esp_idf_env.py`, which additionally pins the required **v6.1.x** and
 understands the version-namespaced installer layouts.
 
+### A platform without an SDK
+
+The RP2350 is built with no SDK under the kernel. A chip like it needs:
+
+- `platform/<sdk>/kernel/`: the start of the cores, the answers to `duneos/platform.h` and `duneos/sys_backend.h`, the
+  console, the link script (it gives `__heap_start` and `__heap_end`);
+- `arch/<chip>/kernel/`: the HAL files; `arch/<isa>/`: the scheduler port, the relocations, the fault path;
+- a `Platform` for `tools/dbt/toolchain/_kernel_image.py`, which compiles the kernel's own source list
+  (`kernel/dsched_kernel.cmake`) with it.
+
+`kernel/duneos_posix` gives what ESP-IDF would: pthreads, clocks, the heap, PicoLibc's system calls
+([ADR 090](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/090-duneos-on-the-rp2350.md)).
+`tests/qemu/m33/run_kernel.py` boots that kernel and its shell in QEMU.
+
 ### RISC-V and ESP32-P4 today
 
 A "new architecture" does not always mean a new plugin. The ESP-IDF plugin

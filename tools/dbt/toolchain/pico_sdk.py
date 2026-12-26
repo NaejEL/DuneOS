@@ -19,6 +19,7 @@ USES_SDKCONFIG = False   # no Kconfig on this chip: dbt skips the sdkconfig guar
 SUPPORTS_RAM_LOAD = True
 SUPPORTS_CONFORMANCE = True
 SUPPORTS_RISCV = True
+FLASHES_BY_DRIVE = True  # the boot ROM's USB drive takes the images, no serial port does
 
 import os
 import platform
@@ -26,7 +27,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from ..constants import DUNEOS_ROOT
+from ..constants import CFLAGS_COMMON, CFLAGS_SECTION_GC, DUNEOS_ROOT, LDFLAGS
 from . import _neutral_fetch as nf
 
 ARM_TOOL = "arm-none-eabi-gcc"
@@ -38,8 +39,7 @@ QEMU_TOOL = "qemu-arm"
 STARTUP_TOOLS = (ARM_TOOL, SDK_TOOL, QEMU_TOOL)
 
 CORTEX_M33_FLAGS = ["-mcpu=cortex-m33", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-sp-d16"]
-CFLAGS_BARE = ["-std=gnu17", "-Os", "-g3", "-ffreestanding", "-ffunction-sections",
-               "-fdata-sections", "-Wall", "-Wextra"]
+APP_GC_SCRIPT = Path(__file__).with_name("app_gc_arm.ld")
 
 
 def version() -> str:
@@ -143,11 +143,17 @@ def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
 
 
 def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
-    return CORTEX_M33_FLAGS + CFLAGS_BARE
+    """The compile flags of an app. With `tc`, the app libc's headers come first."""
+    flags = CORTEX_M33_FLAGS + CFLAGS_COMMON + CFLAGS_SECTION_GC
+    if tc:
+        from .. import applibc
+        flags = applibc.include_flags(tc, flags) + flags
+    return flags
 
 
 def ldflags(board_cfg: dict) -> list[str]:
-    return CORTEX_M33_FLAGS + ["-nostdlib", "-Wl,--gc-sections"]
+    """The link flags of an app: ET_REL, collected from app_main and merged by app_gc_arm.ld."""
+    return LDFLAGS + ["-Wl,--gc-sections", "-Wl,--require-defined=app_main", f"-Wl,-T,{APP_GC_SCRIPT}"]
 
 
 def linker_script(board_dir: Path) -> Path | None:
@@ -160,7 +166,9 @@ def _not_yet(what: str) -> int:
 
 
 def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
-                 sdkconfig: Path | None = None, stream=None, conformance=False, arch: str = "arm") -> int:
+                 sdkconfig: Path | None = None, stream=None, conformance=False, arch: str = "arm",
+                 ram: bool = False) -> int:
+    """The DuneOS kernel, which runs from flash; with `ram` or `conformance`, the bare images, which run from SRAM."""
     from . import _pico_image
     sdk = sdk_dir()
     if sdk is None:
@@ -174,6 +182,14 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
             return 1
     tc = find_compiler("riscv32" if arch == "riscv" else "arm_cortex_m", "rp2350")
     build_dir.mkdir(parents=True, exist_ok=True)
+    if not (ram or conformance):
+        from . import _kernel_image, _pico_kernel
+        try:
+            _pico_kernel.build(board_dir, build_dir, tc, sdk)
+            return 0
+        except _kernel_image.ImageError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
     try:
         return _pico_image.build(board_dir, build_dir, tc, sdk, conformance=conformance, stream=stream,
                                  arch=arch)
@@ -182,35 +198,34 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
         return 1
 
 
-def find_boot_drive() -> Path | None:
-    """The mounted USB drive the boot ROM presents (volume label RP2350)."""
-    user = os.environ.get("USER", "")
-    for base in (Path("/run/media") / user, Path("/media") / user, Path("/media"), Path("/mnt"),
-                 Path("/Volumes")):
-        drive = base / "RP2350"
-        if (drive / "INFO_UF2.TXT").exists():
-            return drive
-    return None
-
-
-def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],
-                 sdkconfig: Path | None = None, stream=None, ram: bool = False) -> int:
-    import shutil
-    name = "bare_ram.uf2" if ram else "bare_flash.uf2"
-    image = build_dir / name
+def _copy_to_drive(image: Path, port: str | None, usb: str | None) -> int:
+    from . import _boot_drive
+    from ..builddir import board_of
     if not image.exists():
         print(f"ERROR: {image} is missing: build first.", file=sys.stderr)
         return 1
-    drive = find_boot_drive()
-    if drive is None:
-        print("ERROR: no drive named RP2350 is mounted. Hold BOOT, press and release RESET, "
-              "then release BOOT (docs/dev/rp2350-recovery.md); or type `bootsel` on the "
-              "running image's console.", file=sys.stderr)
+    try:
+        drive = _boot_drive.find(board_of(image.parent), port, usb)
+    except _boot_drive.Refusal as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    shutil.copyfile(image, drive / name)
-    print(f"  copied {name} to {drive}"
-          + (" (RAM only: nothing was written to flash)" if ram else ""))
+    with open(image, "rb") as src, open(drive / image.name, "wb") as dst:
+        shutil.copyfileobj(src, dst)
+        dst.flush()
+        try:
+            os.fsync(dst.fileno())
+        except OSError:
+            pass    # the ROM leaves as soon as it has the last block
+    print(f"  copied {image.name} to {drive}")
     return 0
+
+
+def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],
+                 sdkconfig: Path | None = None, stream=None, ram: bool = False, usb: str | None = None) -> int:
+    rc = _copy_to_drive(build_dir / ("bare_ram.uf2" if ram else "duneos.uf2"), port or None, usb)
+    if rc == 0 and ram:
+        print("  (RAM only: nothing was written to flash)")
+    return rc
 
 
 def monitor(port: str, build_dir: Path | None = None, sdkconfig: Path | None = None) -> None:
@@ -220,13 +235,17 @@ def monitor(port: str, build_dir: Path | None = None, sdkconfig: Path | None = N
 def run_qemu(build_dir: Path, flash_image: Path | None, timeout_s: float, consume,
              sdkconfig: Path | None = None, gdb_port: int | None = None,
              before_kill=None, psram_mb: int = 0) -> tuple:
-    return ("unsupported: this chip has no DuneOS kernel to emulate; the scheduler tests "
-            "run under qemu-arm directly", 1)
+    return ("unsupported: QEMU has no RP2350; tests/qemu/m33/run_kernel.py boots the same kernel on its "
+            "Cortex-M33 machines", 1)
 
 
 def flash_partition(image: Path, offset: int, partition: str, port: str,
-                    baud: int, reset: list[str]) -> int:
-    return _not_yet(f"writing the {partition} partition: this chip has no partition table")
+                    baud: int, reset: list[str], usb: str | None = None) -> int:
+    """Through the boot drive; `port` or `usb` names the board, `baud` and `reset` are not used."""
+    from .. import uf2
+    out = image.with_suffix(".uf2")
+    out.write_bytes(uf2.make_sparse_uf2(uf2.FLASH_BASE + offset, image.read_bytes()))
+    return _copy_to_drive(out, port or None, usb)
 
 
 def read_kernel_version(port: str, baud: int, app_offset: int, reset: list[str]) -> str | None:
