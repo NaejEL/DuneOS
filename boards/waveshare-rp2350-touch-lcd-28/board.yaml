@@ -6,7 +6,6 @@ board:
   # Waveshare RP2350-Touch-LCD-2.8: RP2350A, no PSRAM, USB-C on the chip's own USB.
   # Sources: SCH = Waveshare schematic RP2350-Touch-LCD-2.8-Schematic.pdf (its GPIO table);
   # BSP = headers of the maker's V2 demo (C/libraries/bsp); DS = RP2350 datasheet, 2026-11-19.
-  # The first image on this chip is a bare scheduler image: no file system, no loader, no app.
   # source: SCH-1 Core, W25Q128JVSIQ on QSPI (16 MB)
   flash_size_mb: 16
   # source: SCH-1 Core, no PSRAM part on the board
@@ -26,6 +25,15 @@ board:
       # source: SCH-1 table GPIO1 RXD
       rx_pin: 1
       default_baud: 115200
+
+  # The chip's own full-speed port carries the shell. The identity is the pico-sdk's serial example: a public
+  # release needs its own.
+  usb:
+    mode: otg
+    vid: 0x2E8A
+    pid: 0x0009
+    cdc:
+      enabled: true
 
   spi:
     # SPI1 serves the display only (SCH-1 table, BSP bsp_st7789.h BSP_ST7789_SPI_NUM spi1).

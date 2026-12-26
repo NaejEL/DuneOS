@@ -22,7 +22,7 @@ from .toolchain import get_board_plugin
 
 def _resolve_flash_port(args, console) -> "serial_ports.Resolution":
     """The port `flash kernel` writes through; prompts only when nothing is configured."""
-    res = serial_ports.resolve(getattr(args, "port", None))
+    res = serial_ports.resolve(getattr(args, "port", None), getattr(args, "usb", None))
     if res.refusal:
         sys.exit(res.refusal)
     if not res.device:
@@ -329,6 +329,8 @@ def cmd_flash_kernel(args) -> None:
                         if conformance and not uses_sdkconfig else {})
         if riscv:
             build_kwargs["arch"] = "riscv"
+        if ram_load:
+            build_kwargs["ram"] = True
         rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
@@ -337,7 +339,8 @@ def cmd_flash_kernel(args) -> None:
     # 5. Flash
     if not build_only:
         if not uses_sdkconfig:
-            rc = plugin.flash_kernel(build_dir, "", 0, [], ram=ram_load)
+            rc = plugin.flash_kernel(build_dir, getattr(args, "port", None) or "", 0, [], ram=ram_load,
+                                     usb=getattr(args, "usb", None))
             if rc != 0:
                 sys.exit(f"ERROR: image load failed (exit {rc})")
             return
