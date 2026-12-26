@@ -1,6 +1,7 @@
 # battery_daemon
 
-Reads the battery gauge of the board every two seconds, for the status bar and the apps.
+Reads the battery gauge of the board every two seconds, for the status bar and the apps. While the gauge
+does not answer it asks less and less often, down to once a minute.
 
 It is for boards that have a gauge chip, and starts at boot.
 
