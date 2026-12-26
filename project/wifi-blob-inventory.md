@@ -26,7 +26,7 @@ Regenerate a table with `python3 tools/dbt.py deps report --board <board>` after
 | `libphy.a` | 27916 | 3276 | 5061 |
 | `libpp.a` | 59622 | 3874 | 830 |
 
-`libesp_wifi.a` wrapper objects (the objects stage 03 removes from the S3 images):
+`libesp_wifi.a` wrapper objects (0 bytes in the ESP32-S3 images since the adapter; the plain ESP32 keeps them):
 
 | Object | flash | DRAM | IRAM |
 | --- | ---: | ---: | ---: |
@@ -76,6 +76,14 @@ the board's gateway first. INTERNAL free and largest block, bytes:
 | m5stack-core | pending board run | pending board run | pending board run | pending board run |
 
 ## The adapter against ESP-IDF's wrapper
+
+| Static sizes, bytes | flash | IRAM | `.data` + `.bss` | heap start |
+| --- | ---: | ---: | ---: | ---: |
+| m5stack-cardputer | -5800 | -636 | +28 | 480 lower |
+| lilygo-t-embed-cc1101 | -6284 | -636 | +20 | 496 lower |
+
+`libesp_event.a`, `libesp_coex.a` and the four wrapper objects put 0 bytes in either image; `libesp_wifi.a` keeps
+967 B of flash, its log functions and the regulatory table. `libnvs_flash.a` stays until the next stage.
 
 `MemFreeBytes` along `tests/board/wifi-blob.yaml`, the wrapper built with `DUNEOS_HAL_WIFI_BACKEND=idf`:
 

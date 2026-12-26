@@ -101,7 +101,7 @@ Not in scope: every bspgen-generated file, boards/**, profiles/**, dependencies.
 - [x] **AC12 — No event loop or NVS calls in the HAL.** `hal_wifi.c` includes neither `esp_event.h` nor `nvs_flash.h`. On ESP32-S3 no file under `arch/` or `kernel/` calls `esp_event_*` or `esp_wifi_init(`, except `hal_wifi_hosted.c`, `hal_companion_hosted.c` and the plain-ESP32 selection that stage 05 removes (`test_wifi_blob_confinement.py`).
 - [x] **AC13 — Event translation.** The blob-event to `HAL_WIFI_EVENT_*` translation is a pure function. `tests/host/test_wifi_blob_events.c` covers STA connected and disconnected, AP station connected and disconnected, scan done, and an unknown id (dropped, no crash).
 - [x] **AC14 — Adapter on the host.** The adapter's OSAL-mapped members (semaphores, mutexes, queues, event groups, timers, malloc by class) compile with host gcc against `osal_pthread.c`. `tests/host/test_wifi_blob_osi.c` exercises each.
-- [ ] **AC15 — Image content.** After `flash kernel --build-only` for `m5stack-cardputer` and `lilygo-t-embed-cc1101`, `dbt deps report` shows 0 bytes from `libesp_event.a` and from `libesp_wifi.a`'s `wifi_init`, `esp_adapter`, `wifi_default` and `wifi_netif` objects. The output is pasted in the PR.
+- [x] **AC15 — Image content.** After `flash kernel --build-only` for `m5stack-cardputer` and `lilygo-t-embed-cc1101`, `dbt deps report` shows 0 bytes from `libesp_event.a` and from `libesp_wifi.a`'s `wifi_init`, `esp_adapter`, `wifi_default` and `wifi_netif` objects. The output is pasted in the PR.
 - [ ] **AC16 — Scenario on S3.** `tests/board/wifi-blob.yaml` passes headless on USB 3-2 and USB 3-4:
   - `iw dev wlan0 scan` lists at least one AP;
   - `wpa_cli reconnect`, then `wpa_cli status` shows an IPv4 address;
