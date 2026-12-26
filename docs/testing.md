@@ -60,14 +60,9 @@ land is on the [POSIX conformance](dev/posix-conformance.md) page.
 
 ### The scheduler core's explorer
 
-`lib/sched` is DuneOS's own scheduler, and it runs on the PC through a simulator of virtual cores
-(`tests/host/sched/sim/`). Its tests do not rely on luck: `tests/host/sched/explore/` re-runs a
-scenario along every order the simulator can take at each interrupt-off, interrupt-on, lock,
-unlock, switch, directed interrupt and timer, checks the scheduler's invariants after every step,
-and prints `complete at bound N` (every schedule with at most N forced preemptions ran), `exhaustive` (an unbounded search that ended) or `cut` (a time cap or a fairness cut stopped it). On 2 cores the fast pass gives each scenario the time it needs and fails on `cut`; on 3 cores and in the guard build it is time-capped and a `cut` is only printed. A bounded search
-does not use sleep sets, which drop orders only an unbounded search covers. Scenarios marked with a kernel cost
-make every locked section take virtual time, so a timer or a window can end inside a call. A failure prints a schedule string; replay it with
-`test_dsched_explore_2 replay <scenario> <string>` (`EX_TRACE=1` prints the trace).
+`lib/sched` runs on the PC through a simulator of virtual cores. The explorer re-runs a scenario along every
+order the simulator can take and checks the invariants after every step. A failure prints a schedule to replay:
+`test_dsched_explore_2 replay <scenario> <string>`, with `EX_TRACE=1` for the trace.
 
 | `make -C tests/host ...` | What it runs |
 | --- | --- |
