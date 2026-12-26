@@ -18,10 +18,6 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
-<<<<<<< HEAD
-- DuneOS's own scheduler core (`lib/sched`, ADR 086), run on the PC only: no image links it and `DUNEOS_ABI_VERSION` is unchanged. Its tests include an explorer of interleavings (`make -C tests/host sched-explore`), a page-protection build that reports an access without the scheduler lock (`sched-guard`), 122 recorded mutations that each must be caught (`sched-mutants`), and the measured sizes and locked-section costs in `project/sched-figures.md` (`sched-figures`). The explorer found one real race in the first version of the core (a task suspended between interrupt-off and the lock reached the block call), fixed before delivery.
-- MEASURE-01: a measurement kernel (`dbt flash kernel --measure`, own build directory, never part of a profile or release) that reports the longest interrupt-off section per core with its address, timer and GPIO interrupt to top-task latency, idle and usable CPU, flash write and erase stops, and a census of tasks and interrupts; a 240 MHz variant (`--cpu-trial 240|240dfs`); load scripts `tests/board/measure-*.yaml`; `tools/measure-report.py` and `project/latency-ledger.md`. Docs: the cycles-per-pixel figures of `sdk/led/README.md` were derived at 240 MHz while every board runs 160 MHz; corrected.
-=======
 - Boards: Guition JC4880P443C (ESP32-P4: screen, touch, SD, audio, WiFi through its ESP32-C6) and M5Stack Core.
 - Deep sleep and wake locks: `/dev/power` and the `power` command.
 - Access point, addressing and DHCP: `hostapd`, `dnsmasq`, `ifup`.
@@ -36,11 +32,11 @@ change ([release process](docs/dev/release.md)).
 - `/dev/klog` accepts writes, as Linux's `/dev/kmsg`.
 - One data directory per app, `share/<app>/`.
 - A POSIX conformance suite, `posix_suite`.
+- DuneOS's own scheduler, tested on the PC; no board uses it yet.
 - `dbt shell` drives a board's shell from the PC.
 - `dbt flash kernel --measure` builds a kernel that measures interrupt and scheduling delays.
 - Firmware updates for companion chips: `dbt companion`.
 - App groups in profiles, `{ group: cli-core }`.
->>>>>>> chore/less-prose
 
 ### Changed
 
