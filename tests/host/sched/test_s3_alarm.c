@@ -22,6 +22,7 @@ static uint32_t conf_before;
 static uint64_t ticks = 16000;
 static unsigned core_now, model, raw;
 static int conf_unlocked, started;
+static unsigned access_ticks = 1u;      /* what one register access costs */
 
 static volatile uint32_t *at(uint32_t addr);
 #define R(addr) (*at((uint32_t)(addr)))
@@ -72,7 +73,7 @@ static void settle(void)
         REG(SYSTIMER_UNIT0_VALUE_LO_REG) = (uint32_t)ticks;
         REG(SYSTIMER_UNIT0_VALUE_HI_REG) = (uint32_t)(ticks >> 32);
     }
-    ticks += 1u;
+    ticks += access_ticks;
     compare();
     REG(SYSTIMER_INT_ST_REG) = raw & REG(SYSTIMER_INT_ENA_REG);
 }
@@ -149,7 +150,7 @@ static void run(unsigned how)
             /* Nothing is pending. What this core waits for is ahead of it, or comes within microseconds. */
             uint64_t next = g_deadline[core_now] < g_pulse[core_now] ? g_deadline[core_now] : g_pulse[core_now];
             if ((ticks >> 4) > next) {
-                ticks += 10u << 4;
+                ticks += (10u << 4) * access_ticks;
                 (void)at(SYSTIMER_INT_ST_REG);
                 lost += (raw & (1u << core_now)) == 0u;
             }
@@ -173,5 +174,7 @@ int main(void)
     CHECK(g_missed[0] + g_missed[1] == 0u);
     run(UNSEEN);
     CHECK(g_missed[0] + g_missed[1] > 100u);
+    access_ticks = 100u;     /* an emulator: the target asked for again has passed too */
+    run(UNSEEN);
     return t_report("test_s3_alarm");
 }

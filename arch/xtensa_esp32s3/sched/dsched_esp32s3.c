@@ -106,11 +106,11 @@ IRAM static void target_load(unsigned core, uint64_t ticks)
 }
 
 /* Called with interrupts masked. Nothing else would wake an idle core, so an alarm for now, or nearly, is seen to be
- * raised, and is asked for again if it was not. */
+ * raised, and is asked for again if it was not, each time twice as far ahead: an emulator takes long over a register. */
 IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
 {
     uint64_t ticks = deadline_us > (TICKS_NEVER >> 4) ? TICKS_NEVER : deadline_us << 4;
-    for (;;) {
+    for (uint32_t ahead = 2u * NEAR_TICKS;; ahead *= 2u) {
         target_load(core, ticks);
         uint64_t loaded = ticks_now();
         if (ticks > loaded + NEAR_TICKS) {
@@ -123,7 +123,7 @@ IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
             }
         } while (ticks_now() <= end);
         g_missed[core]++;
-        ticks = ticks_now() + 2u * NEAR_TICKS;
+        ticks = ticks_now() + ahead;
     }
 }
 
