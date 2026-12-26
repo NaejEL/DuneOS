@@ -5,7 +5,7 @@ and is caught when the run fails or times out. The unmutated images run first an
     python3 xtensa_mutants.py [--only N[,N]] [--list]
 
 Not here, because nothing on QEMU could catch it: the second read of the clock's low half, for a carry or another core's
-latch between the two halves.
+latch between the two halves; and disarming an alarm that has fired, which QEMU does by itself.
 """
 import argparse
 import os
@@ -56,7 +56,6 @@ M = [
     ("atomics without their bus setting", PORT, "    WSR(atomctl, 0x15u);\n", "", "bringup"),
     ("the clock keeps 32 bits", CHIP, "return (((uint64_t)hi << 32) | lo) >> 4;", "(void)hi; return (uint64_t)lo >> 4;", "contract"),
     ("the alarm keeps 32 bits", CHIP, "    R(TARGET_HI(core)) = (uint32_t)(ticks >> 32);\n", "    R(TARGET_HI(core)) = 0u;\n", "contract"),
-    ("the timer handler does not disarm", CHIP, "    g_deadline[c] = UINT64_MAX;\n    alarm_set(c, UINT64_MAX);\n    dsched_on_timer", "    dsched_on_timer", "contract"),
     ("both cores use core 0's alarm", CHIP, "    alarm_set(c, deadline_us);\n    BARRIER", "    alarm_set(0u, deadline_us);\n    BARRIER", "contract"),
     ("a directed interrupt goes to its sender", CHIP, "    R(FROM_CPU(core)) = 1u;\n", "    R(FROM_CPU(1u - core)) = 1u;\n", "bringup"),
     ("a directed interrupt is cleared after its handler", CHIP,
