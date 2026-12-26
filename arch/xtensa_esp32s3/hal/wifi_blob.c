@@ -25,9 +25,8 @@
     !CONFIG_ESP_WIFI_SOFTAP_SUPPORT
 #error "wifi_blob.c does not bring the radio up under this esp_wifi option (compare esp_wifi/src/wifi_init.c)"
 #endif
-#if CONFIG_SPIRAM
-_Static_assert(WIFI_CACHE_TX_BUFFER_NUM > 0, "with PSRAM the driver needs cache TX buffers");
-#endif
+_Static_assert(!(WIFI_FEATURE_CAPS & CONFIG_FEATURE_CACHE_TX_BUF_BIT) || WIFI_CACHE_TX_BUFFER_NUM > 0,
+               "cache TX buffers are on and there is none");
 WIFI_EVENTS_ASSERT_SDK();
 
 /* In the blob, and in no header. */
