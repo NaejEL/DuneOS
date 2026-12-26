@@ -1,7 +1,7 @@
 #pragma once
 
 #include <stdint.h>
-#include "esp_err.h"
+#include "duneos/sys_backend.h"
 #include "duneos/abi.h"
 #include "duneos/shellpipe.h"   /* duneos_shell_sink_fn */
 

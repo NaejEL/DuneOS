@@ -1,0 +1,76 @@
+# The first runs of DuneOS on an RP2350 board, with the -bench profile: `dbt shell script tests/board/rp2350-kernel.yaml`.
+description: The shell, files on /data, threads on two cores, an app that spins, a reboot that keeps /data.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ls /
+    status: 0
+    expect: ['^init\.yaml$', '^data$']
+  - kind: run
+    command: ps
+    status: 0
+    expect: ['usb_shell']
+  - kind: run
+    command: free
+    status: 0
+    expect: ['^Mem:']
+  - kind: run
+    command: cp /bin/usb_shell.dap /data/copy
+    status: 0
+    timeout: 60
+  - kind: run
+    command: sha256sum /bin/usb_shell.dap /data/copy
+    status: 0
+  - kind: run
+    command: test_posix_threads
+    timeout: 120
+    expect: ['checks, 0 failed']
+  - kind: run
+    command: test_posix_signals
+    timeout: 120
+    expect: ['checks, 0 failed']
+  - kind: run
+    command: test_posix_libc
+    timeout: 60
+    expect: ['checks, 0 failed']
+  - kind: run
+    command: test_spawn
+    timeout: 120
+    expect: ['checks, 0 failed']
+  - kind: run
+    command: test_float libm
+    timeout: 60
+    status: 0
+  - kind: run
+    command: test_float calls
+    timeout: 60
+    status: 0
+  - kind: run
+    command: test_float threads
+    timeout: 120
+    status: 0
+  # An app that spins costs its core's other apps half their time; the kernel and the shell go on.
+  - kind: run
+    command: test_hang &
+  - kind: run
+    command: sleep 12
+    timeout: 60
+  - kind: run
+    command: ps
+    status: 0
+    expect: ['test_hang']
+  - kind: run
+    command: service test_hang stop
+  - kind: run
+    command: for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do cp /bin/ls.dap /data/$i; rm /data/$i; done
+    timeout: 180
+  - kind: klog
+    save: rp2350-klog-before.txt
+  - kind: reboot
+    timeout: 60
+  - kind: run
+    command: sha256sum /bin/usb_shell.dap /data/copy
+    status: 0
+  - kind: klog
+    save: rp2350-klog-after.txt

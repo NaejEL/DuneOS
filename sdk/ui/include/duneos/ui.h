@@ -183,6 +183,16 @@ void ui_label(ui_t *ui, int x, int y, int w, const char *s,
 /* Full-width bar at the top showing centred title text. */
 void ui_titlebar(ui_t *ui, const char *title);
 
+/* Where the text of a bar at the top or the bottom of the screen starts, and how far from the right it ends: the
+ * theme's padding, and on a panel with rounded corners (board.yaml display.corner_radius) also what the corner hides
+ * at that height. `th` is ui_theme(ui). */
+#ifdef DUNEOS_DISPLAY_CORNER_RADIUS
+int ui_bar_side(const ui_t *ui);
+#define UI_BAR_SIDE(ui, th)  ui_bar_side(ui)
+#else
+#define UI_BAR_SIDE(ui, th)  ((th)->pad)
+#endif
+
 /* Full-width bar at the bottom showing left-aligned hint text. */
 void ui_statusbar(ui_t *ui, const char *text);
 

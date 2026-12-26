@@ -13,3 +13,6 @@
 [submodule "third_party/tinyusb"]
 	path = third_party/tinyusb
 	url = https://github.com/hathach/tinyusb
+[submodule "third_party/tlsf"]
+	path = third_party/tlsf
+	url = https://github.com/mattconte/tlsf

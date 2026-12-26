@@ -200,5 +200,5 @@ libc:
   - tgammaf
   - trunc
   - truncf
-# libgcc.a: the compiler's integer and soft-float arithmetic helpers.
-libgcc_pattern: '^__(?:[a-z]+)(?:[sd][fi]){1,2}[0-9]?$|^__(?:clz|ctz|popcount|bswap|ffs|parity)[sd]i[0-9]$'
+# libgcc.a: the compiler's integer and soft-float arithmetic helpers (__aeabi_* on Arm).
+libgcc_pattern: '^__(?:[a-z]+)(?:[sd][fi]){1,2}[0-9]?$|^__(?:clz|ctz|popcount|bswap|ffs|parity)[sd]i[0-9]$|^__aeabi_[a-z0-9_]+$'

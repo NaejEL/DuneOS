@@ -67,7 +67,7 @@
 #include "duneos/recv_wait.h"
 #include "drivers/pinmux.h"
 
-#include "esp_system.h"
+#include "duneos/sys_backend.h"
 #include "multi_heap.h"
 
 #include <errno.h>
@@ -405,7 +405,8 @@ typedef struct app_slot {
 
     /* Phase 20: crash recovery — set by exception/overflow/WDT handlers */
     bool                crashed;    /* prevents double-post from WDT on already-killed slot */
-    uint32_t            exc_cause;  /* Xtensa EXCCAUSE at crash */
+    uint8_t             exc_sig;    /* the signal Linux names the fault with */
+    uint32_t            exc_cause;  /* the CPU's own number for it */
     uint32_t            exc_pc;     /* PC at crash */
 
     /* SHELL-SPAWN-01: the record of the foreground child this instance is, set
@@ -908,6 +909,26 @@ static void app_task_entry(void *arg)
     duneos_supervisor_app_exited(0);
 }
 
+#if defined(CONFIG_IDF_TARGET_ARCH_XTENSA) || defined(CONFIG_DUNEOS_FAULT_EXIT)
+/* Landing pad after CPU exception recovery.
+ * The exception handler redirects frame->pc here before returning so that rfe
+ * resumes at this function with normal PS (INTLEVEL=0, no EXCM, task context).
+ *
+ * We notify the supervisor via osal_queue_send (not the from-ISR variant) because the
+ * exception fired at INTLEVEL=0 — we are in task context without the kernel
+ * lock.  On SMP, calling the from-ISR send from the exception handler (which
+ * only masks interrupts via INTLEVEL, not via the kernel spinlock) races with
+ * xTaskIncrementTick on the other core, which holds the kernel lock while
+ * iterating the delayed-task list.  That race leaves uxNumberOfItems=1 with
+ * self-referential list pointers, causing the next tick to read a phantom TCB
+ * and crash with LoadProhibited. */
+static void safe_app_exit(void)
+{
+    const app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
+    post_exit(duneos_sig_exit_code(slot ? slot->exc_sig : SIGSEGV), DUNEOS_END_FAULT);
+}
+#endif
+
 /* ----- Phase 20: Xtensa CPU exception handler ---------------------------- */
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
@@ -927,28 +948,6 @@ static const int s_exc_causes[] = {
     EXCCAUSE_INSTR_PROHIBITED,
 };
 #define NUM_EXC_CAUSES  ((int)(sizeof(s_exc_causes)/sizeof(s_exc_causes[0])))
-
-/* Landing pad after CPU exception recovery.
- * The exception handler redirects frame->pc here before returning so that rfe
- * resumes at this function with normal PS (INTLEVEL=0, no EXCM, task context).
- *
- * We notify the supervisor via osal_queue_send (not the from-ISR variant) because the
- * exception fired at INTLEVEL=0 — we are in task context without the kernel
- * lock.  On SMP, calling the from-ISR send from the exception handler (which
- * only masks interrupts via INTLEVEL, not via the kernel spinlock) races with
- * xTaskIncrementTick on the other core, which holds the kernel lock while
- * iterating the delayed-task list.  That race leaves uxNumberOfItems=1 with
- * self-referential list pointers, causing the next tick to read a phantom TCB
- * and crash with LoadProhibited. */
-static void safe_app_exit(void)
-{
-    const app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
-    int sig = SIGSEGV;
-    if (g_panic_abort) sig = SIGABRT;            /* an assert or abort() of the system libraries */
-    else if (slot && slot->exc_cause == EXCCAUSE_ILLEGAL) sig = SIGILL;
-    else if (slot && slot->exc_cause == EXCCAUSE_DIVIDE_BY_ZERO) sig = SIGFPE;
-    post_exit(duneos_sig_exit_code(sig), DUNEOS_END_FAULT);
-}
 
 static bool abort_walk(void *ctx, duneos_abort_frame_t *f)
 {
@@ -972,6 +971,12 @@ static void app_exception_handler(XtExcFrame *frame)
 
     if (slot && slot->active && !slot->crashed && in_task_context) {
         slot->crashed   = true;
+        /* g_panic_abort: an assert or abort() of the system libraries, which ends in an illegal
+         * instruction. */
+        slot->exc_sig   = g_panic_abort                               ? SIGABRT
+                        : frame->exccause == EXCCAUSE_ILLEGAL         ? SIGILL
+                        : frame->exccause == EXCCAUSE_DIVIDE_BY_ZERO  ? SIGFPE
+                                                                      : SIGSEGV;
         slot->exc_cause = frame->exccause;
         slot->exc_pc    = frame->pc;
         osal_panic_print("[KERN] app '%s' exception cause=%lu PC=0x%08lx — killing\n",
@@ -1086,6 +1091,23 @@ static void exc_handlers_on_other_cores(void)
 }
 
 #endif /* CONFIG_IDF_TARGET_ARCH_XTENSA */
+
+#ifdef CONFIG_DUNEOS_FAULT_EXIT
+/* From the fault handler of an architecture that can change where the task goes on: an app's task is marked
+ * crashed and leaves through the returned function, its status 128 + `sig`; NULL when the fault is the kernel's. */
+void (*duneos_supervisor_fault_exit(uint32_t cause, uint32_t pc, int sig))(void)
+{
+    app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
+    if (!slot || !slot->active || slot->crashed) return NULL;
+    slot->crashed   = true;
+    slot->exc_sig   = (uint8_t)sig;
+    slot->exc_cause = cause;
+    slot->exc_pc    = pc;
+    osal_panic_print("[KERN] app '%s' exception cause=%lu PC=0x%08lx — killing\n",
+                     slot->name, (unsigned long)cause, (unsigned long)pc);
+    return safe_app_exit;
+}
+#endif
 
 /* ----- Phase 20: FreeRTOS stack overflow hook ---------------------------- */
 
@@ -1272,7 +1294,7 @@ static void wdt_timer_cb(void *arg)
             s_limbo          = false;
         } else if (duneos_recover_limbo_expired(s_limbo_since_ms, now, false)) {
             osal_panic_print("[KERN] handoff: no app could be brought back — restarting\n");
-            esp_restart();
+            duneos_sys_restart();
         }
     }
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next) slot_watch(s, now);

@@ -17,14 +17,17 @@ so `unsupported_relocs` reports them here, on the PC, before the image ships.
 
 import struct
 
+EM_ARM = 40
 EM_XTENSA = 94
 EM_RISCV = 243
 SHT_NOBITS = 8
 SHT_RELA = 4
+SHT_REL = 9
 SHT_NULL = 0
 EHDR_SIZE = 52
 SHDR_SIZE = 40
 RELA_SIZE = 12
+REL_SIZE = 8
 
 # Mirrors the width switch in kernel/duneos_loader/src/loader.c; the test
 # derives the set from that file and fails when the two drift apart.
@@ -39,6 +42,8 @@ IGNORED_RELOCS = frozenset({0, 11})  # R_XTENSA_NONE, R_XTENSA_ASM_EXPAND
 # linker hints NONE/RELAX/ALIGN included; the test derives the set from that file. The loader
 # refuses an image carrying any other (LOADER-02).
 RISCV_ACCEPTED_RELOCS = frozenset({0, 1, 16, 17, 18, 19, 23, 24, 25, 26, 27, 28, 43, 44, 45, 51})
+# Every type arm_reloc_apply() in arch/arm_cortex_m/reloc/loader_reloc_arm.c handles, NONE and V4BX included.
+ARM_ACCEPTED_RELOCS = frozenset({0, 2, 3, 10, 30, 38, 40, 47, 48})
 
 SHF_ALLOC = 2
 SHT_SYMTAB = 2
@@ -218,16 +223,18 @@ def unsupported_relocs(data: bytes, accepted=None):
     refuse: a type outside `accepted` in a section it loads (SHF_ALLOC and a
     .text/.literal/.rodata/.data/.bss name, as duneos_elf_classify_section).
     `accepted` defaults to the set of the image's machine. Empty for an image
-    that is not a little-endian Xtensa or RISC-V ET_REL."""
+    that is not a little-endian Xtensa, RISC-V or Arm ET_REL."""
     if (len(data) < EHDR_SIZE or data[:4] != b"\x7fELF" or data[4] != 1
             or data[5] != 1):
         return []
     etype, machine = struct.unpack_from("<HH", data, 0x10)
-    if etype != 1 or machine not in (EM_XTENSA, EM_RISCV):
+    if etype != 1 or machine not in (EM_XTENSA, EM_RISCV, EM_ARM):
         return []
     if accepted is None:
-        accepted = (RISCV_ACCEPTED_RELOCS if machine == EM_RISCV
-                    else APPLIED_RELOCS | IGNORED_RELOCS)
+        accepted = {EM_RISCV: RISCV_ACCEPTED_RELOCS, EM_ARM: ARM_ACCEPTED_RELOCS}.get(
+            machine, APPLIED_RELOCS | IGNORED_RELOCS)
+    # Arm keeps the addend in the place (REL), the two others beside it (RELA).
+    rel_type, rel_size = (SHT_REL, REL_SIZE) if machine == EM_ARM else (SHT_RELA, RELA_SIZE)
     shdrs = _shdrs(data)
     strsh, = struct.unpack_from("<H", data, 0x32)
     stroff = shdrs[strsh][4] if strsh < len(shdrs) else 0
@@ -239,13 +246,13 @@ def unsupported_relocs(data: bytes, accepted=None):
     bad = []
     for sh in shdrs:
         typ, size, off, entsize, info = sh[1], sh[5], sh[4], sh[9], sh[7]
-        if typ != SHT_RELA or entsize != RELA_SIZE or info >= len(shdrs):
+        if typ != rel_type or entsize != rel_size or info >= len(shdrs):
             continue
         target = shdrs[info]
         tname = name(target)
         if not (target[2] & SHF_ALLOC and tname.startswith(_LOADED_PREFIXES)):
             continue
-        for e in range(off, off + size - RELA_SIZE + 1, RELA_SIZE):
+        for e in range(off, off + size - rel_size + 1, rel_size):
             r_offset, rinfo = struct.unpack_from("<II", data, e)
             if (rinfo & 0xFF) not in accepted:
                 bad.append((rinfo & 0xFF, tname.decode("ascii", "replace"),

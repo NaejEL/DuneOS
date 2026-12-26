@@ -171,6 +171,14 @@ def load_plugin(sdk: str):
     return module
 
 
+def drive_plugin(board_name: str):
+    """The plugin of a board that is written through its boot drive, None for one with a serial flasher."""
+    if _board_yaml_path(board_name) is None:
+        return None
+    plugin = load_plugin((_read_board_yaml(board_name).get("board") or {}).get("sdk", "esp-idf"))
+    return plugin if getattr(plugin, "FLASHES_BY_DRIVE", False) else None
+
+
 def get_board_plugin():
     """Return (plugin, arch, cpu, board_cfg) for the active board.
 

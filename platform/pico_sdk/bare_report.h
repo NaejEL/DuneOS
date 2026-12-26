@@ -57,6 +57,7 @@ void bare_kept_state_clear(void);
 void bare_report_store(const bare_report_t *r);
 /* Returns 1 and copies the record out when a valid one was kept; the record is then cleared. */
 int bare_report_take(bare_report_t *out);
+int bare_report_pending(void);
 void bare_kept_state_store(const bare_kept_state_t *s);
 int bare_kept_state_load(bare_kept_state_t *out);
 uint32_t bare_report_checksum(const void *p, unsigned words);

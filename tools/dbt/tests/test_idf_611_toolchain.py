@@ -229,6 +229,8 @@ def test_fatfs_buffers_stay_where_6_0_put_them(regenerated_root):
     seen = set()
     for fragment in sorted((regenerated_root / "boards").glob("*/sdkconfig.board")):
         got = declared_config([regenerated_root / "sdkconfig.defaults", fragment])
+        if not (fragment.parent / "idf_target.txt").exists():
+            continue    # not an ESP-IDF board
         psram = got["CONFIG_SPIRAM"]
         assert got["CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS"] == psram, fragment.parent.name
         seen.add(psram)
@@ -254,6 +256,8 @@ def test_a_chip_without_a_radio_takes_the_radio_settings_of_sdkconfig_defaults(r
     p4 = []
     for fragment in sorted((regenerated_root / "boards").glob("*/sdkconfig.board")):
         got = declared_config([fragment])
+        if not (fragment.parent / "idf_target.txt").exists():
+            continue    # not an ESP-IDF board
         if (fragment.parent / "idf_target.txt").read_text().strip() != "esp32p4":
             assert not any(k.startswith("CONFIG_WIFI_RMT_") for k in got), fragment.parent.name
             continue

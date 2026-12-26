@@ -148,7 +148,7 @@ def discover(root: Path = REPO_ROOT) -> dict:
                      if p["board"] not in boards)
 
     build_profiles = []
-    for board in sorted(buildable):
+    for board in sorted(buildable - set(arm_boards)):   # the Arm job builds those
         # Most apps wins; ties go to the alphabetically first name so the
         # emitted matrix is stable across runs and machines, which a set or a
         # dict-order pick would not be.

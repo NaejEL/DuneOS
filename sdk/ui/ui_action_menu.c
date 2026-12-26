@@ -4,6 +4,7 @@
  */
 
 #include "duneos/ui_action_menu.h"
+#include "duneos/ui_step.h"
 
 void ui_action_menu_init(ui_action_menu_t *m, int x, int y, int w, int h,
                          const char *title, const ui_action_t *items, int count)
@@ -18,8 +19,8 @@ void ui_action_menu_init(ui_action_menu_t *m, int x, int y, int w, int h,
 
 static int move(ui_action_menu_t *m, int by)
 {
-    int to = m->sel + by;
-    if (to < 0 || to >= m->count) return UI_ACTION_MENU_NONE;
+    int to = ui_step(m->sel, by, m->count);
+    if (to == m->sel) return UI_ACTION_MENU_NONE;
     m->sel = to;
     return UI_ACTION_MENU_MOVED;
 }

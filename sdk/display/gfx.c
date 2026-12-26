@@ -527,12 +527,16 @@ void gfx_flush(gfx_ctx_t *ctx)
 void gfx_region(gfx_ctx_t *ctx, int x, int y, int w, int h)
 {
     if (!ctx || ctx->in_frame) return;
-    if (ctx->buf && !IS_FB0(ctx)) { gfx_flush(ctx); return; }
-    if (!IS_FB0(ctx)) return;
+    if (!IS_FB0(ctx) && !(ctx->buf && IS_DISP(ctx))) return;
     int x1 = x < 0 ? 0 : x, y1 = y < 0 ? 0 : y;
     int x2 = x + w > ctx->width ? ctx->width : x + w;
     int y2 = y + h > ctx->height ? ctx->height : y + h;
     if (x1 >= x2 || y1 >= y2) return;
+    if (IS_DISP(ctx)) {   /* whole rows: they are contiguous in the buffer, one window for all of them */
+        disp_write_area(ctx->disp, 0, (uint16_t)y1, ctx->width, (uint16_t)(y2 - y1),
+                        ctx->buf + (size_t)y1 * ctx->width);
+        return;
+    }
     /* A back-buffer holds the rectangle: only its rows go to the kernel buffer,
      * not the whole screen. */
     for (int row = ctx->buf ? y1 : y2; row < y2; row++)

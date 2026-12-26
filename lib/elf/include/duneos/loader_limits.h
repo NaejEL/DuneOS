@@ -29,6 +29,7 @@
  * for, since no CONFIG_* is defined off-target. */
 #define DUNEOS_LOADER_MACHINE_XTENSA EM_XTENSA
 #define DUNEOS_LOADER_MACHINE_RISCV  EM_RISCV
+#define DUNEOS_LOADER_MACHINE_ARM    EM_ARM
 
 /*
  * Whether a directory entry is a candidate app binary for duneos_loader_scan().

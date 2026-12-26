@@ -24,7 +24,9 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
-- Boards: Guition JC4880P443C (ESP32-P4: screen, touch, SD, audio, WiFi through its ESP32-C6) and M5Stack Core.
+- DuneOS runs on two RP2350 boards from Waveshare, on its own scheduler, with the launcher and the shell over USB: touch on the 2.8 inch one, the BOOT key as the only button on the 1.47 inch one.
+- Boards: Guition JC4880P443C (ESP32-P4: screen, SD, audio, WiFi through its ESP32-C6), M5Stack Core and LilyGO T-Watch 2020 V1.
+- Touch screens: tap, swipe and long press drive every app, and the launcher follows the finger.
 - Deep sleep and wake locks: `/dev/power` and the `power` command.
 - Access point, addressing and DHCP: `hostapd`, `dnsmasq`, `ifup`.
 - `/bin/sh` scripts: jobs, functions, positional parameters, subshells.

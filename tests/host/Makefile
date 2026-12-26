@@ -38,6 +38,8 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 
 # SCHED-02
 TESTS += test_bare_image
+# The kernel without ESP-IDF
+TESTS += test_reloc_arm test_multi_heap test_boot_record
 # MEASURE-01
 TESTS += test_measure
 
@@ -72,6 +74,12 @@ TESTS += test_share_path
 
 # PINMUX-01
 TESTS += test_pinmux test_drv_i2c_ungrouped
+
+# The AXP202 power chip: its driver, its battery backend
+TESTS += test_axp202 test_axp202_battery
+
+# Touch: controller, event ring, gestures; the carousel under a finger
+TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_btn_click test_ui_statusbar_round test_ui_one_way test_spidev_msg_words test_ui_carousel_drag test_evtest_fmt_touch
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -350,6 +358,12 @@ test_ui_carousel_dirty: test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    theme_model.c -o $@
 
+test_ui_carousel_drag: test_ui_carousel_drag.c $(ROOT)/sdk/ui/ui_carousel.c theme_model.c theme_model.h \
+                       $(ROOT)/sdk/ui/ui_themes.c $(ROOT)/sdk/ui/include/duneos/ui_carousel.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/sdk/image/include -I$(KINC) test_ui_carousel_drag.c $(ROOT)/sdk/ui/ui_carousel.c \
+	    theme_model.c -o $@
+
 # TEMBED-UI-02: dlog's SD-only path, from the SHIPPED sdk/log/dlog.c (included).
 test_dlog: test_dlog.c $(ROOT)/sdk/log/dlog.c $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/dlog.h \
            $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
@@ -368,6 +382,10 @@ test_gfx_backends: test_gfx_backends.c $(ROOT)/sdk/display/gfx_backends.h \
                    $(ROOT)/sdk/display/gfx_priv.h tassert.h nofb0/_board.h
 	$(CC) $(CFLAGS) -Inofb0 -I$(ROOT)/sdk/display -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_backends.c -o $@
+
+test_ui_one_way: test_ui_one_way.c $(ROOT)/sdk/ui/ui_action_menu.c $(ROOT)/sdk/ui/include/duneos/ui_step.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_INPUT_ONE_WAY=1 -I$(ROOT)/sdk/ui/include -I$(KINC) test_ui_one_way.c \
+	    $(ROOT)/sdk/ui/ui_action_menu.c -o $@
 
 test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
                      $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \
@@ -1119,6 +1137,11 @@ test_ui_statusbar: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk
                    $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
+test_ui_statusbar_round: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk/ui/ui.c \
+                   theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+                   $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
+	$(CC) $(CFLAGS) -Wno-unused-function -DDUNEOS_DISPLAY_CORNER_RADIUS=23 -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
 
 # BALA-01: the gauge widgets' placement and their rectangle, from the shipped sources.
 test_ui_gauge: test_ui_gauge.c $(ROOT)/sdk/ui/ui_gauge.c $(ROOT)/sdk/ui/include/duneos/ui_gauge.h \
@@ -1171,6 +1194,11 @@ test_spidev_abi: test_spidev_abi.c $(KINC)/duneos/spidev.h tassert.h
 test_spidev_msg: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
                  $(KINC)/duneos/spidev.h tassert.h
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
+	    $(DRV_DIR)/spidev_msg.c -o $@
+
+test_spidev_msg_words: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
+                 $(KINC)/duneos/spidev.h tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_SPI_WORDS=1 -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
 	    $(DRV_DIR)/spidev_msg.c -o $@
 
 test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
@@ -2042,6 +2070,32 @@ test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/inc
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c -o $@
 
+# The AXP202 driver behind /dev/i2c-0, and its battery backend, from the shipped sources.
+test_axp202: test_axp202.c $(KSRC)/drivers/power/drv_axp202.c $(wildcard $(KSRC)/drivers/power/*axp202*) \
+             $(KSRC)/drivers/drv_i2c.c stubs_axp202/board_config.h tassert.h
+	$(CC) $(CFLAGS) -include stubs_axp202/board_config.h -Istubs_axp202 -I$(KINC) -I$(KSRC)/drivers \
+	    test_axp202.c -o $@
+
+test_axp202_battery: test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c \
+                     $(ROOT)/sdk/sensor/include/duneos/battery.h stubs_ip5306/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
+	    test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c -o $@
+
+test_btn_click: test_btn_click.c $(KSRC)/drivers/input/btn_click.c $(KSRC)/drivers/input/btn_click.h tassert.h
+	$(CC) $(CFLAGS) -I$(KSRC)/drivers test_btn_click.c $(KSRC)/drivers/input/btn_click.c -o $@
+
+TOUCH_SHARED := $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_bus.c
+test_touch_ft6236 test_touch_cst3530: test_touch_%: test_touch_%.c $(KSRC)/drivers/input/touch_%.c $(TOUCH_SHARED) \
+                   $(KSRC)/drivers/input/input_work.h $(KSRC)/drivers/input/touch_bus.h stubs_touch/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_touch -I$(KINC) -I$(KSRC)/drivers $< $(TOUCH_SHARED) -o $@
+
+test_touch: test_touch.c $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_point.h \
+            $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/input/include/duneos/input.h \
+            $(ROOT)/sdk/ui/ui_vkbd.c $(KINC)/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(KINC) -I$(KSRC)/drivers/input -I$(ROOT)/sdk/input/include \
+	    -I$(ROOT)/sdk/ui/include test_touch.c $(KSRC)/drivers/input/touch_point.c \
+	    $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/ui/ui_vkbd.c -o $@
+
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \
                  tassert.h
@@ -2237,6 +2291,22 @@ test_reloc_riscv: test_reloc_riscv.c $(ROOT)/arch/riscv32/reloc/loader_reloc_ris
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/riscv32/reloc test_reloc_riscv.c \
 	    $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.c -o $@
 
+test_reloc_arm: test_reloc_arm.c $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c \
+                $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.h $(ELF_HDR) tassert.h
+	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/arm_cortex_m/reloc test_reloc_arm.c \
+	    $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c -o $@
+
+POSIX_LAYER := $(ROOT)/kernel/duneos_posix
+test_multi_heap: test_multi_heap.c $(wildcard $(POSIX_LAYER)/src/*heap*) $(POSIX_LAYER)/src/tlsf_quiet.c \
+                 $(POSIX_LAYER)/include/multi_heap.h $(ROOT)/third_party/tlsf/tlsf.c tassert.h
+	$(CC) $(CFLAGS) -w -iquote $(POSIX_LAYER)/include -iquote $(POSIX_LAYER)/src -I$(ROOT)/third_party/tlsf test_multi_heap.c \
+	    $(POSIX_LAYER)/src/multi_heap.c $(POSIX_LAYER)/src/list_heap.c $(POSIX_LAYER)/src/tlsf_quiet.c -o $@
+
+PICO_KERNEL := $(ROOT)/platform/pico_sdk/kernel
+test_boot_record: test_boot_record.c $(PICO_KERNEL)/boot_record.c $(PICO_KERNEL)/boot_record.h tassert.h
+	$(CC) $(CFLAGS) -I$(PICO_KERNEL) -I$(ROOT)/platform/pico_sdk -I$(ROOT)/arch/rp2350/hal \
+	    -I$(ROOT)/tests/host/sched/rp2350_chip test_boot_record.c $(PICO_KERNEL)/boot_record.c -o $@
+
 # NET-RAM-01: the network memory ledger from its shipped source, with klog and then with the
 # kernel silenced (the record must not depend on klog_d); `free`'s formatting unit; the probe app's
 # pure unit. The ledger's own file is a scratch path of the test (NETMEM_FILE).
@@ -2383,6 +2453,9 @@ test_du_walk: test_du_walk.c $(L2)/du/du_walk.c $(L2)/du/du_walk.h tassert.h
 
 test_evtest_fmt: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
+
+test_evtest_fmt_touch: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
 
 test_route_fmt: test_route_fmt.c $(L2)/route/route_fmt.c $(L2)/route/route_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/route test_route_fmt.c $(L2)/route/route_fmt.c -o $@

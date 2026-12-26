@@ -299,3 +299,16 @@ dependencies:
     consumers: ["platform/pico_sdk/**"]
     port_layer: ["platform/pico_sdk/**"]
     switch: vendored everywhere already (the commit pico-sdk 2.3.1 pins; the ESP-IDF boards use esp_tinyusb instead)
+
+  - name: tlsf
+    class: A
+    upstream: https://github.com/mattconte/tlsf
+    version: "3.2"
+    commit: 046e3031054492dde4d9ff4b2e2e4a2bc61afdc4
+    license: BSD-3-Clause
+    notice: LICENSES/BSD-3-Clause.txt
+    patches: none
+    path: third_party/tlsf
+    consumers: ["kernel/duneos_posix/**"]
+    port_layer: ["kernel/duneos_posix/src/multi_heap.c", "kernel/duneos_posix/src/tlsf_quiet.c"]
+    switch: none; ESP-IDF's boards use the TLSF of its heap component

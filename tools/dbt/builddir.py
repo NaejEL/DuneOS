@@ -13,6 +13,10 @@ def kernel_build_dir(board: str, variant: str | None = None) -> Path:
     return constants.DUNEOS_ROOT / name
 
 
+def board_of(build_dir: Path) -> str:
+    return build_dir.name.removeprefix("build-").split(".")[0]
+
+
 def kernel_sdkconfig(board: str, variant: str | None = None) -> Path:
     return kernel_build_dir(board, variant) / "sdkconfig"
 

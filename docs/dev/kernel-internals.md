@@ -241,15 +241,16 @@ task before unloading its code.
 - **Software WDT** — `wdt_timer_cb()` runs every 500 ms in the timer-daemon
   task (deliberately not on the supervisor, to keep it off the delayed-task
   list). A slot whose `wdt_timeout_ticks` elapsed since its last
-  `duneos_wdt_reset()` is killed with code `DUNEOS_EXIT_WDT`.
+  `duneos_wdt_reset()` is killed with status 137 (SIGKILL).
 - **Stack overflow** — the RTOS hook (`vApplicationStackOverflowHook()`, in
   `osal_freertos.c`) fires from tick ISR context on canary corruption and calls
   the supervisor's handler, registered through `osal_set_stack_overflow_handler`,
-  which posts `DUNEOS_EXIT_STACK_OVF`. A kernel task overflow (handler declines)
+  which posts status 139 (SIGSEGV). A kernel task overflow (handler declines)
   still aborts.
 - **CPU exception (Xtensa)** — `app_exception_handler()` is installed per-core
   for a set of fault causes. If the fault was in app task context it records the
-  cause/PC, redirects the frame to a landing pad and recovers; a kernel-context
+  cause/PC, redirects the frame to a landing pad and recovers, with the status Linux gives
+  (139, 132, 134 or 136); a kernel-context
   fault prints cause/PC/VADDR once and aborts (re-entry guarded, because
   `esp_system_abort()` itself raises an intercepted cause).
 

@@ -32,7 +32,7 @@
 #include <sys/select.h>
 
 #include "duneos/task.h"
-#include "esp_system.h"
+#include "duneos/sys_backend.h"
 
 #ifdef CONFIG_DUNEOS_DRV_WIFI
 #include "duneos/wifi.h"
@@ -1281,8 +1281,8 @@ static const duneos_symbol_t s_symbol_table[] = {
     /* ------------------------------------------------------------------ */
     /* System                                                              */
     /* ------------------------------------------------------------------ */
-    SYM("esp_restart",           esp_restart               ),
-    SYM("esp_get_free_heap_size", esp_get_free_heap_size    ),
+    SYM("esp_restart",           duneos_sys_restart        ),
+    SYM("esp_get_free_heap_size", duneos_sys_free_heap      ),
     SYM("duneos_meminfo",        duneos_meminfo            ),
     SYM("duneos_meminfo_exec_split", duneos_meminfo_exec_split),
 

@@ -68,7 +68,11 @@ def test_the_common_files_compile_with_the_pinned_riscv_compiler(neutral_tools, 
         includes = [f"-I{d}" for d in (header_dir, REPO_ROOT / "boards" / board, REPO_ROOT / "arch/rp2350/hal", REPO_ROOT / "platform/pico_sdk",
                                        REPO_ROOT / "lib/sched/include", REPO_ROOT / "lib/sched",
                                        REPO_ROOT / "arch/rp2350/sched", REPO_ROOT / "arch/rp2350/sched/include",
-                                       REPO_ROOT / "arch/riscv_hazard3/sched/include")]
+                                       REPO_ROOT / "arch/riscv_hazard3/sched/include",
+                                       # arch/rp2350/kernel is the kernel's.
+                                       REPO_ROOT / "kernel/duneos_kernel/include/duneos/backend/dsched",
+                                       REPO_ROOT / "kernel/duneos_kernel/include", REPO_ROOT / "lib/sha256/include",
+                                       REPO_ROOT / "platform/pico_sdk/include")]
         # After the compiler's own: the SDK carries a <stdatomic.h> of its own that must not shadow it.
         includes += [f"-idirafter{d}" for d in _pico_image.sdk_include_dirs(sdk)]
         for src in sources:

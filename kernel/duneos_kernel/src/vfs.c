@@ -13,7 +13,6 @@
 
 #include "duneos/hal_flash.h"
 #include "duneos/osal.h"
-#include "duneos/vfs_fat.h"
 #include "duneos/vfs_lfs.h"
 #include "duneos/vfs_posix.h"
 #include "board_config.h"
@@ -22,6 +21,8 @@
 #define DUNEOS_SD_SDMMC 0
 #endif
 
+#ifdef ESP_PLATFORM
+#include "duneos/vfs_fat.h"
 #include "driver/spi_master.h"
 #if DUNEOS_SD_SDMMC
 #include "driver/sdmmc_host.h"
@@ -33,6 +34,7 @@
 #include "sd_protocol_defs.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#endif
 
 #include "board_info.h"
 

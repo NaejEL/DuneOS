@@ -16,6 +16,10 @@ void btn_irq_sleep_leave(void);
 bool btn_irq_wake_active(void);
 #endif
 
+#ifdef CONFIG_DUNEOS_DRV_INPUT_BOOT_KEY
+void btn_boot_start(void);
+#endif
+
 static input_sleep_t s_sleep;
 static bool          s_started;
 
@@ -27,6 +31,9 @@ void input_sources_start(bool safe_boot)
     input_sleep_init(&s_sleep, safe_boot);
 #ifdef DUNEOS_BTN_GPIO_COUNT
     btn_irq_start();
+#endif
+#ifdef CONFIG_DUNEOS_DRV_INPUT_BOOT_KEY
+    btn_boot_start();
 #endif
 }
 

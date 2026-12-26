@@ -46,7 +46,13 @@ third_party/picolibc   PicoLibc     BSD-3-Clause
                        authors (licenses per file: third_party/picolibc/
                        COPYING.picolibc). Git submodule, unpatched; built by
                        dbt into the libc that apps link (tools/dbt/applibc.py).
-                       The kernel's libc is ESP-IDF's own PicoLibc.
+                       The kernel's libc is ESP-IDF's own PicoLibc on its chips
+                       and this one elsewhere.
+
+third_party/tlsf       TLSF         BSD-3-Clause
+                       Copyright (c) 2006-2016, Matthew Conte. Git submodule,
+                       unpatched; the kernel's heap on a platform without
+                       ESP-IDF (kernel/duneos_posix).
 
 third_party/freertos-kernel  FreeRTOS-Kernel  MIT
                        Copyright (c) Amazon.com, Inc. or its affiliates. Git
@@ -65,14 +71,14 @@ third_party/nanosvg    NanoSVG      zlib
 
 third_party/tinyusb    TinyUSB      MIT
                        Copyright (c) 2018, hathach (tinyusb.org). Git submodule,
-                       unpatched (0.18.0); compiled into the bare image of the
+                       unpatched (0.18.0); compiled into the images of the
                        RP2350 only (platform/pico_sdk), never into an ESP-IDF
                        kernel, which uses esp_tinyusb.
 
 pico-sdk 2.3.1         Raspberry Pi Pico SDK  BSD-3-Clause
                        Copyright (c) 2020 Raspberry Pi (Trading) Ltd. Not in the
                        tree: fetched and pinned by dbt (tools/dbt/toolchain/
-                       pins.yaml); the bare image of the RP2350 compiles its
+                       pins.yaml); the images of the RP2350 compile its
                        register headers and a few clock files.
 
 third_party/DEPENDENCIES.yaml

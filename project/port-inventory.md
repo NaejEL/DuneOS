@@ -40,10 +40,13 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/api.h` | api | abi | keep | table members `esp_restart` and `esp_get_free_heap_size`; both exist on the P4 |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h` | api, inc, rtos | OSAL | keep | the ESP-IDF flavour of what `osal.h` leaves to the backend (`portMUX_TYPE`, the inline hot-path wrappers); the kernel component puts it ahead of `include/` on its path |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h` | api, cfg, inc, rtos | OSAL | keep | what the standard-API part takes from ESP-IDF: header names, stack depth in bytes, the ISR test, the abort, the core count |
+| `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/sys_backend.h` | api, inc | none | keep | the ESP-IDF names behind the kernel's few system calls: restart, free heap, memory a reset keeps, the ROM print, an error line |
 | `kernel/duneos_kernel/include/duneos/heap_map.h` | isa | none | keep | the S3 idle-RAM policy: the chip name in the plan, nothing else; header-only so a host test runs it |
+| `kernel/duneos_kernel/include/duneos/sys_backend.h` | api | none | keep | the same calls on every other platform; it keeps the `ESP_ERR_*` values the loader uses inside |
+| `kernel/duneos_kernel/include/duneos/vfs.h` | cfg | none | keep | the SD card type is ESP-IDF's there and opaque elsewhere |
 | `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
 | `kernel/duneos_kernel/sources.cmake` | cfg, isa | arch.cmake | keep | the source list of the kernel; the measurement kernel's `measure_hi5.S` is added only on Xtensa |
-| `kernel/duneos_kernel/src/api.c` | api, inc | abi | keep | `esp_err_t` in the loader entry points |
+| `kernel/duneos_kernel/src/api.c` | api | abi | keep | `esp_err_t` in the loader entry points |
 | `kernel/duneos_kernel/src/diag/cpu_trial.c` | api, inc | none | keep | `esp_pm_configure` for the 240 MHz dynamic-frequency trial; compiled only into that build |
 | `kernel/duneos_kernel/src/diag/measure.c` | api, cfg, inc, isa, rtos | none | retarget | the measurement build: ESP-IDF timer, GPIO and flash hooks; the level-5 sampler is Xtensa-only, so the RISC-V build keeps only the timer-lateness latency |
 | `kernel/duneos_kernel/src/diag/osal_conformance_target.c` | api, inc, rtos | OSAL | retarget | the OSAL conformance run on a board (never in a shipped image): it seeds faults into the FreeRTOS backend and reaches its diagnostics hooks, so a second backend needs its own seeds |
@@ -64,8 +67,6 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c` | api, inc | none | keep | SD sector callbacks |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c` | api, inc | none | keep | |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h` | inc | none | keep | |
-| `kernel/duneos_kernel/src/klog.c` | api, inc | none | keep | `esp_rom_install_channel_putc`; ROM printf exists on the P4 |
-| `kernel/duneos_kernel/src/liveness_guard.c` | api, inc | none | keep | `esp_restart` and `IRAM_ATTR` |
 | `kernel/duneos_kernel/src/osal_freertos.c` | rtos | OSAL | keep | the FreeRTOS backend, standard-API part: upstream FreeRTOS-Kernel's calls only (the host conformance run builds it on the GCC/Posix port); a port supplies `duneos/osal_backend.h`, `duneos/osal_freertos_port.h` and the allocator; 16-byte stack alignment holds on RISC-V |
 | `kernel/duneos_kernel/src/osal_freertos_esp.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend, Espressif part: core pinning, `heap_caps`, `esp_timer`, the idle-hook table, pthread keys, the task-watchdog record |
 | `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-29 | `#ifndef ESP_PLATFORM` host backend |
@@ -75,7 +76,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/vfs_socket.h` | inc | none | keep | the socket bridge's header (lwIP types), included only by the bridge and `symbols.c` |
 | `kernel/duneos_kernel/src/vfs/vfs_socket.c` | inc | none | keep | sockets as native fds (VFS-NATIVE-01 S3): the one file that calls lwIP's socket functions and wraps the netconn callback; same lwIP API on the P4 |
 | `kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c` | cfg, inc | none | keep | compile-time freeze of `duneos/socket.h` against the compiled lwIP (NET-LWIP-01 P4); the P4 build must pass it too |
-| `kernel/duneos_kernel/src/vfs.c` | api, inc | none | keep | the SD card bring-up, SPI or SDMMC per board by the generated `DUNEOS_SD_SDMMC` (`sdspi_host_init_device` or `sdmmc_host_init_slot` and the on-chip LDO `sd_pwr_ctrl_new_on_chip_ldo`, which the board declares in `sd_card.ldo_chan`; then `sdmmc_card_init`, `sdmmc_read_sectors`/`sdmmc_write_sectors` for the label) and the SPI bus; the file systems are native since VFS-NATIVE-01 S4 (`vfs/vfs_lfs.c`, `vfs/vfs_fat.c`) and none of it calls `esp_vfs_fat_*` or `esp_vfs_littlefs_*`. None of eject, remount or format frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
+| `kernel/duneos_kernel/src/vfs.c` | api, cfg, inc | none | keep | the SD card bring-up, SPI or SDMMC per board by the generated `DUNEOS_SD_SDMMC` (`sdspi_host_init_device` or `sdmmc_host_init_slot` and the on-chip LDO `sd_pwr_ctrl_new_on_chip_ldo`, which the board declares in `sd_card.ldo_chan`; then `sdmmc_card_init`, `sdmmc_read_sectors`/`sdmmc_write_sectors` for the label) and the SPI bus; the file systems are native since VFS-NATIVE-01 S4 (`vfs/vfs_lfs.c`, `vfs/vfs_fat.c`) and none of it calls `esp_vfs_fat_*` or `esp_vfs_littlefs_*`. None of eject, remount or format frees the SPI bus. `sd_admin.c` and `drv_sdctl.c` are IDF-free |
 | `kernel/duneos_kernel/src/vfs/vfs_fat.c` | api | none | keep | FatFS's own core (`f_*`) and `ff_diskio_*` over the SD card; no `vfs_fat.c` of ESP-IDF. A P4 board with an SD card keeps it as is |
 | `kernel/duneos_kernel/src/vfs_dev.c` | cfg | none | keep | the native devfs backend (VFS-NATIVE-01 S2, no `esp_vfs`); `CONFIG_ESP_CONSOLE_USB_CDC` gates the CDC node |
 | `kernel/duneos_kernel/src/vfs_poll.c` | cfg | none | keep | `ESP_PLATFORM` split around the device entry point; the translation is pure |
@@ -86,7 +87,7 @@ port needs it (Phase 29, the first target on another SDK).
 | --- | --- | --- | --- | --- |
 | `kernel/duneos_loader/CMakeLists.txt` | cfg, isa | none | keep | `idf_component_register` |
 | `kernel/duneos_loader/Kconfig` | cfg, isa | none | retarget | exec-pool options `depends on IDF_TARGET_ARCH_XTENSA`; add the RISC-V arm |
-| `kernel/duneos_loader/include/duneos/loader.h` | api, inc | abi | keep | `esp_err_t` in the public API |
+| `kernel/duneos_loader/include/duneos/loader.h` | api | abi | keep | `esp_err_t` in the public API |
 | `kernel/duneos_loader/src/captured_stdout.c` | api | none | keep | `esp_err_t` mapping |
 | `kernel/duneos_loader/src/loader.c` | api, cfg, inc, isa | arch-ops | extract | Xtensa relocs and `apply_slot0_op` to `loader_reloc_xtensa.c`, the RISC-V relocation arithmetic is already `arch/riscv32/reloc/loader_reloc_riscv.c`; the P4 runs loaded code from the data pool and writes it back and invalidates the instruction cache (`load_commit_exec`), the board run is open |
 
@@ -172,6 +173,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 | `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
 | `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |
+| `platform/pico_sdk/kernel/usb_cdc.c` | inc | none | keep | the RP2350 kernel's `/dev/ttyGS0`, against TinyUSB's `tusb.h`; not ESP-IDF |
 
 ## dbt and bspgen
 
@@ -207,6 +209,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/toolchain/_esp_idf_env.py` | cfg, isa, tool | toolchain-plugin | retarget | ESP-IDF locating, environment and install wizard (moved from `setup.py`); the install hint names `esp32s3`, add `esp32p4` |
 | `tools/dbt/toolchain/_esp_image.py` | isa, tool | toolchain-plugin | keep | builds the ESP32-S3 test images that live in SRAM; the load address and the chip number are that chip's |
 | `tools/dbt/toolchain/esp_idf.py` | cfg, isa, tool | toolchain-plugin | retarget | the `riscv32-esp-elf-` prefix and `CFLAGS_RISCV` exist; the RISC-V branch passes `-march` from `RISCV_MARCH` (`rv32imafc` for the P4) and `-mabi` from `riscv_float_abi` (`ilp32f` for the P4, `ilp32` for the others) |
+| `tools/dbt/toolchain/_kernel_image.py` | cfg, tool | toolchain-plugin | keep | builds the kernel without ESP-IDF; it reads the board's `sdkconfig.board` lines |
 | `tools/dbt/toolchain/pico_sdk.py` | cfg | toolchain-plugin | keep | the neutral plugin of the RP2350: it names `sdkconfig` only to say it has none |
 | `tools/dbt/tui.py` | cfg | none | keep | builds, flashes and monitors through the plugin |
 | `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |

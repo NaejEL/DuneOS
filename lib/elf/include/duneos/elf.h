@@ -15,6 +15,7 @@
 #define ET_REL          1       /* relocatable object — the only type we load */
 
 /* e_machine */
+#define EM_ARM          40
 #define EM_XTENSA       94
 #define EM_RISCV        243
 
@@ -114,6 +115,17 @@
 #define R_RISCV_SET16           55
 #define R_RISCV_SET32           56
 #define R_RISCV_32_PCREL        57  /* 32-bit PC-relative — in debug info, SHF_ALLOC=0  */
+
+/* Arm relocation types (REL: the addend is in the place). The names are AAELF32's. */
+#define R_ARM_NONE              0
+#define R_ARM_ABS32             2
+#define R_ARM_REL32             3
+#define R_ARM_THM_CALL          10
+#define R_ARM_THM_JUMP24        30
+#define R_ARM_TARGET1           38
+#define R_ARM_V4BX              40
+#define R_ARM_THM_MOVW_ABS_NC   47
+#define R_ARM_THM_MOVT_ABS      48
 
 #pragma pack(push, 1)
 

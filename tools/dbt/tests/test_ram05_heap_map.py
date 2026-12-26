@@ -11,6 +11,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 HAL_C = "arch/xtensa_esp32s3/hal/hal_heap_map.c"
+HAL_RP2350_C = "arch/rp2350/kernel/hal_none_kernel.c"    # says there is no pool
 POLICY_H = "kernel/duneos_kernel/include/duneos/heap_map.h"
 HAL_H = "kernel/duneos_kernel/include/duneos/hal_heap_map.h"
 POOL_H = "kernel/duneos_kernel/include/duneos/chunk_pool.h"
@@ -75,7 +76,7 @@ def region_address_problems(files):
 def pool_caller_problems(files):
     """Only vfs_tmp.c calls the chunk pool, and only it asks the HAL for the pool."""
     calls = re.compile(r"\b(?:chunk_pool_(?:init|alloc|release|owns)|hal_heap_map_pool)\s*\(")
-    allowed = {VFS_TMP_C, POOL_H, HAL_C, HAL_H}
+    allowed = {VFS_TMP_C, POOL_H, HAL_C, HAL_RP2350_C, HAL_H}
     return [path for path, text in files.items()
             if path not in allowed and calls.search(code(text))]
 

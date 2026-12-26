@@ -9,6 +9,12 @@
 
 M33_RUN := python3 $(ROOT)/tests/qemu/m33/run_qemu.py
 
+# The whole kernel, its loader and its shell on the same two machines (needs littlefs-python).
+.PHONY: kernel-qemu-m33
+kernel-qemu-m33:
+	PYTHONPATH=$(ROOT)/tools python3 $(ROOT)/tests/qemu/m33/run_kernel.py an505
+	PYTHONPATH=$(ROOT)/tools python3 $(ROOT)/tests/qemu/m33/run_kernel.py an521
+
 .PHONY: sched-qemu-m33 sched-qemu-m33-stackfault
 sched-qemu-m33:
 	$(M33_RUN) contract an505

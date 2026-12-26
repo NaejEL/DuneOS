@@ -14,7 +14,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt.relocprune import (APPLIED_RELOCS, EM_RISCV, EM_XTENSA,  # noqa: E402
+from dbt.relocprune import (APPLIED_RELOCS, ARM_ACCEPTED_RELOCS, EM_RISCV, EM_XTENSA,  # noqa: E402
                             IGNORED_RELOCS, RISCV_ACCEPTED_RELOCS,
                             prune_noop_relocs, slot0_apply, unsupported_relocs)
 
@@ -367,3 +367,11 @@ def test_the_port_agrees_with_the_loader_on_resolved_and_unresolved_entries(tmp_
             assert rc == 0 and ported == out, (insn.hex(), pc, target)
         elif rc == 0:
             assert out == insn or insn[0] & 0xF in (0x6, 0x7), (insn.hex(), pc, target)
+
+
+def test_the_arm_accepted_set_is_what_the_loader_applies():
+    values = {name: int(num) for name, num in re.findall(r"#define (R_ARM_\w+)\s+(\d+)", ELF_H.read_text())}
+    src = (REPO_ROOT / "arch" / "arm_cortex_m" / "reloc" / "loader_reloc_arm.c").read_text()
+    applied = {values[n] for n in re.findall(r"case (R_ARM_\w+)", src)}
+    ignored = {values[n] for n in re.findall(r"type == (R_ARM_\w+)", src)}
+    assert ARM_ACCEPTED_RELOCS == applied | ignored

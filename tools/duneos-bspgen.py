@@ -181,6 +181,15 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       full_mv: N             (adc_simple only, default 4200)
       empty_mv: N            (adc_simple only, default 3300)
       chrg_gpio: N           (adc_simple only, -1 if not wired)
+  pmic:                The power chip: the panel's supply, and its power key read as a
+      type: axp202     button (BACK, held MENU). Enables CONFIG_DUNEOS_DRV_AXP202.
+      i2c_id: 0
+      irq_pin: N
+  touch:               The touch screen, read by the kernel into /dev/input/event0. On a bus
+      type: ft6236 | cst3530     other than i2c 0 the driver owns the bus and apps get no node for it.
+      i2c_id: N
+      int_pin: N
+      rst_pin: N         (cst3530 | ft6236; only where the reset line is wired)
   leds:
     - id: status | ...
       pin: N
@@ -238,9 +247,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dbt import board_facts, firmware  # noqa: E402
 from dbt.input_map import (  # noqa: E402
     BATCH_CLAMP,
+    BOOT_DOUBLE_MS,
+    INTENT_TO_KEY,
     InputTopologyError,
+    boot_key,
     button_codes,
     button_pull_ups,
+    gpio_buttons,
+    has_source,
     topology as input_topology,
     unreachable_intents,
 )
@@ -263,8 +277,9 @@ VALID_CPUS = {"esp32", "esp32s2", "esp32s3",
               "esp32c2", "esp32c3", "esp32c5", "esp32c6",
               "esp32h2", "esp32p4"}
 
-# Chips of the pico-sdk family: bspgen writes board_config.h only for them. They have no
-# ESP-IDF, so no sdkconfig.board, partitions.csv or idf_target.txt.
+# Chips of the pico-sdk family. They have no ESP-IDF: sdkconfig.board holds only the kernel's own
+# CONFIG_DUNEOS_* lines, partitions.csv is read by dbt and compiled into board_config.h, and there is
+# no idf_target.txt.
 ARM_CPUS = {"rp2350"}
 ALL_CPUS = VALID_CPUS | ARM_CPUS
 
@@ -301,7 +316,7 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "pin_groups", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    "power", "companions",
+    "power", "companions", "pmic", "touch",
     # `lora`, `rfid` and `imu` are read by dbt's boardgen (the `radio`, `nfc`
     # and `imu` capabilities), not by bspgen
     "lora", "rfid", "imu",
@@ -802,7 +817,7 @@ def validate_power(board: dict, yaml_path: Path) -> None:
         if not board.get("display"):
             die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
                 f"display: there is no screen to turn off.")
-        if not (board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")):
+        if not has_source(board):
             die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
                 f"keyboard_matrix, buttons or encoder: nothing could wake the screen.")
 
@@ -1159,6 +1174,8 @@ def validate_display(board: dict, yaml_path: Path) -> None:
             die(f"'{yaml_path}' display.invert is not accepted on a bus: mipi_dsi display.")
     else:
         board_facts.display_invert(disp)
+    if "corner_radius" in disp:
+        board_facts.display_corner_radius(disp)
     if "bus" not in disp:
         return
     bus = board_facts.display_bus(disp)
@@ -1452,6 +1469,8 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_hold_low_pins(board, yaml_path)
     validate_pin_groups(board, yaml_path)
     board_facts.imu(board)
+    board_facts.pmic(board)
+    board_facts.touch(board)
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
     validate_companions(board, yaml_path)
@@ -1579,6 +1598,11 @@ def validate(board: dict, yaml_path: Path) -> None:
 SPI_HOST_NAMES = {2: "SPI2_HOST", 3: "SPI3_HOST", 1: "SPI1_HOST"}
 # board.yaml spi_id (2=SPI2, 3=SPI3) → spi_host_device_t enum value (SPI2_HOST=1, SPI3_HOST=2)
 SPI_HOST_ENUM  = {1: 0, 2: 1, 3: 2}
+
+
+def _spi_host(board: dict, spi_id: int) -> int:
+    """The number the chip's HAL knows a bus by. An RP2350's buses are numbered as in its datasheet."""
+    return spi_id if board["cpu"] in ARM_CPUS else SPI_HOST_ENUM.get(spi_id, spi_id - 1)
 # board.yaml adc_unit (1=ADC1, 2=ADC2) → ESP-IDF adc_unit_t enum value (0-based)
 ADC_UNIT_MAP   = {"ADC_UNIT_1": 1, "ADC_UNIT_2": 2}  # accept legacy string values from old YAMLs
 
@@ -1699,6 +1723,13 @@ def generate(board: dict) -> str:
         _define("DUNEOS_PSRAM_SIZE_MB",      board.get("psram_size_mb", 0)),
         "",
     ]
+    if cpu in ARM_CPUS:
+        lines += ["/* ---------- Flash zones (partitions.csv) ---------- */"]
+        for zone, offset, size in arm_flash_zones(board):
+            if zone != "factory":
+                lines += [_define(f"DUNEOS_FLASH_{zone.upper()}_OFFSET", f"0x{offset:x}"),
+                          _define(f"DUNEOS_FLASH_{zone.upper()}_SIZE", f"0x{size:x}")]
+        lines.append("")
 
     # ----- UART -----
     uarts = board.get("uart", [])
@@ -1866,7 +1897,7 @@ def generate(board: dict) -> str:
             shared = (spi_id == sd_spi_id)
             lines += [
                 f"/* spidev{idx}.* ← board.yaml spi[id={spi_id}] */",
-                _define(f"DUNEOS_SPI{idx}_HOST",         SPI_HOST_ENUM.get(spi_id, spi_id - 1)),
+                _define(f"DUNEOS_SPI{idx}_HOST",         _spi_host(board, spi_id)),
                 _define(f"DUNEOS_SPI{idx}_MOSI_PIN",     bus["mosi_pin"]),
                 _define(f"DUNEOS_SPI{idx}_MISO_PIN",     bus.get("miso_pin", -1)),
                 _define(f"DUNEOS_SPI{idx}_CLK_PIN",      bus["clk_pin"]),
@@ -1978,7 +2009,7 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_HAVE_DISPLAY",       1),
                 _define("DUNEOS_DISPLAY_WIDTH",      disp["width"]),
                 _define("DUNEOS_DISPLAY_HEIGHT",     disp["height"]),
-                _define("DUNEOS_DISPLAY_SPI_HOST",   SPI_HOST_ENUM.get(display_spi_id, display_spi_id - 1)),
+                _define("DUNEOS_DISPLAY_SPI_HOST",   _spi_host(board, display_spi_id)),
                 _define("DUNEOS_DISPLAY_MOSI_PIN",   disp_mosi),
                 _define("DUNEOS_DISPLAY_CLK_PIN",    disp_clk),
                 _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
@@ -2058,8 +2089,20 @@ def generate(board: dict) -> str:
     # Interrupt-driven and kernel-side (INPUT-ISR-01, ADR 069): btn_irq.c arms
     # these pins. The key code each button injects is derived from its `intent:`
     # (input_map.INTENT_TO_KEY), so a button is described once.
-    buttons = board.get("buttons")
-    if isinstance(buttons, list) and buttons:
+    try:
+        boot = boot_key(board)
+    except InputTopologyError as exc:
+        die(f"board '{board.get('name', '?')}' buttons: {exc}")
+    if boot:
+        code = {k: INTENT_TO_KEY.get(boot[k], 0) for k in ("short", "long", "double")}
+        lines += ["/* ---------- The BOOT key: what each kind of press sends ---------- */",
+                  _define("DUNEOS_BOOT_KEY_SHORT", code["short"]),
+                  _define("DUNEOS_BOOT_KEY_LONG", code["long"]),
+                  _define("DUNEOS_BOOT_KEY_DOUBLE", code["double"]),
+                  _define("DUNEOS_BOOT_KEY_LONG_MS", boot["long_ms"]),
+                  _define("DUNEOS_BOOT_KEY_DOUBLE_MS", BOOT_DOUBLE_MS), ""]
+    buttons = gpio_buttons(board)
+    if buttons:
         try:
             codes = button_codes(board)
         except InputTopologyError as exc:
@@ -2113,6 +2156,24 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_ENCODER_GLITCH_FILTER_NS", enc["glitch_filter_ns"]),
             ]
         lines += [""]
+
+    pmic = board_facts.pmic(board)
+    if pmic:
+        lines += ["/* ---------- Power chip ---------- */",
+                  _define("DUNEOS_PMIC_IRQ_PIN", pmic["irq_pin"]), ""]
+
+    touch = board_facts.touch(board)
+    if touch:
+        bus = touch["bus"]
+        lines += ["/* ---------- Touch screen ---------- */",
+                  _define("DUNEOS_TOUCH_I2C_ID", touch["i2c_id"]),
+                  _define("DUNEOS_TOUCH_SDA_PIN", bus["sda_pin"]),
+                  _define("DUNEOS_TOUCH_SCL_PIN", bus["scl_pin"]),
+                  _define("DUNEOS_TOUCH_I2C_FREQ_HZ", bus.get("freq_hz", 400_000)),
+                  _define("DUNEOS_TOUCH_INT_PIN", touch["int_pin"]),
+                  *([_define("DUNEOS_TOUCH_RST_PIN", touch["rst_pin"])] if "rst_pin" in touch else []),
+                  "/* Quarter turns from the controller's axes to the screen's. */",
+                  _define("DUNEOS_TOUCH_TURNS", touch["turns"]), ""]
 
     # ----- Input topology (served by ioctl(INPUT_GET_TOPOLOGY)) -----
     lines += generate_input_topology(board)
@@ -2383,6 +2444,7 @@ def generate_input_topology(board: dict) -> list[str]:
 
     out = [header, _define("DUNEOS_INPUT_TOPOLOGY", 1),
            _define("DUNEOS_INPUT_HAS_KEYBOARD", 1 if topo["has_keyboard"] else 0),
+           *([_define("DUNEOS_INPUT_HAS_TOUCH", 1)] if topo.get("has_touch") else []),
            _define("DUNEOS_INPUT_N_KEYS", len(topo["keys"])),
            _define("DUNEOS_INPUT_N_AXES", len(topo["axes"]))]
 
@@ -2415,6 +2477,74 @@ def generate_input_topology(board: dict) -> list[str]:
     return out
 
 
+# The kernel is entered at the start of the flash. The last sector stays free: erratum RP2350-E10's
+# workaround block goes there in files other tools make.
+_ARM_KERNEL_SIZE = 0x200000
+_ARM_SYSBIN_SIZE = 0x600000
+_ARM_TAIL        = 0x1000
+
+
+def _sysbin_bytes(board: dict, default: int) -> int:
+    declared = board.get("sysbin_size_kb")
+    if declared is None:
+        return default
+    if isinstance(declared, bool) or not isinstance(declared, int) \
+            or declared < _SYSBIN_SIZE // 1024 or declared % 4:
+        die(f"board.sysbin_size_kb on board '{board['name']}' must be an integer multiple of 4, "
+            f"at least {_SYSBIN_SIZE // 1024}, got {declared!r}.")
+    return declared * 1024
+
+
+def arm_flash_zones(board: dict) -> list[tuple[str, int, int]]:
+    """(name, offset, size) of the kernel, the system image and /data in a pico-sdk board's flash."""
+    flash_bytes = board.get("flash_size_mb", 4) * 1024 * 1024
+    sysbin = _sysbin_bytes(board, _ARM_SYSBIN_SIZE)
+    userdata = _ARM_KERNEL_SIZE + sysbin
+    left = flash_bytes - _ARM_TAIL - userdata
+    if left < _SYSBIN_SIZE:
+        die(f"board '{board['name']}': {flash_bytes >> 20} MB of flash leave {max(left, 0) // 1024} KiB for "
+            f"userdata; keep at least {_SYSBIN_SIZE // 1024} KiB (sysbin_size_kb).")
+    return [("factory", 0, _ARM_KERNEL_SIZE), ("sysbin", _ARM_KERNEL_SIZE, sysbin),
+            ("userdata", userdata, left)]
+
+
+def generate_arm_partitions(board: dict) -> str:
+    kinds = {"factory": "app,  factory", "sysbin": "data, spiffs", "userdata": "data, spiffs"}
+    lines = [f"# DuneOS flash zones - {board.get('flash_size_mb', 4)}MB flash ({board['name']})",
+             "# Name,   Type, SubType,  Offset,    Size"]
+    lines += [f"{name}, {kinds[name]}, 0x{offset:x}, 0x{size:x}" for name, offset, size in arm_flash_zones(board)]
+    return "\n".join(lines) + "\n"
+
+
+# A launcher and its back-buffer beside a shell; what is left is the kernel's own heap.
+_ARM_SCREEN_ARENA_KB = 352
+
+
+def generate_arm_config(board: dict) -> str:
+    """The kernel drivers this chip's port has, of those the board declares."""
+    usb = board.get("usb") or {}
+    lines = [f"# Board: {board['name']}", "# Generated by duneos-bspgen -- do not edit manually.",
+             "CONFIG_DUNEOS_DRV_NULL=y", "CONFIG_DUNEOS_DRV_UART=y", "CONFIG_DUNEOS_DRV_KLOG=y",
+             "CONFIG_DUNEOS_DRV_GPIO=y"]
+    if str(usb.get("mode", "")).lower() == "otg" and (usb.get("cdc") or {}).get("enabled"):
+        lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
+    if board.get("i2c"):
+        lines.append("CONFIG_DUNEOS_DRV_I2C=y")
+    if board_facts.raw_spi_buses(board):
+        lines += ["CONFIG_DUNEOS_DRV_SPI=y", "CONFIG_DUNEOS_SPI_WORDS=y"]
+    if board.get("display") and board_facts.display_bl_pin(board["display"]) >= 0:
+        lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
+    if has_source(board):
+        lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
+    if boot_key(board):
+        lines.append("CONFIG_DUNEOS_DRV_INPUT_BOOT_KEY=y")
+    if board.get("touch"):
+        lines += ["CONFIG_DUNEOS_DRV_TOUCH=y", f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
+    if board.get("display"):
+        lines.append(f"CONFIG_DUNEOS_APP_ARENA_KB={_ARM_SCREEN_ARENA_KB}")
+    return "\n".join(lines) + "\n"
+
+
 def generate_partitions(board: dict) -> str:
     """Return the content of the board-specific partitions.csv."""
     name          = board["name"]
@@ -2436,14 +2566,7 @@ def generate_partitions(board: dict) -> str:
     # that must survive `dbt system flash` (which regenerates all of /flash).
     # Replaces the historical `storage` FAT partition, which nothing mounted.
     if flash_size_mb >= _MIN_FLASH_MB_FOR_SYSBIN:
-        sysbin_size = _SYSBIN_SIZE
-        declared = board.get("sysbin_size_kb")
-        if declared is not None:
-            if isinstance(declared, bool) or not isinstance(declared, int) \
-                    or declared < _SYSBIN_SIZE // 1024 or declared % 4:
-                die(f"board.sysbin_size_kb on board '{name}' must be an integer multiple of 4, "
-                    f"at least {_SYSBIN_SIZE // 1024}, got {declared!r}.")
-            sysbin_size = declared * 1024
+        sysbin_size = _sysbin_bytes(board, _SYSBIN_SIZE)
         sysbin_offset   = factory_end
         userdata_offset = sysbin_offset + sysbin_size
         userdata_size   = flash_bytes - userdata_offset
@@ -2754,11 +2877,15 @@ def generate_sdkconfig_board(board: dict) -> str:
     # The keyboard-matrix scanner lives in userspace (apps/system/kb_iomatrix.dap,
     # 24-debt #5). The kernel owns /dev/input/event0, the encoder (HW counter) and
     # the GPIO buttons (interrupts, INPUT-ISR-01).
-    has_input = board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")
-    if has_input:
+    if has_source(board):
         lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
         if board.get("encoder"):
             lines.append("CONFIG_DUNEOS_DRV_INPUT_ENCODER=y")
+        if board.get("pmic"):
+            lines.append("CONFIG_DUNEOS_DRV_AXP202=y")
+        if board.get("touch"):
+            lines += ["CONFIG_DUNEOS_DRV_TOUCH=y",
+                      f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
         lines.append("")
 
     for exp in board.get("gpio_expanders", []):
@@ -2938,14 +3065,9 @@ def main() -> None:
 
     header         = generate(board)
     esp_family     = board["cpu"] not in ARM_CPUS
-    sdkconfig_frag = generate_sdkconfig_board(board) if esp_family else ""
-    partitions     = generate_partitions(board) if esp_family else ""
+    sdkconfig_frag = generate_sdkconfig_board(board) if esp_family else generate_arm_config(board)
+    partitions     = generate_partitions(board) if esp_family else generate_arm_partitions(board)
     idf_target     = CPU_IDF_TARGET.get(board["cpu"], board["cpu"])
-
-    if args.dry_run and not esp_family:
-        print("=== board_config.h ===")
-        print(header)
-        return
 
     if args.dry_run:
         print("=== board_config.h ===")
@@ -2954,7 +3076,8 @@ def main() -> None:
         print(sdkconfig_frag)
         print("\n=== partitions.csv ===")
         print(partitions)
-        print(f"\n=== idf_target.txt ===\n{idf_target}")
+        if esp_family:
+            print(f"\n=== idf_target.txt ===\n{idf_target}")
         return
 
     name = board["name"]
@@ -2970,9 +3093,6 @@ def main() -> None:
     out_path.write_text(header + "\n", encoding='utf-8')
     print(f"Generated: {out_path}")
 
-    if not esp_family:
-        return
-
     sdkconfig_path = out_dir / "sdkconfig.board"
     sdkconfig_path.write_text(sdkconfig_frag, encoding='utf-8')
     print(f"Generated: {sdkconfig_path}")
@@ -2980,6 +3100,9 @@ def main() -> None:
     partitions_path = out_dir / "partitions.csv"
     partitions_path.write_text(partitions, encoding='utf-8')
     print(f"Generated: {partitions_path}")
+
+    if not esp_family:
+        return
 
     idf_target_path = out_dir / "idf_target.txt"
     idf_target_path.write_text(idf_target + "\n", encoding='utf-8')

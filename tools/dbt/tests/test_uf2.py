@@ -87,3 +87,19 @@ def test_the_riscv_image_starts_with_code_and_writes_only_sram(built_riscv_image
 def test_the_elf_and_both_uf2_files_are_built(built_image):
     for name in ("bare.elf", "bare_ram.uf2", "bare_flash.uf2", "bare.map"):
         assert (built_image / name).stat().st_size > 0
+
+
+def test_a_sparse_file_leaves_out_the_sectors_of_ones_and_numbers_the_rest():
+    image = bytearray(b"\xff" * (4 * 4096 + 100))
+    image[4096 + 10] = 0
+    image[4 * 4096] = 7
+    blocks = uf2.decode(uf2.make_sparse_uf2(0x10200000, bytes(image)))
+    assert [b["address"] for b in blocks] == [0x10201000 + 256 * n for n in range(16)] + \
+        [0x10204000 + 256 * n for n in range(16)]
+    assert [b["number"] for b in blocks] == list(range(32))
+    assert {b["total"] for b in blocks} == {32}
+    assert blocks[0]["data"][10] == 0 and blocks[16]["data"][0] == 7
+    assert blocks[31]["data"] == b"\xff" * 256
+    for address, data in ((0x10200100, b"x"), (0x20000000, b"x"), (0x11FFF000, bytes(8192)), (0x10200000, b"\xff" * 64)):
+        with pytest.raises(uf2.Uf2Error):
+            uf2.make_sparse_uf2(address, data)
