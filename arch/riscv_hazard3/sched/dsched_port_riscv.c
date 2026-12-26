@@ -85,9 +85,10 @@ void dsched_riscv_core_init(unsigned core, uint32_t irq_stack_bottom, uint32_t i
     cpu->first = 1u;
     __asm__ volatile("csrw mscratch, %0" : : "r"(cpu));
     __asm__ volatile("csrw mtvec, %0" : : "r"((uint32_t)(uintptr_t)&dsched_riscv_vectors | 1u));
-    uint32_t zone = (DSCHED_RV_GUARD / 8u) - 1u;
+    uint32_t zone = (irq_stack_bottom >> 2) | (DSCHED_RV_GUARD / 8u - 1u);
+    /* Until the first task both regions guard this stack. Never address 0: TinyUSB writes there, which the ROM ignores. */
     __asm__ volatile("csrw pmpaddr0, %0" : : "r"(zone));
-    __asm__ volatile("csrw pmpaddr1, %0" : : "r"((irq_stack_bottom >> 2) | zone));
+    __asm__ volatile("csrw pmpaddr1, %0" : : "r"(zone));
     dsched_riscv_guard_on();
     dsched_riscv_irq_init();
 }

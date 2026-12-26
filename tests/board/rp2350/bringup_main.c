@@ -347,16 +347,20 @@ static void check_guard(void)
 {
     bare_run_test("stack guard fault caught");
     const uint32_t words = DSCHED_RV_GUARD / 4u;
-    __asm__ volatile("csrw pmpaddr0, %0" : : "r"(((uint32_t)(uintptr_t)g_probe >> 2) | (DSCHED_RV_GUARD / 8u - 1u)));
+    /* As the port leaves it before the first task: TinyUSB writes to address 0 for endpoint 0. */
+    uint32_t rom = guard_probe((volatile uint32_t *)0, 1);
+    uint32_t zone;
+    __asm__ volatile("csrrw %0, pmpaddr0, %1" : "=r"(zone) : "r"(((uint32_t)(uintptr_t)g_probe >> 2) | (DSCHED_RV_GUARD / 8u - 1u)));
     uint32_t first = guard_probe(&g_probe[0], 1);
     uint32_t last = guard_probe(&g_probe[words - 1u], 1);
     uint32_t read = guard_probe(&g_probe[words - 1u], 0);
     uint32_t above = guard_probe(&g_probe[words], 1);
-    __asm__ volatile("csrw pmpaddr0, %0" : : "r"(DSCHED_RV_GUARD / 8u - 1u));
+    __asm__ volatile("csrw pmpaddr0, %0" : : "r"(zone));
     char d[80];
-    bare_vformat_args(d, sizeof d, "write in %u %u, read in %u, write above %u, MCAUSE %u", first, last, read, above,
-                      g_guard_cause);
-    verdict("stack guard fault caught", first == 1u && last == 1u && read == 0u && above == 0u && g_guard_cause == 7u, d);
+    bare_vformat_args(d, sizeof d, "write in %u %u, read in %u, write above %u, at 0 %u, MCAUSE %u", first, last, read,
+                      above, rom, g_guard_cause);
+    verdict("stack guard fault caught", first == 1u && last == 1u && read == 0u && above == 0u && rom == 0u && g_guard_cause == 7u,
+            d);
 }
 
 /* What the port's switch request rests on: an interrupt forced by the core itself is taken before the next
