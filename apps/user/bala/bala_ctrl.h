@@ -121,7 +121,6 @@ typedef struct {
     bala_ctrl_out_t held;            /* the command of the last good sample, and its balance term */
     float held_bal;
     float p_ref, u_prev, u_ff;
-    float v_slow;                    /* the speed over a few swings: is it going somewhere */
     bool  moving;
     float trim_user, trim_learned;   /* rad */
     float rate_cmd, v_ref;

@@ -79,6 +79,7 @@ command, and the loop's gain is just above one. Near rest the dead zone hides pa
 
 ## The place it holds
 
-With no speed asked the robot holds a place, and is pulled back to it by `k_pos`. That place follows a robot that is pushed: it
-is never more than 50 mm away above 50 mm/s, and 110 mm at rest. The longer pull at rest holds the robot on a slope while the
-trim learns the new balance point; on 4 degrees it settles within 100 mm of travel, on 6 degrees within about 500, in simulation.
+With no speed asked the robot holds a place, and `k_pos` pulls it back there. The place follows the robot on a leash of 80 mm, so a
+hand can move it, and the pull stays under 0.8 of the command. The length comes from recorded falls replayed on the twelve
+models: at 80 to 100 mm the robot stays up most often, at 50 mm less, and without a leash least. A hard shove is still a fall: it
+takes the wheels to their top speed, about 0.25 m/s, where no command holds the body any more.

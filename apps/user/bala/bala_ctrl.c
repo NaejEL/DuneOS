@@ -24,14 +24,9 @@
  * stands a full speed command of 0.15 m/s and falls at 0.19, and a v_cmd_max of 0.4 saved by an earlier build would otherwise ask for more. */
 #define V_CMD_VMAX_SHARE 0.5f
 
-/* With no speed asked, the place the robot holds is never further away than a leash. Moving faster than LEASH_FAST it is
- * being pushed: a short leash, so that it settles where it is let go. Still, or creeping on a slope, a long one: the pull
- * holds it there while the trim learns. */
-#define LEASH_LONG_M   0.11f
-#define LEASH_SHORT_M  0.05f
-#define LEASH_SLOW     0.02f    /* m/s */
-#define LEASH_FAST     0.05f
-#define LEASH_TAU_S    0.3f
+/* With no speed asked, the place the robot holds is never further away than this: carried off, it settles where it is let
+ * go, and k_pos never asks for more than about 0.8 of the command. Shorter, it creeps down a slope before the trim has learned. */
+#define LEASH_M      0.08f
 /* Wheels at the speed ceiling while the lean stays within HOT_LEAN: lifted, cut after hot_s. Saturated in any other way:
  * pushed or held, HOT_PUSHED times as long. */
 #define HOT_LEAN     (3.0f * BALA_DEG)
@@ -104,7 +99,6 @@ static void reset_run(bala_ctrl_t *c)
     ctl_pi_reset(&c->yaw_pi);
     bala_trick_abort(&c->trick);
     c->hot_t = c->hot_still_t = 0.0f;
-    c->v_slow = 0.0f;
     c->u_prev = 0.0f;
     c->moving = false;
     c->out_bal = c->out_yaw = 0.0f;
@@ -197,7 +191,6 @@ static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out
 
     float v_ref = ctl_slew_step(&c->v_slew, v_man, dt);
     float rate_ref = ctl_slew_step(&c->w_slew, yaw_cmd, dt);
-    c->v_slow += (c->est.v - c->v_slow) * dt / (LEASH_TAU_S + dt);
     if (fabsf(v_ref) > SPEED_EPS || fabsf(v_man) > SPEED_EPS) {
         c->p_ref = c->est.x;
         c->moving = true;
@@ -205,12 +198,10 @@ static void drive(bala_ctrl_t *c, const bala_ctrl_in_t *in, bala_ctrl_out_t *out
         c->p_ref = c->est.x;
         c->moving = false;
     } else {
-        float fast = ctl_clampf((fabsf(c->v_slow) - LEASH_SLOW) / (LEASH_FAST - LEASH_SLOW), 0.0f, 1.0f);
-        float leash = LEASH_LONG_M + (LEASH_SHORT_M - LEASH_LONG_M) * fast;
-        c->p_ref = ctl_clampf(c->p_ref, c->est.x - leash, c->est.x + leash);
+        c->p_ref = ctl_clampf(c->p_ref, c->est.x - LEASH_M, c->est.x + LEASH_M);
     }
 
-    bool dragged = !c->moving && fabsf(c->est.x - c->p_ref) >= 0.99f * LEASH_SHORT_M;
+    bool dragged = !c->moving && fabsf(c->est.x - c->p_ref) >= 0.99f * LEASH_M;
 
     float vmax = bala_model_vmax(&cfg->model);
     float share = fabsf(v_ref) / vmax;

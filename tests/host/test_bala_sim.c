@@ -227,14 +227,14 @@ static void test_a_hand_moves_it_and_a_slope_does_not(void)
             for (int grip = 0; grip < 2; grip++) {
                 res_t r = run(&k_plants[i], strengths[s], &c, &(scene_t){ .move = 0.3f, .at = 4, .secs = 3, .grip = grip }, 14.0f, false);
                 CHECK(!r.fell);
-                CHECK(r.end_mm > 220.0f && r.end_mm < 330.0f);
+                CHECK(r.end_mm > 200.0f && r.end_mm < 330.0f);
             }
             res_t r = run(&k_plants[i], strengths[s], &c, &(scene_t){ .push = 2.4f }, 12.0f, false);
             CHECK(!r.fell);
             CHECK(fabsf(r.end_mm) < 30.0f);
             r = run(&k_plants[i], strengths[s], &c, &(scene_t){ .slope = 4 }, 40.0f, false);
             CHECK(!r.fell);
-            CHECK(r.end_mm < 100.0f && fabsf(r.creep_mmps) < 10.0f);
+            CHECK(r.end_mm < 20.0f && fabsf(r.creep_mmps) < 10.0f);
         }
 }
 

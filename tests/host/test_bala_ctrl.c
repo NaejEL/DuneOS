@@ -529,7 +529,7 @@ static void test_the_place_it_holds_follows_a_robot_that_is_carried_off(void)
     CHECK(fabsf(r.c.p_ref - from) < 1e-6f);
     r.in.left_counts = r.in.right_counts = 20;           /* 100 mm/s */
     rig_run(&r, 1.5f);
-    CHECK(fabsf(r.c.est.x - r.c.p_ref - 0.05f) < 0.001f);
+    CHECK(fabsf(r.c.est.x - r.c.p_ref - 0.08f) < 0.001f);
     float held = r.c.p_ref;
     r.in.left_counts = r.in.right_counts = -10;
     rig_run(&r, 0.8f);
