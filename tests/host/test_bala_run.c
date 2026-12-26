@@ -265,11 +265,13 @@ static void test_the_defaults_are_the_settings_that_stood(void)
     bala_conf_t conf = bala_conf_default();
     bala_ctrl_cfg_t cfg;
     CHECK_INT(bala_run_cfg(&conf, NULL, &cfg), 0);
-    const float k[BALA_NX] = { -9.945628f, -11.348318f, -8.778412f, -0.786384f, 0.276249f };
+    const float k[BALA_NX] = { -9.945628f, -11.348318f, -8.778412f, -0.489306f, 0.276249f };
     for (int i = 0; i < BALA_NX; i++) CHECK(fabsf(cfg.K[i] / k[i] - 1.0f) < 1e-4f);
     CHECK(fabsf(cfg.dz_factor - 1.2f) < 1e-6f);
     CHECK(cfg.dt_max_periods == 10.0f);
     CHECK_INT(cfg.i2c_fail_max, 10);
+    CHECK_INT(conf.rearm, 1);
+    CHECK_INT(conf.max_run_s, 0);
 }
 
 /* The per-term percents scale the solved gains one term at a time, on top of `gain`. */
@@ -985,6 +987,35 @@ static void test_the_limit_counts_every_arming_and_ends_the_run_for_good(void)
     bala_run_free(&r);
 }
 
+/* With no settings file: a robot that fell over balances again once it is stood up and still, with nothing pressed. */
+static void test_a_fresh_robot_rearms_when_it_is_stood_up(void)
+{
+    reset(CAL_OK);
+    bala_conf_t conf = bala_conf_default();
+    bala_hw_t hw;
+    memset(&hw, 0, sizeof(hw));
+    bala_run_t r;
+    CHECK_INT(bala_run_start(&r, &hw, &conf), 0);
+    bala_run_set_enabled(&r, true);
+    bala_run_snap_t s;
+    for (int fall = 0; fall < 2; fall++) {
+        WAIT_UNTIL((bala_run_snapshot(&r, &s), s.s.mode == BALA_RUN), 12000);
+        CHECK_INT(s.s.mode, BALA_RUN);
+        g_accel_y = 9.6f;                    /* on its side */
+        g_accel_z = 2.0f;
+        WAIT_UNTIL((bala_run_snapshot(&r, &s), s.s.mode == BALA_FALLEN), 8000);
+        CHECK_INT(s.s.mode, BALA_FALLEN);
+        CHECK(s.s.motors_on);
+        g_accel_y = 0.0f;
+        g_accel_z = 9.80665f;
+    }
+    WAIT_UNTIL((bala_run_snapshot(&r, &s), s.s.mode == BALA_RUN), 12000);
+    CHECK_INT(s.s.mode, BALA_RUN);
+    CHECK(!s.limit_hit);
+    bala_run_stop(&r);
+    bala_run_free(&r);
+}
+
 /* rearm = 0: the first fall takes the motors off for good. A robot stood up and held calm for longer than arm_time gets
  * no frame but zero; with the default it arms again. */
 static void test_no_rearm_after_a_fall_when_rearm_is_0(void)
@@ -1087,6 +1118,7 @@ int main(void)
     test_a_silent_base_gets_a_zero_at_every_period();
     test_a_dead_bus_gets_a_zero_every_50_ms_not_every_period();
     test_the_limit_counts_every_arming_and_ends_the_run_for_good();
+    test_a_fresh_robot_rearms_when_it_is_stood_up();
     test_no_rearm_after_a_fall_when_rearm_is_0();
     test_a_capture_with_the_motors_off_sets_the_result();
     return t_report("test_bala_run");

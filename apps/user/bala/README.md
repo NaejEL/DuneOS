@@ -71,8 +71,10 @@ enable the motors. The status line always shows the state.
 ## When it stops by itself
 
 The motors go to zero when the robot leans past 40 degrees, when the sensor or the base has not answered for ten
-periods in a row, or when the output stays saturated for half a second, as when it is lifted. A shorter silence only lets
-the wheels go until the next reading.
+periods in a row, half a second after the wheels run free because it was lifted, or after two seconds at full force.
+A shorter silence only lets the wheels go until the next reading.
+
+Push it gently, or carry it along the floor: it stays where you let it go.
 
 ## Buttons and menu
 
@@ -200,7 +202,7 @@ does not end with a newline, the motors stay off at launch and the screen names 
 | `gain` | percent of the balance gains, fixed for the run, 30..200 (default 100) |
 | `arm_speed` | m/s of wheel speed it arms below, 0.01..1 (default 0.1) |
 | `ramp` | seconds the output takes to come up after arming, 0.05..2 (default 0.25) |
-| `hot_time` | seconds saturated or too fast before it counts as a runaway, 0.1..5 (default 0.5) |
+| `hot_time` | seconds with the wheels at full speed and the lean still before the robot counts as lifted, 0.1..5 (default 0.5); saturated in any other way it gets four times as long |
 | `runaway` | percent of the top speed that counts as too fast, 50..100 (default 90) |
 | `dt_max` | control periods a late step may last before it is a fall, 1.5..10 (default 10) |
 | `i2c_fail` | periods in a row without a reading before it is a fall, 1..20 (default 10) |
@@ -216,7 +218,7 @@ does not end with a newline, the motors stay off at launch and the screen names 
 | `keep_mode` | which keep-awake actions run: 1 a zero write to the base, 2 the power chip's boost keep-on (put back at exit), 3 both, 0..3 (default 3) |
 | `retry_ms` | ms between tries to reach a silent base or IMU, 200..10000 (default 1000) |
 | `capture_time` | ms the robot is held still to capture the balance point, 500..10000 (default 2000) |
-| `k_pos` `k_vel` `k_lean` `k_rate` `k_prev` | percent of the solved gain of one term (position, speed, lean, lean rate, previous output), 0..300 (default 60, 75, 32, 45, 52) |
+| `k_pos` `k_vel` `k_lean` `k_rate` `k_prev` | percent of the solved gain of one term (position, speed, lean, lean rate, previous output), 0..300 (default 60, 75, 32, 28, 52) |
 | `rearm` | 0 or 1: with 0 a robot that fell stays off until `bala` is started again (default 1) |
 | `max_run_s` | seconds of balancing in all, after which `bala` stops the motors, closes the recording and exits, 0..600; 0 is no limit (default 0) |
 

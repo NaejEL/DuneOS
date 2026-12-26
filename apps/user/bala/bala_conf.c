@@ -46,7 +46,7 @@ bala_conf_t bala_conf_default(void)
         .keep_mode = 3,
         .retry_ms = 1000,
         .capture_time_ms = 2000,
-        .k_milli = { 60000, 75000, 32000, 45000, 52000 },
+        .k_milli = { 60000, 75000, 32000, 28000, 52000 },
         .rearm = 1,
     };
     bala_conf_t c = k;

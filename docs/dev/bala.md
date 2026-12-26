@@ -69,12 +69,16 @@ scale changes neither the motion nor the gains.
 
 `bala_model_gains()` solves the state feedback on position, speed, lean, lean rate and previous command, offline; the
 result is `BALA_K_100HZ` in `bala_gains.h`. The robot does not stand well with it: the real drive is stronger and later than
-the model. The app runs with a percentage of each term (`k_pos` 60, `k_vel` 75, `k_lean` 32, `k_rate` 45, `k_prev` 52),
+the model. The app runs with a percentage of each term (`k_pos` 60, `k_vel` 75, `k_lean` 32, `k_rate` 28, `k_prev` 52),
 found on the robot.
 
 ## The vibration
 
-After a push the robot can vibrate at 17 to 18 Hz. At that frequency the drive answers 14 ms late, with 218 rad/s2 per
-unit of command, so the loop through `k_rate` has a gain just above one, half a turn late. Near rest the dead zone hides part
-of the drive and the vibration does not start by itself. A smaller `k_rate` removes it; a larger `k_prev` helps, because it accounts
-for the command still on its way.
+With `k_rate` at 45 a push starts a vibration at 17 to 18 Hz: there the drive answers 14 ms late, with 218 rad/s2 per unit of
+command, and the loop's gain is just above one. Near rest the dead zone hides part of the drive, so it does not start by itself.
+
+## The place it holds
+
+With no speed asked the robot holds a place, and is pulled back to it by `k_pos`. That place follows a robot that is pushed: it
+is never more than 50 mm away above 50 mm/s, and 110 mm at rest. The longer pull at rest holds the robot on a slope while the
+trim learns the new balance point; on 4 degrees it settles within 100 mm of travel, on 6 degrees within about 500, in simulation.

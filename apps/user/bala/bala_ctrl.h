@@ -52,7 +52,7 @@ typedef enum {
 #define BALA_ARM_SPEED       0.10f      /* m/s */
 #define BALA_FALL_LEAN       (40.0f * BALA_DEG)
 #define BALA_RAMP_S          0.25f
-#define BALA_HOT_S           0.5f       /* saturated or past the speed ceiling for this long */
+#define BALA_HOT_S           0.5f       /* at the speed ceiling with a still lean for this long */
 #define BALA_RUNAWAY_FRAC    0.9f
 #define BALA_DT_MAX_PERIODS  10.0f
 #define BALA_I2C_FAIL_MAX    10
@@ -77,7 +77,7 @@ typedef struct {
     float fall_lean;              /* rad: past this the robot has fallen; it re-arms below half */
     float gain;                   /* the scale on the balance gains, fixed for the run */
     float ramp_s;                 /* the output comes up over this long after arming */
-    float hot_s;                  /* saturated or past the speed ceiling for this long is a runaway */
+    float hot_s;                  /* at the speed ceiling with the lean still for this long is a lifted robot */
     float runaway_frac;           /* of the top speed */
     float dt_max_periods;
     int   i2c_fail_max;
@@ -114,12 +114,14 @@ typedef struct {
     ctl_slew_t      ramp, v_slew, w_slew;
     ctl_pi_t        yaw_pi;
     float arm_t, hot_t, sat_t;
+    float hot_still_t, hot_lo, hot_hi;   /* how long the lean has stayed in place with the wheels at the ceiling, and its range */
     float still_t;                   /* seconds the tilt rate has stayed under arm_rate */
     int   i2c_fails;
     float gap_s;                     /* seconds of periods with no sample since the last good one */
     bala_ctrl_out_t held;            /* the command of the last good sample, and its balance term */
     float held_bal;
     float p_ref, u_prev, u_ff;
+    float v_slow;                    /* the speed over a few swings: is it going somewhere */
     bool  moving;
     float trim_user, trim_learned;   /* rad */
     float rate_cmd, v_ref;

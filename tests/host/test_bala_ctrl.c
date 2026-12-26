@@ -484,25 +484,56 @@ static void test_f_after_a_long_gap_the_lean_comes_from_the_accelerometer(void)
     CHECK(fabsf(r.c.est.lean - 0.3f) < 0.03f);
 }
 
-static void test_g_runaway_faults_after_half_a_second(void)
+/* Periods from the start of a runaway to the cut; the wheels turn at `counts` a period, the lean swings by `swing` degrees. */
+static int runaway_after(int counts, float swing)
 {
     rig_t r;
     rig_init(&r, BALA_EST_COMP);
     rig_arm(&r);
     rig_run(&r, 0.3f);
-    int sat_from = -1, fault_at = -1;
-    for (int i = 0; i < 400 && fault_at < 0; i++) {
-        float target = i < 30 ? 30.0f * (float)(i + 1) / 30.0f : 30.0f;
-        r.in.imu.lean_rate = (target * DEG - r.in.imu.lean) / DT;
-        r.in.imu.lean = target * DEG;
+    lean_to(&r, 20.0f, 0.1f);
+    r.in.left_counts = r.in.right_counts = counts;
+    rig_run(&r, 0.1f);
+    int from = r.steps;
+    for (int i = 0; i < 400 && r.c.mode == BALA_RUN; i++) {
+        float target = (20.0f + 0.5f * swing * sinf(0.2f * (float)i)) * DEG;
+        r.in.imu.lean_rate = (target - r.in.imu.lean) / DT;
+        r.in.imu.lean = target;
         rig_step(&r);
-        if (sat_from < 0 && r.out.saturated) sat_from = i;
-        if (r.c.fault == BALA_FAULT_RUNAWAY) fault_at = i;
     }
-    CHECK(sat_from >= 0 && fault_at > sat_from);
     CHECK_INT(r.c.fault, BALA_FAULT_RUNAWAY);
-    CHECK(fault_at - sat_from >= 45 && fault_at - sat_from <= 55);
     CHECK(out_is_zero(&r.out));
+    return r.steps - from;
+}
+
+/* Wheels at the ceiling and a lean that does not answer: off the ground, cut in half a second. Anything else that
+ * saturates is a robot being pushed or held: two seconds. */
+static void test_g_a_lifted_robot_is_cut_in_half_a_second_a_pushed_one_in_two(void)
+{
+    int lifted = runaway_after(57, 1.0f), swung = runaway_after(57, 10.0f), held = runaway_after(20, 0.0f);
+    CHECK(lifted >= 35 && lifted <= 55);
+    CHECK(swung >= 170 && swung <= 205);
+    CHECK(held >= 170 && held <= 205);
+}
+
+/* The place it holds: kept through a short wander, given up when it is carried off, kept again where it is let go. */
+static void test_the_place_it_holds_follows_a_robot_that_is_carried_off(void)
+{
+    rig_t r;
+    rig_init(&r, BALA_EST_COMP);
+    rig_arm(&r);
+    rig_run(&r, 0.3f);
+    float from = r.c.p_ref;
+    r.in.left_counts = r.in.right_counts = 8;            /* 40 mm/s for a second */
+    rig_run(&r, 1.0f);
+    CHECK(fabsf(r.c.p_ref - from) < 1e-6f);
+    r.in.left_counts = r.in.right_counts = 20;           /* 100 mm/s */
+    rig_run(&r, 1.5f);
+    CHECK(fabsf(r.c.est.x - r.c.p_ref - 0.05f) < 0.001f);
+    float held = r.c.p_ref;
+    r.in.left_counts = r.in.right_counts = -10;
+    rig_run(&r, 0.8f);
+    CHECK(fabsf(r.c.p_ref - held) < 1e-6f);
 }
 
 static void test_g_a_short_saturation_is_survived(void)
@@ -1027,7 +1058,8 @@ int main(void)
     test_f_a_gap_fades_the_command_and_a_dead_bus_cuts_it();
     test_f_the_estimate_covers_the_missed_periods();
     test_f_after_a_long_gap_the_lean_comes_from_the_accelerometer();
-    test_g_runaway_faults_after_half_a_second();
+    test_g_a_lifted_robot_is_cut_in_half_a_second_a_pushed_one_in_two();
+    test_the_place_it_holds_follows_a_robot_that_is_carried_off();
     test_g_a_short_saturation_is_survived();
     test_h_disabling_zeroes_in_the_same_step();
     test_calibration_gates_the_start();

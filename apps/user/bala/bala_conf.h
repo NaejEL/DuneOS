@@ -32,7 +32,7 @@
  *   gain          percent of the balance gains, fixed for the run, 30..200 (default 100)
  *   arm_speed     m/s of wheel speed it arms below, 0.01..1 (default 0.1)
  *   ramp          seconds the output takes to come up after arming, 0.05..2 (default 0.25)
- *   hot_time      seconds saturated or too fast before it counts as a runaway, 0.1..5 (default 0.5)
+ *   hot_time      seconds at the speed ceiling with the lean still before the robot counts as lifted, 0.1..5 (default 0.5); 4 times that for any other saturation
  *   runaway       percent of the top speed that counts as too fast, 50..100 (default 90)
  *   dt_max        control periods a late step may last before it is a fall, 1.5..10 (default 10)
  *   i2c_fail      failed bus reads in a row before it is a fall, 1..20 (default 10)
@@ -50,7 +50,7 @@
  *   retry_ms      ms between tries to reach a silent base or IMU, 200..10000 (default 1000)
  *   capture_time  ms the robot is held still to capture the balance point, 500..10000 (default 2000)
  *   k_pos k_vel k_lean k_rate k_prev   percent of the solved gain of one term (position, speed, lean, lean rate, previous output),
- *                 0..300 (default 60, 75, 32, 45, 52, found on the robot); on top of `gain`, fixed for the run
+ *                 0..300 (default 60, 75, 32, 28, 52, found on the robot); on top of `gain`, fixed for the run
  *   rearm         0 or 1: with 0 the first fall disables the motors for the rest of the run, and only a new start by the person arms again (default 1)
  *   max_run_s     seconds of balancing, all armings together, after which the run is closed (motors stopped, no arming again, recording ended), 0..600, 0 is no limit (default 0)
  */

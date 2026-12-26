@@ -39,9 +39,23 @@ static const plant_t k_plants[] = {
     { { -13.99f, 2.20f, 0.3007f }, { 512.4f, 103.8f, -11.017f }, 4.61f, -168.8f, 0.123f, 0.010f, 0.002f, 0.30f, 0.03f },
     { { -17.02f, 2.19f, 0.3659f }, { 618.4f, 103.3f, -13.295f }, 5.43f, -197.3f, 0.125f, 0.013f, 0.002f, 0.12f, 0.09f },
 };
+/* The gears hold, so a push rolls the robot as one body, 1 / r of turn per metre. SLOPE_X: m/s2 of a slope, times its sine. */
+#define ROLL    46.5f
+#define SLOPE_X 2.0f
+#define TOP_M   0.048f
 #define N_PLANTS ((int)(sizeof(k_plants) / sizeof(k_plants[0])))
 
-typedef struct { bool fell; float swing_deg, buzz_dps, sat, drift_mm; } res_t;
+typedef struct { bool fell; float swing_deg, buzz_dps, sat, drift_mm, end_mm, creep_mmps, at_s; bala_fault_t fault; } res_t;
+
+/* What happens to the robot. A hand moves its top along a straight line of `move` metres from the second `at` on, for
+ * `secs`, then lets go; `grip` also holds its lean. `lift` takes it off the ground at `at`, held by hand. */
+typedef struct {
+    float push;                  /* rad/s, every two seconds, alternately each way */
+    int   miss;                  /* one period in 200 has no sample for that many periods */
+    float slope;                 /* degrees */
+    float move, at, secs;
+    bool  grip, lift;
+} scene_t;
 
 static float noise(uint32_t *s, float amp)
 {
@@ -59,10 +73,9 @@ static bala_ctrl_cfg_t cfg_from(const bala_conf_t *c)
     return g;
 }
 
-/* `secs` of balancing from 1.5 degrees off, with a push (rad/s) every two seconds from the second on, alternately each
- * way. `miss`: one period in 200 has no sample for that many periods. The swing and the buzz (the lean rate less its
+/* `secs` of balancing from 1.5 degrees off. The swing and the buzz (the lean rate less its
  * mean over 60 ms, one period of the vibration) are those of the last 1.2 s before each next push. */
-static res_t run(const plant_t *p, float strength, const bala_conf_t *conf, float push, int miss, float secs, bool trace)
+static res_t run(const plant_t *p, float strength, const bala_conf_t *conf, const scene_t *sc, float secs, bool trace)
 {
     bala_ctrl_cfg_t cfg = cfg_from(conf);
     bala_ctrl_t c;
@@ -76,6 +89,7 @@ static res_t run(const plant_t *p, float strength, const bala_conf_t *conf, floa
     res_t res = { 0 };
     int settled = 0, sat = 0;
     double buzz2 = 0;
+    float grab_x = 0, grab_th = 0;
     int armed = -1, n = (int)(secs * 100.0f), blind = 0;
     for (int k = 0; armed < 0 || k < armed + n; k++) {
         if (armed < 0) {                   /* held by hand */
@@ -84,7 +98,7 @@ static res_t run(const plant_t *p, float strength, const bala_conf_t *conf, floa
             if (k > 400) { res.fell = true; return res; }
         }
         int t = armed < 0 ? -1 : k - armed;
-        if (miss && t > 0 && t % 200 == 77) blind = miss;
+        if (sc->miss && t > 0 && t % 200 == 77) blind = sc->miss;
         in.i2c_ok = blind == 0;
         if (blind) blind--;
         if (in.i2c_ok) {
@@ -96,13 +110,23 @@ static res_t run(const plant_t *p, float strength, const bala_conf_t *conf, floa
         }
         bala_ctrl_step(&c, &in, &out);
         if (armed < 0 && c.mode == BALA_RUN) armed = k;
-        if (armed >= 0 && c.mode != BALA_RUN) { res.fell = true; break; }
+        if (armed >= 0 && c.mode != BALA_RUN) {
+            res.fell = true;
+            res.fault = c.fault;
+            res.at_s = (float)t * 0.01f;
+            break;
+        }
         float now = out.computed ? 0.5f * (out.c_l + out.c_r) : cmd[0];
         memmove(&cmd[1], &cmd[0], sizeof(cmd) - sizeof(cmd[0]));
         cmd[0] = now;
         if (armed < 0) continue;
-        if (push != 0.0f && t % 400 == 200) w += push;
-        if (push != 0.0f && t % 400 == 0 && t > 0) w -= push;
+        if (t % 400 == 200) w += sc->push;
+        if (t % 400 == 0 && t > 0) w -= sc->push;
+        float hand_s = (float)t * 0.01f - sc->at;
+        bool held = sc->move != 0.0f && hand_s >= 0.0f && hand_s < sc->secs;
+        if (held && t == (int)(sc->at * 100.0f)) { grab_x = x + TOP_M * th; grab_th = th; }
+        float hand_v = sc->move / sc->secs, hand_x = grab_x + hand_v * hand_s;
+        bool up = sc->lift && hand_s >= 0.0f;
         for (int s = 0; s < SUB; s++) {
             int back = (int)ceilf((p->delay - ((float)s + 0.5f) * H) / 0.01f);
             float u = cmd[back < 0 ? 0 : back > 7 ? 7 : back];
@@ -112,6 +136,18 @@ static res_t run(const plant_t *p, float strength, const bala_conf_t *conf, floa
             float force = f + p->boost * (f - slow);
             float dv = p->av[0] * v + p->av[1] * th + p->av[2] * w + p->bv * force;
             float dw = p->aw[0] * v + p->aw[1] * th + p->aw[2] * w + p->bw * force;
+            dv += SLOPE_X * sinf(sc->slope * BALA_DEG);
+            dw += SLOPE_X * ROLL * sinf(sc->slope * BALA_DEG);
+            if (held) {                    /* a spring of about 2.5 Hz at the top, and one on the lean when it grips */
+                float a = 77.0f * (hand_x - x - TOP_M * th) + 6.8f * (hand_v - v - TOP_M * w);
+                dv += a;
+                dw += ROLL * a;
+                if (sc->grip) dw += 900.0f * (grab_th - th) - 60.0f * w;
+            }
+            if (up) {                      /* the wheels run free, the body follows an unsteady hand */
+                dv = (0.28f / (1.0f - p->dz) * f - v) / 0.05f;
+                dw = -88.0f * th - 6.0f * w + 1.5f * sinf(4.0f * hand_s);
+            }
             x += H * v; th += H * w; v += H * dv; w += H * dw;
         }
         memmove(&rates[1], &rates[0], sizeof(rates) - sizeof(rates[0]));
@@ -129,6 +165,8 @@ static res_t run(const plant_t *p, float strength, const bala_conf_t *conf, floa
     }
     res.buzz_dps = settled ? (float)sqrt(buzz2 / settled) / BALA_DEG : 0.0f;
     res.sat = (float)sat / (float)n;
+    res.end_mm = x * 1000.0f;
+    res.creep_mmps = c.est.v * 1000.0f;
     return res;
 }
 
@@ -157,7 +195,7 @@ static int rank_main(int argc, char **argv)
             int falls = 0, runs = 0;
             for (int i = 0; i < N_PLANTS; i++)
                 for (unsigned s = 0; s < 3; s++, runs++) {
-                    res_t r = run(&k_plants[i], strengths[s], &c, pushes[q], 0, 10.0f, false);
+                    res_t r = run(&k_plants[i], strengths[s], &c, &(scene_t){ .push = pushes[q] }, 10.0f, false);
                     if (r.fell) { falls++; continue; }
                     swing += r.swing_deg; buzz += r.buzz_dps; sat += r.sat; drift += r.drift_mm;
                 }
@@ -173,9 +211,43 @@ static void test_the_defaults_stand(void)
 {
     bala_conf_t c = bala_conf_default();
     for (int i = 0; i < N_PLANTS; i++) {
-        CHECK(!run(&k_plants[i], 1.0f, &c, 0.0f, 0, 10.0f, false).fell);
-        CHECK(!run(&k_plants[i], 1.0f, &c, 0.8f, 0, 10.0f, false).fell);
-        CHECK(!run(&k_plants[i], 1.0f, &c, 0.0f, 5, 10.0f, false).fell);
+        CHECK(!run(&k_plants[i], 1.0f, &c, &(scene_t){ 0 }, 10.0f, false).fell);
+        CHECK(!run(&k_plants[i], 1.0f, &c, &(scene_t){ .push = 0.8f }, 10.0f, false).fell);
+        CHECK(!run(&k_plants[i], 1.0f, &c, &(scene_t){ .miss = 5 }, 10.0f, false).fell);
+    }
+}
+
+/* Pushed by its top or carried by the body, it takes its new place; on a slope it settles instead of creeping off. */
+static void test_a_hand_moves_it_and_a_slope_does_not(void)
+{
+    bala_conf_t c = bala_conf_default();
+    static const float strengths[] = { 0.75f, 1.0f, 1.25f };
+    for (int i = 0; i < N_PLANTS; i++)
+        for (int s = 0; s < 3; s++) {
+            for (int grip = 0; grip < 2; grip++) {
+                res_t r = run(&k_plants[i], strengths[s], &c, &(scene_t){ .move = 0.3f, .at = 4, .secs = 3, .grip = grip }, 14.0f, false);
+                CHECK(!r.fell);
+                CHECK(r.end_mm > 220.0f && r.end_mm < 330.0f);
+            }
+            res_t r = run(&k_plants[i], strengths[s], &c, &(scene_t){ .push = 2.4f }, 12.0f, false);
+            CHECK(!r.fell);
+            CHECK(fabsf(r.end_mm) < 30.0f);
+            r = run(&k_plants[i], strengths[s], &c, &(scene_t){ .slope = 4 }, 40.0f, false);
+            CHECK(!r.fell);
+            CHECK(r.end_mm < 100.0f && fabsf(r.creep_mmps) < 10.0f);
+        }
+}
+
+static void test_a_lifted_robot_is_cut(void)
+{
+    bala_conf_t c = bala_conf_default();
+    for (int i = 0; i < N_PLANTS; i++) {
+        res_t r = run(&k_plants[i], 1.0f, &c, &(scene_t){ .at = 4, .lift = true }, 12.0f, false);
+        CHECK_INT(r.fault, BALA_FAULT_RUNAWAY);
+        CHECK(r.at_s < 5.5f);
+        r = run(&k_plants[i], 0.75f, &c, &(scene_t){ .at = 4, .lift = true }, 12.0f, false);
+        CHECK_INT(r.fault, BALA_FAULT_RUNAWAY);
+        CHECK(r.at_s < 7.0f);
     }
 }
 
@@ -195,10 +267,12 @@ int main(int argc, char **argv)
     if (argc > 3 && !strcmp(argv[1], "trace")) {
         bala_conf_t c;
         if (!read_conf(argv[3], &c)) return 2;
-        res_t r = run(&k_plants[(unsigned)atoi(argv[2]) % (unsigned)N_PLANTS], argc > 5 ? strtof(argv[5], NULL) : 1.0f, &c, argc > 4 ? strtof(argv[4], NULL) : 0.0f, 0, 10.0f, true);
+        res_t r = run(&k_plants[(unsigned)atoi(argv[2]) % (unsigned)N_PLANTS], argc > 5 ? strtof(argv[5], NULL) : 1.0f, &c, &(scene_t){ .push = argc > 4 ? strtof(argv[4], NULL) : 0.0f }, 10.0f, true);
         return r.fell;
     }
     test_the_shipped_gains_are_the_solution_for_the_shipped_model();
     test_the_defaults_stand();
+    test_a_hand_moves_it_and_a_slope_does_not();
+    test_a_lifted_robot_is_cut();
     return t_report("test_bala_sim");
 }

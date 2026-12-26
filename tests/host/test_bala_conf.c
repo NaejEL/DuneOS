@@ -83,7 +83,7 @@ static void test_rejected_keys_are_named(void)
     CHECK_INT(bala_conf_parse_named(&c, "k_rate = 301\nk_vel = 20\ngain = 5\nnonsense\nfoo = 1\n", names, sizeof(names)), 3);
     CHECK_STR(names, "k_rate,gain,line");
     CHECK_INT(c.k_milli[1], 20000);
-    CHECK_INT(c.k_milli[3], 45000);
+    CHECK_INT(c.k_milli[3], 28000);
     bala_conf_t d = bala_conf_default();
     CHECK_INT(bala_conf_parse_named(&d, "k_pos = 1\nk_vel = 2\nk_lean = 3\nk_rate = 301\nk_prev = 4\ndz_factor = 9\ngain = 1\nfall_lean = 1\n",
                                     names, 12), 4);
@@ -119,7 +119,7 @@ static void test_a_too_long_or_cut_file_is_refused_whole(void)
     CHECK_INT(bala_conf_load(&e, cut, strlen(cut), note, sizeof(note)), -EILSEQ);
     CHECK(strstr(note, "cut") != NULL);
     CHECK_INT(e.k_milli[0], 60000);
-    CHECK_INT(e.k_milli[3], 45000);
+    CHECK_INT(e.k_milli[3], 28000);
     bala_conf_t f = bala_conf_default();
     CHECK_INT(bala_conf_load(&f, "k_rate = 999\n", 13, note, sizeof(note)), 1);
     CHECK(strstr(note, "k_rate") != NULL);
@@ -384,7 +384,7 @@ static const struct {
     { "k_pos", offsetof(bala_conf_t, k_milli[0]), 60000, "2.7", 2700, "300.1" },
     { "k_vel", offsetof(bala_conf_t, k_milli[1]), 75000, "24.3", 24300, "-1" },
     { "k_lean", offsetof(bala_conf_t, k_milli[2]), 32000, "12.5", 12500, "301" },
-    { "k_rate", offsetof(bala_conf_t, k_milli[3]), 45000, "300", 300000, "300.5" },
+    { "k_rate", offsetof(bala_conf_t, k_milli[3]), 28000, "300", 300000, "300.5" },
     { "k_prev", offsetof(bala_conf_t, k_milli[4]), 52000, "0", 0, "-0.1" },
     { "max_run_s", offsetof(bala_conf_t, max_run_s), 0, "15", 15, "601" },
 };
