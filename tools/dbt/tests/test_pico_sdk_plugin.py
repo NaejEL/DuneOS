@@ -177,8 +177,14 @@ def test_the_riscv_cores_are_offered_on_the_rp2350_only_and_from_ram_only(monkey
         monkeypatch, capsys, esp_idf, "m5stack-cardputer", "esp32s3", "--arch", "riscv")
 
 
-def test_ram_load_is_refused_on_an_esp_idf_board_through_the_cli(monkeypatch, capsys):
+def test_ram_load_is_refused_on_a_chip_without_ram_images_through_the_cli(monkeypatch, capsys):
     from dbt.toolchain import esp_idf
-    message = _refusal(monkeypatch, capsys, esp_idf, "m5stack-cardputer", "esp32s3", "--ram")
-    assert "--ram is not available on m5stack-cardputer" in message
-    assert "esp32s3" in message
+    message = _refusal(monkeypatch, capsys, esp_idf, "guition-jc4880p443c", "esp32p4", "--ram")
+    assert "--ram is not available on guition-jc4880p443c" in message
+    assert "esp32p4" in message
+
+
+def test_the_ram_images_of_the_esp32s3_have_one_kind_of_core(monkeypatch, capsys):
+    from dbt.toolchain import esp_idf
+    assert "--arch riscv" in _refusal(
+        monkeypatch, capsys, esp_idf, "m5stack-cardputer", "esp32s3", "--ram", "--arch", "riscv")

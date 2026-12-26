@@ -242,6 +242,18 @@ jobs:
             exit 1
           fi
 
+  sched-s3:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: The scheduler port on two emulated ESP32-S3 cores
+        run: |
+          . $IDF_PATH/export.sh
+          python tests/qemu/esp32s3/run_qemu.py bringup
+          python tests/qemu/esp32s3/run_qemu.py contract
+          python tests/qemu/esp32s3/run_qemu.py clauses --tries 3
+
   profile-check:
     needs: discover
     runs-on: ubuntu-latest

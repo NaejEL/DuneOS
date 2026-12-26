@@ -75,6 +75,8 @@ order the simulator can take and checks the invariants after every step. A failu
 | `sched-qemu-m33`, `sched-qemu-riscv` | The port's contract suite and the OSAL conformance suite on emulated Cortex-M33 and RISC-V cores |
 | `kernel-qemu-m33` | DuneOS on its own scheduler: boot, loader, shell, files, pipes, threads and signals on emulated Cortex-M33 cores |
 | `sched-qemu-riscv-mutants` | Puts faults in the RISC-V port, one at a time; a fault the suites do not see fails the run |
+| `sched-qemu-s3` | The ESP32-S3 port's bring-up, contract and conformance images on two emulated cores; needs ESP-IDF's QEMU |
+| `sched-qemu-s3-mutants` | Puts faults in that port, one at a time; a fault no image sees fails the run |
 | `sched-figures` | Rewrites `project/sched-figures.md`; needs the ESP-IDF toolchains and `clang` |
 
 ### An opt-in corpus run
