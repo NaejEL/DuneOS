@@ -61,6 +61,7 @@ class Board:
         self.ports = {}
         self.listing = []
         self.opened = []
+        self.dead = set()
         self.master = {}
         for name in ("/fake/1", "/fake/2"):
             master, slave = os.openpty()
@@ -74,7 +75,7 @@ class Board:
 
     def opener(self, path):
         self.opened.append(path)
-        if path not in self.ports or path not in self.listing:
+        if path not in self.ports or path not in self.listing or path in self.dead:
             raise OSError(errno.ENOENT, "no such port", path)
         return PtyPort(path, self.ports[path])
 
@@ -83,6 +84,7 @@ class Board:
         os.write(self.master["/fake/1"], b"reply to " + command)
         time.sleep(0.3)
         os.close(self.master["/fake/1"])
+        self.dead.add("/fake/1")
         time.sleep(self.gap_s)
         self.listing = []
         time.sleep(self.gap_s)

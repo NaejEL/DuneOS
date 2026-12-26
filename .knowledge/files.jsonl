@@ -2898,7 +2898,7 @@
 {"lang": "python", "lines": 54, "path": "tools/dbt/tests/test_riscv_small_data.py", "sha256": "0fe7f18063a6a35102c74b9af3e36aef588471536e45f54eeab3580b6ff624b1", "size": 1922}
 {"lang": "python", "lines": 66, "path": "tools/dbt/tests/test_roadmap_split.py", "sha256": "525b63829f98df874201ed1ab52992d78358d90b2e15cbab843e217c8c6dd6f0", "size": 2204}
 {"lang": "python", "lines": 68, "path": "tools/dbt/tests/test_rp2350_board_checks.py", "sha256": "c463b50d6ad7b4160042a5a5a21d56804e62b22aac7f1f0c92d0870ad32b2304", "size": 3675}
-{"lang": "python", "lines": 120, "path": "tools/dbt/tests/test_rp2350_session.py", "sha256": "49c683d3a7923e5a536a5430fdf491fbc4332a92a7932115f494aaf4e9ee0e99", "size": 4757}
+{"lang": "python", "lines": 122, "path": "tools/dbt/tests/test_rp2350_session.py", "sha256": "08cc130f3da8a30fec99dd129139561eee23890c49bf5cec72ddd25b04e8b394", "size": 4837}
 {"lang": "python", "lines": 188, "path": "tools/dbt/tests/test_rp2350_sources.py", "sha256": "ca34f5ac5b94ab8d34eaaae2702780a8466b63a7bf1077b9fa050e5fd7911b58", "size": 8901}
 {"lang": "python", "lines": 56, "path": "tools/dbt/tests/test_rp2350_ws2812.py", "sha256": "b1777a8b99c05c6c6f7655014931f0af6ae15f44c05ca7673d3616c2df0cd07d", "size": 2814}
 {"lang": "python", "lines": 129, "path": "tools/dbt/tests/test_rtos_fork_confinement.py", "sha256": "01614603696075a571dc236c484d0797663d0cb2713b6cd377ca80f8c9159a2a", "size": 5043}
