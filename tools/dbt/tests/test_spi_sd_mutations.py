@@ -33,7 +33,7 @@ MUTANTS = {
     "a timeout leaves the controller as it is": (ENGINE, "        s->env->periph_reset(s->ctx);\n", ""),
     "a late interrupt is a timeout": (ENGINE, "                return spi_ll_usr_is_done(s->hw) ? 0 : -ETIMEDOUT;",
                                       "                return -ETIMEDOUT;"),
-    "the stop token goes to a busy card": (SPI, "        if ((rc = wait_ready(s)) != 0) return rc;\n        const",
+    "the stop token goes to a busy card": (SPI, "        if ((rc = wait_ready(s, NULL)) != 0) return rc;\n        const",
                                            "        const"),
     "a cut command is forgotten": (SPI, "        s->cut = cut_by(c, rc);\n", ""),
     "no block for a card that waits for one": (SPI, "if (rc == -ENODEV && s->crc_on && s->cut != CUT_OTHER)", "if (0)"),

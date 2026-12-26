@@ -17,12 +17,13 @@
 #define SCAN        (R1_WITHIN + POLL)
 /* A block, its CRC16 and its answer: what completes any block the card is inside of. */
 #define DRAIN       528u
-/* How long a wait looks at the line before it sleeps, a millisecond at a time. A card finds a
- * sector in one to two milliseconds, much the same each time: the wait sleeps the part it has seen
- * the last ones take, then looks, so it neither misses the token by a tick nor holds the core. */
-#define SPIN_BUSY_US    300u
-#define SPIN_ACCESS_US  1500u
-#define ACCESS_LEARNT_US 20000u
+/* How long a wait looks at the line before it sleeps, a millisecond at a time. A card takes much
+ * the same time to find a sector, or to store one, each time, and it is one to three milliseconds:
+ * such a wait sleeps the time the last ones took, then looks, so it neither misses the end by a
+ * tick nor holds the core. */
+#define SPIN_US         300u
+#define SPIN_HABIT_US   1500u
+#define HABIT_MAX_US    20000u
 #define STUCK_MS    100u
 /* The first byte of a block; the specification says 100 ms. */
 #define ACCESS_MS   500u
@@ -85,20 +86,36 @@ static int still_time(duneos_sd_spi_t *s, uint32_t since, uint32_t limit_ms, uin
     return 0;
 }
 
-/* The line is low while the card stores, high when it takes a command again. */
-static int wait_ready(duneos_sd_spi_t *s)
+/* What a wait took, for the next one of its kind. One that was over after the sleep took less than
+ * expected, by an unknown time; one stall says little of the next wait. */
+static void learn(uint16_t *habit, uint32_t us, bool looked)
+{
+    uint32_t h = *habit;
+    if (!looked) h = h * 3u / 4u;
+    else if (us < h) h = (h + us) / 2u;
+    else h += (us - h < 1000u ? us - h : 1000u) / 2u;
+    *habit = (uint16_t)(h < HABIT_MAX_US ? h : HABIT_MAX_US);
+}
+
+/* The line is low while the card stores, high when it takes a command again. habit: the kind of
+ * wait it is, NULL for one that is usually over at once. */
+static int wait_ready(duneos_sd_spi_t *s, uint16_t *habit)
 {
     uint8_t b[POLL];
     uint32_t since = s->io->now_us(s->io->ctx);
     uint32_t limit = s->stuck ? STUCK_MS : DUNEOS_SD_SPI_WAIT_MS;
-    for (;;) {
+    uint32_t doze = habit ? *habit / 1000u : 0;
+    uint32_t spin = habit ? doze * 1000u + SPIN_HABIT_US : SPIN_US;
+    for (unsigned looks = 0;; looks++) {
         int rc = receive(s, b, sizeof b);
         if (rc != 0) return rc;
         if (b[POLL - 1] == 0xFF) {
             s->stuck = false;
+            if (habit) learn(habit, elapsed_us(s, since), looks != 1 || !doze);
             return 0;
         }
-        if ((rc = still_time(s, since, limit, SPIN_BUSY_US)) != 0) {
+        if (looks == 0 && doze) s->io->sleep_ms(s->io->ctx, doze);
+        if ((rc = still_time(s, since, limit, spin)) != 0) {
             s->stuck = true;
             return rc;
         }
@@ -142,17 +159,6 @@ static int judge(uint8_t r1)
 
 /* ---- data ------------------------------------------------------------------ */
 
-/* What the first block of a read took to come, for the next one. A token already there after the
- * sleep came sooner than expected, by an unknown time; one stall says little of the next read. */
-static void learn_access(duneos_sd_spi_t *s, uint32_t us, bool looked)
-{
-    uint32_t a = s->access_us;
-    if (!looked) a = a * 3u / 4u;
-    else if (us < a) a = (a + us) / 2u;
-    else a += (us - a < 1000u ? us - a : 1000u) / 2u;
-    s->access_us = (uint16_t)(a < ACCESS_LEARNT_US ? a : ACCESS_LEARNT_US);
-}
-
 /* Leaves the first bytes of the block in b[0..have). */
 static int find_token(duneos_sd_spi_t *s, uint8_t b[SCAN], size_t *have, bool first)
 {
@@ -166,11 +172,11 @@ static int find_token(duneos_sd_spi_t *s, uint8_t b[SCAN], size_t *have, bool fi
             if (b[i] != TOKEN_BLOCK) return b[i] & 0xF0u ? -EILSEQ : -EIO;
             *have -= i + 1;
             memmove(b, b + i + 1, *have);
-            if (first) learn_access(s, elapsed_us(s, since), looks != 1 || !doze);
+            if (first) learn(&s->access_us, elapsed_us(s, since), looks != 1 || !doze);
             return 0;
         }
         if (looks == 0 && doze) s->io->sleep_ms(s->io->ctx, doze);
-        int rc = still_time(s, since, ACCESS_MS, doze * 1000u + SPIN_ACCESS_US);
+        int rc = still_time(s, since, ACCESS_MS, doze * 1000u + SPIN_HABIT_US);
         if (rc == 0) rc = receive(s, b, POLL);
         if (rc != 0) return rc;
         *have = POLL;
@@ -196,7 +202,7 @@ static int read_blocks(duneos_sd_spi_t *s, duneos_sd_cmd_t *c, uint8_t b[SCAN], 
     if (c->blocks == 1) return 0;
     uint8_t r1;
     int rc = frame(s, 12, 0, &r1, b, &have);
-    return rc ? rc : wait_ready(s);
+    return rc ? rc : wait_ready(s, &s->stop_us);
 }
 
 static int write_blocks(duneos_sd_spi_t *s, duneos_sd_cmd_t *c)
@@ -220,12 +226,12 @@ static int write_blocks(duneos_sd_spi_t *s, duneos_sd_cmd_t *c)
         case 5:  return -EILSEQ;       /* the card saw a bad CRC16 */
         default: return -EIO;
         }
-        if (end[sizeof end - 1] != 0xFF && (rc = wait_ready(s)) != 0) return rc;
+        if (end[sizeof end - 1] != 0xFF && (rc = wait_ready(s, multi ? NULL : &s->store_us)) != 0) return rc;
     }
     if (!multi) return 0;
     const uint8_t stop[2] = { TOKEN_STOP_WRITE, 0xFF };
     int rc = xfer(s, stop, NULL, sizeof stop);
-    return rc ? rc : wait_ready(s);
+    return rc ? rc : wait_ready(s, &s->store_us);
 }
 
 /* ---- recovery -------------------------------------------------------------- */
@@ -257,7 +263,7 @@ static int end_block(duneos_sd_spi_t *s)
     if (rc != 0) return rc;
     if (s->cut == CUT_MULTI_WRITE) {
         /* A card that is storing the last block does not see the token. */
-        if ((rc = wait_ready(s)) != 0) return rc;
+        if ((rc = wait_ready(s, NULL)) != 0) return rc;
         const uint8_t stop[2] = { TOKEN_STOP_WRITE, 0xFF };
         rc = xfer(s, stop, NULL, sizeof stop);
     } else if (s->cut == CUT_OTHER) {
@@ -266,7 +272,7 @@ static int end_block(duneos_sd_spi_t *s)
         rc = frame(s, 12, 0, &r1, rest, &have);
         if (rc == -ENODEV) rc = 0;
     }
-    return rc ? rc : wait_ready(s);
+    return rc ? rc : wait_ready(s, NULL);
 }
 
 static int recover(duneos_sd_spi_t *s)
@@ -306,7 +312,7 @@ static int run(duneos_sd_spi_t *s, duneos_sd_cmd_t *c)
     if ((rc = judge(c->r1)) != 0) return rc;
     if (c->rsp == DUNEOS_SD_R3)
         c->value = (uint32_t)rest[0] << 24 | (uint32_t)rest[1] << 16 | (uint32_t)rest[2] << 8 | rest[3];
-    if (c->rsp == DUNEOS_SD_R1B) return wait_ready(s);
+    if (c->rsp == DUNEOS_SD_R1B) return wait_ready(s, NULL);
     if (!c->blocks) return 0;
     return c->write ? write_blocks(s, c) : read_blocks(s, c, rest, have);
 }
@@ -333,7 +339,7 @@ int duneos_sd_spi_command(duneos_sd_spi_t *s, duneos_sd_cmd_t *c)
     s->io->select(s->io->ctx, true);
     if (rc == 0 && s->cut != CUT_NONE) rc = recover(s);
     /* A card just powered does not drive the line before its first CMD0: nothing to wait for. */
-    if (rc == 0 && c->index != 0) rc = wait_ready(s);
+    if (rc == 0 && c->index != 0) rc = wait_ready(s, NULL);
     if (rc == 0) {
         rc = run(s, c);
         if (rc == -ENODEV && c->index == 13) {

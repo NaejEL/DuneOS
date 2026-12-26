@@ -226,6 +226,12 @@ static void test_steady_access(void)
         uint64_t each = (sim_us(&sim) - t0) / 100;
         CHECK(each < access[k] + 210 + 120);
         CHECK((sim.slept_ms - s0) * 10 + 900 >= access[k] - access[k] % 1000);
+        sim.busy_us = access[k];                  /* the same for storing */
+        for (unsigned i = 0; i < 10; i++) CHECK_INT(duneos_sd_card_write(&card, a, i * 7, 1), 0);
+        t0 = sim_us(&sim), s0 = sim.slept_ms;
+        for (unsigned i = 0; i < 100; i++) CHECK_INT(duneos_sd_card_write(&card, a, i * 7, 1), 0);
+        CHECK((sim_us(&sim) - t0) / 100 < access[k] + 210 + 150);
+        CHECK((sim.slept_ms - s0) * 10 + 900 >= access[k] - access[k] % 1000);
         sim.access_us = 90000;                    /* one stall is not a habit */
         CHECK_INT(duneos_sd_card_read(&card, b, 3, 1), 0);
         sim.access_us = access[k];
