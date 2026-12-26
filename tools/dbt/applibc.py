@@ -43,7 +43,7 @@ CMAKE_OPTIONS = {
 # never taken from the toolchain.
 CONFIG_HEADER = "picolibc.h"
 OVERLAY_DIR = "include"
-# A neutral toolchain has no such layer: the kernel's own (ADR 089) goes in front of the vendored tree.
+# A neutral toolchain has no such layer: the kernel's own (ADR 090) goes in front of the vendored tree.
 POSIX_LAYER = DUNEOS_ROOT / "kernel" / "duneos_posix" / "include"
 
 # PicoLibc's CMake writes `#define __OBSOLETE_MATH_FLOAT ON`, which `#if` reads as 0 and which

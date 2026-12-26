@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <stddef.h>
 
-#if defined(ESP_PLATFORM) || defined(DUNEOS_KERNEL)
+#if defined(ESP_PLATFORM) || defined(KERNEL_BUILD)
 #include <sys/time.h>
 #include <unistd.h>
 #include "duneos/supervisor.h"
@@ -115,7 +115,7 @@ int duneos_poll_run(struct pollfd *fds, nfds_t nfds, int timeout_ms,
     return count;
 }
 
-#if defined(ESP_PLATFORM) || defined(DUNEOS_KERNEL)
+#if defined(ESP_PLATFORM) || defined(KERNEL_BUILD)
 static int dev_select(void *ctx, int nfds, fd_set *r, fd_set *w, fd_set *e,
                       int timeout_ms)
 {

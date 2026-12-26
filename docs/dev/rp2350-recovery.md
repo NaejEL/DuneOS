@@ -28,8 +28,9 @@ python3 tools/dbt.py system build
 python3 tools/dbt.py system flash       # the system image: the shell and its commands
 ```
 
-Each command writes one UF2 file to the drive. When no drive is mounted and one board runs DuneOS, `dbt` sends it to the drive
-first, so only the very first load needs the keys. The drive must be mounted by the desktop. `/data` is never written.
+Each command writes one UF2 file to the drive. When no drive is mounted and a board of that model
+runs DuneOS, `dbt` sends it to the drive first, so only the very first load needs the keys. With two of the same model, name one
+with `--port` or `--usb`. The drive must be mounted by the desktop. `/data` is never written.
 The shell is on the USB serial port (`dbt shell run "ps"`).
 
 ## The bare images

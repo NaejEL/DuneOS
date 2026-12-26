@@ -263,13 +263,14 @@ jobs:
         env:
           KERNEL_BOARDS: ${{ needs.discover.outputs.kernel_boards }}
           QEMU_BOARDS: ${{ needs.discover.outputs.qemu_boards }}
+          ARM_BOARDS: ${{ needs.discover.outputs.arm_boards }}
           CHECK_PROFILES: ${{ needs.discover.outputs.check_profiles }}
         run: |
           git config --global --add safe.directory '*'
           . $IDF_PATH/export.sh
           pip install -c tools/constraints.txt pyyaml
           # In a variable: a failure inside the `for` list does not trip `set -e`.
-          boards=$(python -c 'import json,os; v=json.loads(os.environ["KERNEL_BOARDS"]) + json.loads(os.environ["QEMU_BOARDS"]); assert v, "kernel_boards + qemu_boards empty"; print(" ".join(v))')
+          boards=$(python -c 'import json,os; v=json.loads(os.environ["KERNEL_BOARDS"]) + json.loads(os.environ["QEMU_BOARDS"]) + json.loads(os.environ["ARM_BOARDS"]); assert v, "kernel_boards + qemu_boards empty"; print(" ".join(v))')
           profiles=$(python -c 'import json,os; v=json.loads(os.environ["CHECK_PROFILES"]); assert v, "check_profiles empty"; print(" ".join(v))')
           # sdkconfig.board is generated.
           for board in $boards; do

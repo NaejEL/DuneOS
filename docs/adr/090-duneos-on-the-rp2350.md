@@ -1,4 +1,4 @@
-# ADR 089 — DuneOS on the RP2350, without an SDK underneath
+# ADR 090 — DuneOS on the RP2350, without an SDK underneath
 
 **Status:** Accepted · 2026-12-26. Builds on [ADR 062](062-native-vfs.md), [ADR 063](063-app-libc-vendored-picolibc.md), [ADR 065](065-sdk-boundary.md) and [ADR 088](088-scheduler-port-armv8m-rp2350.md).
 
@@ -11,8 +11,9 @@
 5. **Flash: kernel 2 MB, system image 6 MB, `/data` the rest** less the last sector. No partition table of the ROM, no OTP. Images are UF2 files copied to the ROM's USB drive; the zones have the names of the Espressif boards.
 6. **A board always comes back to the drive**: `reboot download`, the 1200-baud touch, the BOOT key, and by itself after four failed starts in a row. A fault, a panic or a watchdog bite within 30 seconds is a failure; a power cycle, a `reboot` or the RESET key is not and ends the count.
 7. **Arm apps are Thumb-2, hard float.** The loader applies REL relocations and gives each kernel function an app calls an 8-byte veneer, because a branch from RAM does not reach the flash.
-8. **A fault in an app's task ends the app**: the handler sends the task to the supervisor's exit path.
-9. **USB is polled by one task**, the only one that calls TinyUSB; the others talk to it through two rings.
+8. **An app that spins does not reset the board**, unlike on the Espressif boards, where the task watchdog does after 5 seconds. Apps and their threads run at one level, in turns; the heartbeat that feeds the watchdog, the supervisor and USB run above it. A core that stops scheduling is reset within 3 seconds. An app that must not hang declares `wdt_timeout_ms`.
+9. **A fault in an app's task ends the app**: the handler sends the task to the supervisor's exit path.
+10. **USB is polled by one task**, the only one that calls TinyUSB; the others talk to it through two rings.
 
 ## Proof
 

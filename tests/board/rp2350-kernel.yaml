@@ -39,10 +39,23 @@ steps:
     timeout: 120
     expect: ['checks, 0 failed']
   - kind: run
-    command: test_float
+    command: test_float libm
     timeout: 60
+    status: 0
+  - kind: run
+    command: test_float calls
+    timeout: 60
+    status: 0
+  - kind: run
+    command: test_float threads
+    timeout: 120
+    status: 0
+  # An app that spins costs its core's other apps half their time; the kernel and the shell go on.
   - kind: run
     command: test_hang &
+  - kind: run
+    command: sleep 12
+    timeout: 60
   - kind: run
     command: ps
     status: 0

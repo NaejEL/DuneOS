@@ -17,7 +17,7 @@ from ..constants import DUNEOS_ROOT
 KERNEL_CMAKE = DUNEOS_ROOT / "kernel" / "dsched_kernel.cmake"
 CONFIG_H = "kernel_config.h"
 FLAGS = ["-std=gnu17", "-Os", "-g3", "-ffunction-sections", "-fdata-sections", "-fno-common",
-         "-D_GNU_SOURCE", "-DDUNEOS_KERNEL=1", "-DLFS_NO_DEBUG", "-DLFS_NO_WARN", "-DLFS_NO_ERROR", "-DCJSON_NESTING_LIMIT=16"]
+         "-D_GNU_SOURCE", "-DKERNEL_BUILD=1", "-DLFS_NO_DEBUG", "-DLFS_NO_WARN", "-DLFS_NO_ERROR", "-DCJSON_NESTING_LIMIT=16"]
 WARNINGS = ["-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-sign-compare", "-Wno-missing-field-initializers",
             "-Wno-unused-function"]
 OWN_WARNINGS = WARNINGS + ["-Werror"]

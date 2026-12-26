@@ -15,6 +15,7 @@
 
 #include "duneos/boot.h"
 #include "duneos/osal.h"
+#include "duneos/sys_backend.h"
 #include "duneos_posix.h"
 
 #include "hardware/regs/resets.h"
@@ -36,7 +37,6 @@ static const char *task_name(void)
     return osal_task_name(NULL);
 }
 
-/* The lowest task but idle on each core: a core whose tasks never leave it stops beating, and the watchdog bites. */
 static void beat_task(void *arg)
 {
     unsigned core = (unsigned)(uintptr_t)arg;
@@ -75,10 +75,10 @@ static void make_tasks(void)
     static const char *const names[2] = { "beat0", "beat1" };
     for (unsigned core = 0; core < 2u; core++) {
         osal_task_config_t cfg = { .name = names[core], .func = beat_task, .arg = (void *)(uintptr_t)core,
-                                   .stack_size = 1024, .priority = 1, .core_id = (int)core };
+                                   .stack_size = 1024, .priority = DUNEOS_SYS_BEAT_PRIORITY, .core_id = (int)core };
         if (osal_task_create(&cfg, NULL) != 0) dsched_port_panic("no memory for the first tasks");
     }
-    osal_task_config_t boot = { .name = "main", .func = boot_task, .stack_size = KERNEL_BOOT_STACK, .priority = 1,
+    osal_task_config_t boot = { .name = "main", .func = boot_task, .stack_size = KERNEL_BOOT_STACK, .priority = 2,
                                 .core_id = 0 };
     if (osal_task_create(&boot, NULL) != 0) dsched_port_panic("the boot task did not start");
 }

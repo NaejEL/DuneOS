@@ -14,7 +14,7 @@
 #include "posix_task.h"
 
 #define THREAD_STACK_DEFAULT 3072
-#define THREAD_PRIORITY      5
+#define THREAD_PRIORITY      2    /* an app's (DUNEOS_APP_TASK_PRIORITY): a thread that spins must not hold up the kernel */
 #define KEYS_MAX             16
 #define DESTRUCTOR_ROUNDS    4
 

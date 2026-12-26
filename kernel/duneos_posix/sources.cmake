@@ -1,4 +1,4 @@
-# The POSIX and libc layer an SDK without its own gives the kernel (ADR 089): pthreads and semaphores over the
+# The POSIX and libc layer an SDK without its own gives the kernel (ADR 090): pthreads and semaphores over the
 # OSAL, the clocks, the system calls PicoLibc makes, the heap. Paths are absolute from DUNEOS_ROOT.
 set(DUNEOS_POSIX_SRCS
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/pthread.c"

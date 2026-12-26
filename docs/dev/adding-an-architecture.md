@@ -185,7 +185,7 @@ The RP2350 is built with no SDK under the kernel. A chip like it needs:
   (`kernel/dsched_kernel.cmake`) with it.
 
 `kernel/duneos_posix` gives what ESP-IDF would: pthreads, clocks, the heap, PicoLibc's system calls
-([ADR 089](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/089-duneos-on-the-rp2350.md)).
+([ADR 090](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/090-duneos-on-the-rp2350.md)).
 `tests/qemu/m33/run_kernel.py` boots that kernel and its shell in QEMU.
 
 ### RISC-V and ESP32-P4 today

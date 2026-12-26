@@ -21,14 +21,10 @@ SUPPORTS_CONFORMANCE = True
 SUPPORTS_RISCV = True
 FLASHES_BY_DRIVE = True  # the boot ROM's USB drive takes the images, no serial port does
 
-DRIVE_WAIT_S = 30.0
-TOUCH_RATE_DOWNLOAD = 1200   # duneos/usb_touch.h
-
 import os
 import platform
 import shutil
 import sys
-import time
 from pathlib import Path
 
 from ..constants import CFLAGS_COMMON, CFLAGS_SECTION_GC, DUNEOS_ROOT, LDFLAGS
@@ -202,49 +198,15 @@ def build_kernel(board_dir: Path, build_dir: Path, port: str | None,
         return 1
 
 
-def find_boot_drive() -> Path | None:
-    """The mounted USB drive the boot ROM presents (volume label RP2350)."""
-    user = os.environ.get("USER", "")
-    for base in (Path("/run/media") / user, Path("/media") / user, Path("/media"), Path("/mnt"),
-                 Path("/Volumes")):
-        drive = base / "RP2350"
-        if (drive / "INFO_UF2.TXT").exists():
-            return drive
-    return None
-
-
-def boot_drive(wait_s: float = DRIVE_WAIT_S) -> Path | None:
-    """The boot ROM's drive: mounted already, or after asking a running DuneOS for it by the 1200-baud touch.
-    A desktop that does not mount drives by itself needs the person to do it within the wait."""
-    drive = find_boot_drive()
-    if drive is not None:
-        return drive
-    from .. import board_reset, serial_ports
-    boards = [r for r in serial_ports.list_records() if (r.vid, r.pid) == serial_ports.RP2350_CDC]
-    if len(boards) != 1:
-        if boards:
-            print(f"ERROR: {len(boards)} RP2350 boards run DuneOS; unplug all but one.", file=sys.stderr)
-        return None
-    print(f"  asking the board on {boards[0].device} for its boot drive")
-    seams = board_reset.Seams()
-    board_reset.touch(boards[0].device, TOUCH_RATE_DOWNLOAD, seams)
-    end = time.monotonic() + wait_s
-    while time.monotonic() < end:
-        drive = find_boot_drive()
-        if drive is not None:
-            return drive
-        time.sleep(0.5)
-    return None
-
-
-def _copy_to_drive(image: Path) -> int:
+def _copy_to_drive(image: Path, port: str | None, usb: str | None) -> int:
+    from . import _boot_drive
     if not image.exists():
         print(f"ERROR: {image} is missing: build first.", file=sys.stderr)
         return 1
-    drive = boot_drive()
-    if drive is None:
-        print("ERROR: no drive named RP2350 is mounted. Hold BOOT, press and release RESET, "
-              "then release BOOT (docs/dev/rp2350-recovery.md).", file=sys.stderr)
+    try:
+        drive = _boot_drive.find(image.parent.name.removeprefix("build-").split(".")[0], port, usb)
+    except _boot_drive.Refusal as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     with open(image, "rb") as src, open(drive / image.name, "wb") as dst:
         shutil.copyfileobj(src, dst)
@@ -258,8 +220,8 @@ def _copy_to_drive(image: Path) -> int:
 
 
 def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],
-                 sdkconfig: Path | None = None, stream=None, ram: bool = False) -> int:
-    rc = _copy_to_drive(build_dir / ("bare_ram.uf2" if ram else "duneos.uf2"))
+                 sdkconfig: Path | None = None, stream=None, ram: bool = False, usb: str | None = None) -> int:
+    rc = _copy_to_drive(build_dir / ("bare_ram.uf2" if ram else "duneos.uf2"), port or None, usb)
     if rc == 0 and ram:
         print("  (RAM only: nothing was written to flash)")
     return rc
@@ -277,12 +239,12 @@ def run_qemu(build_dir: Path, flash_image: Path | None, timeout_s: float, consum
 
 
 def flash_partition(image: Path, offset: int, partition: str, port: str,
-                    baud: int, reset: list[str]) -> int:
-    """Through the boot drive: `port`, `baud` and `reset` are not used."""
+                    baud: int, reset: list[str], usb: str | None = None) -> int:
+    """Through the boot drive; `port` or `usb` names the board, `baud` and `reset` are not used."""
     from .. import uf2
     out = image.with_suffix(".uf2")
     out.write_bytes(uf2.make_sparse_uf2(uf2.FLASH_BASE + offset, image.read_bytes()))
-    return _copy_to_drive(out)
+    return _copy_to_drive(out, port or None, usb)
 
 
 def read_kernel_version(port: str, baud: int, app_offset: int, reset: list[str]) -> str | None:

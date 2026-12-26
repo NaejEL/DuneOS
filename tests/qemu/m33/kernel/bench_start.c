@@ -98,6 +98,36 @@ uint32_t                    duneos_platform_boot_stack_bytes(void)  { return BOO
 const duneos_vfs_backend_t *duneos_platform_console_backend(void)   { return &duneos_posix_console; }
 int                         duneos_platform_jtag_take(void *b, size_t n) { (void)b; (void)n; return 0; }
 
+/* The watchdog of the board, in software: a core that does not beat for BITE_MS ends the run. */
+#define BITE_MS 3000u
+
+static volatile uint32_t s_beat_ms[DSCHED_NUM_CORES];
+
+static void beat_task(void *arg)
+{
+    for (;;) {
+        s_beat_ms[(uintptr_t)arg] = osal_uptime_ms();
+        osal_delay_ms(20);
+    }
+}
+
+static void watch(void *arg)
+{
+    (void)arg;
+    for (unsigned c = 0; c < DSCHED_NUM_CORES; c++)
+        if (s_beat_ms[c] && osal_uptime_ms() - s_beat_ms[c] > BITE_MS) die(c ? "core 1 stopped beating" : "core 0 stopped beating");
+}
+
+static void start_watchdog(void)
+{
+    for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
+        osal_task_config_t cfg = { .name = "beat", .func = beat_task, .arg = (void *)(uintptr_t)c, .stack_size = 1024,
+                                   .priority = DUNEOS_SYS_BEAT_PRIORITY, .core_id = (int)c };
+        if (osal_task_create(&cfg, NULL) != 0) die("no heartbeat");
+    }
+    osal_timer_start(osal_timer_create("watchdog", 500, true, watch, NULL));
+}
+
 static void boot_task(void *arg)
 {
     (void)arg;
@@ -118,8 +148,9 @@ void qemu_main(unsigned core)
         qemu_clock_init();
         dsched_init(osal_dsched_hooks());
         if (osal_dsched_start() != 0) die("no timer service");
-        osal_task_config_t cfg = { .name = "main", .func = boot_task, .stack_size = BOOT_STACK, .priority = 1 };
+        osal_task_config_t cfg = { .name = "main", .func = boot_task, .stack_size = BOOT_STACK, .priority = 2 };
         if (osal_task_create(&cfg, NULL) != 0) die("no boot task");
+        start_watchdog();
 #if DSCHED_NUM_CORES > 1
         qemu_release_core1(qemu_vectors1());
 #endif

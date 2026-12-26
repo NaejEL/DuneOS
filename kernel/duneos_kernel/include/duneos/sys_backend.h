@@ -22,6 +22,11 @@ typedef int esp_err_t;
 #define ESP_ERR_TIMEOUT       0x107
 #define ESP_ERR_NOT_ALLOWED   0x10D
 
+/* The priority of the task that beats for a core's watchdog: just above the apps and their threads, so an app that
+ * spins costs the others of its core their share of time and nothing else, and a core where the kernel itself
+ * no longer runs is reset. */
+#define DUNEOS_SYS_BEAT_PRIORITY 3
+
 /* Memory a reset keeps and a power cycle does not. */
 #define DUNEOS_NOINIT __attribute__((section(".noinit")))
 

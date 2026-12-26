@@ -7,12 +7,12 @@ if(NOT DUNEOS_ARCH STREQUAL "arm_cortex_m")
 endif()
 
 list(APPEND DUNEOS_KERNEL_SRCS
-    "${DUNEOS_ROOT}/arch/arm_cortex_m/reloc/loader_reloc_arm.c"
-    "${DUNEOS_ROOT}/arch/arm_cortex_m/sched/dsched_port_armv8m.c"
-    "${DUNEOS_ROOT}/arch/arm_cortex_m/kernel/arm_app_fault.c"
+    "${CMAKE_CURRENT_LIST_DIR}/reloc/loader_reloc_arm.c"
+    "${CMAKE_CURRENT_LIST_DIR}/sched/dsched_port_armv8m.c"
+    "${CMAKE_CURRENT_LIST_DIR}/kernel/arm_app_fault.c"
 )
 list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
-    "${DUNEOS_ROOT}/arch/arm_cortex_m/reloc"
-    "${DUNEOS_ROOT}/arch/arm_cortex_m/sched"
-    "${DUNEOS_ROOT}/arch/arm_cortex_m/sched/include"
+    "${CMAKE_CURRENT_LIST_DIR}/reloc"
+    "${CMAKE_CURRENT_LIST_DIR}/sched"
+    "${CMAKE_CURRENT_LIST_DIR}/sched/include"
 )

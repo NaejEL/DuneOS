@@ -65,6 +65,7 @@ APPS = ["usb_shell", "test_posix_threads", "test_posix_signals", "test_posix_lib
 # What the shell is asked and what its answer must hold (a regular expression, over several lines).
 CHECKS = [
     ("ls /", r"^bin$[\s\S]*^init\.yaml$[\s\S]*^dev$"),
+    ("ls / | grep ^dev | wc", r"^\s+1\s+1\s+4\s*$"),
     ("ps", r"usb_shell\s*$[\s\S]* ps\s*$"),
     ("cat /init.yaml", r"path: /bin/usb_shell\.dap"),
     ("free", r"^Mem:\s+\d+"),
@@ -80,6 +81,7 @@ CHECKS = [
     ("sleep 2 &", r"^\[1\]"),
     ("ps", r" sleep\s*$"),
     ("test_hang &", r"^\[2\]"),             # spins on a core: its budget leaves the others their turn
+    ("sleep 5", None),                      # longer than the bench's watchdog allows a silent core
     ("ls /", r"^init\.yaml$"),
     ("stop test_hang", None),
     ("klog | wc", None),
