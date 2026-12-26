@@ -2,7 +2,7 @@
  * dsched_esp32s3.c — the ESP32-S3 half of the scheduler port (dsched_port.h, ADR 089).
  *
  *   clock      SYSTIMER unit 0: 52 bits at 16 MHz from the crystal, whatever the cores' speed
- *   timer      SYSTIMER target n for core n; its registers belong to that core, so no lock is needed
+ *   timer      SYSTIMER target n for core n; the bit that enables it shares a register with the other's
  *   directed   SYSTEM_CPU_INTR_FROM_CPU_n: a level that core n clears before it calls the scheduler
  *   interrupt
  */
@@ -15,8 +15,10 @@
 #include "duneos/dsched.h"
 
 #define IRAM __attribute__((section(".iram1.dsched")))
+#ifndef R    /* a test on the PC brings its own registers */
 #define R(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 #define BARRIER() __asm__ volatile("memw" : : : "memory")
+#endif
 
 /* Two level-1 lines of the interrupt matrix, the same on both cores. */
 #define LINE_TIMER 12u
@@ -68,13 +70,46 @@ IRAM uint64_t dsched_port_now_us(void)
     }
 }
 
+static uint32_t g_conf_lock;
+
+IRAM static void conf_lock(void)
+{
+    while (__atomic_exchange_n(&g_conf_lock, 1u, __ATOMIC_ACQUIRE) != 0u) {
+    }
+}
+
+IRAM static void conf_unlock(void)
+{
+    __atomic_store_n(&g_conf_lock, 0u, __ATOMIC_RELEASE);
+}
+
+/* The comparator is off while its target changes, as in every use ESP-IDF makes of it: nothing else would wake a core
+ * whose alarm was lost. Called with interrupts masked. */
 IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
 {
     uint64_t ticks = deadline_us > (TICKS_NEVER >> 4) ? TICKS_NEVER : deadline_us << 4;
+    conf_lock();
+    R(SYSTIMER_CONF_REG) &= ~SYSTIMER_CONF_TARGET(core);
     R(TARGET_HI(core)) = (uint32_t)(ticks >> 32);
     R(TARGET_LO(core)) = (uint32_t)ticks;
     R(COMP_LOAD(core)) = 1u;
+    R(SYSTIMER_CONF_REG) |= SYSTIMER_CONF_TARGET(core);
+    conf_unlock();
 }
+
+#ifdef DSCHED_XTENSA_CHAIN
+void dsched_esp32s3_alarm_start(void)
+{
+    unsigned c = dsched_port_core_id();
+    R(SYSTIMER_TARGET0_CONF_REG + 4u * c) = 0u;        /* one shot, counter unit 0 */
+    dsched_port_timer_arm(UINT64_MAX);
+    dsched_irq_t s = dsched_port_irq_off();
+    conf_lock();
+    R(SYSTIMER_INT_ENA_REG) |= 1u << c;
+    conf_unlock();
+    dsched_port_irq_restore(s);
+}
+#endif
 
 IRAM void dsched_port_timer_arm(uint64_t deadline_us)
 {

@@ -316,6 +316,7 @@ test_measure
 test_iio_adc
 rtos_lower_*
 test_boot_guard
+test_s3_alarm
 test_rtos_api_dsched
 test_rtos_api_freertos
 test_osal_conformance_rtos_1

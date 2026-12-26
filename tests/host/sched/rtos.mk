@@ -40,6 +40,11 @@ test_rtos_api_freertos: sched/osal/test_rtos_api.c freertos_posix/malloc_guard.c
 test_boot_guard: sched/test_boot_guard.c $(RTOS_DIR)/boot_guard.c $(RTOS_DIR)/boot_guard.h tassert.h
 	$(CC) $(CFLAGS) -I. -I$(RTOS_DIR) sched/test_boot_guard.c $(RTOS_DIR)/boot_guard.c -o $@
 
-RTOS_TESTS := test_boot_guard test_osal_conformance_rtos_1 test_rtos_api_dsched test_rtos_api_freertos
+S3_SCHED := $(ROOT)/arch/xtensa_esp32s3/sched
+test_s3_alarm: sched/test_s3_alarm.c $(S3_SCHED)/dsched_esp32s3.c $(S3_SCHED)/esp32s3_regs.h $(SCHED_HDR) tassert.h
+	$(CC) $(CFLAGS) -I. -I$(S3_SCHED) -I$(ROOT)/arch/xtensa_lx7/sched -I$(SCHED_DIR)/include -I$(DSCHED_PORT_DIR) \
+	    sched/test_s3_alarm.c -o $@
+
+RTOS_TESTS := test_boot_guard test_s3_alarm test_osal_conformance_rtos_1 test_rtos_api_dsched test_rtos_api_freertos
 TESTS += $(RTOS_TESTS)
 all: $(RTOS_TESTS)

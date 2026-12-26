@@ -8,6 +8,8 @@
 /* In an ESP-IDF image, whose code owns the clock, the interrupt lines and the second core: the handler of this core's
  * alarm, and what it calls ten times a second. */
 void dsched_esp32s3_timer_irq(void);
+/* Each core, with that handler in place: its alarm, which was FreeRTOS's tick, on the clock of esp_timer. */
+void dsched_esp32s3_alarm_start(void);
 void dsched_esp32s3_pulse(void);
 
 /* The alarm of a core, for a fault report, in microseconds from now: when its next pulse is due, what the scheduler

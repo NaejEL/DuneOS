@@ -16,6 +16,7 @@
 #define SYSTIMER_INT_ST_REG                          0x60023070u
 #define SYSTIMER_REAL_TARGET0_LO_REG                 0x60023074u
 #define SYSTIMER_REAL_TARGET0_HI_REG                 0x60023078u
+#define SYSTIMER_CONF_TARGET(n)                       (1u << (24u - (n)))   /* target n is compared */
 #define SYSTIMER_CONF_RUN                            0xE1800000u  /* clock, both counters, alarms 0 and 1 */
 #define SYSTIMER_TIMER_UNIT0_UPDATE                  (1u << 30)
 #define SYSTIMER_TIMER_UNIT0_VALUE_VALID             (1u << 29)
