@@ -52,6 +52,7 @@
 #ifdef SHELL_THIN
 #include "shell_handoff.h"
 #endif
+#include "duneos/path_norm.h"
 #include "duneos/tmpfs_store.h"
 #include "duneos/child_table.h"
 
@@ -134,38 +135,11 @@ static void diag_ln(const char *s);
 
 /* ----- path resolution --------------------------------------------------- */
 
-/* Collapse `.`, `..` and `//` on an absolute path, in place. The VFS (FAT /
- * LittleFS) does not resolve `..` itself, so the shell must do it before any
- * stat()/open() — otherwise `cd ..`, `cat ../x`, globs, etc. all fail. */
-static void normalize_path(char *p, size_t cap)
-{
-    char out[CWD_MAX];
-    int  oi = 1;
-    out[0] = '/';
-    for (const char *s = p; *s; ) {
-        while (*s == '/') s++;
-        if (!*s) break;
-        const char *start = s;
-        while (*s && *s != '/') s++;
-        int len = (int)(s - start);
-        if (len == 1 && start[0] == '.') continue;
-        if (len == 2 && start[0] == '.' && start[1] == '.') {
-            while (oi > 1 && out[oi - 1] != '/') oi--;
-            if (oi > 1) oi--;                       /* drop the separating '/' */
-            continue;
-        }
-        if (oi > 1 && oi < (int)sizeof(out) - 1) out[oi++] = '/';
-        for (int i = 0; i < len && oi < (int)sizeof(out) - 1; i++) out[oi++] = start[i];
-    }
-    out[oi] = '\0';
-    sh_strlcpy(p, out, cap);
-}
-
 static void resolve_path(const char *arg, char *out, size_t out_sz)
 {
     if (arg[0] == '/') sh_strlcpy(out, arg, out_sz);
     else               snprintf(out, out_sz, "%s/%s", s_cwd, arg);
-    normalize_path(out, out_sz);
+    duneos_path_normalize(out);
 }
 
 /* `path` made absolute in place (the source and the destination must not overlap). */

@@ -71,6 +71,7 @@ change ([release process](docs/dev/release.md)).
 - The Guition's USB works after a cold start.
 - A refused connection answers `ECONNREFUSED`.
 - `wpa_cli select_network` works on a board already connected.
+- A path with `../` in it works for every command, and `sha256sum` reads its input.
 - A 64-byte command line no longer waits for the next key.
 - `ledbench` and `radar` no longer reset the board; `tetris` draws on the T-Embed.
 
