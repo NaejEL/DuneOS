@@ -19,6 +19,7 @@
 #include "diskio_impl.h"
 #include "ff.h"
 
+#include "duneos/klog.h"
 #include "duneos/osal.h"
 #include "vfs_fat_map.h"
 
@@ -150,7 +151,10 @@ int duneos_fat_mount(duneos_fat_t *fat, duneos_sd_medium_t *card)
         fat->card = card;
         drive_name(fat->drive, pdrv);
         disk_register(pdrv, card);
-        if (f_mount(fat->fs, fat->drive, 1) != FR_OK) {
+        FRESULT fr = f_mount(fat->fs, fat->drive, 1);
+        if (fr != FR_OK) {
+            klog_w("duneos/fat", "no FAT volume mounted: %s", fr == FR_NO_FILESYSTEM ? "none found"
+                   : fr == FR_DISK_ERR || fr == FR_NOT_READY ? "the card does not read" : "FatFS refused");
             drive_free(fat);
             rc = -ENODEV;
         } else {

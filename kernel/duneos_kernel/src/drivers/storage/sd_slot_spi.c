@@ -50,6 +50,7 @@ typedef struct {
     duneos_sd_spi_t    spi;
     duneos_sd_host_t   host;
     int                entered;
+    bool               read_failed;  /* one line in klog per opened card */
 } slot_card_t;
 
 static duneos_hal_spi_t     *s_bus;
@@ -143,7 +144,15 @@ static slot_card_t *slot_of(duneos_sd_medium_t *m)
 
 static int medium_read(duneos_sd_medium_t *m, void *buf, uint64_t lba, uint32_t count)
 {
-    return duneos_sd_card_read(&slot_of(m)->card, buf, lba, count);
+    slot_card_t *s = slot_of(m);
+    int rc = duneos_sd_card_read(&s->card, buf, lba, count);
+    if (rc != 0 && !s->read_failed) {
+        s->read_failed = true;
+        klog_w(TAG, "read of %u sectors at %u failed: %d (cmd %u, card status 0x%04x, %u retries, %u recoveries)",
+               (unsigned)count, (unsigned)lba, rc, s->card.last.cmd, s->card.last.status,
+               (unsigned)s->card.retries, (unsigned)s->spi.recoveries);
+    }
+    return rc;
 }
 
 static int medium_write(duneos_sd_medium_t *m, const void *buf, uint64_t lba, uint32_t count)

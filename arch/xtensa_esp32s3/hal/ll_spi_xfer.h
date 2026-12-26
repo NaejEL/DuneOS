@@ -176,8 +176,18 @@ static inline void ll_spi_dma_arm(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, s
     s->dma_armed = true;
 }
 
+#ifdef IO_BENCH
+/* The bench compares a sector read these ways (src/diag/io_bench.c). */
+enum { LL_SPI_DBG_FIFO_ONLY = 1, LL_SPI_DBG_NO_DMA_RESET = 2 };
+extern unsigned ll_spi_dbg, ll_spi_dbg_raw, ll_spi_dbg_status;
+#define LL_SPI_DBG(f) (ll_spi_dbg & (f))
+#else
+#define LL_SPI_DBG(f) 0
+#endif
+
 /* The controller takes its data from the DMA for as long as a link is started, so the next short
- * transfer would not see its own buffer. */
+ * transfer would not see its own buffer. On the ESP32 the DMA is part of the controller and is
+ * reset too, once its links are cleared, or it may keep the receive side. */
 static inline void ll_spi_dma_disarm(ll_spi_t *s)
 {
     if (!s->dma_armed)
@@ -188,6 +198,11 @@ static inline void ll_spi_dma_disarm(ll_spi_t *s)
 #else
     s->hw->dma_out_link.val = 0;
     s->hw->dma_in_link.val = 0;
+    if (LL_SPI_DBG(LL_SPI_DBG_NO_DMA_RESET))
+        return;
+    spi_dma_ll_rx_reset(s->hw, 0);
+    spi_dma_ll_tx_reset(s->hw, 0);
+    spi_ll_dma_rx_fifo_reset(s->hw);
 #endif
     s->dma_armed = false;
 }
@@ -256,6 +271,12 @@ static __attribute__((noinline)) int ll_spi_run(ll_spi_t *s, const uint8_t *tx, 
         ll_spi_hw_setup(s);
         return rc;
     }
+#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
+    if (dma && rx) {
+        ll_spi_dbg_raw = hw->dma_int_raw.val;
+        ll_spi_dbg_status = hw->dma_status.val;
+    }
+#endif
     if (rx && !dma)
         spi_ll_read_buffer(hw, rx, n * 8);
     return 0;
@@ -268,6 +289,7 @@ static inline int ll_spi_xfer(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, size_
     while (len) {
         size_t n = len;
         int rc;
+        if (LL_SPI_DBG(LL_SPI_DBG_FIFO_ONLY) && n > LL_SPI_FIFO) n = LL_SPI_FIFO;
         if (n <= LL_SPI_FIFO) {
             rc = ll_spi_run(s, tx, rx, n, false);
         } else if ((!tx || s->env->dma_reaches(tx, n)) && (!rx || s->env->dma_reaches(rx, n))) {
