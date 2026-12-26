@@ -440,6 +440,18 @@ WAIVERS = (
         "which the lexicon carries for the UART pins.",
     ),
     Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
+        "CFG_TUD_CDC_RX_BUFSIZE", "64",
+        "False positive: TinyUSB's name for the CDC class's receive FIFO, one full-speed "
+        "bulk packet of the USB specification; no generator emits a USB buffer length.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
+        "CFG_TUD_CDC_TX_BUFSIZE", "512",
+        "False positive: TinyUSB's name for the CDC class's transmit FIFO, a RAM "
+        "capacity matched through the TX segment.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",
         "IR_TX_MAX_WORDS", "1024",
         "False positive (IR-02): the word-aligned staging buffer's length (= the "
@@ -503,7 +515,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 32
+WAIVER_COUNT = 34
 
 
 @dataclass(frozen=True)
