@@ -180,6 +180,7 @@ static inline uint32_t duneos_usb_guard_clear(void)
 
 #define DUNEOS_USB_COMMISSION_BUS_MS    30000u
 #define DUNEOS_USB_COMMISSION_WDT_MS    60000u
+#define DUNEOS_USB_COMMISSION_HOLD_MS   90000u
 
 typedef enum {
     DUNEOS_USB_COMMISSION_KEEP = 0,
@@ -193,6 +194,47 @@ duneos_usb_commission_decide(bool configured, uint32_t elapsed_ms)
     if (configured || elapsed_ms < DUNEOS_USB_COMMISSION_BUS_MS)
         return DUNEOS_USB_COMMISSION_KEEP;
     return DUNEOS_USB_COMMISSION_FALLBACK;
+}
+
+/* The build gives the connector back after this long whatever the host did: a board a host
+ * configured and then lost would otherwise stay silent until a power cut. */
+static inline bool duneos_usb_commission_hold_over(uint32_t elapsed_ms)
+{
+    return elapsed_ms >= DUNEOS_USB_COMMISSION_HOLD_MS;
+}
+
+/* -------------------------------------------------------------------------
+ * Capability 5 — pin calls on the shared connector's pads (ESP32-P4)
+ *
+ * ESP-IDF's gpio_ll_func_sel() and gpio_ll_pullup_dis() (esp32p4) assume the default PHY wiring:
+ * a call on GPIO24/25 writes USB-Serial-JTAG's pad and pull-up bits, one on GPIO26/27 writes the
+ * OTG controller's. With the PHYs swapped it is the other way round: configuring GPIO26/27 (UART1,
+ * a /dev/gpiochip0 request) switches off, even for a microsecond, the pad of the OTG controller
+ * that now sits on PHY 0; its receiver reads SE0, which is a bus reset, and the enumeration is
+ * lost. So while the PHYs are swapped no ESP-IDF pin function may touch GPIO24-27: the kernel
+ * configures them with its own register writes (hal_usb.h, arch/xtensa_esp32s3/hal/ll_pad.h).
+ * ---------------------------------------------------------------------- */
+
+#define DUNEOS_USB_CONNECTOR_GPIO_FIRST 24
+#define DUNEOS_USB_CONNECTOR_GPIO_LAST  27
+
+static inline bool duneos_usb_gpio_on_connector(int gpio)
+{
+    return gpio >= DUNEOS_USB_CONNECTOR_GPIO_FIRST && gpio <= DUNEOS_USB_CONNECTOR_GPIO_LAST;
+}
+
+/* A pin the kernel must configure itself, not through ESP-IDF. */
+static inline bool duneos_usb_pin_needs_raw(bool phys_swapped, int gpio)
+{
+    return phys_swapped && duneos_usb_gpio_on_connector(gpio);
+}
+
+/* GPIO24/25 are the live D- and D+ of the OTG controller while the PHYs are swapped: a pin request
+ * on them is refused with -EBUSY. GPIO26/27 are free pads, configured raw. */
+static inline bool duneos_usb_pin_is_bus(bool phys_swapped, int gpio)
+{
+    return phys_swapped && (gpio == DUNEOS_USB_CONNECTOR_GPIO_FIRST ||
+                            gpio == DUNEOS_USB_CONNECTOR_GPIO_FIRST + 1);
 }
 
 /* -------------------------------------------------------------------------

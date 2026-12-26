@@ -112,7 +112,8 @@ const char *drv_usb_serial(void)
 }
 #endif
 
-static const char *s_string_desc[] = {
+/* const: esp_tinyusb copies the table into its own descriptor block and only reads the strings. */
+static const char *const s_string_desc[] = {
     "\x09\x04",          /* 0: language = English (0x0409) */
     MTP_USB_MANUFACTURER,  /* 1 */
     MTP_USB_PRODUCT,       /* 2 */
@@ -356,19 +357,48 @@ static void guard_window_cb(void *arg)
 static esp_timer_handle_t s_commission_timer;
 static int64_t s_commission_start_us;
 
+/* Once, a few seconds in, after the enumeration: UART1 on the connector's pads, with no wire. */
+#ifdef DUNEOS_UART1_TX_PIN
+int drv_uart1_loop_proof(void);
+static bool s_uart_proof_done;
+#endif
+
 static void commission_cb(void *arg)
 {
     (void)arg;
     uint32_t elapsed_ms = (uint32_t)((esp_timer_get_time() - s_commission_start_us) / 1000);
     bool configured = tud_mounted();
-    if (configured) {
-        s_commission_armed = 0;
-        duneos_hal_usb_lpwdt_disarm();
-        esp_timer_stop(s_commission_timer);
+    duneos_hal_usb_diag_sample(elapsed_ms, configured);
+#ifdef DUNEOS_UART1_TX_PIN
+    if (!s_uart_proof_done && elapsed_ms >= 5000) {
+        s_uart_proof_done = true;
+        klog_i(TAG, "UART1 loop proof: %d of 256 bytes read back with U1RXD routed to GPIO%d, "
+                    "RX pad restored (mounted=%d)",
+               drv_uart1_loop_proof(), DUNEOS_UART1_TX_PIN, configured ? 1 : 0);
+    }
+#endif
+    /* A configured host no longer disarms anything: the low-power watchdog is fed for as long
+     * as this timer lives, and the connector goes back at the hold limit whatever happened. */
+    if (configured)
+        duneos_hal_usb_lpwdt_feed();
+    if (duneos_usb_commission_decide(configured, elapsed_ms) == DUNEOS_USB_COMMISSION_FALLBACK ||
+        duneos_usb_commission_hold_over(elapsed_ms))
+        restart_in_mode_b(DUNEOS_USB_REASON_UNCONFIGURED);
+}
+
+/* Every 2 ms for the first 3 s: the enumeration is over in a few hundred milliseconds. */
+static esp_timer_handle_t s_fast_timer;
+
+static void fast_sample_cb(void *arg)
+{
+    (void)arg;
+    uint32_t elapsed_ms = (uint32_t)((esp_timer_get_time() - s_commission_start_us) / 1000);
+    if (elapsed_ms >= 3000) {
+        esp_timer_stop(s_fast_timer);
         return;
     }
-    if (duneos_usb_commission_decide(configured, elapsed_ms) == DUNEOS_USB_COMMISSION_FALLBACK)
-        restart_in_mode_b(DUNEOS_USB_REASON_UNCONFIGURED);
+    if (s_tinyusb_up)
+        duneos_hal_usb_diag_sample(elapsed_ms, tud_mounted());
 }
 #endif
 
@@ -387,12 +417,16 @@ static void p4_before_tinyusb(void)
 
 #ifdef CONFIG_DUNEOS_USB_COMMISSION
     s_commission_armed = COMMISSION_ARMED_MAGIC;
+    duneos_hal_usb_diag_reset();
     duneos_hal_usb_lpwdt_arm(DUNEOS_USB_COMMISSION_WDT_MS);
 #ifndef CONFIG_DUNEOS_USB_COMMISSION_NO_TIMER
     s_commission_start_us = esp_timer_get_time();
     const esp_timer_create_args_t c_args = { commission_cb, NULL, ESP_TIMER_TASK, "usb_commission", false };
     if (esp_timer_create(&c_args, &s_commission_timer) == ESP_OK)
         esp_timer_start_periodic(s_commission_timer, 1000000);
+    const esp_timer_create_args_t f_args = { fast_sample_cb, NULL, ESP_TIMER_TASK, "usb_fast", false };
+    if (esp_timer_create(&f_args, &s_fast_timer) == ESP_OK)
+        esp_timer_start_periodic(s_fast_timer, 2000);
 #endif
 #endif
 
@@ -462,7 +496,7 @@ void drv_usb_preinit(void)
     tinyusb_config_t tusb_cfg = TINYUSB_DEFAULT_CONFIG();
     tusb_cfg.descriptor.device             = &s_device_desc;
     tusb_cfg.descriptor.full_speed_config  = s_config_desc;
-    tusb_cfg.descriptor.string             = s_string_desc;
+    tusb_cfg.descriptor.string             = (const char **)s_string_desc;
     tusb_cfg.descriptor.string_count       =
         sizeof(s_string_desc) / sizeof(s_string_desc[0]);
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
@@ -669,6 +703,27 @@ void drv_usb_mode_b_console(void)
     usb_serial_jtag_vfs_set_rx_line_endings(ESP_LINE_ENDINGS_CR);
     usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
     klog_w(TAG, "USB mode B (USB-Serial-JTAG): %s", mode_b_reason_text(s_mode_b_reason));
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+    if (duneos_hal_usb_diag_valid()) {
+        char line[420];
+        klog_w(TAG, "usb diag of the previous run (fields shown when they change):");
+        for (uint32_t n = 0; duneos_hal_usb_diag_line(n, line, sizeof(line)); n++) {
+            /* klog keeps about 100 characters of a line: cut at a space, never in a value. */
+            const char *p = line;
+            while (strlen(p) > 96) {
+                size_t cut = 96;
+                while (cut > 1 && p[cut] != ' ')
+                    cut--;
+                klog_w(TAG, "diag %.*s", (int)cut, p);
+                p += cut;
+                while (*p == ' ')
+                    p++;
+            }
+            klog_w(TAG, "diag %s", p);
+        }
+        duneos_hal_usb_diag_reset();
+    }
+#endif
 }
 
 #else /* !DUNEOS_USB_OTG_PHY */

@@ -21,19 +21,35 @@
 
 #include "tassert.h"
 
-/* Every semaphore the driver frees is checked against the tasks that were inside a console call:
- * a task still asleep on it when it goes is a use after free. */
+/* Every semaphore the driver frees is checked against the tasks that are inside a console call
+ * (the driver's own count of them): a task still asleep on it when it goes is a use after free. */
 #define osal_sem_destroy host_sem_destroy
+#define osal_sem_take host_sem_take
 #include "hal_uart_under_test.c"
 #undef osal_sem_destroy
+#undef osal_sem_take
 
-static int g_console_callers, g_console_returned, g_destroy_with_callers;
+static int g_destroy_with_callers;
+static int g_sleepers;
 
 void osal_sem_destroy(osal_sem_t sem);
+int osal_sem_take(osal_sem_t sem, uint32_t timeout_ms);
+
+/* A task is asleep on a semaphore between the two counts: a test that must put a byte in front of
+ * a sleeping reader waits for this, not for a time. */
+int host_sem_take(osal_sem_t sem, uint32_t timeout_ms)
+{
+    if (!timeout_ms)
+        return osal_sem_take(sem, 0);
+    __atomic_add_fetch(&g_sleepers, 1, __ATOMIC_ACQ_REL);
+    int r = osal_sem_take(sem, timeout_ms);
+    __atomic_sub_fetch(&g_sleepers, 1, __ATOMIC_ACQ_REL);
+    return r;
+}
 
 void host_sem_destroy(osal_sem_t sem)
 {
-    if (g_console_returned < g_console_callers)
+    if (__atomic_load_n(&s_console_users, __ATOMIC_ACQUIRE) != 0)
         g_destroy_with_callers++;
     osal_sem_destroy(sem);
 }
@@ -45,6 +61,17 @@ unsigned g_periph_atomic, g_clk_enable, g_clk_disable, g_gpio_route_out, g_gpio_
          g_gpio_output_disable, g_gpio_func_sel;
 int g_atomic_depth;
 bool g_intr_fail;
+
+/* The ESP32-P4's pad calls also write a USB controller's bits on GPIO24 to 27 (see hal/gpio_ll.h of
+ * the stub); with the PHYs swapped duneos_hal_usb_pin_shared() is true on those pads. */
+unsigned g_usb_bit_writes;
+io_mux_dev_t g_io_mux;
+static int g_phys_swapped;
+bool duneos_hal_usb_pin_shared(int g) { return g_phys_swapped && g >= 24 && g <= 27; }
+esp_err_t gpio_iomux_output(gpio_num_t gpio, int func) { (void)func; g_iomux_out++; usb_bit_model((uint32_t)gpio); return 0; }
+esp_err_t gpio_iomux_input(gpio_num_t gpio, int func, uint32_t sig) { (void)func; (void)sig; g_iomux_in++; usb_bit_model((uint32_t)gpio); return 0; }
+esp_err_t gpio_matrix_input(gpio_num_t gpio, uint32_t sig, bool inv) { (void)gpio; (void)sig; (void)inv; g_matrix_in++; return 0; }
+esp_err_t gpio_matrix_output(gpio_num_t gpio, uint32_t sig, bool inv, bool oen_inv) { (void)sig; (void)inv; (void)oen_inv; usb_bit_model((uint32_t)gpio); return 0; }
 
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
@@ -88,13 +115,29 @@ esp_err_t ll_intr_free(intr_handle_t handle)
     return ESP_OK;
 }
 
+static uint64_t mono_us(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
+}
+
+static volatile uint64_t g_hw_gap_us;
+static volatile unsigned g_hw_iters;
+
 static void *hw_thread(void *arg)
 {
     (void)arg;
+    uint64_t last = mono_us();
     while (g_hw_run) {
+        uint64_t t = mono_us();
+        if (t - last > g_hw_gap_us)
+            g_hw_gap_us = t - last;
+        last = t;
+        g_hw_iters++;
         for (int p = 0; p < 3; p++) {
             uart_dev_t *u = &g_uart[p];
-            uart_model_wire_step(u, 4);
+            uart_model_wire_step(u, UART_LL_FIFO_DEF_LEN);
             pthread_mutex_lock(&g_intr_m);
             if (u->isr) {
                 LK(u);
@@ -159,12 +202,53 @@ static duneos_hal_uart_t *open_port(int port, int tx, int rx, bool console)
     return duneos_hal_uart_init(&cfg);
 }
 
-static void feed_paced(uart_dev_t *u, const uint8_t *b, unsigned n, unsigned chunk, unsigned pause_us)
+/* What the test waits for it waits for by its condition, not by a time: a loaded host runs the
+ * interrupt thread late, never wrongly, and the budget only turns a hang into a failure. */
+#define WAIT_BUDGET_MS 20000u
+/* The contract is a read that ends within 100 ms; one that returns at once is well under it. */
+#define READ_BOUND_MS 90u
+#define CHECK_WAIT(cond) do {                                                    \
+    uint32_t tw_ = now_ms();                                                     \
+    while (!(cond) && now_ms() - tw_ < WAIT_BUDGET_MS)                           \
+        usleep(200);                                                             \
+    CHECK(cond);                                                                 \
+} while (0)
+
+static unsigned model_tx_n(uart_dev_t *u)
+{
+    pthread_mutex_lock(&u->m);
+    unsigned n = u->tx_n;
+    pthread_mutex_unlock(&u->m);
+    return n;
+}
+
+static unsigned model_rx_n(uart_dev_t *u)
+{
+    pthread_mutex_lock(&u->m);
+    unsigned n = u->rx_n;
+    pthread_mutex_unlock(&u->m);
+    return n;
+}
+
+/* A check that nothing happens (no interrupt storm) is made over a count of passes of the
+ * interrupt thread, not over a time: a loaded host runs fewer of them, and then it would see less. */
+static void hw_passes(unsigned n)
+{
+    unsigned t0 = g_hw_iters;
+    CHECK_WAIT(g_hw_iters - t0 >= n);
+}
+
+/* The sender of a lossless test: it never puts a byte at the pin while the FIFO is full, so what
+ * the receiver gets does not depend on how late the interrupt thread runs. The tests of a loss
+ * feed with uart_model_rx_feed() and no wait, which overflows by construction. */
+static void feed_flow(uart_dev_t *u, const uint8_t *b, unsigned n, unsigned chunk)
 {
     for (unsigned i = 0; i < n; i += chunk) {
         unsigned c = n - i < chunk ? n - i : chunk;
+        uint32_t t0 = now_ms();
+        while (model_rx_n(u) + c > UART_LL_FIFO_DEF_LEN && now_ms() - t0 < WAIT_BUDGET_MS)
+            usleep(100);
         uart_model_rx_feed(u, b + i, c);
-        usleep(pause_us);
     }
 }
 
@@ -315,8 +399,7 @@ static void test_write_all_bytes_in_order(void)
     CHECK(memcmp(u->wire, msg, sizeof msg) == 0);
     CHECK_INT(u->tx_overruns, 0);
     unsigned calls = u->isr_calls;
-    usleep(20000);
-    CHECK_INT(u->ena & UART_INTR_TXFIFO_EMPTY, 0);
+    CHECK_WAIT(!(u->ena & UART_INTR_TXFIFO_EMPTY));
     CHECK(u->isr_calls - calls < 5);
     duneos_hal_uart_deinit(h);
 }
@@ -383,7 +466,8 @@ static void test_receive_paths(void)
     CHECK_INT(duneos_hal_uart_read(h, out, 100), 100);
     CHECK(memcmp(in, out, 100) == 0);
 
-    feed_paced(u, in, sizeof in, 50, 300);
+    feed_flow(u, in, sizeof in, 50);
+    CHECK_INT(u->rx_overflows, 0);
     unsigned got = drain_reads(h, out, sizeof out);
     CHECK_INT(got, 300);
     CHECK(memcmp(in, out, 300) == 0);
@@ -401,11 +485,12 @@ static void test_flood_without_reader_recovers(void)
     for (unsigned i = 0; i < sizeof in; i++) in[i] = (uint8_t)(i * 13 + 1);
 
     unsigned rsts = u->rxfifo_rsts;
-    feed_paced(u, in, sizeof in, 32, 100);
-    usleep(20000);
-    CHECK(u->rxfifo_rsts > rsts);
+    feed_flow(u, in, 256, 32);
+    CHECK_WAIT(model_rx_n(u) == 0);
+    uart_model_rx_feed(u, in + 256, sizeof in - 256);
+    CHECK_WAIT(u->rxfifo_rsts > rsts);
     unsigned calls = u->isr_calls;
-    usleep(30000);
+    hw_passes(100);
     CHECK(u->isr_calls - calls < 50);
     CHECK(u->rx_overflows > 0);
 
@@ -484,7 +569,7 @@ static void test_break_reads_a_zero_and_goes_on(void)
     uart_model_raise(u, UART_INTR_BRK_DET | UART_INTR_FRAM_ERR | UART_INTR_PARITY_ERR);
     CHECK_INT(duneos_hal_uart_read(h, out, sizeof out), 1);
     CHECK_INT(out[0], 0);
-    usleep(20000);
+    hw_passes(100);
     CHECK(u->isr_calls < 50);
     CHECK_INT(u->ena & (UART_INTR_BRK_DET | UART_INTR_FRAM_ERR | UART_INTR_PARITY_ERR), 0);
     uint8_t after[3] = { 'o', 'k', '!' };
@@ -510,7 +595,7 @@ static void test_read_bounds_in_time(void)
 
     t0 = now_ms();
     CHECK_INT(duneos_hal_uart_read(h, out, 0), 0);
-    CHECK(now_ms() - t0 < 20);
+    CHECK(now_ms() - t0 < READ_BOUND_MS);
 
     uint8_t three[3] = { 1, 2, 3 };
     uart_model_rx_feed(u, three, 3);
@@ -524,16 +609,16 @@ static void test_read_bounds_in_time(void)
 static duneos_hal_uart_t *g_rh;
 static pthread_mutex_t g_cnt_m = PTHREAD_MUTEX_INITIALIZER;
 static unsigned g_counts[256];
+static volatile bool g_readers_stop;
 
 static void *reader_thread(void *arg)
 {
     unsigned step = (unsigned)(uintptr_t)arg;
     uint8_t buf[16];
-    int idle = 0;
-    while (idle < 3) {
+    while (!g_readers_stop) {
         int n = duneos_hal_uart_read(g_rh, buf, step);
-        if (n <= 0) { idle++; continue; }
-        idle = 0;
+        if (n <= 0)
+            continue;
         pthread_mutex_lock(&g_cnt_m);
         for (int i = 0; i < n; i++) g_counts[buf[i]]++;
         pthread_mutex_unlock(&g_cnt_m);
@@ -554,11 +639,24 @@ static void test_two_readers_share_without_loss_or_duplicate(void)
     pthread_create(&r2, NULL, reader_thread, (void *)(uintptr_t)7);
     uint8_t in[2048];
     for (unsigned i = 0; i < sizeof in; i++) in[i] = (uint8_t)i;
-    feed_paced(u, in, sizeof in, 16, 400);
+    g_readers_stop = false;
+    feed_flow(u, in, sizeof in, 16);
+    unsigned bad = 0, total = 0;
+    uint32_t t0 = now_ms();
+    do {
+        pthread_mutex_lock(&g_cnt_m);
+        total = 0;
+        for (int v = 0; v < 256; v++) total += g_counts[v];
+        pthread_mutex_unlock(&g_cnt_m);
+        if (total < sizeof in)
+            usleep(200);
+    } while (total < sizeof in && now_ms() - t0 < WAIT_BUDGET_MS);
+    g_readers_stop = true;
     pthread_join(r1, NULL);
     pthread_join(r2, NULL);
-    unsigned bad = 0, total = 0;
+    total = 0;
     for (int v = 0; v < 256; v++) { total += g_counts[v]; bad += g_counts[v] != 8; }
+    CHECK_INT(u->rx_overflows, 0);
     CHECK_INT(total, 2048);
     CHECK_INT(bad, 0);
     duneos_hal_uart_deinit(g_rh);
@@ -604,7 +702,7 @@ static void test_drain_gives_up_on_a_held_writer_lock(void)
     u->stuck_tx = true;
     pthread_t w;
     pthread_create(&w, NULL, big_writer, h);
-    usleep(50000);
+    CHECK_WAIT(model_tx_n(u) == UART_LL_FIFO_DEF_LEN);
     uint32_t t0 = now_ms();
     errno = 0;
     CHECK_INT(duneos_hal_uart_drain(h, 40), -1);
@@ -624,10 +722,10 @@ static void test_flush_rx_empties_ring_and_fifo(void)
     duneos_hal_uart_t *h = open_port(0, 43, 44, true);
     CHECK(h != NULL);
     if (!h) return;
-    uint8_t in[600];
+    uint8_t in[330];
     memset(in, 0x33, sizeof in);
-    feed_paced(u, in, sizeof in, 32, 150);
-    usleep(10000);
+    feed_flow(u, in, 330, 32);
+    CHECK_WAIT(model_rx_n(u) == 74);
     CHECK_INT(duneos_hal_uart_flush_rx(h), 0);
     uint8_t out[8];
     CHECK_INT(duneos_hal_uart_read(h, out, sizeof out), 0);
@@ -635,6 +733,95 @@ static void test_flush_rx_empties_ring_and_fifo(void)
     uart_model_rx_feed(u, fresh, 2);
     CHECK_INT(duneos_hal_uart_read(h, out, 2), 2);
     CHECK_INT(out[0], 7);
+    duneos_hal_uart_deinit(h);
+}
+
+/* A byte that comes in behind the emptying of the FIFO has its time-out raised once the line has
+ * been idle: here already, before the handler gets to its clear (an interrupt of higher priority
+ * held it for longer than the time-out). The event must not be lost with the status. */
+static void byte_behind_the_emptying(void *arg)
+{
+    uart_dev_t *u = arg;
+    uint8_t x = 'X';
+    uart_model_rx_feed(u, &x, 1);
+    pthread_mutex_lock(&u->m);
+    model_update(u);
+    pthread_mutex_unlock(&u->m);
+}
+
+static void test_a_byte_behind_the_emptying_keeps_its_timeout(void)
+{
+    uart_dev_t *u = &g_uart[0];
+    model_reset(0);
+    duneos_hal_uart_t *h = open_port(0, 43, 44, true);
+    CHECK(h != NULL);
+    if (!h) return;
+    uint8_t in[5] = { 1, 2, 3, 4, 5 }, out[16];
+    u->after_read = byte_behind_the_emptying;
+    uart_model_rx_feed(u, in, sizeof in);
+    CHECK_INT(duneos_hal_uart_read(h, out, 6), 6);
+    CHECK_INT(out[5], 'X');
+
+    /* the same with the receive interrupts held off by a full ring and brought back by a read */
+    uint8_t flood[266];
+    for (unsigned i = 0; i < sizeof flood; i++) flood[i] = (uint8_t)i;
+    feed_flow(u, flood, sizeof flood, 32);
+    CHECK_WAIT(model_rx_n(u) == 10 && h->rx_stalled);
+    u->after_read = byte_behind_the_emptying;
+    uint8_t big[256];
+    CHECK_INT(duneos_hal_uart_read(h, big, sizeof big), 256);
+    CHECK_INT(duneos_hal_uart_read(h, out, 11), 11);
+    CHECK_INT(out[10], 'X');
+    duneos_hal_uart_deinit(h);
+}
+
+/* The same for a threshold crossed behind the emptying, on a block whose FULL bit is raised by the
+ * crossing and does not stay up while the FIFO holds more than the threshold: with no time-out to
+ * come (the bytes are not idle yet) the handler's own look at the FIFO is the only thing left. */
+static void crossing_behind_the_emptying(void *arg)
+{
+    uart_dev_t *u = arg;
+    uint8_t y[70];
+    memset(y, 'Y', sizeof y);
+    uart_model_rx_feed(u, y, sizeof y);
+    pthread_mutex_lock(&u->m);
+    u->tout_pending = false;
+    pthread_mutex_unlock(&u->m);
+}
+
+static void test_a_threshold_crossed_behind_the_emptying_is_seen(void)
+{
+    uart_dev_t *u = &g_uart[0];
+    model_reset(0);
+    u->full_edge = true;
+    duneos_hal_uart_t *h = open_port(0, 43, 44, true);
+    CHECK(h != NULL);
+    if (!h) return;
+    uint8_t in[64], out[140];
+    memset(in, 'a', sizeof in);
+    u->after_read = crossing_behind_the_emptying;
+    uart_model_rx_feed(u, in, sizeof in);
+    CHECK_INT(duneos_hal_uart_read(h, out, 134), 134);
+    CHECK_INT(out[133], 'Y');
+    duneos_hal_uart_deinit(h);
+}
+
+/* A block whose FULL bit stays up while the FIFO holds the threshold: the handler clears it after
+ * the emptying, so it is found raised once for one crossing and not a second time. */
+static void test_full_is_found_once_per_crossing(void)
+{
+    uart_dev_t *u = &g_uart[0];
+    model_reset(0);
+    u->full_sticky = true;
+    duneos_hal_uart_t *h = open_port(0, 43, 44, true);
+    CHECK(h != NULL);
+    if (!h) return;
+    uint8_t in[64], out[64];
+    memset(in, 'b', sizeof in);
+    uart_model_rx_feed(u, in, sizeof in);
+    CHECK_INT(duneos_hal_uart_read(h, out, sizeof out), 64);
+    hw_passes(100);
+    CHECK_INT(u->full_passes, 1);
     duneos_hal_uart_deinit(h);
 }
 
@@ -689,6 +876,11 @@ static void test_a_refused_interrupt_leaves_the_pads_and_the_clock(void)
     CHECK_INT(duneos_hal_uart_console_write("x", 1), -1);
 }
 
+/* How long a sleeping reader takes to see a byte is measured from the moment the byte is put at
+ * the pin, never from the start of the test: how late the feeder itself ran is the host's. */
+#define WAKE_LATENCY_MS 50u
+static volatile uint32_t g_fed_at;
+
 static void *late_feeder_slow(void *arg)
 {
     usleep(250000);
@@ -699,8 +891,11 @@ static void *late_feeder_slow(void *arg)
 
 static void *late_feeder(void *arg)
 {
-    usleep(30000);
+    uint32_t t0 = now_ms();
+    while (__atomic_load_n(&g_sleepers, __ATOMIC_ACQUIRE) < 1 && now_ms() - t0 < WAIT_BUDGET_MS)
+        usleep(100);
     uint8_t b = 0x42;
+    g_fed_at = now_ms();
     uart_model_rx_feed((uart_dev_t *)arg, &b, 1);
     return NULL;
 }
@@ -715,11 +910,10 @@ static void test_a_byte_wakes_a_sleeping_reader_at_once(void)
     pthread_t f;
     pthread_create(&f, NULL, late_feeder, u);
     uint8_t out[4];
-    uint32_t t0 = now_ms();
     CHECK_INT(duneos_hal_uart_read(h, out, 1), 1);
-    uint32_t took = now_ms() - t0;
-    CHECK(took >= 25 && took < 70);
+    uint32_t back = now_ms();
     pthread_join(f, NULL);
+    CHECK(back - g_fed_at < WAKE_LATENCY_MS);
     duneos_hal_uart_deinit(h);
 }
 
@@ -754,9 +948,10 @@ static void test_the_console_file_reads_the_ring(void)
     pthread_create(&f, NULL, late_feeder, u);
     t0 = now_ms();
     CHECK_INT(duneos_hal_uart_console_read(out, 1, false), 1);
-    CHECK(now_ms() - t0 < 80);
-    CHECK_INT(out[0], 0x42);
+    uint32_t back = now_ms();
     pthread_join(f, NULL);
+    CHECK(back - g_fed_at < WAKE_LATENCY_MS);
+    CHECK_INT(out[0], 0x42);
     duneos_hal_uart_deinit(h);
 }
 
@@ -767,9 +962,15 @@ static void *held_writer(void *arg)
     return NULL;
 }
 
+/* The writer holds the lock for the first of these, and drain is given the second: a drain that
+ * does not count its wait for the lock would end at their sum. The gap between the two outcomes is
+ * the room a loaded host has before it is mistaken for the fault. */
+#define DRAIN_LOCK_HELD_MS 120u
+#define DRAIN_BUDGET_MS 200u
+
 static void *unsticker(void *arg)
 {
-    usleep(40000);
+    usleep(DRAIN_LOCK_HELD_MS * 1000);
     ((uart_dev_t *)arg)->stuck_tx = false;
     return NULL;
 }
@@ -785,12 +986,12 @@ static void test_drain_counts_the_wait_for_the_lock_in_its_time(void)
     u->wire_cap = 100;
     pthread_t w, k;
     pthread_create(&w, NULL, held_writer, h);
-    usleep(10000);
+    CHECK_WAIT(model_tx_n(u) == UART_LL_FIFO_DEF_LEN);
     pthread_create(&k, NULL, unsticker, u);
     uint32_t t0 = now_ms();
-    CHECK_INT(duneos_hal_uart_drain(h, 70), -1);
+    CHECK_INT(duneos_hal_uart_drain(h, DRAIN_BUDGET_MS), -1);
     uint32_t spent = now_ms() - t0;
-    CHECK(spent >= 60 && spent <= 90);
+    CHECK(spent >= DRAIN_BUDGET_MS - 10 && spent <= DRAIN_BUDGET_MS + 60);
     pthread_join(k, NULL);
     pthread_join(w, NULL);
     u->wire_cap = 0;
@@ -805,9 +1006,8 @@ static void *one_byte_reader(void *arg)
 {
     unsigned i = (unsigned)(uintptr_t)arg;
     uint8_t b;
-    uint32_t t0 = now_ms();
     int n = duneos_hal_uart_read(g_lh, &b, 1);
-    g_lat[i] = n == 1 ? now_ms() - t0 : 9999;
+    g_lat[i] = n == 1 ? now_ms() : 0;
     return NULL;
 }
 
@@ -821,12 +1021,14 @@ static void test_two_sleeping_readers_both_wake_on_two_bytes(void)
     pthread_t r[2];
     pthread_create(&r[0], NULL, one_byte_reader, (void *)(uintptr_t)0);
     pthread_create(&r[1], NULL, one_byte_reader, (void *)(uintptr_t)1);
-    usleep(30000);
+    CHECK_WAIT(__atomic_load_n(&g_sleepers, __ATOMIC_ACQUIRE) == 2);
     uint8_t two[2] = { 1, 2 };
+    g_fed_at = now_ms();
     uart_model_rx_feed(u, two, 2);
     pthread_join(r[0], NULL);
     pthread_join(r[1], NULL);
-    CHECK(g_lat[0] < 70 && g_lat[1] < 70);
+    CHECK(g_lat[0] != 0 && g_lat[1] != 0);
+    CHECK(g_lat[0] - g_fed_at < WAKE_LATENCY_MS && g_lat[1] - g_fed_at < WAKE_LATENCY_MS);
     duneos_hal_uart_deinit(g_lh);
 }
 
@@ -839,7 +1041,7 @@ static void test_a_stale_wake_does_not_end_a_read_early(void)
     if (!h) return;
     uint8_t b = 7, out[2];
     uart_model_rx_feed(u, &b, 1);
-    usleep(10000);
+    CHECK_WAIT(model_rx_n(u) == 0);
     CHECK_INT(duneos_hal_uart_read(h, out, 1), 1);
     uint32_t t0 = now_ms();
     CHECK_INT(duneos_hal_uart_read(h, out, 1), 0);
@@ -860,11 +1062,7 @@ static void *console_reader(void *arg)
 {
     (void)arg;
     uint8_t b;
-    uint32_t t0 = now_ms();
-    if (duneos_hal_uart_read(g_lh, &b, 1) == 1)
-        g_reader_ms = now_ms() - t0;
-    else
-        g_reader_ms = 9999;
+    g_reader_ms = duneos_hal_uart_read(g_lh, &b, 1) == 1 ? now_ms() : 0;
     return NULL;
 }
 
@@ -888,7 +1086,7 @@ static void test_console_read_edges(void)
 
     uint32_t t0 = now_ms();
     CHECK_INT(duneos_hal_uart_console_read(out, 0, false), 0);
-    CHECK(now_ms() - t0 < 30);
+    CHECK(now_ms() - t0 < READ_BOUND_MS);
 
     pthread_t f;
     pthread_create(&f, NULL, late_feeder_slow, u);
@@ -900,7 +1098,7 @@ static void test_console_read_edges(void)
     int res[2] = { 777, 0 };
     pthread_t r;
     pthread_create(&r, NULL, blocked_console_reader, res);
-    usleep(50000);
+    CHECK_WAIT(__atomic_load_n(&g_sleepers, __ATOMIC_ACQUIRE) == 1);
     duneos_hal_uart_deinit(h);
     t0 = now_ms();
     pthread_join(r, NULL);
@@ -919,15 +1117,17 @@ static void test_a_wait_leaves_the_wake_to_a_sleeping_reader(void)
         CHECK(g_lh != NULL);
         if (!g_lh) return;
         pthread_t w, r;
+        g_reader_ms = 0;
         pthread_create(&w, NULL, console_waiter, NULL);
-        usleep(20000);
+        CHECK_WAIT(__atomic_load_n(&g_sleepers, __ATOMIC_ACQUIRE) == 1);
         pthread_create(&r, NULL, console_reader, NULL);
-        usleep(20000);
+        CHECK_WAIT(__atomic_load_n(&g_sleepers, __ATOMIC_ACQUIRE) == 2);
         uint8_t b = 5;
+        g_fed_at = now_ms();
         uart_model_rx_feed(u, &b, 1);
         pthread_join(r, NULL);
         pthread_join(w, NULL);
-        slow += g_reader_ms > 60;
+        slow += g_reader_ms == 0 || g_reader_ms - g_fed_at >= WAKE_LATENCY_MS;
         duneos_hal_uart_deinit(g_lh);
     }
     CHECK_INT(slow, 0);
@@ -950,18 +1150,56 @@ static void test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads(v
     CHECK_INT(u->sclk, 1);
 }
 
+/* The Guition's connector pads are UART1's: on the default wiring ESP-IDF's pad calls would write
+ * the OTG controller's pad-enable bit, a bus reset. Over the IO MUX path (the chip's own pads) and
+ * the matrix path alike, init and deinit write none of it while the PHYs are swapped, and still
+ * do on the default wiring (so the counter is not dead). */
+static void test_the_connector_pads_write_no_usb_bit_while_the_phys_are_swapped(void)
+{
+    static const int pairs[][3] = { { 2, 26, 27 }, { 1, 26, 27 }, { 1, 24, 25 } };
+    for (int swapped = 0; swapped <= 1; swapped++) {
+        for (unsigned i = 0; i < sizeof pairs / sizeof pairs[0]; i++) {
+            model_reset(pairs[i][0]);
+            g_usb_bit_writes = 0;
+            g_phys_swapped = swapped;
+            memset(&g_io_mux, 0, sizeof g_io_mux);
+            duneos_hal_uart_t *h = open_port(pairs[i][0], pairs[i][1], pairs[i][2], false);
+            CHECK(h != NULL);
+            if (!h) continue;
+            duneos_hal_uart_deinit(h);
+            if (swapped) {
+                CHECK_INT((int)g_usb_bit_writes, 0);
+            } else {
+                CHECK(g_usb_bit_writes > 0);
+            }
+        }
+    }
+    g_phys_swapped = 0;
+
+    model_reset(2);
+    g_phys_swapped = 1;
+    memset(&g_io_mux, 0, sizeof g_io_mux);
+    duneos_hal_uart_t *h = open_port(2, 26, 27, false);
+    CHECK(h != NULL);
+    CHECK_INT((int)g_iomux_out, 0);
+    CHECK_INT((int)g_iomux_in, 0);
+    CHECK_INT((int)g_io_mux.gpio[26].mcu_sel, 1);
+    CHECK_INT((int)g_io_mux.gpio[27].mcu_sel, 1);
+    if (h) duneos_hal_uart_deinit(h);
+    CHECK_INT((int)g_io_mux.gpio[26].mcu_sel, 1);
+    g_phys_swapped = 0;
+}
+
 static void *deinit_reader(void *arg)
 {
     uint8_t b;
     *(int *)arg = duneos_hal_uart_console_read(&b, 1, false);
-    __atomic_add_fetch(&g_console_returned, 1, __ATOMIC_ACQ_REL);
     return NULL;
 }
 
 static void *deinit_waiter(void *arg)
 {
     *(int *)arg = duneos_hal_uart_console_wait(30000);
-    __atomic_add_fetch(&g_console_returned, 1, __ATOMIC_ACQ_REL);
     return NULL;
 }
 
@@ -973,13 +1211,11 @@ static void test_deinit_waits_for_the_tasks_inside_a_console_call(void)
     if (!h) return;
     int res[3] = { 99, 99, 99 };
     pthread_t t[3];
-    g_console_callers = 3;
-    g_console_returned = 0;
     g_destroy_with_callers = 0;
     pthread_create(&t[0], NULL, deinit_reader, &res[0]);
     pthread_create(&t[1], NULL, deinit_reader, &res[1]);
     pthread_create(&t[2], NULL, deinit_waiter, &res[2]);
-    usleep(60000);
+    CHECK_WAIT(__atomic_load_n(&s_console_users, __ATOMIC_ACQUIRE) == 3);
     duneos_hal_uart_deinit(h);
     CHECK_INT(g_destroy_with_callers, 0);
     for (int i = 0; i < 3; i++)
@@ -987,7 +1223,6 @@ static void test_deinit_waits_for_the_tasks_inside_a_console_call(void)
     CHECK_INT(res[0], -1);
     CHECK_INT(res[1], -1);
     CHECK_INT(res[2], -1);
-    g_console_callers = g_console_returned = 0;
 }
 
 static void test_wait_and_take_serve_a_port_that_is_not_the_esp_console(void)
@@ -1073,6 +1308,21 @@ static void on_watchdog(int sig)
     _exit(124);
 }
 
+static void diag(const char *name, int fails)
+{
+    if (!fails)
+        return;
+    fprintf(stderr, "  DIAG %s: hw thread longest gap %llu us;", name, (unsigned long long)g_hw_gap_us);
+    for (int p = 0; p < 3; p++) {
+        uart_dev_t *u = &g_uart[p];
+        fprintf(stderr, " [port %d: rx_overflows %u tx_overruns %u]",
+                p, u->rx_overflows, u->tx_overruns);
+    }
+    fprintf(stderr, "\n");
+}
+
+#define RUN(t) do { int f0 = t_fail; g_hw_gap_us = 0; t(); diag(#t, t_fail - f0); } while (0)
+
 int main(void)
 {
     signal(SIGALRM, on_watchdog);
@@ -1080,34 +1330,38 @@ int main(void)
     pthread_t hw;
     pthread_create(&hw, NULL, hw_thread, NULL);
 
-    test_console_takeover_keeps_the_line();
-    test_non_console_port_is_reset_and_released();
-    test_console_sink_exists_only_while_open();
-    test_write_all_bytes_in_order();
-    test_two_writers_never_interleave();
-    test_receive_paths();
-    test_flood_without_reader_recovers();
-    test_baud_change_and_back_loses_nothing();
-    test_break_reads_a_zero_and_goes_on();
-    test_read_bounds_in_time();
-    test_two_readers_share_without_loss_or_duplicate();
-    test_drain_is_bounded();
-    test_drain_gives_up_on_a_held_writer_lock();
-    test_flush_rx_empties_ring_and_fifo();
-    test_console_lines_of_every_length();
-    test_a_refused_interrupt_leaves_the_pads_and_the_clock();
-    test_a_byte_wakes_a_sleeping_reader_at_once();
-    test_the_console_file_reads_the_ring();
-    test_drain_counts_the_wait_for_the_lock_in_its_time();
-    test_two_sleeping_readers_both_wake_on_two_bytes();
-    test_a_stale_wake_does_not_end_a_read_early();
-    test_console_read_edges();
-    test_a_wait_leaves_the_wake_to_a_sleeping_reader();
-    test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads();
-    test_deinit_waits_for_the_tasks_inside_a_console_call();
-    test_wait_and_take_serve_a_port_that_is_not_the_esp_console();
-    test_wait_and_take_answer_for_their_own_handle_beside_a_console();
-    test_init_refusals();
+    RUN(test_console_takeover_keeps_the_line);
+    RUN(test_non_console_port_is_reset_and_released);
+    RUN(test_console_sink_exists_only_while_open);
+    RUN(test_write_all_bytes_in_order);
+    RUN(test_two_writers_never_interleave);
+    RUN(test_receive_paths);
+    RUN(test_flood_without_reader_recovers);
+    RUN(test_baud_change_and_back_loses_nothing);
+    RUN(test_break_reads_a_zero_and_goes_on);
+    RUN(test_read_bounds_in_time);
+    RUN(test_two_readers_share_without_loss_or_duplicate);
+    RUN(test_drain_is_bounded);
+    RUN(test_drain_gives_up_on_a_held_writer_lock);
+    RUN(test_flush_rx_empties_ring_and_fifo);
+    RUN(test_a_byte_behind_the_emptying_keeps_its_timeout);
+    RUN(test_a_threshold_crossed_behind_the_emptying_is_seen);
+    RUN(test_full_is_found_once_per_crossing);
+    RUN(test_console_lines_of_every_length);
+    RUN(test_a_refused_interrupt_leaves_the_pads_and_the_clock);
+    RUN(test_a_byte_wakes_a_sleeping_reader_at_once);
+    RUN(test_the_console_file_reads_the_ring);
+    RUN(test_drain_counts_the_wait_for_the_lock_in_its_time);
+    RUN(test_two_sleeping_readers_both_wake_on_two_bytes);
+    RUN(test_a_stale_wake_does_not_end_a_read_early);
+    RUN(test_console_read_edges);
+    RUN(test_a_wait_leaves_the_wake_to_a_sleeping_reader);
+    RUN(test_a_console_deinit_after_a_good_run_keeps_the_line_and_the_pads);
+    RUN(test_deinit_waits_for_the_tasks_inside_a_console_call);
+    RUN(test_wait_and_take_serve_a_port_that_is_not_the_esp_console);
+    RUN(test_wait_and_take_answer_for_their_own_handle_beside_a_console);
+    RUN(test_init_refusals);
+    RUN(test_the_connector_pads_write_no_usb_bit_while_the_phys_are_swapped);
 
     g_hw_run = false;
     pthread_join(hw, NULL);

@@ -1,6 +1,9 @@
+# Profiles: m5stack-core-default guition-jc4880p443c-default
 # HAL-LL-01 LL-6, the COMPARISON builds (AC16, AC21), never a shipped image. Build twice from the
-# same tree, on the M5Stack Core and on the Guition (each build reads the two variables again, so
-# the board's one build directory serves both; build the shipped image last):
+# same tree, on the M5Stack Core (each build reads the two variables again, so the board's one build
+# directory serves both; build the shipped image last). The comparison backend is refused at configure on
+# the Guition in OTG mode (UART1 is on GPIO26/27, the connector's pads: ESP-IDF's pad functions cut the USB,
+# and the board cannot be reached again without a button): there the probe runs on the shipped backend only.
 #   DUNEOS_HAL_UART_PROBE=1 python3 tools/dbt.py flash kernel --build-only                   (the LL backend)
 #   DUNEOS_HAL_UART_PROBE=1 DUNEOS_HAL_UART_BACKEND=idf python3 tools/dbt.py flash kernel --build-only
 # then, for each kernel flashed by the orchestrator:

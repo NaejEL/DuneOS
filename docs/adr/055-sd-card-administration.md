@@ -35,7 +35,7 @@ The ledger counts open `/sd` files and directories kernel-wide, fed by the app-f
 ## Consequences
 
 - An eject while a file is open, a directory is being listed, an MTP session is open or `usb.msc` is built in fails with `EBUSY`; the panel adds the open-file count.
-- Not in the ledger, by choice: the boot-time read of `/sd/init.yaml` (closed before any app runs), `fopen` made by an app's own libc (not an exported symbol path), and an `opendir` leaked by an app that died without `closedir` (it keeps the count raised and blocks an eject until reboot: directory handles are not tracked per slot). The ledger never refuses an `opendir`: past its 64 directory slots a saturating overflow counter keeps counting, and still blocks the eject.
+- Not in the ledger, by choice: the boot-time read of `/sd/init.yaml` (closed before any app runs), `fopen` made by an app's own libc (not an exported symbol path). An `opendir` leaked by an app that died without `closedir` is not a gap: the VFS directory table tags each handle with its owning slot and the supervisor closes the leftovers (and releases their hold) when the slot ends or a captured run returns, as it does for fds. The ledger never refuses an `opendir`: past its 64 directory slots a saturating overflow counter keeps counting, and still blocks the eject.
 - `logd` keeps its `/sd/log` base after an eject and fails quietly until a remount; after a format it needs a restart. `iconcache` and `logd` are not taught to re-create their directories.
 - `/sd/board.info` is not rewritten on remount. USB MSC storage is not re-registered after a remount.
 - Known ESP-IDF gap: when the remount inside `esp_vfs_fat_sdcard_format` fails, IDF frees the card but keeps its mount-context entry (dangling card pointer, one `FF_VOLUMES` slot held until reboot).
@@ -76,6 +76,31 @@ format, could not be formatted on the device; and Settings was the only way to r
 after it goes to the raw sector. The format runs on the task of the `sd` bin (a foreground child of the shell since SHELL-SPAWN-01, the shell's own before), so its stack depth and watchdog
 behaviour are a board run (LEG-37). When the mount inside a failed format fails, ESP-IDF's context
 entry for the volume can stay until reboot, as for a remount.
+
+## Addendum — a failed multi-block write is not acknowledged (SD-LOST-WRITE-01)
+
+ESP-IDF 6.1.1's `sdmmc_write_sectors_dma` follows a failed CMD25 with CMD13 and then reuses
+`err` for `sdmmc_send_cmd_num_of_written_blocks` (CMD55 + ACMD22). When that pair succeeds the
+function returns `ESP_OK` for a write that failed and FatFS believes it, on SPI and SDMMC boards
+alike. ESP-IDF is not patched: every card command goes through `sd_transaction_guarded()`, which
+now remembers, per task (four slots, a free one taken before an old one is replaced), the error
+of a CMD25 and answers that task's next CMD55 with it without putting anything on the bus, so
+ACMD22 is never sent. The error is `do_transaction`'s, else `cmd->error`: the SDMMC host returns 0
+and leaves the failure there (`sdmmc_send_cmd` returns it), the SPI host never writes it, and
+`sd_note_transaction` and the read-then-CMD13 shortcut take the same combined error. CMD13 does
+not end the memo (ESP-IDF polls it in between, up to 5 s on a slow card); any other command ends
+it, and the next one is always the CMD55. There is no time limit. The memo is the pure `sd_lostwrite.h`, replayed against ESP-IDF's sequence by
+`tests/host/test_sd_lostwrite.c`; `tools/dbt/tests/test_sd_lostwrite_idf.py` reads the pinned
+ESP-IDF source when installed and fails if the lines relied on moved. The SDMMC host
+sends CMD12 itself (auto stop). The SPI host does not after a rejected block:
+`start_command_write_blocks` returns at once with no stop token and no CMD12, so the card may
+still be in its write-multiple state. A CMD12 after a failed CMD25 on SPI is a follow-up, not
+built here; the next mount's wake sequence (SD-WAKE-01) is what recovers such a card today. Reads, single-block writes and erase return their own
+error and have no second command. The `sdctl_wstat` pairing of CMD13 answers is unchanged. A
+board-run probe (`dbt flash kernel --sd-probe`, in `build-<board>.sd-probe/`, never shipped;
+`dbt release` also refuses a build carrying it, like the liveness test hook) refuses one CMD25
+before the card sees it, as an error return on SPI and as `ESP_OK` with `cmd->error` set on SDMMC:
+`tests/board/sd-lost-write.yaml`.
 
 ## Addendum — SDMMC boards (PORT-P4-02)
 

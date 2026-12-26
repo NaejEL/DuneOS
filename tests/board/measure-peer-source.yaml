@@ -1,0 +1,29 @@
+# MEASURE-01 peer for measure-wifi-receive.yaml: offers the open network `net-ram-peer` and, 95 s after
+# it starts, streams 30 s of TCP to the measured board, which is the first station to join and so holds
+# the first DHCP lease, 192.168.4.2.
+#   python3 tools/dbt.py shell script tests/board/measure-peer-source.yaml --usb <port of the OTHER board>
+# Start it first, then the measured board's script within 20 s. The measured board's script reaches its
+# listening sink about 70 s after it starts. The peer runs the ordinary kernel.
+# Duration: about 135 s.
+description: Offer the open peer AP, wait for the measured board's sink, and stream 30 s of TCP to it.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: ap_smoke net-ram-peer --open > /dev/null 2>&1 &
+    status: 0
+  - kind: sleep
+    seconds: 87
+  - kind: run
+    command: test_netmem --peer 192.168.4.1 source 192.168.4.2 5601 30 1024 block
+    status: 0
+    timeout: 60
+    expect:
+      - '^netmem: source bytes=[0-9]+ ms=[0-9]+ kBps=[0-9]+$'
+    expect_not:
+      - 'connect failed'

@@ -1470,6 +1470,9 @@ typedef struct {
     bool          recursive;
     osal_sem_t    held;
     osal_sem_t    go;
+    osal_sem_t    waiter_done;
+    volatile int  waiter_rc;
+    volatile uint32_t waiter_ms;
     volatile int  hog_stop;
     volatile int  hog_count;
 } boost_t;
@@ -1501,7 +1504,37 @@ static void boost_hog(void *raw)
     osal_task_suspend(NULL);
 }
 
+/* On two cores the hog and the waiter sit near the top of the priorities, the hog just below the
+ * waiter, both above every service and driver task of a live system and under the RTOS's own
+ * tasks. Nothing a service wakes on the holder's core during the round then makes that core
+ * choose again by itself, which would hide a backend that never asks it to: the hog keeps the
+ * core against anything lower. The round is short, so the idle and task watchdogs are not
+ * reached. On one core the hog stays under the runner, or nothing could give the holder its go. */
+#if OSAL_NUM_CORES >= 2
+#define BOOST_HOG_PRIO ((uint8_t)(osal_max_priority() - 5))
+#else
+#define BOOST_HOG_PRIO ((uint8_t)(PRIO_HELPER + 1))
+#endif
 #define BOOST_WAIT_MS 500
+/* A donation must reach the holder's core at once: the holder then runs, unlocks and wakes the waiter within
+ * microseconds. A backend that makes the donation and asks nobody leaves the holder where it is until some
+ * other event on that core makes it choose again (a task of the system waking there, a tick that rotates
+ * equals): whenever that is, the waiter still gets the mutex inside BOOST_WAIT_MS, so only the time it took
+ * tells the two apart. A window of the whole wait would let any such event hide the fault; this one is as short
+ * as a loaded board allows (the uptime has a millisecond grain). The emulator shares its host with whatever
+ * else the machine runs: the longest correct wait measured there on a loaded PC was 9 ms (1 ms on the boards,
+ * six boots), so it takes 60 ms; the fault stays caught, since the seeded one is seen on every try that no
+ * other event rescues within 60 ms of the 500 ms wait. */
+#if defined(OSAL_CONF_EMULATOR)
+#define BOOST_PROMPT_MS 60u
+#else
+#define BOOST_PROMPT_MS 20u
+#endif
+
+/* The longest wait of a correct run, for the target's report: the limit above is kept only while this stays far
+ * below it. */
+volatile uint32_t osal_conf_boost_worst_wait_ms;
+volatile uint32_t osal_conf_boost_last_wait_ms;
 
 static int boost_lock(boost_t *b, uint32_t ms)
 {
@@ -1517,27 +1550,45 @@ static void boost_unlock(boost_t *b)
     }
 }
 
+static void boost_waiter(void *raw)
+{
+    boost_t *b = raw;
+    uint32_t t0 = osal_uptime_ms();
+    b->waiter_rc = boost_lock(b, BOOST_WAIT_MS);
+    b->waiter_ms = osal_uptime_ms() - t0;
+    if (b->waiter_rc == 0) {
+        boost_unlock(b);
+    }
+    osal_sem_give(b->waiter_done);
+    osal_task_suspend(NULL);
+}
+
 static void boost_round(bool recursive)
 {
     boost_t b = { .m = recursive ? NULL : osal_mutex_create(),
                   .rm = recursive ? osal_rmutex_create() : NULL, .recursive = recursive,
-                  .held = osal_sem_create_binary(), .go = osal_sem_create_binary() };
-    OSAL_CHECK((recursive ? b.rm != NULL : b.m != NULL) && b.held && b.go);
+                  .held = osal_sem_create_binary(), .go = osal_sem_create_binary(),
+                  .waiter_done = osal_sem_create_binary(), .waiter_rc = -1 };
+    OSAL_CHECK((recursive ? b.rm != NULL : b.m != NULL) && b.held && b.go && b.waiter_done);
     osal_task_t owner = spawn_small("c10bo", boost_owner, &b, FAR_CORE);
     OSAL_CHECK_INT(osal_sem_take(b.held, 2000), 0);
 
-    osal_task_t hog = spawn("c10bh", boost_hog, &b, PRIO_HELPER + 1, FAR_CORE);
+    osal_task_t hog = spawn("c10bh", boost_hog, &b, BOOST_HOG_PRIO, FAR_CORE);
     OSAL_CHECK(osal_conf_wait_flag(&b.hog_count, 1000));
     OSAL_CHECK_INT(osal_sem_give(b.go), 0);
 
-    int rc = boost_lock(&b, BOOST_WAIT_MS);
+    osal_task_t waiter = spawn("c10bw", boost_waiter, &b, (uint8_t)(BOOST_HOG_PRIO + 1), NEAR_CORE);
+    OSAL_CHECK_INT(osal_sem_take(b.waiter_done, BOOST_WAIT_MS + 2000), 0);
+    int rc = b.waiter_rc;
+    osal_conf_boost_last_wait_ms = b.waiter_ms;
     if (osal_conf_mutex_inherits()) {
         OSAL_CHECK_INT(rc, 0);
+        if (b.waiter_ms > osal_conf_boost_worst_wait_ms) {
+            osal_conf_boost_worst_wait_ms = b.waiter_ms;
+        }
+        OSAL_CHECK(b.waiter_ms <= BOOST_PROMPT_MS);
     } else {
         OSAL_CHECK(rc == 0 || rc == -ETIMEDOUT);
-    }
-    if (rc == 0) {
-        boost_unlock(&b);
     }
 
     b.hog_stop = 1;
@@ -1545,6 +1596,7 @@ static void boost_round(bool recursive)
         OSAL_CHECK_INT(boost_lock(&b, 2000), 0);
         boost_unlock(&b);
     }
+    osal_task_delete(waiter);
     osal_task_delete(hog);
     osal_task_delete(owner);
     if (recursive) {
@@ -1554,6 +1606,7 @@ static void boost_round(bool recursive)
     }
     osal_sem_destroy(b.held);
     osal_sem_destroy(b.go);
+    osal_sem_destroy(b.waiter_done);
 }
 
 /* The holder is lower than a hog on its own core, so only a donated priority lets it run to

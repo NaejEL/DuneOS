@@ -1,6 +1,7 @@
+# Profiles: m5stack-core-default t-embed-default guition-jc4880p443c-default
 # HAL-LL-01 LL-6, the SHIPPED image (the UART on hal/uart_ll.h, the console port of a UART board
 # off ESP-IDF's driver): `dbt shell script tests/board/hal-ll-uart.yaml --usb <path>` on the M5
-# Stack Core first, then the Guition and the CardPuter (recoverable by reflashing over USB), then
+# Stack Core first, then the Guition (the CardPuter has hal-ll-uart-cardputer.yaml: its UART opens on demand and prints no ready line), then
 # the T-Embed. Three boots, each with a clean klog (no alert, no previous-reset record), every UART
 # the board declares reported ready, the boot-stack mark of /proc/meminfo (BootStackPeak: the
 # margin must stay >= 844 B, read by the orchestrator), and the line still answering a command

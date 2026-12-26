@@ -1,3 +1,4 @@
+# Profiles: m5stack-core-default
 # HAL-LL-01 LL-6, the way in over the serial console, M5Stack Core (m5stack-core-netram) and the
 # QEMU bench (console on UART0, the only shell, log and file transfer). One session:
 #   python3 tools/dbt.py shell script tests/board/hal-ll-uart-console.yaml --usb <port> --log hal-ll-uart-console.log

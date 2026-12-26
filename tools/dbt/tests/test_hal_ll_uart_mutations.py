@@ -17,7 +17,11 @@ SHIPPED = ROOT / "arch" / "xtensa_esp32s3" / "hal" / "hal_uart.c"
 
 # name: (text in hal_uart.c, replacement)
 MUTATIONS = {
-    "isr_never_clears_status": ("    uart_ll_clr_intsts_mask(h->hw, st);\n    }\n", "    }\n"),
+    "isr_never_clears_status": ("        uart_ll_clr_intsts_mask(h->hw, st & ~UART_INTR_RXFIFO_FULL);\n", "        (void)st;\n"),
+    "isr_clears_after_the_emptying": ("        uart_ll_clr_intsts_mask(h->hw, st & ~UART_INTR_RXFIFO_FULL);\n\n        if (st & RX_EVENTS) {\n            osal_critical_enter_isr(&h->lock);\n            rx_fill(h);\n", "        if (st & RX_EVENTS) {\n            osal_critical_enter_isr(&h->lock);\n            rx_fill(h);\n            uart_ll_clr_intsts_mask(h->hw, st & ~UART_INTR_RXFIFO_FULL);\n"),
+    "no_second_look_at_the_fifo": ("                if (!h->rx_stalled && uart_ll_get_rxfifo_len(h->hw) >= RX_FULL_THRESH)\n                    rx_fill(h);\n", ""),
+    "full_cleared_before_the_emptying": ("        uart_ll_clr_intsts_mask(h->hw, st & ~UART_INTR_RXFIFO_FULL);\n\n        if (st & RX_EVENTS) {\n            osal_critical_enter_isr(&h->lock);\n            rx_fill(h);\n            osal_critical_exit_isr(&h->lock);\n            if (st & UART_INTR_RXFIFO_FULL) {\n                uart_ll_clr_intsts_mask(h->hw, UART_INTR_RXFIFO_FULL);\n", "        uart_ll_clr_intsts_mask(h->hw, st);\n\n        if (st & RX_EVENTS) {\n            osal_critical_enter_isr(&h->lock);\n            rx_fill(h);\n            osal_critical_exit_isr(&h->lock);\n            if (st & UART_INTR_RXFIFO_FULL) {\n"),
+    "unstall_clears_after_the_emptying": ("    } else if (h->rx_stalled) {\n        h->rx_stalled = false;\n", "    } else if (h->rx_stalled) {\n        h->rx_stalled = false;\n        uart_ll_clr_intsts_mask(h->hw, RX_EVENTS);\n"),
     "ring_full_never_stalls": ("h->rx_stalled = true;", "h->rx_stalled = false;"),
     "console_port_is_reset": ("    if (h->console) {\n        soc_module_clk_t old;", "    if (false) {\n        soc_module_clk_t old;"),
     "no_drain_before_the_divider_moves": ("        (void)tx_idle_wait(h, TAKEOVER_DRAIN_MS);", "        (void)0;"),
@@ -85,7 +89,7 @@ def _build_and_run(workdir, source, timeout=25):
     cc = subprocess.run(
         ["gcc", "-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
          "-D_POSIX_C_SOURCE=200809L", "-pthread", f"-I{HOST / 'stubs_uart_ll'}", f"-I{workdir}",
-         f"-I{ROOT / 'kernel' / 'duneos_kernel' / 'include'}", f"-I{HOST}",
+         f"-I{ROOT / 'arch' / 'xtensa_esp32s3' / 'hal'}", f"-I{ROOT / 'kernel' / 'duneos_kernel' / 'include'}", f"-I{HOST}",
          str(HOST / "test_hal_ll_uart.c"),
          str(ROOT / "kernel" / "duneos_kernel" / "src" / "osal_pthread.c"), "-o", str(exe)],
         capture_output=True, text=True)

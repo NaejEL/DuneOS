@@ -200,7 +200,7 @@ after a `/data` write points at the cache-suspended window, not at the app.
   !DUNEOS_TARGET_QEMU`. Only `psram_app_exec: true` in a `board.yaml` turns it on (bspgen
   emits the line; the T-Embed sets it). A board with no PSRAM, including the CardPuter, is
   unchanged. The opt-out is the A/B build, `dbt flash kernel --no-psram-exec`, whose overlay
-  is `sdkconfig.no-psram-exec`.
+  is `kconfig/sdkconfig.no-psram-exec`.
 - Q1: a separate PSRAM block per app, no IRAM pool at all. A fixed PSRAM pool (b) or PSRAM
   only for apps that do not fit (c) are costed in the recommendation, not built.
 - LEG-37: the new helpers on the load path are out of line and hold no large locals; the

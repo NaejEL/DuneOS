@@ -126,7 +126,9 @@ static void ring_put(duneos_hal_uart_t *h, const uint8_t *src, uint32_t n)
 
 /* Move what the FIFO holds into the ring, as much as fits. What does not fit stays in the FIFO
  * (it has room for 128 more bytes before it overflows) and the receive interrupts stay off until
- * a reader makes room. The caller holds h->lock. */
+ * a reader makes room; they come back without a clear of the raw status, which would run after
+ * the emptying (see uart_isr) and could wipe the time-out of a byte that came behind it. A stale
+ * raw bit costs one interrupt that finds the FIFO empty. The caller holds h->lock. */
 static void rx_fill(duneos_hal_uart_t *h)
 {
     uint8_t chunk[16];
@@ -147,7 +149,6 @@ static void rx_fill(duneos_hal_uart_t *h)
         h->rx_stalled = true;
     } else if (h->rx_stalled) {
         h->rx_stalled = false;
-        uart_ll_clr_intsts_mask(h->hw, RX_EVENTS);
         uart_ll_ena_intr_mask(h->hw, RX_EVENTS);
     }
 }
@@ -183,11 +184,28 @@ static void uart_isr(void *arg)
         uint32_t st = uart_ll_get_intsts_mask(h->hw);
         if (!st)
             break;
+        /* Clear before emptying the FIFO, except RXFIFO_FULL. The time-out is an event raised
+         * once the line has been idle for RX_TOUT_BITS (217 us at 460800 baud) after a byte: one
+         * that comes behind the emptying would have its event wiped by a late clear if something
+         * held this handler longer than that, and stay in the FIFO with nothing to announce it.
+         * FULL is a level on the FIFO: cleared first it would be raised again until the emptying,
+         * a second pass for each, so it is cleared after, and the FIFO is looked at once more
+         * because the manuals do not say that the bit keeps a level (R/WTC/SS). What this rests
+         * on: the register headers, ESP-IDF's driver and the three technical reference manuals,
+         * not a measurement (docs/adr/085, addendum). */
+        uart_ll_clr_intsts_mask(h->hw, st & ~UART_INTR_RXFIFO_FULL);
 
         if (st & RX_EVENTS) {
             osal_critical_enter_isr(&h->lock);
             rx_fill(h);
             osal_critical_exit_isr(&h->lock);
+            if (st & UART_INTR_RXFIFO_FULL) {
+                uart_ll_clr_intsts_mask(h->hw, UART_INTR_RXFIFO_FULL);
+                osal_critical_enter_isr(&h->lock);
+                if (!h->rx_stalled && uart_ll_get_rxfifo_len(h->hw) >= RX_FULL_THRESH)
+                    rx_fill(h);
+                osal_critical_exit_isr(&h->lock);
+            }
             bool w = false;
             (void)osal_sem_give_from_isr(h->rx_data, &w);
             woken |= w;
@@ -206,9 +224,6 @@ static void uart_isr(void *arg)
             (void)osal_sem_give_from_isr(h->tx_room, &w);
             woken |= w;
         }
-        /* Whatever else is raised (a break, a framing or parity error nobody asked to hear of)
-         * is cleared with the rest, or the handler would be called again for ever. */
-        uart_ll_clr_intsts_mask(h->hw, st);
     }
 
     if (woken)
@@ -249,7 +264,6 @@ int duneos_hal_uart_flush_rx(duneos_hal_uart_t *h)
     uart_ll_rxfifo_rst(h->hw);
     if (h->rx_stalled) {
         h->rx_stalled = false;
-        uart_ll_clr_intsts_mask(h->hw, RX_EVENTS);
         uart_ll_ena_intr_mask(h->hw, RX_EVENTS);
     }
     osal_critical_exit(&h->lock);
@@ -556,7 +570,7 @@ static void pin_tx(int port, int pin)
 {
     const uart_periph_sig_t *p = &uart_periph_signal[port].pins[SOC_UART_PERIPH_SIGNAL_TX];
     if (p->iomux_func != -1 && p->default_gpio == pin) {
-        gpio_iomux_output((gpio_num_t)pin, p->iomux_func);
+        ll_pad_iomux_out(pin, p->iomux_func);
         pad_reserve(pin);
     } else {
         ll_gpio_route_out(pin, p->signal);
@@ -567,7 +581,7 @@ static void pin_rx(int port, int pin)
 {
     const uart_periph_sig_t *p = &uart_periph_signal[port].pins[SOC_UART_PERIPH_SIGNAL_RX];
     if (p->iomux_func != -1 && p->default_gpio == pin) {
-        gpio_iomux_input((gpio_num_t)pin, p->iomux_func, p->signal);
+        ll_pad_iomux_in(pin, p->iomux_func, p->signal);
         pad_reserve(pin);
     } else {
         gpio_matrix_input((gpio_num_t)pin, p->signal, false);
@@ -580,7 +594,7 @@ static void pins_release(const duneos_hal_uart_t *h)
     if (h->tx_pin >= 0) {
         gpio_ll_output_disable(gpio, (uint32_t)h->tx_pin);
         gpio_ll_set_output_enable_ctrl(gpio, (uint8_t)h->tx_pin, false, false);
-        gpio_ll_func_sel(gpio, (uint8_t)h->tx_pin, PIN_FUNC_GPIO);
+        ll_pad_func_sel(gpio, h->tx_pin, PIN_FUNC_GPIO);
         ll_gpio_release(h->tx_pin);
     }
     if (h->rx_pin >= 0) {

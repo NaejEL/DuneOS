@@ -251,6 +251,16 @@ static int uart1_close(duneos_devfd_t *fd)
     return 0;
 }
 #endif
+
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+int drv_uart1_loop_proof(void)
+{
+    if (!uart_enter(&s_uart1)) return -1;
+    int rc = duneos_hal_uart_loop_proof(s_uart1.h, 256);
+    uart_leave(&s_uart1);
+    return rc;
+}
+#endif
 #endif
 
 void drv_uart_register(void)

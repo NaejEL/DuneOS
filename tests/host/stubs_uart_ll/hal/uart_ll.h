@@ -2,7 +2,8 @@
 
 /* A register-level model of one UART block, enough for hal_uart.c's use of hal/uart_ll.h: a
  * 128-byte receive FIFO, a 128-byte transmit FIFO, a raw/enable interrupt pair with the level
- * semantics of the real block (FULL, TOUT and TXFIFO_EMPTY stay raw while their condition holds),
+ * semantics of the real block (FULL and TXFIFO_EMPTY stay raw while their condition holds; TOUT is
+ * an event: clearing its raw bit does not cancel the one a later byte is about to raise),
  * a divider, and a "wire" that records every byte sent with the divider in force at that moment.
  * Everything is in the test's one translation unit; uart_model_* is what the test drives. */
 
@@ -44,10 +45,15 @@ typedef struct {
     uint32_t div, sclk_hz;
     bool     shifter, glitch_used;
     uint8_t  pend;
-    int      shift_wait;
+    int      shift_wait, shift_extra;
     int      sclk, bits, parity, stop;
     bool     bus_clock, sclk_on, stuck_tx;
     unsigned wire_cap, tx_empty_enabled;
+    bool     full_sticky; /* a clear of FULL does nothing while the FIFO holds the threshold */
+    unsigned full_passes; /* times the handler found FULL raised */
+    bool     full_edge;   /* FULL is raised by the crossing only, not kept as a level */
+    /* called once, right after the driver has read the FIFO: the test puts a byte behind it */
+    void (*after_read)(void *);
     /* counters */
     unsigned resets, rxfifo_rsts, rx_overflows, tx_overruns, ena_writes, rx_reads;
     /* the wire */
@@ -66,8 +72,8 @@ extern uart_dev_t g_uart[3];
 
 static inline void model_update(uart_dev_t *u)
 {
-    if (u->rx_n >= u->rx_full_thr) u->raw |= UART_INTR_RXFIFO_FULL;
-    if (u->tout_pending && u->rx_n) u->raw |= UART_INTR_RXFIFO_TOUT;
+    if (!u->full_edge && u->rx_n >= u->rx_full_thr) u->raw |= UART_INTR_RXFIFO_FULL;
+    if (u->tout_pending && u->rx_n) { u->raw |= UART_INTR_RXFIFO_TOUT; u->tout_pending = false; }
     if (u->tx_n <= u->tx_empty_thr) u->raw |= UART_INTR_TXFIFO_EMPTY;
 }
 
@@ -128,12 +134,20 @@ static inline void uart_ll_ena_intr_mask(uart_dev_t *u, uint32_t m)
     UK(u);
 }
 static inline void uart_ll_disable_intr_mask(uart_dev_t *u, uint32_t m) { LK(u); u->ena &= ~m; u->ena_writes++; UK(u); }
-static inline uint32_t uart_ll_get_intsts_mask(uart_dev_t *u) { LK(u); model_update(u); uint32_t s = u->raw & u->ena; UK(u); return s; }
+static inline uint32_t uart_ll_get_intsts_mask(uart_dev_t *u)
+{
+    LK(u);
+    model_update(u);
+    uint32_t s = u->raw & u->ena;
+    if (s & UART_INTR_RXFIFO_FULL) u->full_passes++;
+    UK(u);
+    return s;
+}
 static inline void uart_ll_clr_intsts_mask(uart_dev_t *u, uint32_t m)
 {
     LK(u);
+    if (u->full_sticky && u->rx_n >= u->rx_full_thr) m &= ~UART_INTR_RXFIFO_FULL;
     u->raw &= ~m;
-    if (m & UART_INTR_RXFIFO_TOUT) u->tout_pending = false;
     UK(u);
 }
 static inline uint32_t uart_ll_get_rxfifo_len(uart_dev_t *u) { LK(u); uint32_t n = u->rx_n; UK(u); return n; }
@@ -146,7 +160,11 @@ static inline void uart_ll_read_rxfifo(uart_dev_t *u, uint8_t *buf, uint32_t n)
     memmove(u->rx, u->rx + n, u->rx_n - n);
     u->rx_n -= n;
     u->rx_reads += n;
+    void (*hook)(void *) = u->after_read;
+    u->after_read = NULL;
     UK(u);
+    if (hook)
+        hook(u);
 }
 static inline void uart_ll_write_txfifo(uart_dev_t *u, const uint8_t *buf, uint32_t n)
 {
@@ -174,30 +192,44 @@ static inline bool uart_ll_is_tx_idle(uart_dev_t *u)
 
 /* ---- what the test drives ---- */
 /* The wire moves up to n bytes: each is logged with the divider in force now. */
+static inline void model_wire_log(uart_dev_t *u, uint8_t b)
+{
+    if (u->wire_n < MODEL_WIRE_MAX) {
+        u->wire[u->wire_n] = b;
+        u->wire_baud[u->wire_n++] = uart_model_baud(u);
+    }
+}
+
+/* The last byte stays in the shifter until a status read has seen it there (the first read says
+ * idle all the same, the next ones the truth) or, when nobody looks, for 20 passes more.
+ * The wire is one serial line: a byte leaves it only after the one before it. The last byte of a
+ * burst lingers in the shifter (the status word says so), and whatever follows it waits for it. */
 static inline unsigned uart_model_wire_step(uart_dev_t *u, unsigned n)
 {
     unsigned moved = 0;
     LK(u);
     if (!u->stuck_tx) {
-        if (u->shifter && --u->shift_wait <= 0) {
-            if (u->wire_n < MODEL_WIRE_MAX) {
-                u->wire[u->wire_n] = u->pend;
-                u->wire_baud[u->wire_n++] = uart_model_baud(u);
-            }
+        if (u->shifter && --u->shift_wait <= 0 && (u->glitch_used || --u->shift_extra <= 0)) {
+            model_wire_log(u, u->pend);
             u->shifter = false;
             u->glitch_used = false;
         }
         while (moved < n && u->tx_n && !(u->wire_cap && u->wire_n >= u->wire_cap)) {
+            if (u->shifter) {
+                model_wire_log(u, u->pend);
+                u->shifter = false;
+                u->glitch_used = false;
+            }
             uint8_t b = u->tx[0];
             memmove(u->tx, u->tx + 1, --u->tx_n);
             moved++;
             if (!u->tx_n) {
                 u->pend = b;
                 u->shifter = true;
-                u->shift_wait = 8;
-            } else if (u->wire_n < MODEL_WIRE_MAX) {
-                u->wire[u->wire_n] = b;
-                u->wire_baud[u->wire_n++] = uart_model_baud(u);
+                u->shift_wait = 2;
+                u->shift_extra = 20;
+            } else {
+                model_wire_log(u, b);
             }
         }
     }
@@ -211,6 +243,7 @@ static inline void uart_model_rx_feed(uart_dev_t *u, const uint8_t *b, unsigned 
     for (unsigned i = 0; i < n; i++) {
         if (u->rx_n >= UART_LL_FIFO_DEF_LEN) { u->raw |= UART_INTR_RXFIFO_OVF; u->rx_overflows++; continue; }
         u->rx[u->rx_n++] = b[i];
+        if (u->full_edge && u->rx_n == u->rx_full_thr) u->raw |= UART_INTR_RXFIFO_FULL;
     }
     u->tout_pending = true;
     UK(u);

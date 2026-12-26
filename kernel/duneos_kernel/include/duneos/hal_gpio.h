@@ -44,6 +44,10 @@ int duneos_hal_gpio_set_pull (int gpio_num, duneos_gpio_pull_t pull);
  * (PULL_NONE, PULL_UP or PULL_DOWN). The undo of a peripheral's pin routing. */
 int duneos_hal_gpio_release  (int gpio_num, duneos_gpio_pull_t pull);
 
+/* Take the pin out of ESP-IDF's pin reservation without touching it: set_dir and release record
+ * the pad as owned, and the next ESP-IDF driver to claim it (SPI, SDSPI) would log a conflict. */
+int duneos_hal_gpio_revoke   (int gpio_num);
+
 /* Read GPIO level. Returns 0 or 1 on success, -1 on error (errno set). */
 int duneos_hal_gpio_get_level(int gpio_num);
 int duneos_hal_gpio_set_level(int gpio_num, int value);

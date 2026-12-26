@@ -1,0 +1,43 @@
+# Profiles: m5stack-core-default t-embed-default guition-jc4880p443c-default
+# HAL-LL-01 LL-5, the register read-back of both backends (AC16), never a shipped image. Build twice, once
+# per backend, on each board (the environment is read again at every configure, so one build directory serves
+# both; build the shipped image last):
+#   DUNEOS_HAL_I2C_PROBE=1 python3 tools/dbt.py flash kernel --build-only                              (LL)
+#   DUNEOS_HAL_I2C_PROBE=1 DUNEOS_HAL_I2C_BACKEND=idf python3 tools/dbt.py flash kernel --build-only   (ESP-IDF's driver)
+# then, for each kernel flashed by the orchestrator:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-i2c-probe.yaml --usb <port> --log probe-<backend>.log
+# The probe logs, at the second transfer since the bus was opened (ESP-IDF's driver programs the timing at a
+# device's first transfer), the SCL high and low periods, the start, stop and SDA timings, the glitch filter,
+# the SCL timeout and the two pads' routing, read back with the LL getters. The two saved klogs must differ
+# only in the `backend=` field; neither holds "was already reserved". The two transfers are two reads in one
+# i2ctransfer command on a chip that answers: M5Stack Core 0x68 (WHO_AM_I), T-Embed 0x55 (voltage), Guition
+# 0x18 (ES8311 chip id); the CardPuter has its own script, hal-ll-i2c-probe-cardputer.yaml (nothing answers there).
+# The same build also logs, for the first twelve failed transfers (a NACK, a timeout), what the controller held at
+# the start of the transfer, at the failure and after the recovery: status and command registers, bus busy, the
+# events taken, and the verdict of the STOP sent after a NACK (`fail #n` lines, tag duneos/hal_i2c). Read them to
+# explain a bus that fails every transfer after one NACK.
+description: The I2C probe's register read-back, saved to a file for the comparison.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: i2ctransfer -y 0 r1@0x68 r1@0x68
+    status: any
+  - kind: run
+    command: i2ctransfer -y 0 r2@0x55 r2@0x55
+    status: any
+  - kind: run
+    command: i2ctransfer -y 0 r1@0x18 r1@0x18
+    status: any
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-i2c-probe-klog.txt
+    expect:
+      - '\[duneos/i2c_probe\] backend=(ll|idf), esp-idf 6\.1\.1, port 0, \d+ Hz'
+      - '\[duneos/i2c_probe\] scl: high=\d+ low=\d+ wait_high=\d+ filter=7 tout=\d+'
+      - '\[duneos/i2c_probe\] start: setup=\d+ hold=\d+ stop: setup=\d+ hold=\d+ sda: sample=\d+ hold=\d+'
+      - '\[duneos/i2c_probe\] sda pad \d+: sig_out=(\d+) expect_sig=\1 pu=1 od=1 ie=1'
+      - '\[duneos/i2c_probe\] scl pad \d+: sig_out=(\d+) expect_sig=\1 pu=1 od=1 ie=1'

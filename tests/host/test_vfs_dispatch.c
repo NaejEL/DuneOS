@@ -474,6 +474,136 @@ static void test_root_listing_survives_a_mount_change(void)
     CHECK_INT(duneos_vfs_closedir(&v, d), 0);
 }
 
+static int  reaped_seen;
+static void *reaped_last;
+
+static void on_reaped(void *dir)
+{
+    reaped_seen++;
+    reaped_last = dir;
+}
+
+/* DIR-LEAK-01: a stream left open when its holder ends is closed by the reap, once. */
+static void test_a_reap_closes_the_streams_of_its_owner_only(void)
+{
+    reset();
+    reaped_seen = 0;
+    void *mine1, *mine2, *other, *kernel;
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &mine1), 0);
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &mine2), 0);
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &other), 0);
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &kernel), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, mine1, 0x1000), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, mine2, 0x1000), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, other, 0x2000), 0);
+
+    CHECK_INT(duneos_vfs_dir_reap(&v, 0x1000, on_reaped), 2);
+    CHECK_INT(a_ctx.dir_closes, 2);
+    CHECK_INT(reaped_seen, 2);
+    CHECK_INT(duneos_vfs_closedir(&v, mine1), -EBADF);
+    CHECK_INT(duneos_vfs_closedir(&v, mine2), -EBADF);
+    CHECK_INT(a_ctx.dir_closes, 2);
+
+    CHECK_INT(duneos_vfs_dir_reap(&v, 0x1000, on_reaped), 0);
+    CHECK_INT(duneos_vfs_dir_reap(&v, 0, on_reaped), 0);
+    CHECK(duneos_vfs_readdir(&v, other) != NULL);
+    CHECK(duneos_vfs_readdir(&v, kernel) != NULL);
+    CHECK_INT(a_ctx.dir_closes, 2);
+
+    CHECK_INT(duneos_vfs_dir_reap(&v, 0x2000, NULL), 1);
+    CHECK_INT(duneos_vfs_closedir(&v, kernel), 0);
+    CHECK_INT(a_ctx.dir_closes, 4);
+}
+
+static void test_a_stream_closed_by_its_holder_is_not_closed_again_by_the_reap(void)
+{
+    reset();
+    reaped_seen = 0;
+    void *d;
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &d), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, d, 0x1000), 0);
+    CHECK_INT(duneos_vfs_closedir(&v, d), 0);
+    CHECK_INT(duneos_vfs_dir_reap(&v, 0x1000, on_reaped), 0);
+    CHECK_INT(a_ctx.dir_closes, 1);
+    CHECK_INT(reaped_seen, 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, d, 0x1000), -EBADF);
+}
+
+static void test_a_reap_frees_the_slots_it_empties(void)
+{
+    reset();
+    void *d[DUNEOS_VFS_DIR_MAX];
+    for (int i = 0; i < DUNEOS_VFS_DIR_MAX; i++) {
+        CHECK_INT(duneos_vfs_opendir(&v, "/d", &d[i]), 0);
+        CHECK_INT(duneos_vfs_dir_set_owner(&v, d[i], 0x1000), 0);
+    }
+    void *extra = NULL;
+    dir_next = 0;
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &extra), -EMFILE);
+    CHECK_INT(duneos_vfs_dir_reap(&v, 0x1000, NULL), DUNEOS_VFS_DIR_MAX);
+    dir_next = 0;
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &extra), 0);
+}
+
+static void test_a_reap_closes_a_root_listing_and_its_inner_stream(void)
+{
+    reset();
+    duneos_vfs_backend_t root = { .name = "root", .opendir = rk_opendir, .readdir = rk_readdir,
+                                  .closedir = rk_closedir };
+    duneos_vfs_core_init(&v);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/", &root, NULL), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/sd", &full, &a_ctx), 0);
+    k_root_closes = 0;
+    reaped_seen = 0;
+    void *d = NULL;
+    CHECK_INT(duneos_vfs_opendir(&v, "/", &d), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, d, 0x1000), 0);
+    CHECK_INT(duneos_vfs_dir_reap(&v, 0x1000, on_reaped), 1);
+    CHECK_INT(k_root_closes, 1);
+    CHECK(reaped_last == d);
+}
+
+static void test_a_captured_run_and_its_slot_are_two_owners(void)
+{
+    reset();
+    int slot_obj;
+    uintptr_t plain = duneos_vfs_dir_owner(&slot_obj, false);
+    uintptr_t capt  = duneos_vfs_dir_owner(&slot_obj, true);
+    CHECK(plain != 0 && capt != 0 && plain != capt);
+    CHECK(duneos_vfs_dir_owner(NULL, false) == 0);
+
+    void *shell_own, *run_own;
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &shell_own), 0);
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &run_own), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, shell_own, plain), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, run_own, capt), 0);
+
+    CHECK_INT(duneos_vfs_dir_reap(&v, capt, NULL), 1);
+    CHECK(duneos_vfs_dir_is_open(&v, shell_own));
+    CHECK(!duneos_vfs_dir_is_open(&v, run_own));
+    CHECK_INT(duneos_vfs_dir_reap(&v, plain, NULL), 1);
+    CHECK(!duneos_vfs_dir_is_open(&v, shell_own));
+    CHECK(!duneos_vfs_dir_is_open(&v, NULL));
+}
+
+/* The slot is reused by the next launch: what the first instance left is gone before the
+ * second one opens anything, and a second reap of the same slot finds only the second's. */
+static void test_a_reused_slot_does_not_inherit_the_old_handles(void)
+{
+    reset();
+    int slot_obj;
+    uintptr_t owner = duneos_vfs_dir_owner(&slot_obj, false);
+    void *old, *fresh;
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &old), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, old, owner), 0);
+    CHECK_INT(duneos_vfs_dir_reap(&v, owner, NULL), 1);
+    CHECK_INT(duneos_vfs_opendir(&v, "/d", &fresh), 0);
+    CHECK_INT(duneos_vfs_dir_set_owner(&v, fresh, owner), 0);
+    CHECK_INT(a_ctx.dir_closes, 1);
+    CHECK(duneos_vfs_dir_is_open(&v, fresh));
+    CHECK_INT(duneos_vfs_closedir(&v, old), -EBADF);
+}
+
 static void test_select_translates_fds_to_handles_and_back(void)
 {
     reset();
@@ -985,6 +1115,12 @@ int main(void)
     test_directory_streams();
     test_root_listing_names_every_mount_point();
     test_root_listing_survives_a_mount_change();
+    test_a_reap_closes_the_streams_of_its_owner_only();
+    test_a_stream_closed_by_its_holder_is_not_closed_again_by_the_reap();
+    test_a_reap_frees_the_slots_it_empties();
+    test_a_reap_closes_a_root_listing_and_its_inner_stream();
+    test_a_captured_run_and_its_slot_are_two_owners();
+    test_a_reused_slot_does_not_inherit_the_old_handles();
     test_select_translates_fds_to_handles_and_back();
     test_select_errors();
     test_adopt_and_handle_of();

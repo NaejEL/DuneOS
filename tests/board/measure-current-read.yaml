@@ -1,0 +1,15 @@
+# MEASURE-01 idle current, part 2 of 2: read what measure-current-start.yaml's logger wrote while the cable was
+# out (T-Embed only). The readings from the minutes with the cable out give the figure, the ones before and after
+# are the charger's. Also reads the battery attributes the kernel publishes.
+description: Read the gauge log and the battery attributes after the cable-out interval.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cat /tmp/current.txt
+    status: 0
+    expect:
+      - 'AverageCurrent'
+  - kind: run
+    command: cat /sys/class/power_supply/battery/status /sys/class/power_supply/battery/capacity /sys/class/power_supply/battery/voltage_now
+    status: 0

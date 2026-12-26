@@ -28,7 +28,9 @@
 
 #include "duneos/osal.h"
 
+#include <errno.h>
 #include <stdint.h>
+#include <string.h>
 
 #define BTN_DEBOUNCE_MS  10u
 
@@ -113,8 +115,9 @@ static void btn_isr(void *arg)
 static void btn_arm_edge(int i)
 {
     duneos_hal_gpio_set_dir(s_pins[i], DUNEOS_GPIO_DIR_INPUT);
-    duneos_hal_gpio_set_intr(s_pins[i], DUNEOS_GPIO_INTR_ANYEDGE, btn_isr,
-                             (void *)(intptr_t)i);
+    if (duneos_hal_gpio_set_intr(s_pins[i], DUNEOS_GPIO_INTR_ANYEDGE, btn_isr,
+                                 (void *)(intptr_t)i) != 0)
+        klog_w(TAG, "button %d: no interrupt, it is not read: %s", i, strerror(errno));
 #ifdef DUNEOS_BTN_GPIO_PULLUP
     if (!s_pullup[i])
         return;

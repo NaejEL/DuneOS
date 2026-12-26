@@ -21,7 +21,6 @@ endif()
 set(_DUNEOS_PORTABLE_HAL "${CMAKE_CURRENT_LIST_DIR}/../xtensa_esp32s3/hal")
 
 list(APPEND DUNEOS_KERNEL_SRCS
-    "${_DUNEOS_PORTABLE_HAL}/hal_gpio.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_heap_map.c"  # empty off the ESP32-S3
     "${_DUNEOS_PORTABLE_HAL}/hal_time.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep refused: no RISC-V board has a proven wake source (ADR 067)
@@ -68,9 +67,6 @@ if(CONFIG_DUNEOS_DRV_COMPANION AND CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_companion_hosted.c")
 endif()
 
-if(CONFIG_DUNEOS_DRV_I2C)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c.c")
-endif()
 
 if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi.c")
@@ -107,6 +103,8 @@ if(_hal_uart_idf OR _hal_uart_probe)
     message(WARNING "DUNEOS_HAL_UART: this is a comparison build, not a shipped image")
 endif()
 if(_hal_uart_idf)
+    set(BOARD_CONFIG "${DUNEOS_BOARD_CONFIG_DIR}/board_config.h")
+    include("${CMAKE_CURRENT_LIST_DIR}/uart_idf_guard.cmake")
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_uart_idf.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_uart.c")
@@ -115,34 +113,83 @@ if(_hal_uart_probe)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_uart_probe.c")
 endif()
 
-# The backlight driver's PWM output (LEDC is the same on every Espressif chip).
-# HAL-LL-01 comparison builds, never a shipped image: DUNEOS_HAL_PWM_BACKEND=idf in the environment
-# of the configure builds the previous LEDC-driver backend (hal_pwm_idf.c) instead of hal_pwm.c,
-# DUNEOS_HAL_PWM_PROBE=1 adds the register read-back probe (hal_pwm_probe.c). The environment is
-# re-read on every configure and recorded in the cache, as DUNEOS_WIFI_BLOB_TRACE is.
-if("$ENV{DUNEOS_HAL_PWM_BACKEND}" STREQUAL "idf")
-    set(_hal_pwm_idf ON)
+# HAL-LL-01 stage LL-7 comparison builds, never a shipped image: DUNEOS_HAL_GPIO_BACKEND=idf in the
+# environment of the configure builds the previous GPIO-driver backend (hal_gpio_idf.c) instead of
+# hal_gpio.c, DUNEOS_HAL_GPIO_PROBE=1 adds the register read-back probe (hal_gpio_probe.c).
+# Same recording and warning as the PWM ones below.
+if("$ENV{DUNEOS_HAL_GPIO_BACKEND}" STREQUAL "idf")
+    set(_hal_gpio_idf ON)
 else()
-    set(_hal_pwm_idf OFF)
+    set(_hal_gpio_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_GPIO_PROBE} AND NOT "$ENV{DUNEOS_HAL_GPIO_PROBE}" STREQUAL "0")
+    set(_hal_gpio_probe ON)
+else()
+    set(_hal_gpio_probe OFF)
+endif()
+if(NOT "${_hal_gpio_idf}/${_hal_gpio_probe}" STREQUAL "${DUNEOS_HAL_GPIO_BUILT}")
+    message(STATUS "DUNEOS_HAL_GPIO idf/probe: ${DUNEOS_HAL_GPIO_BUILT} -> ${_hal_gpio_idf}/${_hal_gpio_probe}")
+endif()
+set(DUNEOS_HAL_GPIO_BUILT "${_hal_gpio_idf}/${_hal_gpio_probe}" CACHE INTERNAL "GPIO backend and probe of the last configure")
+if(_hal_gpio_idf OR _hal_gpio_probe)
+    message(WARNING "DUNEOS_HAL_GPIO: this is a comparison build, not a shipped image")
+endif()
+if(_hal_gpio_idf)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_gpio_idf.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_gpio.c")
+    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
+    # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
+endif()
+if(_hal_gpio_probe)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_gpio_probe.c")
+endif()
+
+# The backlight driver's PWM output (LEDC is the same on every Espressif chip).
+# HAL-LL-01 comparison builds, never a shipped image, read from the environment of the configure
+# and recorded in the cache (as DUNEOS_WIFI_BLOB_TRACE is): DUNEOS_HAL_I2C_BACKEND=idf builds the
+# previous esp_driver_i2c backend (hal_i2c_idf.c) instead of hal_i2c.c; DUNEOS_HAL_I2C_PROBE=1 and
+# DUNEOS_HAL_PWM_PROBE=1 add the register read-back probes (hal_i2c_probe.c, hal_pwm_probe.c).
+if("$ENV{DUNEOS_HAL_I2C_BACKEND}" STREQUAL "idf")
+    set(_hal_i2c_idf ON)
+else()
+    set(_hal_i2c_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_I2C_PROBE} AND NOT "$ENV{DUNEOS_HAL_I2C_PROBE}" STREQUAL "0")
+    set(_hal_i2c_probe ON)
+else()
+    set(_hal_i2c_probe OFF)
 endif()
 if(DEFINED ENV{DUNEOS_HAL_PWM_PROBE} AND NOT "$ENV{DUNEOS_HAL_PWM_PROBE}" STREQUAL "0")
     set(_hal_pwm_probe ON)
 else()
     set(_hal_pwm_probe OFF)
 endif()
-if(NOT "${_hal_pwm_idf}/${_hal_pwm_probe}" STREQUAL "${DUNEOS_HAL_PWM_BUILT}")
-    message(STATUS "DUNEOS_HAL_PWM idf/probe: ${DUNEOS_HAL_PWM_BUILT} -> ${_hal_pwm_idf}/${_hal_pwm_probe}")
+set(_hal_cmp "i2c-idf=${_hal_i2c_idf} i2c-probe=${_hal_i2c_probe} pwm-probe=${_hal_pwm_probe}")
+if(NOT "${_hal_cmp}" STREQUAL "${DUNEOS_HAL_COMPARE_BUILT}")
+    message(STATUS "DUNEOS_HAL comparison: ${DUNEOS_HAL_COMPARE_BUILT} -> ${_hal_cmp}")
 endif()
-set(DUNEOS_HAL_PWM_BUILT "${_hal_pwm_idf}/${_hal_pwm_probe}" CACHE INTERNAL "PWM backend and probe of the last configure")
-if(_hal_pwm_idf OR _hal_pwm_probe)
-    message(WARNING "DUNEOS_HAL_PWM: this is a comparison build, not a shipped image")
+set(DUNEOS_HAL_COMPARE_BUILT "${_hal_cmp}" CACHE INTERNAL "HAL comparison options of the last configure")
+if(_hal_i2c_idf OR _hal_i2c_probe OR _hal_pwm_probe)
+    message(WARNING "DUNEOS_HAL: this is a comparison build, not a shipped image")
 endif()
-if(CONFIG_DUNEOS_DRV_BACKLIGHT)
-    if(_hal_pwm_idf)
-        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm_idf.c")
+
+if(CONFIG_DUNEOS_DRV_I2C)
+    if(_hal_i2c_idf)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c_idf.c")
     else()
-        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm.c")
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c.c")
     endif()
+    if(_hal_i2c_probe)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2c_probe.c")
+        set_source_files_properties(${_DUNEOS_PORTABLE_HAL}/hal_i2c.c ${_DUNEOS_PORTABLE_HAL}/hal_i2c_idf.c ${_DUNEOS_PORTABLE_HAL}/hal_i2c_probe.c
+            PROPERTIES COMPILE_DEFINITIONS HAL_I2C_PROBE_BUILD=1)
+    endif()
+endif()
+
+if(CONFIG_DUNEOS_DRV_BACKLIGHT)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm.c")
     if(_hal_pwm_probe)
         list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_pwm_probe.c")
     endif()
@@ -169,8 +216,8 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     riscv               # the RISC-V counterpart of the `xtensa` component
     esp_hw_support
     esp_hal_uart        # hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
-        esp_driver_gpio     # hal_gpio.c
-    esp_driver_i2c      # hal_i2c.c
+    esp_hal_gpio        # hal_gpio.c (hal/gpio_ll.h, hal/rtc_io_ll.h)
+    esp_hal_i2c         # hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_driver_spi      # hal_spi.c
     esp_partition       # hal_flash.c
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c (SPI SD)
@@ -187,9 +234,15 @@ if(_hal_uart_idf)
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_uart)  # hal_uart_idf.c:10
 endif()
 
-# hal_pwm.c is written on hal/ledc_ll.h (esp_hal_ledc); the LEDC driver is only the comparison backend.
-if(_hal_pwm_idf)
-    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_ledc)  # hal_pwm_idf.c:8
+# hal_gpio.c is written on hal/gpio_ll.h (esp_hal_gpio); the GPIO driver is only the comparison backend.
+# The measurement build's GPIO latency probe (src/diag/measure.c:38) sets its pad with the driver as well.
+if(_hal_gpio_idf OR (NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0"))
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_gpio)  # hal_gpio_idf.c:9
+endif()
+
+# hal_i2c.c is written on hal/i2c_ll.h (esp_hal_i2c); the I2C driver is only the comparison backend.
+if(_hal_i2c_idf)
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_i2c)  # hal_i2c_idf.c:9
 endif()
 
 if(IDF_TARGET STREQUAL "esp32p4")

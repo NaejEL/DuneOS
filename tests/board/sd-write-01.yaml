@@ -85,8 +85,9 @@ steps:
     expect_not:
       - 'failed'
       - 'still starting'
+  # The launcher reads its icons from the card for a few seconds after a boot (seen on the T-Embed).
   - kind: sleep
-    seconds: 2
+    seconds: 12
   - kind: run
     command: sd info
     status: 0

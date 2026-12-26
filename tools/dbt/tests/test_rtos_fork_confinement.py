@@ -33,6 +33,7 @@ STANDARD_PART = "kernel/duneos_kernel/src/osal_freertos.c"
 ALLOWED_FILES = frozenset({
     "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h",
     "kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h",
+    "kernel/duneos_kernel/src/diag/osal_conformance_target.c",
 })
 ALLOWED_PREFIXES = ()
 SCANNED = (".c", ".h")

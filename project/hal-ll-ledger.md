@@ -12,7 +12,7 @@ No. The LEDC driver is not in the T-Embed and Core images, before LL-1 or after.
 
 ## LL-1, before and after, per board
 
-"Before" is `DUNEOS_HAL_PWM_BACKEND=idf`, "after" is the shipped image, both of commit 8e098668, 2026-12-24. IRAM, DRAM and flash are the sizes of the ELF's loaded sections; "heap start" is how far `_heap_start` moved, which is what the heap really gains (IRAM and DRAM are one memory on the ESP32-S3 and the ESP32-P4, and the linker aligns the border).
+"Before" is the previous PWM backend (deleted by LL-5), "after" is the shipped image, both of commit 8e098668, 2026-12-24. IRAM, DRAM and flash are the sizes of the ELF's loaded sections; "heap start" is how far `_heap_start` moved, which is what the heap really gains (IRAM and DRAM are one memory on the ESP32-S3 and the ESP32-P4, and the linker aligns the border).
 
 | Board | IRAM before / after | DRAM before / after | Heap start | Flash before / after | Flash change |
 | --- | --- | --- | --- | --- | --- |
@@ -33,13 +33,29 @@ No board pays RAM. The boards with a PWM backlight also stop allocating the driv
 | median idle INTERNAL free over 3 boots | not measured | not measured | board run, `tests/board/hal-ll-pwm.yaml` |
 | flash growth at most 1 KiB | 5568 B less | 8346 B less | met |
 
+## LL-7 (GPIO), before and after, per board
+
+"Before" is the parent commit 2ef6277d, "after" the LL-7 branch, both built on ESP-IDF 6.1.1 from clean worktrees, 2026-12-25. Bytes of the ELF's loaded sections.
+
+| Board | IRAM before / after | DRAM data+bss before / after | Flash text+rodata before / after | Flash change | `_heap_start` (and `_iram_end` on the ESP32) |
+| --- | --- | --- | --- | --- | --- |
+| CardPuter | 57303 / 57223 | 61535 / 61519 | 1150562 / 1151594 | +1032 | -16 |
+| T-Embed (build of 9a24c3c4) | 65483 / 65403 | 69275 / 69259 | 1176758 / 1177354 | +596 | -16 |
+| M5Stack Core | 56683 / 56635 | 55079 / 55079 | 1050106 / 1052402 | +2296 | 0 (`_iram_end` -48: 48 B of IRAM remainder gained) |
+| kincony-A16 (build of 9a24c3c4) | 55891 / 55843 | 53827 / 53827 | 1003606 / 1004542 | +936 | 0 (`_iram_end` -48) |
+| Guition (build of 9a24c3c4) | 64742 / 64722 | 62022 / 62022 | 1014440 / 1015382 | +942 | 0 |
+
+Static data is 16 B lower than the base on the two S3 boards (the lock and the table pointer are one 12 B object, and two read-only tables, `s_cjson_hooks` in the loader and `s_string_desc` in the USB driver, left `.data` for flash) and equal on the others. The run-time heap is unchanged by construction: the handler table is `GPIO_NUM_MAX` entries of 8 B, allocated on the first interrupt request exactly as ESP-IDF's service allocated it. The three entry points of ESP-IDF's interrupt service are wrapped onto the one table in every image. The comparison backend and the probe are in no image.
+
+Flash grows by 0.6 to 2.3 KB, the Core most. By symbol on the Core: `config_pin` +446, `duneos_hal_gpio_release` +286, `service_ensure` +269, `rtc_deinit` +247, `isr_loop` +245, `output_enable`/`output_disable` +169/+164, the four pull helpers (`pullup_en`, `pullup_dis`, `pulldown_en`, `pulldown_dis`) +572 together, `rtcio_ll_function_select` +158, `pin_intr_enable_on_core` +153, against -108 to -297 for the ESP-IDF functions that left (`gpio_isr_loop`, `gpio_set_pull_mode`, `gpio_reset_pin`, `gpio_isr_handler_add`/`_remove`, `gpio_isr_register`, `gpio_install_isr_service`, `gpio_intr_service`: about -1800 B). The driver's `gpio.c` is still linked beside ours, for what stays on ESP-IDF's GPIO driver: `sleep_modes.c` (`gpio_pullup_en`, `gpio_hold_en` and the pull calls: it stays as long as ESP-IDF's sleep code does), `sdspi_host.c` (`gpio_config`, `gpio_set_level`, `gpio_get_level`, `gpio_intr_enable`), `spi_common.c` (`gpio_func_sel`, `gpio_iomux_*`, `gpio_matrix_*`), `i2c_common.c` and `i2c_master.c`, `rmt_tx.c`, `uart.c` and `phy_common.c` (`gpio_config`). The growth will not go away with the SPI and RMT stages alone: I2C, UART and the PHY layer are on the list too, and `sleep_modes.c` is ESP-IDF's own. Only when the last of those has left does `gpio.c` leave and the stage become a net saving. What could be cut now without weakening a check: the four pull helpers can become one routine taking the two bits, about 300 B on the ESP32 (the host tests pin the order of the pull writes, so a reordering is caught); this is not done in this stage.
+
 ## What the stages can win back on the M5Stack Core
 
-ESP-IDF 6.1.1 costs the Core 2576 B of heap. LL-1 returns nothing there. **LL-5 (I2C), LL-6 (UART) and LL-4 (RMT) together return about 2616 B at idle, computed**, which is the whole cost with 40 B to spare, and about 3176 B while an app holds the LED bars. LL-5 and LL-6 alone return 2528 B. All three are needed to reach the figure, and the UART's part needs the console to leave ESP-IDF's driver (it can, see below).
+ESP-IDF 6.1.1 costs the Core 2576 B of heap. LL-1 returns nothing there. **LL-5 (I2C), LL-6 (UART) and LL-4 (RMT) together return about 2584 B at idle, computed**, which is the whole cost with 8 B to spare, and about 3144 B while an app holds the LED bars. LL-5 and LL-6 alone return 2496 B. All three are needed to reach the figure, and the UART's part needs the console to leave ESP-IDF's driver (it can, see below).
 
 | Stage | ESP-IDF driver today | A minimal DuneOS driver | Net gain |
 | --- | --- | --- | --- |
-| LL-5 I2C, one bus, two devices | 1708 | 296 | **1412** at idle |
+| LL-5 I2C, one bus, two devices | 1708 | 328 | **1380** at idle |
 | LL-6 UART, the console port | 1732 | 616 | **1116** at idle |
 | LL-4 RMT, no strip open | 88 (a lock kept after the first close) | 0 | **88** at idle |
 | LL-4 RMT, strip open | 804 | 156 | **648** while open |
@@ -125,7 +141,7 @@ A DuneOS driver needs one semaphore and the shared interrupt (88 + 68 = 156 B); 
 
 ## Order of the later stages, by RAM returned (Core first)
 
-1. LL-5 I2C (1412 B), LL-6 UART (1116 B), then LL-4 RMT (88 B at idle, 648 B while a strip is open). The three wait for OSAL-05 stage D.
+1. LL-5 I2C (1380 B), LL-6 UART (1116 B), then LL-4 RMT (88 B at idle, 648 B while a strip is open). The three wait for OSAL-05 stage D.
 2. LL-2 ADC and LL-3 PCNT return RAM on the CardPuter and the T-Embed only; they may start before OSAL-05 is finished.
 3. LL-7 GPIO is required (owner, 2026-12-25): the ESP-IDF driver takes FreeRTOS spinlocks. It returns no RAM until SPI, SDSPI and the display have left ESP-IDF too; LL-8 I2S last.
 
@@ -179,7 +195,7 @@ Static bytes of each archive and of each `hal_*.c` object in the shipped image (
 | `hal_uart` | 587 | 0 | 0 | map | 2026-12-24 | 8e098668 |
 | `hal_wifi` | 3087 | 28 | 0 | map | 2026-12-24 | 8e098668 |
 
-### Figures: CardPuter and Guition, the previous backend (`DUNEOS_HAL_PWM_BACKEND=idf`)
+### Figures: CardPuter and Guition, the previous PWM backend (built before LL-5 deleted it)
 
 | Name | flash | DRAM | IRAM | source | date | commit |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -378,4 +394,15 @@ A port that is not the console does not create the read lock of ESP-IDF's consol
 | Register read-back and pad sample of the two backends | `tests/board/hal-ll-pwm-probe.yaml` on the two probe kernels |
 | Core, heap of each later stage | `MemFreeBytes` before and after the stage |
 
-The T-Embed and the Core need no board run for LL-1: their images did not change. To rebuild a comparison image: `DUNEOS_HAL_PWM_BACKEND=idf` or `DUNEOS_HAL_PWM_PROBE=1` in front of `python3 tools/dbt.py flash kernel --build-only`; each build reads the two variables again, so one build directory serves all of them.
+The T-Embed and the Core need no board run for LL-1: their images did not change. To rebuild a comparison image: `DUNEOS_HAL_I2C_BACKEND=idf` or `DUNEOS_HAL_PWM_PROBE=1` in front of `python3 tools/dbt.py flash kernel --build-only`; each build reads the two variables again, so one build directory serves all of them.
+
+## LL-5 I2C: figures after (2026-12-25, branch of commit da0a4461)
+
+The shipped kernels of the M5Stack Core and the CardPuter build with no warning, and so do the comparison builds (`DUNEOS_HAL_I2C_BACKEND=idf` with the probe, and the probe alone) on the Core. `esp_driver_i2c` contributes no member to any map: its archive (`libesp_driver_i2c.a`, 13149 B on the Core, 12821 B on the CardPuter, 12042 B on the T-Embed, 16215 B on the Guition, figures above) leaves the image, as do `libesp_hal_i2c.a` before (1503 B on the Core, 1543 B on the CardPuter) and the old `hal_i2c`. Flash after: Core 5247 B (`libesp_hal_i2c.a` 24 + `hal_i2c` 5223) against 15403 B before, 10156 B less; CardPuter 5188 B (24 + 5164) against 15115 B, 9927 B less. The engine is larger than the old 751 B wrapper because it carries the transfer state machine, the bus clear and the pad routing the driver carried. DRAM and IRAM: nothing static (the driver's 28 B of DRAM leaves). The heap figure stays the computed one (1708 B for the driver and its 16-slot table with two devices, about 296 B for the handle, mutex, semaphore and the interrupt), net 1412 B at idle on the Core; only a board run proves it (the row of `project/roadmap/board-runs-pending.md`). Not measured here: the T-Embed and Guition images (the gates built them; sizes not read), the heap on any board, the latency and CPU of a transfer on bala.
+
+| Name | flash | DRAM | IRAM | source | date | commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libesp_hal_i2c.a, Core, after` | 24 | 0 | 0 | map | 2026-12-25 | da0a4461 |
+| `hal_i2c, Core, after` | 5223 | 0 | 0 | map | 2026-12-25 | da0a4461 |
+| `libesp_hal_i2c.a, CardPuter, after` | 24 | 0 | 0 | map | 2026-12-25 | da0a4461 |
+| `hal_i2c, CardPuter, after` | 5164 | 0 | 0 | map | 2026-12-25 | da0a4461 |

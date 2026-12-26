@@ -22,6 +22,8 @@
 static int  g_released[MAX_REL];
 static int  g_released_pull[MAX_REL];
 static int  g_nrel;
+static int  g_revoked[MAX_REL];
+static int  g_nrevoked;
 static int  g_in_call;
 static int  g_deinit_during_call;
 static char g_log[8][160];
@@ -34,6 +36,12 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
         g_released_pull[g_nrel] = (int)pull;
         g_nrel++;
     }
+    return 0;
+}
+
+int duneos_hal_gpio_revoke(int gpio_num)
+{
+    if (g_nrevoked < MAX_REL) g_revoked[g_nrevoked++] = gpio_num;
     return 0;
 }
 
@@ -124,7 +132,7 @@ static void reset_world(void)
     s_fail_uart_init = 0;
     g_hold_init = g_in_init = g_hold_deinit = g_in_deinit = 0;
     t_task = NULL;
-    g_nrel = g_nlog = g_in_call = g_deinit_during_call = 0;
+    g_nrel = g_nrevoked = g_nlog = g_in_call = g_deinit_during_call = 0;
 }
 
 static void test_no_init_before_first_open_and_first_open_inits_once(void)
@@ -161,6 +169,9 @@ static void test_last_close_deinits_once_and_releases_every_pin_idle_pulled(void
     CHECK_INT(g_released[1], 1);
     CHECK_INT(g_released_pull[0], DUNEOS_GPIO_PULL_UP);
     CHECK_INT(g_released_pull[1], DUNEOS_GPIO_PULL_UP);
+    CHECK_INT(g_nrevoked, 2);
+    CHECK_INT(g_revoked[0], 2);
+    CHECK_INT(g_revoked[1], 1);
     pinmux_close(&k_uart);
     CHECK_INT(s_uart_deinit, 1);
 }

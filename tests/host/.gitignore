@@ -62,7 +62,6 @@ test_nfc_write
 test_nfc_emulate
 test_nfc_probe
 test_game_intents
-test_ble_probe_model
 test_pcm_params
 test_tone
 test_ir_mode2
@@ -308,4 +307,6 @@ test_hostapd_cli
 test_httpd_sock.??????
 test_dlog_ring
 test_sh_restricted
+/gpio_stage/
 /build_hal_ll_uart/
+test_measure

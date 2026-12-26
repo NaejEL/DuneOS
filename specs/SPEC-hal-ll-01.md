@@ -266,5 +266,5 @@ The version guard of `ll_idf.h` pins 6.1.1. The base of this cycle is the 6.1.1 
 
 - **What LL-1 does not reproduce from the driver**, by decision: the sleep paths (`esp_sleep_pd_config` of the TOP domain on chips with no sleep retention, the retention link, the keep-alive modes), because `CONFIG_PM_ENABLE` is off and no light sleep runs; the fade service; the `portENTER_CRITICAL` around the register writes (the one caller holds a mutex, ADR 085); the unbounded wait of the ESP32 for the previous duty update (bounded to 10 ms).
 - **Chips.** `hal_pwm.c` compiles for the S3 (CardPuter, T-Embed), the P4 (Guition, through `arch/riscv32/arch.cmake`) and the ESP32 (Core, its backlight is a `switch` so the file is compiled and never called). Only the S3 image was built by the builder; the P4 and ESP32 builds are the orchestrator's (AC13).
-- **Comparison variables.** `DUNEOS_HAL_PWM_BACKEND=idf` and `DUNEOS_HAL_PWM_PROBE=1` are read by `arch.cmake` at configure time and recorded in the cache (`DUNEOS_HAL_PWM_BUILT`); no `dbt` option.
+- **Comparison variables.** `DUNEOS_HAL_I2C_BACKEND=idf`, `DUNEOS_HAL_I2C_PROBE=1` and `DUNEOS_HAL_PWM_PROBE=1` are read by `arch.cmake` at configure time and recorded in the cache (`DUNEOS_HAL_PWM_BUILT`); no `dbt` option.
 

@@ -86,14 +86,16 @@ def test_rtc_slow_has_the_same_users_on_every_plain_esp32_board():
     users = _git("grep", "--cached", "-n", "-E", "RTC_(NOINIT|DATA|SLOW|FAST)_ATTR", "--",
                  "kernel/duneos_kernel/src", "arch", "platform").splitlines()
     files = sorted({line.split(":")[0] for line in users})
-    # drv_usb.c's marker is P4-only: it sits under DUNEOS_USB_OTG_PHY and
-    # CONFIG_DUNEOS_USB_COMMISSION, so no plain ESP32 build carries it.
-    assert files == ["kernel/duneos_kernel/src/drivers/usb/drv_usb.c", "kernel/duneos_kernel/src/klog.c",
-                     "kernel/duneos_kernel/src/liveness_guard.c", "kernel/duneos_kernel/src/osal_freertos_esp.c"]
-    usb = _show("kernel/duneos_kernel/src/drivers/usb/drv_usb.c")
-    guard = usb[:usb.index("RTC_NOINIT_ATTR")]
-    assert "#ifdef DUNEOS_USB_OTG_PHY" in guard and "#endif /* DUNEOS_USB_OTG_PHY */" not in guard
-    assert guard.rindex("#ifdef CONFIG_DUNEOS_USB_COMMISSION") > guard.rindex("#endif")
+    # The markers of drv_usb.c and hal_usb.c are P4-only: they sit under DUNEOS_USB_OTG_PHY and
+    # CONFIG_DUNEOS_USB_COMMISSION, so no plain ESP32 build carries them.
+    assert files == ["arch/riscv32/hal/hal_usb.c", "kernel/duneos_kernel/src/drivers/usb/drv_usb.c",
+                     "kernel/duneos_kernel/src/klog.c", "kernel/duneos_kernel/src/liveness_guard.c",
+                     "kernel/duneos_kernel/src/osal_freertos_esp.c"]
+    for path in ("kernel/duneos_kernel/src/drivers/usb/drv_usb.c", "arch/riscv32/hal/hal_usb.c"):
+        usb = _show(path)
+        guard = usb[:usb.index("RTC_NOINIT_ATTR")]
+        assert "#ifdef DUNEOS_USB_OTG_PHY" in guard and "#endif /* DUNEOS_USB_OTG_PHY */" not in guard
+        assert guard.rindex("#ifdef CONFIG_DUNEOS_USB_COMMISSION") > guard.rfind("#endif")
     kincony = _show("boards/kincony-A16/board.yaml")
     assert not re.search(r"ulp|deep_sleep|bluetooth|ble", kincony, re.IGNORECASE)
     assert "kincony-A16" in _board(M5)["reclaim"]["rtc_memory"]["reason"]
@@ -239,7 +241,7 @@ def test_the_heap_dump_exists_only_in_the_probe_build():
     guard = arch[arch.index("hal_heap.c") - 300:arch.index("hal_heap.c")]
     assert "DUNEOS_NET_RAM_PROBE" in guard
     assert "hal_heap.c" not in _show("arch/riscv32/arch.cmake")
-    overlay = _show("sdkconfig.net-ram-probe")
+    overlay = _show("kconfig/sdkconfig.net-ram-probe")
     assert "CONFIG_DUNEOS_HEAP_REGION_DUMP=y" in overlay
     assert "CONFIG_DUNEOS_HEAP_REGION_DUMP" not in _show("sdkconfig.defaults")
     kconfig = _show("kernel/duneos_kernel/Kconfig")
