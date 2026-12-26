@@ -103,7 +103,7 @@ from pathlib import Path
 # vocabulary exactly — the converse direction, which the first cut left open.
 LEXICON = frozenset({
     # the quantity itself
-    "WIDTH", "HEIGHT", "ROTATION", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
+    "WIDTH", "HEIGHT", "ROTATION", "TURNS", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
     "COLS", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
     "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
     "HOST", "CODES",
@@ -167,9 +167,9 @@ EXCLUDED_SEGMENTS = {
     "CDC": _SUBSYSTEM, "CHARGER": _SUBSYSTEM, "CPU": _SUBSYSTEM,
     "DEV": _SUBSYSTEM, "DISPLAY": _SUBSYSTEM, "ENCODER": _SUBSYSTEM,
     "ETH": _SUBSYSTEM, "ETHERNET": _SUBSYSTEM, "FLASH": _SUBSYSTEM,
-    "GPIOCHIP": _SUBSYSTEM, "I2C": _SUBSYSTEM, "I2C0": _SUBSYSTEM,
+    "GPIOCHIP": _SUBSYSTEM, "I2C": _SUBSYSTEM, "I2C0": _SUBSYSTEM, "I2C1": _SUBSYSTEM,
     "IIO": _SUBSYSTEM,
-    "INPUT": _SUBSYSTEM, "KB": _SUBSYSTEM, "KEYBOARD": _SUBSYSTEM,
+    "INPUT": _SUBSYSTEM, "TOUCH": _SUBSYSTEM, "PMIC": _SUBSYSTEM, "INT": _QUALIFIER, "KB": _SUBSYSTEM, "KEYBOARD": _SUBSYSTEM,
     "LED": _SUBSYSTEM, "MATRIX": _SUBSYSTEM, "MTP": _SUBSYSTEM,
     "OTG": _SUBSYSTEM, "PHY": _SUBSYSTEM, "PSRAM": _SUBSYSTEM,
     "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
@@ -289,6 +289,16 @@ class Waiver:
 # entry that no longer matches a finding — the list can only shrink by fixing
 # the code, and it cannot carry dead weight.
 WAIVERS = (
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_ft6236.c",
+        "FT_I2C_ADDR", "0x38",
+        "False positive: a fact of the FocalTech FT6x36, which has this one address; a board cannot change it.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/power/drv_axp202.c",
+        "AXP202_I2C_ADDR", "0x35",
+        "False positive: a fact of the AXP202, which has this one address; a board cannot change it.",
+    ),
     Waiver(
         "arch/arm_cortex_m/arm_cpu.h",
         "ARM_VECTOR_COUNT", "(16u + 52u)",
@@ -501,7 +511,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 32
+WAIVER_COUNT = 34
 
 
 @dataclass(frozen=True)
@@ -742,7 +752,7 @@ def guard_exempts(stack, name: str) -> bool:
     Clause 4 is **vacuous whenever the literal names its device with a word no
     generator emits**: `subsystems` is empty, the clause is trivially satisfied,
     and the guard need only repeat the signal word. `LCD_CS_PIN` and
-    `TOUCH_RST_PIN` pass for that reason — declared blind spot (g), not (f),
+    `LORA_TX_PIN` pass for that reason — declared blind spot (g), not (f),
     which is about a sibling quantity on a subsystem both names.
     """
     segments = set(name.split("_"))
