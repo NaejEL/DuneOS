@@ -473,6 +473,9 @@ static void setup(void)
         uint8_t full[QITEM];
         memset(full, 1, sizeof full);
         (void)dsched_queue_send(q_send, full, false, 0, NULL);
+        for (int i = 0; i < FILL; i++) {
+            sim_spawn("filler", filler, NULL, 10, DSCHED_FIFO, 0);
+        }
         sim_spawn("qreceiver", qreceiver, NULL, 20, DSCHED_FIFO, 0);
         sim_spawn("qsender", qsender, NULL, 20, DSCHED_FIFO, 0);
         sim_spawn("measurer", measurer_queue, NULL, 31, DSCHED_FIFO, 0);
