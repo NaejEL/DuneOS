@@ -191,6 +191,14 @@ config DUNEOS_DRV_INPUT_ENCODER
         On Xtensa ESP32-S3: uses hardware PCNT (ISR, zero CPU polling).
         On other architectures: GPIO polling fallback at 500 Hz.
 
+config DUNEOS_DRV_AXP202
+    bool "AXP202 power chip: the panel's supply and the power key"
+    default n
+    depends on DUNEOS_DRV_INPUT && DUNEOS_DRV_I2C
+    help
+        Set from `pmic:` in board.yaml. The driver writes LDO2 and the interrupt
+        registers, nothing else.
+
 config DUNEOS_ENCODER_TRACE
     bool "Encoder diagnostic — per-window raw count, detents, ring drops"
     default n

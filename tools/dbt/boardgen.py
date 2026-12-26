@@ -21,6 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import board_facts
+from .input_map import has_source
 
 
 def _flatten(board_cfg: dict) -> dict:
@@ -88,7 +89,7 @@ def _input_dev_block(board: dict, lines: list[str]) -> None:
     """Emit only the /dev/input/event0 path — universally useful and cheap.
     Consumers (g_shell, any app reading events) just open this. Always
     emitted regardless of declared capabilities."""
-    if board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder"):
+    if has_source(board):
         lines.append("/* ----- input device path ----- */")
         lines.append('#define DUNEOS_INPUT_DEV         "/dev/input/event0"')
         lines.append("")

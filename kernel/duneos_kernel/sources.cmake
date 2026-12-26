@@ -219,6 +219,16 @@ if(CONFIG_DUNEOS_DRV_INPUT)
     list(APPEND DUNEOS_KERNEL_SRCS "src/power/screen_power.c")
 endif()
 
+# Input chips that need a bus transfer after their interrupt share one task.
+if(CONFIG_DUNEOS_DRV_AXP202)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/input_work.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_AXP202)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/power/drv_axp202.c"
+                                   "src/drivers/power/axp202_regs.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/enc_quadrature.c")
     # Count -> detent decode shared by the PCNT backend and the fallback (ENC-01).

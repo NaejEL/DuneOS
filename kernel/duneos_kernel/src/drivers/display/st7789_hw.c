@@ -50,6 +50,21 @@ static const st7789_geom_t s_geom = {
     .row_offset = DUNEOS_DISPLAY_ROW_OFFSET,
 };
 
+esp_err_t st7789_hw_configure(void)
+{
+    if (st7789_seq_init(&s_io, NULL, DUNEOS_DISPLAY_MADCTL) != 0) {
+        klog_e(TAG, "ST7789 init sequence failed");
+        return ESP_FAIL;
+    }
+#if defined(DUNEOS_DISPLAY_INVERT) && !DUNEOS_DISPLAY_INVERT
+    if (st7789_seq_invert(&s_io, NULL, 0) != 0) {
+        klog_e(TAG, "ST7789 INVOFF failed");
+        return ESP_FAIL;
+    }
+#endif
+    return ESP_OK;
+}
+
 esp_err_t st7789_hw_init(void)
 {
     if (s_init_done) return ESP_OK;
@@ -87,6 +102,10 @@ esp_err_t st7789_hw_init(void)
         .clock_speed_hz = DUNEOS_DISPLAY_FREQ_HZ,
         .spics_io_num   = DUNEOS_DISPLAY_CS_PIN,
         .queue_size     = 1,
+#ifdef DUNEOS_CPU_ESP32
+        /* Off the IOMUX pins the ESP32 cannot read above 26 MHz and refuses the device; the panel is never read. */
+        .flags          = SPI_DEVICE_NO_DUMMY,
+#endif
     };
     esp_err_t err = spi_bus_add_device(DUNEOS_DISPLAY_SPI_HOST, &dev, &s_spi);
     if (err != ESP_OK) {
@@ -101,16 +120,8 @@ esp_err_t st7789_hw_init(void)
     osal_delay_ms(120);
 #endif
 
-    if (st7789_seq_init(&s_io, NULL, DUNEOS_DISPLAY_MADCTL) != 0) {
-        klog_e(TAG, "ST7789 init sequence failed");
-        return ESP_FAIL;
-    }
-#if defined(DUNEOS_DISPLAY_INVERT) && !DUNEOS_DISPLAY_INVERT
-    if (st7789_seq_invert(&s_io, NULL, 0) != 0) {
-        klog_e(TAG, "ST7789 INVOFF failed");
-        return ESP_FAIL;
-    }
-#endif
+    err = st7789_hw_configure();
+    if (err != ESP_OK) return err;
 
     /* No readback probe here. One was tried during bring-up and removed: this
      * driver sets .miso_io_num = -1 when it owns the bus, a command and its

@@ -72,6 +72,9 @@ TESTS += test_share_path
 # PINMUX-01
 TESTS += test_pinmux test_drv_i2c_ungrouped
 
+# The AXP202 power chip: its driver, its battery backend
+TESTS += test_axp202 test_axp202_battery
+
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
 
@@ -2031,6 +2034,17 @@ test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/inc
              stubs_ip5306/_board.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c -o $@
+
+# The AXP202 driver behind /dev/i2c-0, and its battery backend, from the shipped sources.
+test_axp202: test_axp202.c $(KSRC)/drivers/power/drv_axp202.c $(wildcard $(KSRC)/drivers/power/*axp202*) \
+             $(KSRC)/drivers/drv_i2c.c stubs_axp202/board_config.h tassert.h
+	$(CC) $(CFLAGS) -include stubs_axp202/board_config.h -Istubs_axp202 -I$(KINC) -I$(KSRC)/drivers \
+	    test_axp202.c -o $@
+
+test_axp202_battery: test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c \
+                     $(ROOT)/sdk/sensor/include/duneos/battery.h stubs_ip5306/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
+	    test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c -o $@
 
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \

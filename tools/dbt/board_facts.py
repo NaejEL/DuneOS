@@ -392,6 +392,36 @@ def imu(board: dict) -> dict | None:
     return node
 
 
+PMIC_KEYS = ("type", "i2c_id", "irq_pin")
+PMIC_TYPES = ("axp202",)
+
+
+def _chip_section(board: dict, name: str, keys: tuple, types: tuple, pin_key: str) -> dict | None:
+    """A section naming one I2C chip and its interrupt line, checked; None when absent."""
+    node = board.get(name)
+    if node is None:
+        return None
+    if not isinstance(node, dict) or sorted(node) != sorted(keys):
+        raise SystemExit(f"ERROR: {name} must be a mapping of exactly {', '.join(keys)}, got {node!r}")
+    if node["type"] not in types:
+        raise SystemExit(f"ERROR: {name}.type must be one of {', '.join(types)}, got {node['type']!r}")
+    ids = [b.get("id") for b in (board.get("i2c") or []) if isinstance(b, dict)]
+    if isinstance(node["i2c_id"], bool) or node["i2c_id"] not in ids:
+        raise SystemExit(f"ERROR: {name}.i2c_id {node['i2c_id']!r} is not an i2c bus this board declares")
+    pin = node[pin_key]
+    if isinstance(pin, bool) or not isinstance(pin, int) or pin < 0:
+        raise SystemExit(f"ERROR: {name}.{pin_key} must be a GPIO number, got {pin!r}")
+    return node
+
+
+def pmic(board: dict) -> dict | None:
+    """The `pmic:` section, checked. Its driver uses the kernel's shared bus, i2c 0."""
+    node = _chip_section(board, "pmic", PMIC_KEYS, PMIC_TYPES, "irq_pin")
+    if node and node["i2c_id"] != 0:
+        raise SystemExit("ERROR: pmic.i2c_id must be 0, the bus the kernel shares with apps")
+    return node
+
+
 def has_backlight(board: dict) -> bool:
     disp = board.get("display")
     return bool(disp) and display_bl_pin(disp) >= 0

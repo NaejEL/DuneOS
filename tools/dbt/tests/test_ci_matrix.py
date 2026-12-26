@@ -26,21 +26,23 @@ CI_YML = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 EXPECTED = {
     "kernel_boards": ["esp32c3-devkitc", "esp32p4-devkitm", "esp32s3-devkitc",
                       "guition-jc4880p443c", "kincony-A16",
-                      "lilygo-t-embed-cc1101", "m5stack-cardputer", "m5stack-core"],
+                      "lilygo-t-embed-cc1101", "lilygo-t-watch-2020-v1", "m5stack-cardputer",
+                      "m5stack-core"],
     "qemu_boards": ["esp32s3-qemu", "esp32s3-qemu-psram"],
     "arm_boards": ["waveshare-rp2350-lcd-147", "waveshare-rp2350-touch-lcd-28"],
     "check_profiles": ["cardputer-default", "cardputer-full", "cardputer-net",
                        "cardputer-recovery", "cardputer-release",
                        "esp32c3-devkitc-default", "esp32p4-devkitm-default",
                        "esp32s3-devkitc-default", "guition-jc4880p443c-default",
-                       "kincony-a16-default", "m5stack-core-default",
-                       "m5stack-core-led", "m5stack-core-netram",
+                       "kincony-a16-default", "lilygo-t-watch-2020-v1-default",
+                       "m5stack-core-default", "m5stack-core-led", "m5stack-core-netram",
                        "t-embed-default", "t-embed-full", "t-embed-gfx",
                        "t-embed-recovery", "t-embed-release"],
     "build_profiles": ["cardputer-full", "guition-jc4880p443c-default",
-                       "kincony-a16-default", "m5stack-core-default", "t-embed-full"],
+                       "kincony-a16-default", "lilygo-t-watch-2020-v1-default",
+                       "m5stack-core-default", "t-embed-full"],
     "pack_boards": ["guition-jc4880p443c", "kincony-A16", "lilygo-t-embed-cc1101",
-                    "m5stack-cardputer", "m5stack-core"],
+                    "lilygo-t-watch-2020-v1", "m5stack-cardputer", "m5stack-core"],
     "excluded": [],
 }
 
@@ -443,6 +445,7 @@ def test_a_scalar_apps_flash_does_not_win_the_election(tmp_path):
     assert discover(root)["build_profiles"] == ["cardputer-full",
                                                 "guition-jc4880p443c-default",
                                                 "kincony-a16-default",
+                                                "lilygo-t-watch-2020-v1-default",
                                                 "m5stack-core-default",
                                                 "t-embed-full"]
 

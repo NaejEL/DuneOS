@@ -53,8 +53,10 @@ BASE_BOARD = {
 #   esp32s3-qemu, esp32s3-qemu-psram  5120 - 2026-12-25, the shell session of `dbt qemu` (the
 #                          shipped uart_shell as init service, on the emulator, not a board):
 #                          the 3584 default overflows as soon as init.yaml starts a service
+#   lilygo-t-watch-2020-v1  5120 - the m5stack-core's figure, same chip; its own peak is not measured
 DECLARING_BOARDS = ("esp32s3-qemu", "esp32s3-qemu-psram", "guition-jc4880p443c",
-                    "lilygo-t-embed-cc1101", "m5stack-cardputer", "m5stack-core")
+                    "lilygo-t-embed-cc1101", "lilygo-t-watch-2020-v1", "m5stack-cardputer",
+                    "m5stack-core")
 
 
 def _board_yaml(name):

@@ -171,6 +171,10 @@ def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
         if arch == "riscv32"
         else CFLAGS_XTENSA
     )
+    if cpu == "esp32" and int(b.get("psram_size_mb", 0) or 0) > 0:
+        # Before revision 3 the ESP32 can lose a PSRAM write when an interrupt lands on it.
+        # The kernel gets the same flags from CONFIG_SPIRAM_CACHE_WORKAROUND.
+        flags = flags + ["-mfix-esp32-psram-cache-issue", "-mfix-esp32-psram-cache-strategy=memw"]
     if tc:
         from .. import applibc
         flags = applibc.include_flags(tc, flags) + flags

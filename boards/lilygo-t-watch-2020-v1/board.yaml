@@ -1,0 +1,85 @@
+# "maker" below is LilyGO's own documentation and library:
+# github.com/Xinyuan-LilyGO/TTGO_TWatch_Library, commit e5a0f825.
+board:
+  name: "lilygo-t-watch-2020-v1"
+  arch: xtensa-esp32
+  sdk: esp-idf
+  cpu: esp32
+
+  # source: maker, docs/watch_2020_v1.md
+  flash_size_mb: 16
+  # Every theme's icons live here: the watch has no card slot.
+  sysbin_size_kb: 6144
+  # source: maker, docs/watch_2020_v1.md: 8 MB fitted, of which the ESP32 maps 4
+  psram_size_mb: 4
+  psram_type: qspi
+  console: uart
+  has_sd: false
+
+  main_task_stack: 5120
+
+  # CP2104 bridge.
+  uart:
+    - id: 0
+      # source: ESP32 data sheet, U0TXD
+      tx_pin: 1
+      # source: ESP32 data sheet, U0RXD
+      rx_pin: 3
+      default_baud: 115200
+
+  i2c:
+    # AXP202, BMA423 and PCF8563.
+    - id: 0
+      # source: maker, src/board/twatch2020_v1.h
+      sda_pin: 21
+      # source: maker, src/board/twatch2020_v1.h
+      scl_pin: 22
+      freq_hz: 100000
+
+  # The ESP32 runs from this chip's DC-DC3 and LDO1; the kernel only ever writes LDO2.
+  pmic:
+    type: axp202
+    i2c_id: 0
+    # source: maker, src/board/twatch2020_v1.h
+    irq_pin: 35
+
+  display:
+    driver: st7789
+    # source: maker, src/board/twatch2020_v1.h
+    width: 240
+    # source: maker, src/board/twatch2020_v1.h
+    height: 240
+    # source: bench 2026-12-26: the maker's rotation 2 shows upside down
+    rotation: 0
+    # source: maker, TFT_Drivers/ST7789_Rotation.h, rotation 0: BGR
+    madctl: 0x08
+    spi_host: SPI3_HOST
+    # source: maker, src/board/twatch2020_v1.h
+    mosi_pin: 19
+    # source: maker, src/board/twatch2020_v1.h
+    clk_pin: 18
+    # source: maker, src/board/twatch2020_v1.h
+    cs_pin: 5
+    # source: maker, src/board/twatch2020_v1.h
+    dc_pin: 27
+    # source: maker, src/board/twatch2020_v1.h (no reset line)
+    rst_pin: -1
+    # source: maker, src/board/twatch2020_v1.h. A strapping pin (flash voltage), read only at
+    # reset, when nothing drives it and its pull-down holds it at the 3.3 V setting.
+    bl_pin: 12
+    backlight:
+      mode: pwm
+    freq_hz: 40000000
+    col_offset: 0
+    row_offset: 0
+
+  battery:
+    type: axp202
+    i2c_id: 0
+    # source: maker, src/drive/axp/axp20x.h
+    gauge_addr: 0x35
+
+  power:
+    screen_off_s: 30
+
+  wifi: true

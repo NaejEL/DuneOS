@@ -148,9 +148,18 @@ def button_pull_ups(board: dict) -> list[bool]:
     return ups
 
 
+def has_source(board: dict) -> bool:
+    """Whether the board declares anything that feeds /dev/input/event0."""
+    return any(board.get(k) for k in ("keyboard_matrix", "keyboard", "buttons", "encoder", "pmic"))
+
+
 def button_codes(board: dict) -> list[str]:
     """The key code each declared button injects, in declaration order."""
     return [INTENT_TO_KEY[intent_of(b, i)] for i, b in enumerate(_buttons(board))]
+
+
+# The power key of a `pmic:` chip, read as a button.
+PMIC_KEY = {"code": "KEY_ESC", "intent": "BACK", "intent_long": "MENU", "long_ms": DEFAULT_LONG_MS}
 
 
 def topology(board: dict) -> dict | None:
@@ -163,7 +172,7 @@ def topology(board: dict) -> dict | None:
     enc = board.get("encoder")
     has_keyboard = bool(board.get("keyboard_matrix") or board.get("keyboard"))
 
-    if not (btns or enc or has_keyboard):
+    if not has_source(board):
         return None
 
     button_pull_ups(board)
@@ -185,6 +194,13 @@ def topology(board: dict) -> dict | None:
             "intent_long": long_intent,
             "long_ms": long_ms,
         })
+
+    if board.get("pmic"):
+        if PMIC_KEY["code"] in seen:
+            raise InputTopologyError(
+                f"buttons[{seen[PMIC_KEY['code']]}] declares intent 'BACK', which the "
+                f"power key of 'pmic:' already is")
+        keys.append(dict(PMIC_KEY))
 
     axes = []
     if isinstance(enc, dict):
