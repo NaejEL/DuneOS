@@ -111,7 +111,7 @@ steps:
     command: gpioinfo -c gpiochip0
     status: 0
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
   - kind: klog
     this_boot: true

@@ -60,7 +60,7 @@ steps:
     expect:
       - '^wpa_state='
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 2

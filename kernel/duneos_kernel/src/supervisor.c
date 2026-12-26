@@ -358,7 +358,7 @@ typedef struct app_slot {
      * forever and blocking the user out (USB MSC may not enumerate during a
      * restart storm). An exit counts when its code is non-zero, or when it is
      * 0 and the instance ran under DUNEOS_BREAKER_CLEAN_MIN_UPTIME_MS (a stub
-     * exiting on its first instruction); a user `exit` or `restart <name>`
+     * exiting on its first instruction); a user `exit` or `service <name> restart`
      * never counts. Defaults: a 4th counted exit within 30 s → restart
      * disabled. */
     duneos_breaker_window_t breaker_window;
@@ -1551,7 +1551,7 @@ static ssize_t child_stdin_read(void *task, void *buf, size_t len);
 
 /* RAM-03: the supervisor's stack has never been measured (LEG-37). The peak is
  * logged once, then again each time it grows by SV_PEAK_STEP, so a board run
- * reads the worst case off `klog | grep "supervisor stack peak"`. */
+ * reads the worst case off `dmesg | grep "supervisor stack peak"`. */
 #define SV_STACK_BYTES  CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE
 #define SV_PEAK_STEP    256u
 
@@ -1831,7 +1831,7 @@ static void supervisor_task(void *arg)
                                         ? " — circuit breaker tripped, restart disabled"
                                         : ""));
         /* The exception handler can only osal_panic_print (invisible with
-         * console none) — persist the crash site in klog so `klog` shows
+         * console none) — persist the crash site in klog so `dmesg` shows
          * it after the fact. PC in kernel IRAM resolves directly with
          * addr2line against build/duneos.elf. When the "exception" is an
          * intercepted abort()/assert (PC lands in panic_abort), the panic
@@ -2036,7 +2036,7 @@ static duneos_child_role_t tty_role(const void *owner)
     return r;
 }
 
-/* Ctrl-C: every program of the owner's foreground is asked to stop, as `stop` would, with
+/* Ctrl-C: every program of the owner's foreground is asked to stop, as a stop by name would, with
  * the status of an interrupt; each ends at its next safe point or is forced after the grace
  * period (ADR 060). */
 static int tty_interrupt(const void *owner)
@@ -2251,7 +2251,7 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
     /* Pre-mark active to prevent a concurrent launch from grabbing this slot.
      * Name the slot NOW from the path basename — the manifest name only lands
      * after the (slower) load below, but the exit observer's `after:` matching
-     * and the `services` listing need a stable, non-blank name for the whole
+     * and the `service` listing need a stable, non-blank name for the whole
      * time the slot is active. Without this, an app that exits quickly (e.g.
      * splash) can be observed with a blank name, so `after: splash` never
      * matches and the dependent service is never released.
@@ -2306,7 +2306,7 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
 
     strlcpy(slot->name, m->name, sizeof(slot->name));
     /* A service launched again by any path is no longer stopped. Matched on
-     * the manifest name, which is what `services` and `stop` show, and only
+     * the manifest name, which is what `service` shows and takes, and only
      * once the load succeeded so a failed launch keeps the record. */
     sv_lock();
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next)

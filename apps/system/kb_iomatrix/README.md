@@ -11,7 +11,7 @@ As shipped, one press on Fn turns it on until the next press. To have to hold it
 ```text
 $ mkdir -p /data/kb_iomatrix
 $ echo fn: momentary > /data/kb_iomatrix/config.yaml
-$ restart kb_iomatrix
+$ service kb_iomatrix restart
 ```
 
 To check what the keyboard sends, use [`evtest`](../bin/evtest/README.md).
@@ -33,7 +33,7 @@ The CardPuter ships with `fn` and `shift` on `toggle`, `ctrl` and `alt` on `ones
 and survives an update of DuneOS. The Opt key always works like `momentary`.
 
 `#` starts a comment. A line it does not understand refuses the whole file, and the shipped settings are used. The
-reason is in [`klog`](../bin/klog/README.md):
+reason is in [`dmesg`](../bin/dmesg/README.md):
 `line 1: cannot use 'fnn' (fn, shift, ctrl, alt: momentary, toggle, oneshot)`.
 
 ## Usage
