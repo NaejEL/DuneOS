@@ -304,6 +304,12 @@ mut(110, 'wait_dead does not look at the tasks whose hook is still running', [('
 mut(111, 'the queue walk keeps a cursor on a task that left the queue', [('dsched.c', '    if (k->dem_cur == &t->link) {\n        k->dem_cur = t->link.next;\n    }\n', '')])
 mut(112, 'the gate takes the nothing-switched case for a switch', [('dsched.c', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;\n        }', '        if (0) {\n            return false;\n        }')])
 mut(113, 'a task woken while still on its core does not tell that core', [('dsched.c', '        dsched_notify_locked((unsigned)t->on_core - 1u);\n        return;\n    }\n    dsched_rq_insert_locked(t, false);', '        return;\n    }\n    dsched_rq_insert_locked(t, false);')])
+mut(114, 'a masked caller that the other core stopped goes on and takes the result', [('dsched.c', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;', '        if (dsched_g.core[c].epoch == epoch) {\n            return true;')])
+mut(115, 'the cursor of the demoted walk stays on a removed task', [('dsched.c', '        k->dem_cur = t->link.next;', '        ;')])
+mut(116, 'a removal under the cursor drops the rest of the walk', [('dsched.c', '        k->dem_cur = t->link.next;', '        k->dem_cur = NULL;')])
+mut(117, 'evgrp_deinit opens interrupts between wakes', [('dsched_sync.c', '            dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);\n        }\n    }\n    dsched_unlock(s);', '            dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);\n        }\n        dsched_relock(&s);\n    }\n    dsched_unlock(s);')])
+mut(118, 'a waiter in the deinit batch still names the dead group', [('dsched_sync.c', '        w->wait_arg = WA_GONE;\n        dsched_list_remove(&w->link);\n        dsched_list_add_tail(&batch.head, &w->link);\n        w->wait = &batch;', '        w->wait_arg = WA_GONE;\n        dsched_list_remove(&w->link);\n        dsched_list_add_tail(&batch.head, &w->link);')])
+mut(119, 'a masked trylock says timed out, not busy', [('dsched_sync.c', 'return timeout_us == 0u ? -DSCHED_EBUSY : -DSCHED_ETIMEDOUT;', 'return -DSCHED_ETIMEDOUT;')])
 
 def apply(libdir, edits):
     for fname, old, new in edits:

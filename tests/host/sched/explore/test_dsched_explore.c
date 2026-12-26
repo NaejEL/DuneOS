@@ -142,7 +142,7 @@ int main(int argc, char **argv)
 #endif
             if (strict) {
                 o.max_runs = 0;
-                o.max_seconds = sc->kcost_us != 0u ? 240 : 90;
+                o.max_seconds = sc->kcost_us != 0u || sc->long_run ? 240 : 90;
             }
             double t0 = now_s();
             ex_dfs(sc, &o, r);

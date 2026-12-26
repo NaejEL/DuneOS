@@ -1568,16 +1568,19 @@ static const char *s97_final(void)
 }
 
 #define SC(i, nm, cores, lim, ex, hk, acc) \
-    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, false }
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, false, false }
 /* The same, with kernel code taking `kc` microseconds per locked section, so that a timer can come due inside a call. */
 #define SCK(i, nm, cores, lim, ex, hk, acc, kc) \
-    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc, false }
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc, false, false }
 /* The same with kernel cost, for `full` only. */
 #define SCKF(i, nm, cores, lim, ex, hk, acc, kc) \
-    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc, true }
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, kc, true, false }
 /* A variant that only `full` runs. */
 #define SCF(i, nm, cores, lim, ex, hk, acc) \
-    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, true }
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, true, false }
+/* The same as SC, for a scenario whose bound-2 search needs more than the ordinary budget of `fast`. */
+#define SCL(i, nm, cores, lim, ex, hk, acc) \
+    { nm, cores, lim, acc, ex, hk, s##i##_setup, s##i##_final, 0, false, true }
 
 const ex_scenario_t ex_scenarios[] = {
     SC(1,  "01 give against block",                    1, 3000, true,  NULL, true),
@@ -1586,7 +1589,7 @@ const ex_scenario_t ex_scenarios[] = {
     SC(4,  "04 two givers and two takers",             1, 3000, true,  NULL, true),
     SC(5,  "05 suspend, wake and resume",              1, 3000, true,  NULL, true),
     SC(6,  "06 delete of running, blocked, timing out", 1, 3000, true,  NULL, false),
-    SC(7,  "07 self-delete and storage reuse",         1, 6000, false, &s7_hooks, false),
+    SCL(7, "07 self-delete and storage reuse",         1, 6000, false, &s7_hooks, false),
     SC(8,  "08 contended mutex, waiter times out",     1, 6000, false, NULL, true),
     SC(9,  "09 two-mutex chain across cores",          1, 4000, false, NULL, true),
     SC(10, "10 steal against home choice",             2, 3000, true,  NULL, true),

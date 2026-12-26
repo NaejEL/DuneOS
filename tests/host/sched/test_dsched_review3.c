@@ -1152,45 +1152,45 @@ static void test_a_mutex_handed_to_a_task_that_a_stack_fault_ends_goes_to_the_ne
 
 /* ---- A waiter that a set served and whose timeout expires before it runs got its result ---- */
 
-#define R4_N 12u
+#define R4_N 16u
 static dsched_evgrp_t r4_dg;
-static int r4_dr[R4_N];
-static uint64_t r4_ddl[R4_N], r4_dent[R4_N], r4_dset;
+static int r4_dt_ret;
+static uint64_t r4_dt_off, r4_dt_set;
 
-static void r4_dw(void *a)
+static void r4_dw(void *a) { (void)a; (void)dsched_evgrp_wait(&r4_dg, 1u, true, false, DSCHED_FOREVER, NULL); FOREVER_SLEEP }
+static void r4_dt(void *a)
 {
-    unsigned i = (unsigned)(uintptr_t)a;
-    uint64_t to = 100u + 3u * i;
-    r4_dent[i] = sim_now();
-    r4_ddl[i] = r4_dent[i] + to;
-    r4_dr[i] = dsched_evgrp_wait(&r4_dg, 1u, true, false, to, NULL);
+    (void)a;
+    r4_dt_ret = dsched_evgrp_wait(&r4_dg, 1u, true, false, 1500u + r4_dt_off - sim_now(), NULL);
     FOREVER_SLEEP
 }
 static void r4_dset_task(void *a)
 {
-    dsched_sleep_until_us(60u + (uint64_t)(uintptr_t)a);
-    r4_dset = sim_now();
+    (void)a;
+    dsched_sleep_until_us(1500);
+    r4_dt_set = sim_now();
     (void)dsched_evgrp_set(&r4_dg, 1u, NULL);
     FOREVER_SLEEP
 }
 
 static void test_a_waiter_served_by_a_set_whose_timeout_ends_before_it_runs_returns_its_result(void)
 {
+    /* The last waiter of a long batch, on the other core, with its deadline anywhere from just after the set's first hold to well after
+     * the set: a set that served it has handed it the result, and the timer that fires before the waiter runs does not take it back. */
     unsigned wrong = 0;
-    for (uint32_t k = 1; k <= 200; k++) {
-        begin_rand(k, 4, NULL);
-        dsched_evgrp_init(&r4_dg);
-        for (unsigned i = 0; i < R4_N; i++) {
-            r4_dr[i] = 99;
-            r4_ddl[i] = 0;
-            r4_dent[i] = UINT64_MAX / 2u;
-            (void)sim_spawn("w", r4_dw, (void *)(uintptr_t)i, 5, DSCHED_FIFO, 0);
-        }
-        (void)sim_spawn("S", r4_dset_task, (void *)(uintptr_t)(k % 40u), 9, DSCHED_FIFO, 0);
-        sim_run_until(3000);
-        for (unsigned i = 0; i < R4_N; i++) {
-            /* In the list when the set scanned it, so served: the timeout that expired afterwards does not take the result back. */
-            if (r4_dent[i] + 30u < r4_dset && r4_ddl[i] > r4_dset + 20u && r4_dr[i] != 0) {
+    for (uint64_t off = 10; off < 400; off += 3) {
+        for (uint32_t k = 1; k <= 3; k++) {
+            begin_rand(k, 4, NULL);
+            dsched_evgrp_init(&r4_dg);
+            r4_dt_ret = 99;
+            r4_dt_off = off;
+            for (unsigned i = 0; i < R4_N; i++) {
+                CHECK(sim_spawn("w", r4_dw, NULL, 5, DSCHED_FIFO, 1) != NULL);
+            }
+            CHECK(sim_spawn("T", r4_dt, NULL, 4, DSCHED_FIFO, 1) != NULL);
+            CHECK(sim_spawn("S", r4_dset_task, NULL, 9, DSCHED_FIFO, 0) != NULL);
+            sim_run_until(5000);
+            if (1500u + off > r4_dt_set + 20u && r4_dt_ret != 0) {
                 wrong++;
             }
         }
@@ -1242,6 +1242,209 @@ static void test_the_demoted_hard_task_a_tick_could_not_promote_is_promoted_at_o
     }
 }
 
+#if DSCHED_SIM_CORES > 1
+/* ---- A task stopped inside a critical section takes nothing from a non-blocking call, and the call says why ---- */
+
+static dsched_task_t *r4_gv;
+static dsched_queue_t r4_gq;
+static uint32_t       r4_gqb[4];
+static dsched_sem_t   r4_gs;
+static dsched_mutex_t r4_gm;
+static int            r4_gkind, r4_gwrong_code, r4_gerr;
+static uint64_t       r4_gret, r4_gk;
+
+static void r4_gvictim(void *a)
+{
+    (void)a;
+    for (;;) {
+        dsched_irq_t s = dsched_port_irq_off();
+        sim_work(20);
+        int r;
+        int want = -DSCHED_ETIMEDOUT;
+        if (r4_gkind == 0) {
+            uint32_t v;
+            r = dsched_queue_receive(&r4_gq, &v, 0);
+            if (r == 0) {
+                (void)dsched_queue_send(&r4_gq, &v, false, 0, NULL);
+            }
+        } else if (r4_gkind == 1) {
+            r = dsched_sem_take(&r4_gs, 0);
+            if (r == 0) {
+                (void)dsched_sem_give(&r4_gs, NULL);
+            }
+        } else {
+            r = dsched_mutex_lock(&r4_gm, 0);
+            want = -DSCHED_EBUSY;
+            if (r == 0) {
+                (void)dsched_mutex_unlock(&r4_gm);
+            }
+        }
+        if (r != 0) {
+            r4_gerr++;
+            r4_gwrong_code += r != want ? 1 : 0;
+        }
+        sim_work(5);
+        dsched_port_irq_restore(s);
+        sim_work(1);
+    }
+}
+static void r4_gstopper(void *a)
+{
+    (void)a;
+    dsched_sleep_until_us(1000u + r4_gk);
+    (void)dsched_task_suspend(r4_gv);
+    r4_gret = sim_now();
+    FOREVER_SLEEP
+}
+
+static void test_a_non_blocking_call_in_a_critical_section_of_a_stopped_task_takes_nothing_and_says_busy(void)
+{
+    /* The object always has what the call asks for, so the call fails only when the gate refuses it: the task was stopped by the other
+     * core while it ran masked, and a task that is stopped takes nothing. Both cores must come back (the stopper waits for the victim's
+     * core with its own interrupts off). A trylock says busy, a take or a receive says timed out. */
+    for (r4_gkind = 0; r4_gkind < 3; r4_gkind++) {
+        unsigned hung = 0;
+        r4_gerr = r4_gwrong_code = 0;
+        for (uint32_t k = 1; k <= 60; k++) {
+            begin_rand(k, 1, NULL);
+            r4_gk = k % 45u;
+            r4_gret = 0;
+            dsched_queue_init(&r4_gq, r4_gqb, 4, 4);
+            { uint32_t it = 3; (void)dsched_queue_send(&r4_gq, &it, false, 0, NULL); }
+            dsched_sem_init(&r4_gs, 1, 1);
+            dsched_mutex_init(&r4_gm, false);
+            r4_gv = sim_spawn("V", r4_gvictim, NULL, 5, DSCHED_FIFO, 1);
+            (void)sim_spawn("S", r4_gstopper, NULL, 5, DSCHED_FIFO, 0);
+            sim_run_until(8000);
+            hung += r4_gret == 0u ? 1u : 0u;
+        }
+        CHECK_INT(hung, 0);
+        CHECK(r4_gerr > 0);
+        CHECK_INT(r4_gwrong_code, 0);
+    }
+}
+
+/* ---- The walk over the demoted tasks goes on when the task under its cursor leaves the queue ---- */
+
+#define R4_HN 12u
+static dsched_task_t *r4_ht[R4_HN];
+static unsigned       r4_hv;
+static uint64_t       r4_hfirst[R4_HN];
+
+static void r4_hardw(void *a)
+{
+    unsigned i = (unsigned)(uintptr_t)a;
+    for (;;) {
+        sim_work(10);
+        if (r4_hfirst[i] == 0u && sim_now() >= 10000u) {
+            r4_hfirst[i] = sim_now();
+        }
+    }
+}
+static void r4_hstop(void *a)
+{
+    (void)a;
+    (void)dsched_task_suspend(r4_ht[r4_hv]);
+}
+
+static void test_the_tasks_a_walk_has_not_reached_are_promoted_when_the_task_at_its_cursor_is_stopped(void)
+{
+    /* Twelve demoted tasks whose windows end together are promoted four to a hold. One of them is stopped, from an interrupt, after the
+     * first walk and before the second: whichever one the cursor stood on, the others are promoted in their window, and the list is
+     * intact. */
+    unsigned late = 0, broken = 0;
+    for (uint32_t k = 1; k <= 60; k++) {
+        begin_rand(k, 0, NULL);
+        memset(r4_hfirst, 0, sizeof r4_hfirst);
+        r4_hv = k % R4_HN;
+        for (unsigned i = 0; i < R4_HN; i++) {
+            dsched_task_cfg_t g = cfg_of("h", r4_hardw, (void *)(uintptr_t)i, 64, DSCHED_FIFO, 0);
+            g.budget_us = 100;
+            g.period_us = 10000;
+            r4_ht[i] = sim_spawn_cfg(&g);
+            CHECK(r4_ht[i] != NULL);
+        }
+        CHECK(sim_spawn("S", r4_spin, NULL, 1, DSCHED_ORDINARY, 0) != NULL);
+        sim_at(10000u + k % 6u, 0, r4_hstop, NULL);
+        sim_run_until(13000);
+        broken += sim_violation() != NULL ? 1u : 0u;
+        for (unsigned i = 0; i < R4_HN; i++) {
+            late += (i != r4_hv && (r4_hfirst[i] == 0u || r4_hfirst[i] > 12500u)) ? 1u : 0u;
+        }
+    }
+    CHECK_INT(broken, 0);
+    CHECK_INT(late, 0);
+}
+
+/* ---- A group destroyed with waiters (all parked before the destroyer starts, as dsched.h requires): the destroyer cannot be stopped between two wakes, and no waiter names the dead group ---- */
+
+static dsched_evgrp_t r4_xg;
+static int r4_xwoke;
+static dsched_task_t *r4_xd;
+
+static void r4_xw(void *a)
+{
+    (void)a;
+    (void)dsched_evgrp_wait(&r4_xg, 1u, false, false, DSCHED_FOREVER, NULL);
+    if (r4_xwoke == 0) {
+        memset(&r4_xg, 0xA5, sizeof r4_xg);
+    }
+    r4_xwoke++;
+    FOREVER_SLEEP
+}
+static void r4_xdeinit(void *a) { (void)a; dsched_sleep_until_us(1000); dsched_evgrp_deinit(&r4_xg); FOREVER_SLEEP }
+static void r4_xkill(void *a)
+{
+    dsched_sleep_until_us(1005u + (uint64_t)(uintptr_t)a);
+    (void)dsched_task_delete(r4_xd);
+    FOREVER_SLEEP
+}
+static dsched_task_t *r4_xw_t[8];
+static void r4_xstop(void *a)
+{
+    dsched_sleep_until_us(1000u + (uint64_t)(uintptr_t)a);
+    (void)dsched_task_suspend(r4_xw_t[7]);
+    dsched_task_resume(r4_xw_t[7]);
+    FOREVER_SLEEP
+}
+
+static void test_a_destroyer_deleted_between_two_wakes_of_a_group_leaves_no_waiter_asleep(void)
+{
+    unsigned lost = 0;
+    for (uint32_t k = 1; k <= 300; k++) {
+        begin_rand(k, 1, NULL);
+        dsched_evgrp_init(&r4_xg);
+        r4_xwoke = 0;
+        for (int i = 0; i < 8; i++) {
+            (void)sim_spawn("w", r4_xw, NULL, 4, DSCHED_FIFO, 0);
+        }
+        r4_xd = sim_spawn("D", r4_xdeinit, NULL, 9, DSCHED_FIFO, 0);
+        (void)sim_spawn("K", r4_xkill, (void *)(uintptr_t)(k % 25u), 9, DSCHED_FIFO, 1);
+        sim_run_until(5000);
+        lost += (sim_violation() != NULL || r4_xwoke < 8) ? 1u : 0u;
+    }
+    CHECK_INT(lost, 0);
+}
+
+static void test_a_waiter_of_a_destroyed_group_stopped_while_it_waits_for_its_wake_does_not_touch_the_group(void)
+{
+    unsigned bad = 0;
+    for (uint32_t k = 1; k <= 300; k++) {
+        begin_rand(k, 4, NULL);
+        dsched_evgrp_init(&r4_xg);
+        r4_xwoke = 0;
+        for (int i = 0; i < 8; i++) {
+            r4_xw_t[i] = sim_spawn("w", r4_xw, NULL, (uint8_t)(12 - i), DSCHED_FIFO, 1);
+        }
+        r4_xd = sim_spawn("D", r4_xdeinit, NULL, 20, DSCHED_FIFO, 0);
+        (void)sim_spawn("X", r4_xstop, (void *)(uintptr_t)(k % 40u), 5, DSCHED_FIFO, 0);
+        sim_run_until(5000);
+        bad += (sim_violation() != NULL || r4_xwoke < 8) ? 1u : 0u;
+    }
+    CHECK_INT(bad, 0);
+}
+#endif
+
 int main(void)
 {
 #if DSCHED_SIM_CORES > 1
@@ -1271,6 +1474,10 @@ int main(void)
     test_a_task_ended_by_a_stack_fault_is_in_no_wait_list_and_is_handed_back_once();
     test_a_mutex_handed_to_a_task_that_a_stack_fault_ends_goes_to_the_next_waiter();
     test_a_waiter_served_by_a_set_whose_timeout_ends_before_it_runs_returns_its_result();
+    test_a_non_blocking_call_in_a_critical_section_of_a_stopped_task_takes_nothing_and_says_busy();
+    test_the_tasks_a_walk_has_not_reached_are_promoted_when_the_task_at_its_cursor_is_stopped();
+    test_a_destroyer_deleted_between_two_wakes_of_a_group_leaves_no_waiter_asleep();
+    test_a_waiter_of_a_destroyed_group_stopped_while_it_waits_for_its_wake_does_not_touch_the_group();
 #endif
     test_a_second_give_on_a_binary_semaphore_that_returned_zero_gave_a_token_that_is_taken();
     test_the_item_sent_to_a_receiver_that_is_stopped_before_it_runs_reaches_the_next_receiver();
