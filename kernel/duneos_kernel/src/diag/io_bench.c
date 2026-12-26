@@ -38,10 +38,10 @@ int duneos_hal_spi_bench_line(unsigned i, char *out, size_t cap);
  * sector are all it prints of the card. */
 static void compare(duneos_sd_medium_t *m, uint8_t *buf)
 {
-    static const struct { uint8_t dbg; bool trace; const char *name; } way[] = {
-        { 1, false, "buffer" }, { 0, true, "DMA" }, { 4, false, "resets first" }, { 8, false, "CS0" },
-        { 128, true, "polled" }, { 64, false, "end awaited" }, { 16, false, "other tx" }, { 32, false, "no tx" },
-        { 4 | 8 | 64 | 128, false, "4 of them" },
+    static const struct { uint16_t dbg; bool trace; const char *name; } way[] = {
+        { 1, false, "buffer" }, { 0, true, "DMA" }, { 256, true, "link bits cleared" }, { 512, true, "channel 1" },
+        { 2048, false, "sync reset" }, { 1024, true, "short by DMA too" }, { 512 | 1024 | 8, true, "as ESP-IDF" },
+        { 0, false, "DMA again" },
     };
     uint8_t *ref = buf + 1024;
     ll_spi_trace_ff = buf + 2048;
@@ -67,7 +67,7 @@ static void compare(duneos_sd_medium_t *m, uint8_t *buf)
         klog_w(TAG, "sector %u, %s: %d, %u bytes differ from %u: %02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x "
                "%02x%02x%02x%02x .. %02x%02x", (unsigned)lba, way[w].name, rc, diff, first, b[0], b[1], b[2], b[3],
                b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15], b[510], b[511]);
-        for (unsigned i = way[w].dbg == 0 ? 0 : 1; way[w].trace && i <= traced; i++) {
+        for (unsigned i = way[w].dbg == 0 ? 0 : 1; way[w].trace && i <= traced && i <= 1; i++) {
             static char line[160];
             if (duneos_hal_spi_bench_line(i, line, sizeof line) > 0) klog_w(TAG, " %s", line);
         }

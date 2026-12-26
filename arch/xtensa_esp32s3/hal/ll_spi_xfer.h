@@ -120,7 +120,7 @@ static inline void ll_spi_link(dma_descriptor_align4_t *d, const uint8_t *p, siz
 {
     for (size_t i = 0; n; i++) {
         size_t c = n > LL_SPI_DESC_BYTES ? LL_SPI_DESC_BYTES : n;
-        d[i].dw0.size = c;
+        d[i].dw0.size = rx ? (c + 3u) & ~(size_t)3u : c;
         d[i].dw0.length = rx ? 0 : c;
         d[i].dw0.suc_eof = n == c;
         d[i].dw0.owner = DMA_DESCRIPTOR_BUFFER_OWNER_DMA;
@@ -196,8 +196,9 @@ static inline void ll_spi_dma_disarm(ll_spi_t *s)
     spi_ll_dma_tx_enable(s->hw, false);
     spi_ll_dma_rx_enable(s->hw, false);
 #else
+    /* auto_ret is 1 at reset and ESP-IDF leaves it so. */
     s->hw->dma_out_link.val = 0;
-    s->hw->dma_in_link.val = 0;
+    s->hw->dma_in_link.val = LL_SPI_DBG(LL_SPI_DBG_LINK_ZERO) ? 0 : 1u << 20;
     if (LL_SPI_DBG(LL_SPI_DBG_NO_DMA_RESET))
         return;
     spi_dma_ll_rx_reset(s->hw, 0);
@@ -264,7 +265,7 @@ static __attribute__((noinline)) int ll_spi_run(ll_spi_t *s, const uint8_t *tx, 
 
     int rc = ll_spi_wait_done(s, sleep, wire_us);
 #if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
-    ll_spi_trace_done(s, dma);
+    ll_spi_trace_done(s, n, dma);
 #endif
     if (sleep)
         spi_ll_disable_int(hw);
@@ -289,7 +290,15 @@ static inline int ll_spi_xfer(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, size_
     while (len) {
         size_t n = len;
         int rc;
+#ifdef IO_BENCH
         if (LL_SPI_DBG(LL_SPI_DBG_FIFO_ONLY) && n > LL_SPI_FIFO) n = LL_SPI_FIFO;
+        if (LL_SPI_DBG(LL_SPI_DBG_ALL_DMA) && n <= LL_SPI_FIFO) {
+            uint8_t *b = ll_spi_trace_ff + 512;
+            if (tx) memcpy(b, tx, n);
+            rc = ll_spi_run(s, tx ? b : NULL, rx ? b : NULL, n, true);
+            if (rc == 0 && rx) memcpy(rx, b, n);
+        } else
+#endif
         if (n <= LL_SPI_FIFO) {
             rc = ll_spi_run(s, tx, rx, n, false);
         } else if ((!tx || s->env->dma_reaches(tx, n)) && (!rx || s->env->dma_reaches(rx, n))) {

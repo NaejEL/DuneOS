@@ -18,7 +18,7 @@ typedef union { uint32_t val; } fake_link_t;
 
 typedef struct {
     uint32_t data_buf[16];
-    fake_link_t dma_out_link, dma_in_link;       /* the ESP32's; non-zero: started */
+    fake_link_t dma_out_link, dma_in_link;       /* the ESP32's; non-zero but for auto_ret: started */
     bool rx_held;                                /* the receive DMA ran and was not reset since */
     uint32_t clock, mode, miso_delay, applied_clock, applied_mode;
     size_t mosi_bits, miso_bits;
@@ -78,7 +78,7 @@ static inline void spi_ll_dma_tx_enable(spi_dev_t *hw, bool on) { hw->dma_tx = o
 static inline void spi_ll_dma_rx_enable(spi_dev_t *hw, bool on) { (void)hw; (void)on; }
 static inline void spi_ll_dma_tx_enable(spi_dev_t *hw, bool on) { (void)hw; (void)on; }
 /* With its link still started the DMA goes on after the reset. */
-static inline void spi_dma_ll_rx_reset(spi_dev_t *hw, uint32_t c) { (void)c; if (!hw->dma_in_link.val) hw->rx_held = false; }
+static inline void spi_dma_ll_rx_reset(spi_dev_t *hw, uint32_t c) { (void)c; if (!(hw->dma_in_link.val & ~(1u << 20))) hw->rx_held = false; }
 static inline void spi_dma_ll_tx_reset(spi_dev_t *hw, uint32_t c) { (void)hw; (void)c; }
 static inline void spi_dma_ll_rx_start(spi_dev_t *hw, uint32_t c, lldesc_t *d) { (void)c; hw->rx_desc = d; hw->dma_in_link.val = 1; hw->rx_held = true; }
 static inline void spi_dma_ll_tx_start(spi_dev_t *hw, uint32_t c, lldesc_t *d) { (void)c; hw->tx_desc = d; hw->dma_out_link.val = 1; }
@@ -115,7 +115,7 @@ static inline void spi_ll_user_start(spi_dev_t *hw)
 #ifdef FAKE_S3
     bool dma = hw->dma_tx || hw->dma_rx;
 #else
-    bool dma = hw->dma_out_link.val || hw->dma_in_link.val;
+    bool dma = hw->dma_out_link.val || (hw->dma_in_link.val & ~(1u << 20));
 #endif
     if (dma) {
         if (hw->mosi && fake_chain(hw->tx_desc, tx_at, 16384, false) != n) fake_viol("transmit chain length");
