@@ -40,7 +40,7 @@ def test_the_touch_lcd_28_has_no_led_strip(tmp_path):
     assert "DUNEOS_LEDSTRIP_COUNT" not in _generate(tmp_path, "waveshare-rp2350-touch-lcd-28")
 
 
-def test_the_pio_file_programs_the_state_machine_as_the_model_requires(tmp_path):
+def test_the_pio_file_programs_the_state_machine_as_the_model_requires(neutral_tools, tmp_path):
     sdk = pico_sdk.sdk_dir()
     if sdk is None:
         pytest.skip("the pico-sdk is not fetched (python3 tools/dbt.py setup); the arm-image job runs this")
