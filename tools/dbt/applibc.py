@@ -43,6 +43,8 @@ CMAKE_OPTIONS = {
 # never taken from the toolchain.
 CONFIG_HEADER = "picolibc.h"
 OVERLAY_DIR = "include"
+# A neutral toolchain has no such layer: the kernel's own (ADR 089) goes in front of the vendored tree.
+POSIX_LAYER = DUNEOS_ROOT / "kernel" / "duneos_posix" / "include"
 
 # PicoLibc's CMake writes `#define __OBSOLETE_MATH_FLOAT ON`, which `#if` reads as 0 and which
 # also stops ieeefp.h from defaulting it to 1 (meson leaves it undefined). The `*f` functions
@@ -68,6 +70,7 @@ class AppLibcError(RuntimeError):
 class Built:
     archive: Path
     include: Path
+    posix: Path | None = None   # headers that go in front of `include`
 
 
 _memo: dict = {}
@@ -91,9 +94,10 @@ def machine_flags(cflags: list) -> list:
 
 
 def float_only_math(flags: list) -> bool:
-    """True for a cpu with single-precision hardware and no double (`-mabi=ilp32f`), where the
-    double-based `*f` code would run as software double. Xtensa builds are left as they were."""
-    return "-mabi=ilp32f" in flags
+    """True for a cpu with single-precision hardware and no double (`-mabi=ilp32f`, an Arm
+    `-sp-` FPU), where the double-based `*f` code would run as software double. Xtensa builds
+    are left as they were."""
+    return "-mabi=ilp32f" in flags or any(re.match(r"-mfpu=.*-sp-", f) for f in flags)
 
 
 def cache_key(version: str, compiler_id: str, flags: list) -> str:
@@ -103,7 +107,7 @@ def cache_key(version: str, compiler_id: str, flags: list) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
-def _find_tool(name: str) -> str:
+def find_tool(name: str) -> str:
     found = shutil.which(name)
     if found:
         return found
@@ -114,7 +118,7 @@ def _find_tool(name: str) -> str:
 
 
 def _processor(cc: Path) -> str:
-    return "riscv" if cc.name.startswith("riscv") else "xtensa"
+    return next((p for p in ("riscv", "arm") if cc.name.startswith(p)), "xtensa")
 
 
 def toolchain_file(tc: dict, flags: list) -> str:
@@ -154,12 +158,12 @@ def _build(tc: dict, flags: list, out: Path):
     out.mkdir(parents=True)
     (out / "toolchain.cmake").write_text(toolchain_file(tc, flags))
     log = out / "build.log"
-    cmake = _find_tool("cmake")
+    cmake = find_tool("cmake")
     configure = [cmake, "-S", str(PICOLIBC_DIR), "-B", str(out / "b"),
                  f"-DCMAKE_TOOLCHAIN_FILE={out / 'toolchain.cmake'}"]
     configure += [f"-D{k}={v}" for k, v in CMAKE_OPTIONS.items()]
     try:
-        configure += ["-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={_find_tool('ninja')}"]
+        configure += ["-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={find_tool('ninja')}"]
     except AppLibcError:
         pass
     print(f"  [applibc] building PicoLibc {pinned_version()} for "
@@ -206,7 +210,7 @@ def ensure(tc: dict, cflags: list) -> Built:
     sdk = cc.parent.parent / "picolibc" / "include"
     if sdk.is_dir() and not (out / OVERLAY_DIR).is_dir():
         overlay_headers(sdk, upstream, out / OVERLAY_DIR)
-    built = Built(archive, out / OVERLAY_DIR if sdk.is_dir() else upstream)
+    built = Built(archive, out / OVERLAY_DIR) if sdk.is_dir() else Built(archive, upstream, POSIX_LAYER)
     assert_tls_free(tc, built.archive)
     _memo[key] = built
     return built
@@ -236,7 +240,8 @@ def overlay_headers(sdk: Path, built: Path, dest: Path) -> list:
 def include_flags(tc: dict, cflags: list) -> list:
     """The header flag of an app compile: the vendored tree with the SDK's
     POSIX layer laid over it."""
-    return [f"-isystem{ensure(tc, cflags).include}"]
+    built = ensure(tc, cflags)
+    return [f"-isystem{d}" for d in (built.posix, built.include) if d]
 
 
 def tls_members(readelf_text: str) -> set:

@@ -3,8 +3,7 @@
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 
-#include "esp_attr.h"
-#include "esp_system.h"
+#include "duneos/sys_backend.h"
 
 #include "duneos/supervisor.h"
 
@@ -32,8 +31,8 @@ static bool              s_started;
 static const char       *s_fired_name;
 static volatile bool     s_rebooting;
 
-/* Survives esp_restart(); the magic tells a real record from power-on garbage. */
-static RTC_NOINIT_ATTR struct {
+/* Survives a restart; the magic tells a real record from power-on garbage. */
+static DUNEOS_NOINIT struct {
     uint32_t magic;
     char     name[REPORT_NAME_MAX];
 } s_report;
@@ -63,7 +62,7 @@ static void checker_task(void *arg)
         s_report.magic = REPORT_MAGIC;
         osal_panic_print("[KERN] liveness: section '%s' made no progress, rebooting\n", name);
         s_rebooting = true;
-        esp_restart();
+        duneos_sys_restart();
     }
 }
 
@@ -119,7 +118,7 @@ void duneos_liveness_guard_expire(const char *app)
     osal_panic_print("[KERN] liveness: stop of '%s' stuck in a kernel section, rebooting\n",
                      app ? app : "?");
     s_rebooting = true;
-    esp_restart();
+    duneos_sys_restart();
     for (;;) {
     }
 }
@@ -134,7 +133,7 @@ const char *duneos_liveness_guard_take_boot_report(void)
     static char name[REPORT_NAME_MAX];
     if (s_report.magic != REPORT_MAGIC) return NULL;
     s_report.magic = 0;
-    if (esp_reset_reason() != ESP_RST_SW) return NULL;
+    if (!duneos_sys_restarted()) return NULL;
     memcpy(name, s_report.name, sizeof name);
     name[sizeof name - 1] = '\0';
     return name;
