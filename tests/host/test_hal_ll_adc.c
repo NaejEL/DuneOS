@@ -26,6 +26,8 @@ static int  locked[2], power, bad, cali_live, cali_err, hall_off, amp_off, dac_s
 static uint32_t arb;
 static int analog_pad;
 static bool wifi_has_adc2;
+static int  other_reader_ms;
+static adc_atten_t want_atten[2][10];
 static int  self_cal_hangs;
 
 sens_dev_t SENS;
@@ -44,11 +46,13 @@ static void fresh(void)
     hall_off = amp_off = dac_sync_off = dac_pad_off = self_cal_hangs = 0;
     arb = 0;
     analog_pad = -1;
+    other_reader_ms = 0;
+    for (int i = 0; i < 20; i++) want_atten[i / 10][i % 10] = ADC_ATTEN_DB_12;
 }
 
 static void touch(adc_unit_t u)
 {
-    if (!rtc_locked || !locked[u] || power != 1) bad++;
+    if (!rtc_locked || !locked[u] || power < 1) bad++;
 }
 
 static void step(void)
@@ -68,6 +72,13 @@ void esp_rom_delay_us(uint32_t us)
     step();
 }
 
+void osal_delay_ms(uint32_t ms)
+{
+    if (rtc_locked) bad++;
+    other_reader_ms -= (int)ms;
+    esp_rom_delay_us(1000 * ms);
+}
+
 void klog_write(char level, const char *tag, const char *fmt, ...) { (void)level; (void)tag; (void)fmt; }
 int  hal_gpio_analog(int gpio) { analog_pad = gpio; return 0; }
 
@@ -82,6 +93,7 @@ bool ll_adc_try_lock(adc_unit_t u)
 {
     if (rtc_locked || locked[u]) bad++;
     if (u == ADC_UNIT_2 && wifi_has_adc2) return false;
+    if (other_reader_ms > 0) return false;
     locked[u] = 1;
     return true;
 }
@@ -98,17 +110,17 @@ void ll_adc_init_code_load(adc_unit_t u, adc_atten_t a)
 void ll_adc_init_code_apply(adc_unit_t u, adc_atten_t a) { touch(u); if (!clock_on) bad++; m[u].code = code_loaded[u][a]; }
 void adc_ll_calibration_init(adc_unit_t u) { touch(u); if (!clock_on) bad++; m[u].dref = 4; }
 
-struct fake_cali { adc_unit_t u; adc_channel_t ch; adc_atten_t a; } the_cali;
+struct fake_cali { adc_unit_t u; adc_channel_t ch; adc_atten_t a; };
 esp_err_t ll_adc_cali_create(adc_unit_t u, adc_channel_t ch, adc_atten_t a, adc_bitwidth_t b, adc_cali_handle_t *out)
 {
     CHECK_INT(b, 12);
     if (cali_err) return cali_err;
-    the_cali = (struct fake_cali){ u, ch, a };
-    *out = &the_cali;
+    *out = malloc(sizeof **out);
+    **out = (struct fake_cali){ u, ch, a };
     cali_live++;
     return ESP_OK;
 }
-void ll_adc_cali_delete(adc_cali_handle_t c) { CHECK(c == &the_cali); cali_live--; }
+void ll_adc_cali_delete(adc_cali_handle_t c) { free(c); cali_live--; }
 esp_err_t adc_cali_raw_to_voltage(adc_cali_handle_t c, int raw, int *mv) { *mv = raw / 2 + (int)c->a; return ESP_OK; }
 
 void adc_ll_hall_disable(void) { hall_off++; }
@@ -159,11 +171,11 @@ uint32_t adc_oneshot_ll_get_raw_result(adc_unit_t u)
     if (m[u].div != 1) raw += 2;
     if (m[u].invert != (uint32_t)ADC_LL_DATA_INVERT_DEFAULT(u)) raw ^= 0xfff;
     if (m[u].ctrl != (u ? CTRL2 : ADC_LL_CTRL_RTC)) raw += 4;
-    if (m[u].atten[ch] != ADC_ATTEN_DB_12) raw += 8;
+    if (m[u].atten[ch] != want_atten[u][ch]) raw += 8;
     if (u && (m[u].cct != ADC_LL_PWDET_CCT_DEFAULT)) raw += 16;
     if (arb != ARB_WANT) raw += 32;
 #if !defined(FAKE_ESP32)
-    if (m[u].code != true_code(u, ADC_ATTEN_DB_12) || m[u].dref != 4) raw += 64;
+    if (m[u].code != true_code(u, want_atten[u][ch]) || m[u].dref != 4) raw += 64;
 #else
     if (!hall_off || !amp_off) raw += 64;
 #endif
@@ -267,7 +279,7 @@ static void test_a_dead_adc_fails_init_before_the_calibration_that_would_hang(vo
     all_given_back();
 }
 
-static void test_adc2_in_wifi_hands_is_an_error_and_not_a_wait(void)
+static void test_adc2_in_wifi_hands_is_an_error_after_a_bounded_wait(void)
 {
     fresh();
     wifi_has_adc2 = true;
@@ -275,7 +287,7 @@ static void test_adc2_in_wifi_hands_is_an_error_and_not_a_wait(void)
     int mv = 0;
     uint64_t t0 = now_us;
     CHECK_INT(duneos_hal_adc_read_mv(a, &mv), -EIO);
-    CHECK_INT(now_us - t0, 0);
+    CHECK(now_us - t0 <= 10000);
     all_given_back();
     wifi_has_adc2 = false;
     CHECK_INT(duneos_hal_adc_read_mv(a, &mv), 0);
@@ -285,6 +297,51 @@ static void test_adc2_in_wifi_hands_is_an_error_and_not_a_wait(void)
     wifi_has_adc2 = true;
     a = open_ok(1, 0);
     CHECK_INT(duneos_hal_adc_read_mv(a, &mv), 0);
+    duneos_hal_adc_deinit(a);
+}
+
+static void test_several_channels_are_open_at_once_each_with_its_attenuation(void)
+{
+    static const struct { unsigned unit, ch; duneos_adc_atten_t a; } want[] = {
+        { 1, 0, DUNEOS_ADC_ATTEN_0DB }, { 1, 5, DUNEOS_ADC_ATTEN_12DB },
+        { 1, 7, DUNEOS_ADC_ATTEN_6DB }, { 2, 5, DUNEOS_ADC_ATTEN_2DB5 },
+    };
+    duneos_hal_adc_t *a[4];
+    fresh();
+    for (int i = 0; i < 4; i++) {
+        duneos_hal_adc_config_t c = conf(want[i].unit, want[i].ch);
+        c.atten = want[i].a;
+        want_atten[want[i].unit - 1][want[i].ch] = (adc_atten_t)want[i].a;
+        a[i] = duneos_hal_adc_init(&c);
+        CHECK(a[i] != NULL);
+        if (!a[i]) exit(1);
+    }
+    for (int gone = 0; gone < 4; gone++) {
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 3; i >= gone; i--) {
+                int raw = 0, mv = 0;
+                CHECK_INT(duneos_hal_adc_read(a[i], &raw), 0);
+                CHECK_INT(raw, sample((adc_unit_t)(want[i].unit - 1), want[i].ch));
+                CHECK_INT(duneos_hal_adc_read_mv(a[i], &mv), 0);
+                CHECK_INT(mv, raw / 2 + (int)want[i].a);
+            }
+        duneos_hal_adc_deinit(a[gone]);
+        CHECK_INT(power, 3 - gone);
+    }
+    CHECK_INT(cali_live, 0);
+    all_given_back();
+}
+
+static void test_a_unit_another_task_is_reading_is_waited_for(void)
+{
+    fresh();
+    duneos_hal_adc_t *a = open_ok(1, 4);
+    int mv = 0;
+    other_reader_ms = 3;
+    CHECK_INT(duneos_hal_adc_read_mv(a, &mv), 0);
+    other_reader_ms = 100000;
+    CHECK_INT(duneos_hal_adc_read_mv(a, &mv), -EIO);
+    all_given_back();
     duneos_hal_adc_deinit(a);
 }
 
@@ -344,7 +401,9 @@ int main(void)
     test_a_read_does_not_trust_what_another_owner_left();
     test_a_conversion_that_never_completes_is_given_up();
     test_a_dead_adc_fails_init_before_the_calibration_that_would_hang();
-    test_adc2_in_wifi_hands_is_an_error_and_not_a_wait();
+    test_adc2_in_wifi_hands_is_an_error_after_a_bounded_wait();
+    test_several_channels_are_open_at_once_each_with_its_attenuation();
+    test_a_unit_another_task_is_reading_is_waited_for();
     test_a_sample_the_arbiter_took_away_is_an_error();
     test_without_calibration_only_the_raw_value_is_read();
     test_bad_arguments();

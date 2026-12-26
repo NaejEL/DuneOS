@@ -141,7 +141,7 @@ A DuneOS driver needs one semaphore and the shared interrupt (88 + 68 = 156 B); 
 
 ### LL-2 ADC, result of the build (2026-12-26)
 
-CardPuter against the previous driver: kernel image 1201184 to 1199184 B (-2000), `.dram0.bss` -32 B, IRAM equal. Heap about -200 B, computed. The T-Embed links none of it.
+CardPuter against the previous driver: kernel image 1201184 to 1199232 B (-1952), `.dram0.bss` -32 B, IRAM equal. Heap about -200 B, computed. The T-Embed links none of it.
 
 ## Order of the later stages, by RAM returned (Core first)
 

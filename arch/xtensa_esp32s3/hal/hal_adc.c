@@ -4,6 +4,7 @@
  */
 #include "duneos/hal_adc.h"
 #include "duneos/klog.h"
+#include "duneos/osal.h"
 
 #include "hal_gpio_priv.h"
 #include "ll_idf.h"
@@ -25,6 +26,9 @@
 
 /* Spent with interrupts off, and only when the ADC is dead: a conversion takes tens of microseconds. */
 #define CONVERT_TIMEOUT_US 1000
+
+/* Another reader keeps a unit for one conversion; on the ESP32, WiFi keeps ADC2 for as long as it runs. */
+#define UNIT_WAIT_MS 10
 
 static const char *TAG = "duneos/hal_adc";
 
@@ -104,11 +108,20 @@ static int conversion_run(adc_unit_t unit, int *raw_out)
     return 0;
 }
 
+static bool unit_lock(adc_unit_t unit)
+{
+    for (int ms = 0; !ll_adc_try_lock(unit); ms++) {
+        if (ms == UNIT_WAIT_MS) return false;
+        osal_delay_ms(1);
+    }
+    return true;
+}
+
 static int convert(const duneos_hal_adc_t *adc, int *raw_out)
 {
     const adc_unit_t unit = (adc_unit_t)adc->unit;
 
-    if (!ll_adc_try_lock(unit)) return -EIO;
+    if (!unit_lock(unit)) return -EIO;
     LL_RTC_ENTER();
     ll_adc_analog_clock(true);
     controller_setup(adc);

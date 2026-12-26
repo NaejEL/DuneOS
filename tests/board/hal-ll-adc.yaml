@@ -1,4 +1,5 @@
 # Profiles: cardputer-default
+# profile: cardputer-default
 # The battery read 100 times with WiFi off, then 100 times associated (wpa_supplicant's saved network must be
 # in reach). Run it on the shipped kernel, then on DUNEOS_HAL_ADC_BACKEND=idf, same session, same power source:
 #   python3 tools/dbt.py shell script tests/board/hal-ll-adc.yaml --usb <port> --log adc-<ll|idf>.log

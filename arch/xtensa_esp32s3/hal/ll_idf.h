@@ -120,7 +120,7 @@ static inline esp_err_t ll_intr_free(intr_handle_t handle)
     return esp_intr_free(handle);
 }
 
-#if CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE
+#if CONFIG_DUNEOS_HAL_ADC
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_private/adc_share_hw_ctrl.h"

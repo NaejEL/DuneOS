@@ -37,7 +37,8 @@ typedef struct {
 } duneos_hal_adc_config_t;
 
 /*
- * duneos_hal_adc_init — initialise an ADC unit + channel.
+ * duneos_hal_adc_init — open one channel of one unit. Any number may be open at
+ * once, each with its own attenuation, and any task may read any of them.
  * Returns an opaque handle on success, NULL on failure.
  * The caller owns the handle and must call duneos_hal_adc_deinit() when done.
  */

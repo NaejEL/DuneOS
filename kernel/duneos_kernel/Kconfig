@@ -109,9 +109,15 @@ config DUNEOS_DRV_I2C
         write()/read() or ioctl(I2C_RDWR) for combined write-then-read
         transactions. Uses the ESP-IDF v5 i2c_master API.
 
+config DUNEOS_HAL_ADC
+    bool
+    help
+        One-shot analogue reads for the kernel (duneos/hal_adc.h). Selected by the drivers that read a pin.
+
 config DUNEOS_DRV_BATTERY_ADC_SIMPLE
     bool "Battery monitor — ADC voltage divider backend (/sys/class/power_supply/battery)"
     default n
+    select DUNEOS_HAL_ADC
     help
         Serve /sys/class/power_supply/battery from a resistor-divided VBAT on an ADC pin.
         Board must define DUNEOS_BATTERY_ADC_UNIT, DUNEOS_BATTERY_ADC_CHANNEL,

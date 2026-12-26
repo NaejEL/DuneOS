@@ -4,6 +4,7 @@
  */
 #include "duneos/hal_adc.h"
 #include "duneos/klog.h"
+#include "duneos/osal.h"
 
 #include "esp_adc/adc_oneshot.h"
 #include "esp_adc/adc_cali.h"
@@ -11,14 +12,47 @@
 
 #include <errno.h>
 #include <stdlib.h>
+#include <sys/lock.h>
 
 static const char *TAG = "duneos/hal_adc";
 
 struct duneos_hal_adc_s {
     adc_oneshot_unit_handle_t handle;
+    adc_unit_t                unit;
     adc_channel_t             channel;
     adc_cali_handle_t         cali;
 };
+
+/* ESP-IDF gives a unit to one owner; every handle on it shares that one. */
+static struct {
+    adc_oneshot_unit_handle_t handle;
+    unsigned                  users;
+} s_unit[SOC_ADC_PERIPH_NUM];
+static _lock_t s_unit_lock;
+
+static esp_err_t unit_get(adc_unit_t unit, adc_oneshot_unit_handle_t *out)
+{
+    esp_err_t err = ESP_OK;
+    if ((unsigned)unit >= SOC_ADC_PERIPH_NUM) return ESP_ERR_INVALID_ARG;
+    _lock_acquire(&s_unit_lock);
+    if (s_unit[unit].users == 0) {
+        const adc_oneshot_unit_init_cfg_t cfg = { .unit_id = unit };
+        err = adc_oneshot_new_unit(&cfg, &s_unit[unit].handle);
+    }
+    if (err == ESP_OK) {
+        s_unit[unit].users++;
+        *out = s_unit[unit].handle;
+    }
+    _lock_release(&s_unit_lock);
+    return err;
+}
+
+static void unit_put(adc_unit_t unit)
+{
+    _lock_acquire(&s_unit_lock);
+    if (--s_unit[unit].users == 0) adc_oneshot_del_unit(s_unit[unit].handle);
+    _lock_release(&s_unit_lock);
+}
 
 static esp_err_t cali_create(adc_unit_t unit, adc_channel_t ch, adc_atten_t atten,
                              adc_bitwidth_t bits, adc_cali_handle_t *out)
@@ -65,11 +99,8 @@ duneos_hal_adc_t *duneos_hal_adc_init(const duneos_hal_adc_config_t *cfg)
 
     adc->channel = (adc_channel_t)cfg->channel;
 
-    /* board.yaml / board_config.h use 1-based ADC unit numbers; ESP-IDF is 0-based */
-    adc_oneshot_unit_init_cfg_t unit_cfg = {
-        .unit_id = (adc_unit_t)(cfg->unit_id - 1),
-    };
-    if (adc_oneshot_new_unit(&unit_cfg, &adc->handle) != ESP_OK) {
+    adc->unit = (adc_unit_t)(cfg->unit_id - 1);
+    if (unit_get(adc->unit, &adc->handle) != ESP_OK) {
         klog_e(TAG, "adc_oneshot_new_unit(unit=%u) failed", (unsigned)cfg->unit_id);
         free(adc);
         return NULL;
@@ -87,12 +118,12 @@ duneos_hal_adc_t *duneos_hal_adc_init(const duneos_hal_adc_config_t *cfg)
     };
     if (adc_oneshot_config_channel(adc->handle, adc->channel, &ch_cfg) != ESP_OK) {
         klog_e(TAG, "adc_oneshot_config_channel(ch=%u) failed", (unsigned)cfg->channel);
-        adc_oneshot_del_unit(adc->handle);
+        unit_put(adc->unit);
         free(adc);
         return NULL;
     }
 
-    esp_err_t cerr = cali_create(unit_cfg.unit_id, adc->channel, ch_cfg.atten,
+    esp_err_t cerr = cali_create(adc->unit, adc->channel, ch_cfg.atten,
                                  ch_cfg.bitwidth, &adc->cali);
     if (cerr != ESP_OK) {
         adc->cali = NULL;
@@ -108,14 +139,25 @@ void duneos_hal_adc_deinit(duneos_hal_adc_t *adc)
 {
     if (!adc) return;
     if (adc->cali) cali_delete(adc->cali);
-    adc_oneshot_del_unit(adc->handle);
+    unit_put(adc->unit);
     free(adc);
+}
+
+/* ESP-IDF refuses a unit another reader holds, with the code it also gives a sample the arbiter took away. */
+static int read_raw(duneos_hal_adc_t *adc, int *raw)
+{
+    for (int ms = 0; ; ms++) {
+        esp_err_t err = adc_oneshot_read(adc->handle, adc->channel, raw);
+        if (err == ESP_OK) return 0;
+        if (err != ESP_ERR_TIMEOUT || ms == 10) return -EIO;
+        osal_delay_ms(1);
+    }
 }
 
 int duneos_hal_adc_read(duneos_hal_adc_t *adc, int *raw_out)
 {
     if (!adc || !raw_out) return -1;
-    return adc_oneshot_read(adc->handle, adc->channel, raw_out) == ESP_OK ? 0 : -1;
+    return read_raw(adc, raw_out) == 0 ? 0 : -1;
 }
 
 int duneos_hal_adc_read_mv(duneos_hal_adc_t *adc, int *pin_mv_out)
@@ -124,6 +166,6 @@ int duneos_hal_adc_read_mv(duneos_hal_adc_t *adc, int *pin_mv_out)
     if (!adc->cali) return -ENOTSUP;
 
     int raw = 0;
-    if (adc_oneshot_read(adc->handle, adc->channel, &raw) != ESP_OK) return -EIO;
+    if (read_raw(adc, &raw) != 0) return -EIO;
     return adc_cali_raw_to_voltage(adc->cali, raw, pin_mv_out) == ESP_OK ? 0 : -EIO;
 }
