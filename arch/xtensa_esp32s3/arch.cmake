@@ -137,7 +137,8 @@ endif()
 # HAL-LL-01 comparison builds, never a shipped image, read from the environment of the configure
 # and recorded in the cache (as DUNEOS_WIFI_BLOB_TRACE is): DUNEOS_HAL_I2C_BACKEND=idf builds the
 # previous esp_driver_i2c backend (hal_i2c_idf.c) instead of hal_i2c.c; DUNEOS_HAL_I2C_PROBE=1 and
-# DUNEOS_HAL_PWM_PROBE=1 add the register read-back probes (hal_i2c_probe.c, hal_pwm_probe.c).
+# DUNEOS_HAL_PWM_PROBE=1 add the register read-back probes (hal_i2c_probe.c, hal_pwm_probe.c);
+# DUNEOS_HAL_ADC_BACKEND=idf builds the previous one-shot driver backend (hal_adc_idf.c).
 if("$ENV{DUNEOS_HAL_I2C_BACKEND}" STREQUAL "idf")
     set(_hal_i2c_idf ON)
 else()
@@ -153,12 +154,17 @@ if(DEFINED ENV{DUNEOS_HAL_PWM_PROBE} AND NOT "$ENV{DUNEOS_HAL_PWM_PROBE}" STREQU
 else()
     set(_hal_pwm_probe OFF)
 endif()
-set(_hal_cmp "i2c-idf=${_hal_i2c_idf} i2c-probe=${_hal_i2c_probe} pwm-probe=${_hal_pwm_probe}")
+if("$ENV{DUNEOS_HAL_ADC_BACKEND}" STREQUAL "idf")
+    set(_hal_adc_idf ON)
+else()
+    set(_hal_adc_idf OFF)
+endif()
+set(_hal_cmp "i2c-idf=${_hal_i2c_idf} i2c-probe=${_hal_i2c_probe} pwm-probe=${_hal_pwm_probe} adc-idf=${_hal_adc_idf}")
 if(NOT "${_hal_cmp}" STREQUAL "${DUNEOS_HAL_COMPARE_BUILT}")
     message(STATUS "DUNEOS_HAL comparison: ${DUNEOS_HAL_COMPARE_BUILT} -> ${_hal_cmp}")
 endif()
 set(DUNEOS_HAL_COMPARE_BUILT "${_hal_cmp}" CACHE INTERNAL "HAL comparison options of the last configure")
-if(_hal_i2c_idf OR _hal_i2c_probe OR _hal_pwm_probe)
+if(_hal_i2c_idf OR _hal_i2c_probe OR _hal_pwm_probe OR _hal_adc_idf)
     message(WARNING "DUNEOS_HAL: this is a comparison build, not a shipped image")
 endif()
 
@@ -223,8 +229,12 @@ if(CONFIG_DUNEOS_DRV_RAW80211)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_raw80211.c")
 endif()
 
-if(CONFIG_DUNEOS_DRV_BATTERY_ADC_SIMPLE)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_adc.c")
+if(CONFIG_DUNEOS_HAL_ADC)
+    if(_hal_adc_idf)
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_adc_idf.c")
+    else()
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_adc.c")
+    endif()
 endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)
@@ -250,7 +260,8 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
     esp_driver_pcnt     # hal/hal_encoder.c:22
     esp_driver_rmt      # hal/hal_ir.c:12
-    esp_adc             # hal/hal_adc.c:12
+    esp_hal_ana_conv    # hal/hal_adc.c:13 (hal/adc_ll.h)
+    esp_adc             # hal/ll_idf.h:124 (esp_adc/adc_cali.h)
     esp_timer           # hal/hal_time.c:10
     esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
 )                       # targets; the RMII impl is plain-ESP32 only
