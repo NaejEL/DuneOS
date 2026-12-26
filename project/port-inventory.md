@@ -51,6 +51,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/diag/cpu_trial.c` | api, inc | none | keep | `esp_pm_configure` for the 240 MHz dynamic-frequency trial; compiled only into that build |
 | `kernel/duneos_kernel/src/diag/measure.c` | api, cfg, inc, isa, rtos | none | retarget | the measurement build: ESP-IDF timer, GPIO and flash hooks; the level-5 sampler is Xtensa-only, so the RISC-V build keeps only the timer-lateness latency |
 | `kernel/duneos_kernel/src/diag/osal_conformance_target.c` | api, inc, rtos | OSAL | retarget | the OSAL conformance run on a board (never in a shipped image): it seeds faults into the FreeRTOS backend and reaches its diagnostics hooks, so a second backend needs its own seeds |
+| `kernel/duneos_kernel/src/diag/osal_timing.c` | api, inc | OSAL | retarget | the times of the scheduler's calls, in the conformance build only: the cycle counter and a software interrupt of the ESP32-S3 |
 | `kernel/duneos_kernel/src/diag/measure_sched.h` | api, cfg, inc | none | keep | the schedule, pairing and clock arithmetic of the measurement build; pure C, the one `esp_attr.h` include is behind `ESP_PLATFORM` |
 | `kernel/duneos_kernel/src/drivers/audio/codec_es8311.c` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF`; the codec registers go over `i2c_transfer`, the PA over `hal_gpio.h`; the register sequences are the SDK-neutral `lib/es8311` |
 | `kernel/duneos_kernel/src/drivers/backlight/backlight.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_DRV_BACKLIGHT` |
@@ -172,13 +173,22 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; serves reads, select and writes of the UART console file from `hal_uart.c`'s ring and writer lock while its console port is open; routes the USB-Serial-JTAG console handles to the terminal while a shell owns the port |
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
+| `platform/esp_idf/sched/esp_timer/CMakeLists.txt` | cfg | none | keep | puts that esp_timer in the place of ESP-IDF's |
+| `platform/esp_idf/sched/esp_timer/Kconfig` | cfg | none | keep | reads ESP-IDF's esp_timer options, which its headers need |
+| `platform/esp_idf/sched/esp_timer/esp_timer_dsched.c` | api, inc | none | keep | ESP-IDF's esp_timer calls over the scheduler's timers, for the drivers that use them |
 | `platform/esp_idf/sched/freertos/CMakeLists.txt` | cfg, isa | none | keep | the component that takes ESP-IDF's FreeRTOS's place on DuneOS's own scheduler; ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/Kconfig` | cfg | none | keep | reads ESP-IDF's FreeRTOS options, which its headers need |
 | `platform/esp_idf/sched/freertos/boot_guard_s3.c` | api, inc | none | keep | failed starts counted in RTC memory, then the ROM's download mode; ESP32-S3 registers |
+| `platform/esp_idf/sched/freertos/fault_record.c` | api, inc, isa, rtos | none | keep | both cores at the moment of a panic or a watchdog, kept in RTC memory for the next start's log; ESP32-S3 only |
+| `platform/esp_idf/sched/freertos/flash_stop.c` | api, inc, isa, rtos | none | keep | stops the other core around a flash write from the scheduler's directed interrupt; ESP32-S3 only; goes with ESP-IDF's flash driver |
+| `platform/esp_idf/sched/freertos/include/duneos/rtos_local.h` | cfg | none | keep | what that image keeps with every task; ESP32-S3 only |
+| `platform/esp_idf/sched/freertos/libc_locks.c` | rtos | none | keep | the C library's locks on the scheduler's mutexes; ESP32-S3 only |
 | `platform/esp_idf/sched/freertos/rtos_internal.h` | api, cfg, inc, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/rtos_port.c` | api, cfg, inc, isa, rtos | none | keep | start, critical sections, interrupt lines and idle of that scheduler under ESP-IDF; ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/rtos_queue.c` | api, cfg, inc, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/rtos_task.c` | cfg, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
+| `platform/esp_idf/sched/pthread/CMakeLists.txt` | cfg | none | keep | puts `kernel/duneos_posix`'s threads in the place of ESP-IDF's component |
+| `platform/esp_idf/sched/pthread/Kconfig` | cfg | none | keep | reads ESP-IDF's pthread options, which its headers need |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 | `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
 | `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |

@@ -276,6 +276,12 @@ int pthread_mutex_destroy(pthread_mutex_t *m)
     return 0;
 }
 
+/* The start-up code of an SDK takes some before the first task, when nobody else can. */
+static bool alone(void)
+{
+    return osal_task_current() == NULL;
+}
+
 static int mutex_take(pthread_mutex_t *m, uint32_t ms)
 {
     if (m && *m == PTHREAD_MUTEX_INITIALIZER) {
@@ -288,6 +294,7 @@ static int mutex_take(pthread_mutex_t *m, uint32_t ms)
     }
     mutex_t *x = mutex_of(m);
     if (!x) return EINVAL;
+    if (alone()) return 0;
     return -(x->plain ? osal_mutex_lock_timeout(x->plain, ms) : osal_rmutex_lock(x->recursive, ms));
 }
 
@@ -311,6 +318,7 @@ int pthread_mutex_unlock(pthread_mutex_t *m)
 {
     mutex_t *x = mutex_of(m);
     if (!x) return EINVAL;
+    if (alone()) return 0;
     return -(x->plain ? osal_mutex_unlock(x->plain) : osal_rmutex_unlock(x->recursive));
 }
 

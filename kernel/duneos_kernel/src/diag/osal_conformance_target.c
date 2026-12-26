@@ -411,6 +411,8 @@ static void to_klog(const char *line)
     klog_i(TAG, "%s", line);
 }
 
+void osal_timing_run(void);
+
 static void runner_task(void *arg)
 {
     (void)arg;
@@ -433,6 +435,7 @@ static void runner_task(void *arg)
     if (!errno_is_per_task() || !refusals_hold() || !flash_survives_kills() || !boost_caught || !delete_caught) {
         rc = 1;
     }
+    osal_timing_run();
     char last[96];
     snprintf(last, sizeof(last), DONE_MARK " cores=%d run=%d failed=%d skipped=%d verdict=%s",
              OSAL_NUM_CORES, run, failed, skipped, rc == 0 ? "PASS" : "FAIL");
