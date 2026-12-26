@@ -13,7 +13,9 @@
 7. **Arm apps are Thumb-2, hard float.** The loader applies REL relocations and gives each kernel function an app calls an 8-byte veneer, because a branch from RAM does not reach the flash.
 8. **An app that spins does not reset the board**, unlike on the Espressif boards, where the task watchdog does after 5 seconds. Apps and their threads run at one level, in turns; the heartbeat that feeds the watchdog, the supervisor and USB run above it. A core that stops scheduling is reset within 3 seconds. An app that must not hang declares `wdt_timeout_ms`.
 9. **A fault in an app's task ends the app**: the handler sends the task to the supervisor's exit path.
-10. **USB is polled by one task**, the only one that calls TinyUSB; the others talk to it through two rings.
+10. **The display is driven by the app**, as on a board without PSRAM, over `/dev/spidev`. The SPI block sends 16-bit words, so an app's pixels leave its memory by DMA without a copy. The launcher gets a back-buffer in its own heap, which it gives back when it starts an app.
+11. **The BOOT key is an input.** It shares the flash's chip select: every 15 ms both cores stop for a few microseconds while the line is let go and read.
+12. **USB is polled by one task**, the only one that calls TinyUSB; the others talk to it through two rings.
 
 ## Proof
 
@@ -21,4 +23,4 @@
 
 ## Left out for now
 
-The display, touch, SD card, SPI, I2C, sleep, and tasks that keep running while the other core writes the flash. A read through a NULL pointer reads the boot ROM, without a fault.
+The SD card, sleep, and tasks that keep running while the other core writes the flash. A read through a NULL pointer reads the boot ROM, without a fault.

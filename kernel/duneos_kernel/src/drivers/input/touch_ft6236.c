@@ -4,22 +4,13 @@
  * Its line stays low while a finger is down: the falling edge starts the reading, which then
  * goes on at a fixed pace until the finger leaves.
  */
-#include "drv_input_priv.h"
 #include "input_work.h"
-#include "touch_point.h"
+#include "touch_bus.h"
 
 #include "board_config.h"
 #include "duneos/driver_init.h"
 #include "duneos/hal_gpio.h"
 #include "duneos/klog.h"
-
-#if DUNEOS_TOUCH_I2C_ID == 0
-#include "../i2c_bus.h"
-#else
-#include "duneos/hal_i2c.h"
-#endif
-
-#include <errno.h>
 
 #define FT_I2C_ADDR       0x38u
 #define FT_REG_FINGERS    0x02
@@ -40,64 +31,15 @@ static const char *TAG = "duneos/touch";
 
 static bool          s_found;
 static int           s_failures;
-static touch_point_t s_last;
-
-#if DUNEOS_TOUCH_I2C_ID == 0
-static int bus_init(void) { return 0; }
 
 static int transfer(uint8_t *tx, uint16_t tx_len, uint8_t *rx, uint16_t rx_len)
 {
-    struct i2c_msg m[2] = {
-        { .addr = FT_I2C_ADDR, .flags = 0,        .len = tx_len, .buf = tx },
-        { .addr = FT_I2C_ADDR, .flags = I2C_M_RD, .len = rx_len, .buf = rx },
-    };
-    int n = rx_len ? 2 : 1;
-    return i2c_transfer(m, n) == n ? 0 : -EIO;
+    return touch_transfer(FT_I2C_ADDR, tx, tx_len, rx, rx_len);
 }
-#else
-static duneos_hal_i2c_t *s_bus;
-
-static int bus_init(void)
-{
-    duneos_hal_i2c_config_t cfg = {
-        .port    = DUNEOS_TOUCH_I2C_ID,
-        .sda_pin = DUNEOS_TOUCH_SDA_PIN,
-        .scl_pin = DUNEOS_TOUCH_SCL_PIN,
-        .freq_hz = DUNEOS_TOUCH_I2C_FREQ_HZ,
-    };
-    s_bus = duneos_hal_i2c_init(&cfg);
-    return s_bus ? 0 : -EIO;
-}
-
-static int transfer(uint8_t *tx, uint16_t tx_len, uint8_t *rx, uint16_t rx_len)
-{
-    return duneos_hal_i2c_write_read(s_bus, FT_I2C_ADDR, tx, tx_len, rx, rx_len) == 0 ? 0 : -EIO;
-}
-#endif
 
 static int reg_read(uint8_t reg, uint8_t *buf, uint16_t len)
 {
     return transfer(&reg, 1, buf, len);
-}
-
-static void emit(uint8_t type, uint16_t code, int32_t value)
-{
-    input_event_t ev = { .type = type, .code = code, .value = value };
-    drv_input_push_event(&ev);
-}
-
-static void report(touch_point_t p)
-{
-    bool press = p.down && !s_last.down;
-    if (press)
-        emit(INPUT_EV_KEY, BTN_TOUCH, INPUT_VAL_PRESS);
-    if (p.down) {
-        if (press || p.x != s_last.x) emit(INPUT_EV_ABS, ABS_X, p.x);
-        if (press || p.y != s_last.y) emit(INPUT_EV_ABS, ABS_Y, p.y);
-    } else if (s_last.down) {
-        emit(INPUT_EV_KEY, BTN_TOUCH, INPUT_VAL_RELEASE);
-    }
-    s_last = p;
 }
 
 static uint32_t find_chip(void)
@@ -129,12 +71,10 @@ static uint32_t touch_work(void)
     if (ok) {
         s_failures = 0;
         p = ft6x36_parse(r);
-    } else if (s_last.down && ++s_failures < TOUCH_MAX_ERRORS) {
+    } else if (touch_is_down() && ++s_failures < TOUCH_MAX_ERRORS) {
         return TOUCH_READ_MS;
     }
-    if (p.down)
-        p = touch_to_screen(p, DUNEOS_DISPLAY_WIDTH, DUNEOS_DISPLAY_HEIGHT, DUNEOS_TOUCH_TURNS);
-    report(p);
+    touch_report(p);
     if (p.down) return TOUCH_READ_MS;
     /* A finger back before the line rose gives no edge. A chip whose supply is cut holds the line
      * low and does not answer. */
@@ -144,7 +84,7 @@ static uint32_t touch_work(void)
 
 void drv_touch_register(void)
 {
-    if (bus_init() != 0 || input_work_add(touch_work, DUNEOS_TOUCH_INT_PIN) != 0)
+    if (touch_bus_init() != 0 || input_work_add(touch_work, DUNEOS_TOUCH_INT_PIN) != 0)
         klog_e(TAG, "no bus or no interrupt, no touch");
 }
 

@@ -117,12 +117,13 @@ void ui_statusbar_top(ui_t *ui, const char *title)
     int W   = ui_screen_w(ui);
     int pad = th->pad;
     int y   = pad;
+    int side = UI_BAR_SIDE(ui, th);
 
     bool over = ui_over(ui);
 
     ui_bar_fill(ui, 0, 0, W, pad * 2 + SB_GLYPH_H(ui));
 
-    int x = W - pad;   /* right cursor, items placed right-to-left */
+    int x = W - side;  /* right cursor, items placed right-to-left */
 
     battery_info_t b;
     if (battery_sys_level(&b) == 0) {
@@ -176,8 +177,8 @@ void ui_statusbar_top(ui_t *ui, const char *title)
         x = cx - pad;
     }
 
-    if (title && title[0] && x > pad)
-        ui_label(ui, pad, y, x - pad, title, UI_ALIGN_LEFT, th->bar_fg, th->bar_bg);
+    if (title && title[0] && x > side)
+        ui_label(ui, side, y, x - side, title, UI_ALIGN_LEFT, th->bar_fg, th->bar_bg);
 }
 
 /* Poll every ambient input the bar renders and repaint only when one changed.

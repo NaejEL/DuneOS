@@ -42,14 +42,13 @@ board:
       # source: SCH table LCD_CLK GPIO18
       clk_pin: 18
       role: raw
-      # source: DEMO DEV_Config.c spi_init 30 MHz
-      max_freq_hz: 30000000
+      max_freq_hz: 37500000
 
   display:
     driver: st7789
-    # source: SCH LCD1 1.47inch LCD (ST7789V3), 172 x 320 portrait; DEMO LCD_1in47.h
-    width: 172
-    height: 320
+    # source: SCH LCD1 1.47inch LCD (ST7789V3), 172 x 320 upright, used lying down; DEMO LCD_1in47.h
+    width: 320
+    height: 172
     spi_id: 0
     # source: SCH table LCD_CS GPIO17
     cs_pin: 17
@@ -63,15 +62,28 @@ board:
     # cathode to ground: high is on (SCH LCD, Q1).
     backlight:
       mode: switch
-    # source: DEMO DEV_Config.c spi_init 30 MHz
-    freq_hz: 30000000
-    # source: DEMO LCD_1in47.c LCD_1IN47_SetAttributes, scan direction with memory access 0x00
-    rotation: 0
-    # source: DEMO LCD_1in47.c LCD_1IN47_SetWindows, column offset 0x22 in that scan direction
+    # source: ST7789V3 specification, serial write clock of 16 ns at least (62.5 MHz); 37.5 is the chip's next step
+    # above the demo's 30, which its dividers bring down to 25
+    freq_hz: 37500000
+    # Lying down with the USB socket on the right (3: on the left). Bench 2026-12-26: held that way, the upright
+    # picture's top left corner is at the bottom left.
+    rotation: 1
+    # source: DEMO LCD_1in47.c LCD_1IN47_SetWindows, column offset 0x22 of the upright panel
     col_offset: 34
     row_offset: 0
+    # source: 1.47inch_LCD_Datasheet.pdf (LBS147TC-IG01) section 2, measured on the drawing of the visible area, which
+    # carries no figure: 23 of its 172 x 320 pixels, about 2.3 mm
+    corner_radius: 23
     # source: DEMO LCD_1in47.c LCD_1IN47_InitReg, command 0x21 (display inversion on)
     invert: true
+
+  # The one key an app can use.
+  buttons:
+    - pin: boot
+      intent: NEXT
+      intent_long: VALIDATE
+      intent_double: BACK
+      long_ms: 500
 
   leds:
     # One WS2812B (WS2812B-0807, SCH LED1) whose data input is GPIO22 through the net RGB_IO.

@@ -3,6 +3,7 @@
  */
 
 #include "duneos/ui_hexview.h"
+#include "duneos/ui_step.h"
 #include "duneos/input_ioctl.h"
 
 #include <stdio.h>
@@ -60,9 +61,11 @@ int ui_hexview_key(ui_hexview_t *v, uint16_t key)
 {
     int total = v->bpr > 0 ? (v->len + v->bpr - 1) / v->bpr : 0;
     int max   = total > v->rows ? total - v->rows : 0;
-    if (key == KEY_UP && v->scroll > 0)     { v->scroll--; return 1; }
-    if (key == KEY_DOWN && v->scroll < max) { v->scroll++; return 1; }
-    return 0;
+    if (key != KEY_UP && key != KEY_DOWN) return 0;
+    int to = ui_step(v->scroll, key == KEY_UP ? -1 : 1, max + 1);
+    if (to == v->scroll) return 0;
+    v->scroll = to;
+    return 1;
 }
 
 /* One axis: both pairs scroll. */

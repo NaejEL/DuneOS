@@ -14,6 +14,10 @@ static void test_registers(void)
     CHECK_INT(p.x, 0xE0);
     CHECK_INT(p.y, 0x12);
     CHECK(!ft6x36_parse((const uint8_t[5]){ 0, 0x40, 10, 0, 10 }).down);
+    p = cst3530_parse((const uint8_t[9]){ 0, 0, 0, 1, 0x2C, 0x3A, 40, 0x10, 0x20 });
+    CHECK(p.down);
+    CHECK_INT(p.x, 0x2C);
+    CHECK_INT(p.y, 0x13A);
     CHECK(!ft6x36_parse((const uint8_t[5]){ 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }).down);
 }
 

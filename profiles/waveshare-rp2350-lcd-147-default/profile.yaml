@@ -1,11 +1,21 @@
 name: waveshare-rp2350-lcd-147-default
 board: waveshare-rp2350-lcd-147
-description: "Waveshare RP2350, 1.47 inch screen: the shell over USB"
+description: "Waveshare RP2350, 1.47 inch screen: the launcher and apps in flash, the shell over USB"
 apps_flash:
 - {group: cli-core}
 - usb_shell
+- launcher
+- settings
+- splash
+- gfx_demo
+- waves
+- files
+- hello_world
+- test_disp
 init_flash:
 - path: /bin/usb_shell.dap
+  restart: always
+- path: /bin/launcher.dap
   restart: always
 apps_sd: []
 init_sd: []

@@ -29,6 +29,7 @@
 #include "duneos/board.h"
 #include "duneos/gfx.h"
 #include "duneos/ui.h"
+#include "duneos/ui_step.h"
 #include "duneos/dlog.h"
 #include "duneos/input.h"
 #include "duneos/ui_action_menu.h"
@@ -1089,8 +1090,8 @@ static void list_intent(app_t *a, const duneos_intent_t *it)
 {
     int step;
     if (is_move(it, &step)) {
-        int to = a->sel + step;
-        if (to < 0 || to >= a->n) return;
+        int to = ui_step(a->sel, step, a->n);
+        if (to == a->sel) return;
         a->sel = to;
         draw_list(a);
         ui_flush(a->ui);
@@ -1120,8 +1121,8 @@ static void panel_intent(app_t *a, const duneos_intent_t *it)
         if (a->panel == SM_SDCARD) open_sd_menu(a);
         else                       open_net_menu(a);
     } else if (is_move(it, &step)) {
-        int to = a->scroll + step;
-        if (to < 0 || to + panel_rows(a) > a->nrows) return;
+        int to = ui_step(a->scroll, step, a->nrows - panel_rows(a) + 1);
+        if (to == a->scroll) return;
         a->scroll = to;
         draw_body(a);
         ui_flush(a->ui);
@@ -1200,8 +1201,8 @@ static void theme_intent(app_t *a, const duneos_intent_t *it)
         }
         draw_all(a);
     } else if (is_move(it, &step)) {
-        int to = a->tsel + step;
-        if (to < 0 || to >= a->tcnt) return;
+        int to = ui_step(a->tsel, step, a->tcnt);
+        if (to == a->tsel) return;
         a->tsel = to;
         a->status[0] = '\0';
         draw_theme(a);
@@ -1229,8 +1230,8 @@ static void ledring_intent(app_t *a, const duneos_intent_t *it)
         if (a->lsel >= cnt) a->lsel = cnt - 1;
         draw_all(a);
     } else if (is_move(it, &step)) {
-        int to = a->lsel + step;
-        if (to < 0 || to >= cnt) return;
+        int to = ui_step(a->lsel, step, cnt);
+        if (to == a->lsel) return;
         a->lsel = to;
         a->status[0] = '\0';
         draw_ledring(a);
@@ -1258,8 +1259,8 @@ static void input_intent(app_t *a, const duneos_intent_t *it)
         }
         draw_all(a);
     } else if (is_move(it, &step)) {
-        int to = a->isel + step;
-        if (to < 0 || to >= input_rows(a)) return;
+        int to = ui_step(a->isel, step, input_rows(a));
+        if (to == a->isel) return;
         a->isel = to;
         a->status[0] = '\0';
         draw_input(a);
@@ -1279,8 +1280,8 @@ static void wall_intent(app_t *a, const duneos_intent_t *it)
         sm_save_status(rc, a->status, STATUS_LEN);
         draw_all(a);
     } else if (is_move(it, &step)) {
-        int to = a->wsel + step;
-        if (to < 0 || to >= a->nwall) return;
+        int to = ui_step(a->wsel, step, a->nwall);
+        if (to == a->wsel) return;
         a->wsel = to;
         a->status[0] = '\0';
         draw_wall(a);

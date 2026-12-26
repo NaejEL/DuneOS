@@ -242,6 +242,53 @@ static void test_poll_repaints_only_on_change(void)
     gfx_canvas_free(cv);
 }
 
+#ifdef DUNEOS_DISPLAY_CORNER_RADIUS
+/* How many pixels behind a rounded corner carry anything but the bar's colour. */
+static int behind_a_corner(const gfx_ctx_t *cv, int w, int h, int bar_h)
+{
+    const int r = DUNEOS_DISPLAY_CORNER_RADIUS;
+    int lost = 0;
+    for (int y = 0; y < h; y++) {
+        int ey = y < h - 1 - y ? y : h - 1 - y;
+        if (ey >= bar_h) continue;
+        for (int x = 0; x < w; x++) {
+            int ex = x < w - 1 - x ? x : w - 1 - x;
+            if (ex >= r || ey >= r || (r - ex) * (r - ex) + (r - ey) * (r - ey) <= r * r) continue;
+            lost += cv->buf[y * w + x] != cv->buf[(y < bar_h ? 0 : h - 1) * w + w / 2];
+        }
+    }
+    return lost;
+}
+
+static void test_no_bar_text_is_behind_a_corner(void)
+{
+    static const int k_size[][2] = { { 320, 172 }, { 172, 320 } };
+    static const char k_long[] = "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM";
+    clear_all();
+    set_battery(50, BATTERY_DISCHARGING);
+    for (int i = 0; i < 2; i++) {
+        int w = k_size[i][0], h = k_size[i][1];
+        gfx_ctx_t *cv = gfx_canvas_new(w, h);
+        ui_t *ui = ui_create(cv);
+        int bar_h = ui_theme(ui)->pad * 2 + 8;
+        ui_statusbar_top(ui, k_long);
+        ui_statusbar(ui, k_long);
+        CHECK_INT(behind_a_corner(cv, w, h, bar_h), 0);
+        CHECK(cv->buf[(h - 1) * w] == cv->buf[(h - 1) * w + w / 2]);     /* the colour goes to the edge */
+        ui_titlebar(ui, k_long);
+        CHECK_INT(behind_a_corner(cv, w, h, bar_h), 0);
+        ui_destroy(ui);
+        gfx_canvas_free(cv);
+    }
+}
+
+int main(void)
+{
+    theme_model_use_table();
+    test_no_bar_text_is_behind_a_corner();
+    return t_report("test_ui_statusbar_round");
+}
+#else
 int main(void)
 {
     theme_model_use_table();
@@ -250,3 +297,4 @@ int main(void)
     test_poll_repaints_only_on_change();
     return t_report("test_ui_statusbar");
 }
+#endif

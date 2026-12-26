@@ -191,6 +191,19 @@ config DUNEOS_DRV_INPUT_ENCODER
         On Xtensa ESP32-S3: uses hardware PCNT (ISR, zero CPU polling).
         On other architectures: GPIO polling fallback at 500 Hz.
 
+config DUNEOS_SPI_WORDS
+    bool "spidev messages of 16-bit words (RP2350)"
+    default n
+    depends on DUNEOS_DRV_SPI
+
+config DUNEOS_DRV_INPUT_BOOT_KEY
+    bool "The boot ROM's key as a button (RP2350)"
+    default n
+    depends on DUNEOS_DRV_INPUT
+    help
+        Set from `pin: boot` in board.yaml's `buttons:`. The key shares the flash's chip select:
+        it is looked at every 15 ms, both cores stopped for a few microseconds.
+
 config DUNEOS_DRV_TOUCH
     bool "Touch screen"
     default n
@@ -201,6 +214,11 @@ config DUNEOS_DRV_TOUCH
 
 config DUNEOS_DRV_TOUCH_FT6236
     bool "Touch controller — FocalTech FT6236 / FT6336"
+    default n
+    depends on DUNEOS_DRV_TOUCH
+
+config DUNEOS_DRV_TOUCH_CST3530
+    bool "Touch controller — Hynitron CST3530"
     default n
     depends on DUNEOS_DRV_TOUCH
 

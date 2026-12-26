@@ -3,6 +3,7 @@
  */
 
 #include "duneos/ui_pager.h"
+#include "duneos/ui_step.h"
 #include "duneos/input_ioctl.h"
 
 #include <stddef.h>
@@ -54,9 +55,11 @@ void ui_pager_draw(ui_t *ui, const ui_pager_t *p)
 int ui_pager_key(ui_pager_t *p, uint16_t key)
 {
     int max = p->nlines > p->rows ? p->nlines - p->rows : 0;
-    if (key == KEY_UP && p->scroll > 0)        { p->scroll--; return 1; }
-    if (key == KEY_DOWN && p->scroll < max)    { p->scroll++; return 1; }
-    return 0;
+    if (key != KEY_UP && key != KEY_DOWN) return 0;
+    int to = ui_step(p->scroll, key == KEY_UP ? -1 : 1, max + 1);
+    if (to == p->scroll) return 0;
+    p->scroll = to;
+    return 1;
 }
 
 /* One axis: both pairs scroll. */

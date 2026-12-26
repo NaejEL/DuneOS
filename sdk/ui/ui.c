@@ -230,12 +230,23 @@ void ui_label(ui_t *ui, int x, int y, int w, const char *s,
     ui_text(ui, tx, y, buf, fg, bg);
 }
 
+#ifdef DUNEOS_DISPLAY_CORNER_RADIUS
+int ui_bar_side(const ui_t *ui)
+{
+    /* The text's row nearest to the edge is `pad` away from it: there the circle hides `hidden` pixels. */
+    const int r = DUNEOS_DISPLAY_CORNER_RADIUS, pad = ui->theme.pad, up = r - pad;
+    int hidden = 0;
+    while (up > 0 && hidden < r && (r - hidden) * (r - hidden) + up * up > r * r) hidden++;
+    return hidden + pad;
+}
+#endif
+
 void ui_titlebar(ui_t *ui, const char *title)
 {
     if (!ui) return;
     int bar_h = glyph_h(ui) + 2 * ui->theme.pad;
     ui_bar_fill(ui, 0, 0, ui->w, bar_h);
-    ui_label(ui, ui->theme.pad, ui->theme.pad, ui->w - 2 * ui->theme.pad,
+    ui_label(ui, UI_BAR_SIDE(ui, &ui->theme), ui->theme.pad, ui->w - 2 * UI_BAR_SIDE(ui, &ui->theme),
              title ? title : "", UI_ALIGN_CENTER,
              ui->theme.bar_fg, ui->theme.bar_bg);
 }
@@ -246,7 +257,7 @@ void ui_statusbar(ui_t *ui, const char *text)
     int bar_h = glyph_h(ui) + 2 * ui->theme.pad;
     int y = ui->h - bar_h;
     ui_bar_fill(ui, 0, y, ui->w, bar_h);
-    ui_label(ui, ui->theme.pad, y + ui->theme.pad, ui->w - 2 * ui->theme.pad,
+    ui_label(ui, UI_BAR_SIDE(ui, &ui->theme), y + ui->theme.pad, ui->w - 2 * UI_BAR_SIDE(ui, &ui->theme),
              text ? text : "", UI_ALIGN_LEFT,
              ui->theme.bar_fg, ui->theme.bar_bg);
 }
