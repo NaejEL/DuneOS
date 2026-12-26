@@ -33,7 +33,7 @@ def _check(capsys, path):
 
 def _board_handler(klog="[I] boot ok\n"):
     def handler(cmd):
-        if cmd == "klog":
+        if cmd == "dmesg":
             return Reply(klog)
         if cmd == "echo hi":
             return Reply("hi\n")

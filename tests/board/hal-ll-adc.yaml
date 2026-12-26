@@ -56,7 +56,7 @@ steps:
     expect:
       - '^\d{1,4}$'
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: any
   - kind: sleep
     seconds: 5
@@ -73,7 +73,7 @@ steps:
         expect_not:
           - 'cat:|rror|timed out'
   - kind: run
-    command: start wpa_supplicant
+    command: service wpa_supplicant start
   - kind: sleep
     seconds: 40
   - kind: run

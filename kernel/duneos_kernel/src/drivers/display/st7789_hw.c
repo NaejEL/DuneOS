@@ -51,6 +51,21 @@ static const st7789_geom_t s_geom = {
     .row_offset = DUNEOS_DISPLAY_ROW_OFFSET,
 };
 
+int st7789_hw_configure(void)
+{
+    if (st7789_seq_init(&s_io, NULL, DUNEOS_DISPLAY_MADCTL) != 0) {
+        klog_e(TAG, "ST7789 init sequence failed");
+        return -EIO;
+    }
+#if defined(DUNEOS_DISPLAY_INVERT) && !DUNEOS_DISPLAY_INVERT
+    if (st7789_seq_invert(&s_io, NULL, 0) != 0) {
+        klog_e(TAG, "ST7789 INVOFF failed");
+        return -EIO;
+    }
+#endif
+    return 0;
+}
+
 int st7789_hw_init(void)
 {
     if (s_init_done) return 0;
@@ -93,16 +108,8 @@ int st7789_hw_init(void)
     osal_delay_ms(120);
 #endif
 
-    if (st7789_seq_init(&s_io, NULL, DUNEOS_DISPLAY_MADCTL) != 0) {
-        klog_e(TAG, "ST7789 init sequence failed");
-        return -EIO;
-    }
-#if defined(DUNEOS_DISPLAY_INVERT) && !DUNEOS_DISPLAY_INVERT
-    if (st7789_seq_invert(&s_io, NULL, 0) != 0) {
-        klog_e(TAG, "ST7789 INVOFF failed");
-        return -EIO;
-    }
-#endif
+    int rc = st7789_hw_configure();
+    if (rc != 0) return rc;
 
     /* No readback probe here. One was tried during bring-up and removed: this
      * driver has no MISO when it owns the bus, a command and its reply are two

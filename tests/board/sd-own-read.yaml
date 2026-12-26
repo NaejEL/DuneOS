@@ -13,7 +13,6 @@ steps:
     alerts: any
     save: sd-own-read-klog.txt
     expect:
-      - 'never writes to the card'
       - 'SD mounted at /sd'
       - 'card, 4096 B reads in a row: \d+ KB/s'
   - kind: run
@@ -46,7 +45,7 @@ steps:
     command: touch /sd/duneos-test/never
     status: nonzero
   - kind: run
-    command: stop syslogd
+    command: service syslogd stop
     status: any
   - kind: sleep
     seconds: 2

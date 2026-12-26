@@ -103,7 +103,7 @@ from pathlib import Path
 # vocabulary exactly — the converse direction, which the first cut left open.
 LEXICON = frozenset({
     # the quantity itself
-    "WIDTH", "HEIGHT", "ROTATION", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
+    "WIDTH", "HEIGHT", "RADIUS", "ROTATION", "TURNS", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
     "COLS", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
     "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
     "HOST", "CODES",
@@ -157,6 +157,11 @@ EXCLUDED_SEGMENTS = {
     "SYSBIN": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "USERDATA": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "RP2350": "the chip's name, which prefixes the constants of arch/rp2350: chip facts, waived by name where the sweep finds one",
+    "BOOT": _SUBSYSTEM + "; the BOOT key of an RP2350", "KEY": _SUBSYSTEM, "SHORT": _STRUCTURAL + "; a kind of press",
+    "LONG": _STRUCTURAL + "; a kind of press", "DOUBLE": _STRUCTURAL + "; a kind of press",
+    "MS": _CAPACITY + "; DUNEOS_BOOT_KEY_*_MS, how long a press is, a taste and not wiring",
+    "ONE": _FLAG, "WAY": _FLAG + "; DUNEOS_INPUT_ONE_WAY is 1 on a board whose input only goes forward",
+    "CORNER": _QUALIFIER, "WORDS": _FLAG, "LARGE": _FLAG, "POOL": _FLAG + "; DUNEOS_LARGE_POOL is 1 where the launcher gets a large heap",
     "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
     "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
     "RIGHT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
@@ -169,9 +174,9 @@ EXCLUDED_SEGMENTS = {
     "CDC": _SUBSYSTEM, "CHARGER": _SUBSYSTEM, "CPU": _SUBSYSTEM,
     "DEV": _SUBSYSTEM, "DISPLAY": _SUBSYSTEM, "ENCODER": _SUBSYSTEM,
     "ETH": _SUBSYSTEM, "ETHERNET": _SUBSYSTEM, "FLASH": _SUBSYSTEM,
-    "GPIOCHIP": _SUBSYSTEM, "I2C": _SUBSYSTEM, "I2C0": _SUBSYSTEM,
+    "GPIOCHIP": _SUBSYSTEM, "I2C": _SUBSYSTEM, "I2C0": _SUBSYSTEM, "I2C1": _SUBSYSTEM,
     "IIO": _SUBSYSTEM,
-    "INPUT": _SUBSYSTEM, "KB": _SUBSYSTEM, "KEYBOARD": _SUBSYSTEM,
+    "INPUT": _SUBSYSTEM, "TOUCH": _SUBSYSTEM, "PMIC": _SUBSYSTEM, "INT": _QUALIFIER, "KB": _SUBSYSTEM, "KEYBOARD": _SUBSYSTEM,
     "LED": _SUBSYSTEM, "MATRIX": _SUBSYSTEM, "MTP": _SUBSYSTEM,
     "OTG": _SUBSYSTEM, "PHY": _SUBSYSTEM, "PSRAM": _SUBSYSTEM,
     "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
@@ -320,6 +325,26 @@ WAIVERS = (
         "WAKE_HZ", "400000",
         "False positive: the identification clock of the SD specification, at which a card is woken; "
         "the board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_cst3530.c",
+        "CST_I2C_ADDR", "0x58",
+        "False positive: a fact of the Hynitron CST3530, which has this one address; a board cannot change it.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_cst3530.c",
+        "CST_OLD_ADDR", "0x1A",
+        "False positive: the one address of the CST328, looked at only to name the chip in the log.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_ft6236.c",
+        "FT_I2C_ADDR", "0x38",
+        "False positive: a fact of the FocalTech FT6x36, which has this one address; a board cannot change it.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/power/drv_axp202.c",
+        "AXP202_I2C_ADDR", "0x35",
+        "False positive: a fact of the AXP202, which has this one address; a board cannot change it.",
     ),
     Waiver(
         "arch/arm_cortex_m/arm_cpu.h",
@@ -533,7 +558,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 37
+WAIVER_COUNT = 41
 
 
 @dataclass(frozen=True)
@@ -774,7 +799,7 @@ def guard_exempts(stack, name: str) -> bool:
     Clause 4 is **vacuous whenever the literal names its device with a word no
     generator emits**: `subsystems` is empty, the clause is trivially satisfied,
     and the guard need only repeat the signal word. `LCD_CS_PIN` and
-    `TOUCH_RST_PIN` pass for that reason — declared blind spot (g), not (f),
+    `LORA_TX_PIN` pass for that reason — declared blind spot (g), not (f),
     which is about a sibling quantity on a subsystem both names.
     """
     segments = set(name.split("_"))

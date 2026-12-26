@@ -66,8 +66,12 @@ void duneos_hal_spi_dev_remove(duneos_hal_spi_dev_t *dev);
 int  duneos_hal_spi_transfer(duneos_hal_spi_dev_t *dev,
                               const void *tx_buf, void *rx_buf, size_t len);
 
-/* Take the bus for several transfers: 0, or -1 with ETIMEDOUT after timeout_ms. The chip select
+/* The calls below are not on the RP2350 yet, nor is duneos_hal_spi_dev_hz.
+ * Take the bus for several transfers: 0, or -1 with ETIMEDOUT after timeout_ms. The chip select
  * is high until duneos_hal_spi_select(dev, true); release drives it high again. */
 int  duneos_hal_spi_acquire(duneos_hal_spi_dev_t *dev, uint32_t timeout_ms);
 void duneos_hal_spi_select (duneos_hal_spi_dev_t *dev, bool on);
 void duneos_hal_spi_release(duneos_hal_spi_dev_t *dev);
+
+/* `count` 16-bit words, most significant bit first: pixels as they are in memory. Only with CONFIG_DUNEOS_SPI_WORDS. */
+int  duneos_hal_spi_write_words(duneos_hal_spi_dev_t *dev, const uint16_t *words, size_t count);

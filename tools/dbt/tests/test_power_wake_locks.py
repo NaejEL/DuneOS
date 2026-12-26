@@ -144,7 +144,7 @@ def test_the_ram_script_names_no_network_and_never_sleeps():
     assert not [c for c in commands if re.search(r"\bpower (?:sleep|hold)\b", c)]
     # Commands whose output holds an address or a network name run with it thrown away.
     assert not [c for c in commands
-                if re.match(r"(?:ifconfig|iw|klog|route)\b", c) and "> /dev/null" not in c]
+                if re.match(r"(?:ifconfig|iw|dmesg|route)\b", c) and "> /dev/null" not in c]
 
 
 def test_the_device_table_has_room_for_the_power_node():

@@ -9,18 +9,18 @@ The bridge and the USB shell both use the board's one USB serial port, and two p
 A shell cannot stop itself, so start the bridge from a second shell on another channel, such as [telnetd](../../system/telnetd/README.md) over WiFi or [uart_shell](../../system/uart_shell/README.md), when your image carries one:
 
 ```text
-$ stop usb_shell
+$ service usb_shell stop
 $ nfc_bridge &
 ```
 
-Typed in that other shell, the first command ends the USB shell (it does not come back after an explicit stop) and the second starts the bridge, which must be on the board or on the card. Restart the USB shell afterwards with `start usb_shell`. On start the bridge prints one line to the error output: `nfc_bridge: PN532 <-> host over /dev/ttyGS0. Stop usb_shell first; the two cannot share this CDC node.` From then on the computer sees a PN532 on the board's serial port, for example with libnfc's `pn532_uart` driver. Run `nfc-list` on the computer to see a card on the reader.
+Typed in that other shell, the first command ends the USB shell (it does not come back after an explicit stop) and the second starts the bridge, which must be on the board or on the card. Restart the USB shell afterwards with `service usb_shell start`. On start the bridge prints one line to the error output: `nfc_bridge: PN532 <-> host over /dev/ttyGS0. Stop usb_shell first; the two cannot share this CDC node.` From then on the computer sees a PN532 on the board's serial port, for example with libnfc's `pn532_uart` driver. Run `nfc-list` on the computer to see a card on the reader.
 
 The build tool refuses an image for this board that does not start the USB shell, because that shell is the only software way back into download mode.
 
 ## What it does
 
 - It relays the chip's messages in both directions, only translating the two small differences between the chip's serial and I2C forms. It has no list of allowed commands, so what the computer sends reaches the chip.
-- It stops when the serial port goes away. Restart the USB shell afterwards with `start usb_shell`.
+- It stops when the serial port goes away. Restart the USB shell afterwards with `service usb_shell start`.
 - If the board has no USB serial port, it says so and exits with 1; if the chip cannot be opened it prints `PN532 open failed` and exits with 1.
 
 ## Limits
@@ -28,4 +28,4 @@ The build tool refuses an image for this board that does not start the USB shell
 - Firmware version, UID listing, and sessions with a known key work. Attacks that depend on fast timing, such as nested or darkside key recovery, do not survive the delay of the USB and I2C hops.
 - Do not run it while the [nfc](../nfc/README.md) app uses the reader.
 
-See also [stop](../../system/bin/stop/README.md) and [start](../../system/bin/start/README.md).
+See also [service](../../system/bin/service/README.md).

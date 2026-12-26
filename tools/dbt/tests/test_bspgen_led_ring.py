@@ -308,7 +308,7 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
         if name in ARM_BOARDS:
             continue  # an Arm chip: the generators before the feature do not know it
         raw = _index_bytes(rel)
-        if re.search(rb"^\s+segments:|^\s+pin_groups:", raw, re.M):
+        if re.search(rb"^\s+(?:segments|pin_groups|pmic):", raw, re.M):
             continue  # a key newer than the ring: the generators before the feature refuse it
         (boards / name).mkdir(parents=True)
         raw = re.sub(rb"^[ \t]+wifi_min_free_internal:.*\n", b"", raw, flags=re.M)  # a key newer than the ring, orthogonal to it

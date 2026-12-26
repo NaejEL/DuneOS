@@ -185,7 +185,7 @@ speed" one) is not used.
   `reboot` returns to the normal mode.
 - The board falls back to the USB-Serial/JTAG mode on its own for one boot when two boots
   in a row restarted within ten seconds of USB starting (an app that crashes at every boot,
-  for example). `klog` says so.
+  for example). `dmesg` says so.
 - Every restart the board asks for gives the connector back to the chip first. A restart
   nothing asked for (a crash, a watchdog) is repaired at the next boot, and the PC sees the
   board leave and return.
@@ -220,7 +220,7 @@ DuneOS reboots a board that hangs: if code keeps a CPU busy for about 5 seconds
 without yielding, the watchdog resets the board by itself. Try these in order:
 
 1. **Wait 5 to 10 seconds.** The board reboots on its own and the shell comes
-   back. After the reboot, `klog` shows a `previous reset: task watchdog` line, and
+   back. After the reboot, `dmesg` shows a `previous reset: task watchdog` line, and
    the lines logged before the reboot are still there above it.
 2. **Use `reboot download` from the shell** if you want to reflash. A TinyUSB
    board (the CardPuter) has no hardware reset into download mode, so every
@@ -248,7 +248,7 @@ without yielding, the watchdog resets the board by itself. Try these in order:
 
 A board that is blocked rather than busy (an SD or USB transfer that never
 completes) is caught as well: after a few seconds without progress the kernel
-reboots it and `klog` shows `previous reset: liveness watchdog` with the name of
+reboots it and `dmesg` shows `previous reset: liveness watchdog` with the name of
 the stuck operation.
 
 ## Troubleshooting

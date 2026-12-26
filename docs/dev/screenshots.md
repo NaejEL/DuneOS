@@ -36,7 +36,7 @@ The `shot` command takes a capture by hand: see its
   display bus cannot be read back. While armed, `libdisp` sends every area it writes
   to the panel to `/dev/shot0` too, and the kernel writes those rows into
   `/sd/shots/.mirror`. The shell, `g_shell`, also draws: to capture another app
-  cleanly, stop it first with `stop g_shell`.
+  cleanly, stop it first with `service g_shell stop`.
 - Arming is for one capture. A successful `shot` disarms and removes the mirror, and an
   arm nobody takes within 90 s disarms by itself at the next drawn area. While armed,
   every area an app draws is an SD write. `dbt screenshot` sends `shot off` itself when a
@@ -76,7 +76,7 @@ reads them, and a test keeps the two in step.
 - On an armed CardPuter, `shot NAME` first waits until no area has been mirrored
   for 400 ms (20 s at most; a full launcher frame costs several seconds of SD writes), because the SD writes keep an app drawing long after
   `dbt screenshot --delay`; an animating app is captured after the 20 s.
-- `kill`/`stop` of an armed app is completed at the next row boundary of a mirror
+- `kill` or `service NAME stop` of an armed app is completed at the next row boundary of a mirror
   write (the write returns early); a stop never deletes a task inside an SD
   read, write, open or close, it waits for the call to end, 4 s at most
   ([ADR 060](../adr/060-stop-is-a-request.md) addendum).

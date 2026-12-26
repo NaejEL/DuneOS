@@ -8,7 +8,7 @@
 #
 # Human checks, batched after this script:
 #   - telnetd -p 2323 reachable from the bench PC (orchestrator step, not scriptable here);
-#   - CardPuter: after `echo 'fn: momentary' > /data/kb_iomatrix/config.yaml; restart kb_iomatrix`
+#   - CardPuter: after `echo 'fn: momentary' > /data/kb_iomatrix/config.yaml; service kb_iomatrix restart`
 #     the status bar no longer latches FN.
 description: The ambient state lives in /run, wpa_supplicant joins from a migrated list and keeps its key, ntpd sets the clock, syslogd writes the syslog line format.
 steps:
@@ -73,8 +73,8 @@ steps:
     status: 0
     timeout: 90
   - kind: run
-    command: stop syslogd
-    status: any   # 1 where the profile runs no syslogd; `&` would start a second copy
+    command: service syslogd stop
+    status: any   # 1 where the profile has no syslogd; `&` would start a second copy
   - kind: run
     command: syslogd > /dev/null 2>&1 &
     status: 0

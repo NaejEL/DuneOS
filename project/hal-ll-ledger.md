@@ -457,39 +457,19 @@ The same on the M5Stack Core (59.6 GB card and 320x240 panel on one bus, commit 
 | a frame of 153600 B, 4096 B at a time | 32900 us, 0 % of core 0 left | 32482 us, 92 % |
 | the same, 640 B at a time | 39255 us, 0 % | 38509 us, 68 % |
 | the same, 32 B at a time | 198054 us, 0 % | 111636 us, 0 % |
+| `cp` of big.bin on the card, `cat` of it to `/dev/null` | 14.1 s, 9.1 s | 9.07 s, 6.77 s |
 
-One rule of the ESP32 comes from that board: a DMA channel selected while the controller sends from its own buffer fails every receive after it, until the DMA is reset. The channel is therefore selected for DMA transfers only.
+And on the T-Embed (1.8 GB card, a panel of 320x170 and the CC1101 on one bus, commit ffc0e0f9); ESP-IDF's driver was not benched there, only timed: `cp` of 720000 B 22.3 s, `cat` 8.4 to 8.7 s:
 
-### What the hardware can do and we do not use yet
+| Bench | ours |
+| --- | --- |
+| card, 4096 B reads in a row | 1220 KB/s, mean 3278 us, worst 3851 |
+| card, 512 B scattered | 508 KB/s, 982, 1488 |
+| a frame of 108800 B, 4096 B at a time | 23040 us, 93 % of core 0 left |
+| the same, 640 B at a time | 26727 us, 67 % |
+| the same, 32 B at a time | 75580 us, 0 % |
 
-Nothing here is built. The sizes are estimates in lines of C, tests not counted. "Room" is about our contracts, `hal_spi.h` and `sd_card.h`.
-
-| SPI: the hardware can | ESP-IDF's driver | ours | to add | Room |
-| --- | --- | --- | --- | --- |
-| dual and quad data on both controllers of the ESP32, octal on SPI2 of the S3 | yes | one line each way | 150 | **no**: the bus has three pins, and `transfer` has no line count and no command, address or dummy phase. A second transfer call with those fields, and the extra pins in the bus configuration, whose zero would mean GPIO0 |
-| command, address and dummy phases, half duplex | yes | no, the caller sends them as data | 80 | **no**, the same call |
-| 3 wires (one data line both ways), LSB first, chip select active high | yes | no | 40 | yes: the 3 spare bytes of the device configuration become flags, zero meaning today's behaviour |
-| chip select driven by the controller, with setup and hold clocks | yes | a GPIO, set by the bus owner | 60 | yes, the same bytes. A GPIO has no limit on the number of devices (3 on the ESP32, 6 on the S3's SPI2) and lets one select span several transfers |
-| several transfers in flight, a callback at the end | yes, a queue per device | one at a time, the caller sleeps | 120 | **no**: a start and a wait call. The display would gain the most, by drawing while a frame leaves |
-| descriptor chains the DMA follows with register changes between them (S3, SPI2) | yes, segmented transfers | no | 150 | with the queue |
-| 80 MHz | yes, for transmit | yes, for transmit. A read stops at what the ESP32's pins allow | 0 | yes |
-| reads at 40 MHz and more with a slow device | dummy clocks in half duplex, `input_delay_ns` | the ESP32's own delay only | 40 | the delay fits in the spare bytes, the dummy clocks need the new call |
-| a DMA buffer in PSRAM (S3) | yes | copied through 512 B of internal memory | 80 | yes, nothing to change above |
-| slave mode | yes, another driver | no | 350 | **no**, and it is to be another header: a slave waits, it does not own a bus |
-| SPI1, shared with the flash | yes, with the flash driver's locks | refused | - | not wanted: every fetch from flash waits behind it |
-
-| SD card: the hardware can | ESP-IDF's driver | ours | to add | Room |
-| --- | --- | --- | --- | --- |
-| 25 MHz in SPI mode, 50 MHz after CMD6 | 20 MHz by default, 40 MHz after CMD6 | the same rates. CMD6 is written and tested on the simulator, no board asks for more than 20 MHz | 0, a rate per board to try | yes |
-| SD bus, 1 and 4 bits (ESP32, S3, P4) | yes | ESP-IDF's, Guition only | 700 for the controller, 150 in `sd_card.c` | **partly**: a 128-bit answer (CID, CSD) has no field, the card has no relative address, the host has no call for the bus width |
-| UHS-I, SDR50 to SDR104, at 1.8 V (P4) | yes | no | 300 | **no**: the host needs calls for the voltage and for the choice of the sampling point |
-| DDR50 | yes | no | 40 once UHS is there | no, the same calls |
-| eMMC, 8 bits | yes | no | 250 | **no**: another identification and an 8-bit width; reading and writing are the same commands |
-| SDIO (a radio on the SD bus) | yes | no | 400 | **no**, and it is to be another file: CMD52 and CMD53 on the same host |
-| the card's own erase of a range before a long write (ACMD23) | no | no | 20 | yes |
-| cards above 2 TB (SDUC) | no | no | 30 | the sector number is 64 bits in the calls, 32 in a command: one more command |
-
-What ours does and ESP-IDF's did not: every wait has a bound and gives the CPU back, a cut command is recovered without the card being taken out, a failed read or write says which command and why, and a bus shared by a display and a card has one owner with a time limit.
+One rule of the ESP32 comes from the M5Stack Core: a DMA channel selected while the controller sends from its own buffer fails every receive after it, until the DMA is reset. The channel is therefore selected for DMA transfers only.
 
 ### What is still ESP-IDF's, and what removes it
 
@@ -503,3 +483,174 @@ This stage is not the end: each line below is temporary.
 | `spi_master` on the C3 and the P4 | `hal_spi_idf.c` | their GDMA, and the P4's cache write-back, in `ll_spi_xfer.h` |
 | the SDMMC controller, ESP-IDF's card protocol and the LDO on the Guition | `sd_slot_sdmmc.c` | a `duneos_sd_host_t` for the controller, the identification of a card in SD mode in `sd_card.c`, a driver of the LDO |
 | FatFS's port (`ff_diskio_*`, its locks) | `vfs_fat.c` | FatFS of our own in `third_party/` |
+
+## What ours lacks, and does better
+
+Read on 2026-12-26 from the code at 6ccba02d, the public headers and `soc_caps.h` of ESP-IDF 6.1.1, the reference manuals (ESP32 5.9, ESP32-S3 1.8, ESP32-P4 1.0) and the RP2350 datasheet. Nothing was run on a board. Sizes are estimates in lines of C, tests apart. "Room" is the smallest change to a contract that has no place for the function; without it, the contract is enough.
+
+### I2C
+
+The RP2350 port has no I2C yet. Its hardware: 2 controllers, 1 Mbit/s, slave, DMA, 10-bit addresses as a master.
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Write, read, write then read, probe | all | yes | yes, `/dev/i2c-0` | none |
+| Any list of messages with repeated STARTs | all | two write buffers, or a command list | write then read only. Any other `I2C_RDWR` list is cut by a STOP, and another task can slip in between, though `i2c_ioctl.h` promises neither | 120: chips that need one transaction. Room: `duneos_hal_i2c_transfer(h, msgs, n)` in `hal_i2c.h` |
+| Time a device may hold SCL low | ESP32 13 ms, S3 and P4 far more | per device | 2 ms, fixed; then `EIO` | 25: slow sensors. Room: a call in `hal_i2c.h`; Linux has `I2C_TIMEOUT` |
+| 10-bit addresses | all | yes | no, and `I2C_M_TEN` is ignored instead of refused | 40; the refusal is 3 lines. Room: a flag beside the address |
+| Second bus | 2 on each chip | yes | the HAL takes a port; only the T-Watch's touch driver uses it, no `/dev/i2c-1` | 80, 330 B of heap per bus declared: two devices with one address. Room: `i2c_bus.c` and `drv_i2c.c` know bus 0 alone |
+| Slave | all; S3 and P4 can hold the clock | yes | no | 350, 300 B: the board as a sensor of a Raspberry Pi. Room: a new header, a new node |
+| Transfers without waiting | all, by interrupt | yes, "experimental" | no; the calling thread sleeps, the CPU is free | not needed: a thread does it |
+| Fast mode plus, 1 Mbit/s | RP2350 only; the three ESP manuals stop at 400 kbit/s | no | `freq_hz` is free | comes with the RP2350's driver |
+| SMBus, PEC | software | no | `sdk/i2c`, PEC included | alert: a GPIO edge and a read at 0x0C, an app can do it today |
+| Low-power I2C | S3 (ULP), P4 | yes | no | with the ULP |
+
+**Better:** no registration per device; a bus held low says `ETIMEDOUT` in the kernel, not "invalid response"; 328 B of heap against 1708 (computed, Core).
+
+### GPIO
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| In, out, pulls, edges | all | yes | yes, Linux's `/dev/gpiochip0` | none |
+| Interrupt by level | all | yes | HAL yes, app no, as Linux | none |
+| Open drain | ESP chips; RP2350 by switching the output enable | yes | no: `ENOTSUP`, and the HAL turns it off | 25: 1-Wire, DHT22, shared reset or alert lines. Room: a third value of `duneos_gpio_dir_t`, and `set_dir` in `gpio_v2.h` takes it |
+| Debounce | software | no | `board.yaml` buttons only; `ENOTSUP` for an app | 60, 64 B: any button or reed switch. Linux's attribute is already in the header |
+| Glitch filter | S3, P4: under two clocks; P4: 8 more with a chosen window | yes | no | 40: long wires. Too short for a button. Room: a HAL call |
+| Several lines at the same instant | all, by mask | only through dedicated GPIO | one line after the other | 40: parallel displays, stepper coils. Room: `duneos_hal_gpio_write(mask, bits)` and one entry in `gpio_v2_chip_ops_t` |
+| Drive strength | ESP 4 steps (S3: 5 to 40 mA), RP2350 4 steps and slew rate | yes | no; reset value | 30: long LED strips, less noise. Linux has no call for it: `board.yaml` |
+| Level held through a sleep or a reset | ESP chips | yes | no | 40: a relay or a supply that must not drop. Goes with PWR-03. Room: `hal_gpio.h` |
+| Wake from deep sleep | ESP32 18 pins, S3 22, P4 16 | several pins | one pin, from `board.yaml`, and a timer | 40: a motion sensor that wakes the board. Room: `duneos_hal_sleep_arm_pin()` clears the pin before it |
+| Dedicated GPIO, CPU instructions | S3, P4: 8 in, 8 out per core; RP2350 its own | yes | no | 150: bit-banging above 1 MHz; RMT, SPI, PIO do it better |
+| Event matrix (ETM) | P4 | yes | no | 200: a pin that starts a capture with no CPU |
+
+**Better:** one interface for native pins and I2C expanders, `select()` on edges stamped in the interrupt, lines owned by the request and given back when the app dies, no RAM until the first interrupt.
+
+### UART
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| 5 to 8 bits, parity, stop bits, free rate | all | yes | yes, termios | none |
+| Wait for data with `select()`, read what is there | software | yes | no: `/dev/uart*` always looks readable; `VMIN`, `VTIME` and `O_NONBLOCK` do nothing. On the ESP chips a read returns when the buffer is full or after 100 ms of silence, on the RP2350 with the first bytes | 60: every GPS, radar, modem; `radar` keeps a thread for it. Room: a notify function in `duneos_hal_uart_config_t`, called by the interrupt |
+| Lost bytes and bad characters | flags on all | events | the FIFO is emptied in silence | 40, 16 B: anyone who debugs a link. Room: a counters call; Linux has `TIOCGICOUNT` |
+| Receive buffer | - | chosen | 256 B, 22 ms at 115200; `rx_buf_size` exists, `drv_uart.c` passes 0, the RP2350 ignores it | 10, the RAM asked for. Room: `board.yaml` |
+| RTS/CTS | all | yes | `CRTSCTS` refused: no pins | 40: GSM modems, Bluetooth modules. Room: two pins in `duneos_hal_uart_config_t` and `board.yaml` |
+| RS-485 half duplex | ESP chips: DTR drives the transceiver by itself (ESP32: says ESP-IDF's guide, not its manual); RP2350 by software | yes; RTS from an interrupt, and DTR | no. The Guition's port works, its transceiver turns alone | 50: Modbus meters, relays, pumps. Room: a `de` pin, a mode in `duneos_hal_uart_line_t`; Linux has `TIOCSRS485` |
+| Break | all | yes | `TCSBRK` 0 is refused: `termios_dev.c` says no port can, the hardware does | 25: DMX512 lights, LIN. Room: `duneos_hal_uart_break(h, bits)` |
+| Inverted lines | ESP chips in the UART, RP2350 in the pad | yes | no | 15: S.BUS radio receivers, some meters. Room: a flag in the configuration; `board.yaml`, Linux has no call |
+| Ports beyond 0 and 1 | ESP32, S3: 3; P4: 5; RP2350: 2 | yes | HAL yes, `drv_uart.c` names two | 40: a third serial device |
+| DMA | all; ESP-IDF has none for the ESP32 | S3, P4 | no; one interrupt per 64 bytes | 250, 1 to 4 KB: logs above 1 Mbaud. Behind the same calls |
+| Rate found by itself | ESP chips | yes | no | 80: "what speaks on this pin?" |
+| Wake on data | ESP chips, light sleep | yes | no | 60, with PWR-02 |
+| XON/XOFF, character pattern, IrDA | ESP chips (IrDA to 115200) | yes | no | 40 each |
+| Low-power UART | P4 | yes | no | with the ULP |
+
+**Better:** the interrupt comes with 1.4 ms of room at 460800 baud, not 0.17; a log line and a shell line never mix; Linux's termios; 616 B of heap against 1732 (computed, Core).
+
+### PWM
+
+Ours is one output, for the backlight. No app reaches it, but through the brightness. The RP2350 port has none.
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Outputs, frequencies | ESP32 16 and 8, S3 and P4 8 and 4; RP2350 two per slice, 8 or 12 slices | all | 1 and 1 | 300, 16 B per output: servos, motors, buzzer, LEDs. Room: `hal_pwm.h` has no handle: `open(gpio, period, polarity)`, `apply(h, period, duty)`, `close(h)` |
+| Resolution | S3 14 bits, ESP32 and P4 20, RP2350 16 | chosen | 10 bits, fixed: 19.5 us at 50 Hz, about 2 degrees of a servo | in the 300: the best the frequency allows |
+| Phase, inversion | all | yes | no | 20: LEDs that do not switch together |
+| Fade by hardware | ESP chips; P4 along a curve of 16 pieces | yes | no | 100: smooth LEDs and backlight with no CPU. Room: `fade(h, duty, ms)` |
+| High-speed half of the ESP32 | ESP32: a new frequency waits for the end of the cycle by itself | yes | no; low-speed half only | in the 300, as 8 more outputs |
+| Counted pulses | S3, P4 | yes | no | 40: stepper motors; RMT and MCPWM do it better |
+| Running in light sleep | ESP chips | yes | no | 30, with PWR-02 |
+
+**Better:** no heap; a wait for the ESP32's last duty that ends after 10 ms instead of never.
+
+### ADC
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| One sample, raw and in millivolts | all; the RP2350 has no factory calibration | yes | ESP chips, `/sys/bus/iio`; the P4 on ESP-IDF's driver; the RP2350 not at all | P4: 60, LL-2's second half. RP2350: 80, temperature included |
+| Input range (attenuation) | ESP chips, 4 ranges | yes | HAL yes; `drv_iio_adc.c` always takes the widest | 30: small signals, shunts, thermistors. Room: Linux's `in_voltageC_scale` and its `_available` list |
+| Mean of several samples | software | no | no | 15: every ADC here is noisy. Linux's `oversampling_ratio` |
+| Pins offered | S3 20 channels, ESP32 18, P4 14 | all | the battery's and those of `pin_groups` | bspgen only: `board.yaml` names other free pins |
+| Speed of one reading | - | the channel stays open | each read of a pin of a group opens the channel and builds its calibration again | 20, 30 B per channel, to keep it open |
+| Sampling at a fixed rate, DMA | ESP32 2 MHz, S3 and P4 83 kHz, RP2350 500 kHz | yes | no | 400, 4 KB while open: scope, sound, current. Room: a second header (start, read, stop) and Linux's `/dev/iio:deviceN` |
+| Filters, thresholds | S3, P4 | S3 only: switched off for the P4 in 6.1.1 | no | 80 after the previous row: an alarm with no CPU |
+| ADC that wakes the board | ESP32, S3 by the ULP; P4 alone, on a level or a change | ULP | no | with PWR-03 |
+
+**Better:** any number of readers, each with its range; a dead ADC gives `ETIMEDOUT` after 1 ms, not a frozen board; a voltage is one `cat`.
+
+### SPI
+
+Read on 2026-12-27, from the code of the branch that put SPI and the SD card on the registers. The RP2350 has its own `hal_spi_kernel.c`.
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Full duplex, modes 0 to 3, several devices on a bus, a chip select held over several transfers | all | yes; to hold the select takes a wait with no limit | yes, `/dev/spidev`; the bus is held with a time limit, in the kernel only | none for the kernel; RP2350: 25 lines to hold the bus |
+| Command, address and dummy phases, half duplex | ESP chips | yes | no; the caller sends them as data, which is enough for one line | with the next row |
+| 2, 4 and 8 data lines | ESP32, SPI3 of the S3: 4; SPI2 of the S3: 8; RP2350: by PIO | yes | one line each way | 150: QSPI panels, external flash and PSRAM. Room: the bus has three pins, `transfer` no line count and no phases: one more call with them, and pins whose zero does not mean GPIO0 |
+| Several transfers in flight | all, by DMA | a queue per device | one, the caller sleeps | 120: draw while a frame leaves. Room: a start and a wait in `hal_spi.h` |
+| Register changes chained by the DMA | SPI2 of the S3, P4 | yes | no | 150, after the previous row |
+| 3 wires, LSB first, select active high | ESP chips | yes | no: `EINVAL`, as `spidev.h` says | 40: small panels, some sensors. The device configuration has 3 spare bytes |
+| Select driven by the controller, setup and hold clocks | ESP chips | yes | a GPIO, so as many devices as pins | 60: a slow chip that needs a pause after its select. Same spare bytes |
+| 16-bit words, high byte first | ESP32, RP2350 | by the caller | RP2350 | 20 on the ESP32; the S3 has no such register |
+| Fast reads from a slow device | ESP chips: a later sampling point, dummy clocks | yes | the ESP32's delay for its own pins | 40: 40 MHz reads. Same spare bytes; the dummy clocks go with the phases |
+| DMA straight from PSRAM | S3, P4 | yes | copied through 512 B | 80: framebuffers in PSRAM. Behind the same calls |
+| Slave | all | another driver | no | 350: the board as a peripheral of another. Room: a new header, a slave does not own a bus |
+| SPI1, the flash's own | ESP chips | yes, under the flash's lock | refused | not wanted: every fetch from flash waits behind it |
+
+**Better:** a transfer that does not end gives `ETIMEDOUT` and a clean controller; short transfers skip the DMA, so a frame sent 32 B at a time takes 35 % of the time on the CardPuter and 56 % on the Core; a bus shared by a panel and a card has one owner at a time.
+
+### SD card
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Read, write, erase, eject and put back, on SPI | all | yes | yes | none |
+| 50 MHz after CMD6 | the card, and the pins of the board | 40 MHz | written, tested on a simulated card; no board asks for more than 20 MHz | 0: a rate per board to try. A field of `board.yaml` exists |
+| SD bus of 1 and 4 lines | ESP32, S3, P4; RP2350 by PIO | yes | the Guition only, on ESP-IDF's driver | 850: 4 to 8 times the speed on the Guition and the two RP2350 boards. Room: `duneos_sd_cmd_t` has no field for a 128-bit answer, `duneos_sd_card_t` none for the card's address, `duneos_sd_host_t` no call for the width |
+| UHS-I at 1.8 V: SDR50, SDR104, DDR50 | P4 | yes | no | 340, after the previous row: video, long captures. Room: two calls in the host, voltage and sampling point |
+| eMMC, 8 lines | ESP32, S3, P4 | yes | no | 250: a board with soldered storage. Reading and writing are the same commands, the identification is another |
+| SDIO | ESP32, S3, P4 | yes | no | 400: a radio on the SD bus. Room: a new file on the same host |
+| Blocks erased ahead of a long write (ACMD23) | the card | no | no | 20: steadier captures. Behind the same calls |
+| Cards above 2 TB | the card | no | no | 30: the calls carry 64 bits, a command 32 |
+
+**Better:** every wait has a limit and gives the CPU back; a command cut in the middle is recovered without taking the card out; a failure says which command and what the card answered; half the flash.
+
+### In what order
+
+**Soon: a tinkerer meets it**
+
+1. UART, `select()` and reads that return what is there: every serial module, and the two chip families disagree today.
+2. PWM, several outputs at full resolution: servos, motors, buzzer; the spider robot waits for it.
+3. GPIO, open drain and debounce: the DS18B20, the DHT22 and any button.
+4. ADC, range and mean: the first analogue sensor gives noise without them.
+5. UART, RS-485 and RTS/CTS pins: Modbus and modems, cheap adapters.
+6. I2C, message lists, `I2C_TIMEOUT`, unknown flags refused: the header promises more than the code does.
+7. UART, lost bytes counted, buffer size from `board.yaml`: a loss is invisible today.
+8. UART, break: 25 lines for DMX512 and LIN.
+
+**Plan it**
+
+- GPIO: several lines at the same instant; better than ESP-IDF for 40 lines.
+- GPIO: hold, and several wake pins; ADC and UART wake-up; low-power I2C and UART: one subject with PWR-02, PWR-03 and the ULP.
+- ADC: fixed rate with DMA, then filters and thresholds: already step 1 of "Acquisition and instruments"; ours could offer the P4 what ESP-IDF does not.
+- I2C: second bus, when a board has the pins; slave, when an app wants it.
+- PWM: fade by hardware, after the outputs.
+- UART: third port, inverted lines, rate found by itself, DMA: each opens a family of uses, none blocks one.
+- GPIO: drive strength, glitch filter: a board needs them, not an app.
+- RP2350: I2C, PWM, ADC, with its port.
+- SD bus of 4 lines, on the P4 and by PIO on the RP2350, then UHS-I: the largest gain in speed left, and what removes ESP-IDF's last SD code.
+- SPI: transfers in flight, then 4 lines: the display gains first.
+
+**Leave it**
+
+- I2C 10-bit addresses: almost no device; refusing them is enough.
+- I2C without waiting: a thread does it, and ESP-IDF calls its own experimental.
+- Dedicated GPIO, ETM: RMT, SPI, PIO and the masks above cover the need.
+- UART XON/XOFF, patterns, IrDA: rare, or done by the app.
+- PWM counted pulses: MCPWM or RMT, when a stepper comes.
+- SPI slave, eMMC, SDIO, cards above 2 TB: no board and no app asks.
+
+### For the owner to choose
+
+1. **PWM's face.** ADR 021 (2026-06) wants `/dev/pwmchip0` because there was no `/sys`; there is one now, and Linux's is `/sys/class/pwm/pwmchip0`. Proposed: `/sys`, with the outputs named in `board.yaml`. Against it: period and duty are two writes, not one.
+2. **ADC capture's name.** `project/roadmap/apps.md` says `/dev/adc*`; the readings are already in `/sys/bus/iio`, whose capture node is `/dev/iio:deviceN`. Proposed: Linux's.
+3. **New `board.yaml` fields:** `uart:` `rts_pin`, `cts_pin`, `de_pin`, `rx_buffer`; `pwm:` a list of outputs; free ADC pins.
+4. **New Linux ioctls:** `TIOCSRS485`, `TIOCGICOUNT`, `FIONREAD` on a UART, `I2C_TIMEOUT`.

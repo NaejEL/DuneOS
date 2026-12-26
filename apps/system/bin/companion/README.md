@@ -69,7 +69,7 @@ Each refusal has its own message and exit status, and sends nothing to the chip.
 | not confirmed | no `yes` and no `--yes` |
 
 `--force --reason "WHY"` lifts the downgrade and no-recovery refusals only, and the
-reason is logged ([`klog`](../klog/README.md) and `/sd/var/log/companion.log`). It never lifts a
+reason is logged ([`dmesg`](../dmesg/README.md) and `/sd/var/log/companion.log`). It never lifts a
 wrong chip, hash or version.
 
 The exit status is `0` when done, `1` when the update failed, `2` for bad usage, and
