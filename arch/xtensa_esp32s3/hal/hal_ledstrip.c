@@ -10,6 +10,7 @@
 #include "ll_rmt.h"
 
 #include <errno.h>
+#include <stdlib.h>
 
 /* An RMT word: two runs, each a 15-bit duration and a level. */
 #define RUN(level, ticks)    (((uint32_t)(level) << 15) | (uint32_t)(ticks))
@@ -23,7 +24,8 @@ typedef struct {
     uint32_t       one, zero, latch;
 } strip_hw_t;
 
-static strip_hw_t s_hw[DUNEOS_HAL_LEDSTRIP_MAX];
+/* Made at the claim: a strip nobody drives costs a pointer. */
+static strip_hw_t *s_hw[DUNEOS_HAL_LEDSTRIP_MAX];
 
 /* One symbol per bit, most significant bit first, then one that holds the line low for the latch.
  * They are made as the hardware drains, so no frame-sized symbol array exists. */
@@ -46,16 +48,23 @@ static size_t strip_fill(void *arg, uint32_t *symbols, size_t room, bool *done)
 int duneos_hal_ledstrip_claim(unsigned id, int pin, unsigned chip)
 {
     if (id >= DUNEOS_HAL_LEDSTRIP_MAX || pin < 0) return -EINVAL;
-    strip_hw_t *hw = &s_hw[id];
-    if (hw->out.blocks) return -EBUSY;
+    if (s_hw[id]) return -EBUSY;
 
     ledstrip_timing_t t;
     int rc = ledstrip_timing((ledstrip_chip_t)chip, LEDSTRIP_RMT_RES_HZ, &t);
     if (rc != 0) return rc;
+    strip_hw_t *hw = calloc(1, sizeof(*hw));
+    if (!hw) return -ENOMEM;
     hw->one   = SYMBOL(RUN(1, t.t1h), RUN(0, t.t1l));
     hw->zero  = SYMBOL(RUN(1, t.t0h), RUN(0, t.t0l));
     hw->latch = SYMBOL(RUN(0, t.latch), RUN(0, 0));
-    return ll_rmt_out_open(&hw->out, pin, LEDSTRIP_RMT_RES_HZ, 1);
+    rc = ll_rmt_out_open(&hw->out, pin, LEDSTRIP_RMT_RES_HZ, 1);
+    if (rc != 0) {
+        free(hw);
+        return rc;
+    }
+    s_hw[id] = hw;
+    return 0;
 }
 
 static uint16_t span_us(uint64_t from, uint64_t to)
@@ -68,8 +77,8 @@ int duneos_hal_ledstrip_send(unsigned id, const uint8_t *wire, size_t len, uint3
                              duneos_hal_ledstrip_times_t *times)
 {
     if (id >= DUNEOS_HAL_LEDSTRIP_MAX || !wire || len == 0) return -EINVAL;
-    strip_hw_t *hw = &s_hw[id];
-    if (!hw->out.blocks) return -EINVAL;
+    strip_hw_t *hw = s_hw[id];
+    if (!hw) return -EINVAL;
 
     hw->bytes = wire;
     hw->bits  = (uint32_t)len * 8u;
@@ -93,6 +102,9 @@ int duneos_hal_ledstrip_send(unsigned id, const uint8_t *wire, size_t len, uint3
 int duneos_hal_ledstrip_release(unsigned id)
 {
     if (id >= DUNEOS_HAL_LEDSTRIP_MAX) return -EINVAL;
-    ll_rmt_out_close(&s_hw[id].out);
+    if (!s_hw[id]) return 0;
+    ll_rmt_out_close(&s_hw[id]->out);
+    free(s_hw[id]);
+    s_hw[id] = NULL;
     return 0;
 }
