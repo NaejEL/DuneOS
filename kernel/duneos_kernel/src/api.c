@@ -30,6 +30,7 @@
 #include "duneos/vfs_posix.h"
 #include "duneos/vfs_dispatch.h"
 #include "duneos/sd_admin.h"
+#include "duneos/tty_stdin.h"
 #include "duneos/section.h"
 
 #include "esp_system.h"
@@ -73,6 +74,7 @@ extern int *__errno(void);
  * ---------------------------------------------------------------------- */
 
 ssize_t duneos_read_safe_point(int fd, void *buf, size_t len);
+ssize_t duneos_read_term_point(ssize_t r);
 
 static int api_read(int fd, void *buf, size_t n)
 {
@@ -85,6 +87,8 @@ static int api_read(int fd, void *buf, size_t n)
     int stdio = duneos_supervisor_child_stdio(&fd, false);
     if (stdio > 0) return 0;
     if (stdio < 0) { errno = -stdio; return -1; }
+    ssize_t term;
+    if (fd == 0 && duneos_tty_stdin_read(buf, n, &term)) return (int)duneos_read_term_point(term);
     if (!sd_admin_fd_on_sd(fd)) return (int)duneos_read_safe_point(fd, buf, n);
     duneos_supervisor_io_enter();
     int r = (int)read(fd, buf, n);

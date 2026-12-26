@@ -12,6 +12,7 @@ idf_component_register(
          "platform.c"
          "vfs_esp.c"
          "console_log.c"
+         "jtag_port.c"
          "${DUNEOS_ROOT}/kernel/duneos_boot/duneos_boot.c"
     PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/kernel/duneos_boot/include"
     REQUIRES

@@ -12,6 +12,7 @@
 #include "duneos/lazy_sync.h"
 #include "duneos/osal.h"
 #include "duneos/sd_admin.h"
+#include "duneos/tty_stdin.h"
 #include "duneos/hal_random.h"
 
 #include <string.h>
@@ -1037,6 +1038,16 @@ ssize_t duneos_read_safe_point(int fd, void *buf, size_t len)
     return r;
 }
 
+/* The terminal's read of fd 0 ended with EINTR: the stop completes here, as for a /dev node. */
+ssize_t duneos_read_term_point(ssize_t r)
+{
+    if (r < 0 && errno == EINTR) {
+        duneos_supervisor_stop_point();
+        errno = EINTR;
+    }
+    return r;
+}
+
 /* Phase 20/22 — syscall wrappers with pointer validation */
 static ssize_t duneos_read(int fd, void *buf, size_t len)
 {
@@ -1045,6 +1056,8 @@ static ssize_t duneos_read(int fd, void *buf, size_t len)
     int stdio = duneos_supervisor_child_stdio(&fd, false);
     if (stdio > 0) return 0;
     if (stdio < 0) { errno = -stdio; return -1; }
+    ssize_t term;
+    if (fd == 0 && duneos_tty_stdin_read(buf, len, &term)) return duneos_read_term_point(term);
     if (!sd_admin_fd_on_sd(fd)) return duneos_read_safe_point(fd, buf, len);
     duneos_supervisor_io_enter();
     ssize_t r = read(fd, buf, len);

@@ -1,0 +1,116 @@
+# CAT-CTRLC-01 stage 1, AC14: Ctrl-C stops the foreground whoever reads, on the real serial line.
+# One session on the M5Stack Core (profile m5stack-core-default), over its serial line. Not for the
+# CardPuter: `cat` has no keyboard there and ends at once, so its steps would fail for that reason.
+#   python3 tools/dbt.py shell script tests/board/cat-ctrlc-uart.yaml --usb <port> --log cat-ctrlc-uart.log
+# `interrupt_after` types Ctrl-C (0x03) after that many seconds and the runner sends the status mark again
+# once the prompt is back. `send` types text into the running command after that many seconds, as a
+# person typing ahead or a PC that keeps sending. The `ping` step needs a network link (Wi-Fi up with an
+# address): without one `ping` ends at once with status 1 and the step fails for that reason, not for
+# a fault of Ctrl-C. Each command here waits for a key or for
+# time, so none of them ends by itself before the interrupt. Nothing touches /sd, /data, /dev/dsp
+# or a pin. The PC half is
+# tests/board/serial_rx_first_transfer.py (digests equal), then three cold boots with a clean klog and
+# the median of `free` at idle compared with the base image (within 128 B): see board-runs-pending.md.
+description: Ctrl-C stops cat, rb in mid-transfer (the line speed stays), sleep deep in a list and a loop, sleep with bytes arriving, ping, tail -f, a pipeline, a loop and a foreground beside a job, 20 times for cat, with status 130; what is typed ahead still runs; no forced stop in klog.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: repeat
+    count: 20
+    steps:
+    - kind: run
+      command: cat
+      status: 130
+      interrupt_after: 1
+  - kind: run
+    command: sleep 100
+    status: 130
+    interrupt_after: 2
+  - kind: run
+    command: sleep 100
+    status: 130
+    send:
+      after: 1
+      text: "x"
+      repeat: 4000
+    interrupt_after: 3
+  - kind: run
+    command: ping 192.0.2.1
+    status: 130
+    timeout: 30
+    interrupt_after: 3
+  - kind: run
+    command: echo line > /tmp/tailed
+    status: 0
+  - kind: run
+    command: tail -f /tmp/tailed
+    status: 130
+    interrupt_after: 2
+  - kind: run
+    command: sleep 3
+    status: 0
+    send:
+      after: 1
+      text: "echo ahead > /tmp/ahead\r"
+  - kind: run
+    command: cat /tmp/ahead
+    status: 0
+    expect:
+      - '^ahead$'
+  - kind: run
+    command: cd /tmp
+    status: 0
+  - kind: run
+    command: stty
+    status: 0
+    expect:
+      - 'speed 115200 baud'
+  - kind: run
+    command: cat | wc
+    status: 130
+    interrupt_after: 1
+  - kind: run
+    command: while true; do sleep 1; done
+    status: 130
+    interrupt_after: 3
+  - kind: run
+    command: echo a; while true; do sleep 100; done; echo b
+    status: 130
+    interrupt_after: 2
+  - kind: run
+    command: echo deep-ok
+    status: 0
+    expect:
+      - '^deep-ok$'
+  - kind: run
+    command: sleep 15 &
+    status: 0
+  - kind: run
+    command: cat
+    status: 130
+    interrupt_after: 1
+  - kind: run
+    command: jobs
+    status: 0
+    expect:
+      - 'sleep'
+  - kind: run
+    command: cat &
+    status: 0
+  - kind: run
+    command: echo ok
+    status: 0
+    expect:
+      - '^ok$'
+  - kind: run
+    command: sleep 16
+    status: 0
+  - kind: run
+    command: echo after
+    status: 0
+    expect:
+      - '^after$'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|forced after'

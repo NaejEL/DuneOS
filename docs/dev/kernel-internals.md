@@ -255,7 +255,7 @@ task before unloading its code.
 
 #### Stopping an app (ADR 060)
 
-`kill` and `killall`, `stop` and `restart`, `duneos_child_stop` (Ctrl-C) and the stop of a dead
+`kill` and `killall`, `stop` and `restart`, `duneos_child_stop` (Ctrl-C on a serial console is taken by the kernel's terminal, `duneos/tty.h`: one static `duneos_tty_t` claimed with `TIOCSCTTY`, a pure `n_tty` line discipline, the owner's wait answering `-EINTR` once, and fd 0 of a foreground child routed to it) and the stop of a dead
 parent's child do **not** post a forced exit. They mark the slot `stop_pending` and wake the
 task through its devfs select registration. The exported `select`, `usleep`, `sleep`,
 `nanosleep` and `duneos_recv` are kernel wrappers (`symbols.c`, `duneos_recv` in

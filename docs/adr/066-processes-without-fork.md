@@ -29,3 +29,7 @@ DuneOS has no MMU, so no `fork()`, and the foreground-child primitive of [059](0
 ## Addendum - the shell's `&` (SHELL-RUN-01)
 
 `cmd &` is `duneos_spawn` without a wait: the child belongs to the shell that read the line, counts against `DUNEOS_CHILD_PER_PARENT`, and is collected by `waitpid` from `wait` or at the next prompt. `$!` is its pid. `posix_spawnp` looks the name up in the caller's `PATH`, else `/bin:/sd/bin:/sd/apps`.
+
+## Addendum 2026-12-25: Ctrl-C and the terminal
+
+The child table answers a role for a task: owner, foreground (the owner's non-background running children and what they started), job, or foreign (a child of another shell). The terminal reads it to decide who may read the console and whom Ctrl-C stops ([ADR 087](087-terminal-line-discipline.md)).

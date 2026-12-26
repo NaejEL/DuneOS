@@ -4,9 +4,10 @@ The payloads of qemu.py boot one app and read what it prints. This one boots the
 uart_shell as the board's service and drives it over the serial line from the PC, the way the
 M5Stack Core is driven: the prompt, `stty`, an XMODEM/YMODEM `rb` of 5000 and 70000 bytes at 460800
 and at 115200 baud with the digests compared, 4000 bytes of input nobody asked for, and Ctrl-C
-over `tail -f`. A command that reads the console itself (`cat` with no file) is not driven: the shell's
-own Ctrl-C poll races it for the bytes, so what it receives is not deterministic. Losing a byte or the
-prompt on that line is the regression it exists for.
+over `tail -f`. Since the kernel owns the console as a terminal (ADR 087) a command that reads it
+(`cat` with no file) is driven too: Ctrl-C ends `cat` twenty times in a row with status 130, ends
+`sleep 100` under 4000 bytes of input, a pipeline and a loop, leaves a job running, and what is typed
+during `sleep 3` runs after it. Losing a byte or the prompt on that line is the regression it exists for.
 
 It needs the board's main task stack to hold a service start (boards/esp32s3-qemu*/board.yaml
 `main_task_stack: 5120`, as the physical boards declare), the efuse image `idf.py qemu` writes into the
@@ -28,11 +29,14 @@ from pathlib import Path
 from . import xymodem
 from .constants import DUNEOS_ROOT
 
-APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail")  # cat: `cat /proc/meminfo`
+APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail", "sleep", "wc")
+PSRAM_APPS = ("sh",)   # a board with PSRAM runs `while` and `for` through /bin/sh
+PROMPT_S = 3.0         # every Ctrl-C step ends at a prompt within this
 BOOT_S = 90.0
 CMD_START_S = 8.0
 RB_BAUDS = (460800, 115200)
 RB_FILES = ((1, 5000), (2, 70000))
+CONTROL_BYTES = (0x03, 0x04, 0x0D, 0x11, 0x13, 0x15, 0x7F)   # Ctrl-C, Ctrl-D, CR, XON, XOFF, Ctrl-U, DEL: all data to rb
 
 
 class _Port:
@@ -83,13 +87,14 @@ def _command(port: _Port, text: str, seconds: float = 15.0) -> bytes:
     return out
 
 
-def _stage_image(board: str, build_dir: Path, plugin, arch, cpu, board_cfg) -> Path:
+def _stage_image(board: str, build_dir: Path, plugin, arch, cpu, board_cfg, psram_mb: int = 0) -> Path:
     from .builder import build_single
     from .flashimg import cmd_flashimg
     from .qemu import _write_flash_image
 
     tc = plugin.find_compiler(arch, cpu)
-    for app in APPS:
+    apps = APPS + (PSRAM_APPS if psram_mb else ())
+    for app in apps:
         base = DUNEOS_ROOT / "apps" / "system"
         path = base / app if app == "uart_shell" else base / "bin" / app
         if not build_single(path, plugin, arch, cpu, board_cfg, tc).built:
@@ -105,10 +110,52 @@ def _stage_image(board: str, build_dir: Path, plugin, arch, cpu, board_cfg) -> P
     a.image_only = True
     a.no_init = False
     a.out_dir = build_dir
-    a.profile = {"name": "qemu-shell", "board": board, "apps_flash": list(APPS),
+    a.profile = {"name": "qemu-shell", "board": board, "apps_flash": list(apps),
                  "init_flash": [{"path": "/bin/uart_shell.dap", "restart": "always"}]}
     cmd_flashimg(a)
     return _write_flash_image(build_dir, board, build_dir / "sysbin.bin", "shell")
+
+
+def _status(port: _Port) -> bytes:
+    return _command(port, "echo $?", 5)
+
+
+def _interrupt(port: _Port, failures: list[str], label: str, started: str, typed: bytes = b"",
+               wait: float = 1.0) -> None:
+    """Type `started`, then `typed`, wait, press Ctrl-C: a prompt within PROMPT_S and status 130."""
+    port.write(started.encode() + b"\r")
+    time.sleep(CMD_START_S / 4)
+    if typed:
+        port.write(typed)
+    time.sleep(wait)
+    port.write(b"\x03")
+    seen = _until(port, b"^C", PROMPT_S)          # the redraw of the typed line holds a prompt already
+    if b"^C" not in seen or b"]$ " not in seen.split(b"^C", 1)[1] + _until(port, b"]$ ", PROMPT_S):
+        failures.append(f"{label}: no prompt within {PROMPT_S:g} s of Ctrl-C")
+        _until(port, b"]$ ", 10)
+        return
+    if b"130" not in _status(port):
+        failures.append(f"{label}: status is not 130")
+
+
+def _ctrl_c_scenarios(port: _Port, failures: list[str]) -> None:
+    for i in range(20):
+        _interrupt(port, failures, f"cat #{i + 1}", "cat", b"some text")
+    _interrupt(port, failures, "sleep 100 under input", "sleep 100", b"x" * 4000)
+    _interrupt(port, failures, "cat | wc", "cat | wc", b"line")
+    _interrupt(port, failures, "while loop", "while true; do sleep 1; done")
+    _command(port, "sleep 60 &")
+    _interrupt(port, failures, "cat beside a job", "cat")
+    if b"sleep" not in _command(port, "jobs"):
+        failures.append("jobs: the background sleep is gone after Ctrl-C")
+    _command(port, "kill %1")
+    _command(port, "cat &")
+    if b"\r\nok\r\n" not in _command(port, "echo ok"):
+        failures.append("cat &: `echo ok` is not answered")
+    port.write(b"sleep 3\recho ahead\r")
+    out = _until(port, b"ahead\r\n", 10)
+    if b"ahead" not in out:
+        failures.append("typed during sleep 3: `echo ahead` never ran")
 
 
 def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
@@ -119,7 +166,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
 
     print("\nShell session: uart_shell over the serial line…")
     try:
-        image = _stage_image(board, build_dir, plugin, arch, cpu, board_cfg)
+        image = _stage_image(board, build_dir, plugin, arch, cpu, board_cfg, psram_mb)
     except RuntimeError as exc:
         return EXIT_BUILD, str(exc)
     efuse = build_dir / "qemu_efuse.bin"
@@ -168,6 +215,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
 
         for baud in RB_BAUDS:
             files = [(f"f{seed}_{baud}.bin", random.Random(seed).randbytes(n)) for seed, n in RB_FILES]
+            files.append((f"ctl_{baud}.bin", bytes(CONTROL_BYTES) * 40 + random.Random(3).randbytes(300)))
             port.write(f"cd /data && stty {baud} && rb -y; stty 115200\r".encode())
             result = xymodem.Sender(port).send_batch(files)
             if result.failed:
@@ -192,6 +240,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         if b"]$ " not in _until(port, b"]$ ", 10):
             failures.append("Ctrl-C over tail -f: no prompt within 10 s")
         expect("after tail", _command(port, "echo after-tail"), b"after-tail\r\n")
+        _ctrl_c_scenarios(port, failures)
     finally:
         proc.kill()
         proc.wait()
@@ -203,7 +252,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         for line in failures:
             print(f"  [FAIL] {line}")
         return EXIT_ASSERT, "; ".join(failures)[:400]
-    print("  [ ok ] prompt, stty, rb x2 at two rates with equal digests, a flood, Ctrl-C over tail")
+    print("  [ ok ] prompt, stty, rb x2 at two rates with equal digests, a flood, Ctrl-C over tail, cat, sleep, a pipeline and a loop")
     return 0, ""
 
 

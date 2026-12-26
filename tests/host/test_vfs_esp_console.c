@@ -63,8 +63,14 @@ int duneos_hal_uart_console_wait(uint32_t ms)
     return g_wait_up;
 }
 
+static int g_jtag_owned, g_jtag_reads, g_jtag_ioctls, g_jtag_waits;
+int duneos_tty_jtag_read(void *b, size_t n) { (void)b; (void)n; g_jtag_reads++; return g_jtag_owned ? 5 : -ENXIO; }
+int duneos_tty_jtag_ioctl(int c, void *a) { (void)c; (void)a; g_jtag_ioctls++; return g_jtag_owned ? 0 : -ENXIO; }
+int duneos_tty_jtag_wait(uint32_t ms) { (void)ms; g_jtag_waits++; return g_jtag_owned ? 1 : -ENXIO; }
+
 static void reset(void)
 {
+    g_jtag_reads = g_jtag_ioctls = g_jtag_waits = 0;
     g_real_reads = g_real_writes = g_real_selects = g_hal_reads = g_hal_writes = 0;
     g_wait_calls = 0;
     g_hal_enodev = 0;
@@ -180,8 +186,51 @@ static void test_select(void)
     CHECK_INT(g_wait_calls, 0);
 }
 
+static void test_the_jtag_port(void)
+{
+    reset();
+    int j = s_console_backend.open(NULL, "/dev/usbserjtag", O_RDWR, 0);
+    int sec = s_console_backend.open(NULL, "/dev/secondary", O_RDWR, 0);
+    int other = s_console_backend.open(NULL, "/dev/uart/1", O_RDWR, 0);
+    char b[8];
+
+    /* nobody claimed it: ESP-IDF's file serves every call, as before */
+    g_jtag_owned = 0;
+    CHECK_INT(s_console_backend.read(NULL, j, b, sizeof b), 0);
+    CHECK_INT(g_real_reads, 1);
+    CHECK_INT(s_console_backend.ioctl(NULL, j, 0x5401, b), 0);
+
+    /* claimed: the terminal serves the reads, the ioctls and the waits of both files */
+    g_jtag_owned = 1;
+    CHECK_INT(s_console_backend.read(NULL, j, b, sizeof b), 5);
+    CHECK_INT(s_console_backend.read(NULL, sec, b, sizeof b), 5);
+    CHECK_INT(s_console_backend.ioctl(NULL, sec, 0x540E, NULL), 0);
+    fd_set r;
+    struct timeval tv = { 0, 100000 };
+    FD_ZERO(&r);
+    FD_SET(j, &r);
+    CHECK_INT(s_console_backend.select(NULL, j + 1, &r, NULL, NULL, &tv), 1);
+    CHECK(FD_ISSET(j, &r));
+    CHECK_INT(g_real_reads, 1);
+
+    /* a file that is not that port never reaches the terminal */
+    int before = g_jtag_reads;
+    s_console_backend.read(NULL, other, b, sizeof b);
+    CHECK_INT(g_jtag_reads, before);
+
+    /* a closed handle is forgotten */
+    s_console_backend.close(NULL, j);
+    before = g_jtag_reads;
+    s_console_backend.read(NULL, j, b, sizeof b);
+    CHECK_INT(g_jtag_reads, before);
+    s_console_backend.close(NULL, sec);
+    s_console_backend.close(NULL, other);
+    g_jtag_owned = 0;
+}
+
 int main(void)
 {
+    test_the_jtag_port();
     test_the_handle_table();
     test_reads_and_writes_go_to_the_hal();
     test_select();

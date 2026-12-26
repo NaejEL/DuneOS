@@ -71,12 +71,19 @@ These are not apps, so they have no page of their own.
 
 ## Stop a command
 
-Press **Ctrl-C**. The prompt comes back.
+Press **Ctrl-C**. The prompt comes back, with `^C` shown once and status `130` in `$?`.
+
+On a serial console (`uart_shell`, `jtag_shell`) the system itself takes the key from the line, so it stops
+the running command whatever it is doing: a program waiting for input (`cat` with no file), `sleep`, a pipeline
+(`cat | wc`), a `while` loop. The command and the list, loop or script it was part of end together. A job started
+with `&` goes on, and what you type while a command runs waits for the next prompt.
 
 A command normally stops at once, and after one second at the latest. A program that catches `SIGINT` or
 `SIGTERM` runs its handler first, but if it does not stop within that second it is ended anyway.
 
-Ctrl-C does nothing in `g_shell` and in `jtag_shell`. Stop the command from another shell instead:
+Ctrl-C does nothing in `g_shell`. In the USB and telnet shells it stops a command that is printing or waiting
+for time. A command there never waits for typed input: a program that reads its input (`cat` with no file) gets
+end of file at once and ends by itself. From another shell, stop a command that Ctrl-C does not reach:
 
 ```text
 $ killall ping
