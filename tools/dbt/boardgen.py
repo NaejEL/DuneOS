@@ -92,6 +92,8 @@ def _input_dev_block(board: dict, lines: list[str]) -> None:
     if has_source(board):
         lines.append("/* ----- input device path ----- */")
         lines.append('#define DUNEOS_INPUT_DEV         "/dev/input/event0"')
+        if board.get("touch"):
+            lines.append("#define DUNEOS_HAVE_TOUCH        1")
         lines.append("")
 
 
@@ -132,6 +134,11 @@ def _input_block(board: dict, lines: list[str]) -> None:
     lines.append("")
 
 
+def _touch_owns(board: dict, i2c_id: int) -> bool:
+    touch = board.get("touch")
+    return i2c_id != 0 and isinstance(touch, dict) and touch.get("i2c_id") == i2c_id
+
+
 def _i2c_block(board: dict, lines: list[str]) -> None:
     i2c = board.get("i2c")
     if not i2c:
@@ -140,7 +147,8 @@ def _i2c_block(board: dict, lines: list[str]) -> None:
     # board.yaml schema: i2c: [{id: 0, ...}, ...] OR i2c: {id: 0, ...}
     if isinstance(i2c, list):
         for bus in i2c:
-            if isinstance(bus, dict) and "id" in bus:
+            # The kernel serves bus 0; another one belongs to the touch driver.
+            if isinstance(bus, dict) and "id" in bus and not _touch_owns(board, bus["id"]):
                 lines.append(f'#define DUNEOS_I2C{bus["id"]}_DEV         "/dev/i2c-{bus["id"]}"')
     elif isinstance(i2c, dict) and "id" in i2c:
         lines.append(f'#define DUNEOS_I2C{i2c["id"]}_DEV         "/dev/i2c-{i2c["id"]}"')

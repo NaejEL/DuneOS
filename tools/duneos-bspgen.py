@@ -185,6 +185,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       type: axp202     button (BACK, held MENU). Enables CONFIG_DUNEOS_DRV_AXP202.
       i2c_id: 0
       irq_pin: N
+  touch:               The touch screen, read by the kernel into /dev/input/event0. On a bus
+      type: ft6236     other than i2c 0 the driver owns the bus and apps get no node for it.
+      i2c_id: N
+      int_pin: N
   leds:
     - id: status | ...
       pin: N
@@ -306,7 +310,7 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "pin_groups", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    "power", "companions", "pmic",
+    "power", "companions", "pmic", "touch",
     # `lora`, `rfid` and `imu` are read by dbt's boardgen (the `radio`, `nfc`
     # and `imu` capabilities), not by bspgen
     "lora", "rfid", "imu",
@@ -1458,6 +1462,7 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_pin_groups(board, yaml_path)
     board_facts.imu(board)
     board_facts.pmic(board)
+    board_facts.touch(board)
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
     validate_companions(board, yaml_path)
@@ -2125,6 +2130,18 @@ def generate(board: dict) -> str:
         lines += ["/* ---------- Power chip ---------- */",
                   _define("DUNEOS_PMIC_IRQ_PIN", pmic["irq_pin"]), ""]
 
+    touch = board_facts.touch(board)
+    if touch:
+        bus = touch["bus"]
+        lines += ["/* ---------- Touch screen ---------- */",
+                  _define("DUNEOS_TOUCH_I2C_ID", touch["i2c_id"]),
+                  _define("DUNEOS_TOUCH_SDA_PIN", bus["sda_pin"]),
+                  _define("DUNEOS_TOUCH_SCL_PIN", bus["scl_pin"]),
+                  _define("DUNEOS_TOUCH_I2C_FREQ_HZ", bus.get("freq_hz", 400_000)),
+                  _define("DUNEOS_TOUCH_INT_PIN", touch["int_pin"]),
+                  "/* Quarter turns from the controller's axes to the screen's. */",
+                  _define("DUNEOS_TOUCH_TURNS", touch["turns"]), ""]
+
     # ----- Input topology (served by ioctl(INPUT_GET_TOPOLOGY)) -----
     lines += generate_input_topology(board)
 
@@ -2394,6 +2411,7 @@ def generate_input_topology(board: dict) -> list[str]:
 
     out = [header, _define("DUNEOS_INPUT_TOPOLOGY", 1),
            _define("DUNEOS_INPUT_HAS_KEYBOARD", 1 if topo["has_keyboard"] else 0),
+           *([_define("DUNEOS_INPUT_HAS_TOUCH", 1)] if topo.get("has_touch") else []),
            _define("DUNEOS_INPUT_N_KEYS", len(topo["keys"])),
            _define("DUNEOS_INPUT_N_AXES", len(topo["axes"]))]
 
@@ -2771,6 +2789,9 @@ def generate_sdkconfig_board(board: dict) -> str:
             lines.append("CONFIG_DUNEOS_DRV_INPUT_ENCODER=y")
         if board.get("pmic"):
             lines.append("CONFIG_DUNEOS_DRV_AXP202=y")
+        if board.get("touch"):
+            lines += ["CONFIG_DUNEOS_DRV_TOUCH=y",
+                      f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
         lines.append("")
 
     for exp in board.get("gpio_expanders", []):

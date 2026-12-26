@@ -75,6 +75,9 @@ TESTS += test_pinmux test_drv_i2c_ungrouped
 # The AXP202 power chip: its driver, its battery backend
 TESTS += test_axp202 test_axp202_battery
 
+# Touch
+TESTS += test_touch_ft6236
+
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
 
@@ -2045,6 +2048,11 @@ test_axp202_battery: test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c \
                      $(ROOT)/sdk/sensor/include/duneos/battery.h stubs_ip5306/_board.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c -o $@
+
+test_touch_ft6236: test_touch_ft6236.c $(KSRC)/drivers/input/touch_ft6236.c $(KSRC)/drivers/input/touch_point.c \
+                   $(KSRC)/drivers/input/input_work.h stubs_touch/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_touch -I$(KINC) -I$(KSRC)/drivers test_touch_ft6236.c \
+	    $(KSRC)/drivers/input/touch_point.c -o $@
 
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \

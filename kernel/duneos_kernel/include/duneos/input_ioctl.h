@@ -25,8 +25,8 @@
  *       /dev/uinput.
  *   E7  One merged /dev/input/event0, not one node per input device.
  *   E8  INPUT_GET/SET_SCREEN_OFF_S has no Linux equivalent.
- *   E9  EV_KEY / EV_REL / EV_ABS, REL_WHEEL, ABS_X / ABS_Y / ABS_PRESSURE and
- *       INPUT_VAL_REPEAT do match Linux.
+ *   E9  EV_KEY / EV_REL / EV_ABS, REL_WHEEL, ABS_X / ABS_Y / ABS_PRESSURE,
+ *       BTN_TOUCH and INPUT_VAL_REPEAT do match Linux.
  */
 
 /* ioctl command codes
@@ -60,11 +60,7 @@ extern int ioctl(int fd, unsigned long request, ...);
 /* Event types */
 #define INPUT_EV_KEY    1   /* key press or release         */
 #define INPUT_EV_REL    2   /* relative axis change         */
-/* Reserved for a future touchscreen (ESP32-P4). NOT IMPLEMENTED: no producer
- * emits it, no consumer reads it, and the translation core ignores it. The type
- * and axis codes are reserved here only so adding a pointer later does not
- * renumber the two types above. */
-#define INPUT_EV_ABS    3   /* absolute axis — reserved, not implemented  */
+#define INPUT_EV_ABS    3   /* absolute axis: a touch position */
 
 /* Non-printable key codes */
 #define KEY_BACKSPACE   0x08
@@ -88,7 +84,12 @@ extern int ioctl(int fd, unsigned long request, ...);
 /* Relative axis codes (used with INPUT_EV_REL) */
 #define REL_WHEEL       8   /* rotary encoder / scroll wheel; value +1=CW -1=CCW */
 
-/* Absolute axis codes (used with INPUT_EV_ABS) — reserved, not implemented. */
+/* Touch screen: BTN_TOUCH (INPUT_EV_KEY) goes down first, then ABS_X and ABS_Y give the finger
+ * in screen pixels, whatever the display's rotation, each again when it changes; BTN_TOUCH goes
+ * up last. A position outside a BTN_TOUCH press belongs to a touch that woke the screen. */
+#define BTN_TOUCH       0x14a
+
+/* Absolute axis codes (used with INPUT_EV_ABS). ABS_PRESSURE is reserved. */
 #define ABS_X           0
 #define ABS_Y           1
 #define ABS_PRESSURE    24
@@ -100,9 +101,9 @@ extern int ioctl(int fd, unsigned long request, ...);
 
 typedef struct {
     uint32_t time_ms;   /* duneos_hal_monotonic_us() / 1000 at event time          */
-    uint8_t  type;      /* INPUT_EV_KEY or INPUT_EV_REL                            */
-    uint16_t code;      /* EV_KEY: ASCII / KEY_*;  EV_REL: REL_*                   */
-    int32_t  value;     /* EV_KEY: INPUT_VAL_*;    EV_REL: signed delta            */
+    uint8_t  type;      /* INPUT_EV_KEY, INPUT_EV_REL or INPUT_EV_ABS              */
+    uint16_t code;      /* EV_KEY: ASCII / KEY_* / BTN_TOUCH;  EV_REL: REL_*;  EV_ABS: ABS_* */
+    int32_t  value;     /* EV_KEY: INPUT_VAL_*;  EV_REL: signed delta;  EV_ABS: screen pixel */
 } input_event_t;
 
 
@@ -151,6 +152,8 @@ enum {
 /* Board has a full keyboard: printable keys reach INPUT_INTENT_TEXT directly
  * and the on-screen keyboard is unnecessary. */
 #define INPUT_TOPO_KEYBOARD     (1u << 0)
+/* Board has a touch screen: BTN_TOUCH and ABS_X / ABS_Y arrive. */
+#define INPUT_TOPO_TOUCH        (1u << 1)
 
 typedef struct {
     uint16_t code;         /* KEY_* this button injects                      */

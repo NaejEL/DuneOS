@@ -1,5 +1,11 @@
 #include "evtest_fmt.h"
 
+#if !defined(DUNEOS_HAVE_TOUCH) && defined(__has_include)
+#  if __has_include(<_board.h>)
+#    include <_board.h>
+#  endif
+#endif
+
 #include <stdio.h>
 #include <string.h>
 
@@ -21,6 +27,9 @@ static const char *key_name(uint16_t code, char *scratch, size_t n)
     case KEY_LEFT:      return "KEY_LEFT";
     case KEY_RIGHT:     return "KEY_RIGHT";
     case ' ':           return "KEY_SPACE";
+#ifdef DUNEOS_HAVE_TOUCH
+    case BTN_TOUCH:     return "BTN_TOUCH";
+#endif
     default:
         break;
     }
@@ -42,6 +51,12 @@ int evtest_fmt_event(const input_event_t *ev, char *buf, size_t n)
     const char *cname = "?";
     if (ev->type == INPUT_EV_KEY) cname = key_name(ev->code, scratch, sizeof scratch);
     else if (ev->type == INPUT_EV_REL && ev->code == REL_WHEEL) cname = "REL_WHEEL";
+#ifdef DUNEOS_HAVE_TOUCH
+    if (ev->type == INPUT_EV_ABS) {
+        tname = "EV_ABS";
+        cname = ev->code == ABS_X ? "ABS_X" : ev->code == ABS_Y ? "ABS_Y" : "?";
+    }
+#endif
 
     int len = snprintf(buf, n, "Event: time %lu.%06lu, type %u (%s), code %u (%s), value %ld",
                        (unsigned long)(ev->time_ms / 1000),

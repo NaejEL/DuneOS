@@ -191,6 +191,19 @@ config DUNEOS_DRV_INPUT_ENCODER
         On Xtensa ESP32-S3: uses hardware PCNT (ISR, zero CPU polling).
         On other architectures: GPIO polling fallback at 500 Hz.
 
+config DUNEOS_DRV_TOUCH
+    bool "Touch screen"
+    default n
+    depends on DUNEOS_DRV_INPUT && DUNEOS_DRV_I2C
+    help
+        Set from `touch:` in board.yaml, with the driver of its controller. Emits
+        BTN_TOUCH, ABS_X and ABS_Y into /dev/input/event0.
+
+config DUNEOS_DRV_TOUCH_FT6236
+    bool "Touch controller — FocalTech FT6236 / FT6336"
+    default n
+    depends on DUNEOS_DRV_TOUCH
+
 config DUNEOS_DRV_AXP202
     bool "AXP202 power chip: the panel's supply and the power key"
     default n

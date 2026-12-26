@@ -50,6 +50,9 @@ LONG_INTENTS = BUTTON_INTENTS | LONG_ONLY_INTENTS
 # MENU is not in it: a keyboard board keeps its letter shortcuts instead.
 KEYBOARD_INTENTS = VOCABULARY - LONG_ONLY_INTENTS
 
+# What the gestures of sdk/input/libinput.c yield: tap, swipe, swipe from the left edge, long press.
+TOUCH_INTENTS = frozenset({"VALIDATE", "PREV", "NEXT", "ALT_PREV", "ALT_NEXT", "BACK", "MENU"})
+
 # A rotary axis drives one pair. `alt` is the second axis ui_wave pans with.
 #
 # counts_per_step is in the unit the axis EMITS, which for a rotary is detents:
@@ -150,7 +153,8 @@ def button_pull_ups(board: dict) -> list[bool]:
 
 def has_source(board: dict) -> bool:
     """Whether the board declares anything that feeds /dev/input/event0."""
-    return any(board.get(k) for k in ("keyboard_matrix", "keyboard", "buttons", "encoder", "pmic"))
+    return any(board.get(k) for k in ("keyboard_matrix", "keyboard", "buttons", "encoder", "pmic",
+                                        "touch"))
 
 
 def button_codes(board: dict) -> list[str]:
@@ -231,7 +235,10 @@ def topology(board: dict) -> dict | None:
             "counts_per_step": cps,
         })
 
-    return {"has_keyboard": has_keyboard, "keys": keys, "axes": axes}
+    topo = {"has_keyboard": has_keyboard, "keys": keys, "axes": axes}
+    if board.get("touch"):
+        topo["has_touch"] = True
+    return topo
 
 
 def reachable_intents(topo: dict | None) -> frozenset[str]:
@@ -247,6 +254,8 @@ def reachable_intents(topo: dict | None) -> frozenset[str]:
         return frozenset()
 
     reach = set(KEYBOARD_INTENTS) if topo.get("has_keyboard") else set()
+    if topo.get("has_touch"):
+        reach |= TOUCH_INTENTS
     for k in topo["keys"]:
         reach.add(k["intent"])
         if k["intent_long"] != "NONE":

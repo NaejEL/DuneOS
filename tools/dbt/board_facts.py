@@ -422,6 +422,25 @@ def pmic(board: dict) -> dict | None:
     return node
 
 
+TOUCH_KEYS = ("type", "i2c_id", "int_pin")
+# Type -> the display rotation (quarter turns) at which the controller's axes are the screen's,
+# as the maker mounts the glass on the panel.
+TOUCH_TYPES = {"ft6236": 2}
+
+
+def touch(board: dict) -> dict | None:
+    """The `touch:` section, checked, with its bus and `turns`: the quarter turns from the
+    controller's axes to the screen's."""
+    node = _chip_section(board, "touch", TOUCH_KEYS, tuple(TOUCH_TYPES), "int_pin")
+    if node is None:
+        return None
+    if not isinstance(board.get("display"), dict):
+        raise SystemExit("ERROR: touch needs a display: its positions are screen pixels")
+    bus = next(b for b in board["i2c"] if b["id"] == node["i2c_id"])
+    return {**node, "bus": bus,
+            "turns": (display_rotation(board["display"]) - TOUCH_TYPES[node["type"]]) % 4}
+
+
 def has_backlight(board: dict) -> bool:
     disp = board.get("display")
     return bool(disp) and display_bl_pin(disp) >= 0
