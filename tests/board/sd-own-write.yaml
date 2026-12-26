@@ -23,6 +23,14 @@ steps:
     status: 0
     timeout: 120
   - kind: run
+    command: cp big.bin n/big.bin
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cat big.bin > /dev/null
+    status: 0
+    timeout: 120
+  - kind: run
     command: echo 'one short line' > w/short.txt
     status: 0
   - kind: run

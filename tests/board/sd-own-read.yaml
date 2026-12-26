@@ -29,6 +29,10 @@ steps:
     status: 0
     timeout: 120
   - kind: run
+    command: cat big.bin > /dev/null
+    status: 0
+    timeout: 120
+  - kind: run
     command: cd /sd/duneos-test/n
     status: 0
   - kind: run

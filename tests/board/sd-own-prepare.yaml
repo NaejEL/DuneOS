@@ -2,7 +2,8 @@
 # the board already runs. Writes /sd/duneos-test only and never lists the card. `sha256sum` must be on
 # the board (deploy apps/system/bin/sha256sum to the card where the profile lacks it).
 #   python3 tools/dbt.py shell script tests/board/sd-own-prepare.yaml --usb <port> --log sd-own-prepare.log
-# The size of big.bin and the time of the last cp in the log give the write speed of this kernel.
+# The size of big.bin and the times of `cp big.bin n/big.bin` and `cat big.bin > /dev/null`, less that of
+# an empty command, give the write and read speeds of this kernel; sd-own-write.yaml has the same two.
 description: Write a file of about 1.5 MB and its checksum in /sd/duneos-test.
 steps:
   - kind: wait_prompt
@@ -14,7 +15,7 @@ steps:
     command: cd /sd/duneos-test
     status: 0
   - kind: run
-    command: cat /bin/sh.dap /bin/edit.dap /bin/ls.dap > a.bin
+    command: cat /bin/ls.dap /bin/ls.dap /bin/ls.dap /bin/ls.dap > a.bin
     status: 0
     timeout: 60
   - kind: run
@@ -22,11 +23,19 @@ steps:
     status: 0
     timeout: 60
   - kind: run
-    command: cat b.bin b.bin b.bin b.bin > big.bin
+    command: cat b.bin b.bin b.bin b.bin > a.bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cat a.bin a.bin a.bin a.bin > big.bin
     status: 0
     timeout: 120
   - kind: run
     command: cp big.bin n/big.bin
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cat big.bin > /dev/null
     status: 0
     timeout: 120
   - kind: run
