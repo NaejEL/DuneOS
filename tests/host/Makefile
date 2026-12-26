@@ -70,7 +70,7 @@ TESTS += test_osal_conformance_faults test_osal_conformance_faults_freertos
 TESTS += test_share_path
 
 # PINMUX-01
-TESTS += test_pinmux test_drv_i2c_ungrouped test_thread_place
+TESTS += test_pinmux test_drv_i2c_ungrouped test_i2c_bus test_thread_place
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -809,6 +809,11 @@ test_stack_stash: test_stack_stash.c $(KSRC)/stack_stash.c \
 test_pinmux: test_pinmux.c $(KSRC)/drivers/pinmux.c $(KSRC)/drivers/pinmux.h \
              stubs_pinmux/board_config.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs_pinmux -I$(KINC) -I$(KSRC)/drivers test_pinmux.c $(KSRC)/drivers/pinmux.c -o $@
+
+test_i2c_bus: test_i2c_bus.c $(KSRC)/drivers/i2c_bus.c $(KSRC)/drivers/i2c_bus.h $(KSRC)/osal_pthread.c tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_i2c_plain -I$(KINC) -I$(KSRC)/drivers \
+	    -DDUNEOS_I2C0_SDA_PIN=21 -DDUNEOS_I2C0_SCL_PIN=22 -DDUNEOS_I2C0_FREQ_HZ=100000 \
+	    test_i2c_bus.c $(KSRC)/osal_pthread.c -o $@
 
 test_drv_i2c_ungrouped: test_drv_i2c_ungrouped.c $(KSRC)/drivers/drv_i2c.c \
                         stubs_i2c_plain/board_config.h tassert.h

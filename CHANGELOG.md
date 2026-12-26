@@ -55,6 +55,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- An I2C device that does not answer holds the bus for a few milliseconds, not 50.
 - A write the SD card refused is reported as an error.
 - An SD card left in the middle of a transfer by a reset is recovered.
 - An app stopped with a directory open no longer leaks it.

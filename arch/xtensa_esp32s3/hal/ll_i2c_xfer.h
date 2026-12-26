@@ -67,8 +67,11 @@
 /* A STOP on a bus that does not answer: the wire time of one byte at 10 kHz, then a recovery. */
 #define LL_I2C_STOP_WAIT_US   2000u
 #define LL_I2C_STOP_POLL_US   10u
-/* The hardware bus clear of the P4: nine pulses at the bus speed take well under this. */
-#define LL_I2C_CLEAR_WAIT_US  50000u
+/* The hardware bus clear of the P4: nine pulses take 0.9 ms at 10 kHz. */
+#define LL_I2C_CLEAR_WAIT_US  2000u
+/* A task that was preempted past a deadline waits this once more, so an interrupt that is only late
+ * is not taken for a dead bus. */
+#define LL_I2C_GRACE_MS       2u
 
 typedef struct {
     /* 1 when woken by the interrupt, 0 when ms ran out. */
@@ -148,6 +151,7 @@ typedef struct {
 
 typedef struct {
     uint8_t nrd;    /* bytes to take from the RX FIFO when the segment is done */
+    uint8_t wire;   /* bytes the segment clocks */
     bool    stop;   /* the segment ends on STOP: MST_COMPLETE, not END_DETECT */
 } ll_i2c_seg_t;
 
@@ -168,6 +172,13 @@ static inline bool ll_i2c_isr(ll_i2c_t *x)
     i2c_ll_clear_intr_mask(x->hw, st);
     __atomic_fetch_or(&x->events, st, __ATOMIC_ACQ_REL);
     return true;
+}
+
+/* Twice the wire time of a segment (nine clocks a byte, four bytes for the starts and the stop) plus
+ * slack_ms. Each segment has its own: a task preempted between two of them does not lose the transfer. */
+static inline uint64_t ll_i2c_bound_us(uint32_t bytes, uint32_t freq_hz, uint32_t slack_ms)
+{
+    return 2u * ((uint64_t)(bytes + 4u) * 9u * 1000000u) / freq_hz + slack_ms * 1000u;
 }
 
 static inline i2c_ll_hw_cmd_t ll_i2c_cmd(uint8_t op, uint8_t n, bool ack_en, uint8_t ack_val)
@@ -254,6 +265,7 @@ static inline void ll_i2c_build(ll_i2c_t *x, ll_i2c_job_t *j, ll_i2c_seg_t *s)
     int c = 0;
     uint8_t a;
     s->nrd = 0;
+    s->wire = 0;
     s->stop = false;
 
     if (j->phase == LL_I2C_PHASE_WRITE) {
@@ -282,6 +294,7 @@ static inline void ll_i2c_build(ll_i2c_t *x, ll_i2c_job_t *j, ll_i2c_seg_t *s)
             i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_READ, 1, false, 1), c++);
             i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_STOP, 0, false, 0), c++);
             s->nrd = (uint8_t)j->rxn;
+            s->wire = (uint8_t)(n + 2u + j->rxn);
             s->stop = true;
             j->tx += n;
             j->txn = 0;
@@ -292,6 +305,7 @@ static inline void ll_i2c_build(ll_i2c_t *x, ll_i2c_job_t *j, ll_i2c_seg_t *s)
         }
 #endif
         i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_WRITE, (uint8_t)(n + (first ? 1u : 0u)), true, 0), c++);
+        s->wire = (uint8_t)(n + 1u);
         j->tx += n;
         j->txn -= n;
         j->started_w = true;
@@ -342,6 +356,7 @@ static inline void ll_i2c_build(ll_i2c_t *x, ll_i2c_job_t *j, ll_i2c_seg_t *s)
             j->rxn -= LL_I2C_READ_CHUNK;
         }
 #endif
+        s->wire = (uint8_t)(s->nrd + 1u);
     } else {
         i2c_ll_master_write_cmd_reg(hw, ll_i2c_cmd(I2C_LL_CMD_STOP, 0, false, 0), c++);
         s->stop = true;
@@ -349,11 +364,12 @@ static inline void ll_i2c_build(ll_i2c_t *x, ll_i2c_job_t *j, ll_i2c_seg_t *s)
     }
 }
 
-/* 0 when the segment completed, else -ENXIO (a NACK), -ETIMEDOUT (the SCL timeout or the budget)
+/* 0 when the segment completed, else -ENXIO (a NACK), -ETIMEDOUT (the SCL timeout or the deadline)
  * or -EIO (arbitration lost). */
 static inline int ll_i2c_wait_segment(ll_i2c_t *x, uint64_t deadline_us, uint32_t need)
 {
     uint32_t got = 0;
+    bool late = false;
     for (;;) {
         got |= ll_i2c_ev_take(x);
 #ifdef HAL_I2C_PROBE_BUILD
@@ -368,8 +384,13 @@ static inline int ll_i2c_wait_segment(ll_i2c_t *x, uint64_t deadline_us, uint32_
         if (got & need)
             return 0;
         uint64_t now = x->env->now_us();
-        if (now >= deadline_us)
-            return -ETIMEDOUT;
+        if (now >= deadline_us) {
+            if (late)
+                return -ETIMEDOUT;
+            late = true;
+            (void)x->env->wait(x->ctx, LL_I2C_GRACE_MS);
+            continue;
+        }
         uint64_t left_ms = (deadline_us - now + 999u) / 1000u;
         (void)x->env->wait(x->ctx, (uint32_t)left_ms);
     }
@@ -394,7 +415,7 @@ static inline bool ll_i2c_stop_after_nack(ll_i2c_t *x)
     return !i2c_ll_is_bus_busy(hw);
 }
 
-static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
+static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t slack_ms)
 {
     i2c_dev_t *hw = x->hw;
     int rc = 0;
@@ -418,13 +439,14 @@ static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
     (void)ll_i2c_ev_take(x);
     i2c_ll_enable_intr_mask(hw, LL_I2C_EV_ALL);
 
-    uint64_t deadline = x->env->now_us() + (uint64_t)budget_ms * 1000u;
+    uint32_t freq_hz = j->probe ? LL_I2C_PROBE_RATE_KBPS * 1000u : x->freq_hz;
     j->phase = j->txn > 0 || j->probe ? LL_I2C_PHASE_WRITE : LL_I2C_PHASE_READ;
 
     while (j->phase != LL_I2C_PHASE_DONE) {
         ll_i2c_seg_t seg;
         ll_i2c_build(x, j, &seg);
         ll_i2c_start(x);
+        uint64_t deadline = x->env->now_us() + ll_i2c_bound_us(seg.wire, freq_hz, slack_ms);
         rc = ll_i2c_wait_segment(x, deadline, seg.stop ? LL_I2C_EV_COMPLETE : LL_I2C_EV_END);
         if (rc)
             break;
@@ -492,17 +514,17 @@ static inline int ll_i2c_run(ll_i2c_t *x, ll_i2c_job_t *j, uint32_t budget_ms)
 /* A write, a read, or a write then a read after a repeated start. 0, or a negative errno:
  * -ENXIO for a NACK, -ETIMEDOUT, -EIO. */
 static inline int ll_i2c_xfer(ll_i2c_t *x, uint8_t addr, const uint8_t *tx, uint32_t txn,
-                              uint8_t *rx, uint32_t rxn, uint32_t budget_ms)
+                              uint8_t *rx, uint32_t rxn, uint32_t slack_ms)
 {
     if (txn == 0 && rxn == 0)
         return 0;
     ll_i2c_job_t j = {.tx = tx, .txn = txn, .rx = rx, .rxn = rxn, .addr = addr};
-    return ll_i2c_run(x, &j, budget_ms);
+    return ll_i2c_run(x, &j, slack_ms);
 }
 
 /* The address byte alone: 0 when something acknowledged it. */
-static inline int ll_i2c_probe(ll_i2c_t *x, uint8_t addr, uint32_t budget_ms)
+static inline int ll_i2c_probe(ll_i2c_t *x, uint8_t addr, uint32_t slack_ms)
 {
     ll_i2c_job_t j = {.addr = addr, .probe = true};
-    return ll_i2c_run(x, &j, budget_ms);
+    return ll_i2c_run(x, &j, slack_ms);
 }
