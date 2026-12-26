@@ -17,7 +17,7 @@ from pathlib import Path
 # A name an image does not link is skipped (a kernel without WiFi); REQUIRED ones must be there.
 REQUIRED = (
     "dsched_xtensa_dispatch", "dsched_switch", "dsched_esp32s3_timer_irq", "dsched_xtensa_line", "dsched_port_ipi",
-    "esp_crosscore_isr", "timer_alarm_isr", "timer_alarm_handler",
+    "esp_crosscore_isr", "esp_timer_impl_get_time",
     # ESP-IDF calls these with the caches off, or on the way there and back.
     "vTaskSuspendAll", "xTaskResumeAll", "xTaskGetSchedulerState", "xPortEnterCriticalTimeout", "vPortExitCritical",
 )
