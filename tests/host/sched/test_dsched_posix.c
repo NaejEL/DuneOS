@@ -18,6 +18,7 @@
 #define NC            DSCHED_NUM_CORES
 #define STACK_BYTES   8192u
 #define INCREMENTS    100000u
+#define ALARM_S       120u
 
 static uint8_t       g_stack[8 + NC][STACK_BYTES] __attribute__((aligned(16)));
 static dsched_task_t g_task[8 + NC];
@@ -165,6 +166,9 @@ static void phase_lock(void)
         wait_ms(5);
         uint64_t now = g_counter;
         still = now == seen ? still + 1u : 0u;
+        if (still == 0u) {
+            alarm(ALARM_S);
+        }
         seen = now;
     }
     CHECK(atomic_load(&g_done) == NC);
@@ -176,7 +180,7 @@ static void phase_lock(void)
 
 #define FAIR_TRIALS 400u
 
-static _Atomic unsigned g_trial, g_b_ready, g_b_done;
+static _Atomic unsigned g_trial, g_b_armed, g_b_ready, g_b_done;
 static uint64_t g_seq, g_b_seq;
 
 /* Core 1 asks for the lock while core 0 holds it, and core 0 takes it again the moment it has let it go: a fair
@@ -184,19 +188,20 @@ static uint64_t g_seq, g_b_seq;
 static void fair_waiter(void *arg)
 {
     (void)arg;
+    /* Masked from before the first trial to after the last: a handler of this core, or its first switch to this
+     * task, would wait for the lock that the holder keeps until this core has asked for it. */
+    dsched_irq_t s = dsched_port_irq_off();
+    atomic_store_explicit(&g_b_armed, 1u, memory_order_release);
     for (unsigned t = 1; t <= FAIR_TRIALS; t++) {
-        /* Masked while it waits for the trial: a handler of this core would wait for the lock that the holder keeps
-         * until this core has asked for it. */
-        dsched_irq_t s = dsched_port_irq_off();
         while (atomic_load_explicit(&g_trial, memory_order_acquire) != t) {
         }
         atomic_store_explicit(&g_b_ready, t, memory_order_release);
         dsched_port_lock();
         g_b_seq = ++g_seq;
         dsched_port_unlock();
-        dsched_port_irq_restore(s);
         atomic_store_explicit(&g_b_done, t, memory_order_release);
     }
+    dsched_port_irq_restore(s);
     atomic_fetch_add(&g_done, 1);
     dsched_task_suspend(NULL);
 }
@@ -206,6 +211,8 @@ static unsigned g_unfair;
 static void fair_holder(void *arg)
 {
     (void)arg;
+    while (atomic_load_explicit(&g_b_armed, memory_order_acquire) == 0u) {
+    }
     for (unsigned t = 1; t <= FAIR_TRIALS; t++) {
         dsched_irq_t s = dsched_lock();
         atomic_store_explicit(&g_trial, t, memory_order_release);
@@ -270,6 +277,6 @@ static void setup(void *arg)
 
 int main(void)
 {
-    alarm(120);
+    alarm(ALARM_S);
     dsched_posix_run(NULL, setup, NULL);
 }
