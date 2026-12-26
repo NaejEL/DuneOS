@@ -273,7 +273,10 @@ if(CONFIG_DUNEOS_DRV_BACKLIGHT)
 endif()
 
 if(CONFIG_DUNEOS_DRV_ETH)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_eth.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_eth.c"
+                                   "src/drivers/net/eth_netif.c"
+                                   "src/drivers/net/eth_phy.c"
+                                   "src/drivers/net/eth_phy_lan8720.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)

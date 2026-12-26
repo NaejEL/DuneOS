@@ -47,6 +47,7 @@ change ([release process](docs/dev/release.md)).
 
 - ESP-IDF 6.1.1.
 - GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
+- Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
 - WiFi gives its memory back when the last user leaves.
 - WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
 - More free RAM on the ESP32-S3 boards, and smaller apps.

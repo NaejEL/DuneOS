@@ -85,6 +85,15 @@ static inline bool ll_clk_src_enable(int src)
     return esp_clk_tree_enable_src((soc_module_clk_t)src, true) == ESP_OK;
 }
 
+/* The frequency an adjustable source runs at once asked for hz, 0 when it has none. A source another
+ * user holds keeps its own. */
+static inline uint32_t ll_clk_src_set_hz(int src, uint32_t hz)
+{
+    uint32_t real = 0;
+    (void)esp_clk_tree_src_set_freq_hz((soc_module_clk_t)src, hz, &real);
+    return real;
+}
+
 /* Give back one reference taken with ll_clk_src_enable. */
 static inline void ll_clk_src_disable(int src)
 {

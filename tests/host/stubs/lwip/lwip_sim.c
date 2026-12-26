@@ -155,6 +155,12 @@ WEAK err_t pbuf_take(struct pbuf *p, const void *data, u16_t len)
     return ERR_OK;
 }
 
+WEAK err_t pbuf_take_at(struct pbuf *p, const void *data, u16_t len, u16_t offset)
+{
+    memcpy((uint8_t *)p->payload + offset, data, len);
+    return ERR_OK;
+}
+
 WEAK void pbuf_free(struct pbuf *p)
 {
     lwip_sim.pbuf_frees++;
@@ -279,7 +285,16 @@ err_t dhcp_start(struct netif *n)
 {
     seen(n);
     lwip_sim.dhcp_starts++;
+    if (!n->dhcp) lwip_sim.dhcp_states++;
+    n->dhcp = true;
     return ERR_OK;
+}
+
+void dhcp_cleanup(struct netif *n)
+{
+    seen(n);
+    if (n->dhcp) lwip_sim.dhcp_states--;
+    n->dhcp = false;
 }
 
 void dhcp_release_and_stop(struct netif *n)
