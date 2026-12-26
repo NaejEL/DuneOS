@@ -29,6 +29,8 @@
 
 #define TARGET_HI(c) (SYSTIMER_TARGET0_HI_REG + 8u * (c))
 #define TARGET_LO(c) (SYSTIMER_TARGET0_LO_REG + 8u * (c))
+#define REAL_LO(c)   (SYSTIMER_REAL_TARGET0_LO_REG + 8u * (c))
+#define REAL_HI(c)   (SYSTIMER_REAL_TARGET0_HI_REG + 8u * (c))
 #define COMP_LOAD(c) (SYSTIMER_COMP0_LOAD_REG + 4u * (c))
 #define FROM_CPU(c)  (SYSTEM_CPU_INTR_FROM_CPU_0_REG + 4u * (c))
 
@@ -42,6 +44,7 @@ static uint64_t g_deadline[DSCHED_NUM_CORES];
  * this often, and calls dsched_esp32s3_pulse(). */
 #define PULSE_US 100000u
 static uint64_t g_pulse[DSCHED_NUM_CORES];
+static uint32_t g_late[DSCHED_NUM_CORES];
 #define EARLIEST(core, deadline) ((deadline) < g_pulse[core] ? (deadline) : g_pulse[core])
 #else
 #define EARLIEST(core, deadline) (deadline)
@@ -98,6 +101,9 @@ IRAM static void timer_irq(void)
 #ifdef DSCHED_XTENSA_CHAIN
     uint64_t now = dsched_port_now_us();
     if (now >= g_pulse[c]) {
+        if (g_pulse[c] != 0u && now - g_pulse[c] > g_late[c]) {
+            g_late[c] = (uint32_t)(now - g_pulse[c]);
+        }
         g_pulse[c] = now + PULSE_US;
         dsched_esp32s3_pulse();
     }
@@ -118,6 +124,29 @@ IRAM static void timer_irq(void)
     alarm_set(c, EARLIEST(c, UINT64_MAX));
     dsched_on_timer();
 }
+
+#ifdef DSCHED_XTENSA_CHAIN
+static int32_t from_now(uint64_t t_us, uint64_t now)
+{
+    int64_t d = (int64_t)(t_us - now);
+    return d > INT32_MAX ? INT32_MAX : d < INT32_MIN ? INT32_MIN : (int32_t)d;
+}
+
+void dsched_esp32s3_alarm(unsigned c, dsched_esp32s3_alarm_t *out)
+{
+    const uint64_t now = dsched_port_now_us();
+    const uint64_t written = ((uint64_t)R(TARGET_HI(c)) << 32) | R(TARGET_LO(c));
+    const uint64_t loaded = ((uint64_t)R(REAL_HI(c)) << 32) | R(REAL_LO(c));
+    *out = (dsched_esp32s3_alarm_t){
+        .pulse_in = from_now(g_pulse[c], now),
+        .deadline_in = g_deadline[c] == UINT64_MAX ? INT32_MAX : from_now(g_deadline[c], now),
+        .written_in = from_now(written >> 4, now),
+        .loaded_in = from_now(loaded >> 4, now),
+        .raised = (R(SYSTIMER_INT_ST_REG) >> c) & 1u,
+        .late_us = g_late[c],
+    };
+}
+#endif
 
 #ifndef DSCHED_XTENSA_CHAIN
 IRAM void dsched_port_ipi(unsigned core)

@@ -168,6 +168,11 @@ IRAM void dsched_xtensa_release(void)
     dsched_port_irq_restore(s);
 }
 
+uint32_t dsched_xtensa_holds(unsigned core)
+{
+    return g_cpu[core].held;
+}
+
 IRAM bool dsched_xtensa_is_held(void)
 {
     dsched_irq_t s = dsched_port_irq_off();

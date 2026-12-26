@@ -17,6 +17,7 @@ idf_component_register(
     SRCS
         "boot_guard.c"
         "boot_guard_s3.c"
+        "fault_record.c"
         "flash_stop.c"
         "libc_locks.c"
         "rtos_port.c"
@@ -71,7 +72,7 @@ endif()
 target_compile_options(${COMPONENT_LIB} PRIVATE "-Os")
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-u app_main")
 foreach(_sym esp_intr_alloc esp_intr_alloc_bind esp_intr_alloc_intrstatus esp_intr_alloc_intrstatus_bind
-             esp_intr_alloc_info
+             esp_intr_alloc_info esp_panic_handler
              spi_flash_init_lock spi_flash_disable_interrupts_caches_and_other_cpu
              spi_flash_enable_interrupts_caches_and_other_cpu
              # The last one has no caller left; wrapped, it does not bring ESP-IDF's tasks back in.

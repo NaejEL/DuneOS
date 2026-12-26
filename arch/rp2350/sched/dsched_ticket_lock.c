@@ -54,6 +54,14 @@ void dsched_port_unlock(void)
     atomic_store_explicit(&g_lock.serving, next, memory_order_release);
 }
 
+/* For a fault report: the next ticket, the one served, and the core that holds the lock plus one. */
+void dsched_port_lock_state(uint32_t out[3])
+{
+    out[0] = atomic_load_explicit(&g_lock.next, memory_order_relaxed);
+    out[1] = atomic_load_explicit(&g_lock.serving, memory_order_relaxed);
+    out[2] = g_lock_owner.owner_plus1;
+}
+
 /* For the start-up print of an image: the lock must sit in main SRAM, 16-byte aligned (ADR 088). */
 const void *dsched_rp2350_lock_address(void)
 {

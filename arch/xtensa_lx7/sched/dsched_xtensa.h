@@ -108,6 +108,7 @@ void dsched_xtensa_line(unsigned line);
 void dsched_xtensa_hold(void);
 void dsched_xtensa_release(void);
 bool dsched_xtensa_is_held(void);
+uint32_t dsched_xtensa_holds(unsigned core);      /* for a fault report */
 /* Before each switch: stops the chip if the flash cannot be read, because the next task may run from it. */
 void dsched_xtensa_check_switch(void);
 /* The other core is about to turn the flash cache off: this one waits in internal RAM, inside the handler of the

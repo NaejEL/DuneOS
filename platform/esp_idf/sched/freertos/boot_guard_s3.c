@@ -1,5 +1,6 @@
 /* boot_guard_s3.c — the record in RTC memory, the reset cause, and the ESP32-S3's download mode. */
 #include "boot_guard.h"
+#include "fault_record.h"
 
 #include "duneos/klog.h"
 #include "rtos_internal.h"
@@ -14,7 +15,7 @@
 #include "soc/rtc_cntl_reg.h"
 
 static RTC_NOINIT_ATTR boot_guard_record_t s_record;
-static osal_static_timer_t s_timer;
+static osal_static_timer_t s_timer, s_report_timer;
 
 #ifdef DUNEOS_SCHED_TRIAL_FAULT
 /* A probe build, never a shipped image: the scheduler is lost some seconds after the start, as DUNEOS_SCHED_TRIAL_FAULT
@@ -70,8 +71,16 @@ static void settle(void *arg)
     }
 }
 
+static void report(void *arg)
+{
+    (void)arg;
+    fault_record_report();
+}
+
 void boot_guard_watch(void)
 {
+    /* Once the log is up. */
+    osal_timer_start(osal_timer_create_static("fault_record", 1000, false, report, &s_report_timer));
 #ifdef DUNEOS_SCHED_TRIAL_FAULT
     osal_timer_start(osal_timer_create_static("fault", 3000, false, fault, &s_fault_timer));
 #endif
