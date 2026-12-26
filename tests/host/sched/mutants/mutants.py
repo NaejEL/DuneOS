@@ -35,7 +35,7 @@ SUITES = [("core", 2), ("timer", 2), ("task", 2), ("trace", 2), ("sync", 2), ("m
           ("budget", 2), ("fair", 2), ("place", 2), ("proof", 2), ("proof", 4), ("place", 4), ("core", 4),
           ("review", 2), ("review", 4), ("audit", 2), ("audit", 4), ("s2review", 2), ("s2review", 4),
           ("core2", 2), ("core2", 4), ("fuzz", 2), ("fuzz", 4),
-          ("core3", 2), ("core3", 4), ("review3", 1), ("review3", 2), ("review3", 4), ("random", 2), ("random", 4)]
+          ("core3", 2), ("core3", 4), ("core4", 1), ("core4", 2), ("core4", 4), ("review3", 1), ("review3", 2), ("review3", 4), ("random", 2), ("random", 4)]
 EXPLORER_CORES = (2, 3)
 
 # Mutations that no test can tell from the core, each with the argument that they behave the same. The run reports them and does not
@@ -119,16 +119,11 @@ mut(10, "all inheritance dropped at the first unlock", [("dsched_sync.c",
     "        uint8_t inh = inherited_locked(prev);\n        if (inh != prev->inh) {", "        uint8_t inh = 0;\n        if (inh != prev->inh) {")])
 mut(11, "steal ignores the allowed set", [("dsched_class.c",
     "            if ((p->flags & DSCHED_TF_ANY) && (p->allowed & (1u << c))) {", "            if ((p->flags & DSCHED_TF_ANY)) {")])
-mut(12, "steal without removing from the home queue", [("dsched_class.c",
-    "    if (t != NULL) {\n        dsched_rq_remove_locked(t);\n        credit_clamp(t, c, dsched_port_now_us());",
-    "    if (t != NULL) {\n        credit_clamp(t, c, dsched_port_now_us());")])
+mut(12, "steal without removing from the home queue", [('dsched_class.c', '        dsched_rq_remove_locked(t);\n        credit_clamp(t, c, dsched_port_now_us());', '        credit_clamp(t, c, dsched_port_now_us());')])
 mut(13, "stopped timer still fires", [("dsched_service.c",
     "    disarm_locked(tm);\n    /* A callback the service took before this stop",
     "    (void)tm;\n    /* A callback the service took before this stop")])
-mut(14, "a field written outside the lock", [("dsched.c",
-    "        dsched_list_remove(&found->link);\n        found->state = DSCHED_ST_FREE;\n    }\n    dsched_unlock(s);\n    if (found == NULL) {\n        return false;\n    }",
-    "        dsched_list_remove(&found->link);\n    }\n    dsched_unlock(s);\n    if (found == NULL) {\n        return false;\n    }\n    found->state = DSCHED_ST_FREE;")],
-    guard=True)
+mut(14, "a field written outside the lock", [('dsched.c', '    found->state = DSCHED_ST_FREE;\n    dsched_g.reaping[slot] = found;\n    dsched_unlock(s);', '    dsched_g.reaping[slot] = found;\n    dsched_unlock(s);\n    found->state = DSCHED_ST_FREE;')])
 mut(15, "timer not re-armed for an earlier deadline", [("dsched_timer.c",
     "    if (h->next == &e->node) {\n        dsched_timer_rearm_locked(c);\n    }", "    (void)0;")])
 mut(16, "interrupts enabled before the unlock", [("dsched_internal.h",
@@ -259,47 +254,47 @@ mut(63,"timeout of a semaphore starts again at each wake",[(Y,"        if (!time
 mut(64,"budget spent at a switch-out gives a whole window",[(C,"            t->cls.left_us = 1u;","            t->cls.left_us = t->cls.budget_us;")])
 mut(65,"delete does not hand the mutexes back (gone hook skipped)",[(S,"    dsched_sync_task_gone_locked(t);\n    t->state = DSCHED_ST_FREE;","    t->state = DSCHED_ST_FREE;")])
 mut(66,"yield does not go behind the equals once preempted by nobody",[(S,"        t->flags = (uint8_t)(t->flags | DSCHED_TF_TAIL);\n        dsched_port_switch_request();","        dsched_port_switch_request();")])
-mut(67,"an ended task still on its core is reaped",[(S,"        if (z->on_core == 0u) {\n            found = z;","        if (1) {\n            found = z;")])
+mut(67, "an ended task still on its core is reaped", [('dsched.c', 'if (z->on_core == 0u) {\n                found = z;', 'if (1) {\n                found = z;')])
 mut(68,"service does not see a task that ended on another core",[(S,"        } else if (t->state == DSCHED_ST_ZOMBIE && dsched_node_linked(&t->link)) {\n            dsched_service_kick_locked();","        } else if (0) {")])
 mut(69,"credit of a task stolen counts on its home (time on the thief not charged to vtime)",[(C,"    if (t->policy == DSCHED_ORDINARY) {\n        t->cls.vtime","    if (t->policy == DSCHED_ORDINARY && t->home == (uint8_t)(k - dsched_g.core)) {\n        t->cls.vtime")])
 mut(70,"inheritance limit one shorter",[(Y,"s_chain >= DSCHED_MUTEX_CHAIN_MAX","s_chain >= DSCHED_MUTEX_CHAIN_MAX - 1u")])
 mut(71,"queue: the sender that fills it wakes no second sender",[(Y,"            if (q->count < q->length) {\n                wake_first_locked(&q->sq, WA_H_Q, NULL);\n            }","")])
 mut(72,"slice kept across a block",[(S,"            if (t->state != DSCHED_ST_READY) {\n                t->slice_left = 0u;\n            } else if","            if (t->state != DSCHED_ST_READY) {\n                ;\n            } else if")])
 mut(73,"stack hook: task let go before the hook",[(S,"            dsched_unlock(s);\n            const dsched_hooks_t *h","            t->on_core = 0u;\n            dsched_unlock(s);\n            const dsched_hooks_t *h")])
-mut(74,"event group timeout clears the bits",[(Y,"            seen = g->bits;\n            r = -DSCHED_ETIMEDOUT;","            seen = g->bits;\n            if (clear_on_exit) {\n                g->bits &= ~bits;\n            }\n            r = -DSCHED_ETIMEDOUT;")])
+mut(74, "event group timeout clears the bits", [('dsched_sync.c', '        if (timeout_us == 0u || (timed && expired(deadline))) {\n            seen = g->bits;\n            r = -DSCHED_ETIMEDOUT;', '        if (timeout_us == 0u || (timed && expired(deadline))) {\n            seen = g->bits;\n            if (clear_on_exit) {\n                g->bits &= ~bits;\n            }\n            r = -DSCHED_ETIMEDOUT;')])
 
 
 # ---- The mutations of the core that fixed REVIEW-3: the gate, the masked wait, the kept window bound, the stolen task that shares, the stack fault, the event group's batches.
 mut(75, "a window end of a demoted task joining the queue is not kept", [("dsched_class.c", "        if (e < k->dem_next) {", "        if (0 && e < k->dem_next) {")])
-mut(76, "the tick forgets the next window end of the others", [("dsched_class.c", "    k->dem_next = more ? now : next;", "    k->dem_next = UINT64_MAX;")])
+mut(76, "the tick forgets the next window end of the others", [('dsched_class.c', '            k->dem_next = e < k->dem_next ? e : k->dem_next;\n', '')])
 mut(77, "a stolen task has no peer in another core's queue", [("dsched.c", "    return k->stolen && dsched_place_steal_level_locked(c) == t->level;", "    return false;")])
-mut(78, "delete is not stopped at the gate", [("dsched.c", "    dsched_gate_locked(&s);\n    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        dsched_task_exit();", "    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        dsched_task_exit();")])
-mut(79, "suspend is not stopped at the gate", [("dsched.c", "    dsched_gate_locked(&s);\n    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        suspend_self();", "    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        suspend_self();")])
-mut(80, "sem_take does not look at the gate", [("dsched_sync.c", "    uint64_t deadline = 0;\n    bool timed = false;\n    for (;;) {\n        dsched_gate_locked(&s);\n        if (sem->count", "    uint64_t deadline = 0;\n    bool timed = false;\n    for (;;) {\n        if (sem->count")])
-mut(81, "mutex_lock does not look at the gate", [("dsched_sync.c", "    dsched_task_t *self = self_locked();\n    uint64_t deadline = 0;\n    bool timed = false;\n    for (;;) {\n        dsched_gate_locked(&s);", "    dsched_task_t *self = self_locked();\n    uint64_t deadline = 0;\n    bool timed = false;\n    for (;;) {")])
-mut(82, "queue_receive does not look at the gate", [("dsched_sync.c", "    bool timed = false;\n    int r;\n    for (;;) {\n        dsched_gate_locked(&s);", "    bool timed = false;\n    int r;\n    for (;;) {")])
-mut(83, "evgrp_wait does not look at the gate", [("dsched_sync.c", "    uint32_t seen;\n    int r;\n    for (;;) {\n        dsched_gate_locked(&s);", "    uint32_t seen;\n    int r;\n    for (;;) {")])
+mut(78, "delete is not stopped at the gate", [('dsched.c', '    if (!dsched_gate_locked(&s)) {\n        dsched_unlock(s);\n        return -DSCHED_EBUSY;\n    }\n    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        dsched_task_exit();', '    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        dsched_task_exit();')])
+mut(79, "suspend is not stopped at the gate", [('dsched.c', '    if (!dsched_gate_locked(&s)) {\n        dsched_unlock(s);\n        return -DSCHED_EBUSY;\n    }\n    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        suspend_self();', '    dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;\n    if (t == NULL || t == self) {\n        dsched_unlock(s);\n        suspend_self();')])
+mut(80, "sem_take does not look at the gate", [('dsched_sync.c', '    for (;;) {\n        if (!dsched_gate_locked(&s)) {\n            dsched_unlock(s);\n            return -DSCHED_ETIMEDOUT;\n        }\n        if (sem->count', '    for (;;) {\n        if (sem->count')])
+mut(81, "mutex_lock does not look at the gate", [('dsched_sync.c', '    for (;;) {\n        if (!dsched_gate_locked(&s)) {\n            dsched_unlock(s);\n            return timeout_us == 0u ? -DSCHED_EBUSY : -DSCHED_ETIMEDOUT;\n        }\n', '    for (;;) {\n')])
+mut(82, "queue_receive does not look at the gate", [('dsched_sync.c', '        if (!dsched_gate_locked(&s)) {\n            r = -DSCHED_ETIMEDOUT;\n            break;\n        }\n        if (q->count > 0u) {', '        if (q->count > 0u) {')])
+mut(83, "evgrp_wait does not look at the gate", [('dsched_sync.c', '        if (!dsched_gate_locked(&s)) {\n            seen = g->bits;\n            r = -DSCHED_ETIMEDOUT;\n            break;\n        }\n', '')])
 mut(84, "a masked wait goes on after the victim was resumed", [("dsched.c", " && dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {", " && dsched_g.core[c].epoch == epoch) {")])
 mut(85, "a stack fault flag stays after the switch", [("dsched.c", "        k->fault = 0u;\n", "")])
 mut(86, "the stack pointer of a lost frame is stored", [("dsched.c", "        if (!lost) {\n            t->sp = saved;\n        }", "        t->sp = saved;")])
 mut(87, "a stack fault of an idle or service task is not fatal", [("dsched.c", "                if ((t->flags & DSCHED_TF_IDLE) || t == dsched_g.service) {", "                if (0) {")])
-mut(88, "the event group wakes all its waiters in one hold of the lock", [("dsched_sync.c", "        for (unsigned i = 0; i < DSCHED_EVGRP_WAKES; i++) {", "        for (;;) {")])
+mut(88, "the event group wakes all its waiters in one hold of the lock", [('dsched_sync.c', '        for (unsigned i = 0; i < DSCHED_EVGRP_WAKES; i++) {\n            dsched_task_t *w = dsched_waitq_first(&batch);\n            if (w == NULL) {\n                break;\n            }\n            bool out', '        for (;;) {\n            dsched_task_t *w = dsched_waitq_first(&batch);\n            if (w == NULL) {\n                break;\n            }\n            bool out')])
 mut(89, "dsched_init does not reset the statics of the sync file", [("dsched.c", "    dsched_sync_reset();\n", "")])
-mut(90,"gate looks once, not again after the relock",[(S,"        dsched_port_switch_request();\n        dsched_relock(s);\n    }\n}","        dsched_port_switch_request();\n        dsched_relock(s);\n        return;\n    }\n}")])
-mut(91,"gate also stops an interrupt handler",[(S,"t->state == DSCHED_ST_READY || dsched_port_in_irq()) {\n            return;","t->state == DSCHED_ST_READY) {\n            return;")])
+mut(90, "gate looks once, not again after the relock", [('dsched.c', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;\n        }\n    }\n}', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;\n        }\n        return true;\n    }\n}')])
+mut(91, "gate also stops an interrupt handler", [('dsched.c', 't->state == DSCHED_ST_READY || dsched_port_in_irq()) {\n            return true;', 't->state == DSCHED_ST_READY) {\n            return true;')])
 mut(92,"evgrp waiter in the batch still names the group's list",[(Y,"            w->wait = &batch;\n","")])
-mut(93,"evgrp batch wakes the lowest waiter first",[(Y,"dsched_list_add_tail(&batch.head, &w->link);","dsched_list_add_after(&batch.head, &w->link);")])
+mut(93, "evgrp batch wakes the lowest waiter first", [('dsched_sync.c', '            dsched_list_add_tail(&batch.head, &w->link);\n            w->wait = &batch;\n        }\n        n = next;', '            dsched_list_add_after(&batch.head, &w->link);\n            w->wait = &batch;\n        }\n        n = next;')])
 mut(94,"a stolen task's core is not told of an equal",[(C,"(k->cur->level > p->level || (k->cur->level == p->level && k->slice_end != UINT64_MAX))","(k->cur->level >= p->level)")])
 mut(95,"local offer to a stolen task's core does not arm its slice",[(C,"                } else {\n                    dsched_timer_rearm_locked(c);\n                }\n            } else {\n                dsched_g.stats.ipis++;","                }\n            } else {\n                dsched_g.stats.ipis++;")])
 mut(96,"a higher any task waits for the end of the stolen task's slice",[(S,"    if (k->stolen && dsched_place_steal_level_locked(c) > t->level) {\n        return true;\n    }\n","")])
-mut(97,"the fifth window that ends in one tick is forgotten",[(C,"    k->dem_next = more ? now : next;","    (void)more;\n    k->dem_next = next;")])
+mut(97, "the fifth window that ends in one tick is forgotten", [('dsched_class.c', '    if (k->dem_cur != NULL) {\n        return now;\n    }\n', '')])
 mut(98,"window bound kept on the calling core, not on the task's home",[(C,"        dsched_core_t *k = dsched_core(t->home);\n        uint64_t e","        dsched_core_t *k = dsched_core(dsched_this_core());\n        uint64_t e")])
 mut(99,"a faulted task's mutexes keep it as owner",[(S,"                    dsched_unwait_locked(t);\n                    dsched_sync_task_gone_locked(t);\n                    t->state = DSCHED_ST_ZOMBIE;\n                    dsched_list_add_tail","                    dsched_unwait_locked(t);\n                    t->state = DSCHED_ST_ZOMBIE;\n                    dsched_list_add_tail")])
 mut(100,"a faulted task that was blocked stays in its wait list",[(S,"                if (t->state != DSCHED_ST_ZOMBIE) {\n                    dsched_unwait_locked(t);\n                    dsched_sync_task_gone_locked(t);","                if (t->state != DSCHED_ST_ZOMBIE) {\n                    dsched_sync_task_gone_locked(t);")])
 mut(101,"a faulted task claimed by a delete also goes to the reaper",[(S,"                if (t->state != DSCHED_ST_ZOMBIE) {\n                    dsched_unwait_locked(t);","                if (1) {\n                    dsched_unwait_locked(t);")])
 mut(102,"wait_dead returns when the task is off its core, not reaped",[(S,"        bool dead = t->state != DSCHED_ST_ZOMBIE;","        bool dead = t->state != DSCHED_ST_ZOMBIE || t->on_core == 0u;")])
-mut(103,"delete and suspend wait with interrupts on",[(S,"        dsched_unlock_keep_irq();\n#if DSCHED_NUM_CORES > 1\n        dsched_port_lock();\n#endif\n    }\n}\n\nvoid dsched_gate","        dsched_irq_t s_ = 0;\n        dsched_relock(&s_);\n    }\n}\n\nvoid dsched_gate")])
-mut(104,"evgrp_set opens interrupts between two wakes",[(Y,"        dsched_unlock_keep_irq();\n#if DSCHED_NUM_CORES > 1\n        dsched_port_lock();\n#endif\n        for (unsigned i = 0","        dsched_relock(&s);\n        for (unsigned i = 0")])
+mut(103, "delete and suspend wait with interrupts on", [('dsched.c', '        dsched_unlock_keep_irq();\n#if DSCHED_NUM_CORES > 1\n        dsched_port_lock();\n#endif\n    }\n}\n\nbool dsched_gate', '        dsched_irq_t s_ = 0;\n        dsched_relock(&s_);\n    }\n}\n\nbool dsched_gate')])
+mut(104, "evgrp_set opens interrupts between two wakes", [('dsched_sync.c', '        dsched_unlock_keep_irq();\n#if DSCHED_NUM_CORES > 1\n        dsched_port_lock();\n#endif\n        for (unsigned i = 0; i < DSCHED_EVGRP_WAKES; i++) {\n            dsched_task_t *w = dsched_waitq_first(&batch);\n            if (w == NULL) {\n                break;\n            }\n            bool out', '        dsched_relock(&s);\n        for (unsigned i = 0; i < DSCHED_EVGRP_WAKES; i++) {\n            dsched_task_t *w = dsched_waitq_first(&batch);\n            if (w == NULL) {\n                break;\n            }\n            bool out')])
 mut(105,"no window bound check when a waiter with a done result times out: result dropped",[(Y,"        if ((self->wait_arg & WA_DONE) != 0u) {\n            seen","        if ((self->wait_arg & WA_DONE) != 0u && self->wake != DSCHED_WAKE_TIMEOUT) {\n            seen")])
 mut(106,"eight wakes per hold",[(Y,"#define DSCHED_EVGRP_WAKES  1u","#define DSCHED_EVGRP_WAKES  8u")])
 mut(107,"all the wakes in one hold",[(Y,"#define DSCHED_EVGRP_WAKES  1u","#define DSCHED_EVGRP_WAKES  1000u")])
