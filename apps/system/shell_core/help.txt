@@ -25,4 +25,4 @@ External (the apps of $PATH):
   ls cat cp head tail touch wc du df grep sed find
   mkdir(-p) rm(-rf) mv  free dmesg
   gpioinfo gpioget gpioset  i2cdetect i2cget i2cset i2ctransfer
-  services restart reboot ping
+  service reboot ping

@@ -468,19 +468,6 @@ def test_a_group_that_withholds_a_process_tool_fails_the_process_tool_rule(tmp_p
     assert system.process_tools_error(_expanded(tmp_path, doc, members, ["kill"])) is not None
 
 
-def test_a_group_that_withholds_stop_fails_the_service_command_rule(tmp_path):
-    from dbt.tests.test_profile_service_cmds import CONTROL_CMDS, SERVICE_CMDS
-    members = sorted(SERVICE_CMDS | CONTROL_CMDS)
-    doc = {"name": "p", "board": "m5stack-core", "apps_flash": []}
-
-    def broken(exclude):
-        apps = set(_expanded(tmp_path, doc, members, exclude)["apps_flash"])
-        return bool(apps & SERVICE_CMDS) and not CONTROL_CMDS <= apps
-
-    assert not broken([])
-    assert broken(["stop"])
-
-
 def test_a_group_that_withholds_sd_fails_the_sd_bin_rule(tmp_path):
     from dbt.tests.test_sd_bin_in_profiles import _missing_sd
     doc = {"name": "p", "board": "m5stack-cardputer", "apps_flash": ["usb_shell"]}

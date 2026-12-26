@@ -9,7 +9,7 @@
 # attempt while down (the second klog step finds none of the daemon's scan-failure, nothing-in-range or interface-down lines).
 # `cardputer-default` starts `wpa_supplicant` at boot (with a saved network it is associated before the
 # script's first step), so a second `wpa_supplicant &` would start a second copy. The script reads point 1 with
-# whatever the profile started, stops the daemon (`stop` exits 1 where none runs, so the step takes any status; the 10 s
+# whatever the profile started, stops the daemon (`service` exits 1 where the profile has none, so the step takes any status; the 10 s
 # sleep after it lets the teardown return), then starts it again and reads point 2 in the very next command,
 # before the daemon has brought the driver up. With a saved network in range the driver may start within that
 # command: read the `MemFreeBytes` lines of points 1 and 2 and the first klog step before trusting the point 2 check.
@@ -27,7 +27,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: any
   - kind: sleep
     seconds: 10
@@ -99,7 +99,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 10

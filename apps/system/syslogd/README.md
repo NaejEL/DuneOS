@@ -56,7 +56,7 @@ kern.err        /var/log/kern
 daemon.warning  /var/log/daemon
 ```
 
-Each line says which messages go to which file. After a change, type `restart syslogd`.
+Each line says which messages go to which file. After a change, type `service syslogd restart`.
 
 | Part | Values |
 | --- | --- |

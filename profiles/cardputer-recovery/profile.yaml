@@ -1,7 +1,7 @@
 # DuneOS image profile — M5Stack CardPuter recovery image.
 #
 # Minimal flash payload: usb_shell plus `reboot`, `sd` and the process tools
-# (`ps`, `kill`, `stop`, `services`, `start`). Use when you want the device to
+# (`ps`, `kill`, `service`). Use when you want the device to
 # come up to the CDC console with nothing else running — e.g. after a
 # bricking series of crashing daemons. `reboot` is a /bin app, not a shell
 # builtin: without it `reboot download` (the only software path to ROM download
@@ -20,9 +20,7 @@ apps_flash:
   - sd
   - ps
   - kill
-  - stop
-  - services
-  - start
+  - service
 
 init_flash:
   - { path: /bin/usb_shell.dap, restart: always }

@@ -30,10 +30,7 @@ members:
   - ps
   - kill
   - killall
-  - stop
-  - start
-  - restart
-  - services
+  - service
   - reboot
   - sd
   - mount

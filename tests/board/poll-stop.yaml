@@ -3,7 +3,7 @@
 #   python3 tools/dbt.py shell script tests/board/poll-stop.yaml --usb 3-2 --log run.log
 # poll_smoke must be on the SD card first (`cd apps/user/poll_smoke && python3 ../../../tools/dbt.py deploy <sd>`).
 # Phase 1 stops it inside one of its three 5000 ms windows, phase 2 inside the untimed wait after them
-# (15 s in) - with `stop`: `killall` sends a signal, whose end is logged as a plain exit; each phase must see the safe-point line within 150 ms and no `forced after` alert.
+# (15 s in) - with `service`: `killall` sends a signal, whose end is logged as a plain exit; each phase must see the safe-point line within 150 ms and no `forced after` alert.
 description: poll_smoke stopped inside a timed poll window, then inside the untimed one, stops at a safe point.
 steps:
   - kind: wait_prompt
@@ -14,7 +14,7 @@ steps:
   - kind: sleep
     seconds: 7
   - kind: run
-    command: stop poll_smoke
+    command: service poll_smoke stop
   - kind: klog
     this_boot: true
     alerts: none
@@ -29,7 +29,7 @@ steps:
   - kind: sleep
     seconds: 18
   - kind: run
-    command: stop poll_smoke
+    command: service poll_smoke stop
   - kind: klog
     this_boot: true
     alerts: none

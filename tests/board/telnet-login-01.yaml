@@ -22,7 +22,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: stop telnetd
+    command: service telnetd stop
     status: any
   - kind: run
     command: mkdir /data/etc

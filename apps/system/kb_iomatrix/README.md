@@ -11,7 +11,7 @@ As shipped, one press on Fn turns it on until the next press. To have to hold it
 ```text
 $ mkdir -p /data/kb_iomatrix
 $ echo fn: momentary > /data/kb_iomatrix/config.yaml
-$ restart kb_iomatrix
+$ service kb_iomatrix restart
 ```
 
 To check what the keyboard sends, use [`evtest`](../bin/evtest/README.md).

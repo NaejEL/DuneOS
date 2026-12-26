@@ -13,6 +13,7 @@ change ([release process](docs/dev/release.md)).
 - `/tmp/state` is `/run`.
 - `gpio` is `gpioinfo`, `gpioget` and `gpioset`; `i2c` is `i2cget`, `i2cset`, `i2ctransfer` and `i2c_watch`; `battery` and `run` are gone.
 - `klog` is `dmesg`. No alias.
+- `service NAME start|stop|restart|status` and `service --status-all` replace `services`, `start`, `stop` and `restart`. No alias.
 - SPI is Linux's spidev: `/dev/spidev<B>.<C>` replaces `/dev/spi-N` and its ioctls.
 - `telnetd` asks for a login, and refuses every session until a password is set.
 - The T-Embed's system image is 2 MiB: flash the kernel, then the system image.

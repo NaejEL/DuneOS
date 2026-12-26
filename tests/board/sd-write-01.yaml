@@ -8,7 +8,7 @@
 # starts it (`restart: always`), and the eject/remount proof stays on every board. An `sd info`
 # with `open: 0` before the eject names any other holder. After the reboot syslogd runs again and
 # its first pass may hold a handle, so the script stops it once more before the final `open: 0`
-# check. Where syslogd is not running, `stop syslogd` only says "not found" and the script goes on.
+# check. Where syslogd is not running, `service syslogd stop` only says so and the script goes on.
 description: Write a file on the SD card, read it back through a remount and a reboot, remove it.
 steps:
   - kind: wait_prompt
@@ -34,7 +34,7 @@ steps:
     expect:
       - '^sdw01-4f2a9c'
   - kind: run
-    command: stop syslogd
+    command: service syslogd stop
     status: any   # 1 where the profile runs no syslogd
     expect_not:
       - 'failed'
@@ -80,7 +80,7 @@ steps:
     command: test -e /sd/duneos-test
     status: 1
   - kind: run
-    command: stop syslogd
+    command: service syslogd stop
     status: any   # 1 where the profile runs no syslogd
     expect_not:
       - 'failed'

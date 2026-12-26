@@ -15,7 +15,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: any
   - kind: sleep
     seconds: 10
@@ -43,7 +43,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -75,7 +75,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -107,7 +107,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -139,7 +139,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -171,7 +171,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -206,7 +206,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -238,7 +238,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -270,7 +270,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -302,7 +302,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -334,7 +334,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -366,7 +366,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -398,7 +398,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -430,7 +430,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -462,7 +462,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -494,7 +494,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -526,7 +526,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -558,7 +558,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -590,7 +590,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -622,7 +622,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -654,7 +654,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -686,7 +686,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -718,7 +718,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -750,7 +750,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -782,7 +782,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -814,7 +814,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -846,7 +846,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -878,7 +878,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -910,7 +910,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -942,7 +942,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -974,7 +974,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: any
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1002,7 +1002,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1027,7 +1027,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1052,7 +1052,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1077,7 +1077,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1102,7 +1102,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1127,7 +1127,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1152,7 +1152,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1177,7 +1177,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1202,7 +1202,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1227,7 +1227,7 @@ steps:
   - kind: sleep
     seconds: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1258,7 +1258,7 @@ steps:
     timeout: 30
     interrupt_after: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1289,7 +1289,7 @@ steps:
     timeout: 30
     interrupt_after: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1320,7 +1320,7 @@ steps:
     timeout: 30
     interrupt_after: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1351,7 +1351,7 @@ steps:
     timeout: 30
     interrupt_after: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12
@@ -1382,7 +1382,7 @@ steps:
     timeout: 30
     interrupt_after: 1
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: sleep
     seconds: 12

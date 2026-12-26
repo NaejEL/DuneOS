@@ -43,9 +43,6 @@ STDOUT_SINKS = ("out", "outn", "outf", "put", "emit", "emitln", "say_line",
 
 # cmd -> substrings of literals that are normal output, not diagnostics.
 SUCCESS_ON_STDOUT = {
-    "start": ("started",),
-    "stop": ("stopped",),
-    "restart": ("queued",),
     "shot": ("%s",),
     "companion": ("updated", "written"),
 }
@@ -155,7 +152,7 @@ BIN_PATHS = sorted(p for paths in BIN_FILES.values() for p in paths)
 
 def test_the_scan_finds_the_bins():
     """Guard against a vacuous suite (LEG-38): real bins, real diagnostics."""
-    assert {"ls", "cat", "grep", "start", "services"} <= set(BIN_FILES)
+    assert {"ls", "cat", "grep", "service"} <= set(BIN_FILES)
     assert _tracked_text(HEADER).count("duneos_bin_err") >= 1
 
 
@@ -218,6 +215,6 @@ def test_self_proof_a_diagnostic_on_stderr_passes(source):
 
 
 def test_self_proof_a_listed_success_line_may_use_stdout():
-    ok = 'void f(void) { char m[9]; snprintf(m, 9, "start: %s started"); write(STDOUT_FILENO, m, 3); }'
-    assert bin_violations("start", ok) == []
-    assert bin_violations("stop", ok.replace("start: ", "stop: ")) != []
+    ok = 'void f(void) { char m[9]; snprintf(m, 9, "companion: %s updated"); write(STDOUT_FILENO, m, 3); }'
+    assert bin_violations("companion", ok) == []
+    assert bin_violations("stop", ok.replace("companion: ", "stop: ")) != []

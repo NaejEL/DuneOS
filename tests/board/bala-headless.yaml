@@ -33,7 +33,7 @@ steps:
   # bala's code (35 KB) does not fit in the exec pool beside the launcher (largest free
   # extent 24 KB), so the launcher is stopped for the whole bala session and restarted at H6.
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: any
 
   # H1
@@ -74,7 +74,7 @@ steps:
 
   # H4
   - kind: run
-    command: stop bala
+    command: service bala stop
     status: 0
   - kind: sleep
     seconds: 3
@@ -91,7 +91,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: any
   - kind: run
     command: bala > /dev/null 2>&1 &
@@ -112,7 +112,7 @@ steps:
 
   # H6
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0
   - kind: sleep
     seconds: 5

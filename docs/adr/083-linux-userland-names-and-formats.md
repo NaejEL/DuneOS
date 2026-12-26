@@ -54,6 +54,8 @@ A command takes a Linux name only when someone who knows the Linux tool succeeds
 
 `klog` is now `dmesg`, with no alias. It prints the ring once and refuses every option by name; the lines keep the `[L][tag] text` form, without the time Linux puts first.
 
+`services`, `start`, `stop` and `restart` are now `service NAME start|stop|restart|status` and `service --status-all`, the front end of sysvinit, not `systemctl` (there is no systemd here), with no alias. `start` also starts a service of `init.yaml` that has not run or has ended; the statuses are the LSB's (`status` gives 3 for a stopped service). A service is any running app, not only those of `init.yaml`.
+
 ## Addendum 2026-12-23: the daemons
 
 The services take the name, flags and configuration format of the Linux daemon that does their job, as subsets that refuse an unknown key by name, each with a `/data/<daemon>/` override ([ADR 080](080-per-app-data-directories.md)):
