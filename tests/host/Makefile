@@ -2254,8 +2254,16 @@ all: test_sysattr test_procfs test_proc_net_route
 ATTRFS_SRC := $(VFS_DIR)/vfs_attrfs.c $(VFS_DIR)/vfs_attrfs.h $(OSAL_SRC) $(OSAL_HDR) \
               $(KINC)/duneos/vfs_backend.h tassert.h
 
-test_sysattr: test_sysattr.c $(VFS_DIR)/vfs_sysfs.c $(VFS_DIR)/vfs_sysfs.h $(ATTRFS_SRC)
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(VFS_DIR) test_sysattr.c $(VFS_DIR)/vfs_sysfs.c \
+test_sysattr: test_sysattr.c $(VFS_DIR)/vfs_sysfs.c $(VFS_DIR)/vfs_sysfs.h $(ATTRFS_SRC) stubs_iio/board_config.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_iio -I$(KINC) -I$(VFS_DIR) test_sysattr.c $(VFS_DIR)/vfs_sysfs.c \
+	    $(VFS_DIR)/vfs_attrfs.c $(OSAL_SRC) -o $@
+
+TESTS += test_iio_adc
+test_iio_adc: test_iio_adc.c $(KSRC)/drivers/adc/drv_iio_adc.c $(KSRC)/drivers/battery/battery_adc.h \
+              $(KSRC)/drivers/pinmux.c $(KSRC)/drivers/pinmux.h $(VFS_DIR)/vfs_sysfs.c $(VFS_DIR)/vfs_sysfs.h \
+              $(ATTRFS_SRC) stubs_iio/board_config.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DTEST_IIO -pthread -Istubs_iio -I$(KINC) -I$(VFS_DIR) -I$(KSRC)/drivers \
+	    test_iio_adc.c $(KSRC)/drivers/adc/drv_iio_adc.c $(KSRC)/drivers/pinmux.c $(VFS_DIR)/vfs_sysfs.c \
 	    $(VFS_DIR)/vfs_attrfs.c $(OSAL_SRC) -o $@
 
 test_procfs: test_procfs.c $(VFS_DIR)/vfs_procfmt.c $(VFS_DIR)/vfs_procfmt.h $(ATTRFS_SRC)

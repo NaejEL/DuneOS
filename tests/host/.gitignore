@@ -311,3 +311,4 @@ test_sh_restricted
 /build_hal_ll_uart/
 /build_hal_ll_adc/
 test_measure
+test_iio_adc

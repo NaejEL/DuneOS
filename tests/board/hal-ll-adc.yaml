@@ -6,7 +6,7 @@
 # Medians in microvolts of the pack, one line per phase; the two logs must agree within 10000:
 #   awk '/^wifi-/{p=$1} /^[0-9]+\r?$/{print p,$1+0}' adc-ll.log | sort -k1,1 -k2,2n |
 #     awk '{v[$1,++n[$1]]=$2} END{for(p in n) print p,n[p],v[p,int((n[p]+1)/2)]}'
-description: 200 readings of the ADC battery, with WiFi off and associated.
+description: The analogue inputs under /sys/bus/iio, then 200 readings of the ADC battery with WiFi off and associated.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -17,6 +17,44 @@ steps:
     alerts: none
     expect:
       - 'adc_simple battery: unit=1 ch=9'
+  # The analogue inputs. A sleep whose output is the UART holds the Grove port for as long as it runs.
+  - kind: run
+    command: D=/sys/bus/iio/devices/iio:device0; ls $D
+    expect:
+      - 'in_voltage0_raw'
+      - 'in_voltage1_input'
+      - 'in_voltage9_raw'
+    expect_not:
+      - 'in_voltage[2-8]'
+  - kind: run
+    command: cat $D/name
+    expect:
+      - '^adc1$'
+  - kind: run
+    command: v=$(cat /sys/class/power_supply/battery/voltage_now); p=$(cat $D/in_voltage9_input); echo diff $((v / 1000 - 2 * p)) mV
+    expect:
+      - '^diff -?\d{1,2} mV$'
+  - kind: run
+    command: cat $D/in_voltage0_raw $D/in_voltage0_input $D/in_voltage1_raw $D/in_voltage1_input $D/in_voltage9_raw
+    expect:
+      - '^\d{1,4}$'
+  - kind: run
+    command: sleep 12 > /dev/uart1 &
+  - kind: run
+    command: cat $D/in_voltage0_raw
+    status: 1
+    expect:
+      - 'Device or resource busy'
+  - kind: run
+    command: cat $D/in_voltage9_raw
+    expect:
+      - '^\d{1,4}$'
+  - kind: sleep
+    seconds: 14
+  - kind: run
+    command: cat $D/in_voltage0_raw $D/in_voltage1_raw
+    expect:
+      - '^\d{1,4}$'
   - kind: run
     command: stop wpa_supplicant
     status: any

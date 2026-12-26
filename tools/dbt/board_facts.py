@@ -164,6 +164,37 @@ def display_spi_id(board: dict):
     return SPI_HOST_IDS.get(disp.get("spi_host", "SPI3_HOST"), 3)
 
 
+# The GPIO of each ADC channel, per unit (ESP-IDF's soc/adc_channel.h). The ESP32-C3's ADC2 does not work.
+ADC_PINS = {
+    "esp32": ((36, 37, 38, 39, 32, 33, 34, 35), (4, 0, 2, 15, 13, 12, 14, 27, 25, 26)),
+    "esp32s3": (tuple(range(1, 11)), tuple(range(11, 21))),
+    "esp32c3": ((0, 1, 2, 3, 4),),
+    "esp32p4": (tuple(range(16, 24)), tuple(range(49, 55))),
+}
+
+
+def adc_channels(board: dict) -> list[dict]:
+    """The analogue channels a board gives to the user: its ADC battery's, and the ADC pins of its pin
+    groups. Each has device (the IIO device number), unit (1-based), channel, pin and group (None for
+    the battery's), in unit and channel order."""
+    units = ADC_PINS.get(board.get("cpu"), ())
+    found = {}
+    for index, group in enumerate(pin_groups(board)):
+        for pin in group["pins"]:
+            for unit, pins in enumerate(units, 1):
+                if pin in pins:
+                    found[unit, pins.index(pin)] = (pin, index)
+    batt = board.get("battery")
+    if batt and batt.get("type", "adc_simple") == "adc_simple":
+        unit = int(str(batt.get("adc_unit", 1))[-1])
+        channel = batt.get("adc_channel", 0)
+        pins = units[unit - 1] if unit <= len(units) else ()
+        found[unit, channel] = (pins[channel] if channel < len(pins) else None, None)
+    devices = sorted({unit for unit, _ in found})
+    return [{"device": devices.index(unit), "unit": unit, "channel": channel, "pin": pin, "group": group}
+            for (unit, channel), (pin, group) in sorted(found.items())]
+
+
 PIN_GROUP_PULLS = ("none", "up", "down")
 
 

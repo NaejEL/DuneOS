@@ -255,7 +255,7 @@ static void test_a_conversion_that_never_completes_is_given_up(void)
             step();
             CHECK_INT(duneos_hal_adc_read_mv(a, &mv), -ETIMEDOUT);
             CHECK_INT(duneos_hal_adc_read_mv(a, &mv), -ETIMEDOUT);
-            CHECK_INT(duneos_hal_adc_read(a, &raw), -1);
+            CHECK_INT(duneos_hal_adc_read(a, &raw), -ETIMEDOUT);
             CHECK(mv == -7 && raw == -7);
             CHECK(off_longest <= 1000);
             CHECK(off_longest >= 10 * TURN_US);
@@ -385,10 +385,10 @@ static void test_bad_arguments(void)
     c.bitwidth = 8;
     CHECK(duneos_hal_adc_init(&c) == NULL);
     CHECK_INT(power, 0);
-    CHECK_INT(duneos_hal_adc_read(NULL, &v), -1);
+    CHECK_INT(duneos_hal_adc_read(NULL, &v), -EINVAL);
     CHECK_INT(duneos_hal_adc_read_mv(NULL, &v), -EINVAL);
     duneos_hal_adc_t *a = open_ok(1, 0);
-    CHECK_INT(duneos_hal_adc_read(a, NULL), -1);
+    CHECK_INT(duneos_hal_adc_read(a, NULL), -EINVAL);
     CHECK_INT(duneos_hal_adc_read_mv(a, NULL), -EINVAL);
     duneos_hal_adc_deinit(a);
     duneos_hal_adc_deinit(NULL);

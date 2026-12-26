@@ -1640,6 +1640,31 @@ def _pin_group_lines(board: dict) -> list[str]:
     return lines
 
 
+def _iio_lines(board: dict) -> list[str]:
+    channels = board_facts.adc_channels(board)
+    if not channels:
+        return []
+    devices = sorted({(c["device"], c["unit"]) for c in channels})
+    ports = {}
+    for c in channels:
+        if c["group"] is not None:
+            ports.setdefault(c["group"], []).append(c["pin"])
+    rows = " ".join(f"X({c['device']}, {c['unit']}, {c['channel']}, {-1 if c['group'] is None else c['group']})"
+                    for c in channels)
+    lines = [
+        "/* ---------- ADC channels under /sys/bus/iio ---------- */",
+        "/* X(device, unit) */",
+        "#define DUNEOS_IIO_DEV_LIST(X) " + " ".join(f"X({d}, {u})" for d, u in devices),
+        "/* X(device, unit, channel, pin group), the group -1 for the battery's channel */",
+        f"#define DUNEOS_IIO_CHANNEL_LIST(X) {rows}",
+    ]
+    if ports:
+        lines += ["/* X(pin group, its ADC pins...) */",
+                  "#define DUNEOS_IIO_SHARED_LIST(X) "
+                  + " ".join(f"X({g}, {', '.join(map(str, pins))})" for g, pins in sorted(ports.items()))]
+    return lines + [""]
+
+
 def generate(board: dict) -> str:
     lines = []
     name = board["name"]
@@ -1905,6 +1930,8 @@ def generate(board: dict) -> str:
         # All other types (bq27220, max17043, ip5306, ...) are userspace —
         # see boardgen.py for the defines exposed to the daemon.
         lines.append("")
+
+    lines += _iio_lines(board)
 
     # ----- Display -----
     disp = board.get("display")
@@ -2700,6 +2727,9 @@ def generate_sdkconfig_board(board: dict) -> str:
             lines.append("")
         # Any other type (bq27220, max17043, ip5306, …) is userspace-served
         # by apps/system/battery_daemon; nothing to enable kernel-side.
+
+    if board_facts.adc_channels(board):
+        lines += ["CONFIG_DUNEOS_DRV_IIO_ADC=y", ""]
 
     disp = board.get("display")
     if disp:

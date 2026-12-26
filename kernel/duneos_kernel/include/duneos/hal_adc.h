@@ -49,7 +49,7 @@ void duneos_hal_adc_deinit(duneos_hal_adc_t *adc);
 /*
  * duneos_hal_adc_read — take a single sample.
  * Writes the raw integer value to *raw_out.
- * Returns 0 on success, -1 on hardware error.
+ * Returns 0 on success, -errno as duneos_hal_adc_read_mv() does.
  */
 int duneos_hal_adc_read(duneos_hal_adc_t *adc, int *raw_out);
 

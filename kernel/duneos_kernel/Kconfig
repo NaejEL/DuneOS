@@ -114,6 +114,13 @@ config DUNEOS_HAL_ADC
     help
         One-shot analogue reads for the kernel (duneos/hal_adc.h). Selected by the drivers that read a pin.
 
+config DUNEOS_DRV_IIO_ADC
+    bool "ADC channels (/sys/bus/iio/devices)"
+    default n
+    select DUNEOS_HAL_ADC
+    help
+        Serve the ADC channels the board gives to the user (DUNEOS_IIO_CHANNEL_LIST in board_config.h).
+
 config DUNEOS_DRV_BATTERY_ADC_SIMPLE
     bool "Battery monitor — ADC voltage divider backend (/sys/class/power_supply/battery)"
     default n

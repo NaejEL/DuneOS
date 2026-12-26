@@ -1,15 +1,25 @@
 #include "vfs_sysfs.h"
 
+#include "board_config.h"
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { G_NONE, G_PS, G_BL };
+enum { G_NONE, G_PS, G_BL, G_IIO };
 
 enum {
     A_PS_TYPE, A_PS_STATUS, A_PS_CAPACITY, A_PS_VOLTAGE, A_PS_PRESENT,
     A_BL_BRIGHTNESS, A_BL_MAX, A_BL_ACTUAL,
+#ifdef DUNEOS_IIO_CHANNEL_LIST
+#define IIO_NAME_ID(dev, unit)         A_IIO_NAME_##dev,
+#define IIO_CHAN_ID(dev, unit, ch, g)  A_IIO_##dev##_##ch##_RAW, A_IIO_##dev##_##ch##_INPUT,
+    DUNEOS_IIO_DEV_LIST(IIO_NAME_ID)
+    A_IIO_CHAN,
+    A_IIO_CHAN_BEFORE = A_IIO_CHAN - 1,
+    DUNEOS_IIO_CHANNEL_LIST(IIO_CHAN_ID)
+#endif
 };
 
 #define DIR_(p, g)        { (p), ATTRFS_DIR, (g), 0, 0 }
@@ -30,10 +40,27 @@ static const attrfs_node_t s_nodes[] = {
     FILE_("class/backlight/backlight0/brightness",        G_BL, A_BL_BRIGHTNESS, 1),
     FILE_("class/backlight/backlight0/max_brightness",    G_BL, A_BL_MAX,        0),
     FILE_("class/backlight/backlight0/actual_brightness", G_BL, A_BL_ACTUAL,     0),
+#ifdef DUNEOS_IIO_CHANNEL_LIST
+#define IIO_DEV "bus/iio/devices/iio:device"
+#define IIO_DEV_NODES(dev, unit)                                          \
+    DIR_(IIO_DEV #dev, G_IIO),                                            \
+    FILE_(IIO_DEV #dev "/name", G_IIO, A_IIO_NAME_##dev, 0),
+#define IIO_CHAN_NODES(dev, unit, ch, g)                                  \
+    FILE_(IIO_DEV #dev "/in_voltage" #ch "_raw",   G_IIO, A_IIO_##dev##_##ch##_RAW,   0), \
+    FILE_(IIO_DEV #dev "/in_voltage" #ch "_input", G_IIO, A_IIO_##dev##_##ch##_INPUT, 0),
+    DIR_("bus", G_IIO),
+    DIR_("bus/iio", G_IIO),
+    DIR_("bus/iio/devices", G_IIO),
+    DUNEOS_IIO_DEV_LIST(IIO_DEV_NODES)
+    DUNEOS_IIO_CHANNEL_LIST(IIO_CHAN_NODES)
+#endif
 };
 
 static const duneos_power_supply_ops_t *s_ps_ops;
 static const duneos_backlight_ops_t    *s_bl_ops;
+#ifdef DUNEOS_IIO_CHANNEL_LIST
+static const duneos_iio_ops_t          *s_iio_ops;
+#endif
 
 /* The values a userspace gauge writes, when no kernel driver owns the battery. */
 static struct {
@@ -50,8 +77,20 @@ void duneos_sysfs_power_supply_register(const duneos_power_supply_ops_t *ops) { 
 void duneos_sysfs_power_supply_userspace(void)                                { s_store.seen = 1; }
 void duneos_sysfs_backlight_register(const duneos_backlight_ops_t *ops)       { s_bl_ops = ops; }
 
+void duneos_sysfs_iio_register(const duneos_iio_ops_t *ops)
+{
+#ifdef DUNEOS_IIO_CHANNEL_LIST
+    s_iio_ops = ops;
+#else
+    (void)ops;
+#endif
+}
+
 static bool visible(uint8_t group)
 {
+#ifdef DUNEOS_IIO_CHANNEL_LIST
+    if (group == G_IIO) return s_iio_ops != NULL;
+#endif
     return group == G_PS ? (s_ps_ops != NULL || s_store.seen) : s_bl_ops != NULL;
 }
 
@@ -74,6 +113,21 @@ static int put(char *buf, size_t n, unsigned long v)
     return len < 0 || (size_t)len >= n ? -EIO : len;
 }
 
+#ifdef DUNEOS_IIO_CHANNEL_LIST
+static int iio_line(uint8_t id, char *buf, size_t n)
+{
+#define IIO_UNIT(dev, unit) (unit),
+    static const uint8_t units[] = { DUNEOS_IIO_DEV_LIST(IIO_UNIT) };
+    if (id < A_IIO_CHAN) return snprintf(buf, n, "adc%u\n", units[id - A_IIO_NAME_0]);
+
+    if (!s_iio_ops) return -ENODEV;
+    const unsigned at = id - A_IIO_CHAN;
+    int v  = 0;
+    int rc = s_iio_ops->read(at / 2, at % 2, &v);
+    return rc < 0 ? rc : snprintf(buf, n, "%d\n", v);
+}
+#endif
+
 static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
 {
     (void)pid;
@@ -95,6 +149,9 @@ static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
         }
     }
 
+#ifdef DUNEOS_IIO_CHANNEL_LIST
+    if (id > A_BL_ACTUAL) return iio_line(id, buf, n);
+#endif
     if (!s_bl_ops) return -ENODEV;
     uint32_t v = 0;
     int      rc = 0;

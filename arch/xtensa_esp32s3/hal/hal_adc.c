@@ -194,8 +194,8 @@ void duneos_hal_adc_deinit(duneos_hal_adc_t *adc)
 
 int duneos_hal_adc_read(duneos_hal_adc_t *adc, int *raw_out)
 {
-    if (!adc || !raw_out) return -1;
-    return convert(adc, raw_out) == 0 ? 0 : -1;
+    if (!adc || !raw_out) return -EINVAL;
+    return convert(adc, raw_out);
 }
 
 int duneos_hal_adc_read_mv(duneos_hal_adc_t *adc, int *pin_mv_out)
