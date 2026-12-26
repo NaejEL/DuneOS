@@ -297,6 +297,7 @@ test_httpc
 test_httpd_sock
 test_bala_led_remote
 test_netmem_bringup
+test_thread_place
 test_ap_auth
 test_ifupdown
 test_networking

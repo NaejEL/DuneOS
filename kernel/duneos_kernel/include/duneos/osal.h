@@ -236,6 +236,15 @@ bool       osal_in_isr(void);                  /* [C7] */
 uint32_t   osal_ms_to_ticks(uint32_t ms);      /* OSAL_WAIT_FOREVER stays itself [C15] */
 uint32_t   osal_ticks_to_ms(uint32_t ticks);
 uint32_t   osal_max_priority(void);            /* the highest valid task priority, >= 7 [C5] */
+uint32_t   osal_core_count(void);              /* 1 on a single-core chip */
+
+/* The next pthread_create of the calling task starts at `prio` (0: the backend's default) and
+ * pinned to `core` (-1: no affinity); osal_thread_place_clear puts the backend's default back.
+ * ESP-IDF has no way to delete a pthread config: the first call allocates one small block that
+ * the calling task keeps until it exits, and clear overwrites it with the default. A backend with
+ * no such control accepts both and does nothing. 0 or -errno. */
+int        osal_thread_place_next(int prio, int core);
+void       osal_thread_place_clear(void);
 /* Runs hook from the idle task of core 0 on each pass; the hook must be ISR-safe,
  * take no lock and allocate nothing [C19]. The backend keeps the idle loop's
  * wait-for-interrupt running. 0 or -errno (-ENOTSUP where there is no idle task). */

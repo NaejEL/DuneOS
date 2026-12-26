@@ -70,7 +70,7 @@ TESTS += test_osal_conformance_faults test_osal_conformance_faults_freertos
 TESTS += test_share_path
 
 # PINMUX-01
-TESTS += test_pinmux test_drv_i2c_ungrouped
+TESTS += test_pinmux test_drv_i2c_ungrouped test_thread_place
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
 TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
@@ -1068,6 +1068,9 @@ test_spawn_actions: test_spawn_actions.c $(KSRC)/spawn_core.c $(KSRC)/fs_perm.c 
 
 test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
+
+test_thread_place: test_thread_place.c $(KSRC)/thread_place.c $(KINC)/duneos/thread_place.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_thread_place.c $(KSRC)/thread_place.c -o $@
 
 test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@

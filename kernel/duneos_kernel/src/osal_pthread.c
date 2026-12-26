@@ -1160,6 +1160,22 @@ uint32_t osal_max_priority(void)
     return 24;
 }
 
+uint32_t osal_core_count(void)
+{
+    return 1;
+}
+
+int osal_thread_place_next(int prio, int core)
+{
+    (void)prio;
+    (void)core;
+    return 0;
+}
+
+void osal_thread_place_clear(void)
+{
+}
+
 static void (*g_idle_hook)(void);
 
 int osal_idle_hook_register(void (*hook)(void))

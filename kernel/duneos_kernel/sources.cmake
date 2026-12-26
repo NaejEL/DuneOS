@@ -68,6 +68,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/stdout_relay.c"
     "src/stack_stash.c"
     "src/thread_reg.c"
+    "src/thread_place.c"
     "src/lazy_sync.c"
     "src/idle_guard.c"
     "src/idle_guard_point.c"
