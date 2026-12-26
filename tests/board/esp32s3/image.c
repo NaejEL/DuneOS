@@ -33,7 +33,7 @@
 #define LOG_BYTES    24576u
 #define LINE_FATAL   24u            /* a level-4 line: above everything that calls the scheduler */
 
-#define HOLD_US      3000000u       /* after a report, before DuneOS */
+#define REPORT_US    20000000u      /* after a report: longer than the watchdog needs to reset the chip */
 #define NO_PC_US     10000000u      /* no USB frame seen for this long: there is no PC, or no USB */
 #define IDLE_US      120000000u     /* nothing received after the verdict */
 #define FEED_US      100000u
@@ -82,7 +82,7 @@ typedef struct {
 #define TRACE_MAGIC 0x53334454u
 
 static const char *const g_steps[] = { "entry", "watchdogs", "clock", "80 MHz", "USB", "running", "finished", "report",
-                                       "reset asked" };
+                                       "reset asked", "core reset" };
 
 static void trace_step(uint32_t step)
 {
@@ -113,6 +113,13 @@ uint64_t image_wall_us(void)
             return (((uint64_t)hi << 32) | lo) >> 4;
         }
         lo = again;
+    }
+}
+
+static void wait_us(uint32_t us)
+{
+    uint64_t end = image_wall_us() + us;
+    while (image_wall_us() < end) {
     }
 }
 
@@ -162,6 +169,15 @@ static void rwdt_arm(void)
     rwdt_set(RWDT_ACT_IRQ, 3u * RWDT_HZ, RWDT_ACT_CHIP, 10u * RWDT_HZ);
 }
 
+/* The last resort: it may come back in the ROM's loader, but never leaves the board dead. */
+static __attribute__((noreturn)) void reset_core(void)
+{
+    trace_step(9u);
+    R(RTC_CNTL_OPTIONS0_REG) |= RTC_CNTL_SW_SYS_RST;
+    for (;;) {
+    }
+}
+
 static void console_forget_pc(void);
 
 static __attribute__((noreturn)) void reset_to_flash(void)
@@ -169,16 +185,14 @@ static __attribute__((noreturn)) void reset_to_flash(void)
     trace_step(8u);
     console_forget_pc();
     rwdt_set(RWDT_ACT_CHIP, RWDT_HZ / 100u, RWDT_ACT_CHIP, RWDT_HZ / 100u);
-    for (;;) {
-    }
+    wait_us(500000u);
+    reset_core();
 }
 
 static __attribute__((noreturn)) void reset_to_download(void)
 {
     R(RTC_CNTL_OPTION1_REG) |= RTC_CNTL_FORCE_DOWNLOAD_BOOT;
-    R(RTC_CNTL_OPTIONS0_REG) |= RTC_CNTL_SW_SYS_RST;
-    for (;;) {
-    }
+    reset_core();
 }
 
 /* --- Console ------------------------------------------------------------------------------------------------------ */
@@ -202,13 +216,6 @@ static int console_get(void)
     return (R(UART0_STATUS) & 0x3FFu) != 0u ? (int)(R(UART0_FIFO) & 0xFFu) : -1;
 }
 #else
-static void wait_us(uint32_t us)
-{
-    uint64_t end = image_wall_us() + us;
-    while (image_wall_us() < end) {
-    }
-}
-
 /* The ROM may have loaded the image through the other USB block (OTG), which then owns the only USB transceiver.
  * Giving it to the serial/JTAG block with the pull-up off for a while is an unplug and a plug for the PC. */
 static void console_init(void)
@@ -484,7 +491,8 @@ static void print_fault(unsigned core, const dsched_xtensa_fault_t *f)
     print_callers(f);
 }
 
-/* The first core to stop calls the other one here, prints both, and hands the board back to DuneOS. */
+/* The first core to stop calls the other one here and prints both. Nobody feeds the watchdog any more: its next stage
+ * resets the chip, at most 13 s after the stop. Nothing else is touched. */
 void dsched_xtensa_fatal(const dsched_xtensa_fault_t *f)
 {
     unsigned me = dsched_port_core_id();
@@ -510,11 +518,11 @@ void dsched_xtensa_fatal(const dsched_xtensa_fault_t *f)
         print_fault(1u - me, g_stopped[1u - me]);
     }
     image_print("=== END, back to DuneOS ===\r\n");
-    uint64_t end = image_wall_us() + HOLD_US;
+    uint64_t end = image_wall_us() + REPORT_US;
     while (image_wall_us() < end) {
-        console_poll();
+        log_drain();
     }
-    reset_to_flash();
+    reset_core();
 }
 
 /* A panic is made a fault, so that its report has the callers. */
