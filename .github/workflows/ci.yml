@@ -46,7 +46,7 @@ jobs:
           python -m pip install -c tools/constraints.txt pytest pyyaml textual littlefs-python pillow
 
           # Raise it with the tests you add; junit counts a skip as not run.
-          FLOOR=5361
+          FLOOR=5381
 
           set +e
           python -m pytest -q --junitxml=pytest-report.xml
@@ -420,3 +420,29 @@ jobs:
             python tools/dbt.py system size --profile "$profile" || rc=1
           done
           exit $rc
+
+  sched-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Explore the interleavings
+        run: make -C tests/host sched-explore-fast
+
+  sched-fuzz-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Random calls
+        run: make -C tests/host sched-fuzz SEEDS=100
+      - name: Random schedules
+        run: make -C tests/host sched-random SEEDS=100
+      - name: Access without the lock
+        run: make -C tests/host sched-guard

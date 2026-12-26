@@ -32,6 +32,7 @@ change ([release process](docs/dev/release.md)).
 - `/dev/klog` accepts writes, as Linux's `/dev/kmsg`.
 - One data directory per app, `share/<app>/`.
 - A POSIX conformance suite, `posix_suite`.
+- DuneOS's own scheduler, tested on the PC; no board uses it yet.
 - `dbt shell` drives a board's shell from the PC.
 - `dbt flash kernel --measure` builds a kernel that measures interrupt and scheduling delays.
 - Firmware updates for companion chips: `dbt companion`.

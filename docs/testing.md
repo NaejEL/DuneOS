@@ -58,6 +58,22 @@ host libc, where `make -C tests/host test` runs them as an oracle that the cases
 assert POSIX behaviour. How to run the suite on a board and where its results
 land is on the [POSIX conformance](dev/posix-conformance.md) page.
 
+### The scheduler core's explorer
+
+`lib/sched` runs on the PC through a simulator of virtual cores. The explorer re-runs a scenario along every
+order the simulator can take and checks the invariants after every step. A failure prints a schedule to replay:
+`test_dsched_explore_2 replay <scenario> <string>`, with `EX_TRACE=1` for the trace.
+
+| `make -C tests/host ...` | What it runs |
+| --- | --- |
+| `test` | Unit suites on 1, 2 and 4 cores, a few seeds, a smoke pass of the explorer |
+| `sched-explore-fast` | Every schedule with at most 2 forced preemptions on 2 cores, about ten minutes (CI) |
+| `sched-explore` | The long pass, on 2 and 3 cores |
+| `sched-fuzz SEEDS=N`, `sched-random SEEDS=N` | Random calls and schedules; a failure prints the seed to replay |
+| `sched-guard` | Reports an access made without the lock (x86-64 Linux) |
+| `sched-mutants` | Puts 122 faults in the core, one at a time; a fault no test sees fails the run. About an hour, before a change to `lib/sched` merges |
+| `sched-figures` | Rewrites `project/sched-figures.md`; needs the ESP-IDF toolchains and `clang` |
+
 ### An opt-in corpus run
 
 `make -C tests/host irdb-corpus IRDB_DIR=/path/to/Flipper-IRDB` passes every `.ir`

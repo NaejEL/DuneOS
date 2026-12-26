@@ -185,6 +185,8 @@ osal_sem_t osal_sem_create_binary_static(osal_static_sem_t *storage);
 
 /* --- Queues / mailboxes (IPC): FIFO, copying, -ETIMEDOUT when full or empty [C12];
  *     _from_isr is in the ISR-safe subset [C7] ------------------------------- */
+/* An item is at most 160 bytes (the scheduler core copies it with the lock held): a larger item_size gives NULL.
+ * The kernel's largest item is 132 bytes. */
 osal_queue_t osal_queue_create(uint32_t length, uint32_t item_size);
 int  osal_queue_send(osal_queue_t queue, const void *item, uint32_t timeout_ms);
 int  osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout_ms);
