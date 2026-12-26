@@ -65,7 +65,7 @@ MUTATIONS = {
     'wait_never_times_out': ('        if (waited >= timeout_ms) {\n            rc = 0;', '        if (waited >= timeout_ms && !start) {\n            rc = 0;'),
     'wait_lies': ('        if (have) {\n', '        if (have || timeout_ms) {\n'),
     'console_read_ignores_close': ('        (void)osal_sem_take(h->rx_data, RX_WAIT_MS);\n        if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {\n', '        (void)osal_sem_take(h->rx_data, RX_WAIT_MS);\n        if (0) {\n'),
-    'console_wait_ignores_close': ('(void)osal_sem_take(h->rx_data, timeout_ms - waited < RX_WAIT_MS ? timeout_ms - waited : RX_WAIT_MS);\n        if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {\n', '(void)osal_sem_take(h->rx_data, timeout_ms - waited < RX_WAIT_MS ? timeout_ms - waited : RX_WAIT_MS);\n        if (0) {\n'),
+    'console_wait_ignores_close': ('(void)osal_sem_take(h->rx_data, timeout_ms - waited < RX_WAIT_MS ? timeout_ms - waited : RX_WAIT_MS);\n        if (counted && __atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {\n', '(void)osal_sem_take(h->rx_data, timeout_ms - waited < RX_WAIT_MS ? timeout_ms - waited : RX_WAIT_MS);\n        if (0) {\n'),
     'deinit_does_not_wait_for_console_callers': ('while (__atomic_load_n(&s_console_users, __ATOMIC_ACQUIRE) != 0)\n            osal_delay_ms(1);', 'while (0)\n            osal_delay_ms(1);'),
     'console_enter_counts_nobody': ('    __atomic_add_fetch(&s_console_users, 1, __ATOMIC_ACQ_REL);\n', ''),
     'failed_takeover_keeps_new_rate': ('(void)baud_apply(h->hw, ll_clk_src_hz(h->old_src, false), h->old_baud);', '(void)0;'),
@@ -74,6 +74,11 @@ MUTATIONS = {
     'pads_before_interrupt': ('        pins_release(h);\n        LL_PERIPH', '        (void)pins_release;\n        LL_PERIPH'),
     'console_pads_released': ('    if (h->console) {\n        if (h->old_baud', '    if (h->console) {\n        pins_release(h);\n        if (h->old_baud'),
     'zero_len_read_blocks': ('    if (len == 0) {\n        rc = 0;\n        goto out;\n    }\n', '    if (len == 0 && nonblock) {\n        rc = 0;\n        goto out;\n    }\n'),
+    'take_leaves_itself_counted': ('    int n = (int)ring_pop(h, buf, len);\n    if (counted)\n        console_leave();', '    int n = (int)ring_pop(h, buf, len);\n    (void)counted;'),
+    'wait_leaves_itself_counted': ('    if (counted)\n        console_leave();\n    return rc;', '    return rc;'),
+    'wait_refuses_a_port_that_is_not_the_console': ('    bool counted = serves_console(h);\n    int rc;', '    bool counted = serves_console(h);\n    if (!counted) return -1;\n    int rc;'),
+    'take_refuses_a_port_that_is_not_the_console': ('    bool counted = serves_console(h);\n    int n =', '    bool counted = serves_console(h);\n    if (!counted) return 0;\n    int n ='),
+    'take_serves_the_console_for_any_handle': ('    bool counted = serves_console(h);\n    int n = (int)ring_pop(h, buf, len);', '    bool counted = serves_console(h);\n    int n = (int)ring_pop(__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) ? __atomic_load_n(&s_console, __ATOMIC_ACQUIRE) : h, buf, len);'),
 }
 
 

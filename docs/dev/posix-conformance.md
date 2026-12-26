@@ -282,7 +282,7 @@ in one call. Its status is in the table below.
 | `pwrite` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | absent | - |  |  | undefined: pwrite | untested | untested |
 | `read` | POSIX_DEVICE_IO | PSE51 | `unistd.h` | provided | kernel |  |  |  | untested (stale) | untested (stale) |
 | `scanf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: scanf | untested | untested |
-| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL | untested (stale) | untested (stale) |
+| `select` | POSIX_DEVICE_IO | PSE51 | `sys/select.h` | partial | kernel |  |  | works on /dev, /tmp and socket fds, one call over a device and a socket included; a set that names an ESP-IDF console device (console: uart or usb_jtag boards) together with another kind of fd is EINVAL; on the console a serial shell owns, a foreground child's select() is served only for a set holding fd 0 alone | untested (stale) | untested (stale) |
 | `setbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setbuf | untested | untested |
 | `setvbuf` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: setvbuf | untested | untested |
 | `ungetc` | POSIX_DEVICE_IO | PSE51 | `stdio.h` | absent | - |  |  | undefined: ungetc | untested | untested |
@@ -870,4 +870,4 @@ in one call. Its status is in the table below.
 | `tcdrain` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
 | `tcflush` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
 | `tcgetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | reports VMIN and VTIME as last set, but a read on /dev/uart* returns within 100 ms whatever they say | untested | untested |
-| `tcsetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | applies the line (rate, size, parity, stop bits); VMIN, VTIME and the c_iflag, c_oflag and c_lflag bits are stored, not acted on, and a read still returns within 100 ms | untested | untested |
+| `tcsetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | applies the line (rate, size, parity, stop bits); VMIN, VTIME and the c_oflag bits are stored, not acted on, and a read still returns within 100 ms. On the console a serial shell owns, ISIG with VINTR and NOFLSH, and ICRNL, are applied by the kernel; every other c_iflag and c_lflag bit is stored only | untested | untested |

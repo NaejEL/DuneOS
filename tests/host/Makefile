@@ -439,6 +439,35 @@ test_share_path: test_share_path.c $(ROOT)/libdune/src/libdune_share.c \
 # -Werror here is what keeps fs_perm.c free of ESP-IDF and FreeRTOS.
 KSRC := $(ROOT)/kernel/duneos_kernel/src
 KINC := $(ROOT)/kernel/duneos_kernel/include
+
+# CAT-CTRLC-01: the line discipline's pure unit and the terminal session over it
+TESTS += test_n_tty test_tty_session test_tty_jtag
+
+test_n_tty: test_n_tty.c $(KSRC)/tty/n_tty.c $(KINC)/duneos/n_tty.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) -DN_TTY_SRC='"$(KSRC)/tty/n_tty.c"' -DN_TTY_HDR='"$(KINC)/duneos/n_tty.h"' \
+	    test_n_tty.c $(KSRC)/tty/n_tty.c -o $@
+
+test_tty_session: test_tty_session.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_stdin.c \
+                  $(KSRC)/child_table.c $(KSRC)/osal_pthread.c $(KINC)/duneos/tty.h \
+                  $(KINC)/duneos/tty_stdin.h $(KINC)/duneos/child_table.h tassert.h
+	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -I$(KINC) -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc \
+	    test_tty_session.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_stdin.c \
+	    $(KSRC)/child_table.c $(KSRC)/osal_pthread.c -o $@
+
+# The USB Serial/JTAG terminal: the platform's one driver call and the kernel layer over it, over a
+# fake of ESP-IDF's driver (stubs_jtag/).
+test_tty_jtag: test_tty_jtag.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_jtag.c \
+               $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
+               $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c $(KINC)/duneos/tty_jtag.h \
+               $(wildcard stubs_jtag/*.h stubs_jtag/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -Istubs_jtag -I$(KINC) test_tty_jtag.c \
+	    $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_jtag.c \
+	    $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
+	    $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c -o $@
+
+# Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
+all: test_n_tty test_tty_session test_tty_jtag
+
 SH_DIR := $(ROOT)/apps/system/bin/sh
 
 test_sh_rights: test_sh_rights.c $(SH_DIR)/sh_rights.h $(KSRC)/fs_perm.c $(KINC)/duneos/fs_perm.h tassert.h
@@ -2509,7 +2538,7 @@ test_kb_config: test_kb_config.c $(KB_SRC)/kb_config.c $(KB_SRC)/kb_config.h tas
 XYM_DIR  := $(ROOT)/lib/xymodem
 XYM_SRC  := $(XYM_DIR)/xymodem.c $(XYM_DIR)/xym_posix.c
 XYM_HDR  := $(wildcard $(XYM_DIR)/include/duneos/*.h)
-SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty
+SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty test_shell_tty_thin
 TESTS += $(SERIALRX_TESTS)
 all: $(SERIALRX_TESTS)
 
@@ -2525,6 +2554,11 @@ test_stty_cli: test_stty_cli.c $(L2)/stty/stty_cli.c $(L2)/stty/stty_cli.h tasse
 test_shell_tty: test_shell_tty.c $(SHELL_STUB_SRC) \
                 $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_tty.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+test_shell_tty_thin: test_shell_tty.c $(SHELL_STUB_SRC) \
+                     $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DTTY_THIN -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
 	    test_shell_tty.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
 
 # The receiver as a host process on a pseudo-terminal (tools/dbt/tests/test_xymodem_pty.py): the

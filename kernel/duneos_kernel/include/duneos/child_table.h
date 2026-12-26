@@ -44,6 +44,7 @@ typedef struct {
     int                  code;
     bool                 forced;      /* the code is a kernel's, not the app's own (POSIX-05) */
     bool                 background;  /* a shell job: it lives past the next command */
+    bool                 nonblock0;   /* O_NONBLOCK on its fd 0, the terminal: ends with the child */
     int                  ppid;        /* the parent's pid when it was started */
     void                *ext;         /* the supervisor's, opaque here */
 } duneos_child_t;
@@ -173,6 +174,31 @@ int duneos_child_reap(duneos_child_table_t *t, const void *parent, int pid, int 
  * (at least DUNEOS_CHILD_MAX entries) and returns how many. */
 int duneos_child_parent_gone(duneos_child_table_t *t, const void *parent,
                              duneos_child_gone_t *out);
+
+/* Where a task stands against the terminal of `owner`, the shell that claimed it (ADR 087).
+ * The foreground is the owner's running children that are not jobs, and their own non-job
+ * children; a job and what it started are never in it. */
+typedef enum {
+    DUNEOS_CHILD_ROLE_NONE,      /* no child record: a service, the boot context */
+    DUNEOS_CHILD_ROLE_OWNER,
+    DUNEOS_CHILD_ROLE_FG,
+    DUNEOS_CHILD_ROLE_JOB,
+    DUNEOS_CHILD_ROLE_FOREIGN,   /* a child of another shell */
+} duneos_child_role_t;
+
+duneos_child_role_t duneos_child_role(duneos_child_table_t *t, const void *owner,
+                                      const void *caller_task,
+                                      duneos_child_slot_of_task_fn slot_of_task, void *ctx);
+
+typedef struct {
+    const void *slot;
+    uint32_t    gen;
+} duneos_child_ref_t;
+
+/* The running records in the foreground of `owner`, at most DUNEOS_CHILD_MAX, into `out`. */
+int duneos_child_foreground(duneos_child_table_t *t, const void *owner,
+                            duneos_child_slot_of_task_fn slot_of_task, void *ctx,
+                            duneos_child_ref_t *out);
 
 /* The shell's args file and the name a child of pid `pid` is served for it.
  * Both opens an app can reach (libdune's through the API table and the symbol

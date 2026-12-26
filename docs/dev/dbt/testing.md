@@ -147,6 +147,10 @@ steps:
     command: echo hi       # one line
     timeout: 30            # default 30
     interrupt_after: 18    # optional: Ctrl-C after this many seconds
+    send:                  # optional: type text into the running command, as a person typing ahead
+      after: 1             # seconds after the command started
+      text: "x"            # what to type (YAML escapes work: "line\r")
+      repeat: 4000         # optional: the text this many times
     status: 0              # an integer, nonzero or any (default 0)
     expect: ['^hi$']       # regexes that must each match an output line
     expect_not: ['panic']  # regexes that must match no line

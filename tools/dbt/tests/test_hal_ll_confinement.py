@@ -33,10 +33,8 @@ SHARED_TAKE = re.compile(
 # ceiling is the size on 2026-12-24: raising it is a review decision, not a side effect.
 OUTSIDE_HAL_ALLOWED = {
     "kernel/duneos_kernel/src/drivers/usb/drv_usb.c",
-    # Retired by ll_pad.h, compiled by nothing: it goes with hal_usb_pin.c at the next clean-up.
-    "tests/host/test_usb_pin_raw.c",
 }
-OUTSIDE_HAL_CEILING = 2
+OUTSIDE_HAL_CEILING = 1
 
 DRIVER_INCLUDE_ALLOWED = {
     "arch/riscv32/hal/hal_dsi_display.c",

@@ -256,6 +256,21 @@ the payload's own code to have run.
 The image ships **no `/init.yaml`**, on purpose: the kernel then takes the autoboot path,
 which is the one that scans `/bin` — the code path this bench exists to exercise.
 
+### The shell session
+
+After the payloads, `dbt test --qemu` boots the shipped `uart_shell` as the board's service and drives it
+over the emulated serial line, the way the M5Stack Core is driven from a PC (`tools/dbt/qemu_shell.py`):
+
+- the prompt, `stty`, and `rb` transfers of 5000 and 70000 bytes at 460800 and 115200 baud, with equal
+  digests;
+- Ctrl-C over `cat` with no file, twenty times in a row, each ending at a prompt with `$?` at 130;
+- Ctrl-C over `sleep 100` while 4000 bytes arrive, over `cat | wc`, over a `while` loop and over `tail -f`;
+- a job started with `&` still listed after a Ctrl-C on a foreground command;
+- `echo ahead` typed during `sleep 3` runs after it.
+
+Losing a byte or the prompt on that line is the regression it exists for. It needs the efuse image the
+payload run writes into the build directory, so it runs after them.
+
 ## Blockers — where each board stands
 
 **`esp32s3-qemu` passes end to end today.** `python tools/dbt.py qemu --board esp32s3-qemu`

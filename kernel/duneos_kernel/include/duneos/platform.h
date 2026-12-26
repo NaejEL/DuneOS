@@ -7,6 +7,7 @@
  * implements these four functions and its own entry; it edits nothing else.
  */
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "duneos/vfs_backend.h"
@@ -33,3 +34,8 @@ uint32_t duneos_platform_boot_stack_bytes(void);
 /* The passthrough the core VFS mounts at the console device names, or NULL when
  * the SDK has none. May run before the SDK entry does (stdio init). */
 const duneos_vfs_backend_t *duneos_platform_console_backend(void);
+
+/* The bytes the USB Serial/JTAG port holds now, at most `n`, never waiting: 0 when it has none
+ * or is not installed. ESP-IDF's own read of that port waits for ever holding a lock, so the
+ * terminal of a shell on it (ADR 087) polls through this and waits on its own. */
+int duneos_platform_jtag_take(void *buf, size_t n);

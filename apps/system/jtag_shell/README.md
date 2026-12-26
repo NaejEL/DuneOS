@@ -15,6 +15,4 @@ screen /dev/ttyACM0 115200
 Press Enter to get the prompt. What you can type is described in [The shell](../../../docs/user/shell.md), and
 [`usb_shell`](../usb_shell/README.md) has the rest.
 
-> **Warning:** Ctrl-C does not stop a command here. A command that never ends, such as `ping` without `-c`, can only
-> be stopped from another shell, with [`killall`](../bin/killall/README.md). Give `ping` a count, or start the command
-> with `&`.
+Ctrl-C stops the running command, as on the serial shell: the system takes the key from the port, whoever is reading.
