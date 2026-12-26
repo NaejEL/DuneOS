@@ -9,8 +9,10 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from dbt.toolchain import _pico_image, pico_sdk  # noqa: E402
+from rp2350_image_fixture import neutral_tools  # noqa: E402,F401
 
 BSPGEN = REPO_ROOT / "tools" / "duneos-bspgen.py"
 MODEL = REPO_ROOT / "tests" / "host" / "sched" / "rp2350_chip"
