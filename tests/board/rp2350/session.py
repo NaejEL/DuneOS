@@ -191,6 +191,11 @@ def run_image(ser, image, marker, seconds, board):
     text = _read_until(ser, "image ", 10)
     log = Path(f"rp2350-{image}.log")
     ser, text, resets = read_through_resets(ser, marker, seconds, log, text)
+    if ser is not None and "DuneOS bare image" not in text:
+        # The PC opened the port after the first lines.
+        ser.write(b"log\r")
+        text += _read_until(ser, "image ", 3) + _read_until(ser, "\n", 1)
+        log.write_text(text)
     problems = check_image_log(text, image, board)
     if resets:
         problems.append(f"the image reset {resets} time(s) while it ran" + ("" if ser is not None else "; its port did not come back"))
