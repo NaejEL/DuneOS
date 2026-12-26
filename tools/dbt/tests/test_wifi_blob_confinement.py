@@ -14,8 +14,7 @@ _RTOS = re.compile(r'#\s*include\s*[<"]freertos/|\b(?:[xv]|ux|pv|pc)(?:Task|Queu
 _CALL = re.compile(r"(?<!esp_err_t )\b(?:esp_event_(?:post|loop|handler)\w*|esp_wifi_init)\s*\(")
 
 # The companion's radio and the plain ESP32 (and the comparison build) go through ESP-IDF.
-THROUGH_IDF = {HAL + "hal_wifi_idf.c", HAL + "hal_wifi_hosted.c", HAL + "hal_companion_hosted.c",
-               "arch/xtensa_esp32/hal/hal_eth.c"}
+THROUGH_IDF = {HAL + "hal_wifi_idf.c", HAL + "hal_wifi_hosted.c", "arch/xtensa_esp32/hal/hal_eth.c"}
 FROM_THE_INTERRUPT = ("wb_int_disable", "wb_int_restore", "wb_yield_from_isr", "wb_queue_send_from_isr")
 
 

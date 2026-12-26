@@ -46,7 +46,7 @@ ESP_EVENT_DEFINE_BASE(WIFI_EVENT);
 
 /* The blob posts here through its table, the supplicant and the mesh library by name. */
 esp_err_t esp_event_post(esp_event_base_t base, int32_t id, const void *data, size_t size,
-                         TickType_t ticks)
+                         uint32_t ticks)
 {
     if (base != WIFI_EVENT) return ESP_OK;
     unsigned reason = 0;

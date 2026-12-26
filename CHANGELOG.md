@@ -43,6 +43,7 @@ change ([release process](docs/dev/release.md)).
 - ESP-IDF 6.1.1.
 - GPIO, UART, I2C and PWM no longer go through ESP-IDF's drivers.
 - WiFi gives its memory back when the last user leaves.
+- WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
 - More free RAM on the ESP32-S3 boards, and smaller apps.
 - Faster file lookup, SD reads and screen drawing.
 - Logs go to the SD card, never to the internal flash.

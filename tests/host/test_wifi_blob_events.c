@@ -22,7 +22,7 @@ osal_queue_t __wrap_osal_queue_create(uint32_t length, uint32_t item_size)
     return g_fail_queue ? NULL : __real_osal_queue_create(length, item_size);
 }
 
-static atomic_int g_seen;
+static atomic_int g_seen, g_finished;
 static int        g_event[32];
 static unsigned   g_reason[32];
 static osal_sem_t g_hold;       /* while set, the first delivery waits for it */
@@ -34,6 +34,7 @@ static void deliver(int event, unsigned reason)
     g_reason[n] = reason;
     g_seen = n + 1;
     if (g_hold) osal_sem_take(g_hold, OSAL_WAIT_FOREVER);
+    g_finished++;
 }
 
 static int wait_seen(int n)
@@ -82,6 +83,7 @@ static void *stopper(void *done)
 static void test_down_waits_and_drops(void)
 {
     g_seen = 0;
+    g_finished = 0;
     g_hold = osal_sem_create_binary();
     CHECK_INT(wifi_blob_events_up(deliver), 0);
     CHECK_INT(wifi_blob_events_post(1, 0, 0), 0);
@@ -105,6 +107,7 @@ static void test_down_waits_and_drops(void)
     pthread_join(th, NULL);
     CHECK_INT(done, 1);
     CHECK(g_seen <= 3);
+    CHECK_INT(g_finished, g_seen);
     osal_sem_destroy(hold);
 }
 
