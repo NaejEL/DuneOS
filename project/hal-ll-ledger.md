@@ -448,6 +448,37 @@ Speed, the same bench (`DUNEOS_IO_BENCH=1`) on the same CardPuter and card, 20 M
 | `cat` of it to `/dev/null` | 24.6 s | 13.7 s |
 | free heap at the prompt (`MemFreeBytes`) | 159716 | 163104 |
 
+### What the hardware can do and we do not use yet
+
+Nothing here is built. The sizes are estimates in lines of C, tests not counted. "Room" is about our contracts, `hal_spi.h` and `sd_card.h`.
+
+| SPI: the hardware can | ESP-IDF's driver | ours | to add | Room |
+| --- | --- | --- | --- | --- |
+| dual and quad data on both controllers of the ESP32, octal on SPI2 of the S3 | yes | one line each way | 150 | **no**: the bus has three pins, and `transfer` has no line count and no command, address or dummy phase. A second transfer call with those fields, and the extra pins in the bus configuration, whose zero would mean GPIO0 |
+| command, address and dummy phases, half duplex | yes | no, the caller sends them as data | 80 | **no**, the same call |
+| 3 wires (one data line both ways), LSB first, chip select active high | yes | no | 40 | yes: the 3 spare bytes of the device configuration become flags, zero meaning today's behaviour |
+| chip select driven by the controller, with setup and hold clocks | yes | a GPIO, set by the bus owner | 60 | yes, the same bytes. A GPIO has no limit on the number of devices (3 on the ESP32, 6 on the S3's SPI2) and lets one select span several transfers |
+| several transfers in flight, a callback at the end | yes, a queue per device | one at a time, the caller sleeps | 120 | **no**: a start and a wait call. The display would gain the most, by drawing while a frame leaves |
+| descriptor chains the DMA follows with register changes between them (S3, SPI2) | yes, segmented transfers | no | 150 | with the queue |
+| 80 MHz | yes, for transmit | yes, for transmit. A read stops at what the ESP32's pins allow | 0 | yes |
+| reads at 40 MHz and more with a slow device | dummy clocks in half duplex, `input_delay_ns` | the ESP32's own delay only | 40 | the delay fits in the spare bytes, the dummy clocks need the new call |
+| a DMA buffer in PSRAM (S3) | yes | copied through 512 B of internal memory | 80 | yes, nothing to change above |
+| slave mode | yes, another driver | no | 350 | **no**, and it is to be another header: a slave waits, it does not own a bus |
+| SPI1, shared with the flash | yes, with the flash driver's locks | refused | - | not wanted: every fetch from flash waits behind it |
+
+| SD card: the hardware can | ESP-IDF's driver | ours | to add | Room |
+| --- | --- | --- | --- | --- |
+| 25 MHz in SPI mode, 50 MHz after CMD6 | 20 MHz by default, 40 MHz after CMD6 | the same rates. CMD6 is written and tested on the simulator, no board asks for more than 20 MHz | 0, a rate per board to try | yes |
+| SD bus, 1 and 4 bits (ESP32, S3, P4) | yes | ESP-IDF's, Guition only | 700 for the controller, 150 in `sd_card.c` | **partly**: a 128-bit answer (CID, CSD) has no field, the card has no relative address, the host has no call for the bus width |
+| UHS-I, SDR50 to SDR104, at 1.8 V (P4) | yes | no | 300 | **no**: the host needs calls for the voltage and for the choice of the sampling point |
+| DDR50 | yes | no | 40 once UHS is there | no, the same calls |
+| eMMC, 8 bits | yes | no | 250 | **no**: another identification and an 8-bit width; reading and writing are the same commands |
+| SDIO (a radio on the SD bus) | yes | no | 400 | **no**, and it is to be another file: CMD52 and CMD53 on the same host |
+| the card's own erase of a range before a long write (ACMD23) | no | no | 20 | yes |
+| cards above 2 TB (SDUC) | no | no | 30 | the sector number is 64 bits in the calls, 32 in a command: one more command |
+
+What ours does and ESP-IDF's did not: every wait has a bound and gives the CPU back, a cut command is recovered without the card being taken out, a failed read or write says which command and why, and a bus shared by a display and a card has one owner with a time limit.
+
 ### What is still ESP-IDF's, and what removes it
 
 This stage is not the end: each line below is temporary.
