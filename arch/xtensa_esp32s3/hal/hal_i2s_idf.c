@@ -144,7 +144,7 @@ int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)
         std.gpio_cfg.din  = (gpio_num_t)DUNEOS_AUDIO_DIN_PIN;
     }
 #endif
-#ifdef DUNEOS_HAL_I2S_NO_PADS
+#ifdef HAL_I2S_NO_PADS
     std.gpio_cfg.bclk = std.gpio_cfg.ws = std.gpio_cfg.dout = I2S_GPIO_UNUSED;
 #endif
     err = i2s_channel_init_std_mode(s_tx, &std);

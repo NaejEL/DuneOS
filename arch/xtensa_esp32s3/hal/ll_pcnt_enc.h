@@ -16,6 +16,9 @@
 #include <stdint.h>
 
 #include "hal/pcnt_ll.h"
+#ifndef LL_PCNT_HOST_TEST
+#include "ll_idf.h"
+#endif
 
 #define LL_ENC_UNIT_EVENTS    0u
 #define LL_ENC_UNIT_POSITION  1u

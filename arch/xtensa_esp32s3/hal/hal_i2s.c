@@ -41,8 +41,8 @@ static const char *TAG = "duneos/hal_i2s";
 #define I2S_HW           I2S_LL_GET_HW(I2S_PORT)
 #define SAMPLE_BITS      16
 #define SLOTS            2u                 /* Philips: left and right, whatever the stream has */
-#define MCLK_PER_SAMPLE  256u               /* ESP-IDF's default ratio, and the one lib/es8311 expects */
-#define BCLK_DIV         (MCLK_PER_SAMPLE / (SLOTS * SAMPLE_BITS))
+#define CLOCKS_PER_SAMPLE  256u               /* ESP-IDF's default ratio, and the one lib/es8311 expects */
+#define BCLK_DIV         (CLOCKS_PER_SAMPLE / (SLOTS * SAMPLE_BITS))
 #ifdef I2S_LL_DEFAULT_CLK_SRC
 #define I2S_SRC          I2S_LL_DEFAULT_CLK_SRC
 #else
@@ -173,7 +173,7 @@ static int ring_alloc(void)
 static int clock_set(uint32_t rate_hz)
 {
     ll_i2s_div_t div;
-    if (ll_i2s_divider(ll_clk_src_hz(I2S_SRC, false), rate_hz * MCLK_PER_SAMPLE, I2S_LL_CLK_FRAC_DIV_N_MAX,
+    if (ll_i2s_divider(ll_clk_src_hz(I2S_SRC, false), rate_hz * CLOCKS_PER_SAMPLE, I2S_LL_CLK_FRAC_DIV_N_MAX,
                        I2S_LL_CLK_FRAC_DIV_AB_MAX, &div) != 0)
         return -EINVAL;
     const hal_utils_clk_div_t mclk = { .integer = div.integer, .numerator = div.numerator, .denominator = div.denominator };
@@ -236,11 +236,11 @@ static void slots_set(void)
     }
 }
 
-/* DUNEOS_HAL_I2S_NO_PADS: the probe build of a board whose amplifier has no switch. The port and the
+/* HAL_I2S_NO_PADS: the probe build of a board whose amplifier has no switch. The port and the
  * DMA run, and no signal of theirs reaches a pad. */
 static void pads_connect(const duneos_hal_i2s_config_t *cfg, bool connect)
 {
-#ifndef DUNEOS_HAL_I2S_NO_PADS
+#ifndef HAL_I2S_NO_PADS
     __auto_type sig = &i2s_periph_signal[I2S_PORT];
     const struct { int pin; uint32_t signal; } out[] = {
 #ifdef DUNEOS_AUDIO_CODEC_ES8311

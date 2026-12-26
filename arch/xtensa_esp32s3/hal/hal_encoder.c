@@ -49,10 +49,10 @@
 #define DETENT_COUNTS 4
 #endif
 
-#define ENC_GROUP    0
-#define ENC_PCNT     PCNT_LL_GET_HW(ENC_GROUP)
-#define NS_PER_US    1000u
-#define HZ_PER_MHZ   1000000u
+#define ENC_GROUP        0
+#define ENC_PCNT         PCNT_LL_GET_HW(ENC_GROUP)
+#define NANOS_PER_MICRO  1000u
+#define MILLION          1000000u
 
 struct duneos_hal_encoder_s {
     ll_enc_t                count;
@@ -133,7 +133,7 @@ static uint32_t filter_ticks(void)
 #ifdef DUNEOS_ENCODER_GLITCH_FILTER_NS
     /* Board-declared contact-bounce rejection (MAGIC-03). A rotary works unfiltered, so a width
      * the hardware cannot do is skipped by ll_enc_setup rather than refused. */
-    return ll_clk_src_hz(PCNT_CLK_SRC_DEFAULT, false) / HZ_PER_MHZ * DUNEOS_ENCODER_GLITCH_FILTER_NS / NS_PER_US;
+    return ll_clk_src_hz(PCNT_CLK_SRC_DEFAULT, false) / MILLION * DUNEOS_ENCODER_GLITCH_FILTER_NS / NANOS_PER_MICRO;
 #else
     return 0;
 #endif

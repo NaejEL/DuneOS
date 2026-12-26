@@ -85,7 +85,7 @@ static void strip_probe(void)
 #define PROBE_IDLE_US      20000u
 #define PROBE_WAIT_MS      200u
 #define PROBE_SLICE_MS     10u
-#define PROBE_CARRIER_HZ   38000u
+#define PROBE_CARRIER      38000u             /* Hz */
 #define PROBE_DUTY_PCT     33u
 #define PROBE_BURST_US     5000u
 
@@ -146,14 +146,14 @@ static void loop_probe(uint32_t *words)
 
     s_n = 0;
     words[0] = LIRC_MODE2_PULSE | PROBE_BURST_US;
-    rc = duneos_hal_ir_tx_send(PROBE_CARRIER_HZ, PROBE_DUTY_PCT, words, 1, NULL);
+    rc = duneos_hal_ir_tx_send(PROBE_CARRIER, PROBE_DUTY_PCT, words, 1, NULL);
     registers("carrier");
     heard = listen(&n);
     uint32_t high = 0;
     for (uint32_t i = 0; i < n; i++)
         high += s_got[i] >> 15 ? s_got[i] & 0x7FFFu : 0;
     klog_i(TAG, "carrier: rc=%d, a burst of %u us heard as %u cycles (want %u), high %u us", rc, PROBE_BURST_US,
-           (unsigned)((n + 1u) / 2u), (unsigned)(PROBE_BURST_US * (PROBE_CARRIER_HZ / 1000u) / 1000u),
+           (unsigned)((n + 1u) / 2u), (unsigned)(PROBE_BURST_US * (PROBE_CARRIER / 1000u) / 1000u),
            (unsigned)high);
 
     /* Cancelled in the middle, then a whole frame again. */
@@ -192,7 +192,7 @@ static void ir_probe(void)
         uint32_t n;
         (void)osal_sem_take(s_frame, 0);
         s_n = 0;
-        (void)duneos_hal_ir_tx_send(PROBE_CARRIER_HZ, PROBE_DUTY_PCT, frame, sizeof(frame) / sizeof(frame[0]), NULL);
+        (void)duneos_hal_ir_tx_send(PROBE_CARRIER, PROBE_DUTY_PCT, frame, sizeof(frame) / sizeof(frame[0]), NULL);
         (void)listen(&n);
         klog_i(TAG, "through the air: %u runs of %u, first %u us", (unsigned)n,
                (unsigned)(sizeof(frame) / sizeof(frame[0])), n ? s_got[0] & 0x7FFFu : 0u);

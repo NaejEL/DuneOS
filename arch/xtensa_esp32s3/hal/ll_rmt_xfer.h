@@ -16,6 +16,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "ll_idf.h"
+
 #include "hal/rmt_ll.h"
 #include "soc/soc_caps.h"
 

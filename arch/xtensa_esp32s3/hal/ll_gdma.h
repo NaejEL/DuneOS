@@ -15,6 +15,8 @@
 
 #include "sdkconfig.h"
 
+#include "ll_idf.h"
+
 #include "hal/gdma_channel.h"
 #include "hal/gdma_ll.h"
 #include "hal/gdma_types.h"

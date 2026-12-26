@@ -25,12 +25,12 @@
 #define RMT_TX_BLOCKS    RMT_LL_GET(TX_CANDIDATES_PER_INST)
 #define RMT_BLOCKS       RMT_LL_GET(CHANS_PER_INST)
 #define RMT_RX_FIRST     (RMT_BLOCKS - RMT_LL_GET(RX_CANDIDATES_PER_INST))
-#define NS_PER_S         1000000000ull
+#define NANOS_PER_SECOND 1000000000ull
 #define OPENING_POLL_MS  1u
 #define HALT_POLL_US     10u
 /* A symbol is two runs of 32767 ticks at most. */
 #define SYMBOL_MAX_TICKS 65534ull
-#define US_PER_S         1000000ull
+#define MICROS_PER_SECOND 1000000ull
 
 /* Declared by <target>.peripherals.ld; no public header names it. */
 typedef struct { struct { uint32_t word[SOC_RMT_MEM_WORDS_PER_CHANNEL]; } block[RMT_BLOCKS]; } rmt_ram_t;
@@ -251,7 +251,7 @@ void ll_rmt_out_stop(ll_rmt_out_t *o)
     osal_critical_exit(&s_lock);
     if (!out)
         return;
-    uint64_t end = duneos_hal_monotonic_us() + SYMBOL_MAX_TICKS * RMT_DIV_MAX * US_PER_S / ll_clk_src_hz(RMT_CLK_SRC, false);
+    uint64_t end = duneos_hal_monotonic_us() + SYMBOL_MAX_TICKS * RMT_DIV_MAX * MICROS_PER_SECOND / ll_clk_src_hz(RMT_CLK_SRC, false);
     while (!ll_rmt_tx_ended(&o->x) && duneos_hal_monotonic_us() < end)
         duneos_hal_delay_us(HALT_POLL_US);
 }
@@ -304,7 +304,7 @@ int ll_rmt_in_open(ll_rmt_in_t *in, int pin, uint32_t resolution_hz, uint32_t fi
         opening_give();
         return rc;
     }
-    uint64_t filter = (uint64_t)ll_clk_src_hz(RMT_CLK_SRC, false) * filter_ns / NS_PER_S;
+    uint64_t filter = (uint64_t)ll_clk_src_hz(RMT_CLK_SRC, false) * filter_ns / NANOS_PER_SECOND;
     in->filter_ticks = (uint8_t)(filter > RMT_LL_MAX_FILTER_VALUE ? RMT_LL_MAX_FILTER_VALUE : filter);
     in->idle_ticks = idle_ticks;
     in->got = got;

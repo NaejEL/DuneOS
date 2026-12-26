@@ -1,7 +1,7 @@
 /*
  * Comparison probe of the I2S HAL (chosen at configure time, see arch.cmake): never in a shipped
  * image, and never heard. On the ESP32-S3 boards, whose amplifiers have no switch, the build connects
- * no pad (DUNEOS_HAL_I2S_NO_PADS); on a board with a codec the amplifier's switch is held off
+ * no pad (HAL_I2S_NO_PADS); on a board with a codec the amplifier's switch is held off
  * (DUNEOS_AUDIO_PA_HOLD_OFF). It reads the registers back and times the DMA: a ring that is kept full
  * takes data at the sample rate and at no other. The same file measures hal_i2s.c and hal_i2s_idf.c.
  */
@@ -14,6 +14,8 @@
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 
+#include "ll_idf.h"
+
 #include "hal/i2s_ll.h"
 #if CONFIG_IDF_TARGET_ESP32P4
 #include "soc/hp_sys_clkrst_struct.h"
@@ -23,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if !defined(DUNEOS_HAL_I2S_NO_PADS) && !defined(CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF)
+#if !defined(HAL_I2S_NO_PADS) && !defined(CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF)
 #error "this probe plays a ramp: build it with DUNEOS_AUDIO_PA_HOLD_OFF=1"
 #endif
 
@@ -37,7 +39,7 @@ extern const char duneos_hal_periph_idf_marker __attribute__((weak));
 #define PROBE_REOPENS     20
 #define PROBE_TOL_PERMIL  15u       /* one buffer in the half second measured, and the tick */
 #define PROBE_SHOWN_RATE  44100u
-#define US_PER_S          1000000ull
+#define MICROS_PER_SECOND          1000000ull
 
 static void registers(const char *step)
 {
@@ -88,7 +90,7 @@ static void rate_check(const char *what, move_t move, uint32_t rate, uint32_t ch
         moved += rc > 0 ? (size_t)rc : 0;
     }
     uint64_t us = duneos_hal_monotonic_us() - t0;
-    uint32_t hz = us ? (uint32_t)((uint64_t)(moved / frame) * US_PER_S / us) : 0;
+    uint32_t hz = us ? (uint32_t)((uint64_t)(moved / frame) * MICROS_PER_SECOND / us) : 0;
     uint32_t off = hz > rate ? hz - rate : rate - hz;
     uint32_t slack = rate * PROBE_TOL_PERMIL / 1000u + PROBE_FRAMES * 2u;
     klog_i(TAG, "%s %u Hz x%u: rc=%d, %u bytes in %u us = %u Hz %s", what, (unsigned)rate, (unsigned)channels,
@@ -132,7 +134,7 @@ static void i2s_probe_run(void)
     int put = duneos_hal_i2s_write(buf, bytes);
     int drained = duneos_hal_i2s_drain();
     uint32_t us = (uint32_t)(duneos_hal_monotonic_us() - t0);
-    uint32_t least = (uint32_t)(bytes / sizeof(int16_t) * US_PER_S / 8000u);
+    uint32_t least = (uint32_t)(bytes / sizeof(int16_t) * MICROS_PER_SECOND / 8000u);
     klog_i(TAG, "drain: format %d, wrote %d, drained %d in %u us (the samples last %u) %s", rc, put, drained, (unsigned)us,
            (unsigned)least, put == (int)bytes && drained == 0 && us >= least ? "ok" : "FAIL");
     klog_i(TAG, "bad format: %d, stop: %d, stop again: %d, close: %d, close again: %d",

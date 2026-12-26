@@ -1,7 +1,7 @@
 # Profiles: cardputer-default t-embed-default
 # HAL-LL-01, the encoder, the RMT and the I2S on the ESP32-S3, with both backends. No hand, no sound: the counter
 # is turned from the GPIO matrix constants, the strip gets black frames, the infrared transmitter is heard on
-# its own pad, and no I2S pad is connected (DUNEOS_HAL_I2S_NO_PADS), so no amplifier has a signal. The sub-GHz
+# its own pad, and no I2S pad is connected (HAL_I2S_NO_PADS), so no amplifier has a signal. The sub-GHz
 # transmitter is claimed on the infrared pad and sends nothing.
 # Compare the two saved klogs: the register lines are to be the same but for the unit that counts the
 # position, which ESP-IDF's driver does not use. `handler held off` is ok on LL and LOST on ESP-IDF's.

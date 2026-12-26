@@ -5,6 +5,7 @@
  * same file measures hal_encoder.c and hal_encoder_idf.c. It needs no encoder on the board.
  */
 #include "board_config.h"
+#include "sdkconfig.h"
 
 #include "duneos/driver_init.h"
 #include "duneos/hal_encoder.h"
@@ -19,6 +20,11 @@
 
 #include <stdint.h>
 
+#ifndef CONFIG_DUNEOS_DRV_INPUT_ENCODER    /* the kernel lists them with the encoder */
+#include "input/enc_decode.c"
+#include "input/enc_reconcile.c"
+#endif
+
 static const char *TAG = "duneos/enc_probe";
 
 extern const char duneos_hal_periph_idf_marker __attribute__((weak));
@@ -26,7 +32,8 @@ extern const char duneos_hal_periph_idf_marker __attribute__((weak));
 #ifdef DUNEOS_ENCODER_COUNTS_PER_DETENT
 #define PROBE_DETENT DUNEOS_ENCODER_COUNTS_PER_DETENT
 #else
-#define PROBE_DETENT 4
+static const int s_default_detent = 4;     /* as hal_encoder.c */
+#define PROBE_DETENT s_default_detent
 #endif
 
 /* Without an encoder any input pad does: the probe takes the counter off it before it counts. */

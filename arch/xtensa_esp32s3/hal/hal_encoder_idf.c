@@ -60,7 +60,8 @@
 #ifdef DUNEOS_ENCODER_COUNTS_PER_DETENT
 #define DETENT_COUNTS DUNEOS_ENCODER_COUNTS_PER_DETENT
 #else
-#define DETENT_COUNTS 4
+static const int s_default_detent = 4;
+#define DETENT_COUNTS s_default_detent
 #endif
 
 struct duneos_hal_encoder_s {

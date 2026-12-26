@@ -124,7 +124,7 @@ void ll_gdma_give(bool tx, int ch)
 #define HANDLE_CH(h)    ((int)(((uintptr_t)(h) - 1u) >> 1))
 #define HANDLE_TX(h)    ((bool)(((uintptr_t)(h) - 1u) & 1u))
 #define NOT_THIS_MEMORY (1u << 31)          /* what ESP-IDF answers for a memory the channel may not reach */
-#define RX_WORD         4u                  /* a receive burst into internal RAM is made of words */
+#define WORD_BYTES      4u                  /* a receive burst into internal RAM is made of words */
 
 static uint8_t s_ext[2];                    /* channels allowed in the external memory, as s_used */
 
@@ -214,7 +214,7 @@ esp_err_t __wrap_gdma_get_channel_alignment_constraints(gdma_channel_handle_t ch
     size_t ext = rx_burst ? 16u << LL_GDMA_HW->channel[ch].in.conf1.in_ext_mem_bk_size : 1u;
     if (!(s_ext[tx] & (1u << ch)))
         ext = NOT_THIS_MEMORY;
-    info->int_mem_alignment = rx_burst ? RX_WORD : 1u;
+    info->int_mem_alignment = rx_burst ? WORD_BYTES : 1u;
     info->ext_enc_mem_alignment = ext;
     info->ext_no_enc_mem_alignment = ext;
     return ESP_OK;

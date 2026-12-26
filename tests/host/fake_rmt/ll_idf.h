@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "duneos/osal.h"
-#include "hal/gpio_ll.h"
+#include "pad_calls.h"
 
 typedef int esp_err_t;
 #define ESP_OK          0

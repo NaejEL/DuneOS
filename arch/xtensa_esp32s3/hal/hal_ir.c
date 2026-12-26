@@ -24,7 +24,7 @@
 
 /* 1 tick = 1 µs, so a symbol duration is already in microseconds and the
  * 15-bit idle threshold bounds the timeout at 32767 µs. */
-#define IR_RESOLUTION_HZ 1000000u
+#define IR_TICKS_PER_SECOND 1000000u
 
 /* One RMT receiver per consumer: the remote's /dev/lirc0 and, on a board with
  * a CC1101, the sub-GHz capture's /dev/lirc1 (ADR 071). The second instance
@@ -45,7 +45,7 @@
 
 /* Below the ~3.2 µs the 8-bit filter reaches at the 80 MHz APB clock; every IR
  * mark and space is hundreds of microseconds, so nothing real is filtered. */
-#define IR_GLITCH_NS 3000u
+static const uint32_t s_glitch_ns = 3000;
 
 /* An RMT word: two runs, each a 15-bit duration and a level. */
 #define RUN_TICKS(run) ((run) & 0x7FFFu)
@@ -94,7 +94,7 @@ int duneos_hal_ir_rx_start(duneos_hal_ir_rx_id_t id, int pin, uint32_t timeout_u
     if (!ops || !ops->run || !ops->frame_end) return -EINVAL;
     r->ops = ops;
     r->ctx = ctx;
-    return ll_rmt_in_open(&r->in, pin, IR_RESOLUTION_HZ, IR_GLITCH_NS, timeout_us, on_symbols, r);
+    return ll_rmt_in_open(&r->in, pin, IR_TICKS_PER_SECOND, s_glitch_ns, timeout_us, on_symbols, r);
 }
 
 int duneos_hal_ir_rx_stop(duneos_hal_ir_rx_id_t id)
@@ -138,8 +138,8 @@ typedef struct {
 } tx_dev_t;
 
 /* Memory a transmitter asks for: a longer ring rides out a longer wait of the interrupt. */
-#define TX_SYMBOLS 64u
-#define TX_BLOCKS  ((TX_SYMBOLS + SOC_RMT_MEM_WORDS_PER_CHANNEL - 1u) / SOC_RMT_MEM_WORDS_PER_CHANNEL)
+#define SEND_SYMBOLS 64u
+#define SEND_BLOCKS  ((SEND_SYMBOLS + SOC_RMT_MEM_WORDS_PER_CHANNEL - 1u) / SOC_RMT_MEM_WORDS_PER_CHANNEL)
 
 static tx_dev_t *s_tx;
 
@@ -162,7 +162,7 @@ static int tx_open(tx_dev_t **slot, int pin)
     if (*slot) return -EBUSY;
     tx_dev_t *d = calloc(1, sizeof(*d));
     if (!d) return -ENOMEM;
-    int rc = ll_rmt_out_open(&d->out, pin, IR_RESOLUTION_HZ, TX_BLOCKS);
+    int rc = ll_rmt_out_open(&d->out, pin, IR_TICKS_PER_SECOND, SEND_BLOCKS);
     if (rc != 0) {
         free(d);
         return rc;

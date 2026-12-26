@@ -27,6 +27,7 @@ static bool     g_dma_on, g_dma_tx, g_masked;
 static dma_descriptor_align4_t *g_at, *g_eof;
 static int      g_piece, g_lock, g_chans, g_clk, g_intrs, g_sems, g_blocks, g_reserved[64];
 static int      g_allocs_left = -1; /* -1: no limit */
+static int      g_fail_once;        /* the n-th next one fails, and only that one */
 static uint32_t g_intr_on, g_intr_raw;
 static void   (*g_isr)(void *);
 static size_t   g_free = 100000;
@@ -41,6 +42,7 @@ void *osal_mem_aligned_alloc(size_t a, size_t n, uint32_t f)
     CHECK_INT(f, OSAL_MEM_DMA);
     if (g_allocs_left == 0) return NULL;
     if (g_allocs_left > 0) g_allocs_left--;
+    if (g_fail_once && --g_fail_once == 0) return NULL;
     void *p = aligned_alloc(16, (n + a + 15) & ~(size_t)15);
     memset(p, 0x5A, n);
     for (int i = 0; i < LIVE; i++) if (!g_live[i]) { g_live[i] = p; break; }
@@ -229,6 +231,21 @@ static void test_a_late_writer_is_silence_and_never_old_samples(void)
     clean();
 }
 
+/* The DMA is three quarters through the buffer the writer left half full. */
+static void test_a_writer_caught_up_moves_to_the_next_buffer(void)
+{
+    g_out_n = 0;
+    CHECK_INT(duneos_hal_i2s_open(&s_cfg), 0);
+    CHECK_INT(duneos_hal_i2s_write(s_src, 240), 240);
+    pass(53500000);
+    CHECK_INT(duneos_hal_i2s_write(s_src + 120, 240), 240);
+    CHECK_INT(duneos_hal_i2s_drain(), 0);
+    size_t n = heard(s_heard, SPEAKER, true);
+    CHECK_INT(n, 240);
+    for (size_t i = 0; i < n; i++) CHECK_INT(s_heard[i], s_src[i]);
+    clean();
+}
+
 /* A flash write keeps the handler out for more than one buffer. */
 static void test_a_handler_held_off_repeats_nothing(void)
 {
@@ -283,6 +300,11 @@ static void test_a_format_that_does_not_fit_leaves_the_old_one(void)
     CHECK_INT(duneos_hal_i2s_write(s_src, 4000), 1920);    /* never more than the ring */
     CHECK_INT(duneos_hal_i2s_set_format(16000, 2), 0);
     CHECK_INT(duneos_hal_i2s_ring_bytes(), 3840);
+    g_fail_once = 3;
+    CHECK_INT(duneos_hal_i2s_set_format(8000, 1), -ENOMEM);
+    CHECK_INT(duneos_hal_i2s_ring_bytes(), 3840);            /* the old ring again, at the old rate */
+    CHECK_INT(duneos_hal_i2s_write(s_src, 400), 400);
+    CHECK((uint32_t)(rate_hz() + 0.5) == 16000);
     g_allocs_left = 2;                                       /* the ring, then no more */
     CHECK_INT(duneos_hal_i2s_set_format(16000, 1), -ENOMEM);
     CHECK_INT(duneos_hal_i2s_ring_bytes(), 0);               /* the rollback did not fit either */
@@ -367,6 +389,7 @@ int main(void)
 {
     test_every_sample_is_played_once_in_order();
     test_a_late_writer_is_silence_and_never_old_samples();
+    test_a_writer_caught_up_moves_to_the_next_buffer();
     test_a_handler_held_off_repeats_nothing();
     test_drain_waits_for_the_last_sample_and_stop_for_none();
     test_a_format_that_does_not_fit_leaves_the_old_one();

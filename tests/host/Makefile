@@ -103,7 +103,7 @@ test_hal_ll_gpio_esp32p4: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll
 TESTS += test_hal_ll_pcnt
 test_hal_ll_pcnt: test_hal_ll_pcnt.c $(GPIO_HAL)/ll_pcnt_enc.h fake_pcnt/hal/pcnt_ll.h \
                   $(ROOT)/kernel/duneos_kernel/src/drivers/input/enc_decode.c tassert.h
-	$(CC) $(CFLAGS) -I$(GPIO_HAL) -Ifake_pcnt -I$(ROOT)/kernel/duneos_kernel/src/drivers/input test_hal_ll_pcnt.c \
+	$(CC) $(CFLAGS) -DLL_PCNT_HOST_TEST -I$(GPIO_HAL) -Ifake_pcnt -I$(ROOT)/kernel/duneos_kernel/src/drivers/input test_hal_ll_pcnt.c \
 	    $(ROOT)/kernel/duneos_kernel/src/drivers/input/enc_decode.c -o $@
 
 # The infrared and strip HALs over ll_rmt.c, staged so that their quoted ll_idf.h is the stand-in,

@@ -390,6 +390,83 @@ Procedure, the same for every slot: with two images of the same tree (the driver
 
 A port that is not the console does not create the read lock of ESP-IDF's console file, hence 1644 and not 1732.
 
+## What leaves with the wrapped DMA names
+
+On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s3/hal/ll_gdma.c`. It is scaffolding: each name goes with its last caller, and the list in `arch.cmake` only shrinks.
+
+| Names answered | Who still calls them | What removes them |
+| --- | --- | --- |
+| `gdma_get_channel_alignment_constraints`, `gdma_reset` | `spi_master` (`spi_common.c`, `spi_master.c`) | the SPI and SD card on the LL layer |
+| `gdma_new_ahb_channel`, `gdma_get_group_channel_id`, `gdma_del_channel` | the same, then its successor's own claim | that driver claiming with `ll_gdma_take()` |
+| the four above that remain, `gdma_connect`, `gdma_disconnect`, `gdma_config_transfer`, `gdma_start` | the AES of mbedTLS (`esp_crypto_shared_gdma.c`: WPA2, TLS) | an AES driver of ours, or the software AES (`CONFIG_MBEDTLS_HARDWARE_AES=n`, speed not measured) |
+| the nine names sent to nothing | nobody: a caller is a link error | they go with the last answered name |
+
+Three calls of ESP-IDF stay in these four drivers besides the ones every LL file shares (`ll_idf.h`: clock gates, clock tree, interrupts, pad reservation): `gpio_matrix_output()` in `ll_pad.h`, `esp_sleep_enable_gpio_wakeup()` in `hal_encoder.c`, and `esp_cache_msync()` once per audio buffer on the ESP32-P4.
+
+## What the hardware offers, what ESP-IDF's driver offered, what ours does
+
+Nothing here is built before a board or an app asks for it. "Size" is a rough count of lines of C, tests aside.
+
+### Pulse counter (`hal_encoder.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Quadrature, 4 edges a cycle | 2 channels a unit | yes | yes, two units, no count lost in a late interrupt (ESP-IDF's loses) | - |
+| Units | 4 (S3, P4), 8 (ESP32) | all | 2, for one encoder | a second encoder: a unit base in the handle, 30 |
+| Glitch filter | 1023 ticks of 12.5 ns | yes | yes, from `board.yaml` | - |
+| Watch points | 2 thresholds, zero, 2 limits | any value | the detent multiples | - |
+| Counting pulses (flow meter, tachometer, frequency) | yes | yes | no | a `hal_counter.h` of its own, 150 |
+| Step events and clear input | P4 | yes | no | 40, in that same contract |
+
+`hal_encoder.h` gives a handle and takes the pins, so a second encoder fits. It counts detents only: pulses need another contract, not a wider one.
+
+### RMT (`ll_rmt.c`, under `hal_ir.c` and `hal_ledstrip.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Transmit of any length | 4 channels (S3, P4), 8 (ESP32) | yes, objects and queues | yes, symbols made in the interrupt, fewer blocks taken when they run out (ESP-IDF fails) | - |
+| Receive of any length | 4 channels (S3, P4) | yes | yes | the ESP32 receives one memory of 64 symbols and no more: 60 |
+| Carrier on transmit | yes | yes | yes | - |
+| Carrier removed on receive | S3, P4 | yes | no: the boards' receivers demodulate | 25 |
+| DMA | one transmitter and one receiver (S3, P4) | yes | no | 200; worth it for long strips: the interrupt must answer in 30 us today (24 WS2812 bits) |
+| Loops counted by the hardware | S3, P4 | yes | no | 40 |
+| Transmitters started together | S3, P4 | yes | no | 40; parallel strips |
+| Queue of frames | - | yes | no, a sender waits for its frame | 60 |
+| Inverted output, open drain | pad matrix | yes | no | 10 |
+
+`hal_ir.h` and `hal_ledstrip.h` leave room for DMA, which is hidden from their callers. They do not for a frame sent without waiting, nor for strips started together: each needs a new call.
+
+### General DMA (`ll_gdma.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Channels | 5 pairs (S3), 3 AHB and 3 AXI pairs (P4) | all | the S3's, the P4's AHB | the P4's AXI: 80 |
+| Memory to memory | yes | `esp_async_memcpy` | no | 150; a copy of PSRAM without the CPU |
+| Priority, weights | 6 levels; weights on the P4 rev 3 | yes | no, all equal | 10; what the sound needs if the display starves it |
+| Bursts, external memory | yes | yes | the calls exist; the I2S uses internal RAM, no burst | - |
+| Descriptor chains | yes | `gdma_link` | each driver writes its own (the I2S a ring) | 80 for a shared one, when a second driver needs it |
+| CRC, event matrix | P4 | yes | no | 60 each |
+
+`ll_gdma_take(tx)` gives one direction. A memory copy needs both halves of one pair: the allocator does it already, for ESP-IDF's callers, and ours would be one more function.
+
+### I2S (`hal_i2s.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Ports | 2 (S3, ESP32), 3 (P4) | all | port 0 | 20 |
+| Play, 16 bits, mono and stereo | yes | yes | yes, late buffers all blanked (ESP-IDF replays) | - |
+| Record through a codec | yes | yes | yes, one direction at a time | both at once: 120 and a second ring |
+| 24 and 32 bits | yes | yes | no | 30, and `soundcard.h` has to name the formats |
+| PDM microphone (the CardPuter's and the T-Embed's) | port 0, up to 4 lines, filter to PCM | yes | no | 120; first in line, both boards declare one |
+| PDM output | port 0 | yes | no | 80 |
+| TDM, up to 16 slots | S3, P4 | yes | no | 80 |
+| Slave clock, external clock | yes | yes | no | 40 |
+| Audio clock (APLL) | ESP32, P4 | yes | no: the divider is within 243 ppm of any rate, exact at the usual ones, 0.64 ppm at 44.1 kHz on the P4 | 40 |
+| Parallel screen, camera, internal ADC and DAC | ESP32 only | other drivers | no | the M5Stack Core's speaker is on the internal DAC: 150 with its own DMA |
+| The ESP32's port at all | its own DMA | yes | no, a build error | 150; the T-Watch's amplifier needs it |
+
+`hal_i2s.h` takes a rate and one or two channels. 24 bits, TDM and playing while recording do not fit its configuration: a sample width, a slot count and a direction have to enter `duneos_hal_i2s_config_t`, which is internal to the kernel. The microphone fits as one more way to open.
+
 ## What only a board can fill
 
 | Figure | How |

@@ -130,7 +130,7 @@ if(CONFIG_DUNEOS_DRV_I2S)
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s_probe.c")
         set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s${_hal_periph}.c"
             "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s_probe.c"
-            PROPERTIES COMPILE_DEFINITIONS DUNEOS_HAL_I2S_NO_PADS=1)
+            PROPERTIES COMPILE_DEFINITIONS HAL_I2S_NO_PADS=1)
     endif()
 endif()
 
@@ -323,9 +323,6 @@ if(CONFIG_DUNEOS_DRV_INPUT_ENCODER OR (_hal_periph_probe AND IDF_TARGET STREQUAL
 endif()
 if(_hal_periph_probe AND IDF_TARGET STREQUAL "esp32s3")
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder_probe.c")
-    if(NOT CONFIG_DUNEOS_DRV_INPUT_ENCODER)  # sources.cmake lists them with the encoder
-        list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/enc_decode.c" "src/drivers/input/enc_reconcile.c")
-    endif()
 endif()
 
 # ESP-IDF component deps required by the HAL implementations above.
