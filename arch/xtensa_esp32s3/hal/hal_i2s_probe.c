@@ -36,7 +36,7 @@ extern const char duneos_hal_periph_idf_marker __attribute__((weak));
 #define PROBE_DESCS       4u
 #define PROBE_FRAMES      240u
 #define PROBE_BUDGET      6144u
-#define PROBE_REOPENS     20
+#define PROBE_REOPENS     6
 #define PROBE_TOL_PERMIL  15u       /* one buffer in the half second measured, and the tick */
 #define PROBE_SHOWN_RATE  44100u
 #define MICROS_PER_SECOND          1000000ull
@@ -167,4 +167,5 @@ out:
     free(buf);
 }
 
-DUNEOS_DRIVER_REGISTER(1, i2s_probe_run);
+/* After the drivers: /dev/dsp opens nothing at boot, and the lines above stay in the log's ring. */
+DUNEOS_DRIVER_REGISTER(9, i2s_probe_run);

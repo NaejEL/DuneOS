@@ -67,8 +67,9 @@ static void feed(void)
     static const uint8_t b_level[] = { 0, 0, 1, 1 };
     int a = a_level[s_gray] ? GPIO_MATRIX_CONST_ONE_INPUT : GPIO_MATRIX_CONST_ZERO_INPUT;
     int b = b_level[s_gray] ? GPIO_MATRIX_CONST_ONE_INPUT : GPIO_MATRIX_CONST_ZERO_INPUT;
-    /* One line changes at a time: its level input first, the edge input last. */
-    for (int u = 0; u < PROBE_UNITS; u++) {
+    /* One line changes at a time: its level input first, the edge input last. A knob moves both units
+     * at once; here the one that interrupts comes last, or the handler would run between the two. */
+    for (int u = PROBE_UNITS - 1; u >= 0; u--) {
         ll_pad_matrix_in(b, (uint32_t)soc_pcnt_signals[0].units[u].channels[0].ctl_sig_id_matrix);
         ll_pad_matrix_in(a, (uint32_t)soc_pcnt_signals[0].units[u].channels[1].ctl_sig_id_matrix);
         ll_pad_matrix_in(a, (uint32_t)soc_pcnt_signals[0].units[u].channels[0].pulse_sig_id_matrix);

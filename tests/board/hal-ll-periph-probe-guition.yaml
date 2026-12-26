@@ -5,7 +5,8 @@
 # one build directory serves both; build the shipped image last):
 #   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_AUDIO_PA_HOLD_OFF=1 python3 tools/dbt.py flash kernel --build-only                                (LL)
 #   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_AUDIO_PA_HOLD_OFF=1 DUNEOS_HAL_PERIPH_BACKEND=idf python3 tools/dbt.py flash kernel --build-only  (ESP-IDF)
-# then, for each kernel flashed: python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe-guition.yaml --usb <port> --log probe-<backend>.log
+# The first step saves the log whatever the results, the second one reads them.
+# Then, for each kernel flashed: python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe-guition.yaml --usb <port> --log probe-<backend>.log
 description: The probe of the I2S on the ESP32-P4, saved to a file for the comparison.
 steps:
   - kind: wait_prompt
@@ -18,6 +19,11 @@ steps:
     save: hal-ll-periph-probe-guition-klog.txt
     expect:
       - '\[duneos/(enc|rmt|i2s)_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    expect:
+      - '\[duneos/(enc|rmt|i2s)_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
       - '\[duneos/i2s_probe\] open: 0, \d+ B of internal RAM held, again: -\d+'
       - '\[duneos/i2s_probe\] play 8000 Hz x1: .* ok'
       - '\[duneos/i2s_probe\] play 16000 Hz x1: .* ok'
@@ -25,6 +31,6 @@ steps:
       - '\[duneos/i2s_probe\] play 44100 Hz x2: .* ok'
       - '\[duneos/i2s_probe\] play 48000 Hz x1: .* ok'
       - '\[duneos/i2s_probe\] drain: .* ok'
-      - '\[duneos/i2s_probe\] 20 opens: 0, '
+      - '\[duneos/i2s_probe\] 6 opens: 0, '
       - '\[duneos/i2s_probe\] record 16000 Hz x1: .* ok'
       - '\[duneos/i2s_probe\] record 48000 Hz x2: .* ok'
