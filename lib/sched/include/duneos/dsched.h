@@ -417,6 +417,8 @@ uint32_t dsched_evgrp_get(dsched_evgrp_t *g);                                  /
  * ended, before clear_on_exit cleared the bits waited for. */
 int  dsched_evgrp_wait(dsched_evgrp_t *g, uint32_t bits, bool clear_on_exit, bool wait_all,
                        uint64_t timeout_us, uint32_t *out_bits);
+/* No task may start waiting on the group once its deinit has begun: the waiters are woken in batches with the lock
+ * released between them, and a task that joins meanwhile is not woken. */
 void dsched_evgrp_deinit(dsched_evgrp_t *g);
 
 /* --- Counters (dsched.c, dsched_sync.c): read by tests and by the figures -------------------- */
