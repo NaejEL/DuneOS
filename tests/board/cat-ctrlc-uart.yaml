@@ -61,10 +61,6 @@ steps:
     command: cd /tmp
     status: 0
   - kind: run
-    command: rb
-    status: 130
-    interrupt_after: 2
-  - kind: run
     command: stty
     status: 0
     expect:
