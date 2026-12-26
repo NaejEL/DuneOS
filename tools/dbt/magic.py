@@ -295,12 +295,6 @@ WAIVERS = (
         "(datasheet section 3.2); the board YAML cannot change it.",
     ),
     Waiver(
-        "arch/riscv_hazard3/rv_cpu.h",
-        "RV_IRQ_COUNT", "52u",
-        "False positive: a fact of the RP2350 chip, not of a board: its number of interrupts (datasheet section 3.2); "
-        "the board YAML cannot change it.",
-    ),
-    Waiver(
         "arch/rp2350/hal/hal_info.c",
         "BOOTROM_VERSION_ADDR", "0x00000013",
         "False positive: a fact of the RP2350 chip, not of a board: the address of the boot ROM version byte "

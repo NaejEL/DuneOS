@@ -6,7 +6,7 @@
 #define CSR_STR_(x) #x
 #define CSR_STR(x) CSR_STR_(x)
 
-rv_isr_t rv_irq_table[RV_IRQ_COUNT] = { [0 ... RV_IRQ_COUNT - 1] = rv_unexpected_irq };
+rv_isr_t rv_irq_table[NUM_IRQS] = { [0 ... NUM_IRQS - 1] = rv_unexpected_irq };
 
 /* An illegal instruction, so that the reporter names it. */
 void rv_unexpected_irq(void)

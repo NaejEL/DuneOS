@@ -6,12 +6,10 @@ static inline void rv_irqs_off(void) { __asm__ volatile("csrci mstatus, 8" ::: "
 static inline void rv_irqs_on(void) { __asm__ volatile("csrsi mstatus, 8" ::: "memory"); }
 static inline void rv_nop(void) { __asm__ volatile("nop"); }
 
-#define RV_IRQ_COUNT 52u
-
 typedef void (*rv_isr_t)(void);
 
-/* One table for both cores, read by the scheduler port's dispatch. */
-extern rv_isr_t rv_irq_table[RV_IRQ_COUNT];
+/* One entry per interrupt of the chip, one table for both cores, read by the scheduler port's dispatch. */
+extern rv_isr_t rv_irq_table[];
 void rv_unexpected_irq(void);
 
 /* The trap vectors until a scheduler port installs its own: every trap is fatal. */

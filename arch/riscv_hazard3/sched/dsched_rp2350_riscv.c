@@ -17,7 +17,7 @@
 
 /* Wired to nothing (3.8.6.1.2), and above the port's interrupts, so that among equals it comes last. */
 #define IRQ_SWITCH 46u
-#define IRQ_COUNT  52u
+#define IRQ_LAST   51u
 
 typedef void (*dsched_vector_t)(void);
 
@@ -49,7 +49,7 @@ void dsched_rp2350_install_vectors(dsched_vector_t *table)
 
 void dsched_riscv_irq_init(void)
 {
-    for (uint32_t i = 0; i <= IRQ_COUNT / 16u; i++) {
+    for (uint32_t i = 0; i <= IRQ_LAST / 16u; i++) {
         __asm__ volatile("csrw " MEIEA ", %0" : : "r"(i));
         __asm__ volatile("csrw " MEIFA ", %0" : : "r"(i));
     }
