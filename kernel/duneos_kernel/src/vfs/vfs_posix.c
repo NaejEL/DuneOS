@@ -45,6 +45,13 @@ duneos_vfs_t *duneos_vfs_get(void)
     return &s_vfs;
 }
 
+static const duneos_stdin_hooks_t *s_stdin;
+
+void duneos_vfs_set_stdin_hooks(const duneos_stdin_hooks_t *hooks)
+{
+    s_stdin = hooks;
+}
+
 static inline int ret_int(int rc)
 {
     if (rc >= 0) return rc;
@@ -99,6 +106,8 @@ int duneos_fcntl(int fd, int cmd, ...)
     va_start(ap, cmd);
     int arg = va_arg(ap, int);
     va_end(ap);
+    int served;
+    if (fd == 0 && s_stdin && s_stdin->fcntl && s_stdin->fcntl(cmd, arg, &served)) return served;
     return ret_int(duneos_vfs_fcntl(duneos_vfs_get(), fd, cmd, arg));
 }
 
@@ -108,6 +117,8 @@ int duneos_ioctl(int fd, int cmd, ...)
     va_start(ap, cmd);
     void *arg = va_arg(ap, void *);
     va_end(ap);
+    int served;
+    if (fd == 0 && s_stdin && s_stdin->ioctl && s_stdin->ioctl(cmd, arg, &served)) return served;
     return ret_int(duneos_vfs_ioctl(duneos_vfs_get(), fd, cmd, arg));
 }
 
@@ -246,6 +257,8 @@ int __wrap_fsync(int fd)
 int __wrap_select(int nfds, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv)
 {
     static int s_full_reported;
+    int served;
+    if (s_stdin && s_stdin->select && s_stdin->select(nfds, r, w, e, tv, &served)) return served;
     int rc = duneos_vfs_select(duneos_vfs_get(), nfds, r, w, e, tv);
     if (rc == -ENOMEM) {
         if (!__atomic_exchange_n(&s_full_reported, 1, __ATOMIC_RELAXED))

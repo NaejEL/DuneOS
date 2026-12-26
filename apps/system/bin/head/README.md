@@ -22,7 +22,7 @@ head [-n N] [FILE...]
 | --- | --- |
 | `-n N` | Print `N` lines instead of 10 (`-n5` and `-5` also work) |
 
-With no file name, `head` reads its input, so it works after a pipe. With several
+With no file name, `head` reads its input, so it works after a pipe (on a serial console, with no pipe, it waits for what you type until Ctrl-C stops it). With several
 files, each one is preceded by a `==> name <==` line. A line longer than 255
 characters is cut.
 

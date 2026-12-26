@@ -29,6 +29,6 @@ wc [-lwc] [FILE...]
 Without an option, all three are shown. With several options, only those columns
 are shown, still in the order lines, words, bytes. A word is a run of characters
 with no space, tab or line break. With several files, each gets its own line;
-there is no total. With no file, `wc` reads its input and prints no name.
+there is no total. With no file, `wc` reads its input and prints no name. On a serial console, with no pipe, it waits for what you type until Ctrl-C stops it.
 
 See also: [grep](../grep/README.md), [cat](../cat/README.md).

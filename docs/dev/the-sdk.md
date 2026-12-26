@@ -249,6 +249,10 @@ stack overflow or the app watchdog is `WIFSIGNALED` (`SIGINT`, `SIGTERM`,
 eight child records until its parent ends, and a child whose parent ends is
 stopped.
 
+On a serial console, Ctrl-C is taken by the kernel, not by the program: a program in the foreground reads
+`STDIN_FILENO` through the console's terminal (a job reads `EIO`), and the key raises `SIGINT` on every foreground
+task. Catch `SIGINT` to end a loop and still print a summary; do not compare a byte with `0x03`.
+
 ### DuneOS extensions (`libdune_sys`)
 
 Everything beyond POSIX lives in `<duneos/libdune.h>`:

@@ -41,13 +41,23 @@ static int  s_fd_w       = -1;           /* write fd (same device, above fd 2) *
 #include "shell_config.h"
 #include "shell_wait.h"
 
-/* Console bytes read while a command ran and not meant for it (ADR 059): the
- * next line the editor reads starts with them. */
+/* A shell that defines SHELL_TTY owns its console as a terminal (ADR 087): the kernel takes
+ * Ctrl-C from the line whoever reads, stops the foreground and answers the shell's wait with
+ * EINTR; what is typed meanwhile waits in the terminal's queue. The other backends watch their
+ * console themselves between the bounded waits on a running command (ADR 059), and keep what
+ * they read that was not meant for it. */
+#ifndef SHELL_TTY
 static shell_ahead_t s_ahead;
+#define SH_AHEAD_LEN() (s_ahead.len)
+#else
+#define SH_AHEAD_LEN() 0
+#endif
 
 static int sh_read_byte(char *c)
 {
+#ifndef SHELL_TTY
     if (shell_ahead_pop(&s_ahead, c)) return 1;
+#endif
     return read(s_fd_r, c, 1) > 0;
 }
 
@@ -56,10 +66,12 @@ static int sh_read_byte(char *c)
  * (it would stall the child's output behind it): that backend has no Ctrl-C. */
 static int s_console_blocks;
 
-/* A shell that defines SHELL_TTY watches its console for Ctrl-C only while ISIG is set,
- * as on Linux: a receiver puts the line in raw mode and owns every byte. */
 #ifdef SHELL_TTY
 static struct termios s_tty_saved;
+
+#ifndef TIOCSCTTY
+#define TIOCSCTTY 0x540E
+#endif
 
 extern int ioctl(int fd, unsigned long request, ...);
 
@@ -74,30 +86,50 @@ static __attribute__((noinline)) void sh_tty_line(int set)
 static void sh_tty_save(void)    { sh_tty_line(0); }
 static void sh_tty_restore(void) { sh_tty_line(1); }
 
-static void sh_tty_claim(void)
+/* The framing and speed the line had when the last command that ended normally returned, which the shell
+ * brings back at the prompt after a Ctrl-C cut a list: a deliberate `stty 460800` stays, what the killed
+ * command changed does not. */
+static tcflag_t s_tty_home_c;
+static speed_t  s_tty_home_s;
+
+static void sh_tty_note(void)
 {
     sh_tty_line(0);
-    s_tty_saved.c_lflag |= ISIG;
+    s_tty_home_c = s_tty_saved.c_cflag;
+    s_tty_home_s = s_tty_saved.c_ospeed;
+}
+
+static void sh_tty_home(void)
+{
+    sh_tty_line(0);
+    s_tty_saved.c_cflag = s_tty_home_c;
+    s_tty_saved.c_ispeed = s_tty_saved.c_ospeed = s_tty_home_s;
     sh_tty_line(1);
 }
 
-static int sh_isig(void)
+/* The shell asks for its console as the terminal. A refused claim (another shell has it) leaves
+ * a shell that still gives a prompt. */
+static void sh_tty_claim(void)
 {
-    struct termios t;
-    return ioctl(s_fd_r, TCGETS, &t) != 0 || (t.c_lflag & ISIG);
+    ioctl(s_fd_r, TIOCSCTTY, 0);
+    sh_tty_note();
+    s_tty_saved.c_lflag |= ISIG;
+    s_tty_saved.c_iflag |= ICRNL;
+    if (!s_tty_saved.c_cc[VINTR]) s_tty_saved.c_cc[VINTR] = 3;
+    sh_tty_line(1);
 }
-#else
-static inline int sh_isig(void) { return 1; }
-#endif
 
+static int sh_poll_ctrl_c(void) { return 0; }
+#else
 static int sh_poll_ctrl_c(void)
 {
-    if (s_console_blocks || !sh_isig()) return 0;
+    if (s_console_blocks) return 0;
     char chunk[16];
     int  n = (int)read(s_fd_r, chunk, sizeof(chunk));
     if (n <= 0) return 0;
     return shell_ahead_scan(&s_ahead, chunk, n);
 }
+#endif
 
 /* ----- I/O (sh_out / sh_outln required by shell_cmds.c) ----------------- */
 
@@ -302,10 +334,10 @@ static __attribute__((noinline)) int read_line(char *buf, int max, const char *p
     for (;;) {
         char c;
         int printed = 0;
-        if (s_console_blocks && s_ahead.len == 0 && !shell_input_wait(s_fd_r, &printed)) {
+        if (s_console_blocks && SH_AHEAD_LEN() == 0 && !shell_input_wait(s_fd_r, &printed)) {
             continue;
         }
-        int r = s_ahead.len > 0 ? sh_read_byte(&c) : (int)read(s_fd_r, &c, 1);
+        int r = SH_AHEAD_LEN() > 0 ? sh_read_byte(&c) : (int)read(s_fd_r, &c, 1);
 #ifdef SHELL_EOF_ON_ZERO
         /* On a socket, read()==0 is the peer closing; -1 (EWOULDBLOCK) is the
          * recv timeout. End the session so the backend can accept() the next. */
@@ -476,6 +508,9 @@ static void shell_run(int fd_r, int fd_w)
         if (n == 0) continue;   /* empty line / idle reprint — read_line already redrew */
         history_push(line);
         shell_feed(&blk, &blen, line);
+#ifdef SHELL_TTY
+        if (s_sigint) sh_tty_home();
+#endif
     }
     /* A session that ends (telnet) takes its jobs with it: the service lives on. */
     jobs_end();

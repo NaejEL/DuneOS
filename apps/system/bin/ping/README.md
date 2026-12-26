@@ -22,7 +22,7 @@ ping [-c COUNT] [-W SECONDS] [-q] [-v] HOST
 
 | Option | What it does |
 | --- | --- |
-| `-c COUNT` | Stop after this many requests. Without it, `ping` runs until you press Ctrl-C |
+| `-c COUNT` | Stop after this many requests. Without it, `ping` runs until you press Ctrl-C (it then still prints its statistics) |
 | `-W SECONDS` | How long to wait for each answer: 1 to 60, 1 by default |
 | `-q` | Only the summary |
 | `-v` | Also show the other network control messages that arrive meanwhile |

@@ -88,11 +88,23 @@ extern int  duneos_child_stop(int pid);
 
 #define CHILD_POLL_MS 100   /* the wait's bound: the console is watched between */
 
+/* A shell that owns its console as a terminal (SHELL_TTY, ADR 087) is told of a Ctrl-C by
+ * its wait, which returns EINTR once the kernel has stopped the foreground; the other shells
+ * look at their console between waits. `s_sigint` is set once a Ctrl-C stopped a command: the
+ * list, loop or script it was in ends with it, until the next typed line. */
+#ifdef SHELL_TTY
+#define SH_KTTY 1
+#else
+#define SH_KTTY 0
+#endif
+static int s_sigint;
+
 /* The console's line settings around a foreground command: kept before it starts,
  * given back when it was killed. Backends with no terminal define neither. */
 #ifndef SHELL_HAS_TTY
 static inline void sh_tty_save(void) {}
 static inline void sh_tty_restore(void) {}
+static inline void sh_tty_note(void) {}
 #endif
 
 extern char **environ;
@@ -580,9 +592,11 @@ static void jobs_trim(void)
 }
 
 /* One look at every live stage: what it wrote is shown, an ended one is waited
- * for. `target` is the pid this call may block on for CHILD_POLL_MS. */
-static __attribute__((noinline)) void jobs_pump(int target)
+ * for. `target` is the pid this call may block on for CHILD_POLL_MS. 1 when a Ctrl-C ended
+ * that wait (SHELL_TTY). */
+static __attribute__((noinline)) int jobs_pump(int target)
 {
+    int intr = 0;
     JOBS_EACH(j)
         for (int k = 0; j->num && k < SHELL_JOB_N(j); k++) {
             if (j->reaped & (1u << k)) continue;
@@ -592,9 +606,11 @@ static __attribute__((noinline)) void jobs_pump(int target)
             int rc = duneos_child_wait_err(j->pids[k], &code, job_sink, j, es, j,
                                            j->pids[k] == target ? CHILD_POLL_MS : 0);
             if (rc == -ETIMEDOUT) continue;
+            if (rc == -EINTR && SH_KTTY) { intr = 1; continue; }
             j->reaped |= 1u << k;
             if (k == SHELL_JOB_N(j) - 1) j->code = rc == 0 ? code : 1;
         }
+    return intr;
 }
 
 /* The jobs, listed (`jobs`) or only the finished ones reported and dropped. */
@@ -627,9 +643,10 @@ static int wait_job(shell_job_t *j)
 {
     int pid;
     while ((pid = job_live_pid(j)) != 0) {
-        jobs_pump(pid);
-        if (job_live_pid(j) && sh_poll_ctrl_c()) {
+        int intr = jobs_pump(pid);
+        if (job_live_pid(j) && (intr || sh_poll_ctrl_c())) {
             sh_outln("^C");
+            s_sigint = 1;
             return -1;
         }
     }
@@ -810,11 +827,17 @@ static int run_app_wait(const char *cmd, const char *path, int argc, char **argv
         rc = duneos_child_wait_err(pid, &code, sink, ctx, es, ec, CHILD_POLL_MS);
         if (rc == 0) {
             if (stopped || code >= 128) sh_tty_restore();
+            else sh_tty_note();
             return code;
         }
-        if (rc != -ETIMEDOUT) {
+        if (rc != -ETIMEDOUT && !(SH_KTTY && rc == -EINTR)) {
             sh_outf("%.48s: wait failed (%s)", cmd, strerror(-rc));
             return 1;
+        }
+        if (rc == -EINTR && !stopped) {
+            sh_outln("^C");
+            s_sigint = 1;
+            stopped = 1;
         }
         /* An upstream stage blocks on a full stderr relay until it is drained. */
         if (s_stream)
@@ -827,6 +850,7 @@ static int run_app_wait(const char *cmd, const char *path, int argc, char **argv
             duneos_child_stop(pid);
             if (s_stream) stream_stop_all(s_stream);
             stopped = 1;
+            s_sigint = 1;
         }
         jobs_pump(0);
     }
@@ -1653,18 +1677,20 @@ static int expand_words(const char *in, char *scratch, int ssz, char **argv, int
     return argc;
 }
 
-/* 0 when the last expand_tokenize kept every word; otherwise the refusal is
- * printed and 1 comes back, and nothing may run with the shortened list. */
+/* 0 when the last expand_tokenize kept every word and no Ctrl-C cut a `$(...)` short; otherwise
+ * the refusal is printed (or, after a Ctrl-C, nothing) and the status to give comes back: nothing
+ * may run with a shortened list or a truncated substitution. */
 static __attribute__((noinline)) int expand_refused(int maxw)
 {
     int over = s_expand_over;
     s_expand_over = 0;
+    if (s_sigint) return 130;
     if (!over) return 0;
     char m[40];
     if (over & 1) snprintf(m, sizeof(m), "shell: too many words (max %d)", maxw);
     else          snprintf(m, sizeof(m), "shell: line too long");
     sh_outln(m);
-    return 1;
+    return 2;
 }
 
 static int expand_tokenize(const char *in, char *scratch, int ssz, char **argv, int maxargv)
@@ -2195,7 +2221,8 @@ static int run_stage(char *stage, const char *in_file, int in_redir, int out_fd,
 #endif
     char *argv[24];
     int   argc = expand_tokenize(stage, scratch, PIPE_SCRATCH, argv, 22);
-    if (expand_refused(22)) return 2;
+    int er = expand_refused(22);
+    if (er) return er;
     if (argc == 0) return s_status;
     const char *cmd = argv[0];
     if (in_file && in_file[0] && !OWN_WORD(cmd)) {
@@ -2286,6 +2313,7 @@ static __attribute__((noinline)) int err_plan_begin(pipe_ws_t *ws, int last, int
     if (mode == 1) {
         char path[CWD_MAX];
         expand_in_place(ws->er.file, sizeof(ws->er.file));
+        if (s_sigint) return 1;
         resolve_path(e->file, path, sizeof(path));
         int fd = open_target(path, e->app);
         if (fd < 0) { redir_refused(path); return 1; }
@@ -2343,7 +2371,8 @@ static __attribute__((noinline)) int job_launch(pipe_ws_t *ws, const char *stmt)
 
     char *argv[24];
     int   argc = expand_tokenize(ws->cmd, ws->scratch, PIPE_SCRATCH, argv, 22);
-    if (expand_refused(22)) return 2;
+    int er = expand_refused(22);
+    if (er) return er;
     if (argc == 0) return 1;
     if (is_builtin(argv[0]) || shell_is_script_name(argv[0])) {
         sh_outln("shell: only an external command can run in the background");
@@ -2433,7 +2462,8 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
     expand_in_place(rin, sizeof(rin));
 
     int argc = expand_tokenize(ws->cmd, ws->scratch, PIPE_SCRATCH, argv, 22);
-    if (expand_refused(22)) return -E2BIG;
+    int er = expand_refused(22);
+    if (er) return er == 130 ? -EINTR : -E2BIG;
     if (argc == 0) return -EINVAL;
     const char *in = shell_stream_stage_input(idx, rin);
     if (in && idx == 0) argv[argc++] = (char *)SHELL_STDIN_MARK;
@@ -2471,7 +2501,8 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
     expand_in_place(ws->rin, sizeof(ws->rin));
 
     int argc = expand_tokenize(ws->cmd, ws->scratch, PIPE_SCRATCH, argv, 22);
-    if (expand_refused(22)) return -E2BIG;
+    int er = expand_refused(22);
+    if (er) return er == 130 ? -EINTR : -E2BIG;
     if (argc == 0) return -EINVAL;
     const char *in = shell_stream_stage_input(idx, ws->rin);
     if (in && idx == 0) argv[argc++] = (char *)SHELL_STDIN_MARK;
@@ -2493,11 +2524,18 @@ static __attribute__((noinline)) void stream_reap(stream_ctx_t *st, int stop)
             int code = 0;
             int rc   = duneos_child_wait_err(st->pids[i], &code, NULL, NULL, errcons_sink, NULL,
                                              CHILD_POLL_MS);
+            if (SH_KTTY && rc == -EINTR) {
+                if (!stop) sh_outln("^C");
+                s_sigint = 1;
+                stop = 1;
+                continue;
+            }
             if (rc != -ETIMEDOUT) break;
             if (!stop && sh_poll_ctrl_c()) {
                 sh_outln("^C");
                 stream_stop_all(st);
                 stop = 1;
+                s_sigint = 1;
             }
             jobs_pump(0);
         }
@@ -2591,7 +2629,7 @@ static void run_pipeline(char *stmt)
             int up = first ? stream.pids[first - 1] : 0;
             int rc = launch_upstream(ws, stages[first], first, up, &stream.pids[first]);
             if (rc != 0) {
-                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : rc == -E2BIG ? 2 : SHELL_EXIT_NOEXEC;
+                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : rc == -E2BIG ? 2 : rc == -EINTR ? 130 : SHELL_EXIT_NOEXEC;
                 break;
             }
             stream.n++;
@@ -2614,7 +2652,8 @@ static void run_pipeline(char *stmt)
         expand_in_place(rin, sizeof(ws->rin));
         expand_in_place(rout, sizeof(ws->rout));
         int efd;
-        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = 1; break; }
+        if (s_sigint) { status = 130; break; }
+        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = s_sigint ? 130 : 1; break; }
 
         const char *stdin_file = rin[0] ? rin : (in_file[0] ? in_file : NULL);
 
@@ -2651,7 +2690,7 @@ static void run_pipeline(char *stmt)
                 failed = 1;
             }
         }
-        if (!pipeline_continues(failed)) break;
+        if (!pipeline_continues(failed) || s_sigint) break;
 
         /* Next stage reads this stage's scratch (only when we piped, not on `>`). */
         if (!last && !rout[0]) sh_strlcpy(in_file, out_name, sizeof(ws->in_file));
@@ -2729,7 +2768,7 @@ static void run_pipeline(char *stmt)
             int up = first ? stream.pids[first - 1] : bg ? DUNEOS_CHILD_BACKGROUND : 0;
             int rc = launch_upstream(ws, stages[first], first, up, first == ns - 1, &stream.pids[first]);
             if (rc != 0) {
-                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : rc == -E2BIG ? 2 : SHELL_EXIT_NOEXEC;
+                status = rc == -ENOENT ? SHELL_EXIT_NOTFOUND : rc == -E2BIG ? 2 : rc == -EINTR ? 130 : SHELL_EXIT_NOEXEC;
                 break;
             }
             stream.n++;
@@ -2752,7 +2791,8 @@ static void run_pipeline(char *stmt)
         expand_in_place(rin, sizeof(ws->rin));
         expand_in_place(rout, sizeof(ws->rout));
         int efd;
-        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = 1; break; }
+        if (s_sigint) { status = 130; break; }
+        if (err_plan_begin(ws, last, &efd, pm, pfd)) { status = s_sigint ? 130 : 1; break; }
 
         const char *stdin_file = rin[0] ? rin : (in_file[0] ? in_file : NULL);
 
@@ -2791,7 +2831,7 @@ static void run_pipeline(char *stmt)
                 failed = 1;
             }
         }
-        if (!pipeline_continues(failed)) break;
+        if (!pipeline_continues(failed) || s_sigint) break;
 
         /* Next stage reads this stage's scratch (only when we piped, not on `>`). */
         if (!last && !rout[0]) sh_strlcpy(in_file, out_name, sizeof(ws->in_file));
@@ -2828,6 +2868,7 @@ static __attribute__((noinline)) void run_assign(const char *name, char *val)
     char *v = malloc(SH_VARVAL);
     if (!v) { sh_outln("shell: out of memory"); s_status = 1; return; }
     expand_value(val, v, SH_VARVAL);
+    if (s_sigint) { free(v); s_status = 130; return; }
     int rc = var_set(name, v);
     free(v);
     if (rc < 0) var_fail(rc);
@@ -2970,6 +3011,7 @@ static void run_andor(char *seg)
         *sepp = '\0';
         if (run) run_statement(start);
         *sepp = saved;
+        if (s_sigint) break;
         if      (sep0 == '&' && sep1 == '&') { run = (s_status == 0); p = sepp + 2; }
         else if (sep0 == '|' && sep1 == '|') { run = (s_status != 0); p = sepp + 2; }
         else break;
@@ -3203,6 +3245,7 @@ static int ctrl_run_range(stmts_t *S, int i, int end, int run)
  * goes on past it). */
 static int loop_stops(void)
 {
+    if (s_sigint) return 1;
     if (s_loop_ctl == LOOP_BREAK)    { s_loop_ctl = LOOP_NONE; return 1; }
     if (s_loop_ctl == LOOP_CONTINUE) { s_loop_ctl = LOOP_NONE; return 0; }
     return s_loop_ctl != LOOP_NONE;
@@ -3220,7 +3263,8 @@ static __attribute__((noinline)) void ctrl_for(stmts_t *S, const char *var, cons
     if (!wbuf) { sh_outln("shell: out of memory"); s_status = 1; return; }
     char **wv = (char **)(wbuf + FOR_WORDS_BYTES);
     int    wc = expand_tokenize(words, wbuf, FOR_WORDS_BYTES, wv, FOR_WORDS_MAX);
-    if (expand_refused(FOR_WORDS_MAX)) { free(wbuf); s_status = 2; return; }
+    int er = expand_refused(FOR_WORDS_MAX);
+    if (er) { free(wbuf); s_status = er; return; }
     for (int w = 0; w < wc; w++) {
         int vrc = var_set(var, wv[w]);
         if (vrc < 0) { var_fail(vrc); s_status = 1; break; }
@@ -3283,6 +3327,7 @@ static __attribute__((noinline)) int ctrl_case(stmts_t *S, int i, int run)
     if (cword) expand_value(hdr, cword, SH_VARVAL);
     *stop = saved;
     if (!cword) { sh_outln("shell: out of memory"); s_status = 1; return end < S->n ? end + 1 : end; }
+    if (s_sigint) { free(cword); s_status = 130; return end < S->n ? end + 1 : end; }
 
     int matched = 0;
     for (i++; i < end; ) {
@@ -3370,6 +3415,8 @@ static int ctrl_exec(stmts_t *S, int i, int run)
     char *s = S->v[i];
     const char *r;
     int nl;
+
+    if (s_sigint) run = 0;
 
     if ((r = shell_kw(s, "if"))) {
         int cond = 0;
@@ -3507,6 +3554,7 @@ static void run_script(char *buf)
 #ifdef SHELL_SH
 static void exec_line(char *line)
 {
+    s_sigint = 0;
     if (shell_join_lines(line) < 0) { sh_outln("shell: line too long"); s_status = 2; return; }
     run_script(line);
     jobs_show(0);
@@ -3731,6 +3779,7 @@ static int sh_main(int argc, char **argv)
  * its statements one after the other. */
 static void exec_line(char *line)
 {
+    s_sigint = 0;
 #ifndef SHELL_OLD
     if (shell_needs_sh(line)) { handoff(line); return; }
 #endif
@@ -3745,6 +3794,7 @@ static void exec_line(char *line)
         if (en - st > SHELL_STMT_MAX) { sh_outln("shell: line too long"); s_status = 2; return; }
         *(char *)en = '\0';
         run_andor((char *)st);
+        if (s_sigint) break;
     }
 #endif
 }

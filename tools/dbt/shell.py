@@ -252,7 +252,8 @@ class Session:
                 sent = now()
 
     def run(self, command: str, timeout: float = DEFAULT_TIMEOUT_S,
-            interrupt_after: float | None = None) -> RunResult:
+            interrupt_after: float | None = None,
+            send: tuple[float, bytes] | None = None) -> RunResult:
         problem = check_command(command)
         if problem:
             raise ShellError(f"ERROR: {problem}")
@@ -263,7 +264,7 @@ class Session:
         self._write(f"{command}; echo {MARK}{nonces[0]}:$?".encode() + b"\r\n")
         start = now()
         raw = b""
-        interrupted = resent = False
+        interrupted = resent = sent = False
         while True:
             raw += self._pump()
             text = _normalise(raw)
@@ -276,6 +277,9 @@ class Session:
                                  int(found.group(1)), "ok")
             elapsed = now() - start
             last = _last_line(text)
+            if send is not None and not sent and elapsed >= send[0]:
+                self._write(send[1])
+                sent = True
             if interrupt_after is not None and not interrupted \
                     and elapsed >= interrupt_after:
                 self._write(b"\x03")
@@ -442,8 +446,8 @@ class ScriptError(Exception):
 _COMMON = {"kind"}
 _KINDS = {
     "wait_prompt": {"timeout"},
-    "run": {"command", "timeout", "interrupt_after", "status", "expect", "expect_not",
-            "capture"},
+    "run": {"command", "timeout", "interrupt_after", "send", "status", "expect",
+            "expect_not", "capture"},
     "reboot": {"timeout"},
     "klog": {"this_boot", "save", "alerts", "alerts_pattern", "expect", "timeout"},
     "exit_shell": {"command", "timeout"},
@@ -461,6 +465,22 @@ def _num(step, field, where, default=None, minimum=0.0):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= minimum:
         raise ScriptError(f"{where}: '{field}' must be a number > {minimum:g}")
     return float(value)
+
+
+def _send(step, where):
+    """(seconds, bytes): what a `run` step types once that many seconds into the command, as a
+    person typing ahead or a PC that keeps sending. `send: {after, text, repeat}`."""
+    value = step.get("send")
+    if value is None:
+        return None
+    if not isinstance(value, dict) or set(value) - {"after", "text", "repeat"} \
+            or not isinstance(value.get("text"), str) or not value["text"]:
+        raise ScriptError(f"{where}: 'send' is a mapping of 'after', 'text' and 'repeat'")
+    repeat = value.get("repeat", 1)
+    if isinstance(repeat, bool) or not isinstance(repeat, int) or repeat < 1:
+        raise ScriptError(f"{where}: 'send' 'repeat' must be an integer >= 1")
+    after = _num(value, "after", where + " (send)", 0.0, minimum=-1.0)
+    return after, (value["text"] * repeat).encode("latin-1", "replace")
 
 
 def _captures(step, where):
@@ -528,6 +548,7 @@ def _parse_steps(raw, prefix: str, declared: set | None = None) -> list[dict]:
             out.update(command=cmd, status=status,
                        timeout=_num(step, "timeout", where, DEFAULT_TIMEOUT_S),
                        interrupt_after=_num(step, "interrupt_after", where),
+                       send=_send(step, where),
                        expect=_regexes(step, "expect", where + " (run)"),
                        expect_not=_regexes(step, "expect_not", where + " (run)"),
                        capture=_captures(step, where + " (run)"))
@@ -679,7 +700,8 @@ class _Runner:
         for name in step["capture"]:
             self.captured.pop(name, None)
         try:
-            result = self.session.run(cmd, step["timeout"], step["interrupt_after"])
+            extra = {"send": step["send"]} if step.get("send") else {}
+            result = self.session.run(cmd, step["timeout"], step["interrupt_after"], **extra)
         except NoPrompt as exc:
             self._transcript(f"$ {cmd}\n{exc}\n")
             self._report(label, title, str(exc))

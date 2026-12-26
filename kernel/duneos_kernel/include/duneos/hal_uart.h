@@ -31,6 +31,12 @@ void               duneos_hal_uart_deinit(duneos_hal_uart_t *h);
 int duneos_hal_uart_read (duneos_hal_uart_t *h, void       *buf, size_t len);
 int duneos_hal_uart_write(duneos_hal_uart_t *h, const void *buf, size_t len);
 
+/* The line discipline's two primitives (ADR 087): the bytes the receive ring holds now, never
+ * waiting (0 when there are none), and a wait of at most timeout_ms for one (1 there is one, 0
+ * timed out). Neither converts a byte. */
+int duneos_hal_uart_take(duneos_hal_uart_t *h, void *buf, size_t len);
+int duneos_hal_uart_wait(duneos_hal_uart_t *h, uint32_t timeout_ms);
+
 /* The line settings a termios maps onto. Everything the hardware needs and
  * nothing of the C library: 8N1 is {8, NONE, 1}. */
 typedef enum {

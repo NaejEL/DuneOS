@@ -406,11 +406,21 @@ out:
     return rc;
 }
 
-int duneos_hal_uart_console_wait(uint32_t timeout_ms)
+/* The console port can go away under a task (deinit), so a task that serves it stays counted in
+ * s_console_users. Any other port is served as it stands: its owner outlives the call. */
+static bool serves_console(duneos_hal_uart_t *h)
 {
-    duneos_hal_uart_t *h = console_enter();
-    if (!h)
-        return -1;
+    duneos_hal_uart_t *c = console_enter();
+    if (c == h && c)
+        return true;
+    if (c)
+        console_leave();
+    return false;
+}
+
+int duneos_hal_uart_wait(duneos_hal_uart_t *h, uint32_t timeout_ms)
+{
+    bool counted = serves_console(h);
     int rc;
     uint32_t start = osal_uptime_ms();
     for (;;) {
@@ -428,14 +438,34 @@ int duneos_hal_uart_console_wait(uint32_t timeout_ms)
             break;
         }
         (void)osal_sem_take(h->rx_data, timeout_ms - waited < RX_WAIT_MS ? timeout_ms - waited : RX_WAIT_MS);
-        if (__atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {
+        if (counted && __atomic_load_n(&s_console, __ATOMIC_ACQUIRE) != h) {
             errno = ENODEV;
             rc = -1;
             break;
         }
     }
-    console_leave();
+    if (counted)
+        console_leave();
     return rc;
+}
+
+int duneos_hal_uart_take(duneos_hal_uart_t *h, void *buf, size_t len)
+{
+    bool counted = serves_console(h);
+    int n = (int)ring_pop(h, buf, len);
+    if (counted)
+        console_leave();
+    return n;
+}
+
+int duneos_hal_uart_console_wait(uint32_t timeout_ms)
+{
+    duneos_hal_uart_t *h = __atomic_load_n(&s_console, __ATOMIC_ACQUIRE);
+    if (!h) {
+        errno = ENODEV;
+        return -1;
+    }
+    return duneos_hal_uart_wait(h, timeout_ms);
 }
 
 /* The FIFO and the shifter are both empty. The status word follows the FIFO by a few APB cycles,
