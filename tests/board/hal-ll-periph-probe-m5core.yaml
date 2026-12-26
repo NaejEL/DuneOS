@@ -5,8 +5,8 @@
 # one build directory serves both; build the shipped image last):
 #   DUNEOS_HAL_PERIPH_PROBE=1 python3 tools/dbt.py flash kernel --build-only                                (LL)
 #   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_HAL_PERIPH_BACKEND=idf python3 tools/dbt.py flash kernel --build-only  (ESP-IDF)
-# The first step saves the log whatever the results, the second one reads them.
-# Then, for each kernel flashed: python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe-m5core.yaml --usb <port> --log probe-<backend>.log
+# One klog step: the log is near its 7680 B, and a second reading loses its first lines. It is saved beside
+# the --log file whatever the results. Then, for each kernel flashed: python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe-m5core.yaml --usb <port> --log probe-<backend>.log
 description: The probe of the LED strip on the plain ESP32, saved to a file for the comparison.
 steps:
   - kind: wait_prompt
@@ -17,11 +17,6 @@ steps:
     this_boot: true
     alerts: none
     save: hal-ll-periph-probe-m5core-klog.txt
-    expect:
-      - '\[duneos/(enc|rmt|i2s)_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
-  - kind: klog
-    this_boot: true
-    alerts: none
     expect:
       - '\[duneos/(enc|rmt|i2s)_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
       - '\[duneos/rmt_probe\] strip: 50 black frames rc=0, .* ok'

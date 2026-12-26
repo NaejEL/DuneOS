@@ -105,6 +105,7 @@ if(CONFIG_DUNEOS_DRV_I2S)
     endif()
     if(_hal_periph_probe)
         list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s_probe.c")
+        set_source_files_properties("${_DUNEOS_PORTABLE_HAL}/hal_i2s_probe.c" PROPERTIES COMPILE_DEFINITIONS HAL_PROBE_ALONE=1)
     endif()
 endif()
 

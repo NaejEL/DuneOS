@@ -29,9 +29,12 @@ static const char *TAG = "duneos/rmt_probe";
 
 extern const char duneos_hal_periph_idf_marker __attribute__((weak));
 
+/* The registers are for the comparison of the backends, which has the log to itself (arch.cmake). */
 static void registers(const char *step)
 {
-#if CONFIG_IDF_TARGET_ESP32
+#ifndef HAL_PROBE_ALONE
+    (void)step;
+#elif CONFIG_IDF_TARGET_ESP32
     klog_i(TAG, "%s: ch0 conf0=0x%08x conf1=0x%08x lim=%u wrap=%u duty=0x%08x", step,
            (unsigned)RMT.conf_ch[0].conf0.val, (unsigned)RMT.conf_ch[0].conf1.val,
            (unsigned)RMT.tx_lim_ch[0].limit, (unsigned)RMT.apb_conf.mem_tx_wrap_en,
@@ -40,6 +43,8 @@ static void registers(const char *step)
     klog_i(TAG, "%s: sys=0x%08x tx0 conf0=0x%08x lim=0x%08x duty=0x%08x tx2 conf0=0x%08x lim=0x%08x", step,
            (unsigned)RMT.sys_conf.val, (unsigned)RMT.chnconf0[0].val, (unsigned)RMT.chn_tx_lim[0].val,
            (unsigned)RMT.chncarrier_duty[0].val, (unsigned)RMT.chnconf0[2].val, (unsigned)RMT.chn_tx_lim[2].val);
+    if (!RMT.chmconf[0].conf1.rx_en_chm)
+        return;
     klog_i(TAG, "%s: rx0 conf0=0x%08x conf1=0x%08x lim=0x%08x", step, (unsigned)RMT.chmconf[0].conf0.val,
            (unsigned)RMT.chmconf[0].conf1.val, (unsigned)RMT.chm_rx_lim[0].val);
 #endif

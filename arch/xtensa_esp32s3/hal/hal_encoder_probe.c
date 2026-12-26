@@ -105,9 +105,11 @@ static void enc_probe_run(void)
         klog_e(TAG, "open failed");
         return;
     }
+#ifdef HAL_PROBE_ALONE
     pcnt_dev_t *hw = PCNT_LL_GET_HW(0);
     klog_i(TAG, "unit 0: conf0=0x%08x conf1=0x%08x conf2=0x%08x", (unsigned)hw->conf_unit[0].conf0.val,
            (unsigned)hw->conf_unit[0].conf1.val, (unsigned)hw->conf_unit[0].conf2.val);
+#endif
 
     /* The lines leave the pads here, which may be an edge or two: the counter starts again after. */
     s_gray = 0;
@@ -118,12 +120,15 @@ static void enc_probe_run(void)
     s_events = 0;
 
     static const uint32_t edges_us[] = { 500, 100, 20 };
-    for (unsigned i = 0; i < sizeof(edges_us) / sizeof(edges_us[0]); i++) {
-        int32_t cw = events_of(PROBE_DETENTS * PROBE_DETENT, edges_us[i]);
-        int32_t ccw = events_of(-PROBE_DETENTS * PROBE_DETENT, edges_us[i]);
-        klog_i(TAG, "turn, %u us an edge: cw=%d ccw=%d want +-%d %s", (unsigned)edges_us[i], (int)cw,
-               (int)ccw, PROBE_DETENTS, cw == PROBE_DETENTS && ccw == -PROBE_DETENTS ? "ok" : "FAIL");
+    int32_t cw[3], ccw[3];
+    bool all = true;
+    for (unsigned i = 0; i < 3; i++) {
+        cw[i] = events_of(PROBE_DETENTS * PROBE_DETENT, edges_us[i]);
+        ccw[i] = events_of(-PROBE_DETENTS * PROBE_DETENT, edges_us[i]);
+        all = all && cw[i] == PROBE_DETENTS && ccw[i] == -PROBE_DETENTS;
     }
+    klog_i(TAG, "turn, 500, 100 and 20 us an edge: %d/%d %d/%d %d/%d want +-%d %s", (int)cw[0], (int)ccw[0],
+           (int)cw[1], (int)ccw[1], (int)cw[2], (int)ccw[2], PROBE_DETENTS, all ? "ok" : "FAIL");
 
     int32_t before = s_events;
     for (int i = 0; i < PROBE_DETENTS; i++) {

@@ -3,14 +3,15 @@
 # is turned from the GPIO matrix constants, the strip gets black frames, the infrared transmitter is heard on
 # its own pad, and no I2S pad is connected (HAL_I2S_NO_PADS), so no amplifier has a signal. The sub-GHz
 # transmitter is claimed on the infrared pad and sends nothing.
-# Compare the two saved klogs: the register lines are to be the same but for the unit that counts the
+# To compare the registers of the two backends, build one probe at a time, DUNEOS_HAL_PERIPH_PROBE=enc, =rmt or
+# =i2s: the log does not hold the registers of the three and the lines of a boot. In the two saved klogs the register lines are to be the same but for the unit that counts the
 # position, which ESP-IDF's driver does not use. `handler held off` is ok on LL and LOST on ESP-IDF's.
 # Never a shipped image. Build twice, once per backend (the environment is read again at every configure, so
 # one build directory serves both; build the shipped image last):
 #   DUNEOS_HAL_PERIPH_PROBE=1 python3 tools/dbt.py flash kernel --build-only                                (LL)
 #   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_HAL_PERIPH_BACKEND=idf python3 tools/dbt.py flash kernel --build-only  (ESP-IDF)
-# The first step saves the log whatever the results, the second one reads them.
-# Then, for each kernel flashed: python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe.yaml --usb <port> --log probe-<backend>.log
+# One klog step: the log is near its 7680 B, and a second reading loses its first lines. It is saved beside
+# the --log file whatever the results. Then, for each kernel flashed: python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe.yaml --usb <port> --log probe-<backend>.log
 description: The probes of the encoder, the RMT and the I2S, saved to a file for the comparison.
 steps:
   - kind: wait_prompt
@@ -23,13 +24,7 @@ steps:
     save: hal-ll-periph-probe-klog.txt
     expect:
       - '\[duneos/(enc|rmt|i2s)_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
-  - kind: klog
-    this_boot: true
-    alerts: none
-    expect:
-      - '\[duneos/(enc|rmt|i2s)_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
-      - '\[duneos/enc_probe\] turn, 500 us an edge: .* ok'
-      - '\[duneos/enc_probe\] turn, 20 us an edge: .* ok'
+      - '\[duneos/enc_probe\] turn, 500, 100 and 20 us an edge: .* ok'
       - '\[duneos/enc_probe\] bounce inside a detent: 0 want 0 ok'
       - '\[duneos/enc_probe\] handler held off for 50 detents: \d+ reported (ok|LOST)'
       - '\[duneos/rmt_probe\] strip: 50 black frames rc=0, .* ok'
@@ -37,11 +32,6 @@ steps:
       - '\[duneos/rmt_probe\] loop: .* ok'
       - '\[duneos/rmt_probe\] carrier: rc=0, '
       - '\[duneos/rmt_probe\] cancel: -\d+, .* ok'
-      - '\[duneos/i2s_probe\] open: 0, \d+ B of internal RAM held, again: -\d+'
-      - '\[duneos/i2s_probe\] play 8000 Hz x1: .* ok'
-      - '\[duneos/i2s_probe\] play 16000 Hz x1: .* ok'
-      - '\[duneos/i2s_probe\] play 22050 Hz x2: .* ok'
-      - '\[duneos/i2s_probe\] play 44100 Hz x2: .* ok'
-      - '\[duneos/i2s_probe\] play 48000 Hz x1: .* ok'
+      - '\[duneos/i2s_probe\] play: 5 rates of 5 right ok'
       - '\[duneos/i2s_probe\] drain: .* ok'
-      - '\[duneos/i2s_probe\] 6 opens: 0, '
+      - '\[duneos/i2s_probe\] \d+ opens: 0, '

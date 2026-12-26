@@ -76,7 +76,8 @@ list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 # same guard on DUNEOS_KERNEL_REQUIRES would hide headers from boards that need them.
 # HAL-LL-01 comparison builds of the encoder, the RMT users and the I2S, never a shipped image: DUNEOS_HAL_PERIPH_BACKEND=idf in
 # the environment of the configure builds the previous ESP-IDF driver backends (hal_encoder_idf.c, hal_ir_idf.c, hal_ledstrip_idf.c, hal_i2s_idf.c),
-# DUNEOS_HAL_PERIPH_PROBE=1 adds the probes. Recorded in the cache and warned about as the UART ones below.
+# DUNEOS_HAL_PERIPH_PROBE=1 adds the probes, =enc, =rmt or =i2s one of them with its registers (the
+# log does not hold the lines of all three and those of a boot). Recorded in the cache and warned about as the UART ones below.
 if("$ENV{DUNEOS_HAL_PERIPH_BACKEND}" STREQUAL "idf")
     set(_hal_periph_idf ON)
     set(_hal_periph "_idf")
@@ -85,7 +86,7 @@ else()
     set(_hal_periph "")
 endif()
 if(DEFINED ENV{DUNEOS_HAL_PERIPH_PROBE} AND NOT "$ENV{DUNEOS_HAL_PERIPH_PROBE}" STREQUAL "0")
-    set(_hal_periph_probe ON)
+    set(_hal_periph_probe "$ENV{DUNEOS_HAL_PERIPH_PROBE}")
 else()
     set(_hal_periph_probe OFF)
 endif()
@@ -93,8 +94,17 @@ if(NOT "${_hal_periph_idf}/${_hal_periph_probe}" STREQUAL "${DUNEOS_HAL_PERIPH_B
     message(STATUS "DUNEOS_HAL_PERIPH idf/probe: ${DUNEOS_HAL_PERIPH_BUILT} -> ${_hal_periph_idf}/${_hal_periph_probe}")
 endif()
 set(DUNEOS_HAL_PERIPH_BUILT "${_hal_periph_idf}/${_hal_periph_probe}" CACHE INTERNAL "Encoder, RMT and I2S backend and probes of the last configure")
-if(_hal_periph_idf OR _hal_periph_probe)
+if(_hal_periph_idf OR NOT _hal_periph_probe STREQUAL "OFF")
     message(WARNING "DUNEOS_HAL_PERIPH: this is a comparison build, not a shipped image")
+endif()
+
+if(_hal_periph_probe MATCHES "^(enc|rmt|i2s)$")
+    set(_hal_probe_names enc encoder rmt rmt i2s i2s)
+    list(FIND _hal_probe_names ${_hal_periph_probe} _at)
+    math(EXPR _at "${_at} + 1")
+    list(GET _hal_probe_names ${_at} _hal_probe_file)
+    set_property(SOURCE "${CMAKE_CURRENT_LIST_DIR}/hal/hal_${_hal_probe_file}_probe.c"
+        APPEND PROPERTY COMPILE_DEFINITIONS HAL_PROBE_ALONE=1)
 endif()
 
 if(CONFIG_DUNEOS_DRV_LOGIC)
@@ -125,12 +135,14 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_I2S)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s${_hal_periph}.c")
-    if(_hal_periph_probe)
-        # The amplifiers of these boards have no switch: the probe build connects no pad, so it is silent.
-        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s_probe.c")
-        set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s${_hal_periph}.c"
+    if(NOT _hal_periph_probe STREQUAL "OFF")
+        # The amplifiers of these boards have no switch: a probe build connects no pad, so it is silent.
+        if(_hal_periph_probe MATCHES "^(1|i2s)$")
+            list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s_probe.c")
+        endif()
+        set_property(SOURCE "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s${_hal_periph}.c"
             "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s_probe.c"
-            PROPERTIES COMPILE_DEFINITIONS HAL_I2S_NO_PADS=1)
+            APPEND PROPERTY COMPILE_DEFINITIONS HAL_I2S_NO_PADS=1)
     endif()
 endif()
 
@@ -142,7 +154,7 @@ if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX OR CONFIG_DUNEOS_DRV_LEDS
     if(NOT _hal_periph_idf)
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_rmt.c")
     endif()
-    if(_hal_periph_probe)
+    if(_hal_periph_probe MATCHES "^(1|rmt)$")
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_rmt_probe.c")
         if(NOT CONFIG_DUNEOS_DRV_IR_RX)  # the probe listens to its own transmitter on every board that has one
             set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/hal/hal_ir${_hal_periph}.c"
@@ -318,10 +330,10 @@ if(CONFIG_DUNEOS_HAL_ADC)
 endif()
 
 # The probe needs no encoder on the board, so any ESP32-S3 probe build carries both.
-if(CONFIG_DUNEOS_DRV_INPUT_ENCODER OR (_hal_periph_probe AND IDF_TARGET STREQUAL "esp32s3"))
+if(CONFIG_DUNEOS_DRV_INPUT_ENCODER OR (_hal_periph_probe MATCHES "^(1|enc)$" AND IDF_TARGET STREQUAL "esp32s3"))
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder${_hal_periph}.c")
 endif()
-if(_hal_periph_probe AND IDF_TARGET STREQUAL "esp32s3")
+if(_hal_periph_probe MATCHES "^(1|enc)$" AND IDF_TARGET STREQUAL "esp32s3")
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder_probe.c")
 endif()
 

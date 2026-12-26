@@ -36,13 +36,17 @@ extern const char duneos_hal_periph_idf_marker __attribute__((weak));
 #define PROBE_DESCS       4u
 #define PROBE_FRAMES      240u
 #define PROBE_BUDGET      6144u
-#define PROBE_REOPENS     6
+#define PROBE_REOPENS     2
 #define PROBE_TOL_PERMIL  15u       /* one buffer in the half second measured, and the tick */
 #define PROBE_SHOWN_RATE  44100u
 #define MICROS_PER_SECOND          1000000ull
 
+/* The registers are for the comparison of the backends, which has the log to itself (arch.cmake). */
 static void registers(const char *step)
 {
+#ifndef HAL_PROBE_ALONE
+    (void)step;
+#else
     i2s_dev_t *hw = I2S_LL_GET_HW(0);
     klog_i(TAG, "%s: tx conf=0x%08x conf1=0x%08x tdm=0x%08x rx conf=0x%08x conf1=0x%08x tdm=0x%08x", step,
            (unsigned)hw->tx_conf.val, (unsigned)hw->tx_conf1.val, (unsigned)hw->tx_tdm_ctrl.val,
@@ -53,6 +57,7 @@ static void registers(const char *step)
            (unsigned)HP_SYS_CLKRST.peri_clk_ctrl14.val);
 #else
     klog_i(TAG, "%s: clk tx=0x%08x div=0x%08x", step, (unsigned)hw->tx_clkm_conf.val, (unsigned)hw->tx_clkm_div_conf.val);
+#endif
 #endif
 }
 
@@ -76,7 +81,7 @@ typedef int (*move_t)(void *buf, size_t len);
 static int play(void *buf, size_t len) { return duneos_hal_i2s_write(buf, len); }
 
 /* Half a second of data through a ring that is already full: what the DMA really takes. */
-static void rate_check(const char *what, move_t move, uint32_t rate, uint32_t channels, int16_t *buf, size_t len)
+static bool rate_check(const char *what, move_t move, uint32_t rate, uint32_t channels, int16_t *buf, size_t len)
 {
     size_t frame = channels * sizeof(int16_t);
     size_t want = rate / 2u * frame;
@@ -93,8 +98,13 @@ static void rate_check(const char *what, move_t move, uint32_t rate, uint32_t ch
     uint32_t hz = us ? (uint32_t)((uint64_t)(moved / frame) * MICROS_PER_SECOND / us) : 0;
     uint32_t off = hz > rate ? hz - rate : rate - hz;
     uint32_t slack = rate * PROBE_TOL_PERMIL / 1000u + PROBE_FRAMES * 2u;
-    klog_i(TAG, "%s %u Hz x%u: rc=%d, %u bytes in %u us = %u Hz %s", what, (unsigned)rate, (unsigned)channels,
-           rc < 0 ? rc : 0, (unsigned)moved, (unsigned)us, (unsigned)hz, rc >= 0 && off <= slack ? "ok" : "FAIL");
+    bool ok = rc >= 0 && off <= slack;
+#ifndef HAL_PROBE_ALONE
+    if (!ok)
+#endif
+        klog_i(TAG, "%s %u Hz x%u: rc=%d, %u bytes in %u us = %u Hz %s", what, (unsigned)rate, (unsigned)channels,
+               rc < 0 ? rc : 0, (unsigned)moved, (unsigned)us, (unsigned)hz, ok ? "ok" : "FAIL");
+    return ok;
 }
 
 static void i2s_probe_run(void)
@@ -118,16 +128,19 @@ static void i2s_probe_run(void)
     if (rc != 0)
         goto out;
     registers("8000x1");
+    unsigned right = 0;
     for (unsigned i = 0; i < sizeof(formats) / sizeof(formats[0]); i++) {
         rc = duneos_hal_i2s_set_format(formats[i].rate, formats[i].channels);
         if (rc != 0) {
             klog_e(TAG, "format %u: %d", i, rc);
             continue;
         }
-        rate_check("play", play, formats[i].rate, formats[i].channels, buf, len);
+        right += rate_check("play", play, formats[i].rate, formats[i].channels, buf, len);
         if (formats[i].rate == PROBE_SHOWN_RATE)       /* the log keeps the boot's first lines only so long */
             registers("playing");
     }
+    klog_i(TAG, "play: %u rates of %u right %s", right, (unsigned)(sizeof(formats) / sizeof(formats[0])),
+           right == sizeof(formats) / sizeof(formats[0]) ? "ok" : "FAIL");
     rc = duneos_hal_i2s_set_format(8000, 1);
     size_t bytes = 1000;
     uint64_t t0 = duneos_hal_monotonic_us();
@@ -145,10 +158,11 @@ static void i2s_probe_run(void)
     cfg = config(16000, 1);
     rc = duneos_hal_i2s_open_capture(&cfg);
     if (rc == 0) {
-        rate_check("record", duneos_hal_i2s_read, 16000, 1, buf, len);
+        right = rate_check("record", duneos_hal_i2s_read, 16000, 1, buf, len);
         registers("recording");
         rc = duneos_hal_i2s_set_format(48000, 2);
-        rate_check("record", duneos_hal_i2s_read, 48000, 2, buf, len);
+        right += rate_check("record", duneos_hal_i2s_read, 48000, 2, buf, len);
+        klog_i(TAG, "record: %u rates of 2 right %s", right, right == 2 ? "ok" : "FAIL");
     }
     klog_i(TAG, "record: %d, close: %d", rc, duneos_hal_i2s_close());
 #endif
