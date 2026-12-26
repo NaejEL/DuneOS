@@ -54,13 +54,16 @@ def test_what_runs_while_the_flash_is_unreadable_is_in_ram(image):
     listing = _tool(image, "objdump", "-d", "-j", ".data")
     bodies = dict(re.findall(r"^([0-9a-f]{8} <\w+>):\n(.*?)(?=^[0-9a-f]{8} <|\Z)", listing, re.M | re.S))
     bodies = {k.split("<")[1][:-1]: v for k, v in bodies.items()}
-    todo, seen = ["flash_op", "ask_quad", "dsched_rp2350_bell_park", "dsched_rp2350_bell_irq"], set()
+    bells = ("dsched_rp2350_bell_park", "dsched_rp2350_bell_irq")
+    todo, seen = ["flash_op", "ask_quad", *bells], set()
     while todo:
         name = todo.pop()
         body = bodies[name]     # a KeyError: it is not in RAM
         assert not re.search(r"\s1[01][0-9a-f]{6}\b", body), f"{name} names an address in flash"
         assert "veneer" not in body, name
         seen.add(name)
+        if name in bells:       # what follows the wait may read flash again
+            continue
         todo += [callee for callee in re.findall(r"\bbl?(?:\.w)?\s+[0-9a-f]+ <(\w+)>", body) if callee not in seen]
     # The ROM's functions are called through a table in RAM; these are ours.
     assert {"reads_stop", "reads_start", "fast_read", "serial_command"} <= seen
