@@ -473,10 +473,7 @@ bool dsched_reap_one(void)
     return true;
 }
 
-/* The one transition into SUSPENDED for a task other than the caller. Takes `t` out of its queue or wait
- * list, sets the state, and only then gives back what a waker had handed it (the give-back may change its
- * level, which must find it in no queue). A task current on another core keeps its on_core until that core
- * switches. */
+/* Out of its queue or list first, then the state, then the give-back: that may change its level. */
 static void stop_locked(dsched_task_t *t)
 {
     if (t->state == DSCHED_ST_READY && t->on_core == 0u) {
@@ -520,10 +517,7 @@ bool dsched_gate_locked(dsched_irq_t *s)
         uint16_t epoch = dsched_g.core[c].epoch;
         dsched_port_switch_request();
         dsched_relock(s);
-        /* An unmasked caller was switched away inside the relock, which adds one to its core's epoch. A core
-         * that did not switch is masked by the caller's own section: the switch cannot come, and the core that
-         * stopped this task waits for it with its interrupts off. The epoch is 16 bits and wraps: a task that was
-         * resumed meanwhile is READY and goes round again. */
+        /* No switch happened: the caller is masked, and waiting here for the stop would be a deadlock. */
         if (dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {
             return false;
         }
@@ -581,10 +575,7 @@ void dsched_task_resume(dsched_task_t *t)
     dsched_unlock(s);
 }
 
-/* Delete claims the task: it is stopped and made ZOMBIE in one locked section, and from then on nobody else
- * ends it (a resume ignores it, a second delete or a suspend says -EINVAL, its own task_exit leaves it out of
- * the zombie list, so the reaper never frees it). The deleter alone hands the storage back, once the task is
- * off its core, and until then reads no other core's task but this one, which is its own to read. */
+/* The claim: ZOMBIE in the same section as the stop, so nobody else ends or frees the task. */
 #define DSCHED_REAP_POLL_US 100u
 
 int dsched_task_delete(dsched_task_t *t)

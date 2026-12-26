@@ -41,39 +41,11 @@ EXPLORER_CORES = (2, 3)
 # Mutations that no test can tell from the core, each with the argument that they behave the same. The run reports them and does not
 # fail on them; any other survivor fails it.
 EQUIVALENT = {
-    55: "dsched.c wait_off_core_locked (the `while` over `cur == t && epoch == epoch && state != READY`): a stopper returns when the victim is "
-        "off the core, and both loops end only then or when the victim is READY (resumed). The epoch ends the wait at the first switch of the "
-        "core. Without it the wait ends when the core is no longer running the victim: a victim that became current again after that switch "
-        "(it was resumed, so READY, and the wait ended on the third clause) and is not READY at the next look (it blocked, or was stopped "
-        "again) keeps the stopper waiting until the switch that follows its block or stop, which that very block or stop requests "
-        "(dsched_port_switch_request, dsched.c suspend_self and park). The difference is how long the stopper waits, by one switch of "
-        "that core, in a case where the victim was resumed in the meantime; what the stopper returns with (the victim off its core, or "
-        "READY) is the same, and no promise of the API bounds that wait by a number of switches",
-    89: "dsched_sync.c dsched_sync_reset() resets one static, `s_chain`, the depth of the priority-inheritance follow in progress; every "
-        "follow that ends leaves it at 0, so dsched_init() finds a stale value only after a run that was abandoned inside a follow (a panic, "
-        "which the simulator turns into a stop of that run), and the image calls dsched_init() once, at boot. No suite abandons a run inside "
-        "a follow, so none sees the difference; the one that found it (a fuzz seed, kept in test_dsched_fuzz.c) did so by a panic of the "
-        "core's own check on a schedule that no later core reproduces. Not provable equivalent: it is unobserved, and noted as such",
-    90: "dsched.c dsched_gate_locked, the `return true` after the `if` that follows the relock: this is reached only when the epoch changed, "
-        "which means the caller was unmasked and was switched away and back inside the relock. The loop would then look once more at "
-        "`state == READY`; the two differ only if a stop landed between its switch-in and the moment it holds the lock again (the "
-        "divergence is reached, 89 times in tests/host/sched/test_dsched_review3.c, state SUSPENDED). The caller then goes on, and every "
-        "path that follows is safe with a stop pending: dsched_block_locked looks at `state != READY` itself and parks the task for the "
-        "stop (dsched.c, its first comment), and a non-blocking operation completes in this hold and its unlock takes the switch that the "
-        "stop requested, so the stopper (suspend returns only when the victim is off its core, wait_off_core_locked) returns after the "
-        "operation, never before: the operation is linearised before the stop, as it would be for a stop that landed one instruction "
-        "later. The gate matters only for a masked caller, whose switch cannot come (112, 114); there the epoch is unchanged and this "
-        "line is not reached",
-    71: "dsched_sync.c dsched_queue_send, `if (q->count < q->length) wake_first_locked(&q->sq, ...)`: every receive that frees a slot wakes one "
-        "sender (dsched_queue_receive) and revoke_locked passes the slot of a woken sender that is stopped or deleted to the next one, so a "
-        "blocked sender exists only while the queue is full or every free slot is already handed to a woken sender. The sender this line wakes "
-        "(a third, while two woken ones have not yet run) finds the queue full again when it runs and parks again, unless a woken one was stopped, "
-        "which the revoke covers. No item is lost, no slot stays unused, no sender stays blocked with room. The one difference is which of "
-        "senders of equal level takes a slot first when they run on different cores. ADR 086 says that this order is not promised (`which of "
-        "several blocked senders of one level takes a freed slot`), so no test may look at it",
-    86: "dsched.c dsched_switch, `if (!lost) t->sp = saved`: a task whose frame was lost is made ZOMBIE in the same switch (dsched.c:733-738), "
-        "which no ready queue holds, and `n->sp` is read only for the task chosen to run next (dsched.c:798), always READY; the zombie is "
-        "reaped, never switched in. Nothing reads its `sp`, so storing the pointer of the fault handler's frame changes no behaviour",
+    55: "the stopper waits one switch longer when the victim was resumed meanwhile; what it returns with is the same",
+    71: "a blocked sender exists only when every free slot is already promised, so only the order of equal senders changes",
+    86: "the task is a ZOMBIE by then: nothing reads its sp again",
+    89: "seen only after a run abandoned inside an inheritance walk; an image calls dsched_init once",
+    90: "an unmasked caller that goes on is parked by its next block or by the unlock",
 }
 
 # (number, description, [(file, old, new)], guard)

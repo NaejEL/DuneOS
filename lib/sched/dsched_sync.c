@@ -1,20 +1,8 @@
 /*
  * dsched_sync.c — semaphore, mutex with priority inheritance, queue, event group (ADR 086).
  *
- * A waker hands each waiter what it waited for, under the lock, and marks the task WA_DONE: the
- * semaphore's count, the mutex's ownership, the event group's bits. The queue is the exception: its
- * items stay in the object, a wake is a hint, and the waiter looks again. A waiter that was stopped
- * while it waited left its list (dsched_unwait_locked), so nothing can be handed to it until it is
- * resumed; it then asks again with what is left of its deadline.
- *
- * task.wait_arg is this file's: the event-group condition while a task waits on one, and WA_DONE once
- * the waker handed the task its result. The mark lives in the task, not in task.wake, because
- * dsched_task_resume() overwrites the reason.
- *
- * A task woken with a result keeps `wait` on the list that woke it, with DSCHED_WK_HANDED in wait_kind,
- * until it takes the result. A task stopped or deleted in between gives the result back (revoke_locked()):
- * the token or the mutex goes to the next waiter, or into the object; a queue wake goes to the next waiter
- * of the same list.
+ * A waker hands the result to the waiter and marks it WA_DONE; a stop or a delete gives it back
+ * (revoke_locked). A queue wake is only a hint: the waiter looks again.
  */
 #include "dsched_internal.h"
 
@@ -580,14 +568,8 @@ static bool cond_met(uint32_t have, uint32_t arg)
     return (arg & WA_ALL) != 0u ? (have & mask) == mask : (have & mask) != 0u;
 }
 
-/* The waiters the new bits satisfy are judged on one value, the group's after the OR, and their
- * clear_on_exit bits go in one step, as FreeRTOS does. Everything that reads the group is done in the first
- * hold: the waiters it satisfies get their result and move to a list on this call's stack, and nothing of the
- * group is read after that, because a woken waiter may destroy it as soon as the lock is released. They are then
- * woken DSCHED_EVGRP_WAKES at a time, the lock released after the scan and between two batches so that no other
- * core waits for more than the scan or that many wakes. This core's interrupts stay off throughout, so the caller cannot be stopped or deleted
- * with waiters left on its stack; the waiters themselves can be, by another core, and then leave the list as
- * from any wait list (dsched_unwait_locked). */
+/* The group is read in the first hold only: a woken waiter may destroy it. The waiters move to a list on this
+ * stack and are woken in batches; interrupts stay off so that the caller cannot be stopped with some left. */
 int dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher)
 {
     if ((bits & ~DSCHED_EVGRP_BITS) != 0u) {

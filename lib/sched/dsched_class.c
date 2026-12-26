@@ -1,32 +1,13 @@
 /*
- * dsched_class.c — classes, budgets, weights, placement, accounting (ADR 086, SPEC-SCHED-01 S3).
+ * dsched_class.c — classes, budgets, weights, placement, accounting (ADR 086).
  *
- * Three kinds of task, told apart by their level (dsched.h):
- *   trusted  every other level from 2 up (services 2-31, timer service 40, radio 128-159): FIFO or RR, no
- *            budget, never demoted. Levels between the named ranges are accepted as trusted.
- *   hard     levels 64-95: FIFO or RR with a budget per window. A task that spends it is demoted: it runs
- *            as an ordinary task, behind every ordinary task that is not demoted, until its window ends.
- *   ordinary level 1: ordered by weighted consumed time (cls.vtime), Linux's weights.
+ *   trusted  level 2 up, except 64-95: no budget.
+ *   hard     levels 64-95: a budget per window. Once spent, the task runs behind the ordinary ones until the
+ *            window ends. Only a running task is charged; the window opens when it first runs.
+ *   ordinary level 1: by weighted consumed time, Linux's weights.
  *
- * Budget windows (Q2 a). A window opens when the task first runs, or runs again after its window ended,
- * and lasts period_us; the whole budget comes back when it ends. Only a running task is charged. A task
- * that is not running keeps what it has left, so a loop that waits several times per period shares one
- * budget. The end of the window is kept on 48 bits (window_end_us and window_end_hi) and compared with a
- * signed 48-bit difference, so a window may be as long as 2^31 us and a task asleep for hours finds it over.
- *
- * A demoted task is watched for the end of its window wherever it is. Running or queued (at level 1 or at an
- * inherited level): the core's timer. Blocked in a wait list: its timeout entry is armed at the end of the
- * window when that comes first, and the task is woken as if by a timeout; the object loops of dsched_sync.c
- * ask again with their own deadline, so it comes back in the list at its restored level. A task in a wait
- * list never changes level through a window.
- *
- * The demotion is made by the timer (dsched_class_tick_locked), never at a switch-out: that is where the
- * hook is called from, once per overrun, with the lock released. A task whose budget is spent at a
- * switch-out because the timer was late is left with 1 us, and the next tick demotes it.
- *
- * Private bits of cls.flags: CLS_WAS_RR (restore RR, not FIFO, at the end of a demotion) and CLS_NEW (an
- * ordinary task that was never queued: its first queueing clamps its credit). cls.spare holds the level
- * of a hard task for the end of a demotion.
+ * A demotion is made by the timer, never at a switch-out. A demoted task that waits is woken at the end of its
+ * window as if by a timeout, and waits again at its own level.
  */
 #include "dsched_internal.h"
 
@@ -415,10 +396,7 @@ dsched_task_t *dsched_class_tick_locked(unsigned c, uint64_t now)
             }
         }
     }
-    /* The windows of the demoted tasks of the queue are looked at when the lower bound says one may have ended.
-     * The walk takes DSCHED_TICK_VISITS nodes and at most DSCHED_TICK_PROMOTIONS promotions per hold and goes on
-     * at the next timer interrupt, which dsched_class_next_event_locked() announces at once; `dem_next` collects
-     * the earliest end met on the way, and the insertions of the queue add to it as always. */
+    /* A bounded part of the walk per hold; the rest at the next timer interrupt, asked for at once. */
     if (k->dem_cur == NULL) {
         if (now < k->dem_next) {
             return over;
@@ -508,13 +486,7 @@ uint8_t dsched_place_steal_level_locked(unsigned c)
 }
 #endif
 
-/* A task of the "any" kind that waits in its home queue must not wait while a core that may take it is idle,
- * or runs a stolen task that it should share with, or yield to. For every such core the offer is the first
- * "any" task of the queue that the core may run, and the core is told, because a core already on its way to
- * another task finds nothing to steal and goes back to sleep, and two wakes in a row must not count on the core
- * the first one told. A core is not told of the task at the head of the queue while the home core is about to
- * take it itself: that is true now, and is asked again at every change of the queue or of the current task,
- * which is where it could stop being true. One walk of the queue serves every core. */
+/* R9, one walk of the queue for every core. */
 void dsched_place_offer_locked(unsigned home)
 {
 #if DSCHED_NUM_CORES > 1

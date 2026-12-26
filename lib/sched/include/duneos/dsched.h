@@ -1,24 +1,11 @@
 /*
- * duneos/dsched.h — DuneOS's own scheduler core: the public interface (ADR 086, SPEC-SCHED-01).
+ * duneos/dsched.h — DuneOS's own scheduler core (ADR 086).
  *
- * Pure C17. No allocation: the caller owns every object, so this header defines them. Only
- * <stdint.h>, <stdbool.h>, <stddef.h> and this library's own headers are used.
- * `int` calls return 0 or the negative of a DSCHED_E* code below (ADR 001's shape; this library
- * includes no <errno.h>, so the OSAL backend maps the codes to errno). Times are microseconds, 64 bits, from
- * dsched_port_now_us(); a timeout of DSCHED_FOREVER never ends, 0 never blocks.
+ * No allocation: the caller owns every object and never touches its fields. Calls return 0 or a negated
+ * DSCHED_E*. Times are microseconds; DSCHED_FOREVER never ends, 0 never blocks.
  *
- * Who may call what:
- *   task      a call made by a task, interrupts on, no critical section.
- *   isr       callable from an interrupt handler of a core, and from a task.
- *   any       task or isr. Nothing here blocks in an isr; a blocking call made there is a bug and
- *             stops in dsched_port_panic().
- * No call is made inside an OSAL critical section unless it says "isr": a wake made inside one
- * switches at the outermost exit, never before (the pending switch waits for interrupts).
- *
- * The files and what each one owns are listed in dsched_internal.h. A field below carries the name
- * of its owner file; nobody else writes it. Every field of every object is read and written under
- * the scheduler lock, except the exceptions listed under "Atomics and unlocked reads" in
- * dsched_internal.h. A caller never touches a field: it calls.
+ * Each call says who may make it: "task" (interrupts on, no critical section), "isr" (a handler, or a task),
+ * "any" (both). A wake made in a critical section switches when it ends.
  */
 #ifndef DUNEOS_DSCHED_H
 #define DUNEOS_DSCHED_H
@@ -51,8 +38,7 @@ extern "C" {
 
 #define DSCHED_FOREVER           UINT64_MAX
 
-/* A 64-bit field of an object that the 32-bit chips would align to 8 bytes: aligned to 4 instead, so
- * the object sizes below hold (task 112 B, timer 32 B). The compiler loads it as two words. */
+/* Aligned to 4 on 32-bit chips, to keep the objects small. */
 typedef uint64_t dsched_u64_t __attribute__((aligned(4)));
 
 /* Error codes, to be returned negated. The values are Linux's; the OSAL backend maps each to errno. */
@@ -95,8 +81,7 @@ typedef enum {
     DSCHED_ROLE_IO         /* home is DSCHED_ROLE_CORE_IO */
 } dsched_role_t;
 
-/* --- Intrusive lists. Every list is circular with its head embedded in the owner; an empty list
- *     points at itself. All list functions are in dsched_internal.h. ------------------------- */
+/* --- Lists: circular, the head embedded in the owner ---------------------------------------- */
 
 typedef struct dsched_node {
     struct dsched_node *next;
@@ -247,22 +232,13 @@ int dsched_task_init(dsched_task_t *t, const dsched_task_cfg_t *cfg);
 /* task. The calling task ends. Does not return. Its storage comes back through hooks->task_dead. */
 void dsched_task_exit(void) __attribute__((noreturn));
 
-/* task. C2 and C20, for a task other than the caller. suspend: returns once the task runs on no core
- * (it was in a wait: it leaves the wait list and its deadline stays with the call, which tries again
- * when resumed); no effect on a task already suspended. resume: nothing for a task that is not suspended.
- * delete: stops it as suspend does, takes it out of every list, then returns; the caller owns the
- * storage again and nothing in the core refers to it. A task that holds mutexes is not deleted by
- * the kernel (C2): see dsched_sync.c for what the core does when it is. t == NULL (the caller) is
- * dsched_task_exit() for delete and a stop until resumed for suspend. -DSCHED_EINVAL for a task that is
- * FREE or ZOMBIE; never called in a critical section (C9). */
+/* task. suspend returns once the task runs on no core; a deadline it waits for goes on. delete gives the storage
+ * back; mutexes the task holds stay held. NULL is the caller. -DSCHED_EINVAL for a task already ended. */
 int  dsched_task_suspend(dsched_task_t *t);
 void dsched_task_resume(dsched_task_t *t);
 int  dsched_task_delete(dsched_task_t *t);
 
-/* task. After dsched_task_delete() answered -DSCHED_EINVAL for a task that was ending itself or was claimed by
- * another deleter (ZOMBIE): returns once the task is reaped (FREE), polling with a short sleep. Only for a task
- * block and stack the caller owns and keeps: once reaped, storage that hooks->task_dead frees must not be read.
- * Never called in a critical section. */
+/* task. After a delete refused with -DSCHED_EINVAL: returns when the storage is the caller's again. */
 void dsched_task_wait_dead(const dsched_task_t *t);
 
 /* task. Behind the equals of its level, or sorted again by consumed time (ordinary). */
@@ -276,22 +252,13 @@ void dsched_sleep_until_us(uint64_t deadline_us);
 /* any. The task running on the calling core, or NULL before dsched_start(). */
 dsched_task_t *dsched_current(void);
 
-/* The stack guard. Each task stack starts with DSCHED_STACK_GUARD_WORDS words that the core fills at creation and
- * looks at on every switch; the lowest address the task may use is stack_base + DSCHED_STACK_GUARD_BYTES, which is
- * what a port with a hardware limit register (PSPLIM) programs, so a push stopped by it never touches them. */
+/* Guard words at the bottom of each stack, checked at every switch; a hardware limit goes just above them. */
 #define DSCHED_STACK_GUARD_WORDS  4u
 #define DSCHED_STACK_GUARD_BYTES  (DSCHED_STACK_GUARD_WORDS * 4u)
 
-/* port, from the fault handler of a hardware stack-limit stop (CFSR.STKOF), once per fault, in a handler above
- * the interrupt mask: the lock may be held by this very core, so this takes nothing, calls no hook and touches
- * no list. It marks this core's current task as having lost its frame, and the port then pends the switch.
- * dsched_switch() does the rest: it does NOT store the sp it is given, calls hooks->stack_overflow(t) (lock
- * released, interrupts off, the task is still held by this core), then ends the task as task_exit() would:
- * its mutexes and handed results are given back, it is queued as a zombie and the service task reaps it
- * (hooks->task_dead). A task that never ran again cannot be resumed: the claim of a delete has the same effect.
- * A fault of an idle task or of the service task is fatal (dsched_port_panic) after the hook has named it.
- * The caller guarantees that the faulting task was running with interrupts on; a fault with them off is not
- * ours to handle. Per core: two cores faulting at once each mark their own. */
+/* port, from the fault handler of a hardware stack limit, possibly with the lock held by this core: it only
+ * marks the current task, and the port then requests the switch, which ends that task. Fatal for an idle or
+ * service task. */
 void dsched_stack_fault(void);
 
 /* any. Free bytes left on the stack: the lowest the stack ever was, from the fill pattern. UINT32_MAX
@@ -322,10 +289,8 @@ typedef struct dsched_timer {
 
 /* The callbacks run in the timer-service task, never in an interrupt. */
 void dsched_timer_init(dsched_timer_t *tm, dsched_timer_cb_t cb, void *arg);
-/* any. Starts the timer on the calling core: it fires `delay_us` later and then, when period_us is
- * not 0, every period_us (no earlier than due, a missed period is skipped, not repeated). A running
- * timer is re-armed. After dsched_timer_stop() returns the callback is not started again, whichever
- * core the timer was expiring on; one already running is not interrupted. 0, -DSCHED_EINVAL. */
+/* any. Fires after `delay_us`, then every `period_us` if not 0; a missed period is skipped. After a stop returns
+ * the callback is not started again; one already running goes on. */
 int  dsched_timer_start(dsched_timer_t *tm, uint64_t delay_us, uint32_t period_us);
 int  dsched_timer_stop(dsched_timer_t *tm);
 bool dsched_timer_active(const dsched_timer_t *tm);
@@ -343,10 +308,7 @@ typedef struct dsched_sem {
 } dsched_sem_t;
 
 void dsched_sem_init(dsched_sem_t *s, uint32_t max, uint32_t initial);
-/* task. 0, or -DSCHED_ETIMEDOUT. A task stopped while it waits does not take the count; when resumed it takes it
- * or waits again with what is left of its deadline. A task that another core has stopped or deleted while it is in a
- * critical section takes nothing and gets -DSCHED_ETIMEDOUT (-DSCHED_EBUSY for a trylock): the stop is taken when
- * the section ends. The same holds for mutex_lock, queue_receive and evgrp_wait. */
+/* task. 0, or -DSCHED_ETIMEDOUT. Stopped while it waits, a task takes nothing and waits again when resumed. */
 int  dsched_sem_take(dsched_sem_t *s, uint64_t timeout_us);
 /* any. 0, or -DSCHED_EOVERFLOW at max. Wakes at most one waiter, the highest level, the oldest. */
 int  dsched_sem_give(dsched_sem_t *s, bool *woke_higher);
@@ -382,12 +344,7 @@ typedef struct dsched_queue {
     uint16_t       count;                         /* dsched_sync.c */
 } dsched_queue_t;
 
-/* The item is copied with the scheduler lock held, a byte at a time: about 7 estimated cycles a byte, so 160 B
- * is about 1,100 of the 2,400 cycles that no hold of the lock may pass, with the rest of the call. A copy outside
- * the lock would need a slot reserved for a copier that another core may stop or delete half way, which leaks
- * the slot or hands out a half-written item: a bound on the size is the simpler rule, and a larger payload goes
- * by pointer. -DSCHED_EINVAL from dsched_queue_init() above it. The kernel's largest item, a mailbox message, is
- * 132 B. */
+/* Copied with the lock held, hence the limit. Pass a larger payload by pointer. */
 #ifndef DSCHED_QUEUE_ITEM_MAX
 #define DSCHED_QUEUE_ITEM_MAX    160u
 #endif

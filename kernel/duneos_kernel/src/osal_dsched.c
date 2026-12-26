@@ -1,14 +1,6 @@
 /*
- * osal_dsched.c — the OSAL backend over DuneOS's own scheduler core, lib/sched (ADR 086, ADR 050).
- *
- * Each call maps to one call of duneos/dsched.h; the backend decides nothing about scheduling. An
- * osal_task_t is the dsched_task_t itself, which is the first member of osal_static_tcb_t, and every
- * other handle points at the object the core defines. What a port gives this file, through its own
- * duneos/osal_backend.h: the types of the static storage, the hot-path wrappers (critical sections,
- * delays, uptime), and osal_mem_* with the arch's allocator. It is in no sources.cmake: no image
- * links it, and the Espressif boards keep osal_freertos.c.
- *
- * Differences from the FreeRTOS backend are listed in ADR 050, "Backends and where they deviate".
+ * osal_dsched.c — the OSAL over DuneOS's scheduler (ADR 050, ADR 086). No image links it yet.
+ * The port gives duneos/osal_backend.h: static storage types, critical sections, delays, osal_mem_*.
  */
 #include "duneos/osal.h"
 #include "duneos/dsched.h"

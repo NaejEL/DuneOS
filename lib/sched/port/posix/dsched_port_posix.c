@@ -1,26 +1,10 @@
 /*
- * dsched_port_posix.c — the scheduler core's port for the PC: one host thread per core, real time, real
- * preemption (ADR 086, SPEC-SCHED-01 section 2).
+ * dsched_port_posix.c — the PC port: one host thread per core, real time, real preemption.
  *
- * How the contract of dsched_port.h is met:
- *   interrupts   SIGUSR1 (directed interrupt, switch request) and SIGUSR2 (the core's timer, a POSIX timer
- *                aimed at the core's thread). "Off" is a blocked signal set, so a request made while masked
- *                stays pending and happens inside the call that unmasks.
- *   a task       runs on a stack the port maps (256 KiB, lazily committed) with a ucontext record at its
- *                top. The stack the caller gives holds only the core's guard words: signal frames of the
- *                host (3.6 KB here, more with AMX) do not fit in an 8 KiB task stack.
- *   the switch   every switch is made in the SIGUSR1/SIGUSR2 handler, which runs on the interrupted task's
- *                own stack. The host kernel has then saved all of that task's registers, vector ones
- *                included, in the handler frame; swapcontext() only saves the few registers C code owns.
- *                The handler leaves for the core's loop (a context of the host thread's own stack), the
- *                loop calls dsched_switch(saved), and swaps to the next task. A task parked in a handler
- *                frame resumes by returning from the handler, on whichever host thread picked it.
- *   storage      nothing of a task lives outside its two stacks, so a deleted task needs no cleanup. The
- *                mapping is keyed by the caller's stack address and reused, or dropped when another stack
- *                overlaps it (its task is gone, or the caller could not have given the memory back).
- *
- * Thread-local addresses are never cached across a switch: a task changes host thread there, so the
- * only reads of thread-local state are in the noipa functions below, and errno is saved and put back.
+ * Interrupts are SIGUSR1 (directed, switch) and SIGUSR2 (timer), masked by blocking them. A task runs on a stack
+ * the port maps, because the host's signal frames do not fit in an 8 KiB one. It is switched inside a signal
+ * handler, so the host saves its registers. Thread-local addresses are never kept across a switch: a task
+ * changes host thread there.
  */
 #define _GNU_SOURCE
 #include <errno.h>
