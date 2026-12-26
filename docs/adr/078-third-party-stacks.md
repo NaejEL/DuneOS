@@ -73,7 +73,7 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 - **What leaves the image.** For an on-chip Espressif radio, DuneOS links `libcore`/`libnet80211`/`libpp`/`libphy`/`libcoexist` and the ROM ld scripts. Its own adapter replaces `esp_adapter.c` and `wifi_init.c`. The image then carries none of `esp_wifi`'s wrapper objects, `esp_event`, `nvs_flash` or `esp_netif`.
 - **What the adapter does:**
   - Fills all members of `wifi_osi_funcs_t` for the pinned adapter version, with a `_Static_assert` on the version and the size.
-  - Delivers blob events straight to the `hal_wifi` event callback, and defines `WIFI_EVENT` itself.
+  - Delivers blob events to the `hal_wifi` event callback from one small task (the callback waits for the TCP/IP thread, which may wait for the radio task), and defines `WIFI_EVENT` itself.
   - Backs the blob's `_nvs_*` members with RAM, consistent with `WIFI_STORAGE_RAM` and credentials in `/data/wifi/known.yaml`.
   - Stores PHY calibration through `hal_flash`, not NVS.
   - Reaches coexistence and interrupt allocation through `arch` code.

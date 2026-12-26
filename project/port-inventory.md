@@ -142,7 +142,12 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_uart_probe.c` | api, cfg, inc | HAL | port | comparison probe: reads the UART registers back and times a line; never shipped |
 | `arch/xtensa_esp32s3/hal/ll_pad.h` | cfg, inc | HAL | port | the pad calls of the HAL files: ESP-IDF's, except on the ESP32-P4's connector pads (GPIO24-27) while the PHYs are swapped, where only the IO MUX field is written (a USB controller's pad bit is never touched); `CONFIG_IDF_TARGET_ESP32P4` branch |
 | `arch/xtensa_esp32s3/hal/ll_idf.h` | api, cfg, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation, ADC lock, power and calibration; another SDK writes its own |
-| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the only WiFi driver backend: NVS, event loop, `esp_wifi_*`, `esp_wifi_internal_*`; no on-chip radio on the P4, so an esp_hosted/companion backend or a stub returning `-ENODEV` replaces this file alone |
+| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the WiFi HAL over `esp_wifi_*` and `esp_wifi_internal_*`; how the driver comes up is `wifi_backend.h`; no on-chip radio on the P4, so an esp_hosted/companion backend replaces it |
+| `arch/xtensa_esp32s3/hal/hal_wifi_idf.c` | api, inc | HAL | port | the driver through ESP-IDF's `esp_wifi` wrapper and event loop: the plain ESP32, the C3 and the comparison build |
+| `arch/xtensa_esp32s3/hal/wifi_backend.h` | api, inc | HAL | port | what `hal_wifi.c` asks of the two ways to bring the driver up |
+| `arch/xtensa_esp32s3/hal/wifi_blob.c` | api, cfg, inc | HAL | port | bring-up and shutdown of the ESP32-S3 blob, and the names ESP-IDF's `wifi_init.c` gave the image |
+| `arch/xtensa_esp32s3/hal/wifi_blob_osi.c` | api, cfg, inc, isa | HAL | port | the blob's OS adapter table: interrupts, clocks, PHY, NVS, random; one per SoC |
+| `arch/xtensa_esp32s3/hal/wifi_blob_osal.c` | api, inc | HAL | port | the adapter members the OSAL answers |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
 | `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
@@ -272,6 +277,11 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/ll_pad.h`
 - [ ] `arch/xtensa_esp32s3/hal/hal_raw80211.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_wifi_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/wifi_backend.h`
+- [ ] `arch/xtensa_esp32s3/hal/wifi_blob.c`
+- [ ] `arch/xtensa_esp32s3/hal/wifi_blob_osi.c`
+- [ ] `arch/xtensa_esp32s3/hal/wifi_blob_osal.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_companion_hosted.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c`
 - [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`

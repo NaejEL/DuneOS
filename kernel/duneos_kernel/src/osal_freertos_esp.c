@@ -19,42 +19,22 @@
 #include "esp_freertos_hooks.h"
 #include "duneos/twdt_report.h"
 
-/* --- Microsecond one-shot timer -------------------------------------------- */
+/* --- Microsecond timer ----------------------------------------------------- */
 
-typedef struct {
-    esp_timer_handle_t handle;
-    osal_timer_cb_t    cb;
-    void              *arg;
-} osal_utimer_impl_t;
-
-static void utimer_trampoline(void *raw)
-{
-    const osal_utimer_impl_t *impl = raw;
-    impl->cb(impl->arg);
-}
-
+/* The handle is esp_timer's own: a record of ours, freed by a destroy, could still be read by the
+ * callback the timer task is about to run. */
 osal_utimer_t osal_utimer_create(const char *name, osal_timer_cb_t cb, void *arg)
 {
     if (!cb) {
         return NULL;
     }
-    osal_utimer_impl_t *impl = heap_caps_calloc(1, sizeof(*impl),
-                                                MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    if (!impl) {
-        return NULL;
-    }
-    impl->cb  = cb;
-    impl->arg = arg;
     const esp_timer_create_args_t args = {
-        .callback = utimer_trampoline,
-        .arg      = impl,
+        .callback = cb,
+        .arg      = arg,
         .name     = name,
     };
-    if (esp_timer_create(&args, &impl->handle) != ESP_OK) {
-        heap_caps_free(impl);
-        return NULL;
-    }
-    return impl;
+    esp_timer_handle_t handle = NULL;
+    return esp_timer_create(&args, &handle) == ESP_OK ? (osal_utimer_t)handle : NULL;
 }
 
 int osal_utimer_stop(osal_utimer_t timer)
@@ -62,7 +42,7 @@ int osal_utimer_stop(osal_utimer_t timer)
     if (!timer) {
         return -EINVAL;
     }
-    esp_timer_stop(((osal_utimer_impl_t *)timer)->handle);
+    esp_timer_stop((esp_timer_handle_t)timer);
     return 0;
 }
 
@@ -71,18 +51,24 @@ int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
     if (!timer) {
         return -EINVAL;
     }
-    osal_utimer_impl_t *impl = timer;
-    esp_timer_stop(impl->handle);
-    return (esp_timer_start_once(impl->handle, delay_us) == ESP_OK) ? 0 : -ENOSPC;
+    esp_timer_stop((esp_timer_handle_t)timer);
+    return (esp_timer_start_once((esp_timer_handle_t)timer, delay_us) == ESP_OK) ? 0 : -ENOSPC;
+}
+
+int osal_utimer_start_periodic(osal_utimer_t timer, uint32_t period_us)
+{
+    if (!timer || period_us == 0) {
+        return -EINVAL;
+    }
+    esp_timer_stop((esp_timer_handle_t)timer);
+    return (esp_timer_start_periodic((esp_timer_handle_t)timer, period_us) == ESP_OK) ? 0 : -ENOSPC;
 }
 
 void osal_utimer_destroy(osal_utimer_t timer)
 {
     if (timer) {
-        osal_utimer_impl_t *impl = timer;
-        esp_timer_stop(impl->handle);
-        esp_timer_delete(impl->handle);
-        heap_caps_free(impl);
+        esp_timer_stop((esp_timer_handle_t)timer);
+        esp_timer_delete((esp_timer_handle_t)timer);
     }
 }
 

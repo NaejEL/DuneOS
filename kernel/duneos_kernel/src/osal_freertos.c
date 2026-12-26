@@ -26,6 +26,11 @@
 #include <errno.h>
 #include <string.h>
 
+/* Where the port puts the calls an interrupt makes while the flash cache is off. */
+#ifndef OSAL_PORT_ISR_ATTR
+#define OSAL_PORT_ISR_ATTR
+#endif
+
 #ifndef OSAL_PORT_TLS_INDEX
 #define OSAL_PORT_TLS_INDEX 0
 #endif
@@ -315,8 +320,8 @@ int osal_queue_send(osal_queue_t queue, const void *item, uint32_t timeout_ms)
                ? 0 : -ETIMEDOUT;
 }
 
-int osal_queue_send_from_isr(osal_queue_t queue, const void *item,
-                             bool *higher_prio_task_woken)
+int OSAL_PORT_ISR_ATTR osal_queue_send_from_isr(osal_queue_t queue, const void *item,
+                                                bool *higher_prio_task_woken)
 {
     if (!queue) {
         return -EINVAL;
@@ -336,6 +341,11 @@ int osal_queue_receive(osal_queue_t queue, void *out_item, uint32_t timeout_ms)
     }
     return (xQueueReceive((QueueHandle_t)queue, out_item, osal_ticks(timeout_ms)) == pdTRUE)
                ? 0 : -ETIMEDOUT;
+}
+
+uint32_t osal_queue_count(osal_queue_t queue)
+{
+    return queue ? (uint32_t)uxQueueMessagesWaiting((QueueHandle_t)queue) : 0;
 }
 
 int osal_queue_send_front(osal_queue_t queue, const void *item, uint32_t timeout_ms)
@@ -573,7 +583,7 @@ int osal_evgrp_wait(osal_evgrp_t group, uint32_t bits, bool clear_on_exit,
     return met ? 0 : -ETIMEDOUT;
 }
 
-/* --- Microsecond one-shot timer -------------------------------------------- */
+/* --- Microsecond timer ----------------------------------------------------- */
 
 #ifndef OSAL_PORT_HAS_USEC_TIMER
 
@@ -618,7 +628,7 @@ int osal_utimer_stop(osal_utimer_t timer)
 }
 
 /* The delay is rounded up to whole ticks: a timer is late, never early [C18]. */
-int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
+static int utimer_start(osal_utimer_t timer, uint64_t delay_us, UBaseType_t reload)
 {
     if (!timer) {
         return -EINVAL;
@@ -630,9 +640,20 @@ int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
     if (ticks >= portMAX_DELAY) {
         ticks = portMAX_DELAY - 1;
     }
+    vTimerSetReloadMode(((osal_utimer_impl_t *)timer)->handle, reload);
     /* Starts a dormant timer and re-arms a running one. */
     return (xTimerChangePeriod(((osal_utimer_impl_t *)timer)->handle, (TickType_t)ticks, 0) == pdPASS)
                ? 0 : -ENOSPC;
+}
+
+int osal_utimer_start_once(osal_utimer_t timer, uint64_t delay_us)
+{
+    return utimer_start(timer, delay_us, pdFALSE);
+}
+
+int osal_utimer_start_periodic(osal_utimer_t timer, uint32_t period_us)
+{
+    return period_us == 0 ? -EINVAL : utimer_start(timer, period_us, pdTRUE);
 }
 
 static void utimer_free(void *impl, uint32_t unused)

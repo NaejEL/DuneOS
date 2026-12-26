@@ -48,7 +48,8 @@ components:
     match:
       - archive: [libduneos_kernel.a]
         member: [drv_wifi.c.obj, wifi_netif.c.obj, hal_wifi.c.obj, hal_wifi_hosted.c.obj,
-                 wifi_blob_trace.c.obj]
+                 hal_wifi_idf.c.obj, wifi_blob.c.obj, wifi_blob_osi.c.obj, wifi_blob_osal.c.obj,
+                 wifi_blob_events.c.obj, wifi_blob_trace.c.obj]
   - id: netdev_registry
     label: "netdev registry and its ioctls"
     kind: static

@@ -1,53 +1,175 @@
-# WiFi RAM baseline and scenario, one serial session (the stage-01 baseline of the WiFi blob work):
-#   python3 tools/dbt.py shell script tests/board/wifi-blob.yaml --usb 3-2   # CardPuter
-#   python3 tools/dbt.py shell script tests/board/wifi-blob.yaml --usb 3-4   # T-Embed
-#   python3 tools/dbt.py shell script tests/board/wifi-blob.yaml --usb /dev/ttyUSB0   # M5Stack Core
-# The board must already know a network (/data/wpa_supplicant/wpa_supplicant.conf): the script never joins one, so no
-# credential passes through it. Replace GATEWAY below with the board's gateway before a run.
-# Each `cat /proc/meminfo` is read for the MemFree and MemLargest lines: idle, after WiFi init,
-# after `wpa_cli reconnect` with an address, after `ping`.
-description: Idle free, WiFi up, scan, reconnect with an address, five pings, a clean klog.
+# WiFi from the first start to its release, headless, in one serial session:
+#   python3 tools/dbt.py shell script tests/board/wifi-blob.yaml --usb <port>
+# The board already knows its network (/data/wpa_supplicant/wpa_supplicant.conf) and ap_smoke is
+# installed. The script types no credential and prints no network name and no radio address: the scan is
+# only counted. The access point it opens for a few seconds has no password.
+# The ping crosses the gateway: a router may not answer one itself. The cycles are measured from the reading
+# after it, once the network stack has made what it keeps.
+# The last steps restart the board three times; that is a software reset, a power cycle stays a hand check.
+description: Scan, join, ping, ten leave/join cycles, five access points, the memory given back, three restarts.
 steps:
   - kind: wait_prompt
     timeout: 60
+  - kind: run
+    command: stop wpa_supplicant
+    status: any
   - kind: sleep
     seconds: 10
   - kind: run
-    command: cat /proc/meminfo
+    command: grep Mem /proc/meminfo
     status: 0
+    capture:
+      idle: 'MemFreeBytes:\s+(\d+)'
   - kind: run
-    command: iw dev wlan0 link
+    command: wpa_supplicant > /dev/null 2>&1 &
+    status: any
+  - kind: sleep
+    seconds: 30
+  - kind: run
+    command: grep Mem /proc/meminfo
     status: 0
+    capture:
+      up: 'MemFreeBytes:\s+(\d+)'
   - kind: run
-    command: cat /proc/meminfo
-    status: 0
-  - kind: run
-    command: iw dev wlan0 scan
+    command: iw dev wlan0 scan | grep -c '^BSS'
     status: 0
     timeout: 60
+    expect:
+      - '^[1-9]'
   - kind: run
     command: wpa_cli reconnect
     status: 0
     timeout: 60
   - kind: sleep
-    seconds: 10
+    seconds: 20
   - kind: run
-    command: ifconfig
+    command: wpa_cli status | grep wpa_state
     status: 0
     expect:
-      - '(\d{1,3}\.){3}\d{1,3}'
+      - '^wpa_state=COMPLETED'
   - kind: run
-    command: cat /proc/meminfo
+    command: wpa_cli status | grep ip_address
     status: 0
+    expect:
+      - '^ip_address=(\d{1,3}\.){3}\d{1,3}'
   - kind: run
-    command: ping -c 5 GATEWAY
+    command: grep Mem /proc/meminfo
+    status: 0
+    capture:
+      joined: 'MemFreeBytes:\s+(\d+)'
+  - kind: run
+    command: ping -c 5 1.1.1.1
     status: 0
     timeout: 60
+    expect:
+      - '[45] packets received'
   - kind: run
-    command: cat /proc/meminfo
+    command: grep Mem /proc/meminfo
     status: 0
+    capture:
+      pinged: 'MemFreeBytes:\s+(\d+)'
+  - kind: repeat
+    count: 10
+    steps:
+      - kind: run
+        command: wpa_cli disconnect
+        status: 0
+        timeout: 30
+      - kind: sleep
+        seconds: 4
+      - kind: run
+        command: wpa_cli reconnect
+        status: 0
+        timeout: 60
+      - kind: sleep
+        seconds: 20
+      - kind: run
+        command: wpa_cli status | grep wpa_state
+        status: 0
+        expect:
+          - '^wpa_state=COMPLETED'
+      - kind: run
+        command: wpa_cli status | grep ip_address
+        status: 0
+        expect:
+          - '^ip_address=(\d{1,3}\.){3}\d{1,3}'
+  - kind: run
+    command: grep Mem /proc/meminfo
+    status: 0
+    capture:
+      cycled: 'MemFreeBytes:\s+(\d+)'
+  - kind: loss
+    from: joined
+    to: cycled
+    max: 3200
   - kind: klog
     this_boot: true
     alerts: none
-    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
-    save: wifi-blob-klog.txt
+    alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: wifi-blob-sta-klog.txt
+  - kind: run
+    command: stop wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 10
+  - kind: run
+    command: grep Mem /proc/meminfo
+    status: 0
+    capture:
+      released: 'MemFreeBytes:\s+(\d+)'
+  - kind: repeat
+    count: 5
+    steps:
+      - kind: run
+        command: ap_smoke duneos-check --open > /dev/null 2>&1 &
+        status: 0
+      - kind: sleep
+        seconds: 10
+      - kind: run
+        command: ps | grep ap_smoke
+        status: 0
+        expect:
+          - 'ap_smoke'
+      - kind: run
+        command: killall ap_smoke
+        status: 0
+      - kind: sleep
+        seconds: 6
+  - kind: run
+    command: grep Mem /proc/meminfo
+    status: 0
+    capture:
+      released_again: 'MemFreeBytes:\s+(\d+)'
+  - kind: loss
+    from: released
+    to: released_again
+    max: 512
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    save: wifi-blob-ap-klog.txt
+  - kind: repeat
+    count: 3
+    steps:
+      - kind: reboot
+      - kind: run
+        command: wpa_supplicant > /dev/null 2>&1 &
+        status: any
+      - kind: sleep
+        seconds: 40
+      - kind: run
+        command: wpa_cli status | grep wpa_state
+        status: 0
+        expect:
+          - '^wpa_state=COMPLETED'
+      - kind: run
+        command: wpa_cli status | grep ip_address
+        status: 0
+        expect:
+          - '^ip_address=(\d{1,3}\.){3}\d{1,3}'
+      - kind: klog
+        this_boot: true
+        alerts: none
+        alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+        save: wifi-blob-boot-klog.txt

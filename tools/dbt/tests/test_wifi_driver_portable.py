@@ -122,17 +122,21 @@ def _callers(name, sources=None):
 # caller anywhere would start the driver twice. A backend calls the steps its radio needs
 # and no others: the on-chip radio needs NVS, the companion's does not.
 BACKENDS = {
-    ARCH_HAL + "hal_wifi.c": ("nvs_flash_init", "esp_wifi_init"),
+    ARCH_HAL + "wifi_blob.c": ("nvs_flash_init", "esp_wifi_init_internal"),
+    ARCH_HAL + "hal_wifi_idf.c": ("nvs_flash_init", "esp_wifi_init"),
     ARCH_HAL + "hal_wifi_hosted.c": ("esp_wifi_init", "esp_hosted_init"),
 }
-# The on-chip backend starts NVS and the default loop through wifi_shared_up (wifi_shared.h, host
-# tested), whose ops table points at these two helpers; wifi_shared_up itself is called only by
-# hal_wifi_init, which test_bring_up_has_one_caller_per_backend checks.
+# The on-chip radio is brought up under hal_wifi_init by wifi_backend_up (wifi_backend.h). ESP-IDF's
+# backend starts NVS and the default loop through wifi_shared_up (wifi_shared.h, host tested), whose
+# ops table points at two helpers.
 DELEGATES = {
-    (ARCH_HAL + "hal_wifi.c", "nvs_flash_init"): ["shared_nvs_init"],
-    (ARCH_HAL + "hal_wifi.c", "esp_event_loop_create_default"): ["shared_loop_create"],
+    (ARCH_HAL + "wifi_blob.c", "nvs_flash_init"): ["nvs_up"],
+    (ARCH_HAL + "wifi_blob.c", "esp_wifi_init_internal"): ["driver_up"],
+    (ARCH_HAL + "hal_wifi_idf.c", "nvs_flash_init"): ["shared_nvs_init"],
+    (ARCH_HAL + "hal_wifi_idf.c", "esp_wifi_init"): ["wifi_backend_up"],
+    (ARCH_HAL + "hal_wifi_idf.c", "esp_event_loop_create_default"): ["shared_loop_create"],
 }
-BRING_UP_CALLS = ("nvs_flash_init", "esp_wifi_init", "esp_hosted_init")
+BRING_UP_CALLS = ("nvs_flash_init", "esp_wifi_init", "esp_wifi_init_internal", "esp_hosted_init")
 # The companion firmware backend (hal_companion_hosted.c) needs the esp_hosted link without the
 # WiFi stack on top of it, so the hosted backend has one more entry point that starts the
 # transport: it does so only while hal_wifi_init has not, and shares its state.
@@ -157,7 +161,7 @@ def bring_up_violations(sources):
     for (path, _call), helpers in DELEGATES.items():
         if path not in sources:
             continue
-        for helper in helpers:
+        for helper in (h for h in helpers if h.startswith("shared_")):
             if _owners(helper, sources[path]) != [helper]:
                 bad.append(f"delegate {helper} called directly in {path}")
             if len(re.findall(r"=\s*" + helper + r"\b", sources[path])) != 1:
@@ -172,10 +176,13 @@ def test_bring_up_has_one_caller_per_backend():
     # The plain-ESP32 Ethernet HAL makes its own default event loop; each WiFi backend
     # has exactly one.
     loops = _callers("esp_event_loop_create_default", sources)
-    for path in BACKENDS:
+    for path in set(BACKENDS) - {ARCH_HAL + "wifi_blob.c"}:
         assert loops.pop(path) in (["hal_wifi_init"], LINK_OWNERS if path == LINK_ONLY else None,
                                    DELEGATES.get((path, "esp_event_loop_create_default")))
-    assert _callers("wifi_shared_up", sources)[ARCH_HAL + "hal_wifi.c"] == ["hal_wifi_init"]
+    assert _callers("wifi_shared_up", sources)[ARCH_HAL + "hal_wifi_idf.c"] == ["wifi_backend_up"]
+    ups = _callers("wifi_backend_up", sources)
+    assert ups.pop(ARCH_HAL + "hal_wifi.c") == ["hal_wifi_init"]
+    assert set(ups) == {ARCH_HAL + "wifi_blob.c", ARCH_HAL + "hal_wifi_idf.c"}   # the two definitions
     assert set(loops) <= {"arch/xtensa_esp32/hal/hal_eth.c"}
 
 
@@ -189,11 +196,11 @@ def test_a_second_bring_up_caller_is_caught():
     assert bring_up_violations(elsewhere) != []
     assert bring_up_violations({hosted: ok + "int g(void) {\n    nvs_flash_init();\n}\n"}) != []
     assert bring_up_violations({hosted: "int hal_wifi_init(void) {\n    return 0;\n}\n"}) != []
-    wifi = ARCH_HAL + "hal_wifi.c"
+    wifi = ARCH_HAL + "hal_wifi_idf.c"
     shared = ("static int shared_nvs_init(void) {\n    return nvs_flash_init();\n}\n"
               "static int shared_loop_create(void) {\n    return esp_event_loop_create_default();\n}\n"
               "static const ops_t o = {\n    .nvs_init = shared_nvs_init,\n    .loop_create = shared_loop_create,\n};\n"
-              "int hal_wifi_init(void) {\n    esp_wifi_init(0);\n    return wifi_shared_up(&o);\n}\n")
+              "int wifi_backend_up(void) {\n    esp_wifi_init(0);\n    return wifi_shared_up(&o);\n}\n")
     assert bring_up_violations({wifi: shared}) == []
     stray = shared + "int sneaky(void) {\n    return shared_nvs_init();\n}\n"
     assert bring_up_violations({wifi: stray}) != []

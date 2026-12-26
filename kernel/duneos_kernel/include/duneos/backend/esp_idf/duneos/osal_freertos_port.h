@@ -16,6 +16,7 @@
 #include "freertos/semphr.h"
 #include "freertos/timers.h"
 #include "freertos/event_groups.h"
+#include "esp_attr.h"
 #include "esp_system.h"
 #include "duneos/klog.h"
 
@@ -24,6 +25,9 @@
 #define OSAL_PORT_STACK_DEPTH(bytes) ((uint32_t)(bytes))
 
 #define OSAL_PORT_IN_ISR() (xPortInIsrContext() != 0)
+
+/* The WiFi blob's interrupt runs while flash is written, and it sends to a queue. */
+#define OSAL_PORT_ISR_ATTR IRAM_ATTR
 
 /* The stack-overflow hook ran and nothing handled it. */
 #define OSAL_PORT_ABORT(msg) esp_system_abort(msg)

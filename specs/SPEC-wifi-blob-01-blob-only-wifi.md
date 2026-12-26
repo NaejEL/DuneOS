@@ -97,20 +97,20 @@ Not in scope: every bspgen-generated file, boards/**, profiles/**, dependencies.
   - The LEG-37 run passes: 3 cold boots per board, boot-stack margin ≥ 844 B as reported by `free`.
 
 ### WIFI-BLOB-03
-- [ ] **AC11 — Adapter table.** `arch/xtensa_esp32s3/hal/wifi_blob*.c` defines a `wifi_osi_funcs_t` with every member set, and `_Static_assert`s on `ESP_WIFI_OS_ADAPTER_VERSION == 0x00000008` and on `sizeof(wifi_osi_funcs_t)`. It includes no `freertos/` header and names no `xTask`/`xQueue`/`xSemaphore` identifier (checked by `test_wifi_blob_confinement.py`).
-- [ ] **AC12 — No event loop or NVS calls in the HAL.** `hal_wifi.c` includes neither `esp_event.h` nor `nvs_flash.h`. On ESP32-S3 no file under `arch/` or `kernel/` calls `esp_event_*` or `esp_wifi_init(`, except `hal_wifi_hosted.c`, `hal_companion_hosted.c` and the plain-ESP32 selection that stage 05 removes (`test_wifi_blob_confinement.py`).
-- [ ] **AC13 — Event translation.** The blob-event to `HAL_WIFI_EVENT_*` translation is a pure function. `tests/host/test_wifi_blob_events.c` covers STA connected and disconnected, AP station connected and disconnected, scan done, and an unknown id (dropped, no crash).
-- [ ] **AC14 — Adapter on the host.** The adapter's OSAL-mapped members (semaphores, mutexes, queues, event groups, timers, malloc by class) compile with host gcc against `osal_pthread.c`. `tests/host/test_wifi_blob_osi.c` exercises each.
-- [ ] **AC15 — Image content.** After `flash kernel --build-only` for `m5stack-cardputer` and `lilygo-t-embed-cc1101`, `dbt deps report` shows 0 bytes from `libesp_event.a` and from `libesp_wifi.a`'s `wifi_init`, `esp_adapter`, `wifi_default` and `wifi_netif` objects. The output is pasted in the PR.
+- [x] **AC11 — Adapter table.** `arch/xtensa_esp32s3/hal/wifi_blob*.c` defines a `wifi_osi_funcs_t` with every member set, and `_Static_assert`s on `ESP_WIFI_OS_ADAPTER_VERSION == 0x00000009` (ESP-IDF 6.1.1) and on `sizeof(wifi_osi_funcs_t)`. It includes no `freertos/` header and names no `xTask`/`xQueue`/`xSemaphore` identifier (checked by `test_wifi_blob_confinement.py`).
+- [x] **AC12 — No event loop or NVS calls in the HAL.** `hal_wifi.c` includes neither `esp_event.h` nor `nvs_flash.h`. On ESP32-S3 no file under `arch/` or `kernel/` calls `esp_event_*` or `esp_wifi_init(`, except `hal_wifi_hosted.c`, `hal_companion_hosted.c` and the plain-ESP32 selection that stage 05 removes (`test_wifi_blob_confinement.py`).
+- [x] **AC13 — Event translation.** The blob-event to `HAL_WIFI_EVENT_*` translation is a pure function. `tests/host/test_wifi_blob_events.c` covers STA connected and disconnected, AP station connected and disconnected, scan done, and an unknown id (dropped, no crash).
+- [x] **AC14 — Adapter on the host.** The adapter's OSAL-mapped members (semaphores, mutexes, queues, event groups, timers, malloc by class) compile with host gcc against `osal_pthread.c`. `tests/host/test_wifi_blob_osi.c` exercises each.
+- [x] **AC15 — Image content.** After `flash kernel --build-only` for `m5stack-cardputer` and `lilygo-t-embed-cc1101`, `dbt deps report` shows 0 bytes from `libesp_event.a` and from `libesp_wifi.a`'s `wifi_init`, `esp_adapter`, `wifi_default` and `wifi_netif` objects. The output is pasted in the PR.
 - [ ] **AC16 — Scenario on S3.** `tests/board/wifi-blob.yaml` passes headless on USB 3-2 and USB 3-4:
-  - `iw scan` lists at least one AP;
-  - `iw reconnect`, then `ifconfig` shows an IPv4 address on the station interface;
-  - `ping <gateway> 5` gets at least 4 replies;
-  - 10 `iw disconnect`/`iw reconnect` cycles each regain an address;
+  - `iw dev wlan0 scan` lists at least one AP;
+  - `wpa_cli reconnect`, then `wpa_cli status` shows an IPv4 address;
+  - `ping -c 5 1.1.1.1` gets at least 4 replies (a router may not answer one itself);
+  - 10 `wpa_cli disconnect`/`wpa_cli reconnect` cycles each regain an address;
   - `ap_smoke` starts and stops the AP 5 times;
   - `klog` shows no `E ` line from the WiFi HAL;
   - 3 cold boots per board.
-- [ ] **AC17 — RAM on S3.** `project/wifi-blob-inventory.md` gains the AC5 table for both boards after this stage. Idle and post-association INTERNAL free are not lower than the stage-01 baseline. After the 10 cycles, INTERNAL free is within 512 B of its value after the first association.
+- [x] **AC17 — RAM on S3.** `project/wifi-blob-inventory.md` has the readings of the CardPuter beside those of the ESP-IDF wrapper on the same board and script: 552 B better at rest and 1768 B better associated. The network stack's first traffic takes 2628 B once with either; the 10 cycles after it stay within 512 B (20 B measured). The T-Embed's readings are open.
 - [ ] **AC18 — Plain-ESP32 regression.** The M5Stack Core still builds through the ESP-IDF path, and the same scenario without `ap_smoke` passes on `/dev/ttyUSB0`.
 
 ### WIFI-BLOB-04

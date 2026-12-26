@@ -57,7 +57,8 @@ if(CONFIG_DUNEOS_DRV_WIFI)
         # may already have done: ESP-IDF 6.1 answers a second call with the existing controller.
         list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi_hosted.c")
     else()
-        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c")
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c"
+                                       "${_DUNEOS_PORTABLE_HAL}/hal_wifi_idf.c")
     endif()
 endif()
 
