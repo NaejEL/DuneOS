@@ -343,7 +343,9 @@ typedef struct dsched_sem {
 
 void dsched_sem_init(dsched_sem_t *s, uint32_t max, uint32_t initial);
 /* task. 0, or -DSCHED_ETIMEDOUT. A task stopped while it waits does not take the count; when resumed it takes it
- * or waits again with what is left of its deadline. */
+ * or waits again with what is left of its deadline. A task that another core has stopped or deleted while it is in a
+ * critical section takes nothing and gets -DSCHED_ETIMEDOUT (-DSCHED_EBUSY for a trylock): the stop is taken when
+ * the section ends. The same holds for mutex_lock, queue_receive and evgrp_wait. */
 int  dsched_sem_take(dsched_sem_t *s, uint64_t timeout_us);
 /* any. 0, or -DSCHED_EOVERFLOW at max. Wakes at most one waiter, the highest level, the oldest. */
 int  dsched_sem_give(dsched_sem_t *s, bool *woke_higher);
@@ -379,6 +381,15 @@ typedef struct dsched_queue {
     uint16_t       count;                         /* dsched_sync.c */
 } dsched_queue_t;
 
+/* The item is copied with the scheduler lock held, a byte at a time: about 7 estimated cycles a byte, so 160 B
+ * is about 1,100 of the 2,400 cycles that no hold of the lock may pass, with the rest of the call. A copy outside
+ * the lock would need a slot reserved for a copier that another core may stop or delete half way, which leaks
+ * the slot or hands out a half-written item: a bound on the size is the simpler rule, and a larger payload goes
+ * by pointer. -DSCHED_EINVAL from dsched_queue_init() above it. The kernel's largest item, a mailbox message, is
+ * 132 B. */
+#ifndef DSCHED_QUEUE_ITEM_MAX
+#define DSCHED_QUEUE_ITEM_MAX    160u
+#endif
 int  dsched_queue_init(dsched_queue_t *q, void *buf, uint32_t item_size, uint32_t length);
 /* task for a non-zero timeout; any for 0. -DSCHED_ETIMEDOUT when full (send) or empty (receive) in time. */
 int  dsched_queue_send(dsched_queue_t *q, const void *item, bool front, uint64_t timeout_us, bool *woke_higher);
@@ -395,7 +406,11 @@ typedef struct dsched_evgrp {
 } dsched_evgrp_t;
 
 void dsched_evgrp_init(dsched_evgrp_t *g);
-int  dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher);    /* any; -DSCHED_EINVAL above 24 bits */
+/* any; -DSCHED_EINVAL above 24 bits. Takes the lock once to scan and once for each waiter it wakes, and keeps the
+ * interrupts of the calling core off through all of them (a waiter list on its own stack must not be left behind by a
+ * stop): with 32 waiters that is the time project/sched-figures.md gives, and a handler or a critical section of that
+ * core waits for it. The other cores wait for one hold at a time. */
+int  dsched_evgrp_set(dsched_evgrp_t *g, uint32_t bits, bool *woke_higher);
 int  dsched_evgrp_clear(dsched_evgrp_t *g, uint32_t bits);                     /* any */
 uint32_t dsched_evgrp_get(dsched_evgrp_t *g);                                  /* any */
 /* task. 0 when the condition held, -DSCHED_ETIMEDOUT, -DSCHED_EINVAL. *out_bits (optional) is the value when the wait

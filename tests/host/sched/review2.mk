@@ -1,7 +1,7 @@
 # SCHED-01: the faults of REVIEW-2 and their siblings, and the random-operation fuzz of the core, for 1, 2 and 4
 # virtual cores. Uses SCHED_SIMTEST of core.mk.
 
-SCHED_CORE2_SUITES := core2 core3
+SCHED_CORE2_SUITES := core2 core3 core4
 SCHED_CORE2_TESTS  := $(foreach s,$(SCHED_CORE2_SUITES),$(foreach n,1 2 4,test_dsched_$(s)_$(n)))
 $(foreach s,$(SCHED_CORE2_SUITES),$(foreach n,1 2 4,$(eval $(call SCHED_SIMTEST,$(s),$(n)))))
 TESTS += $(SCHED_CORE2_TESTS)

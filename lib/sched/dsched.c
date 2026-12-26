@@ -71,6 +71,10 @@ void dsched_rq_insert_locked(dsched_task_t *t, bool front)
 void dsched_rq_remove_locked(dsched_task_t *t)
 {
     DSCHED_ASSERT_LOCKED();
+    dsched_core_t *k = &dsched_g.core[t->home];
+    if (k->dem_cur == &t->link) {
+        k->dem_cur = t->link.next;
+    }
     dsched_list_remove(&t->link);
 }
 
@@ -250,6 +254,9 @@ static void make_ready_locked(dsched_task_t *t, bool *outranks)
         if (outranks != NULL) {
             *outranks = false;
         }
+        /* The core that runs t was about to switch (t was stopped or blocked), and an "any" task waiting in its
+         * queue was kept from an idle core for that reason: it is no longer true. */
+        dsched_notify_locked((unsigned)t->on_core - 1u);
         return;
     }
     dsched_rq_insert_locked(t, false);
@@ -427,25 +434,43 @@ void dsched_task_exit(void)
 bool dsched_reap_one(void)
 {
     dsched_irq_t s = dsched_lock();
-    dsched_task_t *found = NULL;
-    for (dsched_node_t *n = dsched_g.zombies.next; n != &dsched_g.zombies; n = n->next) {
-        dsched_task_t *z = DSCHED_TASK_OF_LINK(n);
-        if (z->on_core == 0u) {
-            found = z;
+    dsched_task_t *found;
+    unsigned slot;
+    for (;;) {
+        found = NULL;
+        for (dsched_node_t *n = dsched_g.zombies.next; n != &dsched_g.zombies; n = n->next) {
+            dsched_task_t *z = DSCHED_TASK_OF_LINK(n);
+            if (z->on_core == 0u) {
+                found = z;
+                break;
+            }
+        }
+        if (found == NULL) {
+            dsched_unlock(s);
+            return false;
+        }
+        slot = 0;
+        while (slot < DSCHED_REAP_SLOTS && dsched_g.reaping[slot] != NULL) {
+            slot++;
+        }
+        if (slot < DSCHED_REAP_SLOTS) {
             break;
         }
+        /* Every slot is busy: let the hooks finish, and look again; the zombie may be gone by then. */
+        dsched_relock(&s);
     }
-    if (found != NULL) {
-        dsched_list_remove(&found->link);
-        found->state = DSCHED_ST_FREE;
-    }
+    /* FREE is set before the hook runs, because the hook may free the block, and the slot says that the block is
+     * still being read: dsched_task_wait_dead() returns only when both are done. */
+    dsched_list_remove(&found->link);
+    found->state = DSCHED_ST_FREE;
+    dsched_g.reaping[slot] = found;
     dsched_unlock(s);
-    if (found == NULL) {
-        return false;
-    }
     if (dsched_g.hooks->task_dead != NULL) {
         dsched_g.hooks->task_dead(found);
     }
+    s = dsched_lock();
+    dsched_g.reaping[slot] = NULL;
+    dsched_unlock(s);
     return true;
 }
 
@@ -484,16 +509,24 @@ static void wait_off_core_locked(const dsched_task_t *t)
     }
 }
 
-void dsched_gate_locked(dsched_irq_t *s)
+bool dsched_gate_locked(dsched_irq_t *s)
 {
     for (;;) {
-        dsched_task_t *t = dsched_g.core[dsched_this_core()].cur;
+        unsigned c = dsched_this_core();
+        dsched_task_t *t = dsched_g.core[c].cur;
         if (t == NULL || t->state == DSCHED_ST_READY || dsched_port_in_irq()) {
-            return;
+            return true;
         }
         t->wake = DSCHED_WAKE_STOP;
+        uint16_t epoch = dsched_g.core[c].epoch;
         dsched_port_switch_request();
         dsched_relock(s);
+        /* An unmasked caller was switched away inside the relock, which adds one to its core's epoch. A core
+         * that did not switch is masked by the caller's own section: the switch cannot come, and the core that
+         * stopped this task waits for it with its interrupts off. */
+        if (dsched_g.core[c].epoch == epoch) {
+            return false;
+        }
     }
 }
 
@@ -514,7 +547,10 @@ static void suspend_self(void)
 int dsched_task_suspend(dsched_task_t *t)
 {
     dsched_irq_t s = dsched_lock();
-    dsched_gate_locked(&s);
+    if (!dsched_gate_locked(&s)) {
+        dsched_unlock(s);
+        return -DSCHED_EBUSY;
+    }
     dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;
     if (t == NULL || t == self) {
         dsched_unlock(s);
@@ -554,7 +590,10 @@ void dsched_task_resume(dsched_task_t *t)
 int dsched_task_delete(dsched_task_t *t)
 {
     dsched_irq_t s = dsched_lock();
-    dsched_gate_locked(&s);
+    if (!dsched_gate_locked(&s)) {
+        dsched_unlock(s);
+        return -DSCHED_EBUSY;
+    }
     dsched_task_t *self = dsched_g.core[dsched_this_core()].cur;
     if (t == NULL || t == self) {
         dsched_unlock(s);
@@ -582,7 +621,12 @@ void dsched_task_wait_dead(const dsched_task_t *t)
 {
     for (;;) {
         dsched_irq_t s = dsched_lock();
+        /* FREE is set before the hook runs (the hook may free the block), and the block is the caller's again only
+         * when the hook has returned. */
         bool dead = t->state != DSCHED_ST_ZOMBIE;
+        for (unsigned i = 0; i < DSCHED_REAP_SLOTS; i++) {
+            dead = dead && dsched_g.reaping[i] != t;
+        }
         dsched_unlock(s);
         if (dead) {
             return;
