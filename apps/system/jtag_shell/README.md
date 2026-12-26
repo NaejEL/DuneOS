@@ -2,7 +2,7 @@
 
 Gives you the shell of the board over the chip's own USB serial port, on boards that use it for their console.
 
-It is the shell of the Guition JC4880P443C. It starts with the board.
+It is the shell of the boards that keep the chip's USB-JTAG port. It starts with the board.
 
 ## Example
 

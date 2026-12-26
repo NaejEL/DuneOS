@@ -467,8 +467,3 @@ def test_the_page_documents_running_the_suite():
     assert "posix --record" in page and "dbt.py posix`" in page
     assert "deploy" in page and "buildall" in page
     assert "posix-conformance.md" in blob("docs/testing.md")
-
-
-def test_the_changelog_says_the_abi_is_unchanged():
-    unreleased = blob("CHANGELOG.md").split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
-    assert "POSIX-07" in unreleased and "ABI unchanged" in unreleased

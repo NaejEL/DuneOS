@@ -2100,6 +2100,7 @@ test_imu_mpu: test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9
 	    test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9250.c -lm -o $@
 
 include bala.mk
+include sched/*.mk
 
 # Expanded a second time, once the whole file is read: a suite added to TESTS further down is built too,
 # instead of running from a stale binary on a PC and being "not found" in a fresh checkout.

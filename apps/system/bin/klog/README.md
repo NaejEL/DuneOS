@@ -35,10 +35,10 @@ Debug lines are never kept in this log.
 
 The log is a ring: when it is full, the newest lines replace the oldest.
 
-| Board | Size | After a restart |
+| Chip | Size | After a restart |
 | --- | --- | --- |
-| ESP32-S3 and plain ESP32 boards (CardPuter, T-Embed, M5Stack Core, KinCony A16) | 7680 bytes | Kept across a warm restart or a crash reboot. The next boot shows the old lines first, then `--- ring kept from previous boot ---`. A full power cycle starts it empty. |
-| Other boards (ESP32-P4) | 16384 bytes | Not kept: each boot starts with an empty log. |
+| ESP32-S3 and ESP32 | 7680 bytes | Kept across a warm restart or a crash reboot. The next boot shows the old lines first, then `--- ring kept from previous boot ---`. A full power cycle starts it empty. |
+| ESP32-P4 | 16384 bytes | Not kept: each boot starts with an empty log. |
 
 Because the old lines survive a crash, `klog` right after a reboot often shows
 why the board restarted, including the error text of a failed assertion.

@@ -1,0 +1,54 @@
+# Every function that include/duneos/dsched.h declares, and where the lock profile (lock_profile.c, run by figures.py)
+# measures it. figures.py fails when a label named here is not run, and tools/dbt/tests/test_sched_figures_cover_the_header.py
+# fails when this list and the header differ.
+#
+#   function | measured | label    the profile runs it and it holds the lock at least once
+#   function | unlocked | label    the profile runs it and it never holds the lock
+#   function | exempt   | reason   not run by the profile: it is called once before the system runs, or it only stores
+#                                  into the caller's own object
+dsched_init               | exempt   | called once, before any task and with the lock not yet in use
+dsched_start              | exempt   | called once per core at boot; its one hold puts the idle task on the core
+dsched_task_init          | measured | task_init (32 ready tasks)
+dsched_task_exit          | measured | task_exit
+dsched_task_suspend       | measured | task_suspend, a ready task
+dsched_task_resume        | measured | task_resume
+dsched_task_delete        | measured | task_delete, a ready task
+dsched_task_wait_dead     | measured | task_wait_dead, a task that is gone
+dsched_yield              | measured | yield
+dsched_sleep_us           | measured | sleep, 32 timers expire meanwhile
+dsched_sleep_until_us     | measured | sleep_until, 32 timers expire meanwhile
+dsched_current            | unlocked | current
+dsched_stack_fault        | exempt   | one byte stored without the lock; the loss it reports is taken in the switch
+dsched_task_stack_free    | unlocked | task_stack_free
+dsched_reap_one           | measured | reap_one
+dsched_now_us             | unlocked | now_us
+dsched_task_consumed_us   | measured | task_consumed_us
+dsched_core_idle_us       | measured | core_idle_us
+dsched_task_overruns      | measured | task_overruns
+dsched_timer_init         | exempt   | plain stores into the caller's timer
+dsched_timer_start        | measured | timer_start, earliest of 32
+dsched_timer_stop         | measured | timer_stop
+dsched_timer_active       | measured | timer_active
+dsched_service_start      | exempt   | called once at boot; one task_init
+dsched_sem_init           | exempt   | plain stores into the caller's semaphore
+dsched_sem_take           | measured | sem_take, blocks (32 waiters, 32 timers)
+dsched_sem_give           | measured | sem_give, wakes 1 of 32 waiters
+dsched_sem_deinit         | measured | sem_deinit
+dsched_mutex_init         | exempt   | plain stores into the caller's mutex
+dsched_mutex_lock         | measured | mutex_lock, free
+dsched_mutex_unlock       | measured | mutex_unlock, 32 waiters
+dsched_mutex_deinit       | measured | mutex_deinit
+dsched_queue_init         | exempt   | plain stores into the caller's queue
+dsched_queue_send         | measured | queue_send, largest item, wakes a receiver
+dsched_queue_receive      | measured | queue_receive, largest item, wakes a sender
+dsched_queue_deinit       | measured | queue_deinit
+dsched_evgrp_init         | exempt   | plain stores into the caller's group
+dsched_evgrp_set          | measured | evgrp_set, wakes 32 waiters
+dsched_evgrp_clear        | measured | evgrp_clear
+dsched_evgrp_get          | measured | evgrp_get
+dsched_evgrp_wait         | measured | evgrp_wait, blocks (32 waiters)
+dsched_evgrp_deinit       | measured | evgrp_deinit, 32 waiters
+dsched_stats              | unlocked | stats
+dsched_on_timer           | measured | on_timer
+dsched_on_ipi             | measured | on_ipi
+dsched_switch             | measured | switch

@@ -15,10 +15,10 @@ Ctrl-C ends it.
 
 ## Check the port against itself
 
-The CardPuter has no `/dev/uart0`. There, `uart_echo` tests the port of its Grove connector, `/dev/uart1`, alone:
+Where there is no `/dev/uart0`, `uart_echo` tests `/dev/uart1` alone:
 
 1. Unplug what is on the connector.
-2. Join its two signal pins, G1 and G2, with a wire.
+2. Join its two signal pins with a wire.
 3. Type `uart_echo`.
 
 It sends a few bytes at 9600, 115200 and 256000 bauds, and says `ok` or `FAIL` for each speed. The status is 0 when all

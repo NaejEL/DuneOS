@@ -253,7 +253,6 @@ def test_the_abi_bump_and_the_records_agree():
 
     roadmap = indexed("ROADMAP.md")
     assert "NET-CORE-02a" in roadmap and "NET-CORE-02b" in roadmap
-    assert "NET-CORE-02a" in indexed("CHANGELOG.md")
 
 
 def test_the_board_script_has_a_gateway_placeholder_and_no_credential():

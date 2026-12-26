@@ -1,12 +1,12 @@
 # nfc_bridge
 
-Lets a computer use the board's NFC reader: it passes the PN532 chip's messages between the board's USB serial port and the chip, unchanged, so desktop NFC tools such as libnfc can drive your own reader over the cable. It needs a board with a PN532 (the LilyGo T-Embed) and a USB serial port.
+Lets a computer use the board's NFC reader: it passes the PN532 chip's messages between the board's USB serial port and the chip, unchanged, so desktop NFC tools such as libnfc can drive your own reader over the cable. It needs a board with a PN532 and a USB serial port.
 
 ## Example
 
 The bridge and the USB shell both use the board's one USB serial port, and two programs reading it steal each other's bytes. The USB shell must therefore not be running while the bridge is.
 
-On the T-Embed the USB shell is the only shell, it starts at every boot and restarts if it ends, and a shell cannot stop itself: typing `stop usb_shell` in it answers `'usb_shell' is this shell`. So the bridge cannot be started from that shell, and the stock image cannot run it. It can run from a second shell on another channel, such as [telnetd](../../system/telnetd/README.md) over WiFi or [uart_shell](../../system/uart_shell/README.md), when your image carries one:
+A shell cannot stop itself, so start the bridge from a second shell on another channel, such as [telnetd](../../system/telnetd/README.md) over WiFi or [uart_shell](../../system/uart_shell/README.md), when your image carries one:
 
 ```text
 $ stop usb_shell

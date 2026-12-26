@@ -4,7 +4,7 @@ Lists the pins of a GPIO chip: direction, pull and whether a program holds each 
 
 ## Example
 
-Look at the Grove port of an M5Stack Cardputer, whose `board.yaml` gives it GPIO1 and GPIO2:
+List two pins, then the whole chip:
 
 ```text
 $ gpioinfo -c gpiochip0 1 2
@@ -32,10 +32,8 @@ A row shows `input` or `output`, then `active-low`, `bias=pull-up`, `bias=pull-d
 that is out of range, an unknown chip or any other option prints the reason on the error output
 and ends with status 1.
 
-> **Warning:** the list does not know which pins the system drives itself (screen, memory card,
-> flash, radio, power, amplifier): they look like any other pin. Do not read or set a pin the
-> board uses. See which in the `boards/<name>/board.yaml` of your board, in the DuneOS source
-> tree. On the LilyGO T-Embed, GPIO15 powers the board; on the M5Stack Core, GPIO25 is the speaker.
+> **Warning:** the system does not stop you from using a pin the board needs (screen, memory card,
+> flash, radio, power). Check the pinout of your board first.
 
 ## Differences from libgpiod
 
