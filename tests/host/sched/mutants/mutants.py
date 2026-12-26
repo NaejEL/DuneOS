@@ -49,6 +49,16 @@ EQUIVALENT = {
         "(dsched_port_switch_request, dsched.c suspend_self and park). The difference is how long the stopper waits, by one switch of "
         "that core, in a case where the victim was resumed in the meantime; what the stopper returns with (the victim off its core, or "
         "READY) is the same, and no promise of the API bounds that wait by a number of switches",
+    90: "dsched.c dsched_gate_locked, the `return true` after the `if` that follows the relock: this is reached only when the epoch changed, "
+        "which means the caller was unmasked and was switched away and back inside the relock. The loop would then look once more at "
+        "`state == READY`; the two differ only if a stop landed between its switch-in and the moment it holds the lock again (the "
+        "divergence is reached, 89 times in tests/host/sched/test_dsched_review3.c, state SUSPENDED). The caller then goes on, and every "
+        "path that follows is safe with a stop pending: dsched_block_locked looks at `state != READY` itself and parks the task for the "
+        "stop (dsched.c, its first comment), and a non-blocking operation completes in this hold and its unlock takes the switch that the "
+        "stop requested, so the stopper (suspend returns only when the victim is off its core, wait_off_core_locked) returns after the "
+        "operation, never before: the operation is linearised before the stop, as it would be for a stop that landed one instruction "
+        "later. The gate matters only for a masked caller, whose switch cannot come (112, 114); there the epoch is unchanged and this "
+        "line is not reached",
     71: "dsched_sync.c dsched_queue_send, `if (q->count < q->length) wake_first_locked(&q->sq, ...)`: every receive that frees a slot wakes one "
         "sender (dsched_queue_receive) and revoke_locked passes the slot of a woken sender that is stopped or deleted to the next one, so a "
         "blocked sender exists only while the queue is full or every free slot is already handed to a woken sender. The sender this line wakes "
@@ -123,7 +133,7 @@ mut(12, "steal without removing from the home queue", [('dsched_class.c', '     
 mut(13, "stopped timer still fires", [("dsched_service.c",
     "    disarm_locked(tm);\n    /* A callback the service took before this stop",
     "    (void)tm;\n    /* A callback the service took before this stop")])
-mut(14, "a field written outside the lock", [('dsched.c', '    found->state = DSCHED_ST_FREE;\n    dsched_g.reaping[slot] = found;\n    dsched_unlock(s);', '    dsched_g.reaping[slot] = found;\n    dsched_unlock(s);\n    found->state = DSCHED_ST_FREE;')])
+mut(14, "a field written outside the lock", [('dsched.c', '    found->state = DSCHED_ST_FREE;\n    dsched_g.reaping[slot] = found;\n    dsched_unlock(s);', '    dsched_g.reaping[slot] = found;\n    dsched_unlock(s);\n    found->state = DSCHED_ST_FREE;')], guard=True)
 mut(15, "timer not re-armed for an earlier deadline", [("dsched_timer.c",
     "    if (h->next == &e->node) {\n        dsched_timer_rearm_locked(c);\n    }", "    (void)0;")])
 mut(16, "interrupts enabled before the unlock", [("dsched_internal.h",
@@ -280,7 +290,7 @@ mut(86, "the stack pointer of a lost frame is stored", [("dsched.c", "        if
 mut(87, "a stack fault of an idle or service task is not fatal", [("dsched.c", "                if ((t->flags & DSCHED_TF_IDLE) || t == dsched_g.service) {", "                if (0) {")])
 mut(88, "the event group wakes all its waiters in one hold of the lock", [('dsched_sync.c', '        for (unsigned i = 0; i < DSCHED_EVGRP_WAKES; i++) {\n            dsched_task_t *w = dsched_waitq_first(&batch);\n            if (w == NULL) {\n                break;\n            }\n            bool out', '        for (;;) {\n            dsched_task_t *w = dsched_waitq_first(&batch);\n            if (w == NULL) {\n                break;\n            }\n            bool out')])
 mut(89, "dsched_init does not reset the statics of the sync file", [("dsched.c", "    dsched_sync_reset();\n", "")])
-mut(90, "gate looks once, not again after the relock", [('dsched.c', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;\n        }\n    }\n}', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;\n        }\n        return true;\n    }\n}')])
+mut(90, "gate looks once, not again after the relock", [('dsched.c', '        if (dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {\n            return false;\n        }\n    }\n}', '        if (dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {\n            return false;\n        }\n        return true;\n    }\n}')])
 mut(91, "gate also stops an interrupt handler", [('dsched.c', 't->state == DSCHED_ST_READY || dsched_port_in_irq()) {\n            return true;', 't->state == DSCHED_ST_READY) {\n            return true;')])
 mut(92,"evgrp waiter in the batch still names the group's list",[(Y,"            w->wait = &batch;\n","")])
 mut(93, "evgrp batch wakes the lowest waiter first", [('dsched_sync.c', '            dsched_list_add_tail(&batch.head, &w->link);\n            w->wait = &batch;\n        }\n        n = next;', '            dsched_list_add_after(&batch.head, &w->link);\n            w->wait = &batch;\n        }\n        n = next;')])
@@ -302,14 +312,17 @@ mut(108,"destroyed at the end only: task_sem / gone skipped for a delete's own w
 mut(109, 'an idle core steals from the lowest numbered core first, always', [('dsched_class.c', '    unsigned first = dsched_core(c)->steal_next;', '    unsigned first = 0;')])
 mut(110, 'wait_dead does not look at the tasks whose hook is still running', [('dsched.c', '        for (unsigned i = 0; i < DSCHED_REAP_SLOTS; i++) {\n            dead = dead && dsched_g.reaping[i] != t;\n        }\n', '')])
 mut(111, 'the queue walk keeps a cursor on a task that left the queue', [('dsched.c', '    if (k->dem_cur == &t->link) {\n        k->dem_cur = t->link.next;\n    }\n', '')])
-mut(112, 'the gate takes the nothing-switched case for a switch', [('dsched.c', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;\n        }', '        if (0) {\n            return false;\n        }')])
+mut(112, 'the gate takes the nothing-switched case for a switch', [('dsched.c', '        if (dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {\n            return false;\n        }', '        if (0) {\n            return false;\n        }')])
 mut(113, 'a task woken while still on its core does not tell that core', [('dsched.c', '        dsched_notify_locked((unsigned)t->on_core - 1u);\n        return;\n    }\n    dsched_rq_insert_locked(t, false);', '        return;\n    }\n    dsched_rq_insert_locked(t, false);')])
-mut(114, 'a masked caller that the other core stopped goes on and takes the result', [('dsched.c', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;', '        if (dsched_g.core[c].epoch == epoch) {\n            return true;')])
+mut(114, 'a masked caller that the other core stopped goes on and takes the result', [('dsched.c', '        if (dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {\n            return false;', '        if (dsched_g.core[c].epoch == epoch && t->state != DSCHED_ST_READY) {\n            return true;')])
 mut(115, 'the cursor of the demoted walk stays on a removed task', [('dsched.c', '        k->dem_cur = t->link.next;', '        ;')])
 mut(116, 'a removal under the cursor drops the rest of the walk', [('dsched.c', '        k->dem_cur = t->link.next;', '        k->dem_cur = NULL;')])
 mut(117, 'evgrp_deinit opens interrupts between wakes', [('dsched_sync.c', '            dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);\n        }\n    }\n    dsched_unlock(s);', '            dsched_wake_locked(w, DSCHED_WAKE_EVENT, NULL);\n        }\n        dsched_relock(&s);\n    }\n    dsched_unlock(s);')])
 mut(118, 'a waiter in the deinit batch still names the dead group', [('dsched_sync.c', '        w->wait_arg = WA_GONE;\n        dsched_list_remove(&w->link);\n        dsched_list_add_tail(&batch.head, &w->link);\n        w->wait = &batch;', '        w->wait_arg = WA_GONE;\n        dsched_list_remove(&w->link);\n        dsched_list_add_tail(&batch.head, &w->link);')])
 mut(119, 'a masked trylock says timed out, not busy', [('dsched_sync.c', 'return timeout_us == 0u ? -DSCHED_EBUSY : -DSCHED_ETIMEDOUT;', 'return -DSCHED_ETIMEDOUT;')])
+mut(120, 'the word copy ignores the size alignment: the tail of an item is lost', [('dsched_sync.c', '(((uintptr_t)d | (uintptr_t)s | n) & 3u) == 0u', '(((uintptr_t)d | (uintptr_t)s) & 3u) == 0u')])
+mut(121, 'the second receiver wake of a receive is made without looking at the count again', [('dsched_sync.c', '                if (q->count > 0u) {\n                    wake_first_locked(&q->rq, WA_H_Q, NULL);\n                }', '                wake_first_locked(&q->rq, WA_H_Q, NULL);')])
+mut(122, 'a receive that wakes a sender and a receiver does it in one hold again', [('dsched_sync.c', '                dsched_unlock(s);\n                s = dsched_lock();\n                if (q->count > 0u) {', '                if (q->count > 0u) {')])
 
 def apply(libdir, edits):
     for fname, old, new in edits:

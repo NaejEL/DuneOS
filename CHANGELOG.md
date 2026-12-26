@@ -9,7 +9,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Added
 
-- DuneOS's own scheduler core (`lib/sched`, ADR 086), run on the PC only: no image links it and `DUNEOS_ABI_VERSION` is unchanged. Its tests include an explorer of interleavings (`make -C tests/host sched-explore`), a page-protection build that reports an access without the scheduler lock (`sched-guard`), 88 recorded mutations that each must be caught (`sched-mutants`), and the measured sizes and locked-section costs in `project/sched-figures.md` (`sched-figures`). The explorer found one real race in the first version of the core (a task suspended between interrupt-off and the lock reached the block call), fixed before delivery.
+- DuneOS's own scheduler core (`lib/sched`, ADR 086), run on the PC only: no image links it and `DUNEOS_ABI_VERSION` is unchanged. Its tests include an explorer of interleavings (`make -C tests/host sched-explore`), a page-protection build that reports an access without the scheduler lock (`sched-guard`), 122 recorded mutations that each must be caught (`sched-mutants`), and the measured sizes and locked-section costs in `project/sched-figures.md` (`sched-figures`). The explorer found one real race in the first version of the core (a task suspended between interrupt-off and the lock reached the block call), fixed before delivery.
 
 ### Changed
 
