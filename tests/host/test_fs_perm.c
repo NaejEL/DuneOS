@@ -100,7 +100,7 @@ static void test_dev_exemption(void)
         { "/dev/kmsg",         0 },
         { "/dev/fb0",          DUNEOS_PERM_FB },
         { "/dev/input/event0", DUNEOS_PERM_INPUT },
-        { "/dev/./uart0",      DUNEOS_PERM_UART },
+        { "/dev/./ttyS0",      DUNEOS_PERM_UART },
         { "/dev/null",         0 },
     };
     for (size_t i = 0; i < sizeof(exempt) / sizeof(exempt[0]); i++) {
@@ -188,8 +188,8 @@ static void test_dev_nodes(void)
         { "zero",         0 },
         { "kmsg",         0 },
         { "shellpipe",    0 },
-        { "uart0",        DUNEOS_PERM_UART },
-        { "uart1",        DUNEOS_PERM_UART },
+        { "ttyS0",        DUNEOS_PERM_UART },
+        { "ttyS1",        DUNEOS_PERM_UART },
         { "ttyGS0",       DUNEOS_PERM_UART },
         { "usbserjtag",   DUNEOS_PERM_UART },
         { "gpiochip0",    DUNEOS_PERM_GPIO },
@@ -268,7 +268,7 @@ static void test_dev_nodes(void)
     static const char *unmatched[] = {
         "/dev/gpiochip", "/dev/gpiochipx", "/dev/spi1", "/dev/spidev", "/dev/spidev1", "/dev/spidev.0",
         "/dev/spidev1.0x", "/dev/spidev1.", "/dev/spidev1.0.0", "/dev/fbx", "/dev/eth",
-        "/dev/inputs", "/dev/raw80211x", "/dev/uart0x",
+        "/dev/inputs", "/dev/raw80211x", "/dev/uart0", "/dev/uart1", "/dev/ttyS", "/dev/ttySx", "/dev/ttyS0x",
         "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
         "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.", "/dev/dsp0",
         "/dev/dspx", "/dev/pcm", "/dev/audio",

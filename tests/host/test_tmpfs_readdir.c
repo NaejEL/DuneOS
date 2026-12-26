@@ -177,7 +177,7 @@ static void test_run_is_the_same_store_under_its_own_names(void)
     be->unlink(NULL, "/f0");
 }
 
-static void test_run_names_are_never_cut_and_tmp_holds_no_run_name(void)
+static void test_names_are_never_cut(void)
 {
     char longname[TMPFS_NAME_MAX + 8];
     memset(longname, 'a', sizeof longname);
@@ -194,9 +194,128 @@ static void test_run_names_are_never_cut_and_tmp_holds_no_run_name(void)
     if (h >= 0) be->close(s_run_ctx, h);
     be->unlink(s_run_ctx, edge);
 
-    CHECK_INT(be->open(NULL, "/run/x", O_CREAT | O_WRONLY, 0644), -EACCES);
+    longname[TMPFS_NAME_MAX + 1] = '\0';
+    CHECK_INT(be->open(NULL, longname, O_CREAT | O_WRONLY, 0644), -ENAMETOOLONG);
+    CHECK_INT(be->open(NULL, "/\001/x", O_CREAT | O_WRONLY, 0644), -EINVAL);
+}
+
+static int put(void *ctx, const char *path)
+{
+    int h = be->open(ctx, path, O_CREAT | O_WRONLY, 0644);
+    if (h < 0) return h;
+    ssize_t n = be->write(ctx, h, path, strlen(path));
+    be->close(ctx, h);
+    return n == (ssize_t)strlen(path) ? 0 : -EIO;
+}
+
+/* The entries of a directory, "a b/ c" (a slash after a directory), or its errno. */
+static const char *ls(void *ctx, const char *path)
+{
+    static char out[256];
+    int   err = 0;
+    void *d   = be->opendir(ctx, path, &err);
+    if (!d) return strerror(err);
+    out[0] = '\0';
+    struct dirent *e;
+    while ((e = be->readdir(ctx, d)) != NULL)
+        snprintf(out + strlen(out), sizeof(out) - strlen(out), "%s%s%s", out[0] ? " " : "", e->d_name,
+                 e->d_type == DT_DIR ? "/" : "");
+    be->closedir(ctx, d);
+    return out;
+}
+
+static void test_directories(void)
+{
     struct stat st;
-    CHECK_INT(be->stat(NULL, "/run/x", &st), -ENOENT);
+    CHECK_INT(put(NULL, "/d/f"), -ENOENT);                 /* no directory, no file */
+    CHECK_INT(be->mkdir(NULL, "/d/e", 0777), -ENOENT);
+    CHECK_INT(be->mkdir(NULL, "/", 0777), -EEXIST);
+    CHECK_INT(be->mkdir(NULL, "/d", 0777), 0);
+    CHECK_INT(be->mkdir(NULL, "/d/", 0777), -EEXIST);
+    CHECK_INT(be->mkdir(NULL, "/d/e", 0777), 0);
+    CHECK_INT(put(NULL, "/d/f"), 0);
+    CHECK_INT(put(NULL, "/d/e/g"), 0);
+    CHECK_INT(put(NULL, "/dx"), 0);                        /* not inside /d */
+    CHECK_STR(ls(NULL, "/"), "d/ dx");
+    CHECK_STR(ls(NULL, "/d"), "e/ f");
+    CHECK_STR(ls(NULL, "/d/e/"), "g");
+    CHECK_STR(ls(NULL, "/no"), strerror(ENOENT));
+    CHECK_STR(ls(NULL, "/dx"), strerror(ENOTDIR));
+    CHECK_INT(put(NULL, "/dx/h"), -ENOTDIR);
+
+    CHECK_INT(be->stat(NULL, "/d/e", &st), 0);
+    CHECK(S_ISDIR(st.st_mode));
+    CHECK_INT(be->stat(NULL, "/d/e/g", &st), 0);
+    CHECK(S_ISREG(st.st_mode) && st.st_size == 6);
+    CHECK_INT(be->open(NULL, "/d", O_WRONLY | O_CREAT, 0644), -EISDIR);
+    CHECK_INT(be->open(NULL, "/", O_RDONLY, 0), -EISDIR);
+    CHECK_INT(be->unlink(NULL, "/d"), -EISDIR);
+    CHECK_INT(be->rmdir(NULL, "/d"), -ENOTEMPTY);
+    CHECK_INT(be->rmdir(NULL, "/dx"), -ENOTDIR);
+    CHECK_INT(be->rmdir(NULL, "/no"), -ENOENT);
+    CHECK_INT(be->rmdir(NULL, "/"), -EBUSY);
+
+    /* rename(2) */
+    CHECK_INT(be->rename(NULL, "/d", "/d/e/in"), -EINVAL);
+    CHECK_INT(be->rename(NULL, "/d", "/dx"), -ENOTDIR);
+    CHECK_INT(be->rename(NULL, "/dx", "/d"), -EISDIR);
+    CHECK_INT(be->rename(NULL, "/dx", "/no/f"), -ENOENT);
+    CHECK_INT(be->rename(NULL, "/d", "/d"), 0);
+    CHECK_INT(be->mkdir(NULL, "/k", 0777), 0);
+    CHECK_INT(be->rename(NULL, "/k", "/d"), -ENOTEMPTY);
+    CHECK_INT(be->rename(NULL, "/d", "/k"), 0);            /* onto an empty one */
+    CHECK_STR(ls(NULL, "/"), "k/ dx");
+    CHECK_STR(ls(NULL, "/k/e"), "g");
+    CHECK_INT(be->rename(NULL, "/k/e", "/longer"), 0);     /* up, with what it holds */
+    CHECK_STR(ls(NULL, "/longer"), "g");
+    CHECK_INT(be->rename(NULL, "/dx", "/longer/g"), 0);
+    CHECK_INT(be->stat(NULL, "/longer/g", &st), 0);
+    CHECK_INT(st.st_size, 3);
+
+    char deep[TMPFS_NAME_MAX];
+    memset(deep, 'y', sizeof deep);
+    deep[0] = '/';
+    deep[TMPFS_NAME_MAX - 1] = '\0';                       /* 62 characters: the name fits, /g does not */
+    CHECK_INT(be->rename(NULL, "/longer", deep), -ENAMETOOLONG);
+    CHECK_STR(ls(NULL, "/longer"), "g");
+
+    /* /run has directories of its own, and /tmp may have one called run */
+    CHECK_INT(be->mkdir(s_run_ctx, "/network", 0755), 0);
+    CHECK_INT(put(s_run_ctx, "/network/ifstate"), 0);
+    CHECK_INT(put(s_run_ctx, "/wifi"), 0);
+    CHECK_STR(ls(s_run_ctx, "/"), "network/ wifi");
+    CHECK_STR(ls(s_run_ctx, "/network"), "ifstate");
+    CHECK_INT(be->mkdir(NULL, "/run", 0777), 0);
+    CHECK_STR(ls(NULL, "/run"), "");
+    CHECK_STR(ls(NULL, "/"), "k/ longer/ run/");
+
+    /* A stream on a directory that goes away ends. */
+    int   err = 0;
+    void *d   = be->opendir(NULL, "/run", &err);
+    CHECK_INT(be->rmdir(NULL, "/run"), 0);
+    CHECK(be->readdir(NULL, d) == NULL);
+    be->closedir(NULL, d);
+
+    static const char *const files[] = { "/k/f", "/longer/g" };
+    for (unsigned i = 0; i < 2; i++) CHECK_INT(be->unlink(NULL, files[i]), 0);
+    CHECK_INT(be->rmdir(NULL, "/k"), 0);
+    CHECK_INT(be->rmdir(NULL, "/longer"), 0);
+    CHECK_INT(be->unlink(s_run_ctx, "/network/ifstate"), 0);
+    CHECK_INT(be->unlink(s_run_ctx, "/wifi"), 0);
+    CHECK_INT(be->rmdir(s_run_ctx, "/network"), 0);
+    CHECK_STR(ls(NULL, "/"), "");
+    CHECK_STR(ls(s_run_ctx, "/"), "");
+
+    char name[8];
+    for (int i = 0; i < TMPFS_MAX_FILES; i++) {
+        snprintf(name, sizeof name, "/f%d", i);
+        CHECK_INT(be->mkdir(NULL, name, 0777), 0);
+    }
+    CHECK_INT(be->mkdir(NULL, "/more", 0777), -ENOSPC);
+    for (int i = 0; i < TMPFS_MAX_FILES; i++) {
+        snprintf(name, sizeof name, "/f%d", i);
+        CHECK_INT(be->rmdir(NULL, name), 0);
+    }
 }
 
 int main(void)
@@ -207,6 +326,7 @@ int main(void)
     test_two_streams_keep_their_own_position();
     test_holes_and_full_table();
     test_empty_directory();
-    test_run_names_are_never_cut_and_tmp_holds_no_run_name();
+    test_names_are_never_cut();
+    test_directories();
     return t_report("test_tmpfs_readdir");
 }

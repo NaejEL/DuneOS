@@ -14,6 +14,10 @@ change ([release process](docs/dev/release.md)).
 - `gpio` is `gpioinfo`, `gpioget` and `gpioset`; `i2c` is `i2cget`, `i2cset`, `i2ctransfer` and `i2c_watch`; `battery` and `run` are gone.
 - `klog` is `dmesg`, with Linux's lines and `-l`, `-r`, `-t`, `-w`, `-x`. No alias. It shows this start only; the previous one's log is `/sys/fs/pstore/console-ramoops-0`.
 - `service NAME start|stop|restart|status` and `service --status-all` replace `services`, `start`, `stop` and `restart`. No alias.
+- `/dev/uart0` and `/dev/uart1` are `/dev/ttyS0` and `/dev/ttyS1`. No alias.
+- An app the kernel ends reports 128 plus the signal, as on Linux: 139, 132, 136, 134 or 137, no longer 125 to 127.
+- `/tmp` and `/run` have real directories: `mkdir` before you write inside one.
+- `/sd/autoboot` is no longer read.
 - SPI is Linux's spidev: `/dev/spidev<B>.<C>` replaces `/dev/spi-N` and its ioctls.
 - `telnetd` asks for a login, and refuses every session until a password is set.
 - The T-Embed's system image is 2 MiB: flash the kernel, then the system image.
@@ -71,6 +75,10 @@ change ([release process](docs/dev/release.md)).
 ### Removed
 
 - `ir_read`, `ir_remote`, `nfc_read`, `subghz_replay`, `subghz_scan` and `btn_gpio`.
+
+## [0.23.0]
+
+Kernel ABI 23. The entries are under Unreleased until the release is cut.
 
 ## [0.22.0]
 

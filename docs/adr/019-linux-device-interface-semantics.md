@@ -41,7 +41,7 @@ Concretely, the contract per subsystem:
   `SPI_IOC_WR_MODE` / `WR_MAX_SPEED_HZ` / `WR_BITS_PER_WORD`, one node per
   chip-select (`/dev/spidev<B>.<C>`). **Done.**
 - **UART/serial** → POSIX `termios` (`tcgetattr`/`tcsetattr`, `cfsetspeed`),
-  over Linux's `TCGETS`/`TCSETS` ioctls on `/dev/uart*` and `/dev/ttyGS0`.
+  over Linux's `TCGETS`/`TCSETS` ioctls on `/dev/ttyS*` and `/dev/ttyGS0`.
   **Done.**
 
 ### Where the line sits

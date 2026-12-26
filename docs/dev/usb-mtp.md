@@ -236,7 +236,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
 - **Taking PHY 0.** ESP-IDF's `usb_phy.c` never calls the selector, and it raises the drive
   strength of GPIO26/27, not GPIO24/25. `duneos_hal_usb_phy_take()` selects PHY 0 for the OTG
   controller, raises the drive strength of GPIO24/25, and disables the USB-Serial/JTAG pad, which
-  is now mapped to GPIO26/27: the pins of `/dev/uart1` and the RS-485 driver. The driver
+  is now mapped to GPIO26/27: the pins of `/dev/ttyS1` and the RS-485 driver. The driver
   passes `TINYUSB_PORT_FULL_SPEED_0` to esp_tinyusb, which sets up the full-speed PHY itself.
 - **Giving it back.** The selector is in the low-power domain: neither `esp_restart()` (CPUs
   only) nor a core reset clears it. Every restart the driver asks for (`reboot`, `reboot

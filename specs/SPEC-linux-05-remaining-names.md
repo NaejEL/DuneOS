@@ -7,7 +7,7 @@ Depends on: LINUX-03 and SHELL-RUN-01 merged (`&` is a job, `PATH` finds `/sd/ap
 Delivered when: the verifier approves part A, CI is green, and the orchestrator has run AC12 on the CardPuter, the T-Embed and the M5Stack Core. The Guition runs the same script when it is on the bench; until then it is a row in `project/roadmap/board-runs-pending.md`. Part A changes no kernel file.
 
 ## Owner decisions (2026-12-23), they win over the rest of this file
-1. **A Linux name only when the tool keeps its contract** (ADR 083 as amended by LINUX-02B). Every name of parts A, B and D is checked against this rule before it is taken; a tool that fails it gets its own name and a written reason.
+1. **A Linux name only when the tool keeps its contract** (ADR 083 as amended by LINUX-02B). Every name of parts A and B is checked against this rule before it is taken; a tool that fails it gets its own name and a written reason.
 2. `fwupdmgr` is `companion` and `nano` is `edit`: read every mention below that way (`/data/companion/pending`).
 
 ## Context
@@ -22,9 +22,8 @@ Facts are from `factory/linux-03` e2b53c05. That branch is still being built, so
 | --- | --- | --- | --- |
 | **A, this spec** | GPIO, I2C and battery commands; `exit`; small names; every written reason | no | no kernel risk, and it brings the old-name gate |
 | B | Storage: `lsblk`, `/sys/block`, real device names, `sd` goes | yes | frees flash |
-| D | Crash statuses, `/dev/ttyS0`, directories in `/tmp`, `/sd/autoboot` | yes | changes the console node of the M5 Core |
 
-- B and D each change what every board links, so LEG-37 applies: no merge before their board runs.
+- B changes what every board links, so LEG-37 applies: no merge before its board run.
 - The old service names (`wifi_daemon`, `logd`, `telnet_shell`) are better removed **in LINUX-03, before it merges**. What goes is `duneos_init_rename_legacy()` and its table in `init.c`, `LEGACY_APP_NAMES` in `tools/dbt/system.py`, their tests and the doc rows. If LINUX-03 merges with them, part D removes them.
 - The one-time import of `known.yaml` stays either way. It protects a user's WiFi, it is not an old name.
 
@@ -161,7 +160,7 @@ ADR 083 gets one table, "Names with no Linux counterpart", holding every "Stays"
 - Commit before running tests that read the git index.
 - Pages for users and developers carry no ticket ID, phase or board run.
 
-### Briefs for the next parts (decisions made; each becomes its own spec)
+### Brief for part B (decisions made)
 
 **B. Storage**
 
@@ -200,32 +199,6 @@ mmcblk0     179:0    0  29.7G  0 disk
 - **The two recovery images** carry `sd` but none of `mount`, `umount`, `mkfs.vfat`. They get those three, plus `lsblk`, in the same change.
 - The three texts that say `sd format --yes` or `klog` change too.
 - Flash: -4 blocks for `sd`, +2 for `lsblk`.
-
-**D. Statuses, serial ports, directories**
-
-| Why the app ended | Today | Now |
-| --- | --- | --- |
-| Bad memory access, jump to nowhere | 127 | 139 (SIGSEGV) |
-| Illegal instruction | 127 | 132 (SIGILL) |
-| Division by zero | 127 | 136 (SIGFPE) |
-| Failed assert in a system library | 127 | 134 (SIGABRT) |
-| Stack overflow | 126 | 139 (SIGSEGV) |
-| App watchdog | 125 | 137 (SIGKILL, what `waitpid` already says) |
-| `abort()` | 134 | 134 |
-| Ctrl-C, `kill`, `kill -9` | 130, 143, 137 | unchanged |
-| Would not start, not found | 126, 127 | unchanged, and now only that |
-
-- `waitpid` reports the same signal. An app can itself call `exit(139)`, so the kernel must decide from the reason, never from the number. Today it tests the numbers in `supervisor_policy.c:72,99`, `spawn_core.c:14-31` and `supervisor.c:1383`.
-- **`/dev/uart0` and `/dev/uart1` become `/dev/ttyS0` and `/dev/ttyS1`.**
-  - `board.yaml` keeps `uart: id:`, which is the number of the hardware block. No HAL file changes.
-  - Changes: `drv_uart.c`, the permission row and ADR 047, ADR 019, the pin-group names (`board_facts.py:183`, then regenerate), `uart_shell`, `radar`, `uart_echo`, `test_pinmux`, the three `qemu_*` apps and `qemu.py`, `pinmux-01.yaml`. `/dev/uart/0` is ESP-IDF's own path and stays.
-  - The ABI number goes up, as LINUX-04 did for its nodes.
-  - **Recovery:** `uart_shell` is the only shell of the M5 Core. Kernel and system image are flashed in the same session; between the two there is no prompt, but its USB chip still allows flashing. The CardPuter and the T-Embed use `/dev/ttyGS0` and are not concerned.
-- **Directories in `/tmp`.** Smallest design:
-  - A directory is an entry of today's 16-entry table, with a mark in three unused bytes. **0 B of fixed RAM**; each directory uses one of the 16 entries shared with `/run`.
-  - `mkdir`, `rmdir`, `ls`, `mv` and `stat` then behave as on tmpfs: a missing parent is `ENOENT`, a full directory is `ENOTEMPTY`. A whole path stays under 64 characters.
-  - `ifup` must create `/run/network` before it writes there: it works today only because nothing checks.
-- **`/sd/autoboot`** is removed (`loader.c:2194`).
 
 ## Acceptance criteria (part A)
 
@@ -284,7 +257,7 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
 
 ## Out of scope
 
-- Parts B and D: the briefs bind them, but nothing of them is built here.
+- Part B: the brief binds it, but nothing of them is built here.
 - `kernel/**`, `arch/**`, `lib/**`, the ABI, `third_party/**`, `dependencies.lock`, every `board.yaml` and every bspgen-generated file.
 - `gpiodetect`, `gpiomon`, `i2cdump`, `blkid`, `fsck.vfat`.
 - The daemons and `init.yaml`.
@@ -309,7 +282,7 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
   Default: (b). `i2ctransfer` can do everything `i2cget` and `i2cset` do, so a board without a card loses only comfort.
 ## What this spec leaves out
 
-Everything that will still differ from Linux after parts A, B and D:
+Everything that will still differ from Linux after parts A and B:
 
 1. Key numbers differ from Linux under the same names (INPUT-EVDEV-01).
 2. One merged input node, with DuneOS's own requests on it (INPUT-EVDEV-01).

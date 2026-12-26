@@ -451,7 +451,7 @@ typedef struct {
     osal_task_t task;
     uint32_t     gen;    /* the slot's generation when posted (SUP-02) */
     int          code;
-    bool         forced; /* if true, supervisor must vTaskDelete before unload */
+    duneos_end_t end;    /* anything but DUNEOS_END_EXIT: the kernel ended it */
 } exit_msg_t;
 
 /* ----- state ------------------------------------------------------------- */
@@ -479,6 +479,7 @@ static osal_mutex_t      s_lock;
  * lock is taken and closes after it is given; it is not a safe point, since the
  * caller is half-way through an API call. */
 static bool io_depth_add(int delta, bool *watch);
+static void post_exit(int code, duneos_end_t end);
 
 static inline void sv_lock(void)
 {
@@ -941,7 +942,12 @@ static const int s_exc_causes[] = {
  * and crash with LoadProhibited. */
 static void safe_app_exit(void)
 {
-    duneos_supervisor_app_exited(DUNEOS_EXIT_CRASHED);
+    const app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
+    int sig = SIGSEGV;
+    if (g_panic_abort) sig = SIGABRT;            /* an assert or abort() of the system libraries */
+    else if (slot && slot->exc_cause == EXCCAUSE_ILLEGAL) sig = SIGILL;
+    else if (slot && slot->exc_cause == EXCCAUSE_DIVIDE_BY_ZERO) sig = SIGFPE;
+    post_exit(duneos_sig_exit_code(sig), DUNEOS_END_FAULT);
 }
 
 static bool abort_walk(void *ctx, duneos_abort_frame_t *f)
@@ -1096,7 +1102,7 @@ static bool stack_overflow_handler(osal_task_t task, const char *name)
                        slot->name, name);
         bool woken = false;
         exit_msg_t msg   = { .task = task, .gen = slot->gen,
-                             .code = DUNEOS_EXIT_STACK_OVF, .forced = true };
+                             .code = duneos_sig_exit_code(SIGSEGV), .end = DUNEOS_END_STACK };
         osal_queue_send_from_isr(s_exit_queue, &msg, &woken);
         osal_yield_from_isr(woken);
         return true;
@@ -1209,7 +1215,7 @@ static void slot_watch(app_slot_t *s, uint32_t now)
     }
     osal_critical_exit(&s_gen_mux);
     if (tick == DUNEOS_FORCE_TICK_POST) {
-        exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .forced = true };
+        exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .end = DUNEOS_END_STOP };
         const bool posted = osal_queue_send(s_exit_queue, &msg, 0) == 0;
         if (!posted) {
             osal_critical_enter(&s_gen_mux);
@@ -1235,10 +1241,10 @@ static void slot_watch(app_slot_t *s, uint32_t now)
 
     osal_panic_print("[KERN] WDT: app '%s' timeout\n", s->name);
     exit_msg_t msg = { .task = task, .gen = gen,
-                       .code = DUNEOS_EXIT_WDT, .forced = true };
+                       .code = duneos_sig_exit_code(SIGKILL), .end = DUNEOS_END_WDT };
     if (osal_queue_send(s_exit_queue, &msg, 0) != 0) {
         /* A refused post is retried at the next tick: a slot left marked crashed
-         * with its code 125 lost would never be killed. */
+         * with its post lost would never be killed. */
         osal_critical_enter(&s_gen_mux);
         if (s->gen == gen) duneos_wdt_posted(&s->crashed, false);
         osal_critical_exit(&s_gen_mux);
@@ -1549,7 +1555,7 @@ static void sv_note_stack_peak(void)
 /* The commit point of a forced exit, under the lock a section's entry takes: a
  * task inside a kernel section is not deleted, and its stop completes where the
  * section ends. A refusal clears what the request set, so the next try is whole. */
-static bool forced_exit_commit(app_slot_t *slot, int code)
+static bool forced_exit_commit(app_slot_t *slot, duneos_end_t end)
 {
     osal_critical_enter(&s_gen_mux);
     duneos_stop_state_t st = { slot->stop_pending, slot->stop_forced,
@@ -1558,7 +1564,7 @@ static bool forced_exit_commit(app_slot_t *slot, int code)
     bool go = duneos_stop_state_commit(&st);
     if (!go) {
         slot->stop_forced = false;
-        if (code == DUNEOS_EXIT_WDT) slot->crashed = false;
+        if (end == DUNEOS_END_WDT) slot->crashed = false;
     }
     osal_critical_exit(&s_gen_mux);
     return go;
@@ -1581,8 +1587,8 @@ static void supervisor_task(void *arg)
             sv_unlock();
             /* Expected after WDT/crash: supervisor already cleared the slot for
              * a forced exit, then the app's own duneos_exit() message arrives. */
-            klog_d(TAG, "stale exit (task=%p code=%d forced=%d) — ignoring",
-                   msg.task, msg.code, msg.forced);
+            klog_d(TAG, "stale exit (task=%p code=%d end=%d) — ignoring",
+                   msg.task, msg.code, (int)msg.end);
             continue;
         }
         /* Posted against an instance an earlier message already ended (an
@@ -1591,8 +1597,8 @@ static void supervisor_task(void *arg)
         if (!duneos_supervisor_exit_current(msg.gen, slot->gen)) {
             uint32_t cur = slot->gen;
             sv_unlock();
-            klog_d(TAG, "stale exit (gen %lu, slot at %lu, code=%d forced=%d) — ignoring",
-                   (unsigned long)msg.gen, (unsigned long)cur, msg.code, msg.forced);
+            klog_d(TAG, "stale exit (gen %lu, slot at %lu, code=%d end=%d) — ignoring",
+                   (unsigned long)msg.gen, (unsigned long)cur, msg.code, (int)msg.end);
             continue;
         }
 
@@ -1603,17 +1609,18 @@ static void supervisor_task(void *arg)
          * check and the stop is resumed, not deleted, and its stop completes where
          * its section ends. Nothing is assumed about where the task runs or at
          * which priority. */
-        const bool gated = msg.forced && duneos_supervisor_force_is_gated(msg.code);
-        if (gated && !forced_exit_commit(slot, msg.code)) {
+        const bool forced = msg.end != DUNEOS_END_EXIT;
+        const bool gated  = duneos_supervisor_force_is_gated(msg.end);
+        if (gated && !forced_exit_commit(slot, msg.end)) {
             sv_unlock();
             klog_d(TAG, "forced exit refused: task is inside a kernel section");
             continue;
-        } else if (msg.forced && !gated && slot->io_depth > 0) {
+        } else if (forced && !gated && slot->io_depth > 0) {
             klog_w(TAG, "'%s' died inside the kernel (code %d)", slot->name, msg.code);
         }
 
         osal_task_suspend(msg.task);
-        if (gated && !forced_exit_commit(slot, msg.code)) {
+        if (gated && !forced_exit_commit(slot, msg.end)) {
             osal_task_resume(msg.task);
             sv_unlock();
             klog_d(TAG, "forced exit refused: task entered a kernel section");
@@ -1769,7 +1776,7 @@ static void supervisor_task(void *arg)
         }
 
         /* klog_e is forwarded to ESP_LOGE → visible on serial console */
-        const bool forced_stop = was_pending && msg.forced && msg.code == 0;
+        const bool forced_stop = was_pending && msg.end == DUNEOS_END_STOP;
         if (reaped > 0) {
             if (forced_stop)
                 klog_w(TAG, "'%s': reaped %d select registration(s)", name, reaped);
@@ -1793,15 +1800,15 @@ static void supervisor_task(void *arg)
         }
         else if (duneos_supervisor_exit_log_level(fg_child, code,
                                                   should_restart || breaker_tripping,
-                                                  crashed) == DUNEOS_EXIT_LOG_DEBUG)
+                                                  msg.end) == DUNEOS_EXIT_LOG_DEBUG)
             klog_d(TAG, "'%s' exited (code %d)", name, code);
         else if (duneos_supervisor_exit_log_level(fg_child, code,
                                                   should_restart || breaker_tripping,
-                                                  crashed) == DUNEOS_EXIT_LOG_INFO)
+                                                  msg.end) == DUNEOS_EXIT_LOG_INFO)
             klog_i(TAG, "'%s' exited (code %d)", name, code);
         else if (duneos_supervisor_exit_log_level(fg_child, code,
                                                   should_restart || breaker_tripping,
-                                                  crashed) == DUNEOS_EXIT_LOG_WARN)
+                                                  msg.end) == DUNEOS_EXIT_LOG_WARN)
             klog_w(TAG, "'%s' exited (code %d)", name, code);
         else
             klog_e(TAG, "'%s' exited (code %d)%s", name, code,
@@ -1816,7 +1823,7 @@ static void supervisor_task(void *arg)
          * intercepted abort()/assert (PC lands in panic_abort), the panic
          * handler never ran, so its message never printed — recover it
          * from g_panic_abort_details. */
-        if (crashed && code == DUNEOS_EXIT_CRASHED) {
+        if (msg.end == DUNEOS_END_FAULT) {
             klog_e(TAG, "'%s' CPU exception: cause=%lu PC=0x%08lx",
                    name, (unsigned long)exc_cause, (unsigned long)exc_pc);
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
@@ -1839,7 +1846,7 @@ static void supervisor_task(void *arg)
             for (int fd = 3; fd < 64; fd++) {
                 if (fd_mask & (1ULL << fd)) { close(fd); leaked++; }
             }
-            if (duneos_supervisor_fd_reclaim_log_level(was_pending, msg.forced)
+            if (duneos_supervisor_fd_reclaim_log_level(was_pending, forced)
                 == DUNEOS_EXIT_LOG_DEBUG)
                 klog_d(TAG, "'%s' stopped holding %d fd(s) — reclaimed", name, leaked);
             else
@@ -1864,7 +1871,7 @@ static void supervisor_task(void *arg)
          * the top of this file. With the suspend+delete protocol the TCB is
          * fully released before we get here, so the yields are gone.) */
         /* The app's own task, deleted by force or by a fault, may have held an object's internal lock too. */
-        lazy_sync_reap(slot, slot_gen, name, threads_stopped + ((msg.forced || crashed) ? 1u : 0u));
+        lazy_sync_reap(slot, slot_gen, name, threads_stopped + ((forced || crashed) ? 1u : 0u));
         s_loader_ops.unload(app);
         slot_heap_free(slot);           /* free per-app heap pool */
         /* Phase 22: free the static stack buffer — the unconditional
@@ -1899,7 +1906,7 @@ static void supervisor_task(void *arg)
             void *ext   = NULL;
             bool  release = false;
             sv_lock();
-            bool found = duneos_child_finish_ex(&s_children, slot, slot_gen, code, msg.forced,
+            bool found = duneos_child_finish_ex(&s_children, slot, slot_gen, code, forced,
                                                 &final, &ext, &release);
             sv_unlock();
             if (found && release) child_ext_free(ext);
@@ -3293,13 +3300,18 @@ void duneos_exit(int code)
 
 void duneos_supervisor_app_exited(int code)
 {
+    post_exit(code, DUNEOS_END_EXIT);
+}
+
+static void post_exit(int code, duneos_end_t end)
+{
     osal_task_t self = osal_task_current();
     app_slot_t  *slot = slot_by_task_unsafe(self);
     exit_msg_t msg = {
-        .task   = self,
-        .gen    = slot ? slot->gen : 0,
-        .code   = code,
-        .forced = duneos_exit_is_kernel_end(code, slot && slot->crashed),
+        .task = self,
+        .gen  = slot ? slot->gen : 0,
+        .code = code,
+        .end  = end,
     };
     osal_queue_send(s_exit_queue, &msg, OSAL_WAIT_FOREVER);
     /* Park here — the supervisor stops and deletes us (C20, C2; see the exit

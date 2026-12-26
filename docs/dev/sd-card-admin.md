@@ -77,8 +77,8 @@ this order:
 Counts open `/sd` file descriptors and directory handles, kernel-wide. Fed by:
 
 - `api.c` and `symbols.c`: `open`, `close`, `dup`, `dup2`, `opendir`, `closedir`;
-- `loader.c`: the image read by `duneos_loader_load`, the manifest read of a scan, the scan's
-  own `opendir`, and `/sd/autoboot`.
+- `loader.c`: the image read by `duneos_loader_load`, the manifest read of a scan and the scan's
+  own `opendir`.
 
 The protocol, so that the check and an open never miss each other:
 

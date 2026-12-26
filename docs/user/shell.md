@@ -182,6 +182,9 @@ $ echo $?
 | `126` | The app could not start |
 | `127` | No command has this name |
 | `130` | You pressed Ctrl-C |
+| `132`, `136`, `139` | It crashed: a bad instruction, a division by zero, a bad memory access or a full stack |
+| `134` | It gave up on an error of its own (`abort`, a failed `assert`) |
+| `137` | It was stopped with `kill -9`, or because it no longer answered |
 | `143` | It was stopped with `kill`, `killall` or `service` |
 
 `grep` also returns `1` when nothing matches. An app of your own can return any number.

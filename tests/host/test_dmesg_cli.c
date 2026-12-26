@@ -62,9 +62,13 @@ int main(void)
     int  n = snprintf(worst, sizeof(worst), "3,4294967295,18446744073709000,-;");
     for (int i = 0; i < 160; i++) n += snprintf(worst + n, sizeof(worst) - (size_t)n, "%s", bs);
     snprintf(worst + n, sizeof(worst) - (size_t)n, "\n TAG=%s\n", "sixteen_chars_id");
-    CHECK_INT(strlen(line("dmesg -tx", worst)), 16 + 18 + 160);
+    CHECK_INT(strlen(line("dmesg -tx", worst)), 15 + 18 + 160);
     char tiny[24];
-    CHECK(dmesg_format(&o, ej, strlen(ej), tiny, sizeof(tiny)) < sizeof(tiny));
+    for (size_t n = 1; n < sizeof(tiny); n++) {
+        memset(tiny, 'z', sizeof(tiny));
+        CHECK_INT(dmesg_format(&o, ej, strlen(ej), tiny, n), n - 1);
+        CHECK(tiny[n - 1] == '\0' && tiny[n] == 'z');
+    }
 
     refused("dmesg -c", "-c is not supported");
     refused("dmesg -C", "-C is not supported");

@@ -24,7 +24,6 @@
  * ---------------------------------------------------------------------- */
 
 #define DUNEOS_APPS_DIR         "/sd/apps"
-#define DUNEOS_AUTOBOOT_FILE    "/sd/autoboot"   /* contains app name, no extension */
 #define DUNEOS_MAX_APPS         32
 
 /*
@@ -47,13 +46,6 @@ typedef struct {
  * mismatch) are skipped with a warning log — not a fatal error.
  */
 esp_err_t duneos_loader_scan(duneos_app_info_t *list, int max, int *found);
-
-/*
- * Read /sd/autoboot and return the app info for that name, or NULL.
- * Falls back to list[0] if the file is absent or the name is not found.
- */
-const duneos_app_info_t *duneos_loader_select(const duneos_app_info_t *list,
-                                               int count);
 
 /* -------------------------------------------------------------------------
  * App loading and execution

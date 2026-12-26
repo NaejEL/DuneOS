@@ -1,5 +1,6 @@
 #include "dmesg_cli.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -76,6 +77,18 @@ static int hexval(char c)
     return -1;
 }
 
+/* snprintf at the end of what `out` holds: the new length, never past the buffer. */
+__attribute__((format(printf, 4, 5))) static size_t add(char *out, size_t at, size_t outsz,
+                                                        const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(out + at, outsz - at, fmt, ap);
+    va_end(ap);
+    if (n < 0) return at;
+    return (size_t)n < outsz - at ? at + (size_t)n : outsz - 1;
+}
+
 size_t dmesg_format(const dmesg_opts_t *o, const char *rec, size_t n, char *out, size_t outsz)
 {
     const char *stop = rec + n;
@@ -89,11 +102,11 @@ size_t dmesg_format(const dmesg_opts_t *o, const char *rec, size_t n, char *out,
 
     size_t at = 0;
     out[0] = '\0';
-    if (o->raw)    at += (size_t)snprintf(out + at, outsz - at, "<%u>", pri);
-    if (o->decode) at += (size_t)snprintf(out + at, outsz - at, "%-6s:%-6s: ", "kern", s_levels[pri]);
+    if (o->raw)    at = add(out, at, outsz, "<%u>", pri);
+    if (o->decode) at = add(out, at, outsz, "%-6s:%-6s: ", "kern", s_levels[pri]);
     if (!o->notime)
-        at += (size_t)snprintf(out + at, outsz - at, "[%5lu.%06lu] ", (unsigned long)(us / 1000000u),
-                               (unsigned long)(us % 1000000u));
+        at = add(out, at, outsz, "[%5lu.%06lu] ", (unsigned long)(us / 1000000u),
+                 (unsigned long)(us % 1000000u));
 
     const char *text = semi + 1;
     const char *end  = memchr(text, '\n', (size_t)(stop - text));
@@ -102,7 +115,7 @@ size_t dmesg_format(const dmesg_opts_t *o, const char *rec, size_t n, char *out,
         const char *tag  = end + 6;
         const char *tend = memchr(tag, '\n', (size_t)(stop - tag));
         int         len  = (int)((tend ? tend : stop) - tag);
-        at += (size_t)snprintf(out + at, outsz - at, "%.*s: ", len < 48 ? len : 48, tag);
+        at = add(out, at, outsz, "%.*s: ", len < 48 ? len : 48, tag);
     }
     for (const char *c = text; c < end && at + 1 < outsz; c++) {
         if (c[0] == '\\' && c + 3 < end && c[1] == 'x' && hexval(c[2]) >= 0 && hexval(c[3]) >= 0) {

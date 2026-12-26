@@ -98,17 +98,17 @@ def test_bspgen_accepts_a_group_and_describes_it(tmp_path):
     assert defines["DUNEOS_UART1_SHARED_ID"] == "0"
     assert defines["DUNEOS_I2C0_SHARED_ID"] == "0"
     assert defines["DUNEOS_SHARED_COUNT"] == "1"
-    assert '{ "grove", "uart1,i2c-0", 0, 2, (const int8_t[]){ 2, 1 } }' in header
+    assert '{ "grove", "ttyS1,i2c-0", 0, 2, (const int8_t[]){ 2, 1 } }' in header
     assert "CONFIG_DUNEOS_DRV_I2C=y" in (out / "sdkconfig.board").read_text(encoding="utf-8")
 
 
 def test_idle_pull_is_emitted_as_its_index():
     for pull, index in (("up", 1), ("down", 2), ("none", 0)):
         board = _board(pin_groups={"grove": {"idle_pull": pull}})
-        assert '{ "grove", "uart1,i2c-0", %d, 2,' % index in BSPGEN.generate(board)
+        assert '{ "grove", "ttyS1,i2c-0", %d, 2,' % index in BSPGEN.generate(board)
     board = _board(pin_groups={"grove": None})
     BSPGEN.validate(board, YAML)
-    assert '{ "grove", "uart1,i2c-0", 0, 2,' in BSPGEN.generate(board)
+    assert '{ "grove", "ttyS1,i2c-0", 0, 2,' in BSPGEN.generate(board)
 
 
 def test_a_board_without_groups_emits_none_of_it():
@@ -344,7 +344,7 @@ def test_the_cardputer_group_reaches_the_kernel_header(tmp_path):
     path, board = _cardputer()
     header = BSPGEN.generate(board)
     defines = _defines(header)
-    assert '{ "grove", "uart1,i2c-0", 0, 2, (const int8_t[]){ 2, 1 } }' in header
+    assert '{ "grove", "ttyS1,i2c-0", 0, 2, (const int8_t[]){ 2, 1 } }' in header
     assert defines["DUNEOS_UART1_SHARED_ID"] == defines["DUNEOS_I2C0_SHARED_ID"] == "0"
     BSPGEN.validate(board, path)
 
@@ -353,7 +353,7 @@ def test_board_facts_and_boardgen_accept_the_key():
     _, board = _cardputer()
     groups = board_facts.pin_groups(board)
     assert [g["name"] for g in groups] == ["grove"]
-    assert [m["node"] for m in groups[0]["members"]] == ["uart1", "i2c-0"]
+    assert [m["node"] for m in groups[0]["members"]] == ["ttyS1", "i2c-0"]
     assert groups[0]["pins"] == [2, 1]
     assert board_facts.pin_groups({"name": "x"}) == []
 
@@ -368,7 +368,7 @@ def test_a_function_outside_any_group_is_initialised_at_boot_as_before():
     uart = (kernel / "drv_uart.c").read_text(encoding="utf-8")
     assert re.search(r"#ifdef DUNEOS_UART1_SHARED_ID\s+\.open\s+= uart1_open,.*?#else\s+\.init\s+= uart1_init,",
                      uart, re.S)
-    assert re.search(r"\.name\s+= \"uart0\",\s+\.init\s+= uart0_init,", uart)
+    assert re.search(r"\.name\s+= \"ttyS0\",\s+\.init\s+= uart0_init,", uart)
     i2c = (kernel / "drv_i2c.c").read_text(encoding="utf-8")
     assert re.search(r"#ifndef DUNEOS_I2C0_SHARED_ID\s+i2c_bus_init\(\);\s+#endif\s+duneos_dev_register", i2c)
     pins = BSPGEN.generate({"name": "plain", "cpu": "esp32s3", "flash_size_mb": 8,
@@ -383,7 +383,7 @@ def test_the_board_script_parses_and_covers_the_runs():
     doc = yaml.safe_load(script.read_text(encoding="utf-8"))
     assert doc
     text = script.read_text(encoding="utf-8")
-    for needle in ("i2cdetect -y 0", "test_pinmux hold /dev/uart1", "test_pinmux open /dev/i2c-0",
+    for needle in ("i2cdetect -y 0", "test_pinmux hold /dev/ttyS1", "test_pinmux open /dev/i2c-0",
                    "radar > /dev/null 2>&1 &", "i2cscope > /dev/null 2>&1 &", "test_pinmux logic 1 2",
                    "test_pinmux cycle 50", "killall test_pinmux"):
         assert needle in text, needle

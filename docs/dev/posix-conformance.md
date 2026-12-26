@@ -869,5 +869,5 @@ in one call. Its status is in the table below.
 | `cfsetspeed` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
 | `tcdrain` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
 | `tcflush` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | provided | libdune |  |  |  | untested | untested |
-| `tcgetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | reports VMIN and VTIME as last set, but a read on /dev/uart* returns within 100 ms whatever they say | untested | untested |
+| `tcgetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | reports VMIN and VTIME as last set, but a read on /dev/ttyS* returns within 100 ms whatever they say | untested | untested |
 | `tcsetattr` | POSIX_DEVICE_SPECIFIC | EXT-TERMIOS | `termios.h` | partial | libdune |  |  | applies the line (rate, size, parity, stop bits); VMIN, VTIME and the c_oflag bits are stored, not acted on, and a read still returns within 100 ms. On the console a serial shell owns, ISIG with VINTR and NOFLSH, and ICRNL, are applied by the kernel; every other c_iflag and c_lflag bit is stored only | untested | untested |

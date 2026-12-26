@@ -1179,7 +1179,7 @@ test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_termios.c \
 	    $(DRV_DIR)/termios_dev.c $(ROOT)/libdune/src/libdune_termios.c -o $@
 
-# STOP-FORCE-01: the write of /dev/uart0 in pieces, from the shipped drv_uart.c.
+# STOP-FORCE-01: the write of /dev/ttyS0 in pieces, from the shipped drv_uart.c.
 TESTS += test_drv_uart
 
 # STOP-FORCE-01: the transmit wait of hal_ir.c, from the SHIPPED source over a model of the RMT driver.

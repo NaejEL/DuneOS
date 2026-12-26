@@ -151,5 +151,5 @@ def test_row_matching_follows_fs_perm():
     assert row_matches(rows, "spidev12.34")
     assert not row_matches(rows, "spi-1")
     assert not row_matches(rows, "spidev1")
-    assert not row_matches(rows, "uart0x")
+    assert not row_matches(rows, "ttyS0x")
     assert not row_matches(rows, "disp0")

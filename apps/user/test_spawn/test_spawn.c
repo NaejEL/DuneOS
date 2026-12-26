@@ -7,6 +7,7 @@
  *   test_spawn child long     print, sleep until killed
  *   test_spawn child flood    write 1500 bytes to fd 1, exit(0)
  *   test_spawn child crash    print, then fault
+ *   test_spawn child ill      an illegal instruction (Xtensa); `div` divides by zero
  *   test_spawn child stdin    read fd 0, print what it got
  *   test_spawn child env      print two environment variables
  *   test_spawn child io       write to fd 1 and read fd 0 (closed by its parent)
@@ -97,6 +98,17 @@ static int child_main(const char *mode)
         for (int sent = 0; sent < FLOOD_BYTES; sent += (int)sizeof(line))
             write(STDOUT_FILENO, line, sizeof(line));
         exit(0);
+    }
+#ifdef __XTENSA__
+    if (strcmp(mode, "ill") == 0) {
+        __asm__ volatile("ill");
+        exit(0);
+    }
+#endif
+    if (strcmp(mode, "div") == 0) {
+        volatile int zero = 0;
+        volatile int q = 1 / zero;
+        exit(q);
     }
     if (strcmp(mode, "crash") == 0) {
         child_line();
@@ -311,9 +323,18 @@ static void check_ends(void)
     waitpid(pid, &st, 0);
     check("a fault is WIFSIGNALED with SIGSEGV", WIFSIGNALED(st) && WTERMSIG(st) == SIGSEGV);
 
-    spawn_out("127", &pid, NULL, NULL);
+#ifdef __XTENSA__
+    spawn_out("ill", &pid, NULL, NULL);
     waitpid(pid, &st, 0);
-    check("exit(127) is WIFEXITED 127, not a crash", WIFEXITED(st) && WEXITSTATUS(st) == 127);
+    check("an illegal instruction is SIGILL", WIFSIGNALED(st) && WTERMSIG(st) == SIGILL);
+    spawn_out("div", &pid, NULL, NULL);
+    waitpid(pid, &st, 0);
+    check("a division by zero is SIGFPE", WIFSIGNALED(st) && WTERMSIG(st) == SIGFPE);
+#endif
+
+    spawn_out("139", &pid, NULL, NULL);
+    waitpid(pid, &st, 0);
+    check("exit(139) is WIFEXITED 139, not a crash", WIFEXITED(st) && WEXITSTATUS(st) == 139);
 
     spawn_out("long", &pid, NULL, NULL);
     usleep(SETTLE_US);

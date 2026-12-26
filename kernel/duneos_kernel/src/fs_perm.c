@@ -63,7 +63,7 @@ static bool named(const char *name, size_t len, const char *want)
 }
 
 /* Empty and "." components are skipped before matching: whether the VFS
- * would resolve "/dev/./uart0" or "/dev//uart0" to the UART is the VFS's
+ * would resolve "/dev/./ttyS0" or "/dev//ttyS0" to the UART is the VFS's
  * business, and the decision must not be the weaker of the two readings.
  * Only the first real component is matched, because ESP-IDF routes
  * "/dev/ttyGS0/x" to the ttyGS0 mount by prefix. */
@@ -89,7 +89,7 @@ static uint32_t dev_node_perm(const char *node)
     /* "uart" alone is ESP-IDF's "/dev/uart" mount ("/dev/uart/<N>"), and
      * "console", "secondary" and "cdcacm" are the console wires stdio_vfs.c
      * reaches through it or beside it. */
-    if (numbered(node, len, "uart") || numbered(node, len, "ttyGS") ||
+    if (numbered(node, len, "ttyS") || numbered(node, len, "ttyGS") ||
         named(node, len, "uart") || named(node, len, "usbserjtag") ||
         named(node, len, "console") || named(node, len, "secondary") ||
         named(node, len, "cdcacm"))        return DUNEOS_PERM_UART;

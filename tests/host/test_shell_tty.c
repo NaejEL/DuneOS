@@ -11,7 +11,7 @@
 #else
 #define SHELL_FULL 1
 #endif
-#define SHELL_TTY "/dev/uart0"
+#define SHELL_TTY "/dev/ttyS0"
 #include <fcntl.h>
 #include <ftw.h>
 #include <stdarg.h>

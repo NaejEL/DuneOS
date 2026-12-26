@@ -26,7 +26,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here; the `duneos_vfs_*` functions return 0 or `-errno`. |
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
-| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
+| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp` and `/run`. 16 files and directories, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
 | `klog.c` | Ring logger behind `/dev/kmsg` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
@@ -432,12 +432,13 @@ panic output survives the reboot the panic causes.
 
 ## tmpfs and devfs
 
-- **tmpfs** (`vfs_tmp.c`, mounted at `/tmp`) is a flat, RAM-backed, mutex-
-  guarded filesystem. Files are lists of 2 KiB chunks that grow on write
+- **tmpfs** (`vfs_tmp.c`, mounted at `/tmp` and `/run`) is a RAM-backed, mutex-
+  guarded filesystem of 16 entries, files and directories together, each holding its whole
+  path (under 64 characters), so a directory costs one entry and no other memory. Files are lists of 2 KiB chunks that grow on write
   without copying, refused with `ENOSPC` once a write would take the
   heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (except the first chunk of
-  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead); no
-  subdirectories, small limits (the MCU has no swap). It backs captured-app
+  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead);
+  small limits (the MCU has no swap). It backs captured-app
   stdout redirection among other things.
   `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`)
   cuts a file opened for writing back to `size`; the shell uses it to restore a

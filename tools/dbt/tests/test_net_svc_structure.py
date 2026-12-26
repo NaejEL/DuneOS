@@ -35,7 +35,7 @@ def tracked(pathspec):
 
 def test_abi_is_21_with_an_additive_comment():
     text = indexed(ABI_H)
-    assert re.search(r"#define DUNEOS_ABI_VERSION\s+22\b", text)
+    assert re.search(r"#define DUNEOS_ABI_VERSION\s+23\b", text)
     assert re.search(r"v21:.*duneos_wifi_ap_start", text, re.S)
     assert "Additive and backward-compatible" in text.split("v21:")[1].split("*/")[0]
 
