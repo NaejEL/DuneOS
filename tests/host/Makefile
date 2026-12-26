@@ -2072,7 +2072,10 @@ test_imu_mpu: test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9
 
 include bala.mk
 
-test: all
+# Expanded a second time, once the whole file is read: a suite added to TESTS further down is built too,
+# instead of running from a stale binary on a PC and being "not found" in a fresh checkout.
+.SECONDEXPANSION:
+test: all $$(TESTS)
 	@rc=0; \
 	for t in $(TESTS); do \
 		if [ "$$t" = test_osal_conformance_freertos ] || [ "$$t" = test_osal_conformance_faults_freertos ]; then \
