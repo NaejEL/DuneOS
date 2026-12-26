@@ -477,9 +477,15 @@ static void test_the_event_callback_gets_only_the_four_link_events(void)
     g.wifi_handler(NULL, WIFI_EVENT, WIFI_EVENT_STA_CONNECTED, NULL);
     g.wifi_handler(NULL, WIFI_EVENT, WIFI_EVENT_SCAN_DONE, &(wifi_event_sta_scan_done_t){ 0 });
     g.wifi_handler(NULL, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, NULL);
-    CHECK_INT(s_seen_n, 2);
+    g.wifi_handler(NULL, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED,
+                   &(wifi_event_sta_disconnected_t){ .reason = WIFI_REASON_ASSOC_LEAVE });
+    g.wifi_handler(NULL, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED,
+                   &(wifi_event_sta_disconnected_t){ .reason = WIFI_REASON_ASSOC_LEAVE + 1 });
+    CHECK_INT(s_seen_n, 4);
     CHECK_INT(s_seen[0], HAL_WIFI_EVENT_STA_CONNECTED);
     CHECK_INT(s_seen[1], HAL_WIFI_EVENT_STA_DISCONNECTED);
+    CHECK_INT(s_seen[2], HAL_WIFI_EVENT_STA_LEFT);
+    CHECK_INT(s_seen[3], HAL_WIFI_EVENT_STA_DISCONNECTED);
 }
 
 static void test_the_boot_log_says_what_the_slave_runs_against_the_pin(void)

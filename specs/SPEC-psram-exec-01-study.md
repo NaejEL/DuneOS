@@ -235,14 +235,14 @@ What turning it on by default would need:
 
 ## Default-on change (owner decision, 2026-12-15: "1. Oui")
 
-The owner made app code in PSRAM the default on the T-Embed, after MEM-01 merged. Mechanism: the new `board.yaml` key `psram_app_exec: true` (ESP32-S3 with PSRAM, validated by bspgen, emitted as `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` in `sdkconfig.board`), set in `boards/lilygo-t-embed-cc1101/board.yaml` only. The Kconfig default stays `n`; a raw Kconfig override stays refused, so the board key is the route. The opt-out is the key itself, or the A/B build `dbt flash kernel --no-psram-exec` (`sdkconfig.no-psram-exec`, `DUNEOS_NO_PSRAM_EXEC`, `build-<board>.no-psram-exec/` through `builddir.kernel_build_dir(board, "no-psram-exec")`). `--psram-exec` and `build-psram-exec/` no longer exist.
+The owner made app code in PSRAM the default on the T-Embed, after MEM-01 merged. Mechanism: the new `board.yaml` key `psram_app_exec: true` (ESP32-S3 with PSRAM, validated by bspgen, emitted as `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` in `sdkconfig.board`), set in `boards/lilygo-t-embed-cc1101/board.yaml` only. The Kconfig default stays `n`; a raw Kconfig override stays refused, so the board key is the route. The opt-out is the key itself, or the A/B build `dbt flash kernel --no-psram-exec` (`kconfig/sdkconfig.no-psram-exec`, `DUNEOS_NO_PSRAM_EXEC`, `build-<board>.no-psram-exec/` through `builddir.kernel_build_dir(board, "no-psram-exec")`). `--psram-exec` and `build-psram-exec/` no longer exist.
 
 Acceptance criteria of this change (all host-checkable; `tools/dbt/tests/test_psram_exec_kconfig.py`, `test_flash_kernel_psram_exec.py`):
 
 - [ ] **D1.** bspgen regenerated into `tmp_path` emits `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` for the T-Embed and never for any other board, the CardPuter (`CONFIG_SPIRAM=n`) included.
 - [ ] **D2.** bspgen refuses `psram_app_exec: true` without PSRAM or off `cpu: esp32s3`, and a non-boolean, each naming the key.
 - [ ] **D3.** `flash kernel` resolves `build-<board>/` with no overlay; `--no-psram-exec` resolves `build-<board>.no-psram-exec/`, sets the env var only for the call and passes the overlay to the stale-`sdkconfig` check; it refuses before any build on a board without the key.
-- [ ] **D4.** `sdkconfig.no-psram-exec` carries only `# CONFIG_DUNEOS_PSRAM_APP_EXEC is not set` and the root `CMakeLists.txt` appends it, env-gated, after the board fragment.
+- [ ] **D4.** `kconfig/sdkconfig.no-psram-exec` carries only `# CONFIG_DUNEOS_PSRAM_APP_EXEC is not set` and the root `CMakeLists.txt` appends it, env-gated, after the board fragment.
 - [ ] **D5.** `ram_budget.yaml` of the T-Embed has no IRAM exec pool figure (`exec_pool: null`, reason in `source`).
 - [ ] **D6.** ADR 057, `docs/dev/psram-app-exec.md`, `build-and-flash.md`, `kernel-internals.md`, `adding-a-board.md`, CHANGELOG and ROADMAP say the same thing.
 

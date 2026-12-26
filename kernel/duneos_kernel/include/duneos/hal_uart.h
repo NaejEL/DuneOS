@@ -4,7 +4,7 @@
  * DuneOS Hardware Interface — UART
  *
  * Pure-C API: no esp_err_t, no proprietary types.
- * The ESP-IDF implementation lives in arch/xtensa_esp32s3/hal/hal_uart.c.
+ * The implementation lives in arch/xtensa_esp32s3/hal/hal_uart.c (on hal/uart_ll.h).
  *
  * Returns: 0 / pointer on success; -1 / NULL on failure (sets errno).
  */
@@ -51,9 +51,30 @@ typedef struct {
  * cannot do (rts_cts on a port with no RTS/CTS pins routed). */
 int duneos_hal_uart_configure(duneos_hal_uart_t *h, const duneos_hal_uart_line_t *line);
 
+#ifdef CONFIG_DUNEOS_USB_COMMISSION
+/* The commissioning kernel's proof that a UART works with no wire on its pads: its receive signal
+ * is routed to its own TX pad, `n` (at most 256) bytes are sent and read back, and the receive pad
+ * is routed again. Returns the bytes that came back equal, -1 with errno on a port that has no raw pads. */
+int duneos_hal_uart_loop_proof(duneos_hal_uart_t *h, size_t n);
+#endif
+
 /* Drop what the receive side holds. */
 int duneos_hal_uart_flush_rx(duneos_hal_uart_t *h);
 
 /* Wait until the transmitter is idle, at most timeout_ms. -1 with errno
  * ETIMEDOUT when it is not. */
 int duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t timeout_ms);
+
+/* Write to the UART that carries ESP-IDF's console, as one piece that no other writer of the
+ * port can cut, with '\n' sent as the console's line ending. For the log: the kernel sends it
+ * here once the port is open and falls back to the console file while it is not. Returns the
+ * bytes taken, or -1 with errno ENODEV when no port opened with use_as_console is the console. */
+int duneos_hal_uart_console_write(const void *buf, size_t len);
+
+/* What ESP-IDF's console file does for a read of the console UART, served from this port's ring
+ * under its lock, with the line ending CONFIG_LIBC_STDIN_LINE_ENDING_* says. Blocks until a byte
+ * is there unless nonblock (then -1, EWOULDBLOCK). -1/ENODEV when no console port is open. */
+int duneos_hal_uart_console_read(void *buf, size_t len, bool nonblock);
+
+/* Waits up to timeout_ms for a byte on the console port: 1 readable, 0 timed out, -1/ENODEV. */
+int duneos_hal_uart_console_wait(uint32_t timeout_ms);

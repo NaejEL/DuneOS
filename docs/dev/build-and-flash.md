@@ -104,7 +104,7 @@ App code runs from PSRAM on a board whose `board.yaml` sets `psram_app_exec: tru
 `sdkconfig.board`, and the plain `flash kernel` builds it. Remove the key (or set it to
 `false`) and re-run bspgen to drop it for good. `--no-psram-exec` is the A/B build: it
 sets `DUNEOS_NO_PSRAM_EXEC=1`, which makes the root `CMakeLists.txt` append
-`sdkconfig.no-psram-exec` (the symbol off) after the board fragment, and builds and
+`kconfig/sdkconfig.no-psram-exec` (the symbol off) after the board fragment, and builds and
 flashes from its own `build-<board>.no-psram-exec/` and its `sdkconfig`, so the board's
 default build directory is never touched (combine it with `--build-only` or
 `--flash-only` as usual). It exits before any build on a board whose `board.yaml` does
@@ -112,6 +112,10 @@ not set `psram_app_exec: true`, and the default `flash kernel` clears a stray
 `DUNEOS_NO_PSRAM_EXEC` from the environment. A build directory configured before the key
 changed is refused by the stale-`sdkconfig` check; delete that directory once. See
 [App code in PSRAM](psram-app-exec.md).
+
+### Measurement and 240 MHz builds
+
+`flash kernel --measure` builds a kernel that measures itself (interrupt-off time per core, interrupt-to-task latency, idle time, flash stops) into `build-<board>.measure/`. `--cpu-trial 240` or `240dfs` (dynamic frequency) runs the CPU at 240 MHz instead of 160, into `build-<board>.cpu240/` or `.cpu240dfs/`; the two flags combine. `--measure-gpio PIN` names a free pad for the GPIO latency probe (none is chosen by default). Results are `measure:` lines in `/run/measure` after `echo dump > /tmp/measure.ctl`. These are test kernels: no profile, board file or release selects them, and they do not combine with `--net-tune` or `--no-psram-exec`.
 
 `flash kernel` and `system flash` share one port resolver
 (`tools/dbt/serial_ports.py`); both take `--port`. `system flash` also runs it once

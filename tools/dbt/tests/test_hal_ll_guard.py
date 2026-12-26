@@ -12,6 +12,8 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 THIN_LAYER = "arch/xtensa_esp32s3/hal/ll_idf.h"
+# ll_pad.h is the pad half of the thin layer: only ll_idf.h includes it (test_the_pad_half_is_reached_only_through_the_thin_layer).
+THIN_LAYER_PART = "arch/xtensa_esp32s3/hal/ll_pad.h"
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
 USES_THIN_LAYER = re.compile(r'#\s*include\s*"ll_idf\.h"')
 
@@ -33,7 +35,7 @@ def blobs_under(prefix: str) -> dict[str, str]:
 
 def files_without_the_layer(files: dict[str, str]) -> list[str]:
     return sorted(p for p, t in files.items()
-                  if p != THIN_LAYER and LL_INCLUDE.search(t) and not USES_THIN_LAYER.search(t))
+                  if p not in (THIN_LAYER, THIN_LAYER_PART) and LL_INCLUDE.search(t) and not USES_THIN_LAYER.search(t))
 
 
 def test_a_file_with_an_ll_include_and_no_thin_layer_is_named():
@@ -58,3 +60,11 @@ def test_the_thin_layer_refuses_any_esp_idf_version_but_the_pinned_one():
 
 def test_every_arch_file_that_includes_an_ll_header_includes_the_thin_layer():
     assert files_without_the_layer(blobs_under("arch")) == []
+
+
+def test_the_pad_half_is_reached_only_through_the_thin_layer():
+    files = blobs_under("arch")
+    assert re.search(r'#\s*include\s*"ll_pad\.h"', files[THIN_LAYER])
+    including = sorted(p for p, t in files.items()
+                       if p not in (THIN_LAYER, THIN_LAYER_PART) and re.search(r'#\s*include\s*"ll_pad\.h"', t))
+    assert including == []

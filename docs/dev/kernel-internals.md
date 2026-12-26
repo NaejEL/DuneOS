@@ -227,8 +227,8 @@ the shell. The fix is a `setjmp` checkpoint the loader installs before
 true, `longjmp`s back through `captured_longjmp()` instead of deleting the task.
 Captured runs therefore keep three contracts (no `pthread_create` — the
 kernel returns `EPERM`; malloc is served from one fixed pool lent to the shell for
-the run and reset when it ends; close what you open — leaked fds are closed at run end, `opendir`
-handles are not tracked). A shell command does not run under them any more:
+the run and reset when it ends; close what you open — leaked fds and directory handles are closed
+at run end). A shell command does not run under them any more:
 it is spawned, with threads allowed.
 
 ### Software WDT and crash recovery

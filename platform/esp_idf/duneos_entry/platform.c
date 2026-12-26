@@ -18,6 +18,7 @@
 #endif
 
 #include "esp_log.h"
+#include "duneos/hal_uart.h"
 #include "duneos/klog.h"
 #include "console_log.h"
 #include "vfs_esp.h"
@@ -28,8 +29,12 @@ static int log_open(const char *path, int flags)
     return h < 0 ? -EIO : h;
 }
 
+/* A UART console takes the log through the port's own writer once it is open, so that a line is
+ * never cut by a shell write; before that, and on every other console, through the console file. */
 static ssize_t log_write(int handle, const void *buf, size_t n)
 {
+    int rc = duneos_hal_uart_console_write(buf, n);
+    if (rc >= 0) return rc;
     return __real__write_r(__getreent(), handle, buf, n);
 }
 

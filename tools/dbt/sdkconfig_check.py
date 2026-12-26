@@ -101,7 +101,7 @@ def default_sources(board: str, extra_sources=()) -> list:
     """The SDKCONFIG_DEFAULTS list CMakeLists.txt builds, in its order.
 
     `extra_sources` are the opt-in overlays CMakeLists.txt appends after the
-    board fragment (sdkconfig.no-psram-exec), named by the caller that enables them.
+    board fragment (kconfig/sdkconfig.no-psram-exec), named by the caller that enables them.
     """
     return [DUNEOS_ROOT / "sdkconfig.defaults",
             DUNEOS_ROOT / "boards" / board / "sdkconfig.board",

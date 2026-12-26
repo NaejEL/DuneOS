@@ -104,9 +104,11 @@ Known gaps, by design: a `fopen` an app makes through its own libc does not pass
 boot-time read of `/sd/init.yaml` closes before any app runs; fds the supervisor closes for a
 dying app skip `close` and are dropped at the next check by an `fcntl(F_GETFL)` probe, where
 only `EBADF` means closed (the FAT backend answers `F_GETFD` with `EINVAL` on an open fd, so any
-other errno keeps the fd counted). Directory handles are not tracked per app slot (the
-supervisor's masks cover fds only): an `opendir` leaked by a dead or killed app keeps the count
-raised, and blocks an eject, until reboot.
+other errno keeps the fd counted). A directory handle is tagged with the app instance that opened it
+(threads included) in the VFS directory table: an `opendir` left open by an app that exits, is
+stopped, killed or crashes, or by a captured run, is closed when the instance ends, which also
+releases its SD hold, with one log line. Handles the kernel opens for itself carry no owner and are
+never reaped.
 Format: when the remount at the end of `duneos_fat_format` fails, the volume is torn down there
 (drive released, `FATFS` freed) and `vfs.c` releases the card, so a failed format leaves nothing
 behind. `esp_vfs_fat_sdcard_format`, which it replaced, freed the card but left a dangling mount

@@ -18,14 +18,14 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
-           test_ble_probe_model test_ir_encode test_ir_file test_sub_file test_sub_capture \
+           test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3 test_usb_touch test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3  test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
            test_stack_stash test_thread_reg test_lazy_sync test_tmpfs_readdir test_shell_run_path test_liveness test_idle_guard \
-           test_msc_guard test_mtp test_sd_admin test_sd_wake test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
+           test_msc_guard test_mtp test_sd_admin test_sd_wake test_sd_lostwrite test_sd_cli test_i2c_cli test_i2c_tools test_gpio_tools test_icon_svg test_icon_render test_iconcache_scan \
            test_prefs test_ui_theme_pref test_ui_wallpaper \
            test_settime test_sntp test_backlight_level test_backlight_pref test_backlight_dsi_order \
            test_board_info test_flash_boot test_input_prefs test_shell_bg test_shell_bg_sh test_shellpipe test_kill_cli test_idle_cli test_exec_pool test_exec_pool_single \
@@ -35,6 +35,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_shell_exec_args test_shell_complete test_shell_complete_sh test_shell_script test_shell_script_full test_shell_handoff test_shell_handoff_full test_shell_jobs test_tmpfs_control test_bin_noargs test_bin_close\
            test_twdt_report test_gfx_band test_klog_ring \
            test_tone_ui test_ui_icon_cache test_ui_carousel_dirty test_dlog test_ui_cache_cfg test_gfx_backends test_shot test_libdisp test_wifi_netif test_netdev test_netdev_layout test_lwip_dhcps test_netdev_ifconfig test_drv_wifi test_drv_wifi_board test_wifi_ap test_httpd test_psk_file test_wifi_hosted test_raw80211 test_gfx_alpha test_gfx_wide test_gfx_font_pin test_image_dr test_ui_hint test_ui_statusbar test_poll_shim test_libdune_str test_vfs_mount test_vfs_fdtable test_vfs_wait test_vfs_dispatch test_vfs_socket test_vfs_devfs test_vfs_lfs test_vfs_fat_map test_spidev_abi test_spidev_msg test_termios test_boot_core test_vfs_console test_boot_core_hold_low test_ip5306 test_posix_time test_posix_keys test_api_layout test_posix_env test_posix_envfn test_posix_signal test_spawn_status test_spawn_args test_spawn_actions test_libdune_net test_init_after test_radar_pace test_radar_hint test_edit_buf test_edit_save test_reloc_riscv test_companion test_fwupd test_fwupd_hash posix_suite/test_psx_harness test_auth
+
+# MEASURE-01
+TESTS += test_measure
 
 # BENCH-FIX-01
 TESTS += test_settings_menu test_net_exclusive test_exec_replay
@@ -68,7 +71,28 @@ TESTS += test_share_path
 TESTS += test_pinmux test_drv_i2c_ungrouped
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
-TESTS += test_hal_ll_pwm
+TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
+
+# HAL-LL-01 LL-5: the I2C transfer engine of hal_i2c.c (ll_i2c_xfer.h), the shipped text, against a
+# register-level fake of the I2C block, once per chip shape
+TESTS += test_hal_ll_i2c_esp32 test_hal_ll_i2c_s3 test_hal_ll_i2c_p4
+
+# HAL-LL-01 LL-7: the shipped hal_gpio.c, staged so that its quoted includes reach ll_gpio_fake/,
+# against a recording fake of the GPIO block on the three chip layouts
+GPIO_HAL    := $(ROOT)/arch/xtensa_esp32s3/hal
+GPIO_CHIPS  := esp32 esp32s3 esp32p4
+TESTS += $(addprefix test_hal_ll_gpio_,$(GPIO_CHIPS))
+
+gpio_stage/hal_gpio.c: $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h
+	mkdir -p gpio_stage
+	cp $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h gpio_stage/
+
+test_hal_ll_gpio_esp32: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
+test_hal_ll_gpio_esp32s3: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32S3 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
+test_hal_ll_gpio_esp32p4: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -DFAKE_ESP32P4 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
 
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
@@ -783,6 +807,44 @@ test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
 test_hal_ll_pwm: test_hal_ll_pwm.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_pwm_div.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/arch/xtensa_esp32s3/hal test_hal_ll_pwm.c -o $@
 
+HAL_LL_I2C_DEPS := test_hal_ll_i2c.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_i2c_xfer.h \
+                   fake_i2c/hal/i2c_ll.h fake_i2c/hal/i2c_types.h fake_i2c/soc/soc_caps.h tassert.h
+test_hal_ll_i2c_esp32: $(HAL_LL_I2C_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_ESP32 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
+test_hal_ll_i2c_s3: $(HAL_LL_I2C_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_S3 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
+test_hal_ll_i2c_p4: $(HAL_LL_I2C_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_P4 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
+
+# HAL-LL-01 LL-6: the shipped hal_uart.c against a register-level model of the UART block. It is
+# compiled from a copy placed in its own directory, so that its quoted include of ll_idf.h finds
+# the stand-in of stubs_uart_ll/ and not the real header next to it.
+UARTLL_BUILD := build_hal_ll_uart
+UARTLL_SRC   := $(ROOT)/arch/xtensa_esp32s3/hal/hal_uart.c
+$(UARTLL_BUILD)/hal_uart_under_test.c: $(UARTLL_SRC)
+	mkdir -p $(UARTLL_BUILD)
+	cp $< $@
+test_hal_ll_uart: test_hal_ll_uart.c $(UARTLL_BUILD)/hal_uart_under_test.c $(KSRC)/osal_pthread.c \
+                  $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/*.h) $(KINC)/duneos/hal_uart.h \
+                  $(ROOT)/arch/xtensa_esp32s3/hal/ll_pad.h $(KINC)/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_uart_ll -I$(UARTLL_BUILD) -I$(ROOT)/arch/xtensa_esp32s3/hal -I$(KINC) test_hal_ll_uart.c \
+	    $(KSRC)/osal_pthread.c -o $@
+
+# The pad calls of the HAL files (ll_pad.h) over the stub pad LL of stubs_uart_ll, with the ESP32-P4
+# USB-bit model: nothing may write a USB controller's bit on GPIO24-27 while the PHYs are swapped.
+TESTS += test_hal_ll_pad
+test_hal_ll_pad: test_hal_ll_pad.c $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/*.h) \
+                 $(ROOT)/arch/xtensa_esp32s3/hal/ll_pad.h $(KINC)/duneos/hal_usb.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_uart_ll -I$(ROOT)/arch/xtensa_esp32s3/hal -I$(KINC) test_hal_ll_pad.c -o $@
+
+# The console passthrough of the ESP-IDF platform entry, #included as shipped over fakes of the
+# libc originals and of the HAL's console calls (stubs_vfs_esp/ stands in for sdkconfig.h, reent.h).
+test_vfs_esp_console: test_vfs_esp_console.c $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.c \
+                      $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.h $(KINC)/duneos/hal_uart.h \
+                      $(wildcard stubs_vfs_esp/*.h) tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Istubs_vfs_esp -I$(ROOT)/platform/esp_idf/duneos_entry \
+	    -I$(KINC) test_vfs_esp_console.c -o $@
+
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
 # real host OSAL: `ls /tmp` must list every file, and two open streams must not
@@ -958,13 +1020,15 @@ test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/std
 test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
 
-# BLE-01: the measurement probe's state sequencing and result record, from the
-# SHIPPED source. -Werror here is what keeps ble_probe_model.c free of ESP-IDF,
-# so only ble_probe.c touches the BT stack.
 DIAG_DIR := $(KSRC)/diag
-test_ble_probe_model: test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c \
-                      $(DIAG_DIR)/ble_probe_model.h tassert.h
-	$(CC) $(CFLAGS) -I$(DIAG_DIR) test_ble_probe_model.c $(DIAG_DIR)/ble_probe_model.c -o $@
+
+# MEASURE-01: histogram percentiles, interrupt-off run tracking and the report lines, from the
+# SHIPPED sources. -Werror keeps them free of ESP-IDF; only measure.c touches the SDK.
+MEASURE_SRC := $(DIAG_DIR)/measure_hist.c $(DIAG_DIR)/measure_irq.c $(DIAG_DIR)/measure_fmt.c \
+               $(DIAG_DIR)/measure_sched.c
+test_measure: test_measure.c measure_golden.h $(MEASURE_SRC) $(DIAG_DIR)/measure_hist.h \
+              $(DIAG_DIR)/measure_irq.h $(DIAG_DIR)/measure_fmt.h $(DIAG_DIR)/measure_sched.h tassert.h
+	$(CC) $(CFLAGS) -I$(DIAG_DIR) test_measure.c $(MEASURE_SRC) -o $@
 
 # AUDIO-01: /dev/dsp's OSS negotiation, from the SHIPPED kernel source. -Werror
 # here is what keeps pcm_params.c free of ESP-IDF and FreeRTOS.
@@ -1642,6 +1706,10 @@ test_sd_admin: test_sd_admin.c $(KSRC)/sd_admin.c $(KINC)/duneos/sd_admin.h \
 test_sd_wake: test_sd_wake.c $(KSRC)/sd_wake.c $(KINC)/duneos/sd_wake.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_wake.c $(KSRC)/sd_wake.c -o $@
 
+# A failed CMD25 is not acknowledged: ESP-IDF's replayed sequence over the shipped header.
+test_sd_lostwrite: test_sd_lostwrite.c $(KINC)/duneos/sd_lostwrite.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_lostwrite.c -o $@
+
 # SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
 # SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.
 SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
@@ -2005,7 +2073,10 @@ test_imu_mpu: test_imu_mpu.c $(ROOT)/sdk/sensor/imu.c $(ROOT)/sdk/sensor/libmpu9
 include bala.mk
 include sched/*.mk
 
-test: all
+# Expanded a second time, once the whole file is read: a suite added to TESTS further down is built too,
+# instead of running from a stale binary on a PC and being "not found" in a fresh checkout.
+.SECONDEXPANSION:
+test: all $$(TESTS)
 	@rc=0; \
 	for t in $(TESTS); do \
 		if [ "$$t" = test_osal_conformance_freertos ] || [ "$$t" = test_osal_conformance_faults_freertos ]; then \
@@ -2048,7 +2119,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -rf posix_suite/scratch
+	rm -rf posix_suite/scratch gpio_stage $(UARTLL_BUILD)
 	rm -f frt_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
