@@ -1,0 +1,66 @@
+# The component `freertos` of the images that run on DuneOS's own scheduler: it takes the place of ESP-IDF's, with the
+# same headers, and compiles no line of FreeRTOS's kernel. In the build only when platform/esp_idf/setup.cmake adds
+# this directory (dbt flash kernel --sched dsched).
+idf_build_get_property(non_os_build NON_OS_BUILD)
+if(non_os_build)
+    idf_component_register()
+    return()
+endif()
+
+get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../.." ABSOLUTE)
+set(IDF_RTOS "$ENV{IDF_PATH}/components/freertos")
+set(SCHED "${ROOT}/lib/sched")
+set(LX7 "${ROOT}/arch/xtensa_lx7/sched")
+set(S3 "${ROOT}/arch/xtensa_esp32s3/sched")
+
+idf_component_register(
+    SRCS
+        "boot_guard.c"
+        "boot_guard_s3.c"
+        "rtos_port.c"
+        "rtos_port_asm.S"
+        "rtos_queue.c"
+        "rtos_task.c"
+        "${ROOT}/kernel/duneos_kernel/src/osal_dsched.c"
+        "${SCHED}/dsched.c"
+        "${SCHED}/dsched_class.c"
+        "${SCHED}/dsched_service.c"
+        "${SCHED}/dsched_sync.c"
+        "${SCHED}/dsched_timer.c"
+        "${LX7}/dsched_port_xtensa.c"
+        "${LX7}/dsched_vectors_xtensa.S"
+        "${ROOT}/arch/rp2350/sched/dsched_ticket_lock.c"
+        "${S3}/dsched_esp32s3.c"
+        # ESP-IDF's own start of the application and its allocator for the kernel's objects.
+        "${IDF_RTOS}/app_startup.c"
+        "${IDF_RTOS}/heap_idf.c"
+    INCLUDE_DIRS
+        "include"
+        "${SCHED}/include"
+        "${LX7}/include"
+        "${S3}/include"
+        "${IDF_RTOS}/config/include"
+        "${IDF_RTOS}/config/include/freertos"
+        "${IDF_RTOS}/config/xtensa/include"
+        "${IDF_RTOS}/FreeRTOS-Kernel/include"
+        "${IDF_RTOS}/FreeRTOS-Kernel/portable/xtensa/include"
+        "${IDF_RTOS}/FreeRTOS-Kernel/portable/xtensa/include/freertos"
+        "${IDF_RTOS}/esp_additions/include"
+    PRIV_INCLUDE_DIRS
+        "${ROOT}/kernel/duneos_kernel/include/duneos/backend/esp_idf_dsched"
+        "${ROOT}/kernel/duneos_kernel/include"
+        "${SCHED}"
+        "${LX7}"
+        "${S3}"
+        "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos"
+    LDFRAGMENTS "linker.lf"
+    PRIV_REQUIRES esp_hal_systimer
+)
+idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
+
+target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_CHAIN)
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-u app_main")
+foreach(_sym esp_intr_alloc esp_intr_alloc_bind esp_intr_alloc_intrstatus esp_intr_alloc_intrstatus_bind
+             esp_intr_alloc_info)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+endforeach()

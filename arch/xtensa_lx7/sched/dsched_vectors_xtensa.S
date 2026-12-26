@@ -6,6 +6,9 @@
  * switches nothing spills nothing: all windows go to the task's stack only when the task is switched out.
  *
  * MISC0 holds this core's dsched_xtensa_cpu_t; MISC1 to MISC3 belong to the fatal path.
+ *
+ * With DSCHED_XTENSA_CHAIN an SDK's own vectors answer everything the port does not: other exceptions, levels 2 and up.
+ * They are entered as the hardware would enter them, with a0 as it was.
  */
 #include <xtensa/config/core-isa.h>
 
@@ -408,16 +411,20 @@ overflow:
     mov     a3, a6
     j       load
 
-/* void dsched_xtensa_enter(dsched_xtensa_cpu_t *cpu, void *frame): the first task of a core. */
+/* void dsched_xtensa_enter(dsched_xtensa_cpu_t *cpu, void *frame, volatile unsigned *left): the first task of a core.
+ * `left`, if any, becomes 1 once nothing reads the stack of the caller any more. */
     .global dsched_xtensa_enter
     .type   dsched_xtensa_enter, @function
     .align  4
 dsched_xtensa_enter:
     entry   a1, 32
-    drop_windows a4
-    handler_ps a4
-    movi    a4, 1
-    slli    a4, a4, 31
+    drop_windows a5
+    handler_ps a5
+    movi    a5, 1
+    beqz    a4, 1f
+    memw
+    s32i    a5, a4, 0
+1:  slli    a4, a5, 31
     wsr.dbreakc0 a4
     j       load
 
@@ -506,6 +513,24 @@ debug:
 
 /* --- The end ---------------------------------------------------------------------------------------------------- */
 
+#ifdef DSCHED_XTENSA_CHAIN
+    .macro  chain name, vector, save
+\name:
+    rsr.\save a0
+    j       \vector
+    .endm
+
+    chain   fatal_user, _UserExceptionVector, excsave1
+    /* A fault in a handler goes the same way, so that its cause is reported. */
+    chain   fatal_kernel, _UserExceptionVector, excsave1
+    chain   double, _DoubleExceptionVector, excsave1
+    chain   level2, _Level2Vector, excsave2
+    chain   level3, _Level3Vector, excsave3
+    chain   level4, _Level4Vector, excsave4
+    chain   level5, _Level5Vector, excsave5
+    chain   level6, _DebugExceptionVector, excsave6
+    chain   level7, _NMIExceptionVector, excsave7
+#else
     .macro  fatal_entry name, kind, epc, eps, save
 \name:
     wsr.misc1 a1
@@ -568,3 +593,4 @@ fatal:
     addi    a6, a2, DSCHED_XT_C_FAULT
     movi    a4, dsched_xtensa_fatal
     callx4  a4
+#endif

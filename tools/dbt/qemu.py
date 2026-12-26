@@ -983,7 +983,7 @@ def _scoped_overlay_env(fn):
 
 @_scoped_overlay_env
 def cmd_qemu(args) -> None:
-    from .kernel import CONFORMANCE_OVERLAY, CONFORMANCE_VARIANT
+    from .kernel import CONFORMANCE_OVERLAY, CONFORMANCE_VARIANT, SCHED_OVERLAY
     from .setup import run_bspgen
     from .toolchain import get_board_plugin
 
@@ -1020,8 +1020,10 @@ def cmd_qemu(args) -> None:
     else:
         payloads = PAYLOADS
 
-    build_dir = Path(getattr(args, "build_dir", None) or
-                     kernel_build_dir(board, CONFORMANCE_VARIANT if conformance else None))
+    dsched = getattr(args, "sched", None) == "dsched"
+    variant = "-".join((["dsched"] if dsched else []) + ([CONFORMANCE_VARIANT] if conformance else []))
+    overlays = [DUNEOS_ROOT / o for o, on in ((CONFORMANCE_OVERLAY, conformance), (SCHED_OVERLAY, dsched)) if on]
+    build_dir = Path(getattr(args, "build_dir", None) or kernel_build_dir(board, variant or None))
     if not build_dir.is_absolute():
         build_dir = DUNEOS_ROOT / build_dir
     timeout_s = float(getattr(args, "timeout", DEFAULT_TIMEOUT_S))
@@ -1071,8 +1073,8 @@ def cmd_qemu(args) -> None:
         stale = getattr(plugin, "stale_build_problem", lambda *a: "")(build_dir, sdkconfig)
         if stale:
             sys.exit(f"ERROR: {stale}")
-        if conformance:
-            enforce_sdkconfig(board, sdkconfig, extra_sources=[DUNEOS_ROOT / CONFORMANCE_OVERLAY])
+        if overlays:
+            enforce_sdkconfig(board, sdkconfig, extra_sources=overlays)
         else:
             enforce_sdkconfig(board, sdkconfig)
 
@@ -1084,6 +1086,9 @@ def cmd_qemu(args) -> None:
         if rc != 0:
             _board_file_changed_under_run(active)
             sys.exit(EXIT_BUILD)
+        if dsched:
+            from .kernel import enforce_dsched_image
+            enforce_dsched_image(build_dir, plugin)
 
         if not conformance:
             _build_payloads(payloads, plugin, arch, cpu, board_cfg)

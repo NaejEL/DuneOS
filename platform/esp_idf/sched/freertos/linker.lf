@@ -1,0 +1,15 @@
+# The scheduler runs from internal RAM: an interrupt may wake a task while a flash write has the caches off. What only a
+# task calls, with the caches on, goes to flash. tools/dbt/iramcheck.py follows the calls in each image and refuses one
+# that leaves internal RAM.
+[mapping:freertos_dsched]
+archive: libfreertos.a
+entries:
+    * (default)
+    dsched (noflash)
+    dsched_class (noflash)
+    dsched_service (noflash)
+    dsched_sync (noflash)
+    dsched_timer (noflash)
+    dsched_port_xtensa (noflash)
+    dsched_ticket_lock (noflash)
+    dsched_esp32s3 (noflash)

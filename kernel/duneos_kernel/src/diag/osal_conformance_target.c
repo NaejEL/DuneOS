@@ -11,6 +11,7 @@
  * a reflash, not for use.
  */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -25,23 +26,37 @@
 
 #include "osal_conformance.h"
 
+#ifdef CONFIG_DUNEOS_NET
+#include "duneos/hal_lwip.h"
+#include "lwip/tcpip.h"
+#endif
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+#include "tusb.h"
+#include "device/usbd_pvt.h"
+#endif
+
 #define TAG "osal_conf"
 #define RUNNER_STACK_BYTES 8192
 #define RUNNER_PRIORITY    5
 
 #define DONE_MARK "OSAL-CONFORMANCE-DONE"
 
+#ifdef OSAL_BACKEND_DSCHED
+#define PROBE(name) osal_dsched_ ## name
+#else
+#define PROBE(name) osal_freertos_ ## name
 unsigned osal_freertos_task_sem_released(void);
 bool osal_freertos_stack_overflow_dispatch(osal_task_t task, const char *name);
+#endif
 
 unsigned osal_conf_task_sem_released(void)
 {
-    return osal_freertos_task_sem_released();
+    return PROBE(task_sem_released)();
 }
 
 bool osal_conf_overflow_dispatch(osal_task_t task, const char *name)
 {
-    return osal_freertos_stack_overflow_dispatch(task, name);
+    return PROBE(stack_overflow_dispatch)(task, name);
 }
 
 bool osal_conf_mutex_inherits(void)
@@ -49,7 +64,8 @@ bool osal_conf_mutex_inherits(void)
     return true;
 }
 
-#if OSAL_NUM_CORES > 1
+/* The faults are seeded in the FreeRTOS backend; the scheduler core has its own (tests/host/sched/mutants). */
+#if OSAL_NUM_CORES > 1 && !defined(OSAL_BACKEND_DSCHED)
 #define FAULT_MARK "OSAL-CONFORMANCE-FAULT"
 extern volatile bool osal_freertos_diag_boost_yield;
 extern volatile bool osal_freertos_diag_delete_stops_first;
@@ -244,6 +260,82 @@ static bool delete_fault_caught(void)
 }
 #endif
 
+/* --- errno, one per task, whoever made the task ------------------------------------------------ *
+ * The C library keeps errno in thread-local storage, which the scheduler's port lays out in each stack. The probe runs
+ * inside the real tasks: this one, one of the kernel's, lwIP's and TinyUSB's where the image has them. */
+
+typedef struct {
+    const char *who;
+    int        *at;          /* the task's own errno */
+    uintptr_t   sp, stack;
+    int         kept;        /* what it reads after the other tasks wrote theirs */
+    osal_sem_t  done;
+} errno_probe_t;
+
+static void errno_look(void *arg)
+{
+    errno_probe_t *p = arg;
+    p->at = &errno;
+    p->sp = (uintptr_t)__builtin_frame_address(0);
+    p->stack = osal_task_stack_start(NULL);
+    osal_sem_give(p->done);
+}
+
+static void errno_task(void *arg)
+{
+    errno_probe_t *p = arg;
+    errno = 77;
+    errno_look(p);
+    osal_delay_ms(100);
+    p->kept = errno;
+    osal_sem_give(p->done);
+    osal_task_delete(NULL);
+}
+
+static bool errno_is_per_task(void)
+{
+    errno_probe_t p[4] = { { .who = "this task" }, { .who = "a kernel task" }, { .who = "lwIP's" },
+                           { .who = "TinyUSB's" } };
+    unsigned seen = 0;
+    bool ok = true;
+    osal_sem_t done = osal_sem_create_counting(8, 0);
+    for (unsigned i = 0; i < 4u; i++) {
+        p[i].done = done;
+    }
+    errno_look(&p[0]);
+    osal_sem_take(done, 1000);
+    errno = 55;
+    const osal_task_config_t cfg = { .name = "errno", .func = errno_task, .arg = &p[1], .stack_size = 3072,
+                                     .priority = RUNNER_PRIORITY, .core_id = OSAL_NUM_CORES - 1 };
+    ok = osal_task_create(&cfg, NULL) == 0 && osal_sem_take(done, 1000) == 0;
+#ifdef CONFIG_DUNEOS_NET
+    ok = hal_lwip_start() == 0 && tcpip_callback(errno_look, &p[2]) == ERR_OK && osal_sem_take(done, 1000) == 0 && ok;
+#endif
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+    usbd_defer_func(errno_look, &p[3], false);
+    ok = osal_sem_take(done, 1000) == 0 && ok;
+#endif
+    ok = osal_sem_take(done, 1000) == 0 && p[1].kept == 77 && errno == 55 && ok;
+    for (unsigned i = 0; i < 4u; i++) {
+        if (p[i].at == NULL) {
+            continue;
+        }
+        /* In its own stack, above the frame that looked, and nobody else's. */
+        bool own = (uintptr_t)p[i].at > p[i].sp && (uintptr_t)p[i].at < p[i].sp + 8192u && p[i].sp > p[i].stack;
+        for (unsigned j = 0; j < i; j++) {
+            own = own && p[j].at != p[i].at;
+        }
+        klog_i(TAG, "errno of %s: %p, stack from %p: %s", p[i].who, (void *)p[i].at, (void *)p[i].stack,
+               own ? "its own" : "WRONG");
+        ok = ok && own;
+        seen++;
+    }
+    osal_sem_destroy(done);
+    klog_i(TAG, "OSAL-CONFORMANCE-ERRNO tasks=%u %s", seen, ok ? "PASS" : "FAIL");
+    printf("OSAL-CONFORMANCE-ERRNO tasks=%u %s\n", seen, ok ? "PASS" : "FAIL");
+    return ok;
+}
+
 static void to_klog(const char *line)
 {
     klog_i(TAG, "%s", line);
@@ -268,7 +360,7 @@ static void runner_task(void *arg)
 #endif
     bool boost_caught = boost_fault_caught();
     bool delete_caught = delete_fault_caught();
-    if (!boost_caught || !delete_caught) {
+    if (!errno_is_per_task() || !boost_caught || !delete_caught) {
         rc = 1;
     }
     char last[96];

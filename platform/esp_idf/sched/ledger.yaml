@@ -1,0 +1,73 @@
+# What still calls FreeRTOS in an image that runs on DuneOS's own scheduler (dbt flash kernel --sched dsched), library by
+# library: the calls of its API that the adapter of this directory answers, and what replaces them. The adapter is
+# scaffolding: it goes when this list is empty. Each build prints the count and refuses a call that is not here
+# (tools/dbt/rtos_ledger.py), so a line may only be removed, with the caller it stood for.
+callers:
+  libduneos_kernel.a:
+    replaced_by: "spinlock and task names of the kernel's own: the OSAL's spinlock (needs every critical section of ESP-IDF gone, because sections nest across it), the watchdog record on dsched"
+    calls: [pcTaskGetName, uxTaskPriorityGetFromISR, vPortExitCritical, xPortEnterCriticalTimeout,
+            xTaskGetCurrentTaskHandleForCore]
+  libesp_driver_gpio.a:
+    replaced_by: "goes with the last ESP-IDF driver that takes pins through it"
+    calls: [vPortExitCritical, xPortEnterCriticalTimeout]
+  libesp_driver_uart.a:
+    replaced_by: "goes with ESP-IDF's console"
+    calls: [vPortExitCritical, xPortEnterCriticalTimeout]
+  libesp_hw_support.a:
+    replaced_by: "interrupt allocation, clock and reset gates: DuneOS's own, last of the drivers"
+    calls: [vPortExitCritical, xPortEnterCriticalTimeout, xPortInIsrContext, xTaskGetCoreID]
+  libesp_libc.a:
+    replaced_by: "the C library's locks and vTaskDelay over dsched, as in kernel/duneos_posix"
+    calls: [_frxt_setup_switch, vPortExitCritical, vQueueDelete, vTaskDelay, xPortEnterCriticalTimeout,
+            xPortInIsrContext, xQueueCreateMutex, xQueueCreateMutexStatic, xQueueGenericSend,
+            xQueueGetMutexHolder, xQueueGiveFromISR, xQueueGiveMutexRecursive, xQueueReceiveFromISR,
+            xQueueSemaphoreTake, xQueueTakeMutexRecursive, xTaskGetSchedulerState]
+  libesp_mm.a:
+    replaced_by: "cache maintenance on cache_ll"
+    calls: [vPortExitCritical, xPortEnterCriticalTimeout, xPortInIsrContext]
+  libesp_ringbuf.a:
+    replaced_by: "goes with the USB serial/JTAG driver, its only caller"
+    calls: [vPortExitCritical, vTaskInternalSetTimeOutState, vTaskPlaceOnEventList, xPortEnterCriticalTimeout,
+            xTaskCheckForTimeOut, xTaskRemoveFromEventList]
+  libesp_system.a:
+    replaced_by: "inter-core call, task watchdog, start-up: DuneOS's own"
+    calls: [_frxt_setup_switch, esp_startup_start_app, esp_startup_start_app_other_cores, pcTaskGetName,
+            ulTaskGenericNotifyTake, vPortExitCritical, vTaskGenericNotifyGiveFromISR, vTaskGetSnapshot,
+            vTaskSuspendAll, xPortEnterCriticalTimeout, xPortInIsrContext, xPortInterruptedFromISRContext,
+            xQueueCreateMutexStatic, xQueueGenericCreateStatic, xQueueGenericSend, xQueueSemaphoreTake,
+            xTaskCreatePinnedToCore, xTaskGenericNotify, xTaskGetCoreID, xTaskGetCurrentTaskHandle,
+            xTaskGetCurrentTaskHandleForCore, xTaskGetIdleTaskHandleForCore, xTaskGetSchedulerState]
+  libesp_timer.a:
+    replaced_by: "esp_timer's API over dsched's timers"
+    calls: [_frxt_setup_switch, ulTaskGenericNotifyTake, vPortExitCritical, vTaskDelete,
+            vTaskGenericNotifyGiveFromISR, xPortEnterCriticalTimeout, xPortInIsrContext,
+            xTaskCreatePinnedToCore]
+  libheap.a:
+    replaced_by: "DuneOS's heap, as on the RP2350"
+    calls: [vPortExitCritical, xPortEnterCriticalTimeout, xPortInIsrContext]
+  liblog.a:
+    replaced_by: "klog"
+    calls: [xPortInIsrContext, xQueueCreateMutex, xQueueGenericSend, xQueueSemaphoreTake,
+            xTaskGetSchedulerState, xTaskGetTickCount, xTaskGetTickCountFromISR]
+  libpthread.a:
+    replaced_by: "kernel/duneos_posix, as on the RP2350"
+    calls: [pcTaskGetName, pvTaskGetThreadLocalStoragePointer, uxQueueMessagesWaiting, vPortExitCritical,
+            vQueueDelete, vTaskDelay, vTaskDelete, vTaskSetThreadLocalStoragePointerAndDelCallback,
+            vTaskSuspend, xPortEnterCriticalTimeout, xQueueCreateCountingSemaphore,
+            xQueueCreateCountingSemaphoreStatic, xQueueCreateMutex, xQueueGenericSend, xQueueGetMutexHolder,
+            xQueueGiveMutexRecursive, xQueueSemaphoreTake, xQueueTakeMutexRecursive, xTaskCreatePinnedToCore,
+            xTaskGenericNotify, xTaskGenericNotifyWait, xTaskGetCurrentTaskHandle]
+  libspi_flash.a:
+    replaced_by: "hal_flash on DuneOS's own flash writes"
+    calls: [vQueueDelete, vTaskDelay, vTaskSuspendAll, xQueueCreateMutex, xQueueGenericCreate,
+            xQueueGenericSend, xQueueGiveMutexRecursive, xQueueSemaphoreTake, xQueueTakeMutexRecursive,
+            xTaskGetSchedulerState, xTaskResumeAll]
+  libtfpsacrypto.a:
+    replaced_by: "mbedTLS without ESP-IDF's accelerator port, or that port on the LL headers"
+    calls: [xQueueCreateMutex]
+  libvfs.a:
+    replaced_by: "goes with ESP-IDF's console"
+    calls: [vQueueDelete, xQueueGenericCreate, xQueueGenericSend, xQueueGiveFromISR, xQueueSemaphoreTake]
+  libxtensa.a:
+    replaced_by: "the vectors and exception entry of arch/xtensa_lx7 alone"
+    calls: [_frxt_coproc_exc_hook, _frxt_int_enter, _frxt_int_exit, _frxt_task_coproc_state]

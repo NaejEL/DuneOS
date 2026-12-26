@@ -37,6 +37,16 @@
 
 static uint64_t g_deadline[DSCHED_NUM_CORES];
 
+#ifdef DSCHED_XTENSA_CHAIN
+/* ESP-IDF's interrupt watchdog wants a sign of life of each core, which was FreeRTOS's tick: the alarm comes at least
+ * this often, and calls dsched_esp32s3_pulse(). */
+#define PULSE_US 100000u
+static uint64_t g_pulse[DSCHED_NUM_CORES];
+#define EARLIEST(core, deadline) ((deadline) < g_pulse[core] ? (deadline) : g_pulse[core])
+#else
+#define EARLIEST(core, deadline) (deadline)
+#endif
+
 /* The value is latched for both cores in the same registers: the low half is read again to see that the other core did
  * not latch another one in between. */
 IRAM uint64_t dsched_port_now_us(void)
@@ -68,19 +78,34 @@ IRAM void dsched_port_timer_arm(uint64_t deadline_us)
     dsched_irq_t s = dsched_port_irq_off();
     unsigned c = dsched_port_core_id();
     g_deadline[c] = deadline_us;
-    alarm_set(c, deadline_us);
+    alarm_set(c, EARLIEST(c, deadline_us));
     BARRIER();
     dsched_port_irq_restore(s);
 }
 
 /* Cleared first, then compared: an alarm armed again meanwhile stays pending, and one that was moved away does not
  * reach the core. */
+#ifdef DSCHED_XTENSA_CHAIN
+IRAM void dsched_esp32s3_timer_irq(void)
+#else
 IRAM static void timer_irq(void)
+#endif
 {
     unsigned c = dsched_port_core_id();
     R(SYSTIMER_INT_CLR_REG) = 1u << c;
     (void)R(SYSTIMER_INT_ST_REG);
     uint64_t deadline = g_deadline[c];
+#ifdef DSCHED_XTENSA_CHAIN
+    uint64_t now = dsched_port_now_us();
+    if (now >= g_pulse[c]) {
+        g_pulse[c] = now + PULSE_US;
+        dsched_esp32s3_pulse();
+    }
+    if (deadline == UINT64_MAX || now < deadline) {
+        alarm_set(c, EARLIEST(c, deadline));
+        return;
+    }
+#else
     if (deadline == UINT64_MAX) {
         return;
     }
@@ -88,11 +113,13 @@ IRAM static void timer_irq(void)
         alarm_set(c, deadline);
         return;
     }
+#endif
     g_deadline[c] = UINT64_MAX;
-    alarm_set(c, UINT64_MAX);
+    alarm_set(c, EARLIEST(c, UINT64_MAX));
     dsched_on_timer();
 }
 
+#ifndef DSCHED_XTENSA_CHAIN
 IRAM void dsched_port_ipi(unsigned core)
 {
     BARRIER();
@@ -150,3 +177,4 @@ void dsched_esp32s3_start_core1(void (*entry)(void))
     R(SYSTEM_CORE_1_CONTROL_0_REG) = SYSTEM_CONTROL_CORE_1_CLKGATE_EN;
     R(SYSTEM_CORE_1_CONTROL_1_REG) = (uint32_t)(uintptr_t)entry;
 }
+#endif
