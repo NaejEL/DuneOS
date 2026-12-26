@@ -7,7 +7,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt.toolchain._boot_drive import Board, Drive, Refusal, choose, drives  # noqa: E402
+from dbt.toolchain._boot_drive import Board, Drive, Refusal, choose, drives, send_to_drive  # noqa: E402
 
 SMALL = Board("/dev/ttyACM0", "3-4.2", "waveshare-rp2350-lcd-147")
 TOUCH = Board("/dev/ttyACM1", "3-1.2", "waveshare-rp2350-touch-lcd-28")
@@ -61,3 +61,27 @@ def test_only_mounted_boot_drives_are_listed(tmp_path):
     mounts = "".join(f"/dev/sd{c} {tmp_path / n} vfat rw 0 0\n" for c, n in
                      zip("abc", ("RP2350", "RP23501", "OTHER")))
     assert [d.path.name for d in drives(mounts, tmp_path)] == ["RP2350"]
+
+
+def test_each_image_is_left_the_way_it_understands():
+    calls = []
+
+    class Port:
+        def __init__(self, device, rate):
+            calls.append((device, rate))
+
+        def write(self, data):
+            calls.append(data)
+
+        def flush(self):
+            pass
+
+        def close(self):
+            pass
+
+    from dbt.board_reset import Seams
+    send_to_drive(SMALL, Seams(serial_factory=Port))
+    assert calls == [(SMALL.device, 1200)]
+    calls.clear()
+    send_to_drive(BARE, Seams(serial_factory=Port))
+    assert calls == [(BARE.device, 115200), b"\rbootsel\r"]

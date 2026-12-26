@@ -107,15 +107,30 @@ def choose(running: list[Board], mounted: list[Drive], board_name: str, port: st
     raise Refusal(f"no boot drive is mounted and no RP2350 runs DuneOS. {KEYS}")
 
 
+def send_to_drive(board: Board, seams) -> None:
+    """The 1200-baud touch for DuneOS; the bare image takes a typed command instead."""
+    from .. import board_reset
+    if board.name != BARE_NAME:
+        board_reset.touch(board.device, TOUCH_RATE_DOWNLOAD, seams)
+        return
+    ser = seams.serial_factory(board.device, 115200)
+    try:
+        ser.dtr = True
+        ser.write(b"\rbootsel\r")
+        ser.flush()
+    finally:
+        ser.close()
+
+
 def find(board_name: str, port: str | None = None, usb: str | None = None, wait_s: float = 30.0) -> Path:
-    """The mounted drive to copy to, sending the board there by the 1200-baud touch when it runs DuneOS."""
+    """The mounted drive to copy to, sending the board there first when it runs DuneOS."""
     chosen = choose(boards(), drives(), board_name, port, usb)
     if isinstance(chosen, Drive):
         return chosen.path
     from .. import board_reset
     print(f"  sending {chosen.name or 'the board'} on {chosen.device} to its boot drive", flush=True)
     try:
-        board_reset.touch(chosen.device, TOUCH_RATE_DOWNLOAD, board_reset.Seams())
+        send_to_drive(chosen, board_reset.Seams())
     except OSError as exc:
         # The port goes away under the close that follows the touch: that is the board leaving.
         print(f"  ({exc})", file=sys.stderr)
