@@ -299,6 +299,11 @@ mut(105,"no window bound check when a waiter with a done result times out: resul
 mut(106,"eight wakes per hold",[(Y,"#define DSCHED_EVGRP_WAKES  1u","#define DSCHED_EVGRP_WAKES  8u")])
 mut(107,"all the wakes in one hold",[(Y,"#define DSCHED_EVGRP_WAKES  1u","#define DSCHED_EVGRP_WAKES  1000u")])
 mut(108,"destroyed at the end only: task_sem / gone skipped for a delete's own wait: suspend waits past a resume of a claimed task",[(S," && t->state != DSCHED_ST_READY) {\n        dsched_unlock_keep_irq();",") {\n        dsched_unlock_keep_irq();")])
+mut(109, 'an idle core steals from the lowest numbered core first, always', [('dsched_class.c', '    unsigned first = dsched_core(c)->steal_next;', '    unsigned first = 0;')])
+mut(110, 'wait_dead does not look at the tasks whose hook is still running', [('dsched.c', '        for (unsigned i = 0; i < DSCHED_REAP_SLOTS; i++) {\n            dead = dead && dsched_g.reaping[i] != t;\n        }\n', '')])
+mut(111, 'the queue walk keeps a cursor on a task that left the queue', [('dsched.c', '    if (k->dem_cur == &t->link) {\n        k->dem_cur = t->link.next;\n    }\n', '')])
+mut(112, 'the gate takes the nothing-switched case for a switch', [('dsched.c', '        if (dsched_g.core[c].epoch == epoch) {\n            return false;\n        }', '        if (0) {\n            return false;\n        }')])
+mut(113, 'a task woken while still on its core does not tell that core', [('dsched.c', '        dsched_notify_locked((unsigned)t->on_core - 1u);\n        return;\n    }\n    dsched_rq_insert_locked(t, false);', '        return;\n    }\n    dsched_rq_insert_locked(t, false);')])
 
 def apply(libdir, edits):
     for fname, old, new in edits:
