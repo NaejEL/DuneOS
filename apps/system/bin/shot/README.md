@@ -28,16 +28,15 @@ computer with `dbt screenshot --from FILE` (see
 `NAME` is up to 24 letters, digits, `_` or `-`. It prints one line,
 `shot: wrote PATH` or `shot: error: REASON`, and returns 1 on an error.
 
-## Arm first on the CardPuter
+## Arm first
 
-The CardPuter cannot read its screen back, so it can only capture what is drawn
+A board that keeps no copy of its screen can only capture what is drawn
 after `shot arm`. Arm, then start the app (or make it redraw), then `shot NAME`.
 Taking a capture ends the arming. While armed every drawing is also written to
 the card, so apps run slowly: if you armed and then changed your mind, type
 `shot off`. An arm nobody uses stops by itself after 90 seconds.
 
-The T-Embed keeps the whole picture in memory, so it does not need `shot arm`.
-`arm` is accepted and does nothing there.
+A board that keeps the whole picture in memory does not need it: `arm` does nothing there.
 
 If the card cannot be written, the error says so.
 

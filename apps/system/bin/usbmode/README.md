@@ -22,8 +22,7 @@ cycle it goes back to normal.
 The choice counts for one start only, and a full power cycle always returns to
 `otg`, so this cannot lock you out of the board.
 
-It works on boards whose USB port is the chip's own: the CardPuter and the
-T-Embed. On any other board it prints `not supported on this board` and changes
+It works on boards whose USB port is the chip's own. On any other board it prints `not supported on this board` and changes
 nothing. A missing or unknown argument prints the usage line, returns 1 and
 writes nothing.
 

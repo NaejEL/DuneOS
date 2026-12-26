@@ -1,6 +1,6 @@
 # tone
 
-Plays a steady tone on the board's speaker, so you can test the speaker or hear a pitch. It needs a board with an I2S speaker (the CardPuter, the T-Embed and the Guition JC4880P443C declare one) and is opened from the launcher. It is not part of any image: copy it to the card with `dbt deploy`.
+Plays a steady tone on the board's speaker, so you can test the speaker or hear a pitch. It needs a board with an I2S speaker and is opened from the launcher. It is not part of any image: copy it to the card with `dbt deploy`.
 
 > **Warning:** The tone starts playing as soon as the app opens. Turn the volume down or keep the board away from your ear.
 

@@ -1,6 +1,6 @@
 # tvbgone
 
-Switches off nearby TVs by sending a built-in table of 40 infrared power codes, one after the other. It needs a board with an infrared transmitter (the T-Embed and the CardPuter have one), uses no file from the SD card, and is started from the launcher.
+Switches off nearby TVs by sending a built-in table of 40 infrared power codes, one after the other. It needs a board with an infrared transmitter, uses no file from the SD card, and is started from the launcher.
 
 ## Example
 

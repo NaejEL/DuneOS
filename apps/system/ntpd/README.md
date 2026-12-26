@@ -49,7 +49,7 @@ with status 2.
 
 - Check the network with [`ping`](../bin/ping/README.md), then type `ntpd -q`: the reason is in
   [`klog`](../bin/klog/README.md).
-- On a board with little memory, such as the CardPuter, `ntpd` may find no room while the launcher is open.
+- On a board with little memory, `ntpd` may find no room while the launcher is open.
   It is tried again later.
 
 ## Differences from Linux
