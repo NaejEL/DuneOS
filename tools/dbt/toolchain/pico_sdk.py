@@ -26,7 +26,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from ..constants import DUNEOS_ROOT
+from ..constants import CFLAGS_COMMON, CFLAGS_SECTION_GC, DUNEOS_ROOT, LDFLAGS
 from . import _neutral_fetch as nf
 
 ARM_TOOL = "arm-none-eabi-gcc"
@@ -38,8 +38,7 @@ QEMU_TOOL = "qemu-arm"
 STARTUP_TOOLS = (ARM_TOOL, SDK_TOOL, QEMU_TOOL)
 
 CORTEX_M33_FLAGS = ["-mcpu=cortex-m33", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-sp-d16"]
-CFLAGS_BARE = ["-std=gnu17", "-Os", "-g3", "-ffreestanding", "-ffunction-sections",
-               "-fdata-sections", "-Wall", "-Wextra"]
+APP_GC_SCRIPT = Path(__file__).with_name("app_gc_arm.ld")
 
 
 def version() -> str:
@@ -143,11 +142,17 @@ def find_compiler(arch: str, cpu: str) -> dict[str, Path]:
 
 
 def cflags(board_cfg: dict, tc: dict | None = None) -> list[str]:
-    return CORTEX_M33_FLAGS + CFLAGS_BARE
+    """The compile flags of an app. With `tc`, the app libc's headers come first."""
+    flags = CORTEX_M33_FLAGS + CFLAGS_COMMON + CFLAGS_SECTION_GC
+    if tc:
+        from .. import applibc
+        flags = applibc.include_flags(tc, flags) + flags
+    return flags
 
 
 def ldflags(board_cfg: dict) -> list[str]:
-    return CORTEX_M33_FLAGS + ["-nostdlib", "-Wl,--gc-sections"]
+    """The link flags of an app: ET_REL, collected from app_main and merged by app_gc_arm.ld."""
+    return LDFLAGS + ["-Wl,--gc-sections", "-Wl,--require-defined=app_main", f"-Wl,-T,{APP_GC_SCRIPT}"]
 
 
 def linker_script(board_dir: Path) -> Path | None:
