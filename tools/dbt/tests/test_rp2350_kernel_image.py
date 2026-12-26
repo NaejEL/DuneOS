@@ -54,12 +54,17 @@ def test_what_runs_while_the_flash_is_unreadable_is_in_ram(image):
     listing = _tool(image, "objdump", "-d", "-j", ".data")
     bodies = dict(re.findall(r"^([0-9a-f]{8} <\w+>):\n(.*?)(?=^[0-9a-f]{8} <|\Z)", listing, re.M | re.S))
     bodies = {k.split("<")[1][:-1]: v for k, v in bodies.items()}
-    for name in ("flash_op", "dsched_rp2350_bell_park", "dsched_rp2350_bell_irq"):
-        body = bodies[name]
+    todo, seen = ["flash_op", "ask_quad", "dsched_rp2350_bell_park", "dsched_rp2350_bell_irq"], set()
+    while todo:
+        name = todo.pop()
+        body = bodies[name]     # a KeyError: it is not in RAM
         assert not re.search(r"\s1[01][0-9a-f]{6}\b", body), f"{name} names an address in flash"
         assert "veneer" not in body, name
-    # flash_op calls only the ROM's functions, through the table in RAM.
-    assert not re.search(r"\bbl\s", bodies["flash_op"])
+        seen.add(name)
+        todo += [callee for callee in re.findall(r"\bbl?(?:\.w)?\s+[0-9a-f]+ <(\w+)>", body) if callee not in seen]
+    # The ROM's functions are called through a table in RAM; these are ours.
+    assert {"reads_stop", "reads_start", "fast_read", "serial_command"} <= seen
+    assert "memcpy" not in seen and "memset" not in seen
 
 
 def test_the_vector_table_of_core_0_is_in_ram_and_aligned(image):

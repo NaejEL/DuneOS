@@ -30,7 +30,7 @@ def test_the_lcd_147_header_carries_its_pins_and_its_led(tmp_path):
                         "DUNEOS_DISPLAY_MOSI_PIN": 19, "DUNEOS_DISPLAY_RST_PIN": 20, "DUNEOS_DISPLAY_BL_PIN": 21,
                         "DUNEOS_LEDSTRIP0_PIN": 22, "DUNEOS_LEDSTRIP_COUNT": 1, "DUNEOS_LEDSTRIP0_SIZE": 1,
                         "DUNEOS_LEDSTRIP0_ORDER": 0, "DUNEOS_LEDSTRIP0_MAX_BRIGHTNESS": 32,
-                        "DUNEOS_DISPLAY_WIDTH": 172, "DUNEOS_DISPLAY_HEIGHT": 320,
+                        "DUNEOS_DISPLAY_WIDTH": 320, "DUNEOS_DISPLAY_HEIGHT": 172, "DUNEOS_DISPLAY_ROTATION": 1,
                         "DUNEOS_DISPLAY_COL_OFFSET": 34, "DUNEOS_UART0_TX_PIN": 0, "DUNEOS_UART0_RX_PIN": 1}.items():
         assert d.get(name) == str(value), name
     assert not [k for k in d if k.startswith("DUNEOS_AUDIO")]
