@@ -1,6 +1,6 @@
 """SD-01: the SD mount holds every other chip-select on its SPI host high.
 
-bspgen emits the sibling list; vfs.c drives it before spi_bus_initialize().
+bspgen emits the sibling list; vfs.c drives it before the bus comes up.
 """
 
 import importlib.util
@@ -124,5 +124,5 @@ def test_vfs_deselects_before_bus_init():
     start = src.index("duneos_vfs_mount_sd(void)")
     body = src[start:]
     use = body.index("DUNEOS_SD_SIBLING_CS_PINS")
-    init = body.index("spi_bus_initialize(")
+    init = body.index("duneos_sd_slot_bus_up(")
     assert use < init

@@ -1,0 +1,43 @@
+# Step 1 of 3 for the SD card driver of our own: a file whose content is known, written by the kernel
+# the board already runs. Writes /sd/duneos-test only and never lists the card. `sha256sum` must be on
+# the board (deploy apps/system/bin/sha256sum to the card where the profile lacks it).
+#   python3 tools/dbt.py shell script tests/board/sd-own-prepare.yaml --usb <port> --log sd-own-prepare.log
+# The size of big.bin and the time of the last cp in the log give the write speed of this kernel.
+description: Write a file of about 1.5 MB and its checksum in /sd/duneos-test.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: mkdir -p /sd/duneos-test/n
+    status: 0
+  - kind: run
+    command: cd /sd/duneos-test
+    status: 0
+  - kind: run
+    command: cat /bin/sh.dap /bin/edit.dap /bin/ls.dap > a.bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cat a.bin a.bin a.bin a.bin > b.bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cat b.bin b.bin b.bin b.bin > big.bin
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cp big.bin n/big.bin
+    status: 0
+    timeout: 120
+  - kind: run
+    command: wc -c big.bin
+    status: 0
+  - kind: run
+    command: sha256sum big.bin > sum.txt
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cat sum.txt
+    status: 0
+    expect:
+      - '^[0-9a-f]{64}  big\.bin'

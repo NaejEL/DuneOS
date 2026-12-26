@@ -17,7 +17,6 @@
 #include <string.h>
 
 #include "diskio_impl.h"
-#include "diskio_sdmmc.h"
 #include "ff.h"
 
 #include "duneos/osal.h"
@@ -41,7 +40,7 @@ typedef struct {
 struct duneos_fat {
     osal_mutex_t   lock;      /* the slot table and the two path buffers */
     FATFS         *fs;
-    sdmmc_card_t  *card;
+    duneos_sd_medium_t *card;
     BYTE           pdrv;
     bool           ready;
     fat_slot_t    *slots[DUNEOS_FAT_FILES_MAX];
@@ -59,6 +58,50 @@ duneos_fat_t *duneos_fat_create(void)
         return NULL;
     }
     return fat;
+}
+
+/* ---- disk ---------------------------------------------------------------- */
+
+static duneos_sd_medium_t *s_disk[FF_VOLUMES];
+
+static DSTATUS disk_state(BYTE pdrv)
+{
+    return s_disk[pdrv]->read_only ? STA_PROTECT : 0;
+}
+
+static DSTATUS disk_start(BYTE pdrv)
+{
+    return s_disk[pdrv]->status(s_disk[pdrv]) == 0 ? disk_state(pdrv) : STA_NOINIT;
+}
+
+static DRESULT disk_get(BYTE pdrv, BYTE *buf, DWORD sector, UINT count)
+{
+    return s_disk[pdrv]->read(s_disk[pdrv], buf, sector, count) == 0 ? RES_OK : RES_ERROR;
+}
+
+static DRESULT disk_put(BYTE pdrv, const BYTE *buf, DWORD sector, UINT count)
+{
+    return s_disk[pdrv]->write(s_disk[pdrv], buf, sector, count) == 0 ? RES_OK : RES_ERROR;
+}
+
+static DRESULT disk_control(BYTE pdrv, BYTE cmd, void *buf)
+{
+    switch (cmd) {
+    case CTRL_SYNC:        return RES_OK;      /* a write returns once the card has stored it */
+    case GET_SECTOR_COUNT: *(DWORD *)buf = (DWORD)s_disk[pdrv]->sectors; return RES_OK;
+    case GET_SECTOR_SIZE:  *(WORD *)buf = (WORD)s_disk[pdrv]->sector_size; return RES_OK;
+    default:               return RES_ERROR;
+    }
+}
+
+static void disk_register(BYTE pdrv, duneos_sd_medium_t *card)
+{
+    static const ff_diskio_impl_t impl = {
+        .init = disk_start, .status = disk_state, .read = disk_get, .write = disk_put,
+        .ioctl = disk_control,
+    };
+    s_disk[pdrv] = card;
+    ff_diskio_register(pdrv, &impl);
 }
 
 /* ---- volume -------------------------------------------------------------- */
@@ -90,7 +133,7 @@ static int drive_free(duneos_fat_t *fat)
     return 0;
 }
 
-int duneos_fat_mount(duneos_fat_t *fat, sdmmc_card_t *card)
+int duneos_fat_mount(duneos_fat_t *fat, duneos_sd_medium_t *card)
 {
     osal_mutex_lock(fat->lock);
     int rc = 0;
@@ -106,7 +149,7 @@ int duneos_fat_mount(duneos_fat_t *fat, sdmmc_card_t *card)
         fat->pdrv = pdrv;
         fat->card = card;
         drive_name(fat->drive, pdrv);
-        ff_diskio_register_sdmmc(pdrv, card);
+        disk_register(pdrv, card);
         if (f_mount(fat->fs, fat->drive, 1) != FR_OK) {
             drive_free(fat);
             rc = -ENODEV;
@@ -125,14 +168,14 @@ void duneos_fat_unmount(duneos_fat_t *fat)
     osal_mutex_unlock(fat->lock);
 }
 
-static int mkfs_drive(BYTE pdrv, const sdmmc_card_t *card)
+static int mkfs_drive(BYTE pdrv, const duneos_sd_medium_t *card)
 {
     uint8_t *work = malloc(FAT_MKFS_WORK_BYTES);
     if (!work) return -ENOMEM;
 
     const MKFS_PARM opt = {
         FM_ANY, 2, 0, 0,
-        duneos_fat_alloc_unit(card->csd.sector_size, FAT_MKFS_ALLOC_UNIT),
+        duneos_fat_alloc_unit(card->sector_size, FAT_MKFS_ALLOC_UNIT),
     };
     char drv[3];
     drive_name(drv, pdrv);
@@ -162,11 +205,11 @@ int duneos_fat_format(duneos_fat_t *fat)
     return rc;
 }
 
-int duneos_fat_mkfs_card(sdmmc_card_t *card)
+int duneos_fat_mkfs_card(duneos_sd_medium_t *card)
 {
     BYTE pdrv = FF_DRV_NOT_USED;
     if (ff_diskio_get_drive(&pdrv) != ESP_OK || pdrv == FF_DRV_NOT_USED) return -ENOMEM;
-    ff_diskio_register_sdmmc(pdrv, card);
+    disk_register(pdrv, card);
     int rc = mkfs_drive(pdrv, card);
     ff_diskio_unregister(pdrv);
     return rc;

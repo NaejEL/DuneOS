@@ -100,6 +100,13 @@ static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)
     ll_pad_matrix_out(gpio, signal_idx);
 }
 
+/* Record a pad an IO MUX function drives, which ll_gpio_route_out does for the matrix. */
+static inline void ll_gpio_reserve(int gpio)
+{
+    if (esp_gpio_reserve(BIT64(gpio)) & BIT64(gpio))
+        klog_w("duneos/ll", "GPIO%d was already reserved by another driver", gpio);
+}
+
 /* Give a pad's reservation back, for a caller that routes the same pad again. */
 static inline void ll_gpio_release(int gpio)
 {
@@ -119,6 +126,34 @@ static inline esp_err_t ll_intr_free(intr_handle_t handle)
 {
     return esp_intr_free(handle);
 }
+
+#if CONFIG_IDF_TARGET_ESP32S3
+#include "esp_private/gdma.h"
+
+/* One direction of one GDMA channel: its number for hal/gdma_ll.h, or -1 when none is free. The
+ * claim is ESP-IDF's, which the I2S driver and the WiFi crypto take channels from too; everything
+ * after it is registers. *owner is what ll_gdma_free takes back. */
+static inline int ll_gdma_claim(bool tx, void **owner)
+{
+    const gdma_channel_alloc_config_t cfg = { 0 };
+    gdma_channel_handle_t chan = NULL;
+    int id = -1;
+    *owner = NULL;
+    if (gdma_new_ahb_channel(&cfg, tx ? &chan : NULL, tx ? NULL : &chan) != ESP_OK)
+        return -1;
+    if (gdma_get_channel_id(chan, &id) != ESP_OK) {
+        (void)gdma_del_channel(chan);
+        return -1;
+    }
+    *owner = chan;
+    return id;
+}
+
+static inline void ll_gdma_free(void *owner)
+{
+    (void)gdma_del_channel((gdma_channel_handle_t)owner);
+}
+#endif
 
 #if CONFIG_DUNEOS_HAL_ADC
 #include "esp_adc/adc_cali.h"

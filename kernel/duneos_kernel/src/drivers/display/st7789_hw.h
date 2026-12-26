@@ -13,18 +13,17 @@
  * st7789_hw_init() is idempotent — safe to call multiple times.
  */
 
-#include "esp_err.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
 
-/* One-time hardware init: GPIO config, SPI bus + device, display init sequence. */
-esp_err_t st7789_hw_init(void);
+/* One-time hardware init: GPIO config, SPI bus + device, display init sequence. 0 or -errno. */
+int st7789_hw_init(void);
 
 /* Send a command byte (DC pin = 0). */
 void st7789_hw_cmd(uint8_t c);
 
-/* Send data bytes (DC pin = 1).  buf must be DMA-accessible (internal DRAM). */
+/* Send data bytes (DC pin = 1). A buffer in internal DRAM is sent without a copy. */
 void st7789_hw_data(const void *buf, size_t len);
 
 /* SLPIN, then the 5 ms the panel needs before its next command. */

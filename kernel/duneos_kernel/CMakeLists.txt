@@ -109,6 +109,16 @@ if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/cdc_tx.c")
 endif()
 
+# What the SD card and the panel's bus deliver, in klog at boot, never a shipped image:
+# DUNEOS_IO_BENCH=1 in the environment of the configure (src/diag/io_bench.c).
+if(DEFINED ENV{DUNEOS_IO_BENCH} AND NOT "$ENV{DUNEOS_IO_BENCH}" STREQUAL "0")
+    set(_io_bench ON)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/io_bench.c")
+else()
+    set(_io_bench OFF)
+endif()
+set(DUNEOS_IO_BENCH_BUILT "${_io_bench}" CACHE INTERNAL "I/O bench of the last configure")
+
 # ---------------------------------------------------------------------------
 # First-boot provisioning blobs (optional).
 # Place pre-built .dap files under firmware/blobs/ to embed them in the
@@ -190,6 +200,27 @@ if(_sd_probe)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SDPROBE_FAIL_CMD25=1)
 endif()
 
+# A kernel that never writes to the card, never a shipped image: DUNEOS_SD_READ_ONLY=1 in the
+# environment of the configure. For the first run of a new card driver on a card that matters.
+if(DEFINED ENV{DUNEOS_SD_READ_ONLY} AND NOT "$ENV{DUNEOS_SD_READ_ONLY}" STREQUAL "0")
+    set(_sd_read_only ON)
+else()
+    set(_sd_read_only OFF)
+endif()
+if(NOT "${_sd_read_only}" STREQUAL "${DUNEOS_SD_READ_ONLY_BUILT}")
+    message(STATUS "DUNEOS_SD_READ_ONLY: ${DUNEOS_SD_READ_ONLY_BUILT} -> ${_sd_read_only}")
+endif()
+set(DUNEOS_SD_READ_ONLY_BUILT "${_sd_read_only}" CACHE INTERNAL "Read-only SD card of the last configure")
+if(_sd_read_only)
+    message(WARNING "DUNEOS_SD_READ_ONLY: this kernel never writes to the SD card, not a shipped image")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_READ_ONLY=1)
+endif()
+
+if(_io_bench)
+    message(WARNING "DUNEOS_IO_BENCH: this is a bench build, not a shipped image")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_IO_BENCH=1)
+endif()
+
 if(DUNEOS_NET_COUNTERS)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE NETMEM_LWIPSTATS=1)
 endif()
@@ -223,15 +254,6 @@ unset(_sym)
 # mutex holder without asking the holder's core to switch; osal_freertos_esp.c wraps it to ask.
 if(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=xTaskPriorityInherit")
-endif()
-
-# USB-04: esp_tinyusb defines tud_msc_read10_cb/write10_cb strongly, takes its
-# storage lock with portMAX_DELAY and defers every write so a failure never
-# reaches the host. --wrap sends TinyUSB's references to drv_usb_msc_io.c.
-if(CONFIG_DUNEOS_DRV_USB_MSC)
-    target_link_libraries(${COMPONENT_LIB} INTERFACE
-        "-Wl,--wrap=tud_msc_read10_cb"
-        "-Wl,--wrap=tud_msc_write10_cb")
 endif()
 
 # ieee80211_raw_frame_sanity_check in hal_raw80211.c shadows the symbol from

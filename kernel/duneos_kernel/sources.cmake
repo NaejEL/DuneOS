@@ -50,6 +50,9 @@ set(DUNEOS_KERNEL_SRCS
     "src/settime.c"
     "src/sd_admin.c"
     "src/sd_wake.c"
+    "src/drivers/storage/sd_card.c"
+    "src/drivers/storage/sd_spi.c"
+    "src/drivers/storage/sd_slot_spi.c"  # empty on an SDMMC board, which has sd_slot_sdmmc.c
     "src/drivers/storage/drv_sdctl.c"
     "src/drivers/display/drv_shot.c"
     "src/captured_state.c"

@@ -125,3 +125,12 @@ The owner made the GPIO stage required: ESP-IDF's GPIO driver takes FreeRTOS spi
 
 `hal_adc.c` drives the RTC controller of the ESP32 and the ESP32-S3; the RISC-V chips keep `hal_adc_idf.c`. On the ESP32 WiFi holds ADC2's lock while it runs; on the S3 it takes none and the hardware arbiter flags the sample that lost; WiFi never uses ADC1; the SAR power is one count shared with the PHY.
 A conversion is given up after 1 ms (`-ETIMEDOUT`), the idle wait inside `adc_oneshot_ll_start()` included, and a dead ADC fails the init before ESP-IDF's self-calibration, whose waits have no limit.
+
+## Addendum: SPI, and the SD card with it
+
+`hal_spi.c` drives the ESP32 and the ESP32-S3 through `hal/spi_ll.h`, with the engine `ll_spi_xfer.h`; the C3 and the P4 keep `hal_spi_idf.c`. ESP-IDF's SDSPI needs ESP-IDF's `spi_master` on the bus it shares with a display, so the card driver changed in the same step: `sd_card.c` (the protocol) and `sd_spi.c` (a card in SPI mode) name no chip, `sd_slot_spi.c` puts them on `hal_spi.h`. A second host for `sd_card.c` is an SDMMC controller, another `hal_spi.h` is another chip.
+
+- **One owner, a bounded wait.** `spi_master` could not wait for its bus with a limit, and a polling tenant beside an interrupt-driven one once lost a wake-up. Here a bus has one mutex and one owner, whatever the length of its transfers.
+- **The chip select is a GPIO.** It stays low over a whole SD command, a bus has as many devices as it has pins, and a closed device's select stays high.
+- **Polling and DMA.** 64 bytes and less go through the controller's buffer; the rest sleeps on the interrupt, a flash function (RAM-02). The DMA is given internal, word-aligned memory only: the ends of a misaligned receive go through the controller's buffer, PSRAM and flash through one 512-byte bounce buffer, allocated at the first need. On the ESP32 a started DMA link keeps the controller from its own buffer, so it is cleared before a short transfer.
+- **Still ESP-IDF's, through `ll_idf.h`:** the clock-gate lock, `esp_intr_alloc`, and on the S3 the claim of two GDMA channels. The [ledger](../../project/hal-ll-ledger.md) says what removes each.

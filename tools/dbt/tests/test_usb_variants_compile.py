@@ -33,8 +33,6 @@ esp_err_t esp_register_shutdown_handler(void (*fn)(void));
 void esp_rom_delay_us(uint32_t us);
 esp_err_t esp_efuse_mac_get_default(uint8_t *mac);
 
-typedef struct sdmmc_card sdmmc_card_t;
-
 typedef struct esp_timer *esp_timer_handle_t;
 typedef enum { ESP_TIMER_TASK } esp_timer_dispatch_t;
 typedef struct {
@@ -102,8 +100,7 @@ esp_err_t tinyusb_driver_install(const tinyusb_config_t *c);
 
 SDK_HEADERS = ("tinyusb.h", "tinyusb_default_config.h", "tinyusb_cdc_acm.h", "tusb.h",
                "driver/usb_serial_jtag.h", "driver/usb_serial_jtag_vfs.h", "esp_attr.h",
-               "esp_system.h", "esp_timer.h", "esp_mac.h", "esp_rom_sys.h", "esp_err.h",
-               "sdmmc_cmd.h")
+               "esp_system.h", "esp_timer.h", "esp_mac.h", "esp_rom_sys.h", "esp_err.h")
 
 
 def _index(path: str) -> str:

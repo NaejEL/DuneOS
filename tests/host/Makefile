@@ -82,6 +82,10 @@ TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
 # register-level fake of the I2C block, once per chip shape
 TESTS += test_hal_ll_i2c_esp32 test_hal_ll_i2c_s3 test_hal_ll_i2c_p4
 
+# The SPI transfer engine of hal_spi.c (ll_spi_xfer.h), the shipped text, against a fake controller,
+# once per way the DMA is attached; and the SD card protocol against a simulated card
+TESTS += test_hal_ll_spi_esp32 test_hal_ll_spi_s3 test_sd_card
+
 # HAL-LL-01 LL-7: the shipped hal_gpio.c, staged so that its quoted includes reach ll_gpio_fake/,
 # against a recording fake of the GPIO block on the three chip layouts
 GPIO_HAL    := $(ROOT)/arch/xtensa_esp32s3/hal
@@ -856,6 +860,18 @@ test_hal_ll_i2c_s3: $(HAL_LL_I2C_DEPS)
 	$(CC) $(CFLAGS) -DFAKE_S3 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
 test_hal_ll_i2c_p4: $(HAL_LL_I2C_DEPS)
 	$(CC) $(CFLAGS) -DFAKE_P4 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
+
+HAL_LL_SPI_DEPS := test_hal_ll_spi.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_spi_xfer.h fake_spi/hal/spi_ll.h \
+                   fake_spi/hal/gdma_ll.h fake_spi/hal/dma_types.h fake_spi/soc/soc_caps.h tassert.h
+test_hal_ll_spi_esp32: $(HAL_LL_SPI_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_ESP32 -DLL_SPI_HOST_TEST -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_spi test_hal_ll_spi.c -o $@
+test_hal_ll_spi_s3: $(HAL_LL_SPI_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_S3 -DLL_SPI_HOST_TEST -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_spi test_hal_ll_spi.c -o $@
+
+SD_STORAGE := $(KSRC)/drivers/storage
+test_sd_card: test_sd_card.c sd_card_sim.h $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_spi.c \
+              $(KINC)/duneos/sd_card.h $(KINC)/duneos/sd_spi.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_card.c $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_spi.c -o $@
 
 # HAL-LL-01 LL-6: the shipped hal_uart.c against a register-level model of the UART block. It is
 # compiled from a copy placed in its own directory, so that its quoted include of ll_idf.h finds
