@@ -1,335 +1,566 @@
 /*
- * I2S playback HAL backend — ESP-IDF i2s_std (ADR 049).
- * ESP-IDF types stay inside this translation unit.
+ * I2S HAL backend — duneos/hal_i2s.h (ADR 049) on the I2S and DMA register layers (hal/i2s_ll.h,
+ * ll_gdma.h), not on ESP-IDF's esp_driver_i2s (ADR 085). Port 0, master, Philips framing, 16-bit
+ * samples, one direction at a time.
+ *
+ * The DMA goes round a ring of buffers for as long as the stream runs. When it has played one, the
+ * interrupt blanks it, so a late writer is heard as silence, and hands it to the task; ll_pcm_ring.h
+ * keeps the count. One caller at a time, which drv_i2s guarantees.
  */
 #include "duneos/hal_i2s.h"
 #include "duneos/klog.h"
-
-#include "driver/i2s_std.h"
-#include "esp_err.h"
-#include "esp_heap_caps.h"
+#include "duneos/osal.h"
 #include "board_config.h"
+
+#include "ll_gdma.h"
+#include "ll_i2s_div.h"
+#include "ll_idf.h"
+#include "ll_pcm_ring.h"
+
+#include "hal/dma_types.h"
+#include "hal/i2s_ll.h"
+#include "hal/i2s_periph.h"
+#include "soc/soc_caps.h"
+
+#if CONFIG_IDF_TARGET_ESP32P4
+#include "hal/cache_ll.h"
+#endif
 
 #include <errno.h>
 #include <stdbool.h>
+#include <string.h>
+
+#if !SOC_AHB_GDMA_SUPPORTED
+#error "hal_i2s.c moves the samples with the general DMA; the plain ESP32's I2S has a DMA of its own, and no board of it declares audio.speaker"
+#endif
 
 static const char *TAG = "duneos/hal_i2s";
 
-#define WRITE_TIMEOUT_MS 500u
-#define INTERNAL_CAPS    (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
-#define DMA_CAPS         (MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA)
-
-/* Drain feeds silence from flash: i2s_channel_write copies into the ring. */
-static const uint8_t s_silence[256];
-
-static i2s_chan_handle_t s_tx;
-static bool              s_running;
-static uint32_t          s_channels;
-static uint32_t          s_rate;
-/* A failed format change whose rollback also failed: the ring may be gone. */
-static bool              s_broken;
-static uint32_t          s_desc_num;
-static uint32_t          s_frame_num;
-
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-/* A board with a codec behind the port: MCLK out, and a capture direction on
- * the same pins. Every line of it is compiled out of a board that has none. */
-static bool              s_open_capture;
-static bool              s_is_rx;
-static volatile uint32_t s_overflows;
-
-static bool on_queue_overflow(i2s_chan_handle_t h, i2s_event_data_t *ev, void *arg)
-{
-    (void)h; (void)ev; (void)arg;
-    s_overflows++;
-    return false;
-}
+#define WAIT_MS          500u
+#define I2S_PORT         0
+#define I2S_HW           I2S_LL_GET_HW(I2S_PORT)
+#define SAMPLE_BITS      16
+#define SLOTS            2u                 /* Philips: left and right, whatever the stream has */
+#define MCLK_PER_SAMPLE  256u               /* ESP-IDF's default ratio, and the one lib/es8311 expects */
+#define BCLK_DIV         (MCLK_PER_SAMPLE / (SLOTS * SAMPLE_BITS))
+#ifdef I2S_LL_DEFAULT_CLK_SRC
+#define I2S_SRC          I2S_LL_DEFAULT_CLK_SRC
+#else
+#define I2S_SRC          I2S_CLK_SRC_DEFAULT
 #endif
 
-static int errno_of(esp_err_t err)
+/* The ESP32-P4's CPU reaches the internal RAM through a cache the DMA does not see: the buffers take
+ * whole cache lines, and the CPU uses their uncached address. */
+#if CONFIG_IDF_TARGET_ESP32P4
+#define DMA_ALIGN        CONFIG_CACHE_L1_CACHE_LINE_SIZE
+#define CPU_ADDR(p)      ((void *)CACHE_LL_L2MEM_NON_CACHE_ADDR(p))
+#else
+#define DMA_ALIGN        4u
+#define CPU_ADDR(p)      (p)
+#endif
+#define DMA_ROUND(n)     (((n) + DMA_ALIGN - 1u) & ~(size_t)(DMA_ALIGN - 1u))
+
+static struct {
+    dma_descriptor_align4_t *desc;          /* the ring, as the DMA sees it; NULL when it is gone */
+    osal_sem_t    ended;                    /* given at the end of each buffer; NULL: closed */
+    intr_handle_t intr;
+    ll_pcm_ring_t ring;
+    ll_pcm_slot_t slot;                     /* the buffer the task is in, while pos > 0 */
+    uint32_t      pos;
+    uint32_t      out_by;                   /* the deadline of the last buffer written to */
+    uint32_t      rate;
+    uint16_t      frames;                   /* a buffer's */
+    uint8_t       channels;
+    uint8_t       descs;
+    int8_t        dma;
+    bool          running;
+    bool          written;                  /* something real is queued: out_by means something */
+    bool          capture;
+} s;
+
+static osal_spinlock_t s_lock = OSAL_SPINLOCK_INIT;
+
+/* The codec drives both slots on capture and the controller delivers both, so a mono read is the
+ * left slot taken out of a stereo stream. */
+static uint32_t wire_channels(void)
 {
-    switch (err) {
-    case ESP_OK:                return 0;
-    case ESP_ERR_NO_MEM:        return -ENOMEM;
-    case ESP_ERR_INVALID_ARG:   return -EINVAL;
-    case ESP_ERR_TIMEOUT:       return -ETIMEDOUT;
-    case ESP_ERR_NOT_FOUND:     return -EBUSY;
-    default:                    return -EIO;
-    }
+    return s.capture ? SLOTS : s.channels;
 }
 
 static size_t buf_bytes(uint32_t channels)
 {
-    return (size_t)s_frame_num * channels * sizeof(int16_t);
+    return (size_t)s.frames * channels * sizeof(int16_t);
 }
 
-static i2s_std_slot_config_t slot_cfg(uint32_t channels)
+static uint8_t *buf_at(uint32_t i)
 {
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-    /* The codec drives both slots on capture and the controller delivers both, so a
-     * mono read is the left slot taken out of a stereo stream. */
-    if (s_is_rx) channels = 2;
+    dma_descriptor_align4_t *d = CPU_ADDR(s.desc);
+    return CPU_ADDR(d[i].buffer);
+}
+
+static void dma_isr(void *arg)
+{
+    (void)arg;
+    if (!(ll_gdma_intr_take(!s.capture, s.dma) & (s.capture ? GDMA_LL_EVENT_RX_SUC_EOF : GDMA_LL_EVENT_TX_EOF)))
+        return;
+    uint32_t at = ll_gdma_eof_desc(!s.capture, s.dma) - (uint32_t)(uintptr_t)s.desc;
+    if (at >= s.descs * sizeof(*s.desc))
+        return;
+    uint8_t first;
+    osal_critical_enter_isr(&s_lock);
+    uint8_t count = ll_pcm_ring_ended(&s.ring, (uint8_t)(at / sizeof(*s.desc)), &first);
+    if (!s.capture)
+        for (uint8_t i = 0; i < count; i++)
+            memset(buf_at((first + i) % s.descs), 0, buf_bytes(s.channels));
+    osal_critical_exit_isr(&s_lock);
+    bool woken = false;
+    osal_sem_give_from_isr(s.ended, &woken);
+    osal_yield_from_isr(woken);
+}
+
+/* ----- the ring ----- */
+
+static void *dma_block(size_t len)
+{
+    void *p = osal_mem_aligned_alloc(DMA_ALIGN, DMA_ROUND(len), OSAL_MEM_DMA);
+#if CONFIG_IDF_TARGET_ESP32P4
+    if (p && !ll_cache_forget(p, DMA_ROUND(len))) {
+        osal_mem_free(p);
+        p = NULL;
+    }
 #endif
-    i2s_std_slot_config_t slot = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(
-        I2S_DATA_BIT_WIDTH_16BIT,
-        channels == 1 ? I2S_SLOT_MODE_MONO : I2S_SLOT_MODE_STEREO);
-    return slot;
+    if (p)
+        memset(CPU_ADDR(p), 0, len);
+    return p;
 }
 
-static int halt(void)
+static void ring_free(void)
 {
-    if (!s_running) return 0;
-    int rc = errno_of(i2s_channel_disable(s_tx));
-    if (rc == 0) s_running = false;
+    if (!s.desc)
+        return;
+    dma_descriptor_align4_t *d = CPU_ADDR(s.desc);
+    for (uint32_t i = 0; i < s.descs; i++)
+        osal_mem_free(d[i].buffer);
+    osal_mem_free(s.desc);
+    s.desc = NULL;
+}
+
+/* One allocation per buffer: a heap in pieces has room for them where it has none for the ring. */
+static int ring_alloc(void)
+{
+    size_t len = buf_bytes(wire_channels());
+    s.desc = dma_block(s.descs * sizeof(*s.desc));
+    if (!s.desc)
+        return -ENOMEM;
+    dma_descriptor_align4_t *d = CPU_ADDR(s.desc);
+    for (uint32_t i = 0; i < s.descs; i++) {
+        d[i].buffer = dma_block(len);
+        if (!d[i].buffer) {
+            ring_free();
+            return -ENOMEM;
+        }
+        d[i].dw0.size = len;
+        d[i].dw0.length = len;
+        d[i].dw0.suc_eof = 1;
+        d[i].dw0.owner = DMA_DESCRIPTOR_BUFFER_OWNER_DMA;
+        d[i].next = &s.desc[(i + 1u) % s.descs];
+    }
+    return 0;
+}
+
+/* ----- the port ----- */
+
+static int clock_set(uint32_t rate_hz)
+{
+    ll_i2s_div_t div;
+    if (ll_i2s_divider(ll_clk_src_hz(I2S_SRC, false), rate_hz * MCLK_PER_SAMPLE, I2S_LL_CLK_FRAC_DIV_N_MAX,
+                       I2S_LL_CLK_FRAC_DIV_AB_MAX, &div) != 0)
+        return -EINVAL;
+    const hal_utils_clk_div_t mclk = { .integer = div.integer, .numerator = div.numerator, .denominator = div.denominator };
+    LL_PERIPH_ATOMIC() {
+        if (s.capture) {
+            i2s_ll_rx_enable_clock(I2S_HW);
+            i2s_ll_mclk_bind_to_rx_clk(I2S_HW);
+            i2s_ll_rx_clk_set_src(I2S_HW, I2S_SRC);
+            i2s_ll_rx_set_mclk(I2S_HW, &mclk);
+        } else {
+            i2s_ll_tx_enable_clock(I2S_HW);
+            i2s_ll_mclk_bind_to_tx_clk(I2S_HW);
+            i2s_ll_tx_clk_set_src(I2S_HW, I2S_SRC);
+            i2s_ll_tx_set_mclk(I2S_HW, &mclk);
+        }
+    }
+    if (s.capture)
+        i2s_ll_rx_set_bck_div_num(I2S_HW, BCLK_DIV);
+    else
+        i2s_ll_tx_set_bck_div_num(I2S_HW, BCLK_DIV);
+    return 0;
+}
+
+/* Philips: the word select is low on the left slot and moves one bit before the data. */
+static void slots_set(void)
+{
+    i2s_ll_share_bck_ws(I2S_HW, false);
+    if (s.capture) {
+        i2s_ll_rx_reset(I2S_HW);
+        i2s_ll_rx_set_slave_mod(I2S_HW, false);
+        i2s_ll_rx_set_sample_bit(I2S_HW, SAMPLE_BITS, SAMPLE_BITS);
+        i2s_ll_rx_enable_mono_mode(I2S_HW, false);
+        i2s_ll_rx_enable_msb_shift(I2S_HW, true);
+        i2s_ll_rx_set_ws_width(I2S_HW, SAMPLE_BITS);
+        i2s_ll_rx_select_std_slot(I2S_HW, I2S_STD_SLOT_BOTH);
+        i2s_ll_rx_set_half_sample_bit(I2S_HW, SAMPLE_BITS);
+        i2s_ll_rx_set_ws_idle_pol(I2S_HW, false);
+        i2s_ll_rx_set_bit_order(I2S_HW, false);
+        i2s_ll_rx_enable_left_align(I2S_HW, true);
+        i2s_ll_rx_enable_big_endian(I2S_HW, false);
+        i2s_ll_rx_set_eof_num(I2S_HW, (int)buf_bytes(wire_channels()));
+        i2s_ll_rx_enable_std(I2S_HW);
+    } else {
+        /* One channel is sent on both slots. */
+        bool mono = s.channels == 1;
+        i2s_ll_tx_reset(I2S_HW);
+        i2s_ll_tx_set_slave_mod(I2S_HW, false);
+        i2s_ll_tx_set_sample_bit(I2S_HW, SAMPLE_BITS, SAMPLE_BITS);
+        i2s_ll_tx_enable_msb_shift(I2S_HW, true);
+        i2s_ll_tx_set_ws_width(I2S_HW, SAMPLE_BITS);
+        i2s_ll_tx_enable_mono_mode(I2S_HW, mono);
+        i2s_ll_tx_select_std_slot(I2S_HW, mono ? I2S_STD_SLOT_LEFT : I2S_STD_SLOT_BOTH);
+        i2s_ll_tx_set_skip_mask(I2S_HW, false);
+        i2s_ll_tx_set_half_sample_bit(I2S_HW, SAMPLE_BITS);
+        i2s_ll_tx_set_ws_idle_pol(I2S_HW, false);
+        i2s_ll_tx_set_bit_order(I2S_HW, false);
+        i2s_ll_tx_enable_left_align(I2S_HW, true);
+        i2s_ll_tx_enable_big_endian(I2S_HW, false);
+        i2s_ll_tx_enable_std(I2S_HW);
+    }
+}
+
+/* DUNEOS_HAL_I2S_NO_PADS: the probe build of a board whose amplifier has no switch. The port and the
+ * DMA run, and no signal of theirs reaches a pad. */
+static void pads_connect(const duneos_hal_i2s_config_t *cfg, bool connect)
+{
+#ifndef DUNEOS_HAL_I2S_NO_PADS
+    __auto_type sig = &i2s_periph_signal[I2S_PORT];
+    const struct { int pin; uint32_t signal; } out[] = {
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+        { DUNEOS_AUDIO_MCLK_PIN, sig->mck_out_sig },
+#endif
+        { cfg ? cfg->bclk_pin : DUNEOS_AUDIO_BCLK_PIN, s.capture ? sig->m_rx_bck_sig : sig->m_tx_bck_sig },
+        { cfg ? cfg->ws_pin : DUNEOS_AUDIO_WS_PIN, s.capture ? sig->m_rx_ws_sig : sig->m_tx_ws_sig },
+        { s.capture ? -1 : cfg ? cfg->dout_pin : DUNEOS_AUDIO_DOUT_PIN, sig->data_out_sig },
+    };
+    for (unsigned i = 0; i < sizeof(out) / sizeof(out[0]); i++) {
+        if (out[i].pin < 0)
+            continue;
+        if (connect)
+            ll_gpio_route_out(out[i].pin, out[i].signal);
+        else
+            ll_gpio_release(out[i].pin);
+    }
+#ifdef DUNEOS_AUDIO_CODEC_ES8311
+    if (s.capture && connect) {
+        gpio_dev_t *g = GPIO_LL_GET_HW(0);
+        ll_pad_func_sel(g, DUNEOS_AUDIO_DIN_PIN, PIN_FUNC_GPIO);
+        gpio_ll_input_enable(g, DUNEOS_AUDIO_DIN_PIN);
+        ll_pad_matrix_in(DUNEOS_AUDIO_DIN_PIN, sig->data_in_sig);
+    }
+#endif
+#else
+    (void)cfg;
+    (void)connect;
+#endif
+}
+
+static void port_down(void)
+{
+    LL_PERIPH_ATOMIC() {
+        if (s.capture)
+            i2s_ll_rx_disable_clock(I2S_HW);
+        else
+            i2s_ll_tx_disable_clock(I2S_HW);
+        i2s_ll_enable_core_clock(I2S_HW, false);
+        i2s_ll_enable_bus_clock(I2S_PORT, false);
+    }
+    ll_clk_src_disable(I2S_SRC);
+}
+
+static void go(void)
+{
+    bool tx = !s.capture;
+    if (tx)
+        for (uint32_t i = 0; i < s.descs; i++)
+            memset(buf_at(i), 0, buf_bytes(s.channels));
+    s.pos = 0;
+    s.written = false;
+    ll_pcm_ring_start(&s.ring, s.descs, tx);
+    (void)osal_sem_take(s.ended, 0);
+
+    if (tx) i2s_ll_tx_reset(I2S_HW); else i2s_ll_rx_reset(I2S_HW);
+    ll_gdma_reset(tx, s.dma);
+    if (tx) i2s_ll_tx_reset_fifo(I2S_HW); else i2s_ll_rx_reset_fifo(I2S_HW);
+    (void)ll_gdma_intr_take(tx, s.dma);
+    ll_gdma_intr(tx, s.dma, tx ? GDMA_LL_EVENT_TX_EOF : GDMA_LL_EVENT_RX_SUC_EOF, true);
+    ll_gdma_start(tx, s.dma, (uint32_t)(uintptr_t)s.desc);
+    if (tx) i2s_ll_tx_start(I2S_HW); else i2s_ll_rx_start(I2S_HW);
+    s.running = true;
+}
+
+static void halt(void)
+{
+    if (!s.running)
+        return;
+    bool tx = !s.capture;
+    if (tx) i2s_ll_tx_stop(I2S_HW); else i2s_ll_rx_stop(I2S_HW);
+    ll_gdma_stop(tx, s.dma);
+    ll_gdma_intr(tx, s.dma, UINT32_MAX, false);
+    s.running = false;
+}
+
+/* ----- the API ----- */
+
+static int stream_open(const duneos_hal_i2s_config_t *cfg, bool capture)
+{
+    if (s.ended) return -EBUSY;
+    if (cfg->channels < 1 || cfg->channels > SLOTS || cfg->dma_desc_num < 2 || cfg->dma_desc_num > UINT8_MAX)
+        return -EINVAL;
+
+    s.descs = (uint8_t)cfg->dma_desc_num;
+    s.frames = (uint16_t)cfg->dma_frame_num;
+    s.channels = (uint8_t)cfg->channels;
+    s.capture = capture;
+    s.running = false;
+
+    /* The ring is several blocks: refused as a whole, before any is taken. */
+    osal_mem_info_t before, dma;
+    osal_mem_info(OSAL_MEM_INTERNAL, &before);
+    osal_mem_info(OSAL_MEM_DMA, &dma);
+    if (before.total_free < cfg->budget_bytes || dma.largest_free < buf_bytes(SLOTS)) {
+        klog_w(TAG, "open refused: %u B internal free, budget %u B",
+               (unsigned)before.total_free, (unsigned)cfg->budget_bytes);
+        return -ENOMEM;
+    }
+
+    int rc = ring_alloc();
+    if (rc != 0)
+        return rc;
+    s.ended = osal_sem_create_binary();
+    if (!s.ended) {
+        rc = -ENOMEM;
+        goto fail_ring;
+    }
+    s.dma = (int8_t)ll_gdma_take(!capture);
+    if (s.dma < 0) {
+        klog_e(TAG, "no DMA channel free");
+        rc = -EBUSY;
+        goto fail_sem;
+    }
+    if (!ll_clk_src_enable(I2S_SRC)) {
+        rc = -EIO;
+        goto fail_dma;
+    }
+    LL_PERIPH_ATOMIC() {
+        i2s_ll_enable_bus_clock(I2S_PORT, true);
+        i2s_ll_reset_register(I2S_PORT);
+        i2s_ll_enable_core_clock(I2S_HW, true);
+    }
+    slots_set();
+    rc = clock_set(cfg->rate_hz);
+    if (rc != 0)
+        goto fail_port;
+    ll_gdma_connect(!capture, s.dma, SOC_GDMA_TRIG_PERIPH_I2S0);
+    if (ll_intr_alloc((capture ? LL_GDMA_RX_IRQ0 : LL_GDMA_TX_IRQ0) + s.dma, ESP_INTR_FLAG_LOWMED, dma_isr, NULL,
+                      &s.intr) != ESP_OK) {
+        rc = -ENOMEM;
+        goto fail_port;
+    }
+    pads_connect(cfg, true);
+    s.rate = cfg->rate_hz;
+
+    osal_mem_info_t after;
+    osal_mem_info(OSAL_MEM_INTERNAL, &after);
+    klog_i(TAG, "open: %u B internal held (budget %u B)",
+           (unsigned)(before.total_free > after.total_free ? before.total_free - after.total_free : 0),
+           (unsigned)cfg->budget_bytes);
+    return 0;
+
+fail_port:
+    port_down();
+fail_dma:
+    ll_gdma_give(!capture, s.dma);
+fail_sem:
+    osal_sem_destroy(s.ended);
+    s.ended = NULL;
+fail_ring:
+    ring_free();
     return rc;
 }
 
 int duneos_hal_i2s_open(const duneos_hal_i2s_config_t *cfg)
 {
-    if (s_tx) return -EBUSY;
-    if (cfg->channels < 1 || cfg->channels > 2) return -EINVAL;
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-    const bool capture = s_open_capture;
-    s_open_capture = false;
-#endif
-
-    s_desc_num  = cfg->dma_desc_num;
-    s_frame_num = cfg->dma_frame_num;
-
-    /* i2s_new_channel and friends allocate in a dozen steps; pre-flight the
-     * whole budget so a tight heap gets -ENOMEM before any of them runs. */
-    size_t before = heap_caps_get_free_size(INTERNAL_CAPS);
-    if (before < cfg->budget_bytes ||
-        heap_caps_get_largest_free_block(DMA_CAPS) < buf_bytes(2)) {
-        klog_w(TAG, "open refused: %u B internal free, budget %u B",
-               (unsigned)before, (unsigned)cfg->budget_bytes);
-        return -ENOMEM;
-    }
-
-    i2s_chan_config_t chan = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
-    chan.dma_desc_num  = cfg->dma_desc_num;
-    chan.dma_frame_num = cfg->dma_frame_num;
-    chan.auto_clear    = true;
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-    esp_err_t err = capture ? i2s_new_channel(&chan, NULL, &s_tx)
-                            : i2s_new_channel(&chan, &s_tx, NULL);
-#else
-    esp_err_t err = i2s_new_channel(&chan, &s_tx, NULL);
-#endif
-    if (err != ESP_OK) {
-        s_tx = NULL;
-        klog_e(TAG, "i2s_new_channel: %s", esp_err_to_name(err));
-        return errno_of(err);
-    }
-
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-    s_is_rx = capture;
-#endif
-    i2s_std_config_t std = {
-        .clk_cfg  = I2S_STD_CLK_DEFAULT_CONFIG(cfg->rate_hz),
-        .slot_cfg = slot_cfg(cfg->channels),
-        .gpio_cfg = {
-            .mclk = I2S_GPIO_UNUSED,
-            .bclk = (gpio_num_t)cfg->bclk_pin,
-            .ws   = (gpio_num_t)cfg->ws_pin,
-            .dout = (gpio_num_t)cfg->dout_pin,
-            .din  = I2S_GPIO_UNUSED,
-        },
-    };
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-    std.gpio_cfg.mclk = (gpio_num_t)DUNEOS_AUDIO_MCLK_PIN;
-    if (capture) {
-        std.gpio_cfg.dout = I2S_GPIO_UNUSED;
-        std.gpio_cfg.din  = (gpio_num_t)DUNEOS_AUDIO_DIN_PIN;
-    }
-#endif
-    err = i2s_channel_init_std_mode(s_tx, &std);
-    if (err != ESP_OK) {
-        klog_e(TAG, "i2s_channel_init_std_mode: %s", esp_err_to_name(err));
-        i2s_del_channel(s_tx);
-        s_tx = NULL;
-        return errno_of(err);
-    }
-    s_channels = cfg->channels;
-    s_rate     = cfg->rate_hz;
-    s_running  = false;
-    s_broken   = false;
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-    s_is_rx     = capture;
-    s_overflows = 0;
-    const i2s_event_callbacks_t cbs = {
-        .on_send_q_ovf = on_queue_overflow,
-        .on_recv_q_ovf = on_queue_overflow,
-    };
-    if (i2s_channel_register_event_callback(s_tx, &cbs, NULL) != ESP_OK)
-        klog_w(TAG, "no overflow counter");
-#endif
-
-    size_t after = heap_caps_get_free_size(INTERNAL_CAPS);
-    klog_i(TAG, "open: %u B internal held (budget %u B)",
-           (unsigned)(before > after ? before - after : 0),
-           (unsigned)cfg->budget_bytes);
-    return 0;
-}
-
-static int reconfig(uint32_t rate_hz, uint32_t channels, bool slot_too)
-{
-    esp_err_t err;
-    if (slot_too) {
-        i2s_std_slot_config_t slot = slot_cfg(channels);
-        err = i2s_channel_reconfig_std_slot(s_tx, &slot);
-        if (err != ESP_OK) return errno_of(err);
-        s_channels = channels;
-    }
-    i2s_std_clk_config_t clk = I2S_STD_CLK_DEFAULT_CONFIG(rate_hz);
-    err = i2s_channel_reconfig_std_clock(s_tx, &clk);
-    if (err != ESP_OK) return errno_of(err);
-    s_rate = rate_hz;
-    return 0;
+    return stream_open(cfg, false);
 }
 
 int duneos_hal_i2s_set_format(uint32_t rate_hz, uint32_t channels)
 {
-    if (!s_tx) return -EBADF;
-    if (s_broken) return -EIO;
-    if (channels < 1 || channels > 2) return -EINVAL;
-    int rc = halt();
-    if (rc < 0) return rc;
+    if (!s.ended) return -EBADF;
+    if (!s.desc) return -EIO;
+    if (channels < 1 || channels > SLOTS) return -EINVAL;
+    halt();
 
-    if (channels > s_channels &&
-        heap_caps_get_largest_free_block(DMA_CAPS) < buf_bytes(channels))
-        return -ENOMEM;
-
-    uint32_t old_rate = s_rate, old_channels = s_channels;
-    rc = reconfig(rate_hz, channels, channels != s_channels);
-    if (rc == 0) return 0;
-
-    /* A failed slot change may already have freed the old ring, so the
-     * rollback rebuilds it unconditionally. */
-    if (reconfig(old_rate, old_channels, true) < 0) {
-        s_broken = true;
-        klog_e(TAG, "format rollback failed, channel unusable until close");
+    uint32_t old_wire = wire_channels();
+    uint8_t  old_channels = s.channels;
+    int rc = clock_set(rate_hz);
+    if (rc != 0) {
+        (void)clock_set(s.rate);
+        return rc;
     }
-    return rc;
+    s.channels = (uint8_t)channels;
+    if (wire_channels() != old_wire) {
+        /* The two rings never exist together: the old one is given back first, and made again when the
+         * new one does not fit. */
+        ring_free();
+        rc = ring_alloc();
+        if (rc != 0) {
+            s.channels = old_channels;
+            (void)clock_set(s.rate);
+            if (ring_alloc() != 0)
+                klog_e(TAG, "format rollback failed, channel unusable until close");
+            return rc;
+        }
+    }
+    slots_set();
+    s.rate = rate_hz;
+    return 0;
+}
+
+/* Bytes the task may move in the buffer it is in, taking the next one when it is done with that or
+ * the DMA has caught up with it. 0 with none: at once, or after WAIT_MS. */
+static size_t slot_room(size_t size, bool wait)
+{
+    for (;;) {
+        osal_critical_enter(&s_lock);
+        if (s.pos == size || (s.pos > 0 && !ll_pcm_ring_holds(&s.ring, &s.slot)))
+            s.pos = 0;
+        bool have = s.pos > 0 || ll_pcm_ring_take(&s.ring, &s.slot);
+        osal_critical_exit(&s_lock);
+        if (have)
+            return size - s.pos;
+        if (!wait || osal_sem_take(s.ended, WAIT_MS) != 0)
+            return 0;
+    }
 }
 
 int duneos_hal_i2s_write(const void *buf, size_t len)
 {
-    if (!s_tx) return -EBADF;
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-    if (s_is_rx) return -EBADF;
-#endif
-    if (s_broken) return -EIO;
-    size_t ring = duneos_hal_i2s_ring_bytes();
+    if (!s.ended || s.capture) return -EBADF;
+    if (!s.desc) return -EIO;
+    size_t ring = duneos_hal_i2s_ring_bytes(), size = buf_bytes(s.channels), done = 0;
     if (len > ring) len = ring;
-    if (!s_running) {
-        esp_err_t err = i2s_channel_enable(s_tx);
-        if (err != ESP_OK) return errno_of(err);
-        s_running = true;
+    if (!s.running) go();
+    while (done < len) {
+        size_t n = slot_room(size, true);
+        if (n == 0)
+            return done ? (int)done : -ETIMEDOUT;
+        if (n > len - done) n = len - done;
+        memcpy(buf_at(s.slot.index) + s.pos, (const uint8_t *)buf + done, n);
+        s.pos += n;
+        s.out_by = s.slot.deadline;
+        s.written = true;
+        done += n;
     }
-    size_t done = 0;
-    esp_err_t err = i2s_channel_write(s_tx, buf, len, &done, WRITE_TIMEOUT_MS);
-    if (done > 0) return (int)done;
-    return errno_of(err);
+    return (int)done;
 }
 
+/* The last buffer written has left the DMA, then one more: the samples still in the port's own
+ * FIFO are fewer than a buffer. */
 int duneos_hal_i2s_drain(void)
 {
-    if (!s_tx || !s_running) return 0;
-#ifdef DUNEOS_AUDIO_CODEC_ES8311
-    if (s_is_rx) return 0;
-#endif
-    if (s_broken) return -EIO;
-    /* ESP-IDF has no "played out" event a writer can wait on. A ring of
-     * silence plus one buffer cannot be queued until every buffer holding
-     * real samples has been clocked out and handed back. */
-    size_t left = duneos_hal_i2s_ring_bytes() + buf_bytes(s_channels);
-    while (left > 0) {
-        size_t chunk = left < sizeof(s_silence) ? left : sizeof(s_silence);
-        size_t done = 0;
-        esp_err_t err = i2s_channel_write(s_tx, s_silence, chunk, &done,
-                                          WRITE_TIMEOUT_MS);
-        if (err != ESP_OK && done == 0) return errno_of(err);
-        left -= done;
+    if (!s.ended || !s.running || s.capture) return 0;
+    if (!s.desc) return -EIO;
+    uint32_t late = s.ring.late;
+    while (s.written) {
+        osal_critical_enter(&s_lock);
+        bool out = ll_pcm_ring_passed(&s.ring, s.out_by + 1u);
+        osal_critical_exit(&s_lock);
+        if (out) {
+            s.written = false;
+            s.pos = 0;
+            s.ring.late = late;             /* the end of a stream is not a late writer */
+        } else if (osal_sem_take(s.ended, WAIT_MS) != 0) {
+            return -ETIMEDOUT;
+        }
     }
     return 0;
 }
 
 int duneos_hal_i2s_stop(void)
 {
-    if (!s_tx) return -EBADF;
-    return halt();
+    if (!s.ended) return -EBADF;
+    halt();
+    return 0;
 }
 
 int duneos_hal_i2s_close(void)
 {
-    if (!s_tx) return 0;
+    if (!s.ended) return 0;
     halt();
-    esp_err_t err = i2s_del_channel(s_tx);
-    if (err != ESP_OK) {
-        klog_e(TAG, "i2s_del_channel: %s", esp_err_to_name(err));
-        return errno_of(err);
-    }
-    s_tx       = NULL;
-    s_channels = 0;
-    s_broken   = false;
+    (void)ll_intr_free(s.intr);
+    ll_gdma_give(!s.capture, s.dma);
+    pads_connect(NULL, false);
+    port_down();
+    ring_free();
+    osal_sem_destroy(s.ended);
+    s.ended = NULL;
 #ifdef DUNEOS_AUDIO_CODEC_ES8311
-    klog_i(TAG, "close: %u %s", (unsigned)s_overflows,
-           s_is_rx ? "RX overflows" : "TX starvation events");
-    s_is_rx = false;
+    klog_i(TAG, "close: %u %s", (unsigned)s.ring.late, s.capture ? "RX overflows" : "TX starvation events");
 #endif
     return 0;
 }
 
 size_t duneos_hal_i2s_ring_bytes(void)
 {
-    return s_tx && !s_broken ? (size_t)s_desc_num * buf_bytes(s_channels) : 0;
+    return s.ended && s.desc ? (size_t)s.descs * buf_bytes(s.channels) : 0;
 }
 
 #ifdef DUNEOS_AUDIO_CODEC_ES8311
 int duneos_hal_i2s_open_capture(const duneos_hal_i2s_config_t *cfg)
 {
-    s_open_capture = true;
-    int rc = duneos_hal_i2s_open(cfg);
-    s_open_capture = false;
-    return rc;
+    return stream_open(cfg, true);
 }
 
 int duneos_hal_i2s_start(void)
 {
-    if (!s_tx) return -EBADF;
-    if (s_broken) return -EIO;
-    if (s_running) return 0;
-    esp_err_t err = i2s_channel_enable(s_tx);
-    if (err != ESP_OK) return errno_of(err);
-    s_running = true;
+    if (!s.ended) return -EBADF;
+    if (!s.desc) return -EIO;
+    if (!s.running) go();
     return 0;
 }
 
 int duneos_hal_i2s_read(void *buf, size_t len)
 {
-    if (!s_tx || !s_is_rx) return -EBADF;
-    if (s_broken) return -EIO;
-    size_t ring = duneos_hal_i2s_ring_bytes();
+    if (!s.ended || !s.capture) return -EBADF;
+    if (!s.desc) return -EIO;
+    size_t ring = duneos_hal_i2s_ring_bytes(), frame = s.channels * sizeof(int16_t);
+    size_t size = buf_bytes(SLOTS), done = 0;
     if (len > ring) len = ring;
-    int rc = duneos_hal_i2s_start();
-    if (rc < 0) return rc;
-    if (s_channels == 2) {
-        size_t done = 0;
-        esp_err_t err = i2s_channel_read(s_tx, buf, len & ~(size_t)3, &done, WRITE_TIMEOUT_MS);
-        if (done > 0) return (int)done;
-        return errno_of(err);
+    if (!s.running) go();
+    while (len - done >= frame) {
+        size_t n = slot_room(size, done == 0) / (SLOTS * sizeof(int16_t));  /* frames */
+        if (n == 0)
+            return done ? (int)done : -ETIMEDOUT;
+        if (n > (len - done) / frame) n = (len - done) / frame;
+        const int16_t *from = (const int16_t *)(buf_at(s.slot.index) + s.pos);
+        if (s.channels == SLOTS) {
+            memcpy((uint8_t *)buf + done, from, n * frame);
+        } else {
+            uint8_t *to = (uint8_t *)buf + done;            /* an app's buffer need not be aligned */
+            for (size_t i = 0; i < n; i++)
+                memcpy(to + i * frame, &from[SLOTS * i], frame);
+        }
+        s.pos += n * SLOTS * sizeof(int16_t);
+        done += n * frame;
     }
-    int16_t pair[256];
-    int16_t *out = buf;
-    size_t frames = len / sizeof(int16_t);
-    if (frames > 128) frames = 128;
-    size_t done = 0;
-    esp_err_t err = i2s_channel_read(s_tx, pair, frames * 2 * sizeof(int16_t), &done,
-                                     WRITE_TIMEOUT_MS);
-    size_t got = done / (2 * sizeof(int16_t));
-    for (size_t i = 0; i < got; i++) out[i] = pair[2 * i];
-    if (got > 0) return (int)(got * sizeof(int16_t));
-    return errno_of(err);
+    return (int)done;
 }
 #endif
