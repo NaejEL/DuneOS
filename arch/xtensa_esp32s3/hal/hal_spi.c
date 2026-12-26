@@ -40,9 +40,6 @@ static const char *TAG = "duneos/hal_spi";
  * ESP-IDF adds to it. */
 #define ESP32_MATRIX_DELAY_NS  26u
 
-#ifdef IO_BENCH
-unsigned ll_spi_dbg, ll_spi_dbg_dma;
-#endif
 
 struct duneos_hal_spi {
     ll_spi_t              x;           /* first: its descriptors are read by the DMA */
@@ -74,6 +71,12 @@ static int env_wait(void *ctx, uint32_t ms)
     return osal_sem_take(h->done, ms) == 0;
 }
 
+#if !SOC_GDMA_SUPPORTED
+/* The ESP32's two SPI DMA channels share one clock gate and one reset. Nothing else in the image
+ * takes them. */
+static uint8_t s_dma_users;
+#endif
+
 static void env_periph_reset(void *ctx)
 {
     duneos_hal_spi_t *h = ctx;
@@ -81,6 +84,10 @@ static void env_periph_reset(void *ctx)
         spi_ll_reset_register(h->host);
         spi_ll_enable_clock(h->host, true);
         spi_ll_set_clk_source(h->x.hw, SPI_CLK_SRC_DEFAULT);
+#if !SOC_GDMA_SUPPORTED
+        if (s_dma_users == 1)
+            spi_dma_ll_reset_register(h->host);
+#endif
     }
 }
 
@@ -102,11 +109,7 @@ static uint8_t *env_bounce(void *ctx)
 static void env_dma_select(void *ctx, bool on)
 {
     duneos_hal_spi_t *h = ctx;
-    uint32_t chan = on ? h->host : 0;
-#ifdef IO_BENCH
-    if (LL_SPI_DBG(LL_SPI_DBG_KEPT)) chan = h->host;
-    if (chan && LL_SPI_DBG(LL_SPI_DBG_CHANNEL_1)) chan = 1;
-#endif
+    uint32_t chan = on ? (uint32_t)h->host : 0;
     LL_PERIPH_ATOMIC() {
         uint32_t sel = DPORT_REG_READ(DPORT_SPI_DMA_CHAN_SEL_REG);
         sel &= ~(3u << (h->host * 2));
@@ -175,10 +178,6 @@ static void dma_free(duneos_hal_spi_t *h)
     h->gdma_tx = h->gdma_rx = NULL;
 }
 #else
-/* The ESP32's two SPI DMA channels share one clock gate and one reset. Nothing else in the image
- * takes them. */
-static uint8_t s_dma_users;
-
 static int dma_claim(duneos_hal_spi_t *h)
 {
     LL_PERIPH_ATOMIC() {
@@ -307,10 +306,10 @@ duneos_hal_spi_t *duneos_hal_spi_bus_init(const duneos_hal_spi_bus_config_t *cfg
     LL_PERIPH_ATOMIC() {
         spi_ll_enable_bus_clock(h->host, true);
     }
-    env_periph_reset(h);
     rc = dma_claim(h);
     if (rc != 0)
         goto fail_dma;
+    env_periph_reset(h);     /* after the claim: it counts who else has the DMA */
     ll_spi_hw_setup(&h->x);
     esp_err_t err = ll_intr_alloc(spi_periph_signal[h->host].irq, ESP_INTR_FLAG_LEVEL1, spi_isr, h, &h->intr);
     if (err != ESP_OK) {

@@ -10,14 +10,11 @@
 #include "duneos/hal_time.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
-#include "duneos/sd_admin.h"
-#include "duneos/sd_slot.h"
 #include "duneos/vfs.h"
 #include "board_config.h"
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
 
 static const char *TAG = "duneos/bench";
 
@@ -29,50 +26,10 @@ static uint32_t kb_per_s(uint64_t bytes, uint64_t us)
 }
 
 #if DUNEOS_HAS_SD
-extern unsigned ll_spi_dbg, ll_spi_dbg_dma;
-
-/* One boot sector read eight times in each way, after one read that is not counted: a way must not
- * owe its result to the way before it. Without a failure a read is one DMA transfer; nothing of
- * the card is printed. */
-static void compare(duneos_sd_medium_t *m, uint8_t *buf)
-{
-    static const struct { uint8_t dbg; const char *name; } way[] = {
-        { 1, "controller's buffer" }, { 0, "as shipped" }, { 2, "as shipped, channel 1" },
-        { 4, "channel kept" }, { 4 | 2, "channel kept, channel 1" }, { 4 | 8, "channel kept, DMA reset" },
-        { 4 | 16, "channel kept, controller reset" }, { 0, "as shipped again" },
-    };
-    uint8_t *ref = buf + 1024;
-    ll_spi_dbg = 1;
-    uint32_t lba = m->read(m, ref, 0, 1) == 0 ? sd_admin_mbr_first_lba(ref) : 0;
-    (void)m->read(m, ref, lba, 1);
-    for (unsigned w = 0; w < sizeof way / sizeof way[0]; w++) {
-        ll_spi_dbg = way[w].dbg;
-        (void)m->read(m, buf, lba, 1);
-        ll_spi_dbg_dma = 0;
-        unsigned failed = 0, wrong = 0;
-        for (unsigned i = 0; i < 8; i++) {
-            memset(buf, 0xA5, 512);
-            if (m->read(m, buf, lba, 1) != 0) failed++;
-            else if (memcmp(buf, ref, 512) != 0) wrong++;
-        }
-        klog_w(TAG, "sector %u, %s: of 8 reads %u failed, %u wrong, %u DMA transfers", (unsigned)lba, way[w].name,
-               failed, wrong, ll_spi_dbg_dma);
-    }
-    ll_spi_dbg = 0;
-}
-
 static void card(uint8_t *buf)
 {
     duneos_sd_medium_t *m = duneos_vfs_get_sd_card();
-    if (!m) {
-        int rc = duneos_sd_slot_open(false, &m);
-        klog_w(TAG, "not mounted; card opened: %d", rc);
-        if (rc != 0) return;
-        compare(m, buf);
-        duneos_sd_slot_close(m);
-        return;
-    }
-    compare(m, buf);
+    if (!m) { klog_w(TAG, "no card"); return; }
     static const uint32_t sizes[] = { CHUNK / 512u, 2, 1 };
     for (unsigned s = 0; s < 3; s++) {
         bool in_a_row = s < 2;

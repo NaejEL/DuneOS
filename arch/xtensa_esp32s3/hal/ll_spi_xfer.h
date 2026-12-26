@@ -47,7 +47,8 @@ typedef struct {
     /* 1 when woken by the interrupt, 0 when ms ran out. */
     int      (*wait)(void *ctx, uint32_t ms);
     uint64_t (*now_us)(void);
-    /* Reset the controller's registers (clock gate and reset line, under the RCC lock). */
+    /* Reset the controller's registers (clock gate and reset line, under the RCC lock), and on the
+     * ESP32 the DMA, when no other bus uses it. */
     void     (*periph_reset)(void *ctx);
     bool     (*dma_reaches)(const void *p, size_t n);
     /* LL_SPI_BOUNCE bytes of DMA memory, NULL when there is none: the transfer then goes through
@@ -135,12 +136,6 @@ static inline void ll_spi_link(dma_descriptor_align4_t *d, const uint8_t *p, siz
     }
 }
 
-#ifdef IO_BENCH
-#include "ll_spi_trace.h"
-#else
-#define LL_SPI_DBG(f) 0
-#endif
-
 /* The order of ESP-IDF 6.1.1's driver (spi_master.c, s_spi_dma_prepare_data): receive first. */
 static inline void ll_spi_dma_arm(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, size_t n)
 {
@@ -191,9 +186,9 @@ static inline void ll_spi_dma_arm(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, s
 }
 
 /* The controller takes its data from the DMA for as long as a link is started, so the next short
- * transfer would not see its own buffer. The ESP32 needs more: a channel left selected sees the
- * short transfers go by, and the next receive through it stops after one byte. ESP-IDF never meets
- * this, it sends every transfer of a bus by DMA. */
+ * transfer would not see its own buffer. The ESP32 needs more: a channel that stays selected sees
+ * the short transfers go by, and each receive through it then stops after one byte until the DMA
+ * is reset. ESP-IDF sends every transfer of such a bus by DMA and does not meet it. */
 static inline void ll_spi_dma_disarm(ll_spi_t *s)
 {
     if (!s->dma_armed)
@@ -245,9 +240,6 @@ static __attribute__((noinline)) int ll_spi_run(ll_spi_t *s, const uint8_t *tx, 
     uint32_t wire_us = (uint32_t)((uint64_t)n * 8000000u / s->cur->hz);
     bool sleep = wire_us > LL_SPI_POLL_US;
 
-#if defined(IO_BENCH) && !SOC_GDMA_SUPPORTED
-    ll_spi_trace_run(s, n, dma);
-#endif
     spi_ll_clear_int_stat(hw);
     spi_ll_set_mosi_bitlen(hw, n * 8);
     spi_ll_set_miso_bitlen(hw, n * 8);
@@ -292,9 +284,6 @@ static inline int ll_spi_xfer(ll_spi_t *s, const uint8_t *tx, uint8_t *rx, size_
     while (len) {
         size_t n = len;
         int rc;
-#ifdef IO_BENCH
-        if (LL_SPI_DBG(LL_SPI_DBG_FIFO_ONLY) && n > LL_SPI_FIFO) n = LL_SPI_FIFO;
-#endif
         if (n <= LL_SPI_FIFO) {
             rc = ll_spi_run(s, tx, rx, n, false);
         } else if ((!tx || s->env->dma_reaches(tx, n)) && (!rx || s->env->dma_reaches(rx, n))) {
