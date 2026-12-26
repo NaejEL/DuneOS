@@ -330,7 +330,8 @@ if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
                                    "${DUNEOS_ROOT}/tests/host/osal_conformance_runner.c")
     list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/tests/host")
     if(CONFIG_DUNEOS_TARGET_QEMU)
-        set_source_files_properties("${DUNEOS_ROOT}/tests/host/osal_conformance_suite.c"
+        # Unquoted: test_board_macros counts the quoted sources, and this one is already in the list above.
+        set_source_files_properties(${DUNEOS_ROOT}/tests/host/osal_conformance_suite.c
                                     PROPERTIES COMPILE_DEFINITIONS OSAL_CONF_EMULATOR)
     endif()
 endif()
