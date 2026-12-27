@@ -62,6 +62,7 @@ extern const char duneos_hal_chip_idf_marker __attribute__((weak));
 #define LATENCY_ALARMS 1000u
 #define SPIN_US        400u         /* a handler long enough to be caught half way */
 #define LEAVES         20
+#define PASSES         2            /* the first one holds what is made once */
 #define READS          200
 #define READ_BYTES     4096u
 #define GAP_SLACK_US   10u
@@ -173,10 +174,21 @@ static uint32_t internal_free(void)
     return (uint32_t)m.total_free;
 }
 
-static const char *verdict(bool ok)
+/* The log is a ring that the services fill in seconds: the first pass prints only what fails, and every
+ * failure is counted for the line that ends the last one. */
+static bool s_last_pass;
+static int  s_failed;
+
+static bool to_print(bool ok)
 {
-    return ok ? "ok" : "FAIL";
+    s_failed += !ok;
+    return s_last_pass || !ok;
 }
+
+#define REPORT(good, fmt, ...) do {                                                   \
+        const bool ok_ = (good);                                                      \
+        if (to_print(ok_)) klog_i(TAG, fmt " %s", __VA_ARGS__, ok_ ? "ok" : "FAIL");  \
+    } while (0)
 
 /* ----- one line, one handler ----- */
 
@@ -188,7 +200,7 @@ static void probe_latency(void)
     int rc = src_take(t, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM, &h);
     uint32_t held = free0 - internal_free();
     if (rc) {
-        klog_i(TAG, "one line: rc=%d FAIL", rc);
+        REPORT(false, "one line: rc=%d", rc);
         return;
     }
     src_run(t, FAST_US, true);
@@ -197,9 +209,9 @@ static void probe_latency(void)
     src_run(t, 0, false);
     (void)ll_intr_free(h);
     bool ok = n + 2u >= LATENCY_ALARMS && n <= LATENCY_ALARMS + 1u;
-    klog_i(TAG, "one line: %u alarms of %u, handler after %u..%u ns, mean %u, %u B %s", (unsigned)n, LATENCY_ALARMS,
+    REPORT(ok, "one line: %u alarms of %u, handler after %u..%u ns, mean %u, %u B", (unsigned)n, LATENCY_ALARMS,
            (unsigned)TICKS_TO_NS(low), (unsigned)TICKS_TO_NS(high), (unsigned)TICKS_TO_NS(mean),
-           (unsigned)held, verdict(ok));
+           (unsigned)held);
 }
 
 /* ----- one line, two handlers; and the calls from the other core ----- */
@@ -248,7 +260,7 @@ static void probe_shared(void)
     int rc = src_take(a, flags, &ha);
     if (!rc) rc = src_take(b, flags, &hb);
     if (rc) {
-        klog_i(TAG, "shared: rc=%d FAIL", rc);
+        REPORT(false, "shared: rc=%d", rc);
         return;
     }
     src_run(a, FAST_US, true);
@@ -257,8 +269,8 @@ static void probe_shared(void)
     uint32_t na = counted(a, window);
     uint32_t nb = b->count;
     bool ok = na + 2u >= window / FAST_US && nb + 2u >= window / SLOW_US && a->foreign + b->foreign > 0;
-    klog_i(TAG, "shared: %u and %u alarms, not its own %u and %u times %s", (unsigned)na, (unsigned)nb,
-           (unsigned)a->foreign, (unsigned)b->foreign, verdict(ok));
+    REPORT(ok, "shared: %u and %u alarms, not its own %u and %u times", (unsigned)na, (unsigned)nb,
+           (unsigned)a->foreign, (unsigned)b->foreign);
 
     ok = on_other_core(off, hb);
     duneos_hal_delay_us(SLOW_US);
@@ -269,8 +281,8 @@ static void probe_shared(void)
     bool back = on_other_core(on, hb);
     nb = counted(b, window);
     ok = ok && back && nb + 2u >= window / SLOW_US;
-    klog_i(TAG, "off and on from the other core: the other handler %u alarms, this one %u then %u %s",
-           (unsigned)na, (unsigned)other, (unsigned)nb, verdict(ok));
+    REPORT(ok, "off and on from the other core: the other handler %u alarms, this one %u then %u",
+           (unsigned)na, (unsigned)other, (unsigned)nb);
     src_run(a, 0, false);
     src_run(b, 0, false);
     (void)ll_intr_free(hb);
@@ -319,8 +331,9 @@ static void probe_leave(void)
         t->spin_us = 0;
         src_run(t, 0, false);
     }
-    klog_i(TAG, "free from the other core: %d times, %d inside the handler, %u us at most, %d wrong, %d refused %s",
-           LEAVES, l.caught, (unsigned)l.longest, l.bad, refused, verdict(l.bad == 0 && refused == 0));
+    REPORT(l.bad == 0 && refused == 0,
+           "free from the other core: %d times, %d inside the handler, %u us at most, %d wrong, %d refused",
+           LEAVES, l.caught, (unsigned)l.longest, l.bad, refused);
 }
 
 /* ----- the flash cache off ----- */
@@ -335,7 +348,7 @@ static void probe_flash(void)
     if (!rc) rc = src_take(a, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM, &ha);
     if (!rc) rc = src_take(b, ESP_INTR_FLAG_LEVEL1, &hb);
     if (rc || !buf) {
-        klog_i(TAG, "flash: rc=%d FAIL", rc);
+        REPORT(false, "flash: rc=%d", rc);
         goto out;
     }
     src_run(a, FAST_US, true);
@@ -347,8 +360,8 @@ static void probe_flash(void)
     uint32_t na = a->count, nb = b->count;
     uint32_t ga = a->gap_us / CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ, gb = b->gap_us / CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
     bool ok = rc == 0 && na + 3u >= us / FAST_US;
-    klog_i(TAG, "flash read %u us: in internal RAM %u alarms, longest gap %u us; in flash %u, %u us %s",
-           (unsigned)us, (unsigned)na, (unsigned)ga, (unsigned)nb, (unsigned)gb, verdict(ok));
+    REPORT(ok, "flash read %u us: in internal RAM %u alarms, longest gap %u us; in flash %u, %u us",
+           (unsigned)us, (unsigned)na, (unsigned)ga, (unsigned)nb, (unsigned)gb);
 out:
     src_run(a, 0, false);
     src_run(b, 0, false);
@@ -365,8 +378,9 @@ static void probe_refusals(void)
     int same = src_take(a, ESP_INTR_FLAG_LEVEL1, &hb);
     int edge = src_take(b, ESP_INTR_FLAG_SHARED | ESP_INTR_FLAG_EDGE, &hb);
     int left = ll_intr_free(ha);
-    klog_i(TAG, "refusals: %d, the same source again 0x%x, shared on an edge 0x%x, free %d %s", first, (unsigned)same,
-           (unsigned)edge, left, verdict(!first && same && edge && !left));
+    REPORT(!first && same && edge && !left,
+           "refusals: %d, the same source again 0x%x, shared on an edge 0x%x, free %d", first, (unsigned)same,
+           (unsigned)edge, left);
 }
 
 /* ----- the bus to the analog registers: the divider of the PLL the CPU runs on, read from both cores ----- */
@@ -415,9 +429,10 @@ static void probe_bus(void)
     s_bus_stop = true;
     while (two && !*(volatile uint32_t *)&far.us)
         osal_delay_ms(1);
-    klog_i(TAG, "analog bus: %d reads of 0x%02x, %u ns each, %u with the other core on it, %d wrong %s", BUS_READS,
+    int wrong = alone.wrong + both.wrong + far.wrong;
+    REPORT(two && !wrong, "analog bus: %d reads of 0x%02x, %u ns each, %u with the other core on it, %d wrong", BUS_READS,
            alone.expect, (unsigned)(alone.us * 1000u / BUS_READS), (unsigned)(both.us * 1000u / BUS_READS),
-           alone.wrong + both.wrong + far.wrong, verdict(two && !(alone.wrong + both.wrong + far.wrong)));
+           wrong);
 }
 
 /* ----- the RTC block's interrupt ----- */
@@ -428,24 +443,41 @@ static void probe_bus(void)
 #define RTC_TICKS      50u          /* a third of a millisecond of the slow clock */
 #define RTC_WAIT_US    2000u
 
-static volatile uint32_t s_rtc_seen;
+static volatile bool     s_rtc_armed;
+static volatile uint32_t s_rtc_seen, s_rtc_again;
 
+static void IRAM_ATTR rtc_disarm(void)
+{
+    REG_CLR_BIT(RTC_CNTL_SLP_TIMER1_REG, RTC_CNTL_MAIN_TIMER_ALARM_EN);
+}
+
+/* The ESP32's enable bit stays set (R/W in its reference manual, WO in the ESP32-S3's), and the time stays past
+ * the alarm: the event comes back about two slow clocks after each clear until the alarm is off. The bit may
+ * take one of them to act, hence one more call allowed per alarm. */
 static void IRAM_ATTR on_rtc_alarm(void *arg)
 {
     (void)arg;
+    if (!s_rtc_armed) {
+        s_rtc_again++;
+        return;
+    }
+    s_rtc_armed = false;
+    rtc_disarm();
     s_rtc_seen++;
 }
 
 static uint32_t rtc_alarms(void)
 {
-    s_rtc_seen = 0;
+    s_rtc_seen = s_rtc_again = 0;
     for (int i = 0; i < RTC_ALARMS; i++) {
         uint64_t at = rtc_time_get() + RTC_TICKS;
         REG_WRITE(RTC_CNTL_SLP_TIMER0_REG, (uint32_t)at);
         REG_WRITE(RTC_CNTL_SLP_TIMER1_REG, (uint32_t)(at >> 32));
         REG_WRITE(RTC_CNTL_INT_CLR_REG, RTC_CNTL_MAIN_TIMER_INT_ENA);
+        s_rtc_armed = true;
         REG_SET_BIT(RTC_CNTL_SLP_TIMER1_REG, RTC_CNTL_MAIN_TIMER_ALARM_EN);
         duneos_hal_delay_us(RTC_WAIT_US);
+        rtc_disarm();
     }
     return s_rtc_seen;
 }
@@ -465,21 +497,22 @@ static void probe_rtc(void)
     uint32_t before = REG_READ(RTC_CNTL_INT_ENA_REG);
     int rc = rtc_isr_register(on_rtc_alarm, NULL, RTC_CNTL_MAIN_TIMER_INT_ENA, RTC_INTR_FLAG_IRAM);
     rtc_enable(true);
-    uint32_t seen = rtc_alarms();
+    uint32_t seen = rtc_alarms(), more = s_rtc_again;
     int left = rtc_isr_deregister(on_rtc_alarm, NULL);
     uint32_t after = rtc_alarms();
     rtc_enable(false);
     int again = rtc_isr_deregister(on_rtc_alarm, NULL);
-    bool ok = !rc && seen == RTC_ALARMS && !left && after == 0 && again && REG_READ(RTC_CNTL_INT_ENA_REG) == before;
-    klog_i(TAG, "rtc interrupt: %u alarms of %d, %u once its handler left, enabled %08x before and after %s",
-           (unsigned)seen, RTC_ALARMS, (unsigned)after, (unsigned)before, verdict(ok));
+    bool ok = !rc && seen == RTC_ALARMS && more <= RTC_ALARMS && !left && after == 0 && again &&
+              REG_READ(RTC_CNTL_INT_ENA_REG) == before;
+    REPORT(ok, "rtc interrupt: %u alarms of %d, %u calls more, %u once its handler left, enabled %08x before and after",
+           (unsigned)seen, RTC_ALARMS, (unsigned)more, (unsigned)after, (unsigned)before);
 }
 
 #else
 
 static void probe_rtc(void)
 {
-    klog_i(TAG, "rtc interrupt: none on this chip ok");
+    REPORT(true, "rtc interrupt: %s", "none on this chip");
 }
 
 #endif
@@ -493,8 +526,8 @@ static void probe_temperature(void)
     int first = temp_sensor_get_raw_value(NULL);
     int second = temp_sensor_get_raw_value(NULL);
     temperature_sensor_power_release();
-    klog_i(TAG, "temperature: %d then %d C %s", first, second,
-           verdict(first > 0 && first < 90 && second - first < 4 && first - second < 4));
+    REPORT(first > 0 && first < 90 && second - first < 4 && first - second < 4,
+           "temperature: %d then %d C", first, second);
 }
 #endif
 
@@ -544,7 +577,6 @@ static void gates_later(void *arg)
 
 static void chip_probe_run(void)
 {
-    klog_i(TAG, "backend=%s, esp-idf 6.1.1, core %d", &duneos_hal_chip_idf_marker ? "idf" : "ll", osal_core_id());
     src_open(&s_src[0], 0);
     src_open(&s_src[1], 1);
     static void (*const steps[])(void) = {
@@ -554,7 +586,11 @@ static void chip_probe_run(void)
 #endif
     };
     enum { STEPS = sizeof(steps) / sizeof(steps[0]) };
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < PASSES; i++) {
+        s_last_pass = i == PASSES - 1;
+        if (s_last_pass)
+            klog_i(TAG, "backend=%s, esp-idf 6.1.1, core %d", &duneos_hal_chip_idf_marker ? "idf" : "ll",
+                   osal_core_id());
         char kept[STEPS * 8 + 1];
         size_t at = 0;
         int all = 0;
@@ -566,8 +602,8 @@ static void chip_probe_run(void)
             all += held;
             at += (size_t)snprintf(kept + at, sizeof(kept) - at, " %d", held);
         }
-        klog_i(TAG, "pass %d: %d B of internal RAM not returned%s, by step:%s", i + 1, all,
-               i == 0 ? "" : all == 0 ? " ok" : " FAIL", kept);
+        klog_i(TAG, "pass %d: %d wrong so far, %d B of internal RAM not returned%s, by step:%s", i + 1, s_failed, all,
+               !s_last_pass ? "" : all == 0 && s_failed == 0 ? " ok" : " FAIL", kept);
     }
     src_close(&s_src[0]);
     src_close(&s_src[1]);

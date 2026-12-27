@@ -450,6 +450,19 @@ The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 c
 | Clocks of the accelerator and of the 2D DMA, picture not rotated | off | on |
 | A read of the analog bus | 20.1 us, 27.3 with the other core on it, none wrong | 20.0, 27.1 |
 
+### The analog bus and the RTC interrupt (2026-12-27, M5Stack Core, headless, commit db270f6a)
+
+| Check | Ours | ESP-IDF |
+| --- | --- | --- |
+| One read of the bus, alone; with the other core on it | 4534; 7115 ns, 0 wrong | 4330; 6875 ns, 0 wrong |
+| Alarm to handler, mean | 2200 ns | 1950 ns |
+| Flash read with interrupts, longest gap | 107 us | 110 us |
+| Clock gates and SAR power, at the start and 6 s later | the same | - |
+| Internal RAM kept after two rounds | 0 | 0 |
+| RTC alarm, calls for 20 alarms | 2681 | 2703 and 2706 |
+
+The last line is the ESP32's alarm, not a driver: its enable bit stays set (R/W in the reference manual, WO in the ESP32-S3's) and the time stays past the alarm, so the event is raised again after each clear, one call every 12.4 us, about two clocks of the 150 kHz the timer runs on. A user of this alarm turns it off in its handler; the probe does since. No shipped image has one: the brown-out handler, the one user, resets the chip and never returns. A future user whose event is a level (this alarm; the touch and coprocessor events were not looked at) has the same duty.
+
 ## What leaves with the wrapped DMA names
 
 On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s3/hal/ll_gdma.c`. It is scaffolding: each name goes with its last caller, and the list in `arch.cmake` only shrinks.
