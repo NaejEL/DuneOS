@@ -231,8 +231,11 @@ def release_asset_names(board: str, version: str) -> dict[str, str]:
         "manifest_update": f"{stem}-manifest-update.json",
         "sd": f"{stem}-sd.zip",
         "sums": f"{stem}-SHA256SUMS",
+        "elf": f"{stem}.elf",
     }
 
+
+KERNEL_ELF = "duneos.elf"       # in the build directory
 
 # What `package_release` writes for a role, and what Pages serves it as.
 PACKAGE_FILES = {"manifest": "manifest.json", "manifest_update": "manifest-update.json",
@@ -381,7 +384,8 @@ def stage_assets(artifacts: Path, dest: Path, boards: list[str],
         src = artifacts / f"release-{board}"
         names = release_asset_names(board, version)
         mapping = {names["image"]: image_name(board, version),
-                   names["sd"]: sd_zip_name(board, version)}
+                   names["sd"]: sd_zip_name(board, version),
+                   names["elf"]: names["elf"]}
         mapping.update({names[role]: file for role, file in PACKAGE_FILES.items()})
         for flat, original in mapping.items():
             if not (src / original).is_file():
@@ -396,7 +400,8 @@ def package_release(out_board_dir: Path, board: str, version: str,
                     idf_target: str, image: bytes,
                     catalogue: list[AppCandidate],
                     stage_sd: Callable[[Path, Callable[[Path], None]], None] | None = None,
-                    companions: list[dict] | None = None) -> list[Path]:
+                    companions: list[dict] | None = None,
+                    elf: Path | None = None) -> list[Path]:
     """Write the release files under out_board_dir; returns them, SHA256SUMS last.
     `stage_sd(stage, stage_apps)` builds the SD tree the zip carries."""
     manifest = web_tools_manifest(board, version, idf_target)
@@ -418,6 +423,8 @@ def package_release(out_board_dir: Path, board: str, version: str,
         written.append(path)
 
     put(out_board_dir / image_name(board, version), image)
+    if elf is not None:
+        put(out_board_dir / release_asset_names(board, version)["elf"], elf.read_bytes())
     put(out_board_dir / "manifest.json",
         (json.dumps(manifest, indent=2) + "\n").encode())
     put(out_board_dir / "manifest-update.json",
@@ -595,6 +602,9 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
                          lambda rel: (build_dir / rel).read_bytes(),
                          steps.sysbin_offset(board), sysbin)
     check_image_fits(steps.partitions_csv(board), len(image))
+    elf = build_dir / KERNEL_ELF
+    if not elf.is_file():
+        raise ReleaseError(f"{elf} not found: a release keeps the kernel's ELF, which reads its addresses")
 
     candidates = [AppCandidate(c.name, c.rel_dir, c.manifest,
                                c.dap if c.name in built else None)
@@ -611,7 +621,7 @@ def run_release(profile: dict, tag: str | None, out_dir: Path, steps: Steps,
     except (OSError, SystemExit):
         companions = []
     files = package_release(out_board_dir, board, version,
-                            steps.idf_target(board), image, catalogue, stage_sd, companions)
+                            steps.idf_target(board), image, catalogue, stage_sd, companions, elf)
     for path in files:
         print(f"  {path.relative_to(out_dir).as_posix():<60} {path.stat().st_size} B")
     return out_board_dir

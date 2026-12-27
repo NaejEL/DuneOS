@@ -129,7 +129,7 @@ On an ESP32 at 160 MHz, `qio` at 80 MHz makes a socket `recv` 2.2 times faster t
 
 A flash chip that refuses four lines is read on two by the bootloader. Nothing catches a clock the wiring cannot follow: the board does not start, and a corrected kernel is flashed from the ROM's download mode. Know how to enter that mode on the board before trying.
 
-With `short`, a failed check still stops and restarts the board, and the log gives an address where `full` gives the file, the line and the condition. The kernel's ELF (`build-<board>/duneos.elf`) turns the address into a line, so keep the one of each image you give away. `off` removes the checks: the kernel runs on after a fault and may write anywhere, so no board of the tree uses it.
+With `short`, a failed check still stops and restarts the board, and the log gives an address where `full` gives the file, the line and the condition. The kernel's ELF (`build-<board>/duneos.elf`) turns the address into a line, so keep the one of each image you give away; a [release](release.md) carries it. `off` removes the checks: the kernel runs on after a fault and may write anywhere, so no board of the tree uses it.
 
 `duneos-bspgen.py` refuses a value the chip cannot take, and a raw `kconfig:` entry for the same options.
 
