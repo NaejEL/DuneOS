@@ -42,11 +42,14 @@ steps:
   - kind: sleep
     seconds: 2
   - kind: run
-    command: sd eject
+    command: service syslogd stop
+    status: any
+  - kind: run
+    command: umount /sd
     status: 0
     timeout: 20
   - kind: run
-    command: sd remount
+    command: mount /sd
     status: 0
     timeout: 20
   - kind: run
@@ -82,10 +85,10 @@ steps:
     command: cd /
     status: 0
   - kind: run
-    command: sd info
+    command: mount
     status: 0
     expect:
-      - 'state:\s+mounted'
+      - '^/dev/mmcblk0p1 on /sd type vfat'
   - kind: klog
     this_boot: true
     alerts: none
