@@ -219,6 +219,14 @@ foreach(_sym ${DUNEOS_ARCH_LINK_WRAPS})
 endforeach()
 unset(_sym)
 
+# lwIP's report of the bytes read goes through drivers/net/lwip_window.c, which saves most of them.
+if(CONFIG_DUNEOS_NET)
+    foreach(_sym netconn_tcp_recvd netconn_shutdown netconn_prepare_delete)
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+    unset(_sym)
+endif()
+
 # C10 (ADR 050): ESP-IDF's two-core xTaskPriorityInherit() donates a waiter's priority to a
 # mutex holder without asking the holder's core to switch; osal_freertos_esp.c wraps it to ask.
 if(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1)

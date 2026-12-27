@@ -49,6 +49,7 @@ change ([release process](docs/dev/release.md)).
 
 - ESP-IDF 6.1.1.
 - lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
+- Small reads from a TCP socket are faster.
 - GPIO, UART, I2C, PWM, ADC, the rotary encoder, infrared, LED strips and sound no longer go through ESP-IDF's drivers.
 - Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
 - WiFi gives its memory back when the last user leaves.
@@ -68,6 +69,7 @@ change ([release process](docs/dev/release.md)).
 - A task waiting for a mutex held on the other core is no longer kept waiting.
 - The Guition's USB works after a cold start.
 - A refused connection answers `ECONNREFUSED`.
+- A slow reader no longer waits for ever for the end of a connection closed behind many small segments.
 - `wpa_cli select_network` works on a board already connected.
 - A 64-byte command line no longer waits for the next key.
 - `ledbench` and `radar` no longer reset the board; `tetris` draws on the T-Embed.

@@ -22,6 +22,7 @@
 #include "duneos/vfs_posix.h"
 #include "duneos/vfs_wait.h"
 
+#include "duneos/lwip_window.h"
 #include "duneos/section.h"
 
 /* Every lwIP call of this file runs in a kernel section (section.h): its request lives
@@ -75,7 +76,10 @@ static void sock_event(struct netconn *conn, enum netconn_evt evt, u16_t len)
 
     uint32_t kinds;
     switch (evt) {
-    case NETCONN_EVT_RCVPLUS:  kinds = DUNEOS_VFS_WAIT_READ; break;
+    case NETCONN_EVT_RCVPLUS:
+        duneos_window_data(conn);
+        kinds = DUNEOS_VFS_WAIT_READ;
+        break;
     case NETCONN_EVT_SENDPLUS: kinds = DUNEOS_VFS_WAIT_WRITE; break;
     case NETCONN_EVT_ERROR:
         kinds = DUNEOS_VFS_WAIT_READ | DUNEOS_VFS_WAIT_WRITE | DUNEOS_VFS_WAIT_EXCEPT;
@@ -90,10 +94,16 @@ static void sock_event(struct netconn *conn, enum netconn_evt evt, u16_t len)
     duneos_vfs_notify(duneos_vfs_get(), &duneos_vfs_socket_backend, is_handle, &s, kinds);
 }
 
+static struct netconn *conn_of(int h)
+{
+    const struct lwip_sock *sk = lwip_socket_dbg_get_socket(h);
+    return sk ? sk->conn : NULL;
+}
+
 static void hook(int h)
 {
-    struct lwip_sock *sk = lwip_socket_dbg_get_socket(h);
-    struct netconn *c = sk ? sk->conn : NULL;
+    struct netconn *c = conn_of(h);
+    if (c) duneos_window_new(c);
     if (!c || !c->callback || c->callback == sock_event) return;
     if (!s_lwip_cb) s_lwip_cb = c->callback;
     c->callback = sock_event;
@@ -150,8 +160,8 @@ static bool would_block(void)
 
 static bool is_nonblocking(int h)
 {
-    int fl = lwip_fcntl(h, F_GETFL, 0);
-    return fl >= 0 && (fl & O_NONBLOCK);
+    const struct netconn *c = conn_of(h);
+    return c && netconn_is_nonblocking(c);
 }
 
 static uint32_t timeout_ms_of(int h, int opt)
