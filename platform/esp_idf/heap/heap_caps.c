@@ -74,9 +74,20 @@ void dheap_written_after_free(const void *where)
 }
 #endif
 
+/* Before the first task runs, the question has no answer: a scheduler may read the state of the start-up as an
+ * interrupt's. */
+static bool s_tasks;
+
+/* The first task calls it, once both cores have left their start-up stacks (freertos/app_startup.c). */
+void heap_caps_enable_nonos_stack_heaps(void)
+{
+    s_tasks = true;
+    dheap_regions_late();
+}
+
 static bool from_interrupt(const char *what, const void *p)
 {
-    if (!osal_in_isr()) return false;
+    if (!s_tasks || !osal_in_isr()) return false;
     say(what, p, "the heap is not for interrupts");
     return true;
 }

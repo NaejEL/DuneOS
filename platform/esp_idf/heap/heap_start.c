@@ -206,5 +206,3 @@ ESP_SYSTEM_INIT_FN(init_heap, CORE, BIT(0), 100)
     }
     return ESP_OK;
 }
-
-void heap_caps_enable_nonos_stack_heaps(void) { dheap_regions_late(); }
