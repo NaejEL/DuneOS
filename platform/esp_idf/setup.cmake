@@ -125,9 +125,6 @@ set(EXTRA_COMPONENT_DIRS
     "${DUNEOS_ROOT}/platform/esp_idf"
 )
 
-# Espressif's host for the companion chip and its esp_wifi_remote: replaced by src/drivers/net/hosted.
-list(APPEND EXCLUDE_COMPONENTS duneos_hosted)
-
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # NET-RAM-03: ESP-IDF's lwipopts.h sets MEMP_MEM_MALLOC and MEM_LIBC_MALLOC, which turn lwIP's

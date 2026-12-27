@@ -12,7 +12,7 @@ The owner's question (2026-12-20):
 What exists on `main`:
 - **Pinned upstream submodules, unpatched, compiled in place:** `third_party/cjson` (c859b25), `third_party/littlefs` (6cb4e86) and `third_party/picolibc` 1.8.10 (51a8b32). The last is the app libc (ADR 063).
 - **One adopted, altered copy:** `third_party/nanosvg`. Its README names upstream commit 239e102 and says "ALTERED SOURCE". Copies sit in `apps/system/iconcache` and `apps/system/execbench`.
-- **ESP component-manager pins:** `platform/esp_idf/duneos_hosted/idf_component.yml` (esp_hosted ==2.11.7, esp_wifi_remote ==1.6.5 and three transitive pins).
+- **ESP component-manager pins:** none since 2026-12-27 (esp_hosted and esp_wifi_remote were the last).
 - **SDK-supplied forks inside ESP-IDF v6.0.1:**
   - lwIP: espressif/esp-lwip, 2.2.0 line.
   - mbedTLS: espressif/mbedtls 4.0.0, with TF-PSA-Crypto.
