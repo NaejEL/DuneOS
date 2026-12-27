@@ -13,7 +13,7 @@ int  dune_settime(clockid_t, const struct timespec *);
 int  dune_getres(clockid_t, struct timespec *);
 int  dune_gettimeofday(struct timeval *, void *);
 int  dune_settimeofday(const struct timeval *, const struct timezone *);
-int  dune_usleep(useconds_t);
+int  dune_usleep(unsigned us);
 void esp_libc_time_init(void);
 void esp_sync_timekeeping_timers(void);
 

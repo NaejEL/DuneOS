@@ -43,7 +43,7 @@ endif()
 # The library needs the hooks and the hooks need the library, so each appears on both sides.
 idf_component_get_property(esp_libc esp_libc COMPONENT_LIB)
 target_link_libraries(${COMPONENT_LIB} INTERFACE c ${CONFIG_COMPILER_RT_LIB_NAME} "$<TARGET_FILE:${esp_libc}>"
-                      "-u esp_libc_start_included" "-u abort" "-u __assert_func")
+                      "-u esp_libc_start_included" "-u abort" "-u __assert_func" "-u __flockfile_init")
 
 # <sys/socket.h> of lwIP, for whoever asks for this component.
 idf_component_optional_requires(PUBLIC lwip)
