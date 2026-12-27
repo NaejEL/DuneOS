@@ -80,3 +80,10 @@ static inline __attribute__((always_inline)) void ll_pad_iomux_in(int gpio, int 
         (void)gpio_iomux_input((gpio_num_t)gpio, func, signal_idx);
     }
 }
+
+/* A pad's level, or one of the matrix's two constants (GPIO_MATRIX_CONST_ZERO_INPUT, _ONE_INPUT), to
+ * a peripheral's input signal. It touches no pad register, so no USB bit either. */
+static inline __attribute__((always_inline)) void ll_pad_matrix_in(int gpio, uint32_t signal_idx)
+{
+    gpio_ll_set_input_signal_matrix_source(GPIO_LL_GET_HW(0), signal_idx, (uint32_t)gpio, false);
+}

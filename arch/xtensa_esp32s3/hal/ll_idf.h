@@ -139,6 +139,18 @@ static inline esp_err_t ll_intr_free(intr_handle_t handle)
     return esp_intr_free(handle);
 }
 
+#if CONFIG_IDF_TARGET_ESP32P4
+#include "esp_cache.h"
+
+/* Writes back and forgets what the CPU's cache holds of a buffer the CPU will then reach only by its
+ * uncached address. The cache's maintenance registers are one set for both cores, behind ESP-IDF's
+ * lock, which the display takes as well. */
+static inline bool ll_cache_forget(void *p, size_t len)
+{
+    return esp_cache_msync(p, len, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_INVALIDATE) == ESP_OK;
+}
+#endif
+
 #if CONFIG_DUNEOS_HAL_ADC
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
