@@ -38,6 +38,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 
 # SCHED-02
 TESTS += test_bare_image
+
+# The WiFi companion
+TESTS += test_hosted_rpc test_hosted_link
 # The kernel without ESP-IDF
 TESTS += test_reloc_arm test_multi_heap test_boot_record
 # MEASURE-01
@@ -1724,6 +1727,16 @@ test_httpd: test_httpd.c $(ROOT)/sdk/net/httpd.c $(ROOT)/sdk/net/include/duneos/
 test_psk_file: test_psk_file.c $(ROOT)/sdk/net/psk_file.c $(ROOT)/sdk/net/include/duneos/psk_file.h \
                tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_psk_file.c $(ROOT)/sdk/net/psk_file.c -o $@
+
+HOSTED_DIR := $(KSRC)/drivers/net/hosted
+HOSTED_SAN := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+test_hosted_rpc: test_hosted_rpc.c hosted_vectors.h $(wildcard $(HOSTED_DIR)/*) tassert.h
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -I$(HOSTED_DIR) test_hosted_rpc.c $(HOSTED_DIR)/pb.c \
+	    $(HOSTED_DIR)/hosted_frame.c $(HOSTED_DIR)/hosted_rpc.c -o $@
+
+test_hosted_link: test_hosted_link.c c6_sim.h $(wildcard $(HOSTED_DIR)/*) tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -I$(HOSTED_DIR) test_hosted_link.c \
+	    $(HOSTED_DIR)/hosted_link.c $(HOSTED_DIR)/hosted_frame.c -o $@
 
 # PORT-P4-05: the hosted WiFi backend (arch/xtensa_esp32s3/hal/hal_wifi_hosted.c, the radio is an
 # ESP32-C6 companion) from the shipped source, against a fake companion and the slice of the
