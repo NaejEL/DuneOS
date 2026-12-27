@@ -14,6 +14,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #include "esp_attr.h"
 #include "esp_cpu.h"
@@ -153,15 +154,24 @@ static void waiter(void *arg)
     osal_task_delete(NULL);
 }
 
+/* The board's log, and the emulator's console. */
+#define SAY(...)                               \
+    do {                                       \
+        char line[128];                        \
+        snprintf(line, sizeof line, __VA_ARGS__); \
+        klog_i("osal_wake", "%s", line);       \
+        printf("%s\n", line);                  \
+    } while (0)
+
 static void report(int far, unsigned rounds, unsigned skipped, const uint32_t *sum, const uint32_t *least,
                    const uint32_t *most, const uint32_t *worst)
 {
-    klog_i("osal_wake", "OSAL-WAKE to core %d: %u rounds, %u without a request, cycles at %u MHz", far, rounds, skipped,
-           (unsigned)esp_rom_get_cpu_ticks_per_us());
+    SAY("OSAL-WAKE to core %d: %u rounds, %u without a request, cycles at %u MHz", far, rounds, skipped,
+        (unsigned)esp_rom_get_cpu_ticks_per_us());
     for (unsigned p = 1; rounds != 0u && p <= POINTS; p++) {
         const unsigned s = p % POINTS;                 /* the whole wake last */
-        klog_i("osal_wake", "OSAL-WAKE  %-21s mean %5u  least %5u  most %6u  in the worst round %6u", k_stage[s],
-               (unsigned)(sum[s] / rounds), (unsigned)least[s], (unsigned)most[s], (unsigned)worst[s]);
+        SAY("OSAL-WAKE  %-21s mean %5u  least %5u  most %6u  in the worst round %6u", k_stage[s],
+            (unsigned)(sum[s] / rounds), (unsigned)least[s], (unsigned)most[s], (unsigned)worst[s]);
     }
 }
 
