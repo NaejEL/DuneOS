@@ -26,6 +26,12 @@ def test_no_source_of_esp_idfs_heap_is_compiled():
     assert [s for s in sources(planted) if "IDF" in s]
 
 
+def test_the_start_of_the_heap_cannot_be_left_out_of_an_image():
+    """Nothing calls init_heap(): once the only other function of its file moved, the M5Stack Core started without a heap."""
+    assert re.search(r"^\s*WHOLE_ARCHIVE\s*$", blob(CMAKE), re.M)
+    assert re.search(r"ESP_SYSTEM_INIT_FN\(init_heap, CORE,", blob("platform/esp_idf/heap/heap_start.c"))
+
+
 def test_the_allocator_and_its_regions_name_no_sdk_and_no_scheduler():
     for path in ("lib/heap/dheap.c", "lib/heap/dheap_plan.c", "lib/heap/dheap_regions.c", "lib/heap/dheap_port.h",
                  "lib/heap/include/duneos/dheap.h", "lib/heap/include/duneos/dheap_regions.h"):

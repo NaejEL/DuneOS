@@ -29,6 +29,9 @@ idf_component_register(
         "${ROOT}/lib/heap"
         ${CHIP_TABLES}
     PRIV_REQUIRES soc
+    # init_heap() of heap_start.c is found by the linker script, not by a call: without this the file is left out and
+    # the image has no memory to give.
+    WHOLE_ARCHIVE
 )
 
 # duneos/heap_map.h. Not among the PRIV_INCLUDE_DIRS: ESP-IDF would ask for a dependency on the kernel, which has one on
