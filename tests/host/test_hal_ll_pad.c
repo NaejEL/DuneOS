@@ -135,6 +135,17 @@ static void test_the_i2c_pad_sequences_write_no_usb_bit(void)
     }
 }
 
+/* The matrix's input side is no pad register: the same one call, whoever owns the connector. */
+static void test_the_matrix_input_touches_no_pad(void)
+{
+    for (int swapped = 0; swapped <= 1; swapped++) {
+        fresh(swapped);
+        ll_pad_matrix_in(26, 14);
+        CHECK_STR(g_ops, "N");
+        CHECK_INT((int)g_usb_bit_writes, 0);
+    }
+}
+
 int main(void)
 {
     test_the_connector_pads_never_reach_a_usb_bit_while_swapped();
@@ -143,5 +154,6 @@ int main(void)
     test_the_matrix_output_keeps_its_order_on_both_paths();
     test_the_iomux_calls_set_the_function_and_the_input_on_the_shared_path();
     test_the_i2c_pad_sequences_write_no_usb_bit();
+    test_the_matrix_input_touches_no_pad();
     return t_report("test_hal_ll_pad");
 }

@@ -20,8 +20,8 @@ counterpart.
 interface whose data path is a plain `write()` of interleaved samples, so it
 needs no ALSA `hw_params` machinery and no deviation for the transfer model.
 Driver `drv_i2s.c`, Kconfig `CONFIG_DUNEOS_DRV_I2S`, emitted by bspgen when
-`board.yaml` declares `audio.speaker`. The ESP-IDF `i2s_std` vocabulary stays in
-`arch/<arch>/hal/hal_i2s.c`.
+`board.yaml` declares `audio.speaker`. The I2S block's vocabulary stays in
+`arch/<arch>/hal/hal_i2s.c`, written on the register headers ([ADR 085](085-hardware-layer-on-ll-headers.md)).
 
 1. **ioctls** (`<duneos/soundcard.h>`, Linux `<linux/soundcard.h>` values,
    including Linux's `(int)` cast):
@@ -83,7 +83,7 @@ i2s}`) is keyed on the speaker's bus and links nothing; boardgen gives the app
 - The CardPuter loses `/dev/uart0`: GPIO43 is the speaker's word select, and
   that UART had no header. The T-Embed's panel reset moves to SWRESET only
   (`display.rst_pin: -1`), freeing GPIO40 for LRCLK.
-- `esp_driver_i2s` is a REQUIRES of every Xtensa kernel, but `hal_i2s.c` is
+- `hal_i2s.c` is
   compiled only under `CONFIG_DUNEOS_DRV_I2S`, so a board without a speaker
   links none of it.
 - Every board that declares a speaker must run the tone app after merge

@@ -23,8 +23,8 @@ typedef struct {
  * Deprecated. Linux has no equivalent: the address is getifaddrs() or SIOCGIFADDR,
  * the hardware address SIOCGIFHWADDR, the link IFF_RUNNING or SIOCETHTOOL/ETHTOOL_GLINK
  * (ADR 083 section 4: a non-Linux name needs a written reason). Kept only for apps
- * built against <duneos/eth_ioctl.h> and for boards whose eth0 is not in the interface
- * registry yet; removed, with /dev/eth0, in the first release after that move.
+ * built against <duneos/eth_ioctl.h>; removed, with /dev/eth0, in the next release that
+ * changes the ABI.
  */
 int duneos_eth_get_info(duneos_net_info_t *info);
 
