@@ -335,6 +335,9 @@ typedef struct app_slot {
     /* SVC-01: set by stop_by_name. Once the slot is inactive it is the stopped
      * record start_by_name relaunches from, and slot_alloc must not reuse it. */
     bool                    stopped;
+    /* The app is gone but its stack, pool and mailbox are still this slot's: a launch that
+     * took the slot now would have its own freed under it. */
+    bool                    reaping;
     uint32_t                perms;      /* manifest permissions, for PERM-01 */
     /* Fds of this instance that are open on the display node (the bit of the fd),
      * and the open that has passed fs_permit and not yet been bound to an fd. A shell
@@ -770,7 +773,7 @@ static app_slot_t *slot_by_name(const char *name)
 static app_slot_t *slot_alloc(void)
 {
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-        if (!s->active && !s->stopped) return s;
+        if (!s->active && !s->stopped && !s->reaping) return s;
 
     app_slot_t *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
@@ -1739,6 +1742,7 @@ static void supervisor_task(void *arg)
         slot->app                = NULL;
         slot->mailbox            = NULL;
         slot->task               = NULL;
+        slot->reaping            = true;
         slot->active             = false;
         slot->wdt_timeout_ms     = 0;   /* prevent stale WDT fire during reload */
         osal_critical_enter(&s_gen_mux);
@@ -1903,6 +1907,9 @@ static void supervisor_task(void *arg)
             slot->stack_size = 0;
         }
         if (mailbox) osal_queue_destroy(mailbox);
+        sv_lock();
+        slot->reaping = false;
+        sv_unlock();
 
         /* Only now is the child fully gone: its neighbours in a pipeline see the
          * end of its stream or the loss of its reader, then its code reaches
