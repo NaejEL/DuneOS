@@ -1,4 +1,5 @@
-# LINUX-04 board run, one serial session on a board with a battery and a backlight (CardPuter or T-Embed):
+# LINUX-04 board run, one serial session. For the CardPuter and the T-Embed: a battery, a backlight and the shell on
+# /dev/ttyGS0. Without that USB port (M5Stack Core, T-Watch): -noacm; without a battery (Guition): -nobattery.
 #   python3 tools/dbt.py shell script tests/board/linux-04-devices.yaml --usb <port> --log linux-04-devices.log
 # Headless part: the attribute tree, the renamed nodes, `mount`, `gpioinfo`, the route table.
 # Human checks that no script can do (batch them into one bench session):

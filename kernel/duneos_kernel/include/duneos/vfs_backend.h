@@ -64,6 +64,9 @@ typedef struct duneos_vfs_backend {
     void   *(*opendir)(void *ctx, const char *path, int *err);
     struct dirent *(*readdir)(void *ctx, void *dir);
     int     (*closedir)(void *ctx, void *dir);
+    /* Whether its medium is there now; NULL when it always is. The card's file system keeps its
+     * place in the mount table while the card is out, and is then listed nowhere. */
+    bool    (*mounted)(void *ctx);
     /* read and write of this backend wait for a peer (a device, a pipe, a socket) and
      * take the supervisor's safe points themselves: the dispatch does not put them in
      * a kernel section. Every other call of every backend runs in one (ADR 060). */
