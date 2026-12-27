@@ -24,7 +24,7 @@ Without a signal it sends `TERM`. The signals are those of [`kill`](../kill/READ
 and `KILL`, by name or by number, and `0` only checks that the app is running.
 
 A service that restarts by itself comes back after a `killall`. To keep it down, use
-[`stop`](../stop/README.md).
+[`service NAME stop`](../service/README.md).
 
 | Message | Meaning |
 | --- | --- |

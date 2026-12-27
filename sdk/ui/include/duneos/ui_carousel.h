@@ -86,7 +86,18 @@ typedef struct {
 #ifndef UI_TEXT_SCALE_FIXED_ONE
     int icon_scale;                  /* ui_carousel_set_scale(); 0 = 1             */
 #endif
+#ifdef DUNEOS_HAVE_TOUCH
+    int drag;                        /* px the row is off its slots, under a pitch */
+#endif
 } ui_carousel_t;
+
+#ifdef DUNEOS_HAVE_TOUCH
+/* Pixels between the focused item and the next one. */
+int ui_carousel_pitch(const ui_carousel_t *c);
+
+/* The item under screen column x, as an offset from the focused one: 0, or -2..2. */
+int ui_carousel_hit(const ui_carousel_t *c, int x);
+#endif
 
 /* The text scale of the screen the carousel sits on (ui_text_scale(ui_short_side(w, h))): it
  * raises the cap of the icon sizes (ui_icon_sizes_scaled), and must be the scale the

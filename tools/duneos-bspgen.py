@@ -181,6 +181,15 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       full_mv: N             (adc_simple only, default 4200)
       empty_mv: N            (adc_simple only, default 3300)
       chrg_gpio: N           (adc_simple only, -1 if not wired)
+  pmic:                The power chip: the panel's supply, and its power key read as a
+      type: axp202     button (BACK, held MENU). Enables CONFIG_DUNEOS_DRV_AXP202.
+      i2c_id: 0
+      irq_pin: N
+  touch:               The touch screen, read by the kernel into /dev/input/event0. On a bus
+      type: ft6236 | cst3530     other than i2c 0 the driver owns the bus and apps get no node for it.
+      i2c_id: N
+      int_pin: N
+      rst_pin: N         (cst3530 | ft6236; only where the reset line is wired)
   leds:
     - id: status | ...
       pin: N
@@ -238,9 +247,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dbt import board_facts, firmware  # noqa: E402
 from dbt.input_map import (  # noqa: E402
     BATCH_CLAMP,
+    BOOT_DOUBLE_MS,
+    INTENT_TO_KEY,
     InputTopologyError,
+    boot_key,
     button_codes,
     button_pull_ups,
+    gpio_buttons,
+    has_source,
     topology as input_topology,
     unreachable_intents,
 )
@@ -302,7 +316,7 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "pin_groups", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    "power", "companions",
+    "power", "companions", "pmic", "touch",
     # `lora`, `rfid` and `imu` are read by dbt's boardgen (the `radio`, `nfc`
     # and `imu` capabilities), not by bspgen
     "lora", "rfid", "imu",
@@ -803,7 +817,7 @@ def validate_power(board: dict, yaml_path: Path) -> None:
         if not board.get("display"):
             die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
                 f"display: there is no screen to turn off.")
-        if not (board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")):
+        if not has_source(board):
             die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
                 f"keyboard_matrix, buttons or encoder: nothing could wake the screen.")
 
@@ -1160,6 +1174,8 @@ def validate_display(board: dict, yaml_path: Path) -> None:
             die(f"'{yaml_path}' display.invert is not accepted on a bus: mipi_dsi display.")
     else:
         board_facts.display_invert(disp)
+    if "corner_radius" in disp:
+        board_facts.display_corner_radius(disp)
     if "bus" not in disp:
         return
     bus = board_facts.display_bus(disp)
@@ -1453,6 +1469,8 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_hold_low_pins(board, yaml_path)
     validate_pin_groups(board, yaml_path)
     board_facts.imu(board)
+    board_facts.pmic(board)
+    board_facts.touch(board)
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
     validate_companions(board, yaml_path)
@@ -1580,6 +1598,11 @@ def validate(board: dict, yaml_path: Path) -> None:
 SPI_HOST_NAMES = {2: "SPI2_HOST", 3: "SPI3_HOST", 1: "SPI1_HOST"}
 # board.yaml spi_id (2=SPI2, 3=SPI3) → spi_host_device_t enum value (SPI2_HOST=1, SPI3_HOST=2)
 SPI_HOST_ENUM  = {1: 0, 2: 1, 3: 2}
+
+
+def _spi_host(board: dict, spi_id: int) -> int:
+    """The number the chip's HAL knows a bus by. An RP2350's buses are numbered as in its datasheet."""
+    return spi_id if board["cpu"] in ARM_CPUS else SPI_HOST_ENUM.get(spi_id, spi_id - 1)
 # board.yaml adc_unit (1=ADC1, 2=ADC2) → ESP-IDF adc_unit_t enum value (0-based)
 ADC_UNIT_MAP   = {"ADC_UNIT_1": 1, "ADC_UNIT_2": 2}  # accept legacy string values from old YAMLs
 
@@ -1874,7 +1897,7 @@ def generate(board: dict) -> str:
             shared = (spi_id == sd_spi_id)
             lines += [
                 f"/* spidev{idx}.* ← board.yaml spi[id={spi_id}] */",
-                _define(f"DUNEOS_SPI{idx}_HOST",         SPI_HOST_ENUM.get(spi_id, spi_id - 1)),
+                _define(f"DUNEOS_SPI{idx}_HOST",         _spi_host(board, spi_id)),
                 _define(f"DUNEOS_SPI{idx}_MOSI_PIN",     bus["mosi_pin"]),
                 _define(f"DUNEOS_SPI{idx}_MISO_PIN",     bus.get("miso_pin", -1)),
                 _define(f"DUNEOS_SPI{idx}_CLK_PIN",      bus["clk_pin"]),
@@ -1986,7 +2009,7 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_HAVE_DISPLAY",       1),
                 _define("DUNEOS_DISPLAY_WIDTH",      disp["width"]),
                 _define("DUNEOS_DISPLAY_HEIGHT",     disp["height"]),
-                _define("DUNEOS_DISPLAY_SPI_HOST",   SPI_HOST_ENUM.get(display_spi_id, display_spi_id - 1)),
+                _define("DUNEOS_DISPLAY_SPI_HOST",   _spi_host(board, display_spi_id)),
                 _define("DUNEOS_DISPLAY_MOSI_PIN",   disp_mosi),
                 _define("DUNEOS_DISPLAY_CLK_PIN",    disp_clk),
                 _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
@@ -2066,8 +2089,20 @@ def generate(board: dict) -> str:
     # Interrupt-driven and kernel-side (INPUT-ISR-01, ADR 069): btn_irq.c arms
     # these pins. The key code each button injects is derived from its `intent:`
     # (input_map.INTENT_TO_KEY), so a button is described once.
-    buttons = board.get("buttons")
-    if isinstance(buttons, list) and buttons:
+    try:
+        boot = boot_key(board)
+    except InputTopologyError as exc:
+        die(f"board '{board.get('name', '?')}' buttons: {exc}")
+    if boot:
+        code = {k: INTENT_TO_KEY.get(boot[k], 0) for k in ("short", "long", "double")}
+        lines += ["/* ---------- The BOOT key: what each kind of press sends ---------- */",
+                  _define("DUNEOS_BOOT_KEY_SHORT", code["short"]),
+                  _define("DUNEOS_BOOT_KEY_LONG", code["long"]),
+                  _define("DUNEOS_BOOT_KEY_DOUBLE", code["double"]),
+                  _define("DUNEOS_BOOT_KEY_LONG_MS", boot["long_ms"]),
+                  _define("DUNEOS_BOOT_KEY_DOUBLE_MS", BOOT_DOUBLE_MS), ""]
+    buttons = gpio_buttons(board)
+    if buttons:
         try:
             codes = button_codes(board)
         except InputTopologyError as exc:
@@ -2121,6 +2156,24 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_ENCODER_GLITCH_FILTER_NS", enc["glitch_filter_ns"]),
             ]
         lines += [""]
+
+    pmic = board_facts.pmic(board)
+    if pmic:
+        lines += ["/* ---------- Power chip ---------- */",
+                  _define("DUNEOS_PMIC_IRQ_PIN", pmic["irq_pin"]), ""]
+
+    touch = board_facts.touch(board)
+    if touch:
+        bus = touch["bus"]
+        lines += ["/* ---------- Touch screen ---------- */",
+                  _define("DUNEOS_TOUCH_I2C_ID", touch["i2c_id"]),
+                  _define("DUNEOS_TOUCH_SDA_PIN", bus["sda_pin"]),
+                  _define("DUNEOS_TOUCH_SCL_PIN", bus["scl_pin"]),
+                  _define("DUNEOS_TOUCH_I2C_FREQ_HZ", bus.get("freq_hz", 400_000)),
+                  _define("DUNEOS_TOUCH_INT_PIN", touch["int_pin"]),
+                  *([_define("DUNEOS_TOUCH_RST_PIN", touch["rst_pin"])] if "rst_pin" in touch else []),
+                  "/* Quarter turns from the controller's axes to the screen's. */",
+                  _define("DUNEOS_TOUCH_TURNS", touch["turns"]), ""]
 
     # ----- Input topology (served by ioctl(INPUT_GET_TOPOLOGY)) -----
     lines += generate_input_topology(board)
@@ -2391,6 +2444,7 @@ def generate_input_topology(board: dict) -> list[str]:
 
     out = [header, _define("DUNEOS_INPUT_TOPOLOGY", 1),
            _define("DUNEOS_INPUT_HAS_KEYBOARD", 1 if topo["has_keyboard"] else 0),
+           *([_define("DUNEOS_INPUT_HAS_TOUCH", 1)] if topo.get("has_touch") else []),
            _define("DUNEOS_INPUT_N_KEYS", len(topo["keys"])),
            _define("DUNEOS_INPUT_N_AXES", len(topo["axes"]))]
 
@@ -2462,6 +2516,10 @@ def generate_arm_partitions(board: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# A launcher and its back-buffer beside a shell; what is left is the kernel's own heap.
+_ARM_SCREEN_ARENA_KB = 352
+
+
 def generate_arm_config(board: dict) -> str:
     """The kernel drivers this chip's port has, of those the board declares."""
     usb = board.get("usb") or {}
@@ -2470,6 +2528,20 @@ def generate_arm_config(board: dict) -> str:
              "CONFIG_DUNEOS_DRV_GPIO=y"]
     if str(usb.get("mode", "")).lower() == "otg" and (usb.get("cdc") or {}).get("enabled"):
         lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
+    if board.get("i2c"):
+        lines.append("CONFIG_DUNEOS_DRV_I2C=y")
+    if board_facts.raw_spi_buses(board):
+        lines += ["CONFIG_DUNEOS_DRV_SPI=y", "CONFIG_DUNEOS_SPI_WORDS=y"]
+    if board.get("display") and board_facts.display_bl_pin(board["display"]) >= 0:
+        lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
+    if has_source(board):
+        lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
+    if boot_key(board):
+        lines.append("CONFIG_DUNEOS_DRV_INPUT_BOOT_KEY=y")
+    if board.get("touch"):
+        lines += ["CONFIG_DUNEOS_DRV_TOUCH=y", f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
+    if board.get("display"):
+        lines.append(f"CONFIG_DUNEOS_APP_ARENA_KB={_ARM_SCREEN_ARENA_KB}")
     return "\n".join(lines) + "\n"
 
 
@@ -2801,11 +2873,15 @@ def generate_sdkconfig_board(board: dict) -> str:
     # The keyboard-matrix scanner lives in userspace (apps/system/kb_iomatrix.dap,
     # 24-debt #5). The kernel owns /dev/input/event0, the encoder (HW counter) and
     # the GPIO buttons (interrupts, INPUT-ISR-01).
-    has_input = board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")
-    if has_input:
+    if has_source(board):
         lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
         if board.get("encoder"):
             lines.append("CONFIG_DUNEOS_DRV_INPUT_ENCODER=y")
+        if board.get("pmic"):
+            lines.append("CONFIG_DUNEOS_DRV_AXP202=y")
+        if board.get("touch"):
+            lines += ["CONFIG_DUNEOS_DRV_TOUCH=y",
+                      f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
         lines.append("")
 
     for exp in board.get("gpio_expanders", []):

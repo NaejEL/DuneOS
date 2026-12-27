@@ -20,7 +20,7 @@ steps:
   - kind: reboot
     timeout: 120
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: any
   - kind: sleep
     seconds: 10
@@ -98,7 +98,7 @@ steps:
     command: iw dev wlan0 disconnect
     status: 0
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: 0
   - kind: klog
     this_boot: true

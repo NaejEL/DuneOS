@@ -6,7 +6,7 @@
  * the task watchdog (CONFIG_ESP_TASK_WDT_PANIC, 5 s) resets the whole board.
  *
  * Expected after `test_hang` from usb_shell: within ~10 s the CDC port
- * drops, the board reboots, usb_shell answers again, and `klog` shows
+ * drops, the board reboots, usb_shell answers again, and `dmesg` shows
  *   previous reset: task watchdog
  *
  * Never list it in a release profile.

@@ -9,9 +9,9 @@ It is for boards that have a gauge chip, and starts at boot.
 If the status bar shows no battery level, check that the service runs, then what it reads:
 
 ```text
-$ services
+$ service battery_daemon status
 $ cat /sys/class/power_supply/battery/capacity
-$ restart battery_daemon
+$ service battery_daemon restart
 ```
 
 `capacity` is the charge in percent.

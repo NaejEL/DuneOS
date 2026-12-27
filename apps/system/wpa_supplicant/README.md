@@ -50,7 +50,7 @@ wpa_supplicant [-i wlan0] [-c FILE]
 
 `-B` is refused by name, before any file or radio is touched: `wpa_supplicant: -B is not supported, use 'wpa_supplicant &'`, exit status 1. DuneOS has no `fork` and no way for a running program to leave its parent, so start the daemon with `wpa_supplicant &` (a job of the shell that read the line, which ends with that shell) or, to outlive it, with `start-stop-daemon -S -b -x wpa_supplicant`. A telnet session's jobs end with the session, so use `start-stop-daemon` there.
 
-A second copy refuses to run: when another running program of that name exists it prints `wpa_supplicant: already running` on standard error and in the kernel ring, and exits with status 1 before it writes a state file or touches the radio. A stopped service does not count; after `stop wpa_supplicant`, wait about a second before starting it again, because a stopping daemon still counts until it has left.
+A second copy refuses to run: when another running program of that name exists it prints `wpa_supplicant: already running` on standard error and in the kernel ring, and exits with status 1 before it writes a state file or touches the radio. A stopped service does not count; after `service wpa_supplicant stop`, wait about a second before starting it again, because a stopping daemon still counts until it has left.
 
 ## The configuration file
 

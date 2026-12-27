@@ -45,7 +45,7 @@ def index_boards(tmp_path_factory):
     root = tmp_path_factory.mktemp("boards")
     yamls = [p for p in git("ls-files", "--", "boards").split()
              if p.endswith("/board.yaml")]
-    assert len(yamls) == 12, yamls
+    assert len(yamls) == 13, yamls
     for path in yamls:
         dest = root / Path(path).parent.name
         dest.mkdir()
@@ -415,7 +415,7 @@ def test_the_message_says_what_to_do(vocabulary):
 #     every pin in init.c; "shares a concept segment" made PIN a universal key.
 #   round 3 — "names the same quantity on the same subsystem" overstates the
 #     four clauses: clause 4 requires only the subsystems the *generators* name,
-#     so TOUCH_RST_PIN under #if DUNEOS_DISPLAY_RST_PIN >= 0 passes while naming
+#     so LORA_TX_PIN under #ifdef DUNEOS_UART1_TX_PIN passes while naming
 #     a different device. That is blind spot (g).
 #
 # `specs/` is deliberately out of scope: the spec cites the round-2 wording
@@ -624,11 +624,11 @@ GUARD_PAIRS = (
 # `subsystems` is empty, clause 4 is trivially satisfied and the guard need only
 # repeat the signal word. Closing (g) also rejects the PANEL_WIDTH row above,
 # which criterion 6 requires the gate to accept, so the hole stays open and
-# declared (SPEC criterion 20). If a generator ever emits TOUCH, LORA or IMU as
+# declared (SPEC criterion 20). If a generator ever emits LORA as
 # a device word, the matching row flips to False on its own: boardgen now emits
-# DUNEOS_IMU_* (M5CORE-01), so the IMU row is False and IMU_HOST is a finding.
+# DUNEOS_IMU_* and bspgen DUNEOS_TOUCH_*, so those rows are False and fire.
 BLIND_SPOT_G_PAIRS = (
-    ("DUNEOS_DISPLAY_RST_PIN", "TOUCH_RST_PIN", True),
+    ("DUNEOS_DISPLAY_RST_PIN", "TOUCH_RST_PIN", False),
     ("DUNEOS_UART1_TX_PIN", "LORA_TX_PIN", True),
     ("DUNEOS_SPI1_HOST", "IMU_HOST", False),
 )

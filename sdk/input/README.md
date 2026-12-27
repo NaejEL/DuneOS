@@ -1,9 +1,8 @@
 # Input and intents
 
 Turns the keys, buttons and wheel of any board into a few intents an app can dispatch on.
-One `.dap` has to be navigable on three very different machines — the
-CardPuter's keyboard matrix, the T-Embed's rotary wheel with two buttons, and
-later a touchscreen — with **no per-board source edit**. A key code is a
+One `.dap` has to be navigable on three very different machines — a keyboard
+matrix, a rotary wheel with two buttons, and a touch screen — with **no per-board source edit**. A key code is a
 hardware fact; what the user *meant* is not. `libinput` is the SDK layer that
 turns whatever events a board emits into a small, closed set of **intents** the
 `sdk/ui` widgets dispatch on, so the same binary reads the same way everywhere.
@@ -60,6 +59,15 @@ widgets ignore. Defined in `<duneos/input_ioctl.h>`:
 `MENU` is long-press only: it has no legacy key code, so no button may declare
 it as its short `intent:` and the keyboard map never yields it — a keyboard
 board keeps its letter shortcuts instead.
+
+On a touch screen: tap is `VALIDATE`, a finger going up or down `NEXT` or `PREV`, right or left
+`ALT_NEXT` or `ALT_PREV`, a swipe from the left edge `BACK`, a long press `MENU`. A swipe gives one
+intent at once and one more every 32 pixels.
+
+An app that wants the position reads `in.st.touch` after each `duneos_input_read()`, under
+`#ifdef DUNEOS_HAVE_TOUCH`; `in.st.touch_follow = true` stops the horizontal intents for an app that
+moves with the finger. The raw events are `BTN_TOUCH`, `ABS_X` and `ABS_Y`, in screen pixels
+([ADR 091](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/091-touch-input.md)).
 
 > **Note: `INPUT_INTENT_BATCH_MAX`**
 > A single fast spin can yield several intents from one `read()`. The count is

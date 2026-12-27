@@ -2,8 +2,8 @@
 #
 # Minimal flash payload: just usb_shell, the shell over the board's USB CDC
 # port (`usb: { mode: otg, cdc: ... }`), with `reboot` staged for
-# `reboot download`, `sd` for SD card recovery, and `ps`, `kill`, `stop`,
-# `services`, `start` to inspect and stop apps.
+# `reboot download`, `sd` for SD card recovery, and `ps`, `kill`,
+# `service` to inspect and stop apps.
 #   dbt system flash --profile t-embed-recovery
 #
 # The other way in is the hold-key path: hold KEY_BTN at power-on, which loads
@@ -24,9 +24,7 @@ apps_flash:
   - sd
   - ps
   - kill
-  - stop
-  - services
-  - start
+  - service
 
 init_flash:
   - { path: /bin/usb_shell.dap, restart: always }

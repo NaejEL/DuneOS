@@ -26,7 +26,7 @@ from .capabilities import (board_declares_uart_console, board_get,
                            unavailable)
 from .builddir import kernel_build_dir
 from .constants import DUNEOS_ROOT
-from . import board_reset, icons, serial_ports
+from . import board_facts, board_reset, icons, serial_ports
 from .manifest import (PLACE_SYSBIN, DataError, data_placement, find_apps, resolve_data,
                        stage_data)
 from .toolchain import drive_plugin, get_board_plugin
@@ -628,7 +628,15 @@ def _stage(staging_dir: Path, board_name: str, profile: dict,
     (staging_dir / "etc" / "os-release").write_text(os_release_text(profile["name"]),
                                                     encoding="utf-8")
 
-    flash_icons = icons.render_flash_icons(staging_dir, board_name, DUNEOS_ROOT)
+    if board_facts.has_sd(board_cfg.get("board", board_cfg)):
+        flash_icons = icons.render_flash_icons(staging_dir, board_name, DUNEOS_ROOT)
+    else:
+        # No card will ever bring the other icons: they are part of the image.
+        in_flash = [pair for name, pair in manifests.items() if name in flash_set]
+        flash_icons = icons.render_cache(staging_dir, board_name, in_flash, DUNEOS_ROOT)
+        if flash_icons:
+            print(f"  staged → /share/icons/  ({len(flash_icons)} icons: no card slot)")
+            flash_icons = []
     if flash_icons:
         sizes = ", ".join(str(s) for s in icons.board_icon_sizes(board_name, DUNEOS_ROOT))
         print(f"  staged → /share/icons/{icons.DEFAULT_THEME}/<size>/"

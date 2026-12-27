@@ -7,7 +7,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
-from dbt.toolchain._boot_drive import Board, Drive, Refusal, choose, drives, send_to_drive  # noqa: E402
+from dbt.toolchain._boot_drive import Board, Drive, Refusal, choose, drives, send_to_drive, wait_for_start  # noqa: E402
 
 SMALL = Board("/dev/ttyACM0", "3-4.2", "waveshare-rp2350-lcd-147")
 TOUCH = Board("/dev/ttyACM1", "3-1.2", "waveshare-rp2350-touch-lcd-28")
@@ -90,3 +90,44 @@ def test_each_image_is_left_the_way_it_understands():
     calls.clear()
     send_to_drive(BARE, Seams(serial_factory=Port))
     assert calls == [(BARE.device, 115200), b"\rbootsel\r"]
+
+
+def _clock():
+    from dbt.board_reset import Seams
+    now = [0.0]
+    return Seams(sleep=lambda s: now.__setitem__(0, now[0] + s), monotonic=lambda: now[0])
+
+
+def test_a_copy_counts_once_the_board_is_back():
+    seen = iter([[TOUCH], [TOUCH], [TOUCH, SMALL]])
+    assert wait_for_start(DRIVE_A, [TOUCH], look=lambda: next(seen), seams=_clock()) == SMALL
+
+
+def test_a_board_that_stays_on_its_drive_is_not_a_success():
+    assert wait_for_start(DRIVE_A, [TOUCH], look=lambda: [TOUCH], seams=_clock()) is None
+
+
+def test_without_a_known_usb_port_a_new_serial_port_tells():
+    drive = Drive(Path("/Volumes/RP2350"), None)
+    seen = iter([[TOUCH], [TOUCH, SMALL]])
+    assert wait_for_start(drive, [TOUCH], look=lambda: next(seen), seams=_clock()) == SMALL
+
+
+@pytest.mark.parametrize("starts, copies, rc", [([SMALL], 1, 0), ([None, SMALL], 2, 0), ([None, None], 2, 1)])
+def test_a_cut_copy_is_made_again_once_and_then_refused(tmp_path, monkeypatch, capsys, starts, copies, rc):
+    from dbt.toolchain import _boot_drive, pico_sdk
+    build, target = tmp_path / "build-waveshare-rp2350-lcd-147", tmp_path / "RP2350"
+    build.mkdir()
+    target.mkdir()
+    (target / "INFO_UF2.TXT").write_text("UF2")
+    (build / "duneos.uf2").write_bytes(b"image")
+    results, made = iter(starts), []
+    monkeypatch.setattr(_boot_drive, "find", lambda *a: Drive(target, "3-4.2"))
+    monkeypatch.setattr(_boot_drive, "boards", lambda: [])
+    def started(drive, before):
+        made.append((target / "duneos.uf2").read_bytes())
+        return next(results)
+    monkeypatch.setattr(_boot_drive, "wait_for_start", started)
+    assert pico_sdk.flash_kernel(build, "", 0, []) == rc
+    assert made == [b"image"] * copies
+    assert ("did not start" in capsys.readouterr().err) == bool(rc)

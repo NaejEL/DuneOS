@@ -209,15 +209,32 @@ def _copy_to_drive(image: Path, port: str | None, usb: str | None) -> int:
     except _boot_drive.Refusal as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    with open(image, "rb") as src, open(drive / image.name, "wb") as dst:
-        shutil.copyfileobj(src, dst)
-        dst.flush()
+    for attempt in range(2):
+        before = _boot_drive.boards()
         try:
-            os.fsync(dst.fileno())
-        except OSError:
-            pass    # the ROM leaves as soon as it has the last block
-    print(f"  copied {image.name} to {drive}")
-    return 0
+            with open(image, "rb") as src, open(drive.path / image.name, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+                dst.flush()
+                os.fsync(dst.fileno())
+        except OSError as exc:
+            # The ROM leaves as soon as it has the last block, under the end of the copy.
+            cut = exc
+        else:
+            cut = None
+        print(f"  copied {image.name} to {drive.path}, waiting for the board to start", flush=True)
+        board = _boot_drive.wait_for_start(drive, before)
+        if board:
+            print(f"  {board.name or 'the board'} is back on {board.device}")
+            return 0
+        if attempt == 0 and (drive.path / "INFO_UF2.TXT").exists():
+            print(f"  the board is still on its drive: the copy did not arrive whole{f' ({cut})' if cut else ''}. Again.",
+                  file=sys.stderr)
+        else:
+            break
+    print(f"ERROR: the board did not start after {image.name} was copied. If its drive is there, the copy was cut: run the "
+          "command again. If neither drive nor serial port is there, reset it (docs/dev/rp2350-recovery.md).",
+          file=sys.stderr)
+    return 1
 
 
 def flash_kernel(build_dir: Path, port: str, baud: int, reset: list[str],

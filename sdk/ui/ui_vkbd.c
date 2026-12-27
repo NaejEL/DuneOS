@@ -4,6 +4,7 @@
  */
 
 #include "duneos/ui_vkbd.h"
+#include "duneos/ui_text_scale.h"   /* the board's facts */
 
 static const char k_glyphs[] =
     "abcdefghij"
@@ -137,10 +138,18 @@ ui_vkbd_event_t ui_vkbd_intent(ui_vkbd_t *k, const duneos_intent_t *it)
     if (!k || !it) return UI_VKBD_NONE;
 
     switch (it->kind) {
+#ifdef DUNEOS_HAVE_TOUCH
+    /* The selection goes where the finger goes: down is PREV on a touch screen. */
+    case INPUT_INTENT_PREV:     move(k, +UI_VKBD_COLS);   return UI_VKBD_MOVED;
+    case INPUT_INTENT_NEXT:     move(k, -UI_VKBD_COLS);   return UI_VKBD_MOVED;
+    case INPUT_INTENT_ALT_PREV: move(k, -1);              return UI_VKBD_MOVED;
+    case INPUT_INTENT_ALT_NEXT: move(k, +1);              return UI_VKBD_MOVED;
+#else
     case INPUT_INTENT_PREV:     move(k, -1);              return UI_VKBD_MOVED;
     case INPUT_INTENT_NEXT:     move(k, +1);              return UI_VKBD_MOVED;
     case INPUT_INTENT_ALT_PREV: move(k, -UI_VKBD_COLS);   return UI_VKBD_MOVED;
     case INPUT_INTENT_ALT_NEXT: move(k, +UI_VKBD_COLS);   return UI_VKBD_MOVED;
+#endif
     case INPUT_INTENT_VALIDATE: return commit(k);
     case INPUT_INTENT_ERASE:    return erase(k) ? UI_VKBD_CHANGED : UI_VKBD_NONE;
     case INPUT_INTENT_BACK:     return UI_VKBD_CANCEL;
