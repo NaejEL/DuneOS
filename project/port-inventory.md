@@ -189,6 +189,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; serves reads, select and writes of the UART console file from `hal_uart.c`'s ring and writer lock while its console port is open; routes the USB-Serial-JTAG console handles to the terminal while a shell owns the port |
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
+| `platform/esp_idf/esp-tls/CMakeLists.txt` | cfg | none | keep | empty: takes the place of ESP-IDF's component, which the hosted WiFi's packages list and nothing here uses |
+| `platform/esp_idf/esp_http_client/CMakeLists.txt` | cfg | none | keep | the same |
 | `platform/esp_idf/lwip/CMakeLists.txt` | cfg | none | keep | `third_party/lwip` and the kernel's configuration as a component with the name of ESP-IDF's, which it replaces |
 | `platform/esp_idf/lwip/include/arpa/inet.h` | inc | none | keep | the POSIX name for ESP-IDF's own components, with the two calls of Mbed TLS |
 | `platform/esp_idf/lwip/include/netinet/in.h` | inc | none | keep | the POSIX name for ESP-IDF's own components |
