@@ -138,9 +138,8 @@ static unsigned fake_closes;
 static unsigned lwip_own_cb_calls;
 
 /* lwip_window.c, which needs lwIP itself. */
-static unsigned window_news, window_datas;
+static unsigned window_news;
 void duneos_window_new(struct netconn *conn)  { (void)conn; window_news++; }
-void duneos_window_data(struct netconn *conn) { (void)conn; window_datas++; }
 
 static fsock_t *sock_of(int h)
 {
