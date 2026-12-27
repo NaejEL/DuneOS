@@ -72,7 +72,10 @@ endif()
 target_compile_options(${COMPONENT_LIB} PRIVATE "-Os")
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-u app_main")
 foreach(_sym esp_intr_alloc esp_intr_alloc_bind esp_intr_alloc_intrstatus esp_intr_alloc_intrstatus_bind
-             esp_intr_alloc_info esp_panic_handler
+             esp_intr_alloc_info
+             esp_panic_handler panic_print_registers panic_soc_fill_info
+             esp_ipc_isr_stall_other_cpu esp_ipc_isr_stall_other_cpu_safe esp_ipc_isr_release_other_cpu
+             esp_ipc_isr_stall_pause esp_ipc_isr_stall_resume esp_ipc_isr_stall_abort
              esp_register_freertos_tick_hook esp_register_freertos_tick_hook_for_cpu
              esp_task_wdt_print_triggered_tasks esp_register_shutdown_handler esp_restart
              esp_apb_backup_dma_lock_init

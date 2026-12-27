@@ -16,7 +16,6 @@
 #include "freertos/freertos_debug.h"
 #include "esp_intr_alloc.h"
 #include "esp_log.h"
-#include "esp_private/esp_ipc_isr.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
 #include "hal/crosscore_int_ll.h"
@@ -69,7 +68,6 @@ static void start_this_core(void)
     memset(s_irq_stack[c], 0xA5, configISR_STACK_SIZE);
     dsched_xtensa_core_init(c, (uint32_t)s_irq_stack[c], (uint32_t)(s_irq_stack[c] + configISR_STACK_SIZE), 0);
     dsched_esp32s3_alarm_start();
-    esp_ipc_isr_init();
     port_xSchedulerRunning[c] = 1;
     xthal_window_spill();
     dsched_start(s_idle_stack[c], IDLE_STACK);

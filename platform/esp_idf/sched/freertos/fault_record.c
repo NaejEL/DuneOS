@@ -15,6 +15,7 @@
 #include "esp_cpu_utils.h"
 #include "esp_debug_helpers.h"
 #include "esp_private/panic_internal.h"
+#include "esp_private/panic_reason.h"
 #include "xtensa_context.h"
 
 #define MAGIC 0xD5C4ED01u
@@ -22,7 +23,7 @@
 
 typedef struct {
     uint32_t magic;
-    char     why[24];
+    char     why[32];
     uint32_t lock[3];
     uint32_t alarms[5];
     struct {
@@ -49,6 +50,45 @@ static void trace(unsigned c, const XtExcFrame *f)
         if (b.next_pc == 0u || !esp_backtrace_get_next_frame(&b)) {
             break;
         }
+    }
+}
+
+/* --- What ESP-IDF's panic prints ---------------------------------------------------------------- *
+ * Its own versions ask FreeRTOS for the name of the task. The record has it. */
+
+void __wrap_panic_print_registers(const void *frame, int core)
+{
+    static const char *const names[] = { "PC", "PS", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9",
+                                         "A10", "A11", "A12", "A13", "A14", "A15", "SAR", "EXCCAUSE", "EXCVADDR",
+                                         "LBEG", "LEND", "LCOUNT" };
+    const uint32_t *r = (const uint32_t *)frame + 1;
+    const dsched_task_t *t = dsched_g.core[core].cur;
+    panic_print_str("Core ");
+    panic_print_dec(core);
+    panic_print_str(", task ");
+    panic_print_str(t != NULL && t->name != NULL ? t->name : "?");
+    for (unsigned n = 0; n < sizeof names / sizeof names[0]; n++) {
+        panic_print_str(n % 4u == 0u ? "\r\n" : "  ");
+        panic_print_str(names[n]);
+        panic_print_str(": 0x");
+        panic_print_hex((int)r[n]);
+    }
+}
+
+void __wrap_panic_soc_fill_info(void *frame, panic_info_t *info)
+{
+    static const char *const reasons[] = { "Unknown reason", "Debug exception, or the end of a stack",
+                                           "Double exception", "Unhandled kernel exception", "Coprocessor exception",
+                                           "Interrupt wdt timeout on CPU0", "Interrupt wdt timeout on CPU1",
+                                           "Cache error" };
+    const uint32_t cause = (uint32_t)((const XtExcFrame *)frame)->exccause;
+    info->reason = reasons[cause < sizeof reasons / sizeof reasons[0] ? cause : 0u];
+    info->description = NULL;
+    if (cause == PANIC_RSN_INTWDT_CPU0 || cause == PANIC_RSN_INTWDT_CPU1) {
+        info->core = cause == PANIC_RSN_INTWDT_CPU0 ? 0 : 1;
+        info->exception = PANIC_EXCEPTION_IWDT;
+    } else if (cause == PANIC_RSN_DEBUGEXCEPTION) {
+        info->exception = PANIC_EXCEPTION_DEBUG;
     }
 }
 

@@ -131,6 +131,37 @@ void IRAM_ATTR __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(void)
     let_others();
 }
 
+/* --- The other core stopped for a sleep --------------------------------------------------------- *
+ * ESP-IDF's sleep code calls these with interrupts masked. It had a level 5 interrupt for them. */
+
+esp_err_t __wrap_esp_ipc_isr_stall_other_cpu_safe(void)
+{
+    dsched_xtensa_hold();
+    if (park_other(xPortGetCoreID())) {
+        return ESP_OK;
+    }
+    dsched_xtensa_release();
+    return ESP_FAIL;
+}
+
+void __wrap_esp_ipc_isr_stall_other_cpu(void)
+{
+    while (__wrap_esp_ipc_isr_stall_other_cpu_safe() != ESP_OK) {
+    }
+}
+
+void IRAM_ATTR __wrap_esp_ipc_isr_release_other_cpu(void)
+{
+    s_state = RUN;
+    dsched_xtensa_release();
+}
+
+/* Between the two, ESP-IDF's nested stops do nothing. Here they do not nest. */
+void IRAM_ATTR __wrap_esp_ipc_isr_stall_pause(void) {}
+void IRAM_ATTR __wrap_esp_ipc_isr_stall_resume(void) {}
+/* From a panic, which stops the other core by itself. */
+void IRAM_ATTR __wrap_esp_ipc_isr_stall_abort(void) {}
+
 /* --- A function on another core ---------------------------------------------------------------- *
  * ESP-IDF's drivers ask for it when an interrupt is freed or a pad set from the wrong core: rare, so a task is made for
  * each call, above every other. */
