@@ -313,7 +313,7 @@ Measured on 2026-12-27 from the CardPuter's map (ESP-IDF 6.1.1, WiFi in). Kiloby
 | ESP-IDF part | Flash / RAM | Called by | Licence | Replaced by |
 | --- | --- | --- | --- | --- |
 | WiFi and PHY: closed libraries, thin wrappers | 248 / 23 | `hal_wifi.c` | Apache-2.0 | stays; only the wrappers can go |
-| `wpa_supplicant` | 79 / 2 | the WiFi library, `hal_wifi.c` | BSD-3 | stays, pinned with the WiFi library |
+| WPA: `wpa_supplicant` | 79 / 2 | the WiFi library, `hal_wifi.c` | BSD-3 | stays, pinned with the WiFi library |
 | TF-PSA-Crypto | 110 / 1 | the supplicant | Apache-2.0 | upstream (ADR 078); branch open, still empty |
 | lwIP | 74 / 2 | the kernel's network | BSD-3 | upstream (ADR 078); its link to our OS layer is in work |
 | SPI, SD, I2S, RMT, ADC, DMA, USB-Serial/JTAG drivers | 91 / 2 | the kernel's HAL | Apache-2.0 | our own on the LL headers; in work, some merged |
