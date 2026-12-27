@@ -424,16 +424,16 @@ CardPuter, shipped image, against the same tree before it (e08f7847): IRAM -944 
 
 ### What the boards showed (2026-12-27, headless, commit 8a1f07d3; ESP-IDF's owners in brackets)
 
-| Check | M5Stack Core | Guition |
-| --- | --- | --- |
-| 1000 alarms, from the alarm to the handler | 2.3 us, 2.55 at worst (1.95, 3.55) | 1.4 us, 6.4 at worst (1.25, 6.8) |
-| Two handlers on one line | every alarm of both | the same |
-| Off and on from the other core | the neighbour loses nothing | the same |
-| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 (502 to 557: a task has to run there) | none, 404 us (442) |
-| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 (118) | 1171 in 117.2 ms, 108 us (107) |
-| Internal RAM for one line | 24 B, kept for the next user of the line (40) | the same |
-| Clock and reset registers, at the start and with the radio on | the same with both owners | the same at both moments |
-| Shipped services after it | smoke 3 of 3, SD copy, WiFi | smoke 3 of 3, the display, WiFi through the companion |
+| Check | M5Stack Core | Guition | CardPuter (commit d387eb704, ours only) |
+| --- | --- | --- | --- |
+| 1000 alarms, from the alarm to the handler | 2.3 us, 2.55 at worst (1.95, 3.55) | 1.4 us, 6.4 at worst (1.25, 6.8) | 2.0 us, 2.25 at worst |
+| Two handlers on one line | every alarm of both | the same | the same |
+| Off and on from the other core | the neighbour loses nothing | the same | the same |
+| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 (502 to 557: a task has to run there) | none, 404 us (442) | none, 407 us |
+| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 (118) | 1171 in 117.2 ms, 108 us (107) | 1177 in 117.8 ms, 110 us |
+| Internal RAM for one line | 24 B, kept for the next user of the line (40) | the same | the same; the first pass kept 1076 B in all where the others kept 48, the second none: not explained, the probe now counts each step |
+| Clock and reset registers, at the start and with the radio on | the same with both owners | the same at both moments | the same at both moments; not compared with ESP-IDF's |
+| Shipped services after it | smoke 3 of 3, SD copy, WiFi | smoke 3 of 3, the display, WiFi through the companion | pending |
 
 The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 cycles at 160 MHz, and 0.15 us on the ESP32-P4. It is one call level more between the vector and the handler, on Xtensa a register window with it, and the mark that says the line is running. With that mark a handler is freed from the other core with no task there, and nobody may skip it, even on a line with one handler. After this measure the mark went from six memory barriers to three and the code from 38 to 32 instructions; not measured again. The mark costs nothing once the dispatcher is DuneOS's own: the scheduler's (ADR 089) already goes through one C function for each line, which can write it.
 

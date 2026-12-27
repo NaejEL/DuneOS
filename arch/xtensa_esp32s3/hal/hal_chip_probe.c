@@ -48,6 +48,7 @@
 
 #include <inttypes.h>
 #include <stdint.h>
+#include <stdio.h>
 
 static const char *TAG = "duneos/chip_probe";
 
@@ -65,6 +66,7 @@ extern const char duneos_hal_chip_idf_marker __attribute__((weak));
 #define READ_BYTES     4096u
 #define GAP_SLACK_US   10u
 #define STACK          4096u
+#define SETTLE_MS      5u           /* the idle task frees what a task that ended had */
 #define LATER_MS       6000u        /* the services are up, the radio too where there is one */
 
 typedef struct {
@@ -545,22 +547,27 @@ static void chip_probe_run(void)
     klog_i(TAG, "backend=%s, esp-idf 6.1.1, core %d", &duneos_hal_chip_idf_marker ? "idf" : "ll", osal_core_id());
     src_open(&s_src[0], 0);
     src_open(&s_src[1], 1);
-    uint32_t free0 = internal_free();
-    for (int i = 0; i < 2; i++) {
-        probe_latency();
-        probe_shared();
-        probe_leave();
-        probe_flash();
-        probe_refusals();
-        probe_bus();
-        probe_rtc();
+    static void (*const steps[])(void) = {
+        probe_latency, probe_shared, probe_leave, probe_flash, probe_refusals, probe_bus, probe_rtc,
 #if CONFIG_IDF_TARGET_ESP32S3
-        probe_temperature();
+        probe_temperature,
 #endif
-        uint32_t now = internal_free();
-        klog_i(TAG, "pass %d: %d B of internal RAM not returned%s", i + 1, (int)(free0 - now),
-               i == 0 ? "" : free0 == now ? " ok" : " FAIL");
-        free0 = now;
+    };
+    enum { STEPS = sizeof(steps) / sizeof(steps[0]) };
+    for (int i = 0; i < 2; i++) {
+        char kept[STEPS * 8 + 1];
+        size_t at = 0;
+        int all = 0;
+        for (int n = 0; n < STEPS; n++) {
+            uint32_t before = internal_free();
+            steps[n]();
+            osal_delay_ms(SETTLE_MS);
+            int held = (int)(before - internal_free());
+            all += held;
+            at += (size_t)snprintf(kept + at, sizeof(kept) - at, " %d", held);
+        }
+        klog_i(TAG, "pass %d: %d B of internal RAM not returned%s, by step:%s", i + 1, all,
+               i == 0 ? "" : all == 0 ? " ok" : " FAIL", kept);
     }
     src_close(&s_src[0]);
     src_close(&s_src[1]);
