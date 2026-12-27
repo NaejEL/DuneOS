@@ -115,6 +115,7 @@ owner fixed. All are static placements or lifetimes, so [ADR 003](003-allocation
    on by default for the ESP32-S3 and, since the M5Stack Core's RAM work, the plain ESP32; other targets
    keep a 16 KiB DRAM ring behind the same code. The plain ESP32's RTC SLOW is the same 8 KiB, reachable by
    both CPUs, and the link of the `m5stack-core` kernel leaves 284 B of it free, from its linker map).
+   Since 2026-12-27 the ESP32-P4 too, with 16 KiB in its 32 KiB of low-power memory.
    RTC SLOW is 8 KiB and already holds the liveness and TWDT records, so the ring shrinks from
    16384 B to 7680 B plus a 20 B header, and all of it leaves DRAM `.bss` (`_heap_start` drops by
    about 16 KB). The header (magic, layout version, capacity, a check word over those, and the

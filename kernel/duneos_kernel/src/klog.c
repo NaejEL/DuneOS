@@ -2,7 +2,7 @@
  * Kernel ring-buffer logger.
  *
  * Messages are formatted as "[L][tag] message\n" and written into a circular
- * buffer (RTC SLOW memory on the ESP32 and ESP32-S3, DRAM elsewhere). The buffer is
+ * buffer (memory a warm reset keeps on the ESP32, ESP32-S3 and ESP32-P4, DRAM elsewhere). The buffer is
  * exposed through /dev/kmsg so that a shell can dump it with
  * `dmesg` without polluting app stdout.
  *
@@ -29,7 +29,10 @@
 #include <string.h>
 #include <stddef.h>
 
-#ifdef CONFIG_DUNEOS_KLOG_RING_RTC
+#if defined(CONFIG_DUNEOS_KLOG_RING_RTC) && defined(DUNEOS_NOINIT_LARGE)
+#define KLOG_RING_CAP  16384
+#define KLOG_RING_ATTR DUNEOS_NOINIT
+#elif defined(CONFIG_DUNEOS_KLOG_RING_RTC)
 /* RTC SLOW is 8 KiB shared with the liveness and TWDT records; 7680 B plus the
  * header leaves 284 B of rtc_slow_seg free on the m5stack-core link map. */
 #define KLOG_RING_CAP  7680

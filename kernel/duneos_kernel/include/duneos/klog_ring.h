@@ -2,7 +2,7 @@
 
 /*
  * The klog ring as a pure unit: header validation, append and read over a
- * storage the caller owns (RTC SLOW memory on the ESP32-S3, DRAM elsewhere).
+ * storage the caller owns (memory a warm reset keeps where the chip has some, DRAM elsewhere).
  * No ESP-IDF, no lock: klog.c supplies both.
  */
 

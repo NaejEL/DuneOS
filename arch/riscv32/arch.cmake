@@ -23,6 +23,7 @@ set(_DUNEOS_PORTABLE_HAL "${CMAKE_CURRENT_LIST_DIR}/../xtensa_esp32s3/hal")
 list(APPEND DUNEOS_KERNEL_SRCS
     "${_DUNEOS_PORTABLE_HAL}/hal_heap_map.c"  # empty off the ESP32-S3
     "${_DUNEOS_PORTABLE_HAL}/hal_time.c"
+    "${CMAKE_CURRENT_LIST_DIR}/hal/panic_keep.c"  # the lines of a panic into the dmesg ring
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep refused: no RISC-V board has a proven wake source (ADR 067)
     "${_DUNEOS_PORTABLE_HAL}/hal_random.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
@@ -39,7 +40,7 @@ list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/../../lib/elf/include"  # duneos/elf.h, the R_RISCV_* numbers
 )
 
-list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
+list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register esp_panic_handler)
 
 # Peripheral HALs gated on the symbol that gates their sole consumer, exactly as the Xtensa module
 # does (the kernel component is WHOLE_ARCHIVE: an unguarded entry is force-linked on every board).

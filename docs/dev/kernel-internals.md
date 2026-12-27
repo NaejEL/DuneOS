@@ -28,7 +28,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
 | `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
-| `klog.c` | Ring logger behind `/dev/kmsg` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
+| `klog.c` | Ring logger behind `/dev/kmsg` (in memory a warm reset keeps: 7680 B on the ESP32 and ESP32-S3, 16 KiB on the ESP32-P4), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
 | `duneos_loader/src/loader.c` | Full ET_REL loader: parse, relocate, resolve against `symbols.c`, run (spawned or captured). Registers its ops with the supervisor at init. |
@@ -377,7 +377,8 @@ window, so a bad `init.yaml` cannot loop forever and lock the user out.
 
 `klog.c` is a circular buffer: 7680 B in RTC SLOW memory (`RTC_NOINIT_ATTR`) on
 the ESP32-S3 and the plain ESP32, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for
-those two targets); 16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
+them); 16 KiB in the 32 KiB of low-power memory of the ESP32-P4, behind the same option; in DRAM on
+other chips. RTC SLOW is 8 KiB and also holds the liveness and
 TWDT records, so the ring plus its 20 B header leave about 300 B free
 (`rtc_slow_seg` in the link map; the link fails if it does not fit). The ring
 left DRAM `.bss`, so the heap starts 16 KiB lower.
@@ -435,6 +436,12 @@ The `esp_rom_printf` capture (`klog_capture_rom_output()`, installed first in
 context where taking the spinlock could deadlock, and a torn byte in a panic
 message beats a hung panic handler. With the ring in RTC memory the captured
 panic output survives the reboot the panic causes.
+
+A kernel panic leaves `[KERN]` lines there: the cause, the address, the task, and the calls that led
+to it. An Xtensa chip has a chain of frames to follow. A RISC-V chip has none, so
+`arch/riscv32/hal/panic_keep.c` lists every code address found at the top of the stack: the callers
+are among them, and so are leftovers of earlier calls. Read them with `addr2line` on the `duneos.elf`
+of that image.
 
 ## tmpfs and devfs
 

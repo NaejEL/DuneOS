@@ -10,6 +10,9 @@
 #include "esp_system.h"
 
 #define DUNEOS_NOINIT RTC_NOINIT_ATTR
+#if CONFIG_IDF_TARGET_ESP32P4
+#define DUNEOS_NOINIT_LARGE 1    /* 32 KiB of it, 8 KiB on the other chips */
+#endif
 
 #define duneos_sys_restart                   esp_restart
 #define duneos_sys_free_heap                 esp_get_free_heap_size
