@@ -170,8 +170,12 @@ static void pad_high(int gpio)
 {
     gpio_dev_t *g = GPIO_LL_GET_HW(0);
     ll_gpio_reserve(gpio);
+    gpio_ll_pulldown_dis(g, (uint32_t)gpio);
+    gpio_ll_pullup_en(g, (uint32_t)gpio);
+    gpio_ll_input_enable(g, (uint32_t)gpio);
     gpio_ll_set_level(g, (uint32_t)gpio, 1);
     ll_pad_matrix_out(gpio, SIG_GPIO_OUT_IDX);
+    gpio_ll_output_enable(g, (uint32_t)gpio);
 }
 
 static bool pads_fit(unsigned slot, const duneos_sdmmc_slot_t *c)
