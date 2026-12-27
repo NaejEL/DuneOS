@@ -1,4 +1,4 @@
-"""PORT-P4-05: the companion-chip WiFi backend, its dependencies and what it must never do.
+"""The WiFi companion: DuneOS speaks to it itself, and what its host must never do.
 
 Reads the git index (LEG-38), never a build output, and strips comments so a sentence in a
 comment is not a violation.
@@ -10,9 +10,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-BACKEND = "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c"
-COMPONENT = "platform/esp_idf/duneos_hosted"
-KERNEL_MANIFEST = "kernel/duneos_kernel/idf_component.yml"
+HOSTED = "kernel/duneos_kernel/src/drivers/net/hosted/"
+BACKEND = HOSTED + "hal_wifi_hosted.c"
+UPDATE = HOSTED + "hal_companion_hosted.c"
+TRANSPORT = "arch/xtensa_esp32s3/hal/hosted_sdio.c"
 GUITION = "guition-jc4880p443c"
 
 _COMMENTS = re.compile(r'"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*', re.S)
@@ -40,46 +41,13 @@ def strip_hash_comments(text):
     return "\n".join(ln.split("#", 1)[0] for ln in text.splitlines())
 
 
-def hosted_manifests():
-    found = []
+def sources():
+    return [p for p in git("ls-files", "--", HOSTED).split() if p.endswith((".c", ".h"))] + [TRANSPORT]
+
+
+def test_no_manifest_names_espressifs_host():
     for path in git("ls-files", "--", "*idf_component.yml").split():
-        if re.search(r"espressif/esp_hosted\b", blob(path)):
-            found.append(path)
-    return found
-
-
-# --- dependencies (AC5) -------------------------------------------------
-
-
-def test_esp_hosted_is_declared_in_exactly_one_manifest_and_not_the_kernels():
-    assert hosted_manifests() == [COMPONENT + "/idf_component.yml"]
-    assert "esp_hosted" not in blob(KERNEL_MANIFEST)
-    assert "esp_wifi_remote" not in blob(KERNEL_MANIFEST)
-
-
-def test_every_hosted_dependency_is_pinned_exactly():
-    text = blob(COMPONENT + "/idf_component.yml")
-    deps = re.findall(r"^\s{2}(espressif/[\w.-]+):\s*\n\s+version:\s*\"([^\"]+)\"", text, re.M)
-    names = {name for name, _ in deps}
-    assert {"espressif/esp_hosted", "espressif/esp_wifi_remote"} <= names
-    for name, version in deps:
-        assert re.fullmatch(r"==\d+\.\d+\.\d+", version), (name, version)
-
-
-def test_only_a_hosted_board_sees_the_component():
-    setup = blob("platform/esp_idf/setup.cmake")
-    assert "CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y" in setup
-    assert re.search(r"if\(NOT DUNEOS_WIFI_HOSTED\)\s*list\(APPEND EXCLUDE_COMPONENTS duneos_hosted\)",
-                     setup)
-    kernel = blob("kernel/duneos_kernel/CMakeLists.txt")
-    assert re.search(r"if\(_duneos_hosted_line\)\s*list\(APPEND DUNEOS_KERNEL_REQUIRES duneos_hosted\)",
-                     kernel)
-
-
-def test_the_hosted_constructor_is_taken_out_of_the_component():
-    cmake = blob(COMPONENT + "/CMakeLists.txt")
-    assert "port_esp_hosted_host_init" in cmake
-    assert "COMPONENT_LIB" in cmake
+        assert not re.search(r"espressif/(?:esp_hosted|esp_wifi_remote)\b", blob(path)), path
 
 
 def test_the_lock_rewrite_note_names_the_guition():
@@ -87,30 +55,29 @@ def test_the_lock_rewrite_note_names_the_guition():
         assert GUITION in blob(path), path
 
 
-# --- the backend is compiled by the RISC-V arch only (AC7, AC10e) --------
+def test_only_the_transport_names_the_sdk():
+    sdk = re.compile(r"#\s*include\s*[<\"](?:esp_|sdmmc|driver/|freertos/|lwip/)|\besp_(?:wifi|hosted|netif|event)_\w+\s*\(")
+    named = [p for p in sources() if sdk.search(strip_comments(blob(p)))]
+    assert named == [TRANSPORT]
+    assert "esp_hosted" not in strip_comments(blob(TRANSPORT)).replace("hosted_sdio", "")
 
 
-def test_only_the_riscv_arch_compiles_the_hosted_backend_under_its_symbol():
-    riscv = blob("arch/riscv32/arch.cmake")
-    assert re.search(r"if\(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO\)\s*(?:#[^\n]*\s*)*"
-                     r"list\(APPEND DUNEOS_KERNEL_SRCS \"[^\"]*/hal_wifi_hosted\.c\"\)", riscv)
-    for path in git("ls-files", "--", "arch/", "kernel/", "platform/").split():
-        if path.endswith(("CMakeLists.txt", ".cmake")) and path not in ("arch/riscv32/arch.cmake", "kernel/duneos_kernel/CMakeLists.txt"):
-            assert "hal_wifi_hosted" not in strip_hash_comments(blob(path)), path
+def test_the_requests_that_write_firmware_are_named_in_one_place():
+    writes = re.compile(r"\bHOSTED_UPDATE_(?:BEGIN|WRITE|END|SWITCH)\b")
+    named = {p for p in git("ls-files", "--", "kernel/", "arch/", "platform/").split()
+             if p.endswith((".c", ".h")) and writes.search(strip_comments(blob(p)))}
+    # the backend; the link that refuses them; their numbers, and which have no body
+    assert named == {UPDATE, HOSTED + "hosted.c", HOSTED + "hosted_rpc.h", HOSTED + "hosted_rpc.c"}
+    core = strip_comments(blob(HOSTED + "hosted.c"))
+    assert re.search(r"if \(writes_firmware\(rq->call\) && !s\.updating\) return -EPERM;", core)
+    begins = [p for p in sources() if re.search(r"\bhosted_update\(true\)", strip_comments(blob(p)))]
+    assert begins == [UPDATE]
 
 
-# --- what the backend must never do (AC9) --------------------------------
-
-
-def backend_code():
-    return strip_comments(blob(BACKEND))
-
-
-def test_no_credential_reaches_a_log_or_print_call():
-    code = backend_code()
+def sinks_with(code, secret):
     sinks = r"\b(?:klog_[a-z]|klog_write|ESP_LOG[A-Z]|ESP_DRAM_LOG[A-Z]|esp_rom_printf|printf|" \
             r"fprintf|dprintf|snprintf|puts|perror)\w*\s*\("
-    secret = re.compile(r"\b(?:psk|password|passwd|passphrase|pwd|secret|pass|wc\.sta|wc\.ap)\b")
+    found = []
     for call in re.finditer(sinks, code):
         depth, i = 0, call.end() - 1
         while i < len(code):
@@ -119,60 +86,37 @@ def test_no_credential_reaches_a_log_or_print_call():
             if depth == 0:
                 break
             i += 1
-        args = code[call.start():i + 1]
-        assert not secret.search(args), args
+        if re.search(secret, code[call.start():i + 1]):
+            found.append(code[call.start():i + 1])
+    return found
 
 
-def test_the_credential_check_catches_a_leak():
-    leaky = 'klog_i(TAG, "joining with %s", psk);'
-    sinks = re.search(r"\bklog_[a-z]\w*\s*\(", leaky)
-    assert sinks and re.search(r"\bpsk\b", leaky)
+SECRET = r"\b(?:psk|password|passwd|passphrase|pwd|secret|key|control_tx|control_frame)\b"
 
 
-def test_the_credential_copies_are_wiped_after_use():
-    code = backend_code()
-    assert len(re.findall(r"memset\(&wc, 0, sizeof\(wc\)\);\s*if \(err != ESP_OK\)", code)) == 1
-    assert re.search(r"int hal_wifi_start_ap\([^)]*\)\s*\{[^}]*-ENOTSUP", code)
+def test_no_credential_reaches_a_log_or_print_call():
+    for path in sources():
+        assert sinks_with(strip_comments(blob(path)), SECRET) == [], path
+    assert sinks_with('klog_i(TAG, "joining with %s", psk);', SECRET)
 
 
-def test_no_wait_is_unbounded():
-    code = backend_code()
-    for forbidden in ("portMAX_DELAY", "OSAL_WAIT_FOREVER", "UINT32_MAX", "HOSTED_BLOCK_MAX",
-                      "while (1)", "for (;;)"):
-        assert forbidden not in code, forbidden
-    for call in re.finditer(r"osal_sem_take\(([^;]*)\)", code):
-        assert re.search(r"\b(?:TRANSPORT_UP_TIMEOUT_MS|0)\b", call.group(1)), call.group(0)
+def test_the_buffers_that_held_a_key_are_wiped():
+    code = strip_comments(blob(HOSTED + "hosted.c"))
+    assert "memset(s.control_tx, 0, CONTROL_TX_MAX);" in code
+    assert "memset(s.control_frame, 0, HOSTED_HEAD + n);" in code
 
 
-def test_the_retry_policy_has_a_finite_bound():
-    code = backend_code()
-    attempts = int(re.search(r"#define SCAN_ATTEMPTS\s+(\d+)", blob(BACKEND)).group(1))
-    assert 1 < attempts <= 5
-    assert re.search(r"for \(int attempt = 0; attempt < SCAN_ATTEMPTS; attempt\+\+\)", code)
-    timeout = int(re.search(r"#define TRANSPORT_UP_TIMEOUT_MS\s+(\d+)", blob(BACKEND)).group(1))
-    assert 0 < timeout <= 30000
-
-
-def test_the_transport_cannot_restart_the_board_on_a_failure():
-    bspgen = blob("tools/duneos-bspgen.py")
-    assert "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set" in bspgen
-    assert "CONFIG_ESP_HOSTED_HOST_RESTART_NO_COMMUNICATION_WITH_SLAVE" not in bspgen
-
-
-def test_the_backend_registers_nothing_with_the_esp_vfs_and_names_no_lwip():
-    code = backend_code()
-    assert not re.search(r"#\s*include\s*[<\"](?:esp_vfs|lwip/|esp_netif)", code)
-    assert "esp_vfs_register" not in code
-    assert "esp_netif" not in code
+def test_no_wait_is_unbounded_but_a_tasks_own():
+    for path in sources():
+        code = strip_comments(blob(path))
+        for forbidden in ("portMAX_DELAY", "UINT32_MAX", "while (1)"):
+            assert forbidden not in code, (path, forbidden)
+        # hosted.c: a link that is down. The transport: its interrupt task, not armed, and armed.
+        allowed = {HOSTED + "hosted.c": 1, TRANSPORT: 2}.get(path, 0)
+        assert len(re.findall(r"OSAL_WAIT_FOREVER", code)) == allowed, path
 
 
 def test_the_raw_frame_calls_say_not_supported_on_the_companion():
-    code = backend_code()
+    code = strip_comments(blob(BACKEND))
     assert re.search(r"int hal_wifi_raw_ready\(void\)\s*\{\s*return -ENOTSUP;", code)
     assert re.search(r"int hal_wifi_raw_tx\([^)]*\)\s*\{[^}]*return -ENOTSUP;", code)
-
-
-def test_the_usb_manifest_options_esp_hosted_rules_on_are_defined_here():
-    kconfig = blob("kernel/duneos_kernel/Kconfig")
-    for name in ("CDC_ACM", "CHERRYUSB", "RNDIS"):
-        assert re.search(rf"config ESP_HOSTED_HOST_USB_{name}_MANIFEST\n\s+int \"[^\"]+\"\n\s+default 0", kconfig)

@@ -17,8 +17,9 @@ THIN_LAYER_PART = "arch/xtensa_esp32s3/hal/ll_pad.h"
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
 USES_THIN_LAYER = re.compile(r'#\s*include\s*"(?:[\w.]+/)*ll_idf\.h"')
 
-# The LL calls that write a register ESP-IDF's struct declares without `volatile`.
-PLAIN_REGISTER = re.compile(r"\bemac_ll_(?:set_addr|set_[rt]x_desc_addr|(?:receive|transmit)_poll_demand)\(")
+# The LL calls that write a register ESP-IDF's struct declares without `volatile`, or reach it by memcpy.
+PLAIN_REGISTER = re.compile(r"\b(?:emac_ll_(?:set_addr|set_[rt]x_desc_addr|(?:receive|transmit)_poll_demand)"
+                            r"|sdmmc_ll_set_command)\(")
 
 
 def git(*args: str) -> bytes:
@@ -75,6 +76,8 @@ def test_a_write_to_a_plain_register_is_fenced():
     call = "emac_ll_set_rx_desc_addr(&EMAC_DMA, a)"
     assert unordered_writes({"a.c": f"LL_PLAIN_REG({call});"}) == []
     assert unordered_writes({"a.c": f"{call};"}) == ["a.c: emac_ll_set_rx_desc_addr("]
+    assert unordered_writes({"a.c": "sdmmc_ll_set_command(hw, c);"}) == ["a.c: sdmmc_ll_set_command("]
+    assert unordered_writes({"a.c": "sdmmc_ll_set_command_arg(hw, 0);"}) == []
     assert unordered_writes(blobs_under("arch")) == []
 
 

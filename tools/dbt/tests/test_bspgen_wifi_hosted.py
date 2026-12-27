@@ -65,36 +65,13 @@ def _kconfig(path):
     return [ln for ln in path.read_text().splitlines() if ln and not ln.startswith("#")]
 
 
-def test_guition_sdkconfig_carries_the_hosted_link(regenerated_root):
+def test_guition_sdkconfig_asks_for_the_link_and_nothing_of_espressifs_host(regenerated_root):
     lines = _kconfig(regenerated_root / "boards" / GUITION / "sdkconfig.board")
-    for want in (
-        "CONFIG_DUNEOS_DRV_WIFI=y",
-        f"{TRANSPORT_SYMBOL}=y",
-        "CONFIG_ESP_WIFI_REMOTE_ENABLED=y",
-        "CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y",
-        "CONFIG_SLAVE_IDF_TARGET_ESP32C6=y",
-        "CONFIG_ESP_HOSTED_ENABLED=y",
-        "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y",
-        "CONFIG_ESP_HOSTED_SDIO_SLOT_1=y",
-        "CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=y",
-        "CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ=40000",
-        "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=18",
-        "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=19",
-        "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=14",
-        "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=15",
-        "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=16",
-        "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=17",
-        "CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=54",
-        "CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y",
-    ):
-        assert want in lines, want
+    assert "CONFIG_DUNEOS_DRV_WIFI=y" in lines
+    assert f"{TRANSPORT_SYMBOL}=y" in lines
     assert "CONFIG_DUNEOS_DRV_RAW80211=y" not in lines
-
-
-def test_guition_does_not_let_the_transport_restart_the_board(regenerated_root):
-    text = (regenerated_root / "boards" / GUITION / "sdkconfig.board").read_text()
-    assert "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set" in text
-    assert "# CONFIG_ESP_HOSTED_WIFI_AUTO_CONNECT_ON_STA_START is not set" in text
+    for name in ("CONFIG_ESP_HOSTED", "CONFIG_ESP_WIFI_REMOTE", "CONFIG_SLAVE_IDF_TARGET"):
+        assert not [ln for ln in lines if ln.startswith(name)], name
 
 
 def test_guition_board_config_declares_wifi_and_the_link(regenerated_root):
@@ -168,15 +145,11 @@ def test_a_one_bit_link_emits_only_d0(tmp_path):
     assert d["DUNEOS_WIFI_HOSTED_BUS_WIDTH"] == "1"
     assert d["DUNEOS_WIFI_HOSTED_D0_PIN"] == "14"
     assert "DUNEOS_WIFI_HOSTED_D1_PIN" not in d
-    frag = BSPGEN.generate_sdkconfig_board(board)
-    assert "CONFIG_ESP_HOSTED_SDIO_1_BIT_BUS=y" in frag
-    assert "CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=y" not in frag
 
 
 def test_an_active_low_reset_is_emitted_as_such():
-    frag = BSPGEN.generate_sdkconfig_board(_board(_wifi(reset_active_high=False)))
-    assert "CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_LOW=y" in frag
-    assert "CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y" not in frag
+    d = _defines(BSPGEN.generate(_board(_wifi(reset_active_high=False))))
+    assert d["DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH"] == "0"
 
 
 def test_no_other_board_emits_a_hosted_symbol(regenerated_root):

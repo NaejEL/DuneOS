@@ -33,7 +33,7 @@
 #include "ll_pad.h"
 
 /* A few registers are plain members of ESP-IDF's structs (the EMAC's ring addresses, poll demands
- * and low address word): without this the compiler may move the write past the one that starts the
+ * and low address word), or written through memcpy (the SDMMC's command): without this the compiler may move the write past the one that starts the
  * DMA, and at -O2 it does. tools/dbt/tests/test_hal_ll_guard.py lists the LL calls concerned. */
 #define LL_PLAIN_REG(write)                         \
     do {                                            \

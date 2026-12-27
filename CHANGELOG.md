@@ -70,6 +70,7 @@ change ([release process](docs/dev/release.md)).
 - WiFi gives its memory back when the last user leaves.
 - WiFi's cryptography no longer goes through mbedTLS: about 110 KB less flash and 1 KB more free RAM.
 - WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
+- WiFi on the Guition no longer goes through Espressif's esp_hosted; it can host an access point, and finds its companion chip again after a restart of it.
 - More free RAM on the ESP32-S3 boards, and smaller apps.
 - Faster file lookup, SD reads and screen drawing.
 - Logs go to the SD card, never to the internal flash.

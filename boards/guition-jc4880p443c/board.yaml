@@ -266,5 +266,5 @@ board:
       update: esp_hosted_ota
       # source: firmware/catalogue.yaml image built from espressif/esp_hosted 2.11.7 slave, SDIO, esp32c6
       image: esp_hosted_slave_c6_sdio
-      # source: firmware/catalogue.yaml; equal to the host pin in platform/esp_idf/duneos_hosted/idf_component.yml
+      # source: firmware/catalogue.yaml
       version: 2.11.7

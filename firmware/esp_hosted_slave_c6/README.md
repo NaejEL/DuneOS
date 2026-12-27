@@ -8,7 +8,7 @@ esp_hosted_slave_c6_sdio` builds it; `firmware/catalogue.yaml` carries its sha25
 
 ## What the update path relies on (cited, not assumed)
 
-The host side is `esp_hosted` 2.11.7, the component the kernel already pins. Its OTA RPCs:
+The host side is `kernel/duneos_kernel/src/drivers/net/hosted`. The OTA RPCs, with the names of Espressif's host:
 
 | RPC | id | host API |
 | --- | --- | --- |

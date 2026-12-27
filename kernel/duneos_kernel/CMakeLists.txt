@@ -58,16 +58,6 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     lwip                # src/drivers/net/wifi_netif.c:22
 )
 
-# ── WiFi through a companion chip (PORT-P4-05) ─────────────────────────────
-# hal_wifi_hosted.c calls esp_hosted_init(), which lives in the managed components
-# platform/esp_idf/duneos_hosted pulls in. The symbol is not available in this phase,
-# so the board's generated fragment is read as text, as platform/esp_idf/setup.cmake does.
-file(STRINGS "${DUNEOS_BOARD_CONFIG_DIR}/sdkconfig.board" _duneos_hosted_line
-     REGEX "^CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y$")
-if(_duneos_hosted_line)
-    list(APPEND DUNEOS_KERNEL_REQUIRES duneos_hosted) # arch/xtensa_esp32s3/hal/hal_wifi_hosted.c:206
-endif()
-unset(_duneos_hosted_line)
 
 # ── MEASURE-01 measurement build only (specs/SPEC-measure-01.md) ───────────
 # The environment is visible in the requirements phase, a
@@ -217,6 +207,13 @@ set(DUNEOS_SD_READ_ONLY_BUILT "${_sd_read_only}" CACHE INTERNAL "Read-only SD ca
 if(_sd_read_only)
     message(WARNING "DUNEOS_SD_READ_ONLY: this kernel never writes to the SD card, not a shipped image")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_READ_ONLY=1)
+endif()
+
+if(NOT DUNEOS_SDMMC_DRIVER STREQUAL "idf")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_NATIVE=1)
+    if(DUNEOS_SDMMC_DRIVER STREQUAL "ll-companion")
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_UNTOUCHED=1)
+    endif()
 endif()
 
 if(_io_bench)

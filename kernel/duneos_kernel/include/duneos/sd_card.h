@@ -3,8 +3,8 @@
 /*
  * The SD memory card protocol, free of any chip and any bus: identification, the CSD and CID,
  * reading, writing, erasing and what to do when one of them fails. The commands leave through a
- * duneos_sd_host_t. sd_spi.c is the one for a card in SPI mode; an SDMMC controller would be
- * another. tests/host/test_sd_card.c runs both files against a simulated card.
+ * duneos_sd_host_t: sd_spi.c for a card in SPI mode, sd_native.c for one on an SDMMC
+ * controller. tests/host/test_sd_card.c and test_sd_native.c run them against simulated cards.
  *
  * 0 or -errno (ADR 001). -ENODEV: nobody answers, or the card lost its initialisation (pulled out,
  * powered off); -ETIMEDOUT: it stayed busy or silent; -EILSEQ: a CRC did not match; -EIO: the card
@@ -29,6 +29,8 @@ typedef enum {
     DUNEOS_SD_R1B,      /* R1, then busy */
     DUNEOS_SD_R2,       /* the two status bytes of CMD13; value holds the second one */
     DUNEOS_SD_R3,       /* R3 or R7: R1 and a word */
+    DUNEOS_SD_R6,       /* native: CMD3, the card's address in the upper half of value */
+    DUNEOS_SD_R0,       /* native: CMD0 has no answer */
 } duneos_sd_rsp_t;
 
 typedef struct {
@@ -55,6 +57,10 @@ typedef struct {
     int      (*set_khz)(void *ctx, uint32_t khz);
     uint32_t (*now_ms)(void *ctx);
     void     (*sleep_ms)(void *ctx, uint32_t ms);
+    /* A card in SD mode, with an address: what identifies it differs, and it may have 4 data lines.
+     * NULL: SPI mode. The rest of the interface is the same, SPI's R1 and status bits included. */
+    int      (*set_lines)(void *ctx, unsigned lines);
+    uint8_t  lines;              /* wired: 1 or 4 */
 } duneos_sd_host_t;
 
 typedef struct {
@@ -70,6 +76,8 @@ typedef struct {
     uint32_t khz;
     uint32_t erase_unit; /* sectors; an erase covers whole units */
     bool     high_capacity;
+    uint8_t  lines;              /* in use */
+    uint32_t rca;                /* the card's address, in the upper half; 0 in SPI mode */
     uint8_t  csd[16];
     char     name[6];    /* the CID's product name */
     uint32_t retries;    /* commands sent again since the initialisation */
