@@ -71,8 +71,7 @@ endif()
 list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi_idf.c")
 
 # HAL-LL-01: ll_intr.c owns the CPUs' interrupt lines, ll_gates.c the peripherals' clock and reset gates,
-# ll_analog.c the analog bus, the SAR's power and the ADC units, ll_rtc_intr.c the RTC block's interrupt,
-# ll_ldo.c the ESP32-P4's supply outputs, for
+# ll_analog.c the analog bus, the SAR's power and the ADC units, ll_rtc_intr.c the RTC block's interrupt, for
 # DuneOS's drivers and for the ESP-IDF code still in the image, whose names the link sends to them
 # (ll_names.cmake). A name with no caller is sent to a __wrap_ nobody defines, so a new caller is a link error
 # and not a second owner. Comparison builds, never a
@@ -87,10 +86,6 @@ else()
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/ll_intr.c" "${_DUNEOS_PORTABLE_HAL}/ll_gates.c"
          "${_DUNEOS_PORTABLE_HAL}/ll_analog.c" "${_DUNEOS_PORTABLE_HAL}/ll_rtc_intr.c")
     list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_ANALOG_NAMES} ${LL_RTC_INTR_NAMES})
-    if(IDF_TARGET STREQUAL "esp32p4")
-        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_ldo.c")
-        list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_LDO_NAMES})
-    endif()
     list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_intr_alloc esp_intr_alloc_intrstatus esp_intr_alloc_info esp_intr_free
          esp_intr_enable esp_intr_disable esp_intr_get_cpu esp_intr_noniram_disable esp_intr_noniram_enable
          esp_intr_enable_source esp_intr_disable_source esp_intr_dump)
@@ -104,6 +99,20 @@ else()
          wifi_bt_common_module_enable wifi_bt_common_module_disable wifi_module_enable wifi_module_disable
          phy_module_enable phy_module_disable phy_module_has_clock_bits coex_module_enable coex_module_disable)
 endif()
+# The ESP32-P4's supply outputs, two of which feed the flash and the PSRAM: a wrong level can destroy the board.
+# ESP-IDF's driver has them unless DUNEOS_HAL_LDO_BACKEND=ll asks for ll_ldo.c.
+if("$ENV{DUNEOS_HAL_LDO_BACKEND}" STREQUAL "ll" AND IDF_TARGET STREQUAL "esp32p4" AND NOT _hal_chip_idf)
+    set(_hal_ldo_ll ON)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_ldo.c")
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_LDO_NAMES})
+    message(WARNING "DUNEOS_HAL_LDO: ll_ldo.c drives the supply outputs")
+else()
+    set(_hal_ldo_ll OFF)
+endif()
+if(NOT "${_hal_ldo_ll}" STREQUAL "${DUNEOS_HAL_LDO_BUILT}")
+    message(STATUS "DUNEOS_HAL_LDO ll: ${DUNEOS_HAL_LDO_BUILT} -> ${_hal_ldo_ll}")
+endif()
+set(DUNEOS_HAL_LDO_BUILT "${_hal_ldo_ll}" CACHE INTERNAL "Supply driver of the last configure")
 if("$ENV{DUNEOS_HAL_CHIP_PROBE}" STREQUAL "1")
     set(_hal_chip_probe ON)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_chip_probe.c")
