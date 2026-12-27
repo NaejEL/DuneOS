@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boots a built kernel of a plain ESP32 board on Espressif's QEMU and prints its serial line.
 
-    python3 tests/qemu/esp32/run_image.py BUILD_DIR [--sysbin FILE] [--seconds S] [--send COMMAND ...]
+    python3 tests/qemu/esp32/run_image.py BUILD_DIR [--profile NAME | --sysbin FILE] [--seconds S] [--send COMMAND ...]
 
 It shows the start, the heap and the shell before a board does; `dbt qemu` has no such board. With --until-prompt the
 exit status is 0 when the shell's prompt came without a reset, 1 otherwise; without it, it says only that QEMU ran. What
@@ -23,12 +23,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from dbt import qemu  # noqa: E402
+from dbt import flashimg, qemu, system  # noqa: E402
 from dbt.toolchain import esp_idf  # noqa: E402
 
 TABLE = "partition_table/partition-table.bin"
 QIO = re.compile(r"^#define CONFIG_ESPTOOLPY_FLASHMODE_QIO 1$", re.M)
 PROMPT = b"]$ "
+ANSWER_S = 5.0            # what a command gets to print before the next one, or the end
 RESET = b"rst:0x"          # the ROM's first line; the power-on is the only one expected
 
 
@@ -40,10 +41,19 @@ def sysbin_offset(table):
     raise SystemExit("the build has no sysbin partition")
 
 
+def pack(profile, build_dir):
+    """The system image of a profile whose apps are built: what `dbt system flash` writes to a board, kept as a file."""
+    flashimg.cmd_flashimg(argparse.Namespace(build=False, port=None, board=profile["board"], image_only=True,
+                                             no_init=False, out_dir=build_dir, profile=profile))
+    return build_dir / "sysbin.bin"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("build_dir", type=Path)
-    ap.add_argument("--sysbin", type=Path, metavar="FILE", help="the system image (build_dir/sysbin.bin of `dbt system build`)")
+    image = ap.add_mutually_exclusive_group()
+    image.add_argument("--profile", help="pack the system image of this profile, whose apps `dbt system build` built")
+    image.add_argument("--sysbin", type=Path, metavar="FILE", help="a system image there is already")
     ap.add_argument("--seconds", type=int, default=90)
     ap.add_argument("--send", nargs="*", default=[], help="commands typed once the shell has a prompt")
     ap.add_argument("--until-prompt", action="store_true", help="stop at the shell's prompt; fail on a reset or no prompt")
@@ -59,6 +69,8 @@ def main(argv=None):
         return 70
     opts, parts = qemu.parse_flash_args((a.build_dir / "flash_args").read_text())
     blobs = [(offset, (a.build_dir / name).read_bytes()) for offset, name in parts]
+    if a.profile:
+        a.sysbin = pack(system.load_profile(a.profile), a.build_dir)
     if a.sysbin:
         blobs.append((sysbin_offset(blobs[[n for _, n in parts].index(TABLE)][1]), a.sysbin.read_bytes()))
     flash = Path(tempfile.mkdtemp(prefix="esp32-", dir=os.environ.get("TMPDIR"))) / "flash.bin"
@@ -77,9 +89,9 @@ def main(argv=None):
             seen += data
             sys.stdout.write(data.decode("utf-8", "replace").replace("\r", ""))
             sys.stdout.flush()
-        if a.until_prompt and (seen.count(RESET) > 1 or (PROMPT in seen and not commands)):
+        if a.until_prompt and (seen.count(RESET) > 1 or (PROMPT in seen and not commands and time.time() - typed > ANSWER_S)):
             break
-        if commands and PROMPT in seen and time.time() - typed > 5.0:
+        if commands and PROMPT in seen and time.time() - typed > ANSWER_S:
             proc.stdin.write(commands.pop(0).encode() + b"\r")
             proc.stdin.flush()
             typed = time.time()

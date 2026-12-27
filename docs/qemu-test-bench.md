@@ -275,7 +275,7 @@ payload run writes into the build directory, so it runs after them.
 
 ## A plain ESP32
 
-The bench has no ESP32 board. `tests/qemu/esp32/run_image.py BUILD_DIR --sysbin BUILD_DIR/sysbin.bin` boots the image of one as `dbt flash kernel --build-only` and `dbt system build` leave it, and prints its serial line; `--send` types commands. With `--until-prompt` it is a check: it fails on a reset or when no shell prompt comes. CI's `esp32-boot` job runs it on the M5Stack Core's image, so an instruction the ESP32's core does not have, which compiles and links, is caught before a board is flashed.
+The bench has no ESP32 board. `tests/qemu/esp32/run_image.py BUILD_DIR --profile NAME` boots the image of one, once `dbt flash kernel --build-only` and `dbt system build` have run, and prints its serial line; `--send` types commands. With `--until-prompt` it is a check: it fails on a reset or when no shell prompt comes. CI's `esp32-boot` job runs it on the M5Stack Core's image, so an instruction the ESP32's core does not have, which compiles and links, is caught before a board is flashed.
 
 The emulator does not read the flash on four data lines: that job builds with `flash_read: dio`, and the script refuses another image. It does not give the SRAM at 0x3FFE0000 its second address at 0x400A0000, so an app whose code is placed there dies in it and not on the chip. It has no audio PLL either, so the KinCony A16, whose Ethernet clock comes from it, does not get through its start.
 
