@@ -15,7 +15,8 @@
 #include <stdint.h>
 
 /* One transfer with function 1 of the card, bounded: 0 or -errno. `n` may be any length; a data buffer has
- * room for `n` rounded up to HOSTED_BUS_ALIGN. */
+ * room for `n` rounded up to HOSTED_BUS_BLOCK: the transport may move whole blocks, the companion ignores
+ * and pads what passes the end. */
 typedef struct {
     void *ctx;
     int (*reg_read)  (void *ctx, uint32_t reg, void *buf, size_t n);
@@ -24,6 +25,7 @@ typedef struct {
     int (*data_write)(void *ctx, uint32_t addr, const void *buf, size_t n);
 } hosted_bus_t;
 
+#define HOSTED_BUS_BLOCK  512u
 #define HOSTED_BUS_ALIGN  64u       /* what DMA and cache ask of a buffer, on the chips that have both */
 #define HOSTED_READ_CHUNK 4096u
 
@@ -57,6 +59,6 @@ int  hosted_link_tell(hosted_link_t *l, hosted_tell_t what);
 typedef void (*hosted_on_frame_t)(void *ctx, const hosted_frame_t *f);
 int  hosted_link_read(hosted_link_t *l, uint8_t buf[HOSTED_RX_BUF], hosted_on_frame_t on_frame, void *ctx);
 
-/* One frame, head and payload in `frame` (its buffer rounded up to HOSTED_BUS_ALIGN). -EAGAIN: it has no
+/* One frame, head and payload in `frame` (its buffer rounded up to HOSTED_BUS_BLOCK). -EAGAIN: it has no
  * buffer free, or it holds WiFi frames back; -EPIPE as above. */
 int  hosted_link_write(hosted_link_t *l, const uint8_t *frame, size_t n);

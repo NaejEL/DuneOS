@@ -65,6 +65,14 @@ static int init(void)
     return hal_wifi_init(&(hal_wifi_config_t){ .mode = HAL_WIFI_MODE_STA });
 }
 
+/* Once the link lets the companion be reset again. */
+static int init_in_time(void)
+{
+    int rc;
+    while ((rc = init()) == -EAGAIN) osal_delay_ms(5);
+    return rc;
+}
+
 static void test_no_companion(void)
 {
     uint8_t mac[6];
@@ -84,10 +92,10 @@ static void test_no_companion(void)
     CHECK_INT(hal_wifi_connect_sta("open", NULL), -ENODEV);
     atomic_store(&s_gone, false);
     fw.no_hello = true;
-    CHECK_INT(init(), -ETIMEDOUT);
+    CHECK_INT(init_in_time(), -ETIMEDOUT);
     fw.no_hello = false;
     fw.fail_once[HOSTED_WIFI_INIT] = 0x101;
-    CHECK_INT(init(), -ENOMEM);
+    CHECK_INT(init_in_time(), -ENOMEM);
 }
 
 static void test_setup(void)
@@ -272,8 +280,9 @@ static void test_traffic(void)
 
 static void joined(void)
 {
-    int up = atomic_load(&s_events[HAL_WIFI_EVENT_STA_CONNECTED]);
-    CHECK_INT(hal_wifi_connect_sta("duneos-test", "made-up key 1"), 0);
+    int up = atomic_load(&s_events[HAL_WIFI_EVENT_STA_CONNECTED]), rc;
+    while ((rc = hal_wifi_connect_sta("duneos-test", "made-up key 1")) == -EAGAIN) osal_delay_ms(5);
+    CHECK_INT(rc, 0);
     CHECK(within(3000, &s_events[HAL_WIFI_EVENT_STA_CONNECTED], up + 1));
 }
 
@@ -375,10 +384,35 @@ static void test_a_companion_that_restarts(void)
     CHECK_INT(hal_wifi_connect_sta("duneos-test", "made-up key 1"), -ETIMEDOUT);
     hal_wifi_ap_info_t ap[4];
     int n;
-    CHECK_INT(hal_wifi_scan(ap, 4, &n), -ETIMEDOUT);
+    CHECK_INT(hal_wifi_scan(ap, 4, &n), -EAGAIN);
     atomic_store(&s_gone, false);
+    joined();
     CHECK_INT(hal_wifi_scan(ap, 4, &n), 0);
     CHECK_INT(n, 4);
+}
+
+/* wpa_supplicant on a companion that starts, says hello and answers nothing. */
+static void test_the_resets_slow_down(void)
+{
+    fw_reset();
+    for (int i = 0; i < 2000 && hosted_is_up(); i++) osal_delay_ms(1);
+    fw.fail_once[HOSTED_WIFI_INIT] = 0;
+    fw.deaf = true;
+    unsigned resets = c6.resets;
+    uint32_t t0 = osal_uptime_ms(), at[4] = { 0 };
+    for (unsigned n = 0; n < 4 && osal_uptime_ms() - t0 < 5000;) {
+        uint32_t t = osal_uptime_ms();
+        (void)hosted_up(HOSTED_AGAIN);
+        if (c6.resets - resets > n) at[n++] = t;
+        osal_delay_ms(1);
+    }
+    CHECK_INT(c6.resets - resets, 4);
+    CHECK(at[1] - at[0] >= 100 && at[2] - at[1] >= 200 && at[3] - at[2] >= 400);
+    CHECK_INT(hosted_up(HOSTED_AGAIN), -EAGAIN);
+    CHECK_INT(c6.resets - resets, 4);
+    CHECK_INT(hal_companion_reset(0), 0);       /* a person may */
+    CHECK_INT(c6.resets - resets, 5);
+    fw.deaf = false;
     joined();
 }
 
@@ -455,7 +489,7 @@ static void test_update(void)
     CHECK_INT(hal_companion_update_begin(0, 30000), 0);
     unsigned before = c6.resets;
     CHECK_INT(init(), -EBUSY);
-    CHECK_INT(hosted_restart(), -EBUSY);
+    CHECK_INT(hosted_up(HOSTED_AGAIN), -EBUSY);
     CHECK_INT(c6.resets, before);
     for (int i = 0; i < 20; i++) CHECK_INT(hal_companion_update_write(0, chunk, sizeof chunk), 0);
     CHECK_INT(fw.update_bytes, 20 * COMPANION_CHUNK_MAX);
@@ -513,6 +547,7 @@ int main(int argc, char **argv)
     test_a_late_answer();
     test_a_transfer_broken_off();
     test_a_companion_that_restarts();
+    test_the_resets_slow_down();
     test_access_point();
     test_update();
     test_a_stranger();

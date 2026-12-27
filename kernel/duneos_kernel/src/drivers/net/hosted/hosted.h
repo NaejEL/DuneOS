@@ -31,10 +31,19 @@ typedef struct {
 /* Once; both are kept. 0 or -ENOMEM. */
 int  hosted_start(const hosted_port_t *port, const hosted_client_t *client);
 
-/* 0 once the companion runs and has said hello; at once when it already does. */
-int  hosted_up(void);
-/* The same, through a reset in any case. */
-int  hosted_restart(void);
+/* 0 once the companion runs and has said hello, through a reset unless it is up already. A companion that
+ * has answered no request since its last reset is not reset again before a while, longer each time, whoever
+ * asks: -EAGAIN until then. */
+typedef enum {
+    HOSTED_IF_DOWN,
+    HOSTED_AGAIN,           /* a reset in any case */
+    HOSTED_NOW,             /* the same, on a person's word: without the while */
+} hosted_how_t;
+int  hosted_up(hosted_how_t how);
+#ifndef HOSTED_BACKOFF_MS
+#define HOSTED_BACKOFF_MS     5000u
+#define HOSTED_BACKOFF_MAX_MS 60000u
+#endif
 bool hosted_is_up(void);
 /* What it said of itself. */
 void hosted_hello(hosted_hello_t *out);
@@ -46,7 +55,7 @@ int  hosted_call(const hosted_request_t *rq, hosted_take_t take, void *ctx, uint
 
 /* The companion's own firmware is only written between the two: without the first, a request of an update
  * is refused here (-EPERM) and never reaches the link. While it lasts nobody may reset the companion
- * (hosted_up() and hosted_restart() answer -EBUSY). A lost link ends it. */
+ * (hosted_up() answers -EBUSY). A lost link ends it. */
 int  hosted_update(bool on);
 
 /* Queues an Ethernet frame. -ENOBUFS when the queue stays full: the frame is dropped. */

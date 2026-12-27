@@ -6,5 +6,5 @@
 /* The board's: the transport under the link. */
 extern const hosted_port_t hosted_port;
 
-/* The link up, whatever the WiFi does; `restart` through a reset in any case. 0 or -errno. */
-int hal_wifi_hosted_link_up(bool restart);
+/* The link up, whatever the WiFi does. 0 or -errno. */
+int hal_wifi_hosted_link_up(hosted_how_t how);

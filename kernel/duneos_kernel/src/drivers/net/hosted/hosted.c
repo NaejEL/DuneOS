@@ -36,7 +36,7 @@ static struct {
     int  up_rc;
 
     struct {
-        bool     waiting;
+        bool     waiting, answered;
         uint16_t id;
         uint32_t uid;
         int      rc;
@@ -45,6 +45,8 @@ static struct {
         size_t   len, sent;         /* of control_tx */
     } call;
     unsigned timeouts;
+    unsigned in_vain;               /* resets since the last answer to a request */
+    uint32_t reset_at;
 
     uint8_t *rx;                    /* HOSTED_RX_BUF */
     uint8_t *control_frame;         /* one frame */
@@ -83,6 +85,7 @@ static void on_message(const uint8_t *p, size_t n)
     osal_mutex_lock(s.lock);
     /* a late answer has another uid, and nobody who waits for it */
     if (s.call.waiting && m.uid == s.call.uid && (m.id == s.call.id || m.id == 0)) {
+        s.call.answered = true;
         s.call.rc = hosted_reply_status(&m);
         if (s.call.rc == 0 && s.call.take) s.call.take(s.call.ctx, &m);
         s.call.waiting = false;
@@ -145,6 +148,7 @@ static int send_control(void)
     hosted_frame_head(s.control_frame, &f);
     memcpy(s.control_frame + HOSTED_HEAD, s.control_tx + sent, n);
     int rc = hosted_link_write(&s.link, s.control_frame, HOSTED_HEAD + n);
+    memset(s.control_frame, 0, HOSTED_HEAD + n);    /* it may have held a key */
     if (rc < 0) return rc;
     osal_mutex_lock(s.lock);
     s.call.sent = sent + n;
@@ -368,26 +372,42 @@ static bool writes_firmware(uint16_t call)
            call == HOSTED_UPDATE_SWITCH;
 }
 
-static int raise_it(bool again)
+static uint32_t backoff_ms(void)
 {
-    if (!s.one_at_a_time) return -ENODEV;
-    if (again && s.updating) return -EBUSY;
-    if (osal_rmutex_lock(s.one_at_a_time, HOSTED_UP_MS) != 0) return -ETIMEDOUT;
-    int rc = 0;
-    if (again || !s.up) {
-        (void)osal_sem_take(s.raised, 0);
-        osal_mutex_lock(s.lock);
-        s.want_up = true;
-        osal_mutex_unlock(s.lock);
-        hosted_wake();
-        rc = osal_sem_take(s.raised, HOSTED_UP_MS) == 0 ? s.up_rc : -ETIMEDOUT;
-    }
-    osal_rmutex_unlock(s.one_at_a_time);
+    uint32_t ms = s.in_vain ? HOSTED_BACKOFF_MS : 0;
+    for (unsigned i = 1; i < s.in_vain && ms < HOSTED_BACKOFF_MAX_MS; i++) ms *= 2;
+    return ms < HOSTED_BACKOFF_MAX_MS ? ms : HOSTED_BACKOFF_MAX_MS;
+}
+
+/* The caller holds one_at_a_time. */
+static int raise_it(hosted_how_t how)
+{
+    if (s.up && how == HOSTED_IF_DOWN) return 0;
+    if (s.updating) return -EBUSY;
+    if (how == HOSTED_NOW) s.in_vain = 0;
+    if (s.in_vain && osal_uptime_ms() - s.reset_at < backoff_ms()) return -EAGAIN;
+
+    s.in_vain++;
+    s.reset_at = osal_uptime_ms();
+    (void)osal_sem_take(s.raised, 0);
+    osal_mutex_lock(s.lock);
+    s.want_up = true;
+    osal_mutex_unlock(s.lock);
+    hosted_wake();
+    int rc = osal_sem_take(s.raised, HOSTED_UP_MS) == 0 ? s.up_rc : -ETIMEDOUT;
+    if (rc != 0)
+        klog_w(TAG, "companion silent (%d): no other reset for %u s", rc, (unsigned)(backoff_ms() / 1000));
     return rc;
 }
 
-int hosted_up(void)      { return raise_it(false); }
-int hosted_restart(void) { return raise_it(true); }
+int hosted_up(hosted_how_t how)
+{
+    if (!s.one_at_a_time) return -ENODEV;
+    if (osal_rmutex_lock(s.one_at_a_time, HOSTED_UP_MS) != 0) return -ETIMEDOUT;
+    int rc = raise_it(how);
+    osal_rmutex_unlock(s.one_at_a_time);
+    return rc;
+}
 
 int hosted_call(const hosted_request_t *rq, hosted_take_t take, void *ctx, uint32_t timeout_ms)
 {
@@ -415,6 +435,7 @@ int hosted_call(const hosted_request_t *rq, hosted_take_t take, void *ctx, uint3
         s.call.ctx = ctx;
         s.call.len = HOSTED_ENVELOPE + n;
         s.call.sent = 0;
+        s.call.answered = false;
         s.call.waiting = true;
     }
     osal_mutex_unlock(s.lock);
@@ -431,13 +452,16 @@ int hosted_call(const hosted_request_t *rq, hosted_take_t take, void *ctx, uint3
             s.timeouts = 0;
         }
         rc = s.call.rc;
+        bool answered = s.call.answered;
         osal_mutex_unlock(s.lock);
         if (rc == -ETIMEDOUT) {
             klog_w(TAG, "request %u without an answer", (unsigned)rq->call);
             hosted_wake();
+        } else if (answered) {
+            s.in_vain = 0;
         }
     }
-    memset(s.control_tx, 0, CONTROL_TX_MAX);        /* it may have held a key */
+    memset(s.control_tx, 0, CONTROL_TX_MAX);        /* the same */
     osal_rmutex_unlock(s.one_at_a_time);
     return rc;
 }

@@ -7,6 +7,7 @@
 #include "duneos/hal_lwip.h"
 #include "duneos/klog.h"
 #include "duneos/net_stack.h"
+#include "duneos/netdev.h"
 #include "duneos/osal.h"
 #include "duneos/wifi.h"
 #include "lwip/lwip_sim.h"
@@ -62,6 +63,13 @@ static bool is_connected(void)
     return duneos_wifi_get_info(&i) == 0 && i.ssid[0];
 }
 
+/* What ifconfig shows as RUNNING. */
+static bool carrier(void)
+{
+    netdev_info_t i;
+    return netdev_info(netdev_find("wlan0"), &i) == 0 && i.carrier;
+}
+
 static bool link_down_within(int ms)
 {
     for (; ms > 0 && is_connected(); ms--) osal_delay_ms(1);
@@ -77,11 +85,14 @@ int main(void)
     pthread_t t;
     pthread_create(&t, NULL, dhcp, NULL);
 
-    /* no companion: an error, and the next try finds it */
+    /* no companion: an error, and a later try finds it */
     port_starts();
     atomic_store(&s_gone, true);
     CHECK_INT(duneos_wifi_init(), -1);
+    CHECK_INT(duneos_wifi_init(), -1);
+    CHECK(c6.resets == 1);                  /* the one of this test */
     atomic_store(&s_gone, false);
+    osal_delay_ms(120);
     CHECK_INT(duneos_wifi_init(), 0);
 
     duneos_wifi_ap_t ap[4];
@@ -90,7 +101,7 @@ int main(void)
 
     CHECK_INT(duneos_wifi_sta_connect("duneos-test", "wrong", 3000), -1);
     CHECK_INT(duneos_wifi_sta_connect("duneos-test", "made-up key 1", 5000), 0);
-    CHECK(is_connected());
+    CHECK(is_connected() && carrier());
 
     /* it restarts by itself: the link is seen down, and the next connection sets it up again */
     fw_reset();
@@ -106,7 +117,9 @@ int main(void)
     CHECK(link_down_within(3000));
     CHECK_INT(duneos_wifi_sta_connect("duneos-test", "made-up key 1", 5000), -1);
     CHECK(duneos_wifi_scan(ap, 4) < 0);
+    CHECK(!carrier());
     atomic_store(&s_gone, false);
+    osal_delay_ms(120);
     CHECK_INT(duneos_wifi_sta_connect("duneos-test", "made-up key 1", 5000), 0);
 
     /* released with its last user, and taken up again */

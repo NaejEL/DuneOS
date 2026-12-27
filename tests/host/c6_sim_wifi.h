@@ -35,7 +35,7 @@ static struct {
     int  silent;                    /* so many requests get no answer */
     int  late_ms;                   /* so many get it that late */
     unsigned late_n;
-    bool no_hello, unknown_version;
+    bool no_hello, unknown_version, deaf;
     /* its receive side */
     uint8_t in[HOSTED_CONTROL_MAX];
     size_t  in_len;
@@ -377,8 +377,9 @@ static void *fw_thread(void *arg)
         memcpy(msg, fw.queue[i], n);
         fw.q_head++;
         int late = 0;
-        bool silent = fw.silent > 0;
-        if (silent) fw.silent--;
+        bool silent = fw.silent > 0 || fw.deaf;
+        if (fw.silent) fw.silent--;
+        else if (silent) {}
         else if (fw.late_n) { fw.late_n--; late = fw.late_ms; }
         c6_unlock();
         if (late) nanosleep(&(struct timespec){ .tv_sec = late / 1000, .tv_nsec = late % 1000 * 1000000L }, NULL);

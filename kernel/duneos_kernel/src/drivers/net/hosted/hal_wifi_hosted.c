@@ -22,7 +22,6 @@ static const char *TAG = "duneos/hal_wifi_hosted";
 #define CALL_MS            5000u
 #define INIT_MS            10000u
 #define SCAN_MS            20000u
-#define UP_ATTEMPTS        2
 #define SCAN_ATTEMPTS      3
 #define SCAN_SETTLE_MS     500u
 #define SCAN_RECORDS_MAX   48           /* of some 110 bytes each: within HOSTED_CONTROL_MAX */
@@ -158,10 +157,10 @@ static int call_body(hosted_call_t what, void (*body)(pb_writer_t *, const void 
     return hosted_call(&(hosted_request_t){ .call = (uint16_t)what, .body = body, .arg = arg }, NULL, NULL, ms);
 }
 
-int hal_wifi_hosted_link_up(bool restart)
+int hal_wifi_hosted_link_up(hosted_how_t how)
 {
     int rc = hosted_start(&hosted_port, &k_client);
-    return rc != 0 ? rc : restart ? hosted_restart() : hosted_up();
+    return rc != 0 ? rc : hosted_up(how);
 }
 
 static void log_companion(void)
@@ -178,9 +177,9 @@ static void log_companion(void)
            (unsigned)running.minor, (unsigned)running.patch, DUNEOS_COMPANION0_VERSION, companion_verdict_name(verdict));
 }
 
-static int set_up_once(void)
+static int set_up(void)
 {
-    int rc = hal_wifi_hosted_link_up(s_set_up);
+    int rc = hal_wifi_hosted_link_up(s_set_up ? HOSTED_AGAIN : HOSTED_IF_DOWN);
     if (rc != 0) return rc;
     s_set_up = true;
     rc = call_body(HOSTED_WIFI_INIT, hosted_body_init, NULL, INIT_MS);
@@ -202,16 +201,10 @@ static int ready(void)
     if (!s_wanted) return -ENODEV;
     if (running()) return 0;
     if (osal_rmutex_lock(s_setup, INIT_MS) != 0) return -ETIMEDOUT;
-    int rc = 0;
-    for (int i = 0; i < UP_ATTEMPTS && s_wanted && !running(); i++) {
-        rc = set_up_once();
-        if (rc == 0) {
-            s_radio = true;
-            log_companion();
-        } else {
-            klog_w(TAG, "companion not ready: %d", rc);
-        }
-        if (rc == -ENOMEM) break;
+    int rc = running() ? 0 : set_up();
+    if (rc == 0 && !s_radio) {
+        s_radio = true;
+        log_companion();
     }
     if (rc == 0 && !running()) rc = -ENODEV;
     osal_rmutex_unlock(s_setup);

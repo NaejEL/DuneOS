@@ -25,7 +25,7 @@ static const char *TAG = "duneos/hal_companion_hosted";
 
 static int ready(unsigned idx)
 {
-    return idx < DUNEOS_COMPANION_COUNT ? hal_wifi_hosted_link_up(false) : -ENODEV;
+    return idx < DUNEOS_COMPANION_COUNT ? hal_wifi_hosted_link_up(HOSTED_IF_DOWN) : -ENODEV;
 }
 
 static int ask(hosted_call_t what, uint32_t ms)
@@ -92,5 +92,5 @@ int hal_companion_reset(unsigned idx)
 {
     if (idx >= DUNEOS_COMPANION_COUNT) return -ENODEV;
     (void)hosted_update(false);
-    return hal_wifi_hosted_link_up(true);
+    return hal_wifi_hosted_link_up(HOSTED_NOW);
 }

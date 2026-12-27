@@ -22,9 +22,8 @@ static const char *TAG = "duneos/hosted_sdio";
 #define CALL(x) duneos_esp_err_to_errno(x)
 
 #define FN            1u
-#define BLOCK         512u
+#define BLOCK         HOSTED_BUS_BLOCK
 #define REG_MASK      0x3ffu
-#define BLOCKS_MAX    (HOSTED_READ_CHUNK / BLOCK)
 
 /* Card registers of function 0. */
 #define FN_ENABLE     0x02u
@@ -41,7 +40,7 @@ static const char *TAG = "duneos/hosted_sdio";
 
 static sdmmc_card_t s_card;
 static bool         s_slot, s_card_up;
-static void        *s_bounce;       /* for the end of a transfer, less than a cache line or a word */
+static void        *s_bounce;       /* for the registers, less than a cache line */
 static osal_sem_t   s_armed;
 static osal_mutex_t s_watching;     /* held while the interrupt line is watched */
 
@@ -60,25 +59,19 @@ static int reg_write(void *ctx, uint32_t reg, const void *buf, size_t n)
     return CALL(sdmmc_io_write_bytes(&s_card, FN, reg & REG_MASK, buf, n));
 }
 
-/* Whole blocks first, then the rest byte by byte: the last one must land at the end of the window. */
+/* Whole blocks only, which is one command. */
+#define WHOLE(n) (((n) + BLOCK - 1) / BLOCK * BLOCK)
+
 static int data_read(void *ctx, uint32_t addr, void *buf, size_t n)
 {
     (void)ctx;
-    size_t blocks = n / BLOCK * BLOCK;
-    int    rc = blocks ? CALL(sdmmc_io_read_blocks(&s_card, FN, addr, buf, blocks)) : 0;
-    if (rc == 0 && n > blocks)
-        rc = CALL(sdmmc_io_read_bytes(&s_card, FN, addr + blocks, (uint8_t *)buf + blocks, n - blocks));
-    return rc;
+    return CALL(sdmmc_io_read_blocks(&s_card, FN, addr, buf, WHOLE(n)));
 }
 
 static int data_write(void *ctx, uint32_t addr, const void *buf, size_t n)
 {
     (void)ctx;
-    size_t blocks = n / BLOCK * BLOCK;
-    int    rc = blocks ? CALL(sdmmc_io_write_blocks(&s_card, FN, addr, buf, blocks)) : 0;
-    if (rc == 0 && n > blocks)
-        rc = CALL(sdmmc_io_write_bytes(&s_card, FN, addr + blocks, (const uint8_t *)buf + blocks, n - blocks));
-    return rc;
+    return CALL(sdmmc_io_write_blocks(&s_card, FN, addr, buf, WHOLE(n)));
 }
 
 /* ---- interrupt ------------------------------------------------------------------------ */
@@ -194,8 +187,8 @@ static int reset(void *ctx)
     rc = slot_up();         /* the lines are driven before the companion starts */
 
     const int pin = DUNEOS_WIFI_HOSTED_RESET_PIN, on = DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH;
-    (void)duneos_hal_gpio_set_level(pin, on);
     (void)duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT);
+    (void)duneos_hal_gpio_set_level(pin, on);
     osal_delay_ms(RESET_PULSE_MS);
     (void)duneos_hal_gpio_set_level(pin, !on);
     osal_delay_ms(RESET_PULSE_MS);
