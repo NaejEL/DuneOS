@@ -51,17 +51,6 @@ if(CONFIG_DUNEOS_NET)
                                    "${_DUNEOS_PORTABLE_HAL}/hal_lwip_dhcps.c")
 endif()
 
-# The SDMMC controller (DUNEOS_SDMMC_DRIVER: sources.cmake).
-if(NOT DUNEOS_SDMMC_DRIVER STREQUAL "idf")
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sdmmc.c")
-    if(DUNEOS_SDMMC_DRIVER STREQUAL "ll")
-        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/sd_power_idf.c")
-    endif()
-    if("$ENV{DUNEOS_HAL_SDMMC_PROBE}" STREQUAL "1")
-        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sdmmc_probe.c")
-    endif()
-endif()
-
 if(CONFIG_DUNEOS_DRV_WIFI)
     if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
         if(DUNEOS_SDMMC_DRIVER STREQUAL "idf")
@@ -73,6 +62,17 @@ if(CONFIG_DUNEOS_DRV_WIFI)
     endif()
 endif()
 
+
+# The SDMMC controller (DUNEOS_SDMMC_DRIVER: sources.cmake).
+if(NOT DUNEOS_SDMMC_DRIVER STREQUAL "idf")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sdmmc.c")
+    if(DUNEOS_SDMMC_DRIVER STREQUAL "ll")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/sd_power_idf.c")
+    endif()
+    if("$ENV{DUNEOS_HAL_SDMMC_PROBE}" STREQUAL "1")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sdmmc_probe.c")
+    endif()
+endif()
 
 # hal_spi.c drives the DMA of the ESP32 and the ESP32-S3; the C3 and the P4 keep ESP-IDF's driver.
 # Unguarded: the SD card uses it on a board that declares no raw bus.
