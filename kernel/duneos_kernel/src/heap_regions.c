@@ -15,7 +15,7 @@ void duneos_heap_regions_log(const char *label)
         n = HEAP_REGIONS_MAX;
     }
     for (size_t i = 0; i < n; i++) {
-        char line[128];
+        char line[192];
         if (duneos_heap_region_line(line, sizeof(line), label, (unsigned)i, &s_regions[i]))
             klog_i("duneos/heap", "%s", line);
     }

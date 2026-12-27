@@ -59,10 +59,11 @@ endif()
 # duneos/hal_heap.h. A shipped image does not carry this file.
 if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../../lib/heap/include")  # hal/hal_heap.c:10
 endif()
 
 # Unguarded: CONFIG_* is empty in the requirements phase.
-list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_caps.h, heap_memory_layout.h (hal_heap.c:8 too)
+list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_caps.h (hal_heap.c:8 too)
 
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.
 # The kernel component is registered WHOLE_ARCHIVE, so an unguarded SRCS entry is

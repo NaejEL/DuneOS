@@ -66,6 +66,7 @@ change ([release process](docs/dev/release.md)).
 - Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
 - The shell over USB-Serial/JTAG loses no pasted byte: the PC waits while the board is busy.
 - The SD card's file system, the console and ESP-IDF's log no longer go through ESP-IDF's components; its warnings and errors show in `dmesg`. On a board whose console is a UART, the text of a kernel panic is printed there as well. The ESP32-P4 keeps `dmesg` over a warm reset, with the cause of the panic that led to it.
+- Memory allocation on the ESP32, ESP32-S3 and ESP32-P4 is DuneOS's own, no longer ESP-IDF's: more free RAM, in one larger piece.
 - WiFi gives its memory back when the last user leaves.
 - WiFi's cryptography no longer goes through mbedTLS: about 110 KB less flash and 1 KB more free RAM.
 - WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.

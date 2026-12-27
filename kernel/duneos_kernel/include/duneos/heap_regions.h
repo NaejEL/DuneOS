@@ -10,8 +10,8 @@
 
 #include "duneos/hal_heap.h"
 
-/* "heap <label> region <idx> start=0x<S> size=<B> free=<F> largest=<L> caps=0x<C>"; the
- * length written, or 0 when it does not fit. */
+/* "heap <label> region <idx> start=0x<S> size=<B> free=<F> largest=<L> caps=0x<C>
+ * table=<T> idf_table=<I> idf_rounding=<R>"; the length written, or 0 when it does not fit. */
 size_t duneos_heap_region_line(char *out, size_t cap, const char *label, unsigned idx,
                                const hal_heap_region_t *r);
 
