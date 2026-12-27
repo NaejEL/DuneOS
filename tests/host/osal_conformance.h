@@ -69,6 +69,10 @@ int osal_conf_run_one(const char *clause, const char *name);
 /* C10: the waiter's wait for the mutex in the last round, and the longest wait of any round. */
 extern volatile uint32_t osal_conf_boost_last_wait_ms;
 extern volatile uint32_t osal_conf_boost_worst_wait_ms;
+/* Same clause as the gives counted one by one: the wakes that took more than 20 ms, and the longest. A core that misses
+ * the interrupt of the other one wakes by itself within 100 ms, so a late wake there is a lost interrupt. */
+extern volatile uint32_t osal_conf_wakes_late;
+extern volatile uint32_t osal_conf_wakes_worst_ms;
 void osal_conf_totals(int *run, int *failed, int *skipped);
 
 /* Whether the backend's osal_mutex donates its waiter's priority to a lower-priority holder (C5

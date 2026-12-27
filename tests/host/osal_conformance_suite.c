@@ -1447,6 +1447,9 @@ static void wakes_task(void *raw)
     osal_task_suspend(NULL);
 }
 
+volatile uint32_t osal_conf_wakes_late;
+volatile uint32_t osal_conf_wakes_worst_ms;
+
 #define WAKES_STEPS 300
 #define WAKES_BURST 3000
 
@@ -1463,9 +1466,17 @@ OSAL_TEST(C11, portable, gives_and_wakes_are_the_same_number)
     int n = 0;
     while (n < WAKES_STEPS) {
         n++;
+        const uint32_t t0 = osal_uptime_ms();
         OSAL_CHECK_INT(osal_sem_give(w.sem), 0);
         if (woken(&w, n) != n) {
             break;
+        }
+        const uint32_t took = osal_uptime_ms() - t0;
+        if (took > 20u) {
+            osal_conf_wakes_late++;
+        }
+        if (took > osal_conf_wakes_worst_ms) {
+            osal_conf_wakes_worst_ms = took;
         }
     }
     OSAL_CHECK_INT(n, WAKES_STEPS);

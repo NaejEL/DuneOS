@@ -433,6 +433,8 @@ static void runner_task(void *arg)
     osal_conf_totals(&run, &failed, &skipped);
 #if OSAL_NUM_CORES > 1
     klog_i(TAG, "C10 worst wait of a correct run: %u ms (limit 20)", (unsigned)osal_conf_boost_worst_wait_ms);
+    klog_i(TAG, "C11 wakes over 20 ms: %u of 300, worst %u ms", (unsigned)osal_conf_wakes_late,
+           (unsigned)osal_conf_wakes_worst_ms);
 #endif
     bool boost_caught = boost_fault_caught();
     bool delete_caught = delete_fault_caught();
