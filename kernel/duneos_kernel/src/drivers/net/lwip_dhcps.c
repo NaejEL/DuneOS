@@ -1,10 +1,8 @@
 /*
- * ESP-IDF's DHCP server behind hal_lwip.h, one server per interface. The only
- * file that names dhcpserver: the netdev registry calls the hal_lwip_dhcps_* seam
- * and never sees these types.
+ * The DHCP server (dhcp_server.h) behind hal_lwip.h, one per interface.
  *
- * lwIP's core locking is off and dhcpserver makes raw lwIP calls (udp_new,
- * sys_timeout), so every entry runs on the TCP/IP thread. The request travels by
+ * lwIP's core locking is off and the server makes raw lwIP calls, so every entry
+ * runs on the TCP/IP thread. The request travels by
  * tcpip_callback() in a block this file owns, with a completion semaphore it
  * owns: tcpip_api_call() would put the request on the caller's stack and wait on
  * the caller's per-thread semaphore, and a caller the supervisor deletes while
@@ -16,8 +14,8 @@
 #include "duneos/hal_lwip.h"
 #include "duneos/osal.h"
 
-#include "dhcpserver/dhcpserver.h"
-#include "dhcpserver/dhcpserver_options.h"
+#include "dhcp_server.h"
+
 #include "lwip/ip4_addr.h"
 #include "lwip/netif.h"
 #include "lwip/tcpip.h"
@@ -34,8 +32,8 @@ enum { OP_START = 1, OP_STOP, OP_LEASE };
 
 /* Touched on the TCP/IP thread only. */
 static struct {
-    struct netif *netif;
-    dhcps_t      *srv;
+    struct netif  *netif;
+    dhcp_server_t *srv;
 } s_srv[DHCPS_MAX];
 
 typedef struct {
@@ -112,27 +110,9 @@ static int start_here(const request_t *q)
         if (!s_srv[i].srv) free_at = i;
     if (free_at < 0) return -ENOMEM;
 
-    dhcps_t *s = dhcps_new();
+    dhcp_server_t *s = dhcp_server_start(q->netif, q->ip, q->netmask, q->first, q->last,
+                                         q->flags & HAL_LWIP_DHCPS_ROUTER);
     if (!s) return -ENOMEM;
-
-    ip4_addr_t mask  = { .addr = q->netmask };
-    dhcps_lease_t pool = {
-        .enable   = true,
-        .start_ip = { .addr = q->first },
-        .end_ip   = { .addr = q->last },
-    };
-    dhcps_offer_t router = (q->flags & HAL_LWIP_DHCPS_ROUTER) ? OFFER_ROUTER : 0;
-    dhcps_offer_t none   = 0;
-    dhcps_set_option_info(s, SUBNET_MASK, &mask, sizeof(mask));
-    dhcps_set_option_info(s, REQUESTED_IP_ADDRESS, &pool, sizeof(pool));
-    dhcps_set_option_info(s, ROUTER_SOLICITATION_ADDRESS, &router, sizeof(router));
-    dhcps_set_option_info(s, DOMAIN_NAME_SERVER, &none, sizeof(none));
-
-    ip4_addr_t ip = { .addr = q->ip };
-    if (dhcps_start(s, q->netif, ip) != ERR_OK) {
-        dhcps_delete(s);
-        return -EINVAL;
-    }
     s_srv[free_at].netif = q->netif;
     s_srv[free_at].srv   = s;
     return 0;
@@ -161,8 +141,7 @@ static void on_tcpip(void *unused)
     case OP_STOP: {
         int i = srv_index(q.netif);
         if (i >= 0) {
-            dhcps_stop(s_srv[i].srv, q.netif);
-            dhcps_delete(s_srv[i].srv);
+            dhcp_server_stop(s_srv[i].srv);
             s_srv[i].srv   = NULL;
             s_srv[i].netif = NULL;
         }
@@ -170,11 +149,7 @@ static void on_tcpip(void *unused)
     }
     case OP_LEASE: {
         int i = srv_index(q.netif);
-        ip4_addr_t ip;
-        if (i >= 0 && dhcp_search_ip_on_mac(s_srv[i].srv, q.mac, &ip))
-            leased = ip.addr;
-        else
-            rc = -ENOENT;
+        if (i < 0 || !dhcp_server_lease(s_srv[i].srv, q.mac, &leased)) rc = -ENOENT;
         break;
     }
     default:

@@ -39,7 +39,7 @@ def test_the_probe_overlay_is_selected_by_an_environment_variable_only():
 def test_the_probe_overlay_only_turns_statistics_the_region_dump_and_the_alloc_hook_on():
     lines = [ln for ln in _show("kconfig/sdkconfig.net-ram-probe").splitlines()
              if ln.strip() and not ln.lstrip().startswith("#")]
-    assert lines == ["CONFIG_LWIP_STATS=y", "CONFIG_DUNEOS_HEAP_REGION_DUMP=y", "CONFIG_HEAP_USE_HOOKS=y"]
+    assert lines == ["CONFIG_DUNEOS_NET_STATS=y", "CONFIG_DUNEOS_HEAP_REGION_DUMP=y", "CONFIG_HEAP_USE_HOOKS=y"]
 
 
 def test_a_variant_resolves_to_its_fragment_and_the_probe_to_its_switch():

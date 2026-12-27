@@ -41,10 +41,11 @@ def index_drivers():
     """The driver sources, minus the link drivers of the network-interface layer: a
     `netdev_desc_t` names an interface ("wlan0", "ap0") of the registry, which is not a
     /dev node and is reached by SIOC* ioctls, not by open() (ADR 079). An `eth_phy_chip_t`
-    names a chip."""
+    names a chip, and a `memp_desc` one of lwIP's pools."""
     files = {p: blob(p) for p in git("ls-files", "--", DRIVERS).split()
              if p.endswith(".c")}
-    return {p: text for p, text in files.items() if "netdev_desc_t" not in text and "eth_phy_chip_t" not in text}
+    not_a_node = ("netdev_desc_t", "eth_phy_chip_t", "memp_desc")
+    return {p: text for p, text in files.items() if not any(word in text for word in not_a_node)}
 
 
 def registered_names(sources):

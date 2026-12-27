@@ -112,21 +112,8 @@ CONFIG_ESP_WIFI_RX_IRAM_OPT=n
 CONFIG_ESP_WIFI_CACHE_TX_BUFFER_NUM=8
 CONFIG_ESP_WIFI_MGMT_SBUF_NUM=8
 
-# lwIP frugal budget: no IPv6, fewer sockets, smaller mailboxes and a 2-MSS TCP
-# window. STA + light HTTP doesn't need more; throughput drops, footprint too.
-CONFIG_LWIP_IPV6=n
-CONFIG_LWIP_MAX_SOCKETS=8
-CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=16
-CONFIG_LWIP_TCP_RECVMBOX_SIZE=6
-CONFIG_LWIP_UDP_RECVMBOX_SIZE=6
-CONFIG_LWIP_TCP_WND_DEFAULT=2880
-CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880
-CONFIG_LWIP_SO_RCVBUF=y
-
-# Soft-AP DHCP server (WIFI-AP-01): 4 stations, and no 64-byte hostname per lease.
-CONFIG_LWIP_DHCPS=y
-CONFIG_LWIP_DHCPS_MAX_STATION_NUM=4
-CONFIG_LWIP_DHCPS_REPORT_CLIENT_HOSTNAME=n
+# lwIP is DuneOS's: kernel/duneos_kernel/include/duneos/backend/lwip/lwipopts.h and the DUNEOS_NET
+# menu of kernel/duneos_kernel/Kconfig.
 
 # App arena (ADR 008/025/031): a contiguous DRAM block reserved at boot for every
 # per-app backing allocation (data pool + stack + heap pool), so the foreground

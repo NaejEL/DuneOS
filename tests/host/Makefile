@@ -691,6 +691,44 @@ test_lwip_sys_arch: test_lwip_sys_arch.c $(KSRC)/drivers/net/lwip_sys_arch.c $(O
 	$(CC) $(CFLAGS) -pthread -Ilwip_port -I$(KINC)/duneos/backend/lwip -I$(KINC) test_lwip_sys_arch.c \
 	    $(KSRC)/drivers/net/lwip_sys_arch.c $(OSAL_SRC) -o $@
 
+# The whole network stack: third_party/lwip with the kernel's configuration and the files that replace
+# parts of it, on the pthread backend. The Kconfig values come from the kernel's Kconfig itself.
+LWIP_DIR   := $(ROOT)/third_party/lwip/src
+LWIP_BUILD := build_lwip
+LWIP_ALL   := $(filter-out %/memp.c %/acd.c,$(wildcard $(LWIP_DIR)/api/*.c $(LWIP_DIR)/core/*.c \
+              $(LWIP_DIR)/core/ipv4/*.c)) $(LWIP_DIR)/netif/ethernet.c
+LWIP_OURS  := $(wildcard $(KSRC)/drivers/net/lwip_*.c) $(KSRC)/drivers/net/dhcp_server.c $(ROOT)/lib/sha256/sha256.c
+LWIP_WRAPS := -Wl,--wrap=netconn_tcp_recvd,--wrap=netconn_shutdown,--wrap=netconn_prepare_delete
+LWIP_INC   := -I$(LWIP_BUILD) -I$(KINC)/duneos/backend/lwip -I$(LWIP_DIR)/include -I$(KINC) -I$(ROOT)/lib/sha256/include
+$(LWIP_BUILD)/sdkconfig.h: $(ROOT)/kernel/duneos_kernel/Kconfig
+	@mkdir -p $(LWIP_BUILD)
+	awk '/^config /{n=$$2} /^ +default [0-9]+$$/{if (n ~ /^DUNEOS_(SOCKETS|TCP.*|AP_STATIONS)$$/) \
+	    print "#define CONFIG_" n " " $$2; n=""}' $< > $@
+TESTS += test_lwip_stack
+test_lwip_stack: test_lwip_stack.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) $(LWIP_BUILD)/sdkconfig.h \
+                 $(wildcard $(KINC)/duneos/backend/lwip/*.h $(KINC)/duneos/backend/lwip/arch/*.h) tassert.h
+	$(CC) $(CFLAGS) -pthread $(LWIP_WRAPS) $(LWIP_INC) -I. test_lwip_stack.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) -o $@
+
+# The window count on the wire, for windows of 2, 3, 4 and 6 segments.
+LWIP_WINDOWS := test_lwip_window2 test_lwip_window3 test_lwip_window4 test_lwip_window6
+TESTS += $(LWIP_WINDOWS)
+$(LWIP_WINDOWS): test_lwip_window%: test_lwip_window.c lwip_peer.h $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) \
+                 $(LWIP_BUILD)/sdkconfig.h $(wildcard $(KINC)/duneos/backend/lwip/*.h $(KINC)/duneos/backend/lwip/arch/*.h) tassert.h
+	@mkdir -p $(LWIP_BUILD)/$*
+	sed 's/\(DUNEOS_TCP_SEGMENTS\) .*/\1 $*/' $(LWIP_BUILD)/sdkconfig.h > $(LWIP_BUILD)/$*/sdkconfig.h
+	$(CC) $(CFLAGS) -pthread -I$(LWIP_BUILD)/$* $(LWIP_INC) -I. -Dtcpip_api_call=counted_call \
+	    -c $(KSRC)/drivers/net/lwip_window.c -o $(LWIP_BUILD)/$*/lwip_window.o
+	$(CC) $(CFLAGS) -pthread $(LWIP_WRAPS) -I$(LWIP_BUILD)/$* $(LWIP_INC) -I. test_lwip_window.c \
+	    $(LWIP_BUILD)/$*/lwip_window.o $(LWIP_ALL) $(filter-out %/lwip_window.c,$(LWIP_OURS)) $(OSAL_SRC) -o $@
+
+# The shipped socket bridge on that lwIP, under AddressSanitizer: several tasks on one socket.
+TESTS += test_socket_tasks
+BRIDGE_SRC := $(addprefix $(KSRC)/vfs/,vfs_socket.c vfs_dispatch.c vfs_mount.c vfs_fdtable.c vfs_wait.c)
+test_socket_tasks: test_socket_tasks.c lwip_peer.h $(BRIDGE_SRC) $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) \
+                   $(wildcard $(KINC)/duneos/vfs*.h) $(LWIP_BUILD)/sdkconfig.h tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DEAI_AGAIN=201 -fsanitize=address -fno-omit-frame-pointer -pthread $(LWIP_WRAPS) \
+	    $(LWIP_INC) -I. test_socket_tasks.c $(BRIDGE_SRC) $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) -o $@
+
 # NET-CORE-02a: the Ethernet driver from the shipped source over a fake HAL (stubs/hal_eth_fake.c).
 HAL_ETH_FAKE := stubs/hal_eth_fake.c stubs/hal_eth_fake.h $(KINC)/duneos/hal_eth.h
 TESTS += test_drv_eth
@@ -708,7 +746,7 @@ test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.
 	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register,--wrap=pbuf_alloc,--wrap=tcpip_input -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
 	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_netdev_stack_start test_lwip_sys_arch test_drv_eth test_eth_netif
+all: test_netdev_stack_start test_lwip_sys_arch test_lwip_stack $(LWIP_WINDOWS) test_socket_tasks test_drv_eth test_eth_netif
 
 # The wired link's two pure halves: the clause 22 PHY against a fake one behind MDIO, and the
 # EMAC's descriptor rings against a model of its DMA.
@@ -727,14 +765,13 @@ test_netdev_layout: test_netdev_layout.c $(ROOT)/sdk/net/include/posix/net/if.h 
                     $(KINC)/duneos/net.h $(KINC)/duneos/socket.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include/posix -I$(KINC) test_netdev_layout.c -o $@
 
-# NET-CORE-01: the shipped ESP-IDF DHCP-server glue against a stub dhcpserver and the simulated
-# TCP/IP thread: one server per interface, no caller memory handed to lwIP, an abandoned request.
-test_lwip_dhcps: test_lwip_dhcps.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c \
-                 $(KINC)/duneos/hal_lwip.h stubs/dhcpserver/dhcpserver.h \
-                 stubs/dhcpserver/dhcpserver_options.h $(NETDEV_DEPS) $(OSAL_SRC) tassert.h
-	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DHAL_LWIP_CALL_TIMEOUT_MS=150 \
+# NET-CORE-01: the shipped calls to the DHCP server against a stand-in and the simulated TCP/IP thread.
+TESTS += test_lwip_dhcps
+test_lwip_dhcps: test_lwip_dhcps.c $(KSRC)/drivers/net/lwip_dhcps.c $(KSRC)/drivers/net/dhcp_server.h \
+                 $(KINC)/duneos/hal_lwip.h $(NETDEV_DEPS) $(OSAL_SRC) tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net -DHAL_LWIP_CALL_TIMEOUT_MS=150 \
 	    -DHAL_LWIP_SLOT_WAIT_MS=40 test_lwip_dhcps.c \
-	    $(ROOT)/arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+	    $(KSRC)/drivers/net/lwip_dhcps.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 
 # NET-CORE-01: ifconfig's pure formatting unit, compiled as shipped.
 test_netdev_ifconfig: test_netdev_ifconfig.c $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c \

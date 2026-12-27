@@ -7,7 +7,7 @@
 description: Every conformance-suite app in turn, with the free heap and the klog checked around them.
 # posixts_sockets starts the TCP/IP stack and radio driver (about 40 KB of internal RAM) and nothing
 # stops them again: the last `MemFreeBytes` is lower by that much until the next reboot, and it is read after
-# a sleep over 2 x CONFIG_LWIP_TCP_MSL (60 s) so sockets in TIME_WAIT have returned.
+# a sleep over 2 x lwIP's TCP_MSL (60 s) so sockets in TIME_WAIT have returned.
 # The 1 KiB bound (AC14) is read on the apps outside the network stack: the `MemFreeBytes` after the first pass
 # and the one after a second pass of every one of those apps must differ by at most 1024 B
 # (first-use state, taken once, is in the first pass; a leak at every run shows in the second).

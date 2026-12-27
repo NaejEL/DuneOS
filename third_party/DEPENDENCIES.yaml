@@ -41,6 +41,20 @@ dependencies:
     port_layer: ["kernel/duneos_kernel/src/vfs/vfs_lfs.c", "kernel/duneos_kernel/include/duneos/hal_flash.h"]
     switch: vendored everywhere already
 
+  - name: lwip
+    class: A
+    upstream: https://github.com/lwip-tcpip/lwip
+    version: "2.2.1 + 119 commits (master)"
+    commit: af676ca4fc19cdd4f2950a0ec3c8c2828ee7ef75
+    date: 2026-12-04
+    license: BSD-3-Clause
+    notice: third_party/lwip/COPYING
+    patches: none
+    path: third_party/lwip
+    consumers: ["kernel/duneos_kernel/lwip.cmake", "platform/esp_idf/lwip/**", "tests/host/Makefile"]
+    port_layer: ["kernel/duneos_kernel/include/duneos/backend/lwip/**", "kernel/duneos_kernel/src/drivers/net/lwip_*.c"]
+    switch: vendored everywhere; the next release tag replaces the commit (2.2.1 lacks the security fixes of 2026)
+
   - name: picolibc
     class: A
     upstream: https://github.com/picolibc/picolibc
@@ -78,19 +92,6 @@ dependencies:
     consumers: ["arch/**", "platform/esp_idf/**"]
     port_layer: ["arch/xtensa_esp32s3/**", "arch/xtensa_esp32/**", "arch/riscv32/**", "platform/esp_idf/**"]
     switch: leaving ESP-IDF is Phase 29
-
-  - name: esp-lwip
-    class: D
-    upstream: https://github.com/espressif/esp-lwip
-    version: "2.2.0 (Espressif fork)"
-    commit: c6f2f878e7b0f86033214b85547d579be43351e3
-    sdk_path: components/lwip/lwip
-    license: BSD-3-Clause
-    notice: LICENSES/BSD-3-Clause.txt
-    patches: none
-    consumers: ["arch/xtensa_esp32s3/hal/lwip_start_idf.c", "arch/xtensa_esp32s3/hal/hal_lwip*.c"]
-    port_layer: ["arch/xtensa_esp32s3/hal/lwip_start_idf.c", "kernel/duneos_kernel/src/drivers/net/lwip_sys_arch.c", "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c"]
-    switch: upstream lwIP 2.2.x vendored on the ESP-IDF targets after NET-CORE-01 (ADR 078)
 
   - name: espressif-mbedtls
     class: D

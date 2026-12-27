@@ -53,12 +53,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     vfs                  # platform/esp_idf/duneos_entry/vfs_esp.c:13 — the console devices
 )
 
-# ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
-# drv_wifi.c brings lwIP up through hal_lwip_start and wifi_netif.c registers the STA
-# struct netif itself, so esp_netif is off the WiFi path and `lwip` is a direct
-# dependency (its headers used to resolve through esp_netif). Nothing
-# of DuneOS includes esp_netif.
-# arch/xtensa_esp32s3/hal/hal_wifi.c, lwip_start_idf.c, hal_raw80211.c, wifi_netif.c
+# `lwip` is platform/esp_idf/lwip: third_party/lwip under the name of ESP-IDF's component.
 list(APPEND DUNEOS_KERNEL_REQUIRES
     nvs_flash           # arch/xtensa_esp32s3/hal/hal_wifi.c:17
     esp_wifi            # arch/xtensa_esp32s3/hal/hal_wifi.c:14
@@ -167,6 +162,7 @@ idf_component_register(
         "src/drivers/usb"
         "${DUNEOS_ROOT}/lib/st7789/include"
         "${DUNEOS_ROOT}/third_party/littlefs"
+        "${DUNEOS_ROOT}/lib/sha256/include"
         # Include directories an arch module needs (arch/*/arch.cmake appends to it).
         ${DUNEOS_ARCH_PRIV_INCLUDE_DIRS}
     REQUIRES
@@ -249,6 +245,14 @@ foreach(_sym ${DUNEOS_ARCH_LINK_WRAPS})
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
 endforeach()
 unset(_sym)
+
+# lwIP's report of the bytes read goes through drivers/net/lwip_window.c, which saves most of them.
+if(CONFIG_DUNEOS_NET)
+    foreach(_sym netconn_tcp_recvd netconn_shutdown netconn_prepare_delete)
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+    unset(_sym)
+endif()
 
 # C10 (ADR 050): ESP-IDF's two-core xTaskPriorityInherit() donates a waiter's priority to a
 # mutex holder without asking the holder's core to switch; osal_freertos_esp.c wraps it to ask.

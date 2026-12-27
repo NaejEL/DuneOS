@@ -1,6 +1,6 @@
 /*
- * The ESP-IDF DHCP-server glue (arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c), compiled as shipped
- * against a stub dhcpserver component and the simulated TCP/IP thread (stubs/lwip/lwip_sim.c).
+ * The calls to the DHCP server (drivers/net/lwip_dhcps.c), compiled as shipped against a stand-in for
+ * the server and the simulated TCP/IP thread (stubs/lwip/lwip_sim.c). The server: test_lwip_stack.c.
  *
  * One server per interface; no caller memory and no per-thread semaphore handed to lwIP (the
  * request travels in the driver's own block); an abandoned request completes by itself, writes
@@ -14,7 +14,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "dhcpserver/dhcpserver.h"
+#include "dhcp_server.h"
 #include "duneos/hal_lwip.h"
 #include "duneos/osal.h"
 #include "lwip/lwip_sim.h"
@@ -23,89 +23,49 @@
 #define IP4(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
 #define MASK24 IP4(255, 255, 255, 0)
 
-/* ---- the stub dhcpserver ------------------------------------------------------------------- */
+/* ---- the stand-in server ------------------------------------------------------------------- */
 
-struct dhcps {
-    bool       live;
-    bool       started;
+struct dhcp_server {
+    bool          live;
     struct netif *netif;
-    ip4_addr_t first, last;
-    dhcps_offer_t offer;
-    uint32_t   mask;
+    uint32_t      first, last, mask;
+    bool          router;
 };
 
-static struct dhcps pool[4];
-static int news, deletes, starts, stops;
+static struct dhcp_server pool[4];
+static int news, deletes;
 
-dhcps_t *dhcps_new(void)
+dhcp_server_t *dhcp_server_start(struct netif *nif, uint32_t ip, uint32_t netmask, uint32_t first, uint32_t last,
+                                 bool router)
 {
+    (void)ip;
+    lwip_sim_note(nif);
     for (int i = 0; i < 4; i++) {
         if (pool[i].live) continue;
-        memset(&pool[i], 0, sizeof(pool[i]));
-        pool[i].live = true;
+        pool[i] = (struct dhcp_server){ true, nif, first, last, netmask, router };
         news++;
         return &pool[i];
     }
     return NULL;
 }
 
-void dhcps_delete(dhcps_t *d)
+void dhcp_server_stop(dhcp_server_t *s)
 {
-    d->live = false;
+    s->live = false;
     deletes++;
 }
 
-err_t dhcps_start(dhcps_t *d, struct netif *netif, ip4_addr_t ip)
-{
-    (void)ip;
-    lwip_sim_note(netif);
-    d->started = true;
-    d->netif   = netif;
-    starts++;
-    return ERR_OK;
-}
-
-err_t dhcps_stop(dhcps_t *d, struct netif *netif)
-{
-    (void)netif;
-    d->started = false;
-    stops++;
-    return ERR_OK;
-}
-
-int dhcps_set_option_info(dhcps_t *d, uint8_t op, void *info, uint32_t len)
-{
-    switch (op) {
-    case SUBNET_MASK:
-        memcpy(&d->mask, info, sizeof(d->mask));
-        break;
-    case REQUESTED_IP_ADDRESS: {
-        const dhcps_lease_t *l = info;
-        d->first = l->start_ip;
-        d->last  = l->end_ip;
-        break;
-    }
-    case ROUTER_SOLICITATION_ADDRESS:
-        d->offer = *(dhcps_offer_t *)info;
-        break;
-    default:
-        break;
-    }
-    (void)len;
-    return 0;
-}
-
-bool dhcp_search_ip_on_mac(dhcps_t *d, uint8_t *mac, ip4_addr_t *ip)
+bool dhcp_server_lease(const dhcp_server_t *s, const uint8_t mac[6], uint32_t *ip)
 {
     if (mac[0] != 0xAA) return false;
-    *ip = d->first;
+    *ip = s->first;
     return true;
 }
 
-static struct dhcps *server_of(struct netif *n)
+static struct dhcp_server *server_of(struct netif *n)
 {
     for (int i = 0; i < 4; i++)
-        if (pool[i].live && pool[i].started && pool[i].netif == n) return &pool[i];
+        if (pool[i].live && pool[i].netif == n) return &pool[i];
     return NULL;
 }
 
@@ -124,13 +84,13 @@ static void test_one_server_per_interface(void)
                                    IP4(10, 0, 0, 30), HAL_LWIP_DHCPS_ROUTER), 0);
     CHECK_INT(news, 2);
 
-    struct dhcps *a = server_of(&nif_a), *b = server_of(&nif_b);
+    struct dhcp_server *a = server_of(&nif_a), *b = server_of(&nif_b);
     CHECK(a && b && a != b);
-    CHECK_INT(a->first.addr, IP4(192, 168, 4, 2));
-    CHECK_INT(a->last.addr, IP4(192, 168, 4, 9));
-    CHECK_INT(b->first.addr, IP4(10, 0, 0, 20));
-    CHECK_INT(a->offer, 0);
-    CHECK_INT(b->offer, OFFER_ROUTER);
+    CHECK_INT(a->first, IP4(192, 168, 4, 2));
+    CHECK_INT(a->last, IP4(192, 168, 4, 9));
+    CHECK_INT(b->first, IP4(10, 0, 0, 20));
+    CHECK(!a->router);
+    CHECK(b->router);
     CHECK_INT(a->mask, MASK24);
 
     CHECK_INT(hal_lwip_dhcps_start(&nif_a, IP4(192, 168, 4, 1), MASK24, IP4(192, 168, 4, 2),

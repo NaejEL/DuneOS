@@ -149,17 +149,17 @@ Every figure is `{value, source, date, commit}`. `source` is `map` (read from a 
 
 ## Tuning knobs
 
-The defaults in `sdkconfig.defaults` are frugal: they favour a board without PSRAM over throughput. These are the knobs, and what moving each costs.
+The defaults, `ESP_WIFI_*` in `sdkconfig.defaults` and `DUNEOS_*` in the kernel's Kconfig, are frugal: they favour a board without PSRAM over throughput. These are the knobs, and what moving each costs.
 
 | Knob | Lower | Higher |
 | --- | --- | --- |
 | `ESP_WIFI_STATIC_RX_BUFFER_NUM` | less memory held always | fewer dropped frames under load |
 | `ESP_WIFI_DYNAMIC_RX_BUFFER_NUM`, `ESP_WIFI_DYNAMIC_TX_BUFFER_NUM` | a lower in-flight peak | more throughput, a higher peak while traffic flows |
 | `ESP_WIFI_CACHE_TX_BUFFER_NUM` | less memory | more frames queued while the link is busy |
-| `LWIP_TCP_WND_DEFAULT`, `LWIP_TCP_SND_BUF_DEFAULT` | less memory per connection | more throughput per connection |
-| `LWIP_MAX_SOCKETS` | fewer sockets, less memory | more concurrent sockets |
-| `LWIP_TCPIP_TASK_STACK_SIZE` | less memory | headroom for the stack's own work |
-| `LWIP_DHCPS_MAX_STATION_NUM` | fewer stations on the access point (the radio admits no more than the DHCP server serves) | more stations |
+| `DUNEOS_TCP_SEGMENTS`, `DUNEOS_TCP_SEND_SEGMENTS` | less memory per connection | more throughput per connection |
+| `DUNEOS_SOCKETS` | fewer sockets, less memory | more concurrent sockets |
+| `DUNEOS_TCPIP_STACK` | less memory | headroom for the stack's own work |
+| `DUNEOS_AP_STATIONS` | fewer stations on the access point (the radio admits no more than the DHCP server serves) | more stations |
 | `ESP_WIFI_AMPDU_RX_ENABLED` | off: the block-ack window buffers stay free | on: much better receive throughput, the biggest single buffer cost |
 
 Chips differ. On the plain ESP32 the IRAM is not heap, so moving code between IRAM and flash trades differently than on the ESP32-S3, whose IRAM is the same SRAM as the heap. Figures never carry from one chip to another.
@@ -210,10 +210,9 @@ prints the status line and the number of body bytes, which is how a station is c
 own access point (`test_netmem --peer 192.168.4.1 get 192.168.4.1 80 /`); it is a measurement aid, not
 an HTTP client.
 
-In the calibration build `/run/lwipstats` lists lwIP's `memp` pools and its `mem` heap. ESP-IDF's
-lwIP takes both from the C heap, which turns lwIP's own pool and heap statistics off even when statistics
-are on, so that build also defines `MEMP_STATS` and `MEM_STATS` for every component. If a lwIP build keeps no
-counters the file says so on its first line instead of reading back blank.
+In the calibration build `/run/lwipstats` lists lwIP's `memp` pools and its `mem` heap, counted when
+`DUNEOS_NET_STATS` is set. If a lwIP build keeps no counters the file says so on its first line instead of
+reading back blank.
 
 ## Adding a network feature
 

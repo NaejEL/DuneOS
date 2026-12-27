@@ -26,12 +26,11 @@ components:
     match:
       - archive: [liblwip.a]
   - id: dhcps_glue
-    label: "DHCP server library and its DuneOS glue (hal_lwip_dhcps)"
+    label: "DHCP server (dhcp_server, lwip_dhcps)"
     kind: static
     match:
-      - archive: [libdhcpserver.a]
       - archive: [libduneos_kernel.a]
-        member: [hal_lwip_dhcps.c.obj]
+        member: [dhcp_server.c.obj, lwip_dhcps.c.obj]
   - id: esp_netif
     label: "esp_netif remnants"
     kind: static
@@ -63,11 +62,12 @@ components:
       - archive: [libduneos_kernel.a]
         member: [vfs_socket.c.obj, socket_abi_freeze.c.obj]
   - id: lwip_start
-    label: "lwIP start and OS layer (lwip_start_idf, lwip_sys_arch)"
+    label: "lwIP's start, OS layer, timers, pools, address check and hooks (lwip_*)"
     kind: static
     match:
       - archive: [libduneos_kernel.a]
-        member: [lwip_start_idf.c.obj, lwip_sys_arch.c.obj]
+        member: [lwip_start.c.obj, lwip_sys_arch.c.obj, lwip_timers.c.obj, lwip_memp.c.obj,
+                 lwip_acd.c.obj, lwip_hooks.c.obj]
   - id: soft_ap
     label: "soft-AP link (wifi_ap_netif)"
     kind: static

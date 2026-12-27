@@ -173,6 +173,8 @@ Documented here for clarity, deferred to future ADRs when a real board needs the
 
 ## Addendum — which lwIP, decided before the port (2026-12-17)
 
+*(Superseded on which copy runs: upstream lwIP on every target since the last addendum. The seam and the options record below stand.)*
+
 Owner decision, option A of `specs/SPEC-net-lwip-01-stack-decision.md`. It **amends** the vendoring
 clause above (it read "Decision binding from Phase 27"; it now reads "binding from the first
 non-ESP-IDF target") and the stack line of the diagram; every other sentence of this ADR that says lwIP
@@ -218,23 +220,20 @@ See [ADR 078](078-third-party-stacks.md) for how the vendored lwIP and mbedTLS a
   `MSG_DONTWAIT` was unknown to it. They now are lwIP's (`MSG_PEEK` 0x01, `MSG_WAITALL` 0x02, `MSG_OOB`
   0x04, `MSG_DONTWAIT` 0x08), which bumped `DUNEOS_ABI_VERSION` to 9; no app in the tree passed a `MSG_*` flag.
 
-**lwIP options record.** The options DuneOS depends on, which any lwIP DuneOS ships must be configured
-with. `sdkconfig.defaults` is their ESP-IDF realisation (`test_lwip_options.py` fails when the two drift).
+**lwIP options record.** The options DuneOS depends on, and why. Their values have one copy, for every chip: `kernel/duneos_kernel/include/duneos/backend/lwip/lwipopts.h`, and the kernel's Kconfig for the ones a board may change (`test_lwip_options.py`).
 
-| Option | Value | Why |
-| --- | --- | --- |
-| `CONFIG_LWIP_IPV6` | `n` | No IPv6 on this class of device; saves RAM, and `INET6_ADDRSTRLEN` is then absent |
-| `CONFIG_LWIP_MAX_SOCKETS` | `8` | Sets `LWIP_SOCKET_OFFSET`, the range of lwIP's own socket numbers (the native fd table numbers what apps see) |
-| `CONFIG_LWIP_TCPIP_RECVMBOX_SIZE` | `16` | The tcpip thread's mailbox |
-| `CONFIG_LWIP_TCP_RECVMBOX_SIZE` | `6` | Per-connection TCP receive mailbox |
-| `CONFIG_LWIP_UDP_RECVMBOX_SIZE` | `6` | Per-socket UDP receive mailbox |
-| `CONFIG_LWIP_TCP_WND_DEFAULT` | `2880` | A 2-MSS receive window (ADR 030, WiFi frugal memory) |
-| `CONFIG_LWIP_TCP_SND_BUF_DEFAULT` | `2880` | The matching send buffer |
-| `CONFIG_LWIP_SO_RCVBUF` | `y` | `ioctl(FIONREAD)` counts the bytes queued on a TCP socket through the receive counter this option compiles in; without it lwIP answers the request with an error |
-| `CONFIG_LWIP_DHCPS` | `y` | The soft-AP's DHCP server (WIFI-AP-01); pinned so a changed default cannot remove it |
-| `CONFIG_LWIP_DHCPS_MAX_STATION_NUM` | `4` | The soft-AP serves at most four stations, the radio's `max_connection` |
-| `CONFIG_LWIP_DHCPS_REPORT_CLIENT_HOSTNAME` | `n` | Saves 64 B of RAM per lease; no DuneOS code reads a client's name |
-| `TCP_SNDLOWAT` | `0` | A TCP socket is writable as soon as one byte of its send buffer is free. lwIP's default, one byte below the buffer, makes a 2880 B buffer read writable only when empty, so a sender of small blocks waits for the peer's delayed ACK every round (about 12 kB/s at 1024 B against 184 kB/s at 2880 B). No ESP-IDF Kconfig exists: it is a compile definition on the lwIP component (`platform/esp_idf/duneos_entry/CMakeLists.txt`), not a `sdkconfig.defaults` line. A vendored lwIP defines it the same way |
+| Option | Why |
+| --- | --- |
+| `LWIP_IPV6` | No IPv6 on this class of device; saves RAM, and `INET6_ADDRSTRLEN` is then absent |
+| `MEMP_NUM_NETCONN`, `LWIP_SOCKET_OFFSET` | The sockets open at once, and lwIP's own socket numbers above every fd (the native fd table numbers what apps see) |
+| `TCPIP_MBOX_SIZE` | The TCP/IP thread's mailbox: every frame and every call goes through it |
+| `DEFAULT_TCP_RECVMBOX_SIZE`, `DEFAULT_UDP_RECVMBOX_SIZE` | Per-socket receive mailboxes |
+| `TCP_WND`, `TCP_SND_BUF` | A window and a send buffer of two full segments (ADR 030, WiFi frugal memory); a board with a fast link raises the window |
+| `LWIP_SO_RCVBUF` | `ioctl(FIONREAD)` counts the bytes queued on a TCP socket through the receive counter this option compiles in |
+| `TCP_SNDLOWAT` | A TCP socket is writable as soon as one byte of its send buffer is free. With lwIP's default a two-segment buffer reads writable only when empty, so a sender of small blocks waits for the peer's delayed ACK every round (about 12 kB/s at 1024 B against 184 kB/s at 2880 B) |
+| `LWIP_NETCONN_SEM_PER_THREAD`, `LWIP_NETCONN_FULLDUPLEX` | A task reads a socket that another one closes |
+| `MEM_LIBC_MALLOC`, `MEMP_MEM_MALLOC`, `MEMP_NUM_TCP_PCB` | Memory from the heap, nothing reserved, and a bound on the connections, the closing ones included |
+| `LWIP_TIMERS_CUSTOM` | Timers that run only with work to do: an idle stack wakes once a second |
 
 **Open, stated plainly.** Whether `esp_wifi_remote` / `esp_hosted` on the ESP32-P4 expose the raw-frame
 hooks N3's data path uses (`esp_wifi_internal_tx` and `reg_rxcb` behind `hal_wifi_tx_packet` and
@@ -320,9 +319,62 @@ Every link registers a named interface with one registry that owns its lwIP `str
 
 ## Addendum — lwIP on the OSAL (2026-12)
 
-lwIP's operating system layer is DuneOS's own: `drivers/net/lwip_sys_arch.c` and `duneos/backend/lwip/arch/sys_arch.h`, which call `duneos/osal.h` and nothing else, so one file serves every scheduler. On the ESP-IDF targets `platform/esp_idf/duneos_entry/CMakeLists.txt` takes ESP-IDF's `port/freertos/sys_arch.c` out of the lwIP library and puts our header first; ESP-IDF itself is not edited.
+lwIP's operating system layer is DuneOS's own: `drivers/net/lwip_sys_arch.c` and `duneos/backend/lwip/arch/sys_arch.h`, which call `duneos/osal.h` and nothing else, so one file serves every scheduler. ESP-IDF's `port/freertos/sys_arch.c` is not in the image.
 
 - A mailbox is an osal queue of pointers, a mutex an osal mutex, the TCP/IP thread an osal task with the stack and the priority lwIP's options give and no core of its own, as before.
 - lwIP embeds a semaphore in its structures and passes its address. The type is therefore the OSAL's caller-owned semaphore, and `osal.h` now says that its handle is its address.
 - The semaphore each task waits on in a socket call is `osal_task_sem()`, freed with the task. The WiFi driver uses the same one: a task is in one call or the other, and both wait without a limit for exactly one signal, so none is left behind.
 - The short protected sections are a critical section, where ESP-IDF's port takes a mutex: each socket call has several, and none of those that run waits or signals (the one that would wakes lwIP's own `select()`, which nothing calls).
+
+## Addendum — upstream lwIP on every target (2026-12-27)
+
+Owner's decision, against option A above, which waited for the first chip that is not Espressif's: `third_party/lwip` is upstream's own tree, unpatched, on every board. ESP-IDF's copy is upstream 2.2.0 with 94 commits of its own; none of them is in the image any more.
+
+**Which revision.** The newest commit of upstream's master when it is taken, not the last tag. 2.2.1 is of February 2025 and lacks fixes that a remote station can reach:
+
+| Commit | What it closes |
+| --- | --- |
+| `777e6d40` | a remote stop of the board through a TCP FIN after the window is trimmed |
+| `3b94c1ab` | a segment outside the window accepted with the out-of-order queue on |
+| `6a3a9442` | missing sequence checks while a connection opens |
+| `d5523bbf`, `102f8ffb` | IPv4 and UDP headers read before their length is checked |
+| `dc08cf7e` | the same in ARP |
+| `73b45e26` | a DHCP option read past its buffers |
+| `6613c7e8` | an assertion on a socket closed by another task, the mode DuneOS uses |
+
+The revision and its date are in `third_party/DEPENDENCIES.yaml`. Upstream's unit tests pass on it before it is taken.
+
+**How it is built.** `kernel/duneos_kernel/lwip.cmake` lists the sources and `backend/lwip/` holds `lwipopts.h` and `arch/`, for any SDK. On ESP-IDF, `platform/esp_idf/lwip` is a component with the name of ESP-IDF's, which it replaces; only the components the kernel requires are compiled.
+
+**What Espressif's copy did that DuneOS uses, now on our side**, through the places lwIP leaves for it:
+
+- `lwip_timers.c`: a periodic timer counts only while it has work. It also shortens the wait before a lost DHCP request is repeated, and keeps calling for a server near the end of a lease.
+- `lwip_memp.c`: the bound on the number of connections with memory from the heap; the oldest half-closed one makes way.
+- `lwip_acd.c`: an offered address is checked with two ARP probes in one second. RFC 5227's full detection takes five to nine.
+- `lwip_hooks.c`: the client identifier in DHCP requests, and the first sequence number of a connection (RFC 6528).
+- `dhcp_server.c`: the access point's DHCP server. It offers no DNS server; ESP-IDF's announced the board itself.
+- A socket call by a task with no memory for its semaphore is refused before it reaches lwIP.
+
+**What is lost, none of it in use:** NAPT, several addresses per DNS name, the fallback and per-interface DNS servers, the external DNS resolver, and Espressif's additions to IPv6 (off). When an ARP queue is full lwIP drops the oldest packet, where Espressif refused the newest. NAPT, to share an uplink from the access point, is planned: lwIP's `LWIP_HOOK_IP4_INPUT` and the output function of an interface are free for it.
+
+## Addendum — small reads without lwIP's core lock (2026-12)
+
+After each read lwIP sends its thread the number of bytes taken, to reopen the receive window. An app that reads 256 bytes at a time pays that crossing, about 116 us on the KinCony, at every read. Two ways out were measured or written.
+
+**`LWIP_TCPIP_CORE_LOCKING`, refused.** The caller takes a lock and does the work of lwIP's thread itself. Measured on the KinCony, WiFi joined, reads of 256 bytes:
+
+| | one `recv` | one download | four at once |
+| --- | --- | --- | --- |
+| lwIP's thread, protected sections on a mutex | 231 us | 197 KB/s | 458 KB/s |
+| core locking, protected sections on a mutex | 156 us | 224 KB/s | 601 KB/s |
+| lwIP's thread, protected sections critical (above) | 177 us | 219 KB/s | 625 KB/s |
+
+What it costs:
+
+- **A crash.** A fault inside lwIP on an app's task ends the app only, and the lock stays taken: the network is gone until a reboot. A stop cannot do that (each lwIP call is a kernel section, ADR 060), a fault or a stack overflow can.
+- **The stack.** The send path, down to the driver, runs on the stack of each app that uses the network, instead of lwIP's one.
+- **The priority.** An app of low priority that holds the lock holds up every connection while a busier one has the processor.
+
+**The count kept by the kernel, `drivers/net/lwip_window.c`.** lwIP takes notice only when a segment of the peer's size is free again, so eight of ten messages from small reads change nothing (one of three with a peer of 536-byte segments). The bytes are counted beside the socket, and lwIP's thread is told by the read that frees that much; it answers with what it has announced, which the count starts from again. Two rules keep the wire identical, the same segments with the same numbers and windows: the count is given to lwIP before it looks at an incoming segment (its input hook), and before a close or a shutdown, which would otherwise reset the connection. It costs 6 bytes per socket. lwIP's sources are not edited: three calls between two of its files are redirected by the linker.
+
+**A mailbox keeps one place for the end of a connection.** lwIP posts that message once. Behind a mailbox already full (six segments not read yet, small ones are enough) it is lost, and the reader waits for ever. ESP-IDF's copy of lwIP makes up for it by closing our half of the connection too, so the app can no longer answer a peer that closed only its own; upstream does nothing. `lwip_sys_arch.c` makes each queue one place longer than lwIP asks and gives that place to lwIP's error messages only. It costs 12 bytes per open socket: 4 for the place, and the size kept in each of the two mailboxes lwIP embeds. A listening socket has the place too and does not need it: the end of a connection that waits to be accepted goes to that connection's own mailbox, and a connection for which the accept mailbox has no room is reset, which its peer sees.

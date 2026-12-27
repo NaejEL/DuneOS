@@ -68,13 +68,14 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 - [x] **`vfs.c` SD init**: the SD card on SPI is `sd_slot_spi.c`, on `hal_spi.h` and `hal_gpio.h`; `vfs.c` names no bus.
 - [ ] **`display/st7789_hw.c/.h`**: replace `driver/spi_master.h` with `hal_spi.h` — `spi_device_handle_t` types encapsulated in the implementation, the public header purged of `esp_err.h`.
 
-**Network architecture** — frozen by [ADR 013](../../docs/adr/013-network-architecture.md): POSIX sockets + lwIP (ESP-IDF's on ESP-IDF targets, vendored at the first non-ESP-IDF target, addendum 2026-12-17) + a per-medium HAL (`hal_wifi.h` ≠ `hal_eth.h`) + lwIP's `struct netif` directly as the registry. No `duneos_netif_t` wrapper. No `esp_netif`.
+**Network architecture** — frozen by [ADR 013](../../docs/adr/013-network-architecture.md): POSIX sockets + upstream lwIP on every target (addendum 2026-12-27) + a per-medium HAL (`hal_wifi.h` ≠ `hal_eth.h`) + lwIP's `struct netif` directly as the registry. No `duneos_netif_t` wrapper. No `esp_netif`.
 
-**lwIP** — decided 2026-12-17 (owner, option A of `specs/SPEC-net-lwip-01-stack-decision.md`, ADR 013 addendum): ESP-IDF's lwIP on ESP-IDF targets behind a narrow seam; upstream lwIP vendored when the first non-ESP-IDF target arrives.
+**lwIP** — upstream's own tree on every target, unpatched, at its newest commit (owner, 2026-12-27, ADR 013 last addendum); before that ESP-IDF's copy behind a narrow seam (2026-12-17).
 
 - [x] **The decision and the seam it needs under every option** (P1-P5), delivered on host and build gates with S3: the ADR 013 addendum (options, the retained one, the trigger, the options record) [detail](../roadmap-archive.md#r-029)
 - [x] NET-ETH-01 (P6): plain-ESP32 Ethernet off `esp_netif` onto a kernel-owned `struct netif`: done by NET-CORE-02b (Phase 34).
-- [ ] **Moved to the first non-ESP-IDF phase (Phase 29 or the host simulator)**: the `third_party/lwip` git submodule (the 2.2.x line matching ESP-IDF's base, DuneOS's `sys_arch` on the OSAL (already in use on the ESP-IDF targets), the options record as its configuration), and `tools/dbt/toolchain/esp_idf.py` linking it explicitly instead of the `lwip` component.
+- [~] **`third_party/lwip`** with DuneOS's `sys_arch`, configuration, timers, pools, address check, hooks and DHCP server, on the ESP-IDF targets too. Board runs open: KinCony (Ethernet, four connections, cable), CardPuter and M5Stack Core (WiFi, access point, ten reconnects), speed and heap against the previous image.
+- [ ] A watch on `third_party/DEPENDENCIES.yaml` (revision and date of each library) for security fixes upstream.
 
 **Network HAL (split per medium, ADR 013)**:
 
