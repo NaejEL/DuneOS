@@ -86,15 +86,20 @@ IRAM static void conf_unlock(void)
 
 /* A comparator that has fired ignores a target already past, and one a microsecond ahead is past by the time it is
  * loaded. Switched off and on, it fires at once: nothing else would wake an idle core. Interrupts are masked. */
-IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
+IRAM static inline __attribute__((always_inline)) void alarm_load(unsigned core, uint64_t deadline_us)
 {
     uint64_t ticks = deadline_us > (TICKS_NEVER >> 4) ? TICKS_NEVER : deadline_us << 4;
-    conf_lock();
     R(SYSTIMER_CONF_REG) &= ~SYSTIMER_CONF_TARGET(core);
     R(TARGET_HI(core)) = (uint32_t)(ticks >> 32);
     R(TARGET_LO(core)) = (uint32_t)ticks;
     R(COMP_LOAD(core)) = 1u;
     R(SYSTIMER_CONF_REG) |= SYSTIMER_CONF_TARGET(core);
+}
+
+IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
+{
+    conf_lock();
+    alarm_load(core, deadline_us);
     conf_unlock();
 }
 
@@ -221,7 +226,7 @@ void dsched_esp32s3_clock_init(void)
     for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
         g_deadline[c] = UINT64_MAX;
         R(SYSTIMER_TARGET0_CONF_REG + 4u * c) = 0u;    /* one shot, counter unit 0 */
-        alarm_set(c, UINT64_MAX);
+        alarm_load(c, UINT64_MAX);      /* no lock: one core runs, and the atomics are not set up yet */
         R(FROM_CPU(c)) = 0u;
     }
     R(SYSTIMER_CONF_REG) = SYSTIMER_CONF_RUN;
