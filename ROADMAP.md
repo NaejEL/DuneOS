@@ -127,7 +127,7 @@ Known, with no work planned:
 - GPIO: lines have no names, the program using a line is not shown, and a pin keeps its level after the command. I2C: no SMBus block mode, and `-y` is required.
 - `dmesg` cannot clear the ring, has no console level and no calendar dates. The previous boot's log cannot be deleted.
 - `waitpid` reports `abort()` as an exit with status 134, not as a signal.
-- `/tmp` and `/run` together hold 16 files and directories, with paths under 64 characters.
+- `/tmp` and `/run`: paths under 64 characters, and 16 files open at once.
 - Shell: no `fg`, `bg` or Ctrl-Z, at most three jobs, and `sh` waits for its jobs. A shell started at boot always ends with status 0.
 - `init.yaml` stands in the place of init scripts. A service that `service NAME start` takes from it runs without its `restart:` rule until the next boot.
 - Log files are only on the card, never in flash (owner's rule). Daemons read subsets of their Linux files, and `wpa_supplicant` has no control socket. `route` is always numeric, `iw` shows no access point address.
