@@ -28,6 +28,9 @@ def without_esp_eth(text):
     text = _OLD_ETH_CLOCK.sub(lambda m: f"#define {'DUNEOS_ETH_CLK_OUT':<40} {int(m[1] == 'OUT')}", text)
     return _OLD_ETH_KCONFIG.sub("", text)
 
+# The partition table in board_config.h, which the base generators did not write there.
+MTD_PARTS = re.compile(rb"/\* -+ Flash partitions \(partitions\.csv\)[^\n]*\n.*?\n\n", re.S)
+
 
 def mask(data):
     raw = data.encode() if isinstance(data, str) else data
@@ -47,7 +50,7 @@ def masked_output(fname, data):
     lines are those of DuneOS's own driver."""
     text = without_esp_eth(data if isinstance(data, str) else data.decode())
     if fname == HEADER:
-        text = mask(text)
+        text = mask(MTD_PARTS.sub(b"", text.encode()).decode())
         return text if isinstance(data, str) else text.encode()
     text = _NO_RADIO.sub("", text.replace(_OLD_MEMPROT, _NEW_MEMPROT)).replace(_HOSTED_OWE, "")
     text = _KEPT_AS_6_0.sub("", text)

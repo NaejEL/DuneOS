@@ -299,6 +299,11 @@ test_httpc
 test_httpd_sock
 test_bala_led_remote
 test_netmem_bringup
+test_bala_rec
+test_bala_screen
+test_thread_place
+test_tail_follow
+test_i2c_bus
 test_ap_auth
 test_ifupdown
 test_networking
@@ -322,3 +327,4 @@ test_hal_ll_intr_esp32
 test_hal_ll_intr_p4
 test_hal_ll_intr_c3
 test_hal_ll_gates
+test_lwip_sys_arch

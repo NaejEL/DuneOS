@@ -1,7 +1,7 @@
 """DUNEOS_SD_FREQ_KHZ is the SD host clock, on SPI as well as SDMMC, and is applied.
 
 It used to be generated (for SPI, as the bus's max_freq_hz) and never read. Now it is
-`sd_card.freq_khz` (20000 unless declared) and `sd_card_bring_up` hands it to the host
+`sd_card.freq_khz` (20000 unless declared) and the slot's driver hands it to the card
 whatever the interface, so a board's effective clock stays the 20 MHz it always had.
 Everything is generated into tmp_path (LEG-38).
 """
@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-VFS_C = REPO_ROOT / "kernel" / "duneos_kernel" / "src" / "vfs.c"
+STORAGE = REPO_ROOT / "kernel" / "duneos_kernel" / "src" / "drivers" / "storage"
 
 
 def _load_bspgen():
@@ -74,9 +74,7 @@ def test_a_spi_clock_outside_the_two_values_is_refused(tmp_path, capsys):
 
 
 def test_the_host_clock_is_set_for_both_interfaces():
-    src = VFS_C.read_text()
-    body = src[src.index("static esp_err_t sd_card_bring_up"):]
-    body = body[:body.index("\n}\n")]
-    line = "host.max_freq_khz = DUNEOS_SD_FREQ_KHZ;"
-    assert body.count(line) == 1
-    assert body.index(line) > body.index("#endif", body.index("DUNEOS_SD_SPI_HOST"))
+    spi = (STORAGE / "sd_slot_spi.c").read_text()
+    assert spi.count("duneos_sd_card_init(&s->card, &s->host, DUNEOS_SD_FREQ_KHZ)") == 1
+    sdmmc = (STORAGE / "sd_slot_sdmmc.c").read_text()
+    assert sdmmc.count("host.max_freq_khz = DUNEOS_SD_FREQ_KHZ;") == 1

@@ -61,7 +61,7 @@ Computed = `(worst + 3072) x 1.2`, floor 3072 (ADR 029); a recursive call graph 
 | klog | 4080 | wc | 6272 |
 | logs | 5328 | ls | 5952 |
 
-These bins ran on a 20 KiB shell stack; they now run on theirs, with ADR 029's reserve of 3072 B for the hidden ABI depth. Overflow kills only the child (126).
+These bins ran on a 20 KiB shell stack; they now run on theirs, with ADR 029's reserve of 3072 B for the hidden ABI depth. Overflow kills only the child (139).
 
 ## Consequences
 
@@ -103,7 +103,7 @@ A job is the same set of children a foreground pipeline spawns, kept in a small 
 
 ## Addendum - the exit log of a relaying child, and what a `kill` leaves behind (2026-12-19)
 
-Exit codes 125, 126 and 127 are the kernel's own kill codes (WDT, stack overflow, CPU exception) and were logged at error level for every foreground child. `sh` also ends with 127 when the last command of a line it was handed is not found, and the operator has already read `command not found` on the terminal: a host that probes the CDC port with a line the resident shell hands to `sh` (an `AT...&...` modem probe) put a `'sh' exited (code 127)` error in the log with nothing wrong. The supervisor now passes whether it ended the task itself (`crashed`): a child ended by the kernel with those codes stays an error, a child that chose them logs a warning (`duneos_supervisor_exit_log_level`, `tests/host/test_svc_policy.c`). A mistyped command is still reported at the prompt, and no line is filtered before it reaches `sh`.
+Exit codes 125, 126 and 127 were the kernel's own kill codes (WDT, stack overflow, CPU exception; since 2026-12-27 they are 128 + the signal, [066](066-processes-without-fork.md)) and were logged at error level for every foreground child. `sh` also ends with 127 when the last command of a line it was handed is not found, and the operator has already read `command not found` on the terminal: a host that probes the CDC port with a line the resident shell hands to `sh` (an `AT...&...` modem probe) put a `'sh' exited (code 127)` error in the log with nothing wrong. The supervisor now passes whether it ended the task itself (`crashed`): a child ended by the kernel with those codes stays an error, a child that chose them logs a warning (`duneos_supervisor_exit_log_level`, `tests/host/test_svc_policy.c`). A mistyped command is still reported at the prompt, and no line is filtered before it reaches `sh`.
 
 `kill <app>` is `stop_by_name`: a stopped background app leaves its slot as the record `start <name>` relaunches from, and `slot_alloc` never reuses it. Killing three different apps therefore keeps three `app_slot_t` (560 B each, plus the heap block header and the peak of concurrent commands), which is what the `services` consumer of `free` showed after `run -b` and `kill` of `infrared`, `ir_remote` and `ir_read` (+1836 B). It is bounded by the number of distinct names and does not grow when the same app is started again. `run -b` loads the image once to read its manifest name and unloads it before the real launch, so the log shows two loads of the same app at the same address with no stop between them.
 
@@ -114,3 +114,5 @@ Exit codes 125, 126 and 127 are the kernel's own kill codes (WDT, stack overflow
 ## Addendum 2026-12-25: Ctrl-C and the terminal
 
 Ctrl-C no longer depends on the shell polling its console between waits: on a serial shell the kernel takes the key from the line, stops the foreground pipeline and answers the shell's `duneos_child_wait_err` with `-EINTR` once ([ADR 087](087-terminal-line-discipline.md)). The shell prints `^C` once, sets `$?` to 130 and ends the list, loop or script that command was in. The bounded wait stays the 100 ms the terminal is examined at.
+
+The kernel can only stop the programs that run when it takes the key. The shell covers the rest: told of the key, it stops the child it waits for and the other stages (one may have been started since), it looks for the key again before each program it starts, each further command of a list and each pass of a loop, and `$?` is 130 even when the last program had ended by itself. That look is a wait on pid 0 with a non-zero timeout: the terminal is examined first and no child has that pid, so it returns at once. A shell that watches its own console (USB, telnet) has no such look, its read waits up to 100 ms, and does it once a second in a loop. `sh` is a stopped program like any other and ends at its next safe point, one per command and per pass.

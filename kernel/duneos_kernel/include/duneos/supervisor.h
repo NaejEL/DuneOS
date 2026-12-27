@@ -43,11 +43,6 @@
 #define DUNEOS_APP_DEFAULT_STACK 8192   /* bytes — overridden by manifest stack_size */
 #define DUNEOS_APP_TASK_PRIORITY 2      /* tskIDLE_PRIORITY + 2 */
 
-/* Special exit codes set by the kernel when killing an app abnormally */
-#define DUNEOS_EXIT_CRASHED    127  /* CPU exception (load/store prohibited, illegal, div/0) */
-#define DUNEOS_EXIT_STACK_OVF  126  /* FreeRTOS stack overflow detection */
-#define DUNEOS_EXIT_WDT        125  /* Software watchdog timeout */
-
 typedef struct {
     char   data[DUNEOS_MSG_DATA_MAX];
     size_t len;
@@ -98,7 +93,7 @@ typedef struct {
 } duneos_loader_ops_t;
 
 /* An architecture's fault handler asks where the faulting app's task goes on; NULL when no app is at fault. */
-void (*duneos_supervisor_fault_exit(uint32_t cause, uint32_t pc))(void);
+void (*duneos_supervisor_fault_exit(uint32_t cause, uint32_t pc, int sig))(void);
 
 /* Called by duneos_loader_init() before any supervisor_launch() */
 void duneos_supervisor_register_loader(const duneos_loader_ops_t *ops);

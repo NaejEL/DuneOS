@@ -1,6 +1,6 @@
 name: test_pinmux
 version: "0.1.0"
-required_abi_version: 13
+required_abi_version: 23
 permissions: 42           # UART | I2C | FS_READ (duneos_bin_args)
 heap_size: 4096
 launchable: false

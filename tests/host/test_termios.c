@@ -1,5 +1,5 @@
 /*
- * 24.12 — termios on /dev/uart*: the values, the mapping to the HAL's line
+ * 24.12 — termios on /dev/ttyS*: the values, the mapping to the HAL's line
  * settings, the TCGETS family's dispatch, and the libdune wrappers, all from
  * the SHIPPED sources (duneos/termios.h, termios_dev.c, libdune_termios.c).
  * ioctl() is defined here, so each wrapper's request and argument are seen.

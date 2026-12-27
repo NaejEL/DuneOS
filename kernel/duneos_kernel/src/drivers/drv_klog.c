@@ -2,6 +2,7 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_time.h"
 #include "duneos/klog.h"
+#include "duneos/klog_ring.h"
 #include "duneos/osal.h"
 #include <errno.h>
 #include <stdio.h>
@@ -16,13 +17,11 @@
 
 /*
  * /dev/kmsg (ADR 019): reads return Linux records "pri,seq,ts_us,-;text\n", one per
- * read(), over the klog ring, which stays plain "[L][tag] text\n" lines. Deviations
- * from Linux: ts_us is the monotonic time the line was written, kept for the last
- * KLOG_STAMPS lines of this boot only (0 for older lines, a previous boot's and ROM
- * panic output); the writer's tag rides on a continuation line " TAG=<tag>\n" of the
- * same record; the facility is always 0 and pri is the severity only. A reader that
- * has caught up blocks until the next line, or gets -EAGAIN with O_NONBLOCK, as on
- * Linux (`dmesg` opens it non-blocking and stops there).
+ * read(), over the lines this boot wrote into the klog ring. Deviations from Linux: ts_us
+ * is a whole number of milliseconds; the writer's tag rides on a continuation line
+ * " TAG=<tag>\n" of the same record; the facility is always 0 and pri is the severity
+ * only. A reader that has caught up blocks until the next line, or gets -EAGAIN with
+ * O_NONBLOCK, as on Linux.
  */
 
 /* Per-fd cursor: absolute ring position of a line start. `fresh` marks a position
@@ -35,7 +34,10 @@ typedef struct {
 
 _Static_assert(sizeof(klog_priv_t) <= DUNEOS_DEV_PRIV_SIZE, "klog_priv_t too large");
 
-#define KMSG_LINE_MAX 192
+#define KMSG_LINE_MAX 204
+/* The text a record carries at most: escaped x4 with its head and tag, the 784 B buffer of
+ * every in-tree reader still holds it. */
+#define KMSG_TEXT_MAX 184
 
 /* Sequence numbers come from counting the ring's lines from a checkpoint, so the
  * ring itself stays free of counters. */
@@ -144,7 +146,7 @@ static void align_cursor(klog_priv_t *p, size_t oldest)
 {
     if (p->pos < oldest) {
         p->pos   = oldest;
-        p->fresh = oldest > 0;
+        p->fresh = !klog_ring_at_line_start(oldest);
     }
     if (p->fresh) {
         size_t n = line_len(p->pos);
@@ -159,7 +161,7 @@ static int kmsg_open(duneos_devfd_t *fd, int flags)
     (void)flags;
     klog_priv_t *p = (klog_priv_t *)fd->priv;
     p->pos   = klog_ring_oldest();
-    p->fresh = p->pos > 0;
+    p->fresh = !klog_ring_at_line_start(p->pos);
     return 0;
 }
 
@@ -182,39 +184,29 @@ static ssize_t kmsg_read(duneos_devfd_t *fd, void *buf, size_t len)
         goto out;
     }
 
-    char   level = 'I';
-    const char *tag = NULL, *msg = line;
-    size_t tag_len = 0, msg_len = keep;
-    if (keep >= 5 && line[0] == '[' && line[2] == ']' && line[3] == '[') {
-        const char *close = memchr(line + 4, ']', keep - 4);
-        if (close && close + 1 < line + keep && close[1] == ' ') {
-            level   = line[1];
-            tag     = line + 4;
-            tag_len = (size_t)(close - tag);
-            msg     = close + 2;
-            msg_len = keep - (size_t)(msg - line);
-        }
-    }
+    klog_head_t head;
+    klog_head_parse(line, keep, &head);
+    size_t msg_len = keep - head.text;
+    if (msg_len > KMSG_TEXT_MAX) msg_len = KMSG_TEXT_MAX;
 
-    unsigned pri = severity_of(level);
+    unsigned pri = severity_of(head.level);
     uint32_t seq = seq_of(p->pos);
 
     char *out = (char *)buf;
-    uint64_t ts_us = 0;
-    (void)klog_line_time_us(p->pos, &ts_us);
+    uint64_t ms  = head.timed ? head.ms : klog_line_ms(p->pos);
     int   h   = snprintf(out, len, "%u,%u,%llu,-;", pri, (unsigned)seq,
-                         (unsigned long long)ts_us);
+                         (unsigned long long)ms * 1000u);
     if (h < 0 || (size_t)h >= len) { ret = -EINVAL; goto out; }
     size_t o = (size_t)h;
-    size_t e = put_escaped(out + o, len - o, msg, msg_len);
+    size_t e = put_escaped(out + o, len - o, line + head.text, msg_len);
     if (e == (size_t)-1 || o + e + 1 > len) { ret = -EINVAL; goto out; }
     o += e;
     out[o++] = '\n';
-    if (tag && tag_len > 0) {
-        if (o + 5 + tag_len + 1 > len) { ret = -EINVAL; goto out; }
+    if (head.tag_len > 0) {
+        if (o + 5 + head.tag_len + 1u > len) { ret = -EINVAL; goto out; }
         memcpy(out + o, " TAG=", 5);
-        memcpy(out + o + 5, tag, tag_len);
-        o += 5 + tag_len;
+        memcpy(out + o + 5, line + head.tag, head.tag_len);
+        o += 5u + head.tag_len;
         out[o++] = '\n';
     }
 
@@ -249,7 +241,7 @@ static off_t kmsg_lseek(duneos_devfd_t *fd, off_t off, int whence)
         /* fall through */
     case SEEK_DATA:
         p->pos   = klog_ring_oldest();
-        p->fresh = p->pos > 0;
+        p->fresh = !klog_ring_at_line_start(p->pos);
         return 0;
     case SEEK_END: {
         if (off != 0) return -EINVAL;

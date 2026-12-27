@@ -17,7 +17,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 S3_ONLY_REQUIRES = ("esp_driver_uart", "esp_driver_gpio", "esp_driver_i2c",
-                    "esp_driver_spi", "esp_driver_sdspi", "esp_driver_pcnt",
+                    "esp_hal_gpspi", "esp_hal_dma", "esp_driver_pcnt",
                     "esp_adc", "esp_timer", "esp_hw_support")
 
 # The block this spec removed, as it stood before the change.

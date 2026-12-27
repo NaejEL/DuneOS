@@ -347,7 +347,7 @@ groups:
 
 notes:
   tcgetattr:
-    partial: "reports VMIN and VTIME as last set, but a read on /dev/uart* returns within 100 ms whatever they say"
+    partial: "reports VMIN and VTIME as last set, but a read on /dev/ttyS* returns within 100 ms whatever they say"
   tcsetattr:
     partial: "applies the line (rate, size, parity, stop bits); VMIN, VTIME and the c_oflag bits are stored, not acted on, and a read still returns within 100 ms. On the console a serial shell owns, ISIG with VINTR and NOFLSH, and ICRNL, are applied by the kernel; every other c_iflag and c_lflag bit is stored only"
   pthread_create:

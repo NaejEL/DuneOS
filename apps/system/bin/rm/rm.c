@@ -21,6 +21,8 @@
 
 #include <duneos/bin_args.h>
 
+#include "rm_refuse.h"
+
 #define USAGE    "usage: rm [-rf] FILE..."
 #define PLEN     512
 #define MAXDEPTH 16
@@ -68,6 +70,11 @@ void app_main(void)
     for (int i = o.argi; i < argc; i++) {
         char path[PLEN];
         duneos_bin_resolve(argv[i], cwd, path, sizeof(path));
+
+        if (rm_refuses(argv[i], path)) {
+            char m[300]; snprintf(m, sizeof(m), "refusing to remove '%s'", argv[i]); duneos_bin_err("rm", m); failed = 1;
+            continue;
+        }
 
         struct stat st;
         if (stat(path, &st) != 0) {

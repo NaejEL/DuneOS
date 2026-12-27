@@ -93,6 +93,13 @@ static inline void ll_gpio_route_out(int gpio, uint32_t signal_idx)
     ll_pad_matrix_out(gpio, signal_idx);
 }
 
+/* Record a pad an IO MUX function drives, which ll_gpio_route_out does for the matrix. */
+static inline void ll_gpio_reserve(int gpio)
+{
+    if (esp_gpio_reserve(BIT64(gpio)) & BIT64(gpio))
+        klog_w("duneos/ll", "GPIO%d was already reserved by another driver", gpio);
+}
+
 /* Give a pad's reservation back, for a caller that routes the same pad again. */
 static inline void ll_gpio_release(int gpio)
 {

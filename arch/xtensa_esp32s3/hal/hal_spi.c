@@ -1,139 +1,480 @@
 /*
- * SPI HAL backend — ESP-IDF implementation.
- * Bridges duneos/hal_spi.h to driver/spi_master.h.
- * ESP-IDF types stay completely inside this translation unit.
+ * SPI HAL backend — duneos/hal_spi.h on the SPI low-level layer (hal/spi_ll.h), not on ESP-IDF's
+ * spi_master (ADR 085). The transfer engine is ll_spi_xfer.h; this file holds what needs the SDK:
+ * the clock gate, the pads, the DMA channels, the interrupt, the lock and the semaphore. It serves
+ * the ESP32 and the ESP32-S3.
+ *
+ * One owner of the bus at a time, under an OSAL mutex waited for with a bound. The chip selects
+ * are plain GPIOs driven here: any number of devices, a select that stays low over as many
+ * transfers as the owner wants, and none that floats when its device closes. The interrupt handler
+ * is a flash function, not an IRAM one (RAM-02): a transfer waits while the cache is off.
  */
 #include "duneos/hal_spi.h"
+#include "duneos/hal_gpio.h"
+#include "duneos/hal_time.h"
 #include "duneos/klog.h"
+#include "duneos/osal.h"
 
-#include "driver/spi_master.h"
+#include "ll_idf.h"
+#include "ll_spi_xfer.h"
+
 #include "esp_err.h"
+#include "esp_memory_utils.h"
+#include "hal/gpio_ll.h"
+#include "soc/soc_caps.h"
+#include "soc/spi_periph.h"
+#if SOC_GDMA_SUPPORTED
+#include "ll_gdma.h"
+#endif
 
-#include <stdlib.h>
+#if CONFIG_IDF_TARGET_ESP32
+#include "soc/dport_reg.h"
+#endif
+
 #include <errno.h>
+#include <stdlib.h>
 
 static const char *TAG = "duneos/hal_spi";
 
-struct duneos_hal_spi {
-    spi_host_device_t host;
-    bool              owns_bus; /* false when attached to an existing bus */
-};
+/* A bus is held for one SD command at most, which gives up before this (sd_spi.h). */
+#define HAL_SPI_LOCK_MS  5000u
 
-/* SD-CC1101-01: a bus another driver brought up is shared with the SD card, whose
- * sdspi driver sends its command and R1 bytes as polling transactions under
- * spi_device_acquire_bus() (its 512-byte blocks use interrupt transactions, sdspi_host.c).
- * An interrupt-driven transaction racing that acquire can leave the bus ISR
- * disabled with a finished transfer pending, so neither side ever completes and
- * the sd/xfer liveness section reboots the board. A tenant of a shared bus
- * therefore polls too, and the ISR is never used there. */
+/* The input path through the GPIO matrix on the ESP32 (spi_hal_cal_timing), and the margin
+ * ESP-IDF adds to it. */
+#define ESP32_MATRIX_DELAY_NS  26u
+
+struct duneos_hal_spi {
+    ll_spi_t              x;           /* first: its descriptors are read by the DMA */
+    osal_mutex_t          lock;
+    osal_sem_t            done;
+    intr_handle_t         intr;
+    duneos_hal_spi_dev_t *holder;      /* the device whose owner took the bus for several transfers */
+    uint8_t              *bounce;
+    uint32_t              src_hz;
+    int8_t                host;
+    int8_t                mosi, miso, clk;
+    uint8_t               users;
+    bool                  iomux;
+};
 
 struct duneos_hal_spi_dev {
-    duneos_hal_spi_t    *bus;
-    spi_device_handle_t  handle;
+    duneos_hal_spi_t *bus;
+    ll_spi_dev_t      d;
+    int8_t            cs;
 };
 
+static duneos_hal_spi_t *s_bus[SOC_SPI_PERIPH_NUM];
+
+static int env_wait(void *ctx, uint32_t ms)
+{
+    duneos_hal_spi_t *h = ctx;
+    return osal_sem_take(h->done, ms) == 0;
+}
+
+#if !SOC_GDMA_SUPPORTED
+/* The ESP32's two SPI DMA channels share one clock gate and one reset. Nothing else in the image
+ * takes them. */
+static uint8_t s_dma_users;
+#endif
+
+static void env_periph_reset(void *ctx)
+{
+    duneos_hal_spi_t *h = ctx;
+    LL_PERIPH_ATOMIC() {
+        spi_ll_reset_register(h->host);
+        spi_ll_enable_clock(h->host, true);
+        spi_ll_set_clk_source(h->x.hw, SPI_CLK_SRC_DEFAULT);
+#if !SOC_GDMA_SUPPORTED
+        if (s_dma_users == 1)
+            spi_dma_ll_reset_register(h->host);
+#endif
+    }
+}
+
+static bool env_dma_reaches(const void *p, size_t n)
+{
+    return esp_ptr_dma_capable(p) && esp_ptr_dma_capable((const uint8_t *)p + n - 1);
+}
+
+static uint8_t *env_bounce(void *ctx)
+{
+    duneos_hal_spi_t *h = ctx;
+    if (!h->bounce)
+        h->bounce = osal_mem_aligned_alloc(4, LL_SPI_BOUNCE, OSAL_MEM_DMA);
+    return h->bounce;
+}
+
+#if !SOC_GDMA_SUPPORTED
+/* Two channels, SPI2 and SPI3: the first has SPI2, the second SPI3. */
+static void env_dma_select(void *ctx, bool on)
+{
+    duneos_hal_spi_t *h = ctx;
+    uint32_t chan = on ? (uint32_t)h->host : 0;
+    LL_PERIPH_ATOMIC() {
+        uint32_t sel = DPORT_REG_READ(DPORT_SPI_DMA_CHAN_SEL_REG);
+        sel &= ~(3u << (h->host * 2));
+        DPORT_REG_WRITE(DPORT_SPI_DMA_CHAN_SEL_REG, sel | chan << (h->host * 2));
+    }
+}
+#endif
+
+static const ll_spi_env_t s_env = {
+    .wait         = env_wait,
+    .now_us       = duneos_hal_monotonic_us,
+    .periph_reset = env_periph_reset,
+    .dma_reaches  = env_dma_reaches,
+    .bounce       = env_bounce,
+#if !SOC_GDMA_SUPPORTED
+    .dma_select   = env_dma_select,
+#endif
+};
+
+static void spi_isr(void *arg)
+{
+    duneos_hal_spi_t *h = arg;
+    if (!ll_spi_isr(&h->x))
+        return;
+    bool woken = false;
+    osal_sem_give_from_isr(h->done, &woken);
+    osal_yield_from_isr(woken);
+}
+
+/* ---- DMA ----------------------------------------------------------------- */
+
+#if SOC_GDMA_SUPPORTED
+static int dma_claim(duneos_hal_spi_t *h)
+{
+    h->x.dma_tx = (int8_t)ll_gdma_take(true);
+    h->x.dma_rx = (int8_t)ll_gdma_take(false);
+    if (h->x.dma_tx < 0 || h->x.dma_rx < 0)
+        return -EBUSY;
+    int periph = h->host == SPI2_HOST ? SOC_GDMA_TRIG_PERIPH_SPI2 : SOC_GDMA_TRIG_PERIPH_SPI3;
+    ll_gdma_connect(true, h->x.dma_tx, periph);
+    ll_gdma_bursts(true, h->x.dma_tx, true, true);
+    ll_gdma_connect(false, h->x.dma_rx, periph);
+    ll_gdma_bursts(false, h->x.dma_rx, true, true);
+    return 0;
+}
+
+static void dma_free(duneos_hal_spi_t *h)
+{
+    ll_gdma_give(true, h->x.dma_tx);
+    ll_gdma_give(false, h->x.dma_rx);
+    h->x.dma_tx = h->x.dma_rx = -1;
+}
+#else
+static int dma_claim(duneos_hal_spi_t *h)
+{
+    LL_PERIPH_ATOMIC() {
+        if (s_dma_users++ == 0) {
+            spi_dma_ll_enable_bus_clock(h->host, true);
+            spi_dma_ll_reset_register(h->host);
+        }
+    }
+    env_dma_select(h, false);
+    return 0;
+}
+
+static void dma_free(duneos_hal_spi_t *h)
+{
+    LL_PERIPH_ATOMIC() {
+        if (--s_dma_users == 0)
+            spi_dma_ll_enable_bus_clock(h->host, false);
+    }
+}
+#endif
+
+/* ---- pads ---------------------------------------------------------------- */
+
+static bool pads_on_iomux(const duneos_hal_spi_t *h)
+{
+    const spi_signal_conn_t *sig = &spi_periph_signal[h->host];
+    return h->clk == sig->spiclk_iomux_pin && (h->mosi < 0 || h->mosi == sig->spid_iomux_pin) &&
+           (h->miso < 0 || h->miso == sig->spiq_iomux_pin);
+}
+
+static void miso_route(const duneos_hal_spi_t *h)
+{
+    const spi_signal_conn_t *sig = &spi_periph_signal[h->host];
+    if (h->miso < 0)
+        return;
+    duneos_hal_gpio_release(h->miso, DUNEOS_GPIO_PULL_NONE);
+    if (h->iomux)
+        ll_pad_iomux_in(h->miso, sig->func, sig->spiq_in);
+    else
+        ll_pad_signal_in(h->miso, sig->spiq_in);
+}
+
+static void outputs_route(const duneos_hal_spi_t *h)
+{
+    const spi_signal_conn_t *sig = &spi_periph_signal[h->host];
+    const int pins[2] = { h->clk, h->mosi };
+    for (int i = 0; i < 2; i++) {
+        if (pins[i] < 0)
+            continue;
+        duneos_hal_gpio_release(pins[i], DUNEOS_GPIO_PULL_NONE);
+        if (h->iomux) {
+            ll_gpio_reserve(pins[i]);
+            ll_pad_iomux_out(pins[i], sig->func);
+        } else {
+            ll_gpio_route_out(pins[i], i == 0 ? sig->spiclk_out : sig->spid_out);
+        }
+    }
+}
+
+static void pads_release(const duneos_hal_spi_t *h)
+{
+    ll_pad_matrix_in(GPIO_MATRIX_CONST_ONE_INPUT, spi_periph_signal[h->host].spiq_in);
+    if (h->clk >= 0)  duneos_hal_gpio_release(h->clk, DUNEOS_GPIO_PULL_NONE);
+    if (h->mosi >= 0) duneos_hal_gpio_release(h->mosi, DUNEOS_GPIO_PULL_NONE);
+    if (h->miso >= 0) duneos_hal_gpio_release(h->miso, DUNEOS_GPIO_PULL_NONE);
+}
+
+/* ---- bus ----------------------------------------------------------------- */
+
+static void bus_free(duneos_hal_spi_t *h)
+{
+    if (h->done) osal_sem_destroy(h->done);
+    if (h->lock) osal_mutex_destroy(h->lock);
+    osal_mem_free(h->bounce);
+    osal_mem_free(h);
+}
+
+/* Called at boot and by the card's administration, one at a time (vfs.c). */
 duneos_hal_spi_t *duneos_hal_spi_bus_init(const duneos_hal_spi_bus_config_t *cfg)
 {
-    spi_bus_config_t bus_cfg = {
-        .mosi_io_num     = cfg->mosi_pin,
-        .miso_io_num     = cfg->miso_pin,
-        .sclk_io_num     = cfg->clk_pin,
-        .quadwp_io_num   = -1,
-        .quadhd_io_num   = -1,
-        .max_transfer_sz = cfg->max_transfer_sz ? cfg->max_transfer_sz : 4096,
-    };
-    spi_host_device_t host = (spi_host_device_t)cfg->bus_id;
-
-    esp_err_t err = spi_bus_initialize(host, &bus_cfg, SPI_DMA_CH_AUTO);
-    if (err != ESP_OK) {
-        klog_e(TAG, "spi_bus_initialize bus_id=%d: %s",
-               cfg->bus_id, esp_err_to_name(err));
+    if (cfg->bus_id <= SPI1_HOST || cfg->bus_id >= SOC_SPI_PERIPH_NUM || cfg->clk_pin < 0) {
+        klog_e(TAG, "SPI host %d is not a controller of this chip", cfg->bus_id);
+        errno = EINVAL;
         return NULL;
     }
+    duneos_hal_spi_t *h = s_bus[cfg->bus_id];
+    if (h) {
+        if (h->miso < 0 && cfg->miso_pin >= 0) {
+            h->miso = (int8_t)cfg->miso_pin;
+            h->iomux = h->iomux && pads_on_iomux(h);
+            miso_route(h);
+        }
+        if (cfg->clk_pin != h->clk || cfg->mosi_pin != h->mosi ||
+            (cfg->miso_pin >= 0 && cfg->miso_pin != h->miso)) {
+            klog_e(TAG, "SPI host %d is up on other pins", cfg->bus_id);
+            errno = EBUSY;
+            return NULL;
+        }
+        h->users++;
+        return h;
+    }
 
-    duneos_hal_spi_t *h = malloc(sizeof(*h));
-    if (!h) { spi_bus_free(host); return NULL; }
-    h->host     = host;
-    h->owns_bus = true;
+    h = osal_mem_calloc(1, sizeof(*h), OSAL_MEM_DMA);
+    if (!h) { errno = ENOMEM; return NULL; }
+    h->lock = osal_mutex_create();
+    h->done = osal_sem_create_binary();
+    int rc = -ENOMEM;
+    if (!h->lock || !h->done)
+        goto fail;
+    h->host = (int8_t)cfg->bus_id;
+    h->mosi = (int8_t)cfg->mosi_pin;
+    h->miso = (int8_t)cfg->miso_pin;
+    h->clk  = (int8_t)cfg->clk_pin;
+    h->iomux = pads_on_iomux(h);
+    h->users = 1;
+    h->x.hw  = SPI_LL_GET_HW(h->host);
+    h->x.env = &s_env;
+    h->x.ctx = h;
+
+    rc = -EIO;
+    if (!ll_clk_src_enable(SPI_CLK_SRC_DEFAULT))
+        goto fail;
+    h->src_hz = ll_clk_src_hz(SPI_CLK_SRC_DEFAULT, false);
+    if (h->src_hz == 0)
+        goto fail_clk;
+    LL_PERIPH_ATOMIC() {
+        spi_ll_enable_bus_clock(h->host, true);
+    }
+    rc = dma_claim(h);
+    if (rc != 0)
+        goto fail_dma;
+    env_periph_reset(h);     /* after the claim: it counts who else has the DMA */
+    ll_spi_hw_setup(&h->x);
+    esp_err_t err = ll_intr_alloc(spi_periph_signal[h->host].irq, ESP_INTR_FLAG_LEVEL1, spi_isr, h, &h->intr);
+    if (err != ESP_OK) {
+        rc = -EIO;
+        goto fail_dma;
+    }
+    outputs_route(h);
+    miso_route(h);
+    s_bus[h->host] = h;
     return h;
+
+fail_dma:
+    dma_free(h);
+    LL_PERIPH_ATOMIC() {
+        spi_ll_enable_bus_clock(h->host, false);
+    }
+fail_clk:
+    ll_clk_src_disable(SPI_CLK_SRC_DEFAULT);
+fail:
+    klog_e(TAG, "SPI host %d bring-up failed: %d", cfg->bus_id, rc);
+    bus_free(h);
+    errno = -rc;
+    return NULL;
 }
 
-duneos_hal_spi_t *duneos_hal_spi_bus_attach(int bus_id)
+void duneos_hal_spi_bus_deinit(duneos_hal_spi_t *h)
 {
-    duneos_hal_spi_t *h = malloc(sizeof(*h));
-    if (!h) return NULL;
-    h->host     = (spi_host_device_t)bus_id;
-    h->owns_bus = false;
-    return h;
+    if (!h || --h->users != 0)
+        return;
+    osal_mutex_lock(h->lock);
+    s_bus[h->host] = NULL;
+    spi_ll_disable_int(h->x.hw);
+    (void)ll_intr_free(h->intr);
+    pads_release(h);
+    dma_free(h);
+    LL_PERIPH_ATOMIC() {
+        spi_ll_enable_bus_clock(h->host, false);
+    }
+    ll_clk_src_disable(SPI_CLK_SRC_DEFAULT);
+    osal_mutex_unlock(h->lock);
+    bus_free(h);
 }
 
-void duneos_hal_spi_bus_deinit(duneos_hal_spi_t *bus)
+/* ---- devices ------------------------------------------------------------- */
+
+static void cs_level(const duneos_hal_spi_dev_t *dev, int level)
 {
-    if (!bus) return;
-    if (bus->owns_bus)
-        spi_bus_free(bus->host);
-    free(bus);
+    if (dev->cs >= 0)
+        gpio_ll_set_level(GPIO_LL_GET_HW(0), (uint32_t)dev->cs, (uint32_t)level);
+}
+
+static __attribute__((noinline)) int dev_settings(const duneos_hal_spi_t *h, const duneos_hal_spi_dev_config_t *cfg, ll_spi_dev_t *d)
+{
+    if (cfg->freq_hz == 0 || cfg->mode > 3)
+        return -EINVAL;
+    d->hz = (uint32_t)spi_ll_master_cal_clock((int)h->src_hz, (int)cfg->freq_hz, 128, &d->clock);
+    d->mode = cfg->mode;
+    d->miso_delay = 0;
+#if CONFIG_IDF_TARGET_ESP32
+    /* In source clocks: how late a bit arrives, and how long it lasts. Later than one bit and the
+     * controller samples the previous one, which only a bus nobody reads can live with. */
+    uint32_t late = h->iomux ? 0 : ESP32_MATRIX_DELAY_NS * (h->src_hz / 1000u) / 1000000u;
+    uint32_t bit  = h->src_hz / d->hz;
+    if (h->miso >= 0 && late >= bit) {
+        klog_e(TAG, "SPI host %d cannot read at %u Hz through the GPIO matrix", h->host, (unsigned)d->hz);
+        return -ENOTSUP;
+    }
+    if (late * 4 <= bit)
+        d->miso_delay = cfg->mode == 0 || cfg->mode == 3 ? 2 : 1;
+#endif
+    return 0;
 }
 
 duneos_hal_spi_dev_t *duneos_hal_spi_dev_add(duneos_hal_spi_t *bus,
                                               const duneos_hal_spi_dev_config_t *cfg)
 {
-    duneos_hal_spi_dev_t *dev = malloc(sizeof(*dev));
-    if (!dev) return NULL;
-    dev->bus    = bus;
-    dev->handle = NULL;
-
-    spi_device_interface_config_t if_cfg = {
-        .mode           = cfg->mode,
-        .clock_speed_hz = (int)cfg->freq_hz,
-        .spics_io_num   = cfg->cs_pin,
-        .queue_size     = 1,
-    };
-    esp_err_t err = spi_bus_add_device(bus->host, &if_cfg, &dev->handle);
-    if (err != ESP_OK) {
-        klog_e(TAG, "spi_bus_add_device: %s", esp_err_to_name(err));
+    duneos_hal_spi_dev_t *dev = calloc(1, sizeof(*dev));
+    if (!dev) { errno = ENOMEM; return NULL; }
+    dev->bus = bus;
+    dev->cs  = (int8_t)cfg->cs_pin;
+    int rc = dev_settings(bus, cfg, &dev->d);
+    if (rc != 0) {
         free(dev);
+        errno = -rc;
         return NULL;
+    }
+    if (dev->cs >= 0) {
+        duneos_hal_gpio_set_level(dev->cs, 1);
+        duneos_hal_gpio_set_dir(dev->cs, DUNEOS_GPIO_DIR_OUTPUT);
+        duneos_hal_gpio_revoke(dev->cs);
     }
     return dev;
 }
 
-int duneos_hal_spi_dev_reconfig(duneos_hal_spi_dev_t *dev,
-                                 const duneos_hal_spi_dev_config_t *cfg)
+int duneos_hal_spi_dev_reconfig(duneos_hal_spi_dev_t *dev, const duneos_hal_spi_dev_config_t *cfg)
 {
-    if (dev->handle) {
-        spi_bus_remove_device(dev->handle);
-        dev->handle = NULL;
+    ll_spi_dev_t d;
+    int rc = dev_settings(dev->bus, cfg, &d);
+    if (rc != 0) { errno = -rc; return -1; }
+    bool held = dev->bus->holder == dev;
+    if (!held && osal_mutex_lock_timeout(dev->bus->lock, HAL_SPI_LOCK_MS) != 0) {
+        errno = ETIMEDOUT;
+        return -1;
     }
-
-    spi_device_interface_config_t if_cfg = {
-        .mode           = cfg->mode,
-        .clock_speed_hz = (int)cfg->freq_hz,
-        .spics_io_num   = cfg->cs_pin,
-        .queue_size     = 1,
-    };
-    esp_err_t err = spi_bus_add_device(dev->bus->host, &if_cfg, &dev->handle);
-    if (err != ESP_OK) { errno = EIO; return -1; }
+    dev->d = d;
+    if (dev->bus->x.cur == &dev->d)
+        dev->bus->x.cur = NULL;
+    if (held)
+        ll_spi_use(&dev->bus->x, &dev->d);
+    else
+        osal_mutex_unlock(dev->bus->lock);
     return 0;
 }
 
+uint32_t duneos_hal_spi_dev_hz(const duneos_hal_spi_dev_t *dev)
+{
+    return dev->d.hz;
+}
+
+/* The chip select stays an output at its high level: a deselected chip on a shared bus must not
+ * wake up on a floating line. */
 void duneos_hal_spi_dev_remove(duneos_hal_spi_dev_t *dev)
 {
     if (!dev) return;
-    if (dev->handle) spi_bus_remove_device(dev->handle);
+    osal_mutex_lock(dev->bus->lock);
+    if (dev->bus->x.cur == &dev->d)
+        dev->bus->x.cur = NULL;
+    osal_mutex_unlock(dev->bus->lock);
     free(dev);
 }
 
-int duneos_hal_spi_transfer(duneos_hal_spi_dev_t *dev,
-                             const void *tx_buf, void *rx_buf, size_t len)
+int duneos_hal_spi_acquire(duneos_hal_spi_dev_t *dev, uint32_t timeout_ms)
 {
-    spi_transaction_t t = {
-        .length    = len * 8,
-        .tx_buffer = tx_buf,
-        .rx_buffer = rx_buf,
-    };
-    esp_err_t err = dev->bus->owns_bus ? spi_device_transmit(dev->handle, &t)
-                                       : spi_device_polling_transmit(dev->handle, &t);
-    if (err != ESP_OK) { errno = EIO; return -1; }
+    if (osal_mutex_lock_timeout(dev->bus->lock, timeout_ms) != 0) {
+        errno = ETIMEDOUT;
+        return -1;
+    }
+    dev->bus->holder = dev;
+    ll_spi_use(&dev->bus->x, &dev->d);
+    return 0;
+}
+
+void duneos_hal_spi_select(duneos_hal_spi_dev_t *dev, bool on)
+{
+    cs_level(dev, on ? 0 : 1);
+}
+
+void duneos_hal_spi_release(duneos_hal_spi_dev_t *dev)
+{
+    cs_level(dev, 1);
+    dev->bus->holder = NULL;
+    osal_mutex_unlock(dev->bus->lock);
+}
+
+int duneos_hal_spi_transfer(duneos_hal_spi_dev_t *dev, const void *tx_buf, void *rx_buf, size_t len)
+{
+    duneos_hal_spi_t *h = dev->bus;
+    if (len == 0) return 0;
+    if (!tx_buf && !rx_buf) { errno = EINVAL; return -1; }
+
+    bool held = h->holder == dev;
+    if (!held) {
+        if (osal_mutex_lock_timeout(h->lock, HAL_SPI_LOCK_MS) != 0) {
+            errno = ETIMEDOUT;
+            return -1;
+        }
+        ll_spi_use(&h->x, &dev->d);
+        cs_level(dev, 0);
+    } else if (!h->x.cur) {
+        ll_spi_use(&h->x, &dev->d);     /* a transfer that timed out reset the controller */
+    }
+    int rc = ll_spi_xfer(&h->x, tx_buf, rx_buf, len);
+    if (!held) {
+        cs_level(dev, 1);
+        osal_mutex_unlock(h->lock);
+    }
+    if (rc != 0) {
+        klog_w(TAG, "SPI host %d: %u bytes did not finish, controller reset", h->host, (unsigned)len);
+        errno = -rc;
+        return -1;
+    }
     return 0;
 }

@@ -379,11 +379,11 @@ Procedure, the same for every slot: with two images of the same tree (the driver
 | Driver | Taken | CardPuter | T-Embed | M5Stack Core | Guition |
 | --- | --- | --- | --- | --- | --- |
 | LEDC (PWM), before LL-1 | at boot | computed: 196, 0 after LL-1 | not initialised (pulse backlight) | not initialised (switch backlight) | computed: 196, 0 after LL-1 |
-| UART | at boot, or at the open of a shared port | computed: 1644 while `/dev/uart1` is open | computed: 1732 (UART0) | computed: 1732 (UART0) | computed: 1732 (UART0) + 1644 (UART1) |
+| UART | at boot, or at the open of a shared port | computed: 1644 while `/dev/ttyS1` is open | computed: 1732 (UART0) | computed: 1732 (UART0) | computed: 1732 (UART0) + 1644 (UART1) |
 | I2C | at boot, then 52 per device address used | computed: 1476 + 52 each | computed: 1476 + 52 each | computed: 1604 + 52 each | computed: 1480 + 52 each |
 | RMT, one LED strip | while the strip is open; 88 stay after the first close | computed: 772 | computed: 772 | computed: 804 | not used |
 | RMT, infrared and sub-GHz | while the node is open | not measured | not measured | not used | not used |
-| SPI and SDSPI | at boot | not measured | not measured | not measured | not measured |
+| SPI and SDSPI | at boot | measured with the static gain: 3388 B more free at the prompt without them | not measured | not measured | not on SPI |
 | I2S | while `/dev/dsp` is open | measured: 2712 mono, 4632 stereo; 2096 and 4012 after | measured: 2116 mono after | not used | measured: 2696 mono; 2260 after |
 | ADC | at boot | not measured | not used | not used | not used |
 | PCNT | at boot | not used | not measured | not used | not used |
@@ -443,7 +443,7 @@ On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s
 
 | Names answered | Who still calls them | What removes them |
 | --- | --- | --- |
-| `gdma_get_channel_alignment_constraints`, `gdma_reset` | `spi_master` (`spi_common.c`, `spi_master.c`) | the SPI and SD card on the LL layer |
+| `gdma_get_channel_alignment_constraints`, `gdma_reset` | nobody since SPI left `spi_master` | the next change of `ll_gdma.c` |
 | `gdma_new_ahb_channel`, `gdma_get_group_channel_id`, `gdma_del_channel` | the same, then its successor's own claim | that driver claiming with `ll_gdma_take()` |
 | the four above that remain, `gdma_connect`, `gdma_disconnect`, `gdma_config_transfer`, `gdma_start` | the AES of mbedTLS (`esp_crypto_shared_gdma.c`: WPA2, TLS) | an AES driver of ours, or the software AES (`CONFIG_MBEDTLS_HARDWARE_AES=n`, speed not measured) |
 | the nine names sent to nothing | nobody: a caller is a link error | they go with the last answered name |
@@ -568,6 +568,78 @@ The shipped kernels of the M5Stack Core and the CardPuter build with no warning,
 | `libesp_hal_i2c.a, CardPuter, after` | 24 | 0 | 0 | map | 2026-12-25 | da0a4461 |
 | `hal_i2c, CardPuter, after` | 5164 | 0 | 0 | map | 2026-12-25 | da0a4461 |
 
+## SPI and SD card: figures after (2026-12-26, against commit 3f659dc6)
+
+`esp_driver_spi`, `esp_driver_sdspi` and `sdmmc` give no code and no data to the CardPuter, T-Embed and Core images: the linker still opens `spi_common.c` for one name of `spi_flash`, then drops every section of it. No symbol of `spi_bus_*`, `spi_device_*`, `sdspi_*` or `sdmmc_*` is in the ELFs.
+
+| Board | IRAM before / after | DRAM before / after | Heap start | Flash sections before / after | Image before / after |
+| --- | --- | --- | --- | --- | --- |
+| CardPuter | 57856 / 56832 | 61643 / 61355 | 1312 B lower | 1120318 / 1071830 | 1200256 / 1150544 |
+| T-Embed | 66048 / 64768 | 69423 / 69067 | 1632 B lower | 1146834 / 1098214 | 1236064 / 1186032 |
+| M5Stack Core | 57720 / 56020 | 55599 / 55231 | 368 B lower | 1029366 / 980206 | 1106208 / 1055104 |
+
+| Name | flash | DRAM | IRAM | source | date | commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libesp_driver_spi.a, CardPuter, before` | 14409 | 159 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `libesp_driver_sdspi.a, CardPuter, before` | 4752 | 17 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `libesp_hal_gpspi.a, CardPuter, before` | 3897 | 0 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `libesp_hal_gpspi.a, CardPuter, after` | 132 | 0 | 0 | map | 2026-12-27 | ffc0e0f9 |
+| `hal_spi, CardPuter, after` | 6288 | 12 | 0 | map | 2026-12-27 | ffc0e0f9 |
+| `libesp_driver_spi.a, T-Embed, before` | 14630 | 224 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `hal_spi, T-Embed, after` | 6292 | 12 | 0 | map | 2026-12-27 | ffc0e0f9 |
+| `libesp_driver_spi.a, Core, before` | 13125 | 196 | 0 | map | 2026-12-26 | 3f659dc6 |
+| `hal_spi, Core, after` | 5746 | 13 | 0 | map | 2026-12-27 | ffc0e0f9 |
+
+On the Core the IRAM is not heap: its 1700 B are free IRAM. Heap, from the structures: a bus 108 B, a device 20 B, an open card 168 B, beside a mutex, a semaphore and an interrupt per bus. The bounce buffer, 512 B, only once a buffer the DMA does not reach has been used.
+
+Speed, the same bench (`DUNEOS_IO_BENCH=1`) on the same CardPuter and card, 20 MHz for the card and 40 MHz for the panel's bus:
+
+| Bench | ESP-IDF's drivers (3f659dc6) | ours (24a74818) |
+| --- | --- | --- |
+| card, 4096 B reads in a row | 670 KB/s, mean 5967 us, worst 8488 | 939 KB/s, 4258, 5999 |
+| card, 512 B scattered | 201 KB/s, mean 2481 us, worst 2854 | 298 KB/s, 1673, 1881 |
+| a frame of 64800 B, 4096 B at a time | 14455 us, 57 % of core 0 left | 13697 us, 85 % |
+| the same, 640 B at a time | 18657 us, 56 % | 15923 us, 64 % |
+| the same, 32 B at a time | 128425 us, 0 % | 44837 us, 0 % |
+| `cp` of 1456128 B on the card | 44.7 s | 34.2 s |
+| `cat` of it to `/dev/null` | 24.6 s | 13.7 s |
+| free heap at the prompt (`MemFreeBytes`) | 159716 | 163104 |
+
+The same on the M5Stack Core (59.6 GB card and 320x240 panel on one bus, commit c4cd8fa1):
+
+| Bench | ESP-IDF's drivers (3f659dc6) | ours |
+| --- | --- | --- |
+| card, 4096 B reads in a row | 1032 KB/s, mean 3875 us, worst 4087 | 1393 KB/s, 2870, 3312 |
+| card, 512 B scattered | 444 KB/s, mean 1125 us, worst 1295 | 876 KB/s, 570, 753 |
+| a frame of 153600 B, 4096 B at a time | 32900 us, 0 % of core 0 left | 32482 us, 92 % |
+| the same, 640 B at a time | 39255 us, 0 % | 38509 us, 68 % |
+| the same, 32 B at a time | 198054 us, 0 % | 111636 us, 0 % |
+| `cp` of big.bin on the card, `cat` of it to `/dev/null` | 14.1 s, 9.1 s | 9.07 s, 6.77 s |
+
+And on the T-Embed (1.8 GB card, a panel of 320x170 and the CC1101 on one bus, commit ffc0e0f9); ESP-IDF's driver was not benched there, only timed: `cp` of big.bin 22.3 s, now 16.7 to 18.1; `cat` of it 8.4 to 8.7 s, now 4.7 to 5.0:
+
+| Bench | ours |
+| --- | --- |
+| card, 4096 B reads in a row | 1220 KB/s, mean 3278 us, worst 3851 |
+| card, 512 B scattered | 508 KB/s, 982, 1488 |
+| a frame of 108800 B, 4096 B at a time | 23040 us, 93 % of core 0 left |
+| the same, 640 B at a time | 26727 us, 67 % |
+| the same, 32 B at a time | 75580 us, 0 % |
+
+One rule of the ESP32 comes from the M5Stack Core: a DMA channel selected while the controller sends from its own buffer fails every receive after it, until the DMA is reset. The channel is therefore selected for DMA transfers only.
+
+### What is still ESP-IDF's, and what removes it
+
+This stage is not the end: each line below is temporary.
+
+| Still ESP-IDF's | Where | What removes it |
+| --- | --- | --- |
+| `esp_intr_alloc` | `ll_intr_alloc` in `ll_idf.h` | an interrupt allocator of our own |
+| the clock-gate lock, the clock tree, the pad reservation | `ll_idf.h` | our own, once the last ESP-IDF driver and the WiFi PHY no longer take theirs |
+| `spi_master` on the C3 and the P4 | `hal_spi_idf.c` | their GDMA, and the P4's cache write-back, in `ll_spi_xfer.h` |
+| the SDMMC controller, ESP-IDF's card protocol and the LDO on the Guition | `sd_slot_sdmmc.c` | a `duneos_sd_host_t` for the controller, the identification of a card in SD mode in `sd_card.c`, a driver of the LDO |
+| FatFS's port (`ff_diskio_*`, its locks) | `vfs_fat.c` | FatFS of our own in `third_party/` |
+
 ## What ours lacks, and does better
 
 Read on 2026-12-26 from the code at 6ccba02d, the public headers and `soc_caps.h` of ESP-IDF 6.1.1, the reference manuals (ESP32 5.9, ESP32-S3 1.8, ESP32-P4 1.0) and the RP2350 datasheet. Nothing was run on a board. Sizes are estimates in lines of C, tests apart. "Room" is the smallest change to a contract that has no place for the function; without it, the contract is enough.
@@ -661,6 +733,42 @@ Ours is one output, for the backlight. No app reaches it, but through the bright
 
 **Better:** any number of readers, each with its range; a dead ADC gives `ETIMEDOUT` after 1 ms, not a frozen board; a voltage is one `cat`.
 
+### SPI
+
+Read on 2026-12-27, from the code of the branch that put SPI and the SD card on the registers. The RP2350 has its own `hal_spi_kernel.c`.
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Full duplex, modes 0 to 3, several devices on a bus, a chip select held over several transfers | all | yes; to hold the select takes a wait with no limit | yes, `/dev/spidev`; the bus is held with a time limit, in the kernel only | none for the kernel; RP2350: 25 lines to hold the bus |
+| Command, address and dummy phases, half duplex | ESP chips | yes | no; the caller sends them as data, which is enough for one line | with the next row |
+| 2, 4 and 8 data lines | ESP32, SPI3 of the S3: 4; SPI2 of the S3: 8; RP2350: by PIO | yes | one line each way | 150: QSPI panels, external flash and PSRAM. Room: the bus has three pins, `transfer` no line count and no phases: one more call with them, and pins whose zero does not mean GPIO0 |
+| Several transfers in flight | all, by DMA | a queue per device | one, the caller sleeps | 120: draw while a frame leaves. Room: a start and a wait in `hal_spi.h` |
+| Register changes chained by the DMA | SPI2 of the S3, P4 | yes | no | 150, after the previous row |
+| 3 wires, LSB first, select active high | ESP chips | yes | no: `EINVAL`, as `spidev.h` says | 40: small panels, some sensors. The device configuration has 3 spare bytes |
+| Select driven by the controller, setup and hold clocks | ESP chips | yes | a GPIO, so as many devices as pins | 60: a slow chip that needs a pause after its select. Same spare bytes |
+| 16-bit words, high byte first | ESP32, RP2350 | by the caller | RP2350 | 20 on the ESP32; the S3 has no such register |
+| Fast reads from a slow device | ESP chips: a later sampling point, dummy clocks | yes | the ESP32's delay for its own pins | 40: 40 MHz reads. Same spare bytes; the dummy clocks go with the phases |
+| DMA straight from PSRAM | S3, P4 | yes | copied through 512 B | 80: framebuffers in PSRAM. Behind the same calls |
+| Slave | all | another driver | no | 350: the board as a peripheral of another. Room: a new header, a slave does not own a bus |
+| SPI1, the flash's own | ESP chips | yes, under the flash's lock | refused | not wanted: every fetch from flash waits behind it |
+
+**Better:** a transfer that does not end gives `ETIMEDOUT` and a clean controller; short transfers skip the DMA, so a frame sent 32 B at a time takes 35 % of the time on the CardPuter and 56 % on the Core; a bus shared by a panel and a card has one owner at a time.
+
+### SD card
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Read, write, erase, eject and put back, on SPI | all | yes | yes | none |
+| 50 MHz after CMD6 | the card, and the pins of the board | 40 MHz | written, tested on a simulated card; no board asks for more than 20 MHz | 0: a rate per board to try. A field of `board.yaml` exists |
+| SD bus of 1 and 4 lines | ESP32, S3, P4; RP2350 by PIO | yes | the Guition only, on ESP-IDF's driver | 850: 4 to 8 times the speed on the Guition and the two RP2350 boards. Room: `duneos_sd_cmd_t` has no field for a 128-bit answer, `duneos_sd_card_t` none for the card's address, `duneos_sd_host_t` no call for the width |
+| UHS-I at 1.8 V: SDR50, SDR104, DDR50 | P4 | yes | no | 340, after the previous row: video, long captures. Room: two calls in the host, voltage and sampling point |
+| eMMC, 8 lines | ESP32, S3, P4 | yes | no | 250: a board with soldered storage. Reading and writing are the same commands, the identification is another |
+| SDIO | ESP32, S3, P4 | yes | no | 400: a radio on the SD bus. Room: a new file on the same host |
+| Blocks erased ahead of a long write (ACMD23) | the card | no | no | 20: steadier captures. Behind the same calls |
+| Cards above 2 TB | the card | no | no | 30: the calls carry 64 bits, a command 32 |
+
+**Better:** every wait has a limit and gives the CPU back; a command cut in the middle is recovered without taking the card out; a failure says which command and what the card answered; half the flash.
+
 ### In what order
 
 **Soon: a tinkerer meets it**
@@ -684,6 +792,8 @@ Ours is one output, for the backlight. No app reaches it, but through the bright
 - UART: third port, inverted lines, rate found by itself, DMA: each opens a family of uses, none blocks one.
 - GPIO: drive strength, glitch filter: a board needs them, not an app.
 - RP2350: I2C, PWM, ADC, with its port.
+- SD bus of 4 lines, on the P4 and by PIO on the RP2350, then UHS-I: the largest gain in speed left, and what removes ESP-IDF's last SD code.
+- SPI: transfers in flight, then 4 lines: the display gains first.
 
 **Leave it**
 
@@ -692,6 +802,7 @@ Ours is one output, for the backlight. No app reaches it, but through the bright
 - Dedicated GPIO, ETM: RMT, SPI, PIO and the masks above cover the need.
 - UART XON/XOFF, patterns, IrDA: rare, or done by the app.
 - PWM counted pulses: MCPWM or RMT, when a stepper comes.
+- SPI slave, eMMC, SDIO, cards above 2 TB: no board and no app asks.
 
 ### For the owner to choose
 
