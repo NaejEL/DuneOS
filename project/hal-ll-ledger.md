@@ -1003,3 +1003,26 @@ With the CardPuter: 40.6 to 42.0 ms before, 31.2 to 32.9 after, five rounds each
 | A failed transfer | the driver restarts the link | its frames are lost, the link stays; three in a row end it |
 | Tasks and stacks | six and 28672 B, and the event loop's 2304 B | two and 6656 B; the second goes with ESP-IDF's controller driver |
 | Aggregated frames (A-MPDU) on the companion | off, and the P4's small buffers sent to it | the same values, to compare one thing at a time; the C6 has the memory for more |
+
+### The SDMMC controller: what ESP-IDF's driver offered, what ours does (2026-12-27)
+
+`hal_sdmmc.c`, `sd_native.c` and `sdio_card.c` against `esp_driver_sdmmc` and `sdmmc` of ESP-IDF 6.1.1, on the ESP32-P4. In no image yet; checked on a simulated controller.
+
+| Feature | ESP-IDF | Ours |
+| --- | --- | --- |
+| Two slots, a card and a chip | yes; whoever asks first, and the common clock divider changes with the slot | yes; a slot waits for one transfer of the other at most, and no clock register changes |
+| 1 and 4 lines, 400 kHz to 40 MHz | yes | yes |
+| 50 MHz | no (40) | no. Room: `LL_SDMMC_HOST_DIV`, once measured |
+| 8 lines, eMMC | yes | no: no board has one. Room: `duneos_sdmmc_slot_t` |
+| 1.8 V signalling: SDR50, DDR50, SDR104 | yes | no: the supply of the card's lines is not ours to change on the Guition. CMD11 is never sent |
+| Sampling phase and delay lines | yes, a setting | the default phase, as every board uses |
+| Transfers from PSRAM | yes | yes |
+| A buffer that is not whole cache lines | refused above 512 B, or copied through a buffer made for it | copied, 4 KB at a time |
+| Length of one transfer | any | 32 KB |
+| Card detect and write protect pins | yes | no: no board wires them. Room: `duneos_sdmmc_slot_t` |
+| A card that stores | the controller's lock is held between two status commands only | the same; other commands pass while it stores |
+| An error met while storing | the answer to the automatic CMD12 is dropped; the next status command has lost it | read, and the write is tried again |
+| Commands a slot may send | all | a list per slot, checked last before the wire |
+| Interrupt of an SDIO card | a call that waits, so a task | a callback from the interrupt, once per request |
+| SDIO: several functions, the card's own description (CIS), any block size | yes | one function at a time, no CIS, blocks of 512 B |
+| Power domains, light sleep | yes | no. Room: `controller_up()` |
