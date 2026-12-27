@@ -68,7 +68,7 @@ Two facts shape the rule:
 | Read in segments of 30 bytes, write chunks of 32 with the address first | kept | the 32-byte FIFO; the same on every chip (uniform chunking) |
 | Controller clock enable after a register reset | kept | the reset clears it |
 | SCL timeout clamped to `I2C_LL_MAX_TIMEOUT`, 20 ms for a probe, 2 ms otherwise | kept | the register is 20 bits on the ESP32 (the probe's 20 ms becomes about 13 ms there) |
-| Hardware FSM reset and hardware bus clear | used on the ESP32-P4 only, where both exist (`I2C_LL_SUPPORT_HW_FSM_RST` and `_CLR_BUS`), the clear bounded at 50 ms | the ESP32-S3 defines a bus clear but its `i2c_ll_master_is_bus_clear_done()` is hard-wired to false, so a START could go out during the nine pulses: it resets the registers and clocks SCL nine times by hand, like the ESP32 |
+| Hardware FSM reset and hardware bus clear | used on the ESP32-P4 only, where both exist (`I2C_LL_SUPPORT_HW_FSM_RST` and `_CLR_BUS`), the clear bounded at 2 ms | the ESP32-S3 defines a bus clear but its `i2c_ll_master_is_bus_clear_done()` is hard-wired to false, so a START could go out during the nine pulses: it resets the registers and clocks SCL nine times by hand, like the ESP32 |
 | Pad order | the output is connected after level, open drain and pull, and released with the matrix first, output off last | with `CONFIG_HAL_GPIO_USE_ROM_IMPL` the ROM's `gpio_matrix_output()` switches the output on, which would leave SDA and SCL driven push-pull after a deinit |
 | Write then read | one command list, one interrupt, on the chips whose STOP closes a list, when both fit (32 bytes of FIFO with the two addresses, 30 bytes read) | a preemption or a flash erase between two lists would hold SCL low past its timeout; ESP32 keeps its separate lists, as the driver does |
 | Probe speed | 100 kHz timing for an address-only probe, then the bus speed again | as the previous backend |
@@ -125,6 +125,15 @@ The owner made the GPIO stage required: ESP-IDF's GPIO driver takes FreeRTOS spi
 
 `hal_adc.c` drives the RTC controller of the ESP32 and the ESP32-S3; the RISC-V chips keep `hal_adc_idf.c`. On the ESP32 WiFi holds ADC2's lock while it runs; on the S3 it takes none and the hardware arbiter flags the sample that lost; WiFi never uses ADC1; the SAR power is one count shared with the PHY.
 A conversion is given up after 1 ms (`-ETIMEDOUT`), the idle wait inside `adc_oneshot_ll_start()` included, and a dead ADC fails the init before ESP-IDF's self-calibration, whose waits have no limit.
+
+## Addendum: SPI, and the SD card with it
+
+`hal_spi.c` drives the ESP32 and the ESP32-S3 through `hal/spi_ll.h`, with the engine `ll_spi_xfer.h`; the C3 and the P4 keep `hal_spi_idf.c`. ESP-IDF's SDSPI needs ESP-IDF's `spi_master` on the bus it shares with a display, so the card driver changed in the same step: `sd_card.c` (the protocol) and `sd_spi.c` (a card in SPI mode) name no chip, `sd_slot_spi.c` puts them on `hal_spi.h`. A second host for `sd_card.c` is an SDMMC controller, another `hal_spi.h` is another chip.
+
+- **One owner, a bounded wait.** `spi_master` could not wait for its bus with a limit, and a polling tenant beside an interrupt-driven one once lost a wake-up. Here a bus has one mutex and one owner, whatever the length of its transfers.
+- **The chip select is a GPIO.** It stays low over a whole SD command, a bus has as many devices as it has pins, and a closed device's select stays high.
+- **Polling and DMA.** 64 bytes and less go through the controller's buffer; the rest sleeps on the interrupt, a flash function (RAM-02). The DMA is given internal, word-aligned memory only: the ends of a misaligned receive go through the controller's buffer, PSRAM and flash through one 512-byte bounce buffer, allocated at the first need. On the ESP32 the DMA channel is given back before a short transfer: one that stays selected fails every receive after it until the DMA is reset.
+- **Still ESP-IDF's, through `ll_idf.h`:** the clock-gate lock and `esp_intr_alloc`. The S3's two DMA channels come from `ll_gdma.c`. The [ledger](../../project/hal-ll-ledger.md) says what removes each.
 
 ## Addendum: the ESP32's Ethernet MAC (2026-12-26)
 

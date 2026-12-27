@@ -12,7 +12,7 @@
  * transport's own -errno.
  *
  * Limits. The 0xFF filler that completes a cut write block is rejected by the
- * card's CRC16 (the mount sets CMD59 on, sdmmc_card_init), so the old sector stays;
+ * card's CRC16 (the mount sets CMD59 on, sd_card.c), so the old sector stays;
  * with CRC off the card would store the filler. As a last resort only (the line
  * stayed 0xFF and CMD0 got no answer) a card that answered CMD24 and waits for its
  * token is given a start token and a block it rejects the same way; with CRC off

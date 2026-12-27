@@ -39,7 +39,7 @@ static int run(const char *mounts_text, int argc, char **argv)
     return df_run(&env, argc, argv);
 }
 
-static const char *MOUNTS = "littlefs / littlefs rw 0 0\nvfat /sd vfat rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n"
+static const char *MOUNTS = "/dev/mtdblock3 / littlefs rw 0 0\n/dev/mmcblk0p1 /sd vfat rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n"
                             "proc /proc proc rw 0 0\nsysfs /sys sysfs rw 0 0\n";
 
 int main(void)
@@ -54,7 +54,7 @@ int main(void)
     char *plain[] = { "df" };
     CHECK_INT(run(MOUNTS, 1, plain), 0);
     CHECK(strncmp(out, "Filesystem           1K-blocks      Used Available Use% Mounted on\n", 63) == 0);
-    CHECK(strstr(out, "littlefs") != NULL);
+    CHECK(strstr(out, "/dev/mtdblock3") != NULL);
     CHECK(strstr(out, "tmpfs") == NULL);
     CHECK(strstr(out, "/proc") == NULL);
     CHECK(strstr(out, "/sys") == NULL);

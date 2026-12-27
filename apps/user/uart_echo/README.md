@@ -4,7 +4,7 @@ Sends back everything it receives on the serial port, to check a cable or an ada
 
 ## Example
 
-On a board whose serial port is `/dev/uart0`, start it, then type in the terminal at the other end of the wire. Each
+On a board whose serial port is `/dev/ttyS0`, start it, then type in the terminal at the other end of the wire. Each
 character comes back:
 
 ```text
@@ -15,7 +15,7 @@ Ctrl-C ends it.
 
 ## Check the port against itself
 
-Where there is no `/dev/uart0`, `uart_echo` tests `/dev/uart1` alone:
+Where there is no `/dev/ttyS0`, `uart_echo` tests `/dev/ttyS1` alone:
 
 1. Unplug what is on the connector.
 2. Join its two signal pins with a wire.

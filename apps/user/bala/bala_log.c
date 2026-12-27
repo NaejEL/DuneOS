@@ -4,13 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static int16_t sat16(float v)
-{
-    if (v > 32767.0f) return 32767;
-    if (v < -32768.0f) return -32768;
-    return (int16_t)(v >= 0.0f ? v + 0.5f : v - 0.5f);
-}
-
 /* "+SS.ddd"-style fixed width: sign, int digits padded, 2 decimals. */
 static int fx2(char *b, size_t n, float v, int int_width)
 {
@@ -50,51 +43,79 @@ int bala_log_line(const bala_snap_t *s, char *buf, size_t n)
     return w;
 }
 
-void bala_rec_init(bala_rec_t *r)
+static int16_t sat16(float v)
+{
+    if (v > 32767.0f) return 32767;
+    if (v < -32768.0f) return -32768;
+    return (int16_t)(v >= 0.0f ? v + 0.5f : v - 0.5f);
+}
+
+void bala_ring_init(bala_ring_t *r, bala_rec_sample_t *mem, unsigned cap)
 {
     memset(r, 0, sizeof(*r));
+    r->s = mem;
+    r->cap = cap;
 }
 
-void bala_rec_push(bala_rec_t *r, const bala_snap_t *s)
+void bala_ring_push(bala_ring_t *r, const bala_rec_sample_t *s)
 {
-    bala_rec_sample_t *d = &r->s[r->head];
-    d->tilt_cdeg = sat16(s->tilt_deg * 100.0f);
-    d->rate_cdps = sat16(s->rate_dps * 100.0f);
-    d->pos_mm = sat16(s->pos_m * 1000.0f);
-    d->vel_mmps = sat16(s->vel_mps * 1000.0f);
-    d->out_l_milli = sat16(s->out_l * 1000.0f);
-    d->out_r_milli = sat16(s->out_r * 1000.0f);
-    d->dt_us = (uint16_t)(s->dt_us > 65535 ? 65535 : s->dt_us);
-    d->mode = (uint8_t)s->mode;
-    d->flags = (uint8_t)((s->motors_on ? 1 : 0) | ((unsigned)s->fault << 1));
-    r->head = (r->head + 1) % BALA_REC_N;
-    if (r->count < BALA_REC_N) r->count++;
+    unsigned head = r->head;
+    if (head - __atomic_load_n(&r->tail, __ATOMIC_ACQUIRE) >= r->cap) {
+        __atomic_add_fetch(&r->drops, 1, __ATOMIC_RELAXED);
+        return;
+    }
+    r->s[head % r->cap] = *s;
+    __atomic_store_n(&r->head, head + 1, __ATOMIC_RELEASE);
 }
 
-unsigned bala_rec_count(const bala_rec_t *r)
+bool bala_ring_pop(bala_ring_t *r, bala_rec_sample_t *out)
 {
-    return r->count;
+    unsigned tail = r->tail;
+    if (__atomic_load_n(&r->head, __ATOMIC_ACQUIRE) == tail) return false;
+    *out = r->s[tail % r->cap];
+    __atomic_store_n(&r->tail, tail + 1, __ATOMIC_RELEASE);
+    return true;
 }
 
-int bala_rec_csv_header(char *buf, size_t n)
+uint32_t bala_ring_drops(const bala_ring_t *r)
 {
-    int w = snprintf(buf, n, "i,mode,motors,fault,tilt_cdeg,rate_cdps,pos_mm,vel_mmps,out_l,out_r,dt_us\n");
-    return (w < 0 || (size_t)w >= n) ? -ENOSPC : w;
+    return __atomic_load_n(&r->drops, __ATOMIC_RELAXED);
 }
 
-int bala_rec_csv_row(const bala_rec_t *r, unsigned i, char *buf, size_t n)
+size_t bala_rec_buf_bytes(const bala_conf_t *c)
 {
-    if (i >= r->count) return -EINVAL;
-    unsigned idx = (r->head + BALA_REC_N - r->count + i) % BALA_REC_N;
-    const bala_rec_sample_t *d = &r->s[idx];
-    int w = snprintf(buf, n, "%u,%s,%u,%u,%d,%d,%d,%d,%d,%d,%u\n", i, bala_mode_name((bala_mode_t)d->mode),
-                     d->flags & 1u, (unsigned)(d->flags >> 1), d->tilt_cdeg, d->rate_cdps, d->pos_mm,
-                     d->vel_mmps, d->out_l_milli, d->out_r_milli, (unsigned)d->dt_us);
-    return (w < 0 || (size_t)w >= n) ? -ENOSPC : w;
+    size_t chunk = (size_t)c->rec_chunk;
+    return (chunk > BALA_REC_BUF_MIN ? chunk : BALA_REC_BUF_MIN) + BALA_REC_ROW_MAX;
 }
 
-int bala_rec_path(unsigned n, char *buf, size_t n_buf)
+unsigned bala_rec_ring_samples(const bala_conf_t *c)
 {
-    int w = snprintf(buf, n_buf, "/sd/bala/fault-%u.csv", n);
-    return (w < 0 || (size_t)w >= n_buf) ? -ENOSPC : w;
+    unsigned want = (unsigned)c->rec_buf_ms * (unsigned)c->rate_hz / 1000u;
+    unsigned room = (unsigned)((BALA_REC_POOL_MAX - bala_rec_buf_bytes(c)) / sizeof(bala_rec_sample_t));
+    return want < room ? want : room;
+}
+
+void bala_rec_sample_fill(bala_rec_sample_t *d, uint32_t t_ms, const bala_ctrl_t *c,
+                          const bala_ctrl_out_t *o, uint32_t dt_us, float cmd_speed, float cmd_turn,
+                          uint8_t src)
+{
+    d->t_ms = t_ms;
+    d->dt_us = (uint16_t)(dt_us > 65535 ? 65535 : dt_us);
+    d->gain_pct = (uint16_t)(bala_ctrl_gain(c) * 100.0f + 0.5f);
+    d->lean_cdeg = sat16(c->est.lean / BALA_DEG * 100.0f);
+    d->rate_cdps = sat16(c->est.rate / BALA_DEG * 100.0f);
+    d->pos_mm = sat16(c->est.x * 1000.0f);
+    d->vel_mmps = sat16(c->est.v * 1000.0f);
+    d->u_l = sat16(o->u_l * 1000.0f);
+    d->u_r = sat16(o->u_r * 1000.0f);
+    d->c_l = sat16(o->c_l * 1000.0f);
+    d->c_r = sat16(o->c_r * 1000.0f);
+    d->trim_user_cdeg = sat16(bala_ctrl_trim_user_deg(c) * 100.0f);
+    d->trim_learned_cdeg = sat16(bala_ctrl_trim_learned_deg(c) * 100.0f);
+    d->cmd_speed = sat16(cmd_speed * 1000.0f);
+    d->cmd_turn = sat16(cmd_turn * 1000.0f);
+    d->mode = (uint8_t)c->mode;
+    d->fault = (uint8_t)c->fault;
+    d->src = src;
+    d->pad = 0;
 }

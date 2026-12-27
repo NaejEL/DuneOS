@@ -2367,34 +2367,6 @@ esp_err_t duneos_loader_scan(duneos_app_info_t *list, int max, int *found)
     return (*found > 0) ? ESP_OK : ESP_ERR_NOT_FOUND;
 }
 
-const duneos_app_info_t *duneos_loader_select(const duneos_app_info_t *list,
-                                               int count)
-{
-    if (!list || count == 0) return NULL;
-
-    /* Read /sd/autoboot — contains just the app name, no extension */
-    FILE *f = loader_fopen(DUNEOS_AUTOBOOT_FILE, "r");
-    if (f) {
-        char name[DUNEOS_APP_NAME_MAX] = {0};
-        if (fgets(name, sizeof(name), f)) {
-            /* Strip trailing newline */
-            name[strcspn(name, "\r\n")] = '\0';
-            loader_fclose(f, DUNEOS_AUTOBOOT_FILE);
-            for (int i = 0; i < count; i++) {
-                if (strcmp(list[i].meta.name, name) == 0) {
-                    klog_i(TAG, "autoboot: '%s'", name);
-                    return &list[i];
-                }
-            }
-            klog_w(TAG, "autoboot '%s' not found — using first app", name);
-        } else {
-            loader_fclose(f, DUNEOS_AUTOBOOT_FILE);
-        }
-    }
-
-    return &list[0];
-}
-
 const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app)
 {
     return app ? &app->manifest : NULL;

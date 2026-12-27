@@ -50,7 +50,7 @@ class FakeLink:
         if command == "cat /board.info":
             return f"board: {self.board}\npsram: 0\n", 0
         if command == "cat /proc/mounts":
-            return ("littlefs / littlefs rw 0 0\n" + ("vfat /sd vfat rw 0 0\n" if self.mounted else "")), 0
+            return ("/dev/mtdblock3 / littlefs rw 0 0\n" + ("/dev/mmcblk0p1 /sd vfat rw 0 0\n" if self.mounted else "")), 0
         if command.startswith("cat /sd/"):
             data = self.card.get(command[len("cat /sd/"):])
             return (data.decode(), 0) if data is not None else ("cat: No such file or directory", 1)

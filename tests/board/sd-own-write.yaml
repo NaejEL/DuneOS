@@ -1,0 +1,95 @@
+# Step 3 of 3 for the SD card driver of our own: it writes. For the ordinary kernel, once sd-own-read.yaml
+# passed on this board with this card:
+#   python3 tools/dbt.py flash kernel --port <port>
+#   python3 tools/dbt.py shell script tests/board/sd-own-write.yaml --usb <port> --log sd-own-write.log
+# Writes /sd/duneos-test only (a profile's syslogd and icon cache write their own files, as always). The
+# copy is read back from the card, not from a cache: after an eject and a remount, and after a reboot.
+description: Copy a large file on the card, check it after a remount and after a reboot, remove it.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cd /sd/duneos-test
+    status: 0
+  - kind: run
+    command: test "$(sha256sum big.bin)" = "$(cat /sd/duneos-test/sum.txt)"
+    status: 0
+    timeout: 120
+  - kind: run
+    command: mkdir -p w
+    status: 0
+  - kind: run
+    command: cat big.bin > w/big.bin
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cp big.bin n/big.bin
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cat big.bin > /dev/null
+    status: 0
+    timeout: 120
+  - kind: run
+    command: echo 'one short line' > w/short.txt
+    status: 0
+  - kind: run
+    command: cd /
+    status: 0
+  - kind: run
+    command: service syslogd stop
+    status: any
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: service syslogd stop
+    status: any
+  - kind: run
+    command: umount /sd
+    status: 0
+    timeout: 20
+  - kind: run
+    command: mount /sd
+    status: 0
+    timeout: 20
+  - kind: run
+    command: cd /sd/duneos-test/w
+    status: 0
+  - kind: run
+    command: test "$(sha256sum big.bin)" = "$(cat /sd/duneos-test/sum.txt)"
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cd /
+    status: 0
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cd /sd/duneos-test/w
+    status: 0
+  - kind: run
+    command: test "$(sha256sum big.bin)" = "$(cat /sd/duneos-test/sum.txt)"
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cat short.txt
+    status: 0
+    expect:
+      - '^one short line'
+  - kind: run
+    command: rm big.bin short.txt
+    status: 0
+  - kind: run
+    command: cd /
+    status: 0
+  - kind: run
+    command: mount
+    status: 0
+    expect:
+      - '^/dev/mmcblk0p1 on /sd type vfat'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: sd-own-write-klog.txt

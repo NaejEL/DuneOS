@@ -167,7 +167,7 @@ used directly under `share/` by the system, so an app cannot be named after one.
 | Bit | Value | Constant | Grants access to | Kernel `CONFIG_DUNEOS_DRV_*` |
 | --- | --- | --- | --- | --- |
 | 0 | 1 | `GPIO` | `/dev/gpiochip0` | `GPIO` |
-| 1 | 2 | `UART` | `/dev/uart*` | `UART` |
+| 1 | 2 | `UART` | `/dev/ttyS*` | `UART` |
 | 2 | 4 | `SPI` | `/dev/spidev*` | `SPI` |
 | 3 | 8 | `I2C` | `/dev/i2c-*` | `I2C` |
 | 4 | 16 | `NET` | sockets / WiFi | `WIFI` |

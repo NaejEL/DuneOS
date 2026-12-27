@@ -3,7 +3,7 @@
 With no bound a slave that holds the bus makes the transfer wait for ever, in a wait that is no
 safe point: the board script of LED-02 saw `bala_safe`, `bala` and `bala_leds` stop answering that
 way, each with one open fd and a stop forced after 1000 ms. The shipped backend (hal_i2c.c on the
-engine ll_i2c_xfer.h) bounds each transfer by one deadline; the comparison backend (hal_i2c_idf.c)
+engine ll_i2c_xfer.h) bounds each command list by a deadline; the comparison backend (hal_i2c_idf.c)
 by the timeout it passes to ESP-IDF's driver. Reads the git index (LEG-38).
 """
 
@@ -33,8 +33,7 @@ def test_the_shipped_backend_gives_every_transfer_a_deadline_and_the_wait_never_
 
     xfers = re.findall(r"ll_i2c_(?:xfer|probe)\s*\([^;]*;", hal, re.S)
     assert len(xfers) == 2
-    assert "xfer_timeout_ms(" in xfers[0] and "HAL_I2C_PROBE_MS" in xfers[1]
-    assert "HAL_I2C_SLACK_MS" in hal
+    assert "HAL_I2C_SLACK_MS" in xfers[0] and "HAL_I2C_PROBE_MS" in xfers[1]
 
     assert "OSAL_WAIT_FOREVER" not in hal and "portMAX_DELAY" not in hal
     takes = re.findall(r"osal_sem_take\s*\([^;]*;", hal)
@@ -42,7 +41,7 @@ def test_the_shipped_backend_gives_every_transfer_a_deadline_and_the_wait_never_
 
     wait = re.search(r"ll_i2c_wait_segment\s*\(.*?\n\}", engine, re.S).group(0)
     assert "deadline_us" in wait and "return -ETIMEDOUT" in wait
-    assert re.search(r"if \(now >= deadline_us\)\s*return -ETIMEDOUT;", wait)
+    assert re.search(r"if \(now >= deadline_us\) \{\s*if \(late\)\s*return -ETIMEDOUT;", wait)
 
     assert "osal_mutex_lock(h->lock)" in hal   # the bus mutex stays: only transfers are bounded
     run = re.search(r"ll_i2c_run\s*\(.*?\n\}", engine, re.S).group(0)
