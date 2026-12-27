@@ -301,6 +301,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc_idf.c
     esp_timer           # hal_time.c
+    esp_hal_clock       # ll_gates.c:65 (hal/clk_gate_ll.h), the chips with a radio
     esp_hal_timg        # hal_chip_probe.c:18 (hal/timer_ll.h)
     esp_hal_ledc        # hal_pwm.c:15 (hal/ledc_ll.h)
     esp_hal_i2s         # hal_i2s.c (hal/i2s_ll.h, hal/i2s_periph.h)
