@@ -93,8 +93,15 @@ typedef struct {
     void (*round)(void);
 } wp_loop_ops_t;
 
-/* One turn; round_at is the time of the next round. */
-void wp_loop_step(uint32_t *round_at, const wp_loop_ops_t *ops);
+/* One turn; last is the time the last round ended. Inline, so that the daemon keeps no table and
+ * no indirect call (on the M5Stack Core its code shares 12544 B with wpa_migrate's). */
+static inline void wp_loop_step(uint32_t *last, const wp_loop_ops_t *ops)
+{
+    uint32_t since = ops->now_ms() - *last;
+    if (since < WP_ROUND_MS && ops->serve(WP_ROUND_MS - since)) return;
+    ops->round();
+    *last = ops->now_ms();
+}
 
 /* One round while the station is not connected. iface_up is asked only when an
  * auto-connect would otherwise run, so the idle wakeups cost nothing. */

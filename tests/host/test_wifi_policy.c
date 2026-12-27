@@ -287,8 +287,8 @@ static void loop_run(uint32_t from, uint32_t period, int retry_wakeups)
     s_next_request = from + period;
     s_joined_at = from;
     s_answered = s_rounds = 0;
-    uint32_t round_at = from + WP_ROUND_MS;
-    while (s_clock - from <= MINUTE_MS) wp_loop_step(&round_at, &s_loop_ops);
+    uint32_t last = from;
+    while (s_clock - from <= MINUTE_MS) wp_loop_step(&last, &s_loop_ops);
 }
 
 static void test_a_request_every_second_delays_no_timed_duty(void)

@@ -53,8 +53,8 @@
 #define ROUND_S         (WP_ROUND_MS / 1000)
 #define MAX_BACKOFF_S   WP_MAX_BACKOFF_S
 #define HK_WAKEUPS      6 /* 6 rounds of 5 s = 30 s housekeeping */
-#define NTP_RETRY_S     30
-#define NTP_RESYNC_S    3600
+#define NTP_RETRY_MS    (30 * 1000)
+#define NTP_RESYNC_MS   (3600 * 1000)
 #define MIG_TRIES       3
 #define REQ_CAP        (WPA_PSK_CAP + WPA_SSID_CAP + 48)
 
@@ -68,7 +68,7 @@ typedef struct {
   int         cur_id;
   char        cur_ssid[WPA_SSID_CAP];
   pid_t       ntp_pid;
-  uint32_t    ntp_next_s;
+  uint32_t    ntp_next;  /* ms */
   log_repeat_t rep;
   uint8_t     reply_seq;
   uint8_t     mig_left;
@@ -171,12 +171,6 @@ static void publish_initial_state(void) {
 /* ntpd on the link                                                    */
 /* ------------------------------------------------------------------ */
 
-static uint32_t mono_seconds(void) {
-  struct timespec ts;
-  clock_gettime(CLOCK_MONOTONIC, &ts);
-  return (uint32_t)ts.tv_sec;
-}
-
 static uint32_t mono_ms(void) {
   struct timespec ts;
   clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -184,16 +178,16 @@ static uint32_t mono_ms(void) {
 }
 
 static void ntp_step(void) {
-  uint32_t now = mono_seconds();
+  uint32_t now = mono_ms();
   if (D.ntp_pid > 0) {
     int st = 0;
     if (waitpid(D.ntp_pid, &st, WNOHANG) != D.ntp_pid) return;
     D.ntp_pid = 0;
-    D.ntp_next_s = now + (st == 0 ? NTP_RESYNC_S : NTP_RETRY_S);
+    D.ntp_next = now + (st == 0 ? NTP_RESYNC_MS : NTP_RETRY_MS);
     return;
   }
-  if ((int32_t)(now - D.ntp_next_s) < 0) return;
-  D.ntp_next_s = now + NTP_RETRY_S;
+  if ((int32_t)(now - D.ntp_next) < 0) return;
+  D.ntp_next = now + NTP_RETRY_MS;
   if (duneos_app_running("ntpd")) return;
 
   char *argv[] = {(char *)"ntpd", (char *)"-q", NULL};
@@ -232,7 +226,7 @@ static void mark_connected(int id, const char *temp_ssid) {
   D.hk_wakeups = 0;
   D.cur_id = id;
   snprintf(D.cur_ssid, sizeof(D.cur_ssid), "%s", D.conf.net[id].ssid);
-  D.ntp_next_s = mono_seconds();
+  D.ntp_next = mono_ms();
 }
 
 static void forget_link(int keep) {
@@ -536,7 +530,10 @@ static __attribute__((noinline)) void read_args(wpa_args_t *args) {
   }
 }
 
-static bool serve(uint32_t wait_ms) {
+/* The two halves of the loop, one caller each: inlined, or the Core has no room left for wpa_migrate. */
+#define LOOP_PART static inline __attribute__((always_inline))
+
+LOOP_PART bool serve(uint32_t wait_ms) {
   duneos_msg_t msg;
   if (duneos_recv(&msg, wait_ms) <= 0) return false;
   msg.data[sizeof(msg.data) - 1] = '\0';
@@ -544,7 +541,7 @@ static bool serve(uint32_t wait_ms) {
   return true;
 }
 
-static void timed_round(void) {
+LOOP_PART void timed_round(void) {
   if (D.p.connected) {
     ntp_step();
     if (++D.hk_wakeups < HK_WAKEUPS) return;
@@ -599,6 +596,6 @@ void app_main(void) {
   duneos_service_ready();
 
   static const wp_loop_ops_t ops = {mono_ms, serve, timed_round};
-  uint32_t round_at = mono_ms() + WP_ROUND_MS;
-  for (;;) wp_loop_step(&round_at, &ops);
+  uint32_t last = mono_ms();
+  for (;;) wp_loop_step(&last, &ops);
 }
