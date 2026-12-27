@@ -104,7 +104,7 @@ void sys_init(void)
 /* --- mailboxes -------------------------------------------------------------------------- */
 
 /* One place more than lwIP asks for, for the message that ends a connection: lwIP posts it once and
- * does not try again, so behind a full mailbox it would be lost and the reader would wait for ever. */
+ * does not try again: behind a full mailbox it is lost, and the reader waits for ever. */
 err_t sys_mbox_new(sys_mbox_t *mbox, int size)
 {
     mbox->size = (uint32_t)size;

@@ -159,7 +159,8 @@ def test_lwip_runs_on_the_osal():
                  "kernel/duneos_kernel/include/duneos/backend/lwip/arch/sys_arch.h"):
         code = _strip_c(_git("show", f":{path}"))
         includes = set(re.findall(r'#\s*include\s*[<"]([^>"]+)', code))
-        assert includes <= {"lwip/opt.h", "lwip/err.h", "lwip/sys.h", "duneos/osal.h", "stdbool.h", "string.h"}
+        assert includes <= {"lwip/opt.h", "lwip/err.h", "lwip/sys.h", "lwip/priv/api_msg.h", "duneos/osal.h",
+                            "stdbool.h", "string.h"}
         assert not S3_IDENTIFIERS.search(code)
 
 
