@@ -1,0 +1,3 @@
+# Overlay to compare two schedulers' times, never a shipped configuration: ESP-IDF's code and the kernel at the
+# optimisation DuneOS's own scheduler always has. Applied when DUNEOS_BUILD_FOR_SIZE=1 is set (platform/esp_idf/setup.cmake).
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y

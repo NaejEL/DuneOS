@@ -68,6 +68,11 @@ if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
     list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.dsched")
 endif()
 
+# The same optimisation for both schedulers, to compare their times on a board.
+if("$ENV{DUNEOS_BUILD_FOR_SIZE}" STREQUAL "1")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.size")
+endif()
+
 # PSRAM-EXEC-01 A/B build: the opt-out of `psram_app_exec: true` in board.yaml, never
 # the default. Reached only through `dbt flash kernel --no-psram-exec`, which gives it
 # its own build dir and sdkconfig; the overlay comes last so it wins over the board fragment.
