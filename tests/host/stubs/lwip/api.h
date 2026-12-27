@@ -5,6 +5,8 @@
 
 typedef uint16_t u16_t;
 
+#define MEMP_NUM_NETCONN 20
+
 enum netconn_evt {
     NETCONN_EVT_RCVPLUS,
     NETCONN_EVT_RCVMINUS,

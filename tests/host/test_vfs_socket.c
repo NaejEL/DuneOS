@@ -14,6 +14,8 @@
  * a blocking recv, accept, connect or send that never waits inside lwIP and ends
  * with EINTR at a safe point, pointer validation on the buffers, the getaddrinfo
  * list tracked per task and released at reap, and socket() before the stack is up.
+ *
+ * Two tasks that read one socket, by any of the calls: one at a time inside lwIP.
  */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -274,11 +276,28 @@ static ssize_t send_impl(int h, size_t n, int f)
     return (ssize_t)take;
 }
 
+/* lwIP's side of a read: what it left over is one per socket, so two at once are the fault. */
+static __thread unsigned t_sections;    /* the kernel sections this task has open */
+static volatile bool g_hold_read;       /* a read stays inside until this is cleared */
+static volatile bool g_endless;         /* a read leaves something to read */
+static unsigned      g_reading, g_reading_max, g_read_outside;
+
+static void read_inside(void)
+{
+    const unsigned n = __atomic_add_fetch(&g_reading, 1, __ATOMIC_SEQ_CST);
+    if (n > g_reading_max) g_reading_max = n;
+    if (!t_sections) g_read_outside++;
+    if (g_endless) usleep(20);
+    while (g_hold_read) usleep(200);
+    __atomic_sub_fetch(&g_reading, 1, __ATOMIC_SEQ_CST);
+}
+
 static ssize_t recv_impl(int h, void *m, size_t n, int f)
 {
     lwip_recv_calls++;
     fsock_t *s = sock_of(h);
     if (!s) { errno = EBADF; return -1; }
+    read_inside();
     if (s->io_err) { errno = s->io_err; return -1; }
     if (s->eof) return 0;
     if (!s->rcv) {
@@ -286,7 +305,7 @@ static ssize_t recv_impl(int h, void *m, size_t n, int f)
         errno = EAGAIN;
         return -1;
     }
-    s->rcv = false;
+    s->rcv = g_endless;
     if (s->rx_len > 0) {
         if (n > s->rx_len) n = s->rx_len;
         memcpy(m, s->rx, n);
@@ -330,12 +349,13 @@ ssize_t lwip_recvmsg(int h, struct msghdr *msg, int f)
 {
     fsock_t *s = sock_of(h);
     if (!s) { errno = EBADF; return -1; }
+    read_inside();
     if (!s->rcv) {
         if (!(f & MSG_DONTWAIT) && !s->conn.nonblocking) in_lwip_waits++;
         errno = EAGAIN;
         return -1;
     }
-    s->rcv = false;
+    s->rcv = g_endless;
     ssize_t total = 0;
     const char *src = "hello";
     for (size_t i = 0; i < msg->msg_iovlen && total < 5; i++) {
@@ -464,9 +484,12 @@ static int  lwip_ioctl_calls;
 
 int lwip_ioctl(int h, long cmd, void *arg)
 {
-    (void)arg;
     lwip_ioctl_last = cmd;
     lwip_ioctl_calls++;
+    if (cmd == (long)FIONREAD && arg && sock_of(h)) {
+        read_inside();
+        *(int *)arg = sock_of(h)->rcv ? 3 : 0;
+    }
     return sock_of(h) ? 0 : -1;
 }
 
@@ -577,12 +600,16 @@ static unsigned      g_sections;
 void duneos_supervisor_io_enter(void)
 {
     __atomic_add_fetch(&g_sections, 1, __ATOMIC_RELAXED);
+    t_sections++;
 }
+
+static __thread bool t_dies;            /* a forced stop: the task ends where its section does */
 
 void duneos_supervisor_io_leave(void)
 {
     __atomic_sub_fetch(&g_sections, 1, __ATOMIC_RELAXED);
     if (g_leave_delivers) g_stop_pending = false;
+    if (--t_sections == 0 && t_dies) pthread_exit(NULL);
 }
 
 bool duneos_supervisor_stop_pending(void)
@@ -1127,7 +1154,7 @@ static void test_a_bad_buffer_is_efault_without_calling_lwip(void)
     CHECK_INT(duneos_sock_send(fd, NULL, 0, 0), 0);          /* nothing to validate */
 }
 
-/* ---- POSIX-06: blocking calls are safe points ------------------------------------- */
+/* ---- one reader of a socket at a time --------------------------------------------- */
 
 static unsigned now_ms(void)
 {
@@ -1135,6 +1162,188 @@ static unsigned now_ms(void)
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (unsigned)(ts.tv_sec * 1000u + ts.tv_nsec / 1000000u);
 }
+
+typedef enum { BY_RECV, BY_READ, BY_FROM, BY_MSG, BY_PEEK, BY_COUNT, READ_WAYS } read_way_t;
+typedef struct { int fd; read_way_t way; int flags; bool dies; ssize_t rc; int err; unsigned ms; } read_t;
+
+static ssize_t read_by(const read_t *r)
+{
+    char b[4];
+    struct sockaddr_in from;
+    socklen_t fl = sizeof(from);
+    struct iovec v = { b, sizeof(b) };
+    struct msghdr m = { .msg_iov = &v, .msg_iovlen = 1 };
+    int n;
+    switch (r->way) {
+    case BY_READ:  return duneos_vfs_read(&g_v, r->fd, b, sizeof(b));
+    case BY_FROM:  return duneos_sock_recvfrom(r->fd, b, sizeof(b), r->flags, (struct sockaddr *)&from, &fl);
+    case BY_MSG:   return duneos_sock_recvmsg(r->fd, &m, r->flags);
+    case BY_PEEK:  return duneos_sock_recv(r->fd, b, sizeof(b), r->flags | MSG_PEEK);
+    case BY_COUNT: return duneos_vfs_ioctl(&g_v, r->fd, (int)FIONREAD, &n);
+    default:       return duneos_sock_recv(r->fd, b, sizeof(b), r->flags);
+    }
+}
+
+static void *read_once(void *arg)
+{
+    read_t *r = arg;
+    t_dies = r->dies;
+    const unsigned t0 = now_ms();
+    r->rc = read_by(r);
+    r->err = errno;
+    r->ms = now_ms() - t0;
+    return NULL;
+}
+
+static void *read_many(void *arg)
+{
+    read_t *r = arg;
+    for (int i = 0; i < 300; i++)
+        if (read_by(r) < 0) r->rc--;
+    return NULL;
+}
+
+static void read_reset(void)
+{
+    reset();
+    g_reading = g_reading_max = g_read_outside = 0;
+    g_hold_read = g_endless = false;
+}
+
+/* A task inside lwIP's read of `fd`, until g_hold_read is cleared. */
+static pthread_t hold_a_read(read_t *r, int fd)
+{
+    *r = (read_t){ .fd = fd };
+    fs[0].rcv = true;
+    g_hold_read = true;
+    pthread_t t;
+    pthread_create(&t, NULL, read_once, r);
+    while (!__atomic_load_n(&g_reading, __ATOMIC_SEQ_CST)) usleep(100);
+    return t;
+}
+
+static void test_two_reads_of_a_socket_never_overlap_in_lwip(void)
+{
+    for (int a = 0; a < READ_WAYS; a++) {
+        for (int b = a; b < READ_WAYS; b++) {
+            read_reset();
+            int fd = mksock();
+            fs[0].rcv = g_endless = true;
+            read_t ra = { .fd = fd, .way = (read_way_t)a }, rb = { .fd = fd, .way = (read_way_t)b };
+            pthread_t t;
+            pthread_create(&t, NULL, read_many, &ra);
+            read_many(&rb);
+            pthread_join(t, NULL);
+            CHECK(ra.rc == 0 && rb.rc == 0);
+            CHECK_INT(g_reading_max, 1);
+            CHECK_INT(g_read_outside, 0);
+        }
+    }
+    CHECK_INT(in_lwip_waits, 0);
+    CHECK_INT(g_sections, 0);
+}
+
+static void test_a_second_reader_waits_its_turn(void)
+{
+    read_t first;
+    read_reset();
+    int fd = mksock();
+    pthread_t t = hold_a_read(&first, fd);
+    read_t second = { .fd = fd, .flags = MSG_DONTWAIT };
+    read_once(&second);                                         /* it does not wait: told so */
+    CHECK(second.rc == -1 && second.err == EAGAIN && second.ms < DUNEOS_STOP_SLICE_MS);
+    fs[0].nonblock = true;
+    second = (read_t){ .fd = fd };
+    read_once(&second);
+    CHECK(second.rc == -1 && second.err == EAGAIN && second.ms < DUNEOS_STOP_SLICE_MS);
+    fs[0].nonblock = false;
+
+    fs[0].rcvtimeo_ms = 80;                                     /* the turn counts in the timeout */
+    second = (read_t){ .fd = fd };
+    read_once(&second);
+    CHECK(second.rc == -1 && second.err == EAGAIN && second.ms >= 75 && second.ms < 80 + 3 * DUNEOS_STOP_SLICE_MS);
+    fs[0].rcvtimeo_ms = 0;
+
+    g_signal = true;                                            /* a stop ends the wait for it */
+    second = (read_t){ .fd = fd };
+    read_once(&second);
+    CHECK(second.rc == -1 && second.err == EINTR);
+
+    /* It waits, and what the first read left wakes it: lwIP raises no event for that. */
+    pthread_t t2;
+    second = (read_t){ .fd = fd };
+    pthread_create(&t2, NULL, read_once, &second);
+    while (duneos_vfs_wait_active(&g_v.waits) == 0) usleep(100);
+    usleep(5000);
+    g_endless = true;
+    const unsigned t0 = now_ms();
+    g_hold_read = false;
+    pthread_join(t2, NULL);
+    CHECK(second.rc == 3 && now_ms() - t0 < DUNEOS_STOP_SLICE_MS);
+    pthread_join(t, NULL);
+    CHECK_INT(first.rc, 3);
+    CHECK_INT(g_reading_max, 1);
+}
+
+/* A task that is ended, by a stop or by force, is ended where its section does: the turn is free. */
+static void test_a_reader_that_is_ended_gives_the_turn_back(void)
+{
+    read_t first;
+    read_reset();
+    int fd = mksock();
+    pthread_t t = hold_a_read(&first, fd);
+    g_hold_read = false;
+    pthread_join(t, NULL);
+    read_t dying = { .fd = fd, .dies = true, .rc = -7 };
+    fs[0].rcv = g_endless = true;
+    pthread_create(&t, NULL, read_once, &dying);
+    pthread_join(t, NULL);
+    CHECK_INT(dying.rc, -7);                                    /* it never came back from the call */
+    read_t next = { .fd = fd, .flags = MSG_DONTWAIT };
+    read_once(&next);
+    CHECK_INT(next.rc, 3);
+    CHECK_INT(g_sections, 0);
+}
+
+static void test_a_close_ends_the_wait_for_the_turn(void)
+{
+    read_t first, second;
+    read_reset();
+    int fd = mksock();
+    pthread_t t = hold_a_read(&first, fd), t2;
+    second = (read_t){ .fd = fd };
+    pthread_create(&t2, NULL, read_once, &second);
+    while (duneos_vfs_wait_active(&g_v.waits) == 0) usleep(100);
+    CHECK_INT(duneos_vfs_close(&g_v, fd), 0);
+    pthread_join(t2, NULL);
+    CHECK(second.rc == -1 && second.err == EBADF && second.ms < 3 * DUNEOS_STOP_SLICE_MS);
+    g_hold_read = false;
+    pthread_join(t, NULL);
+}
+
+/* select() in one task, a read in another: what the read leaves over is announced. */
+static void test_a_select_sees_what_another_tasks_read_leaves(void)
+{
+    read_t first;
+    read_reset();
+    int fd = mksock();
+    pthread_t t = hold_a_read(&first, fd);
+    fd_set set;
+    FD_ZERO(&set);
+    FD_SET(fd, &set);
+    struct timeval none = { 0, 0 }, long_wait = { 2, 0 };
+    CHECK_INT(duneos_vfs_select(&g_v, fd + 1, &set, NULL, NULL, &none), 0);
+    g_endless = true;
+    g_hold_read = false;
+    FD_SET(fd, &set);
+    const unsigned t0 = now_ms();
+    CHECK_INT(duneos_vfs_select(&g_v, fd + 1, &set, NULL, NULL, &long_wait), 1);
+    CHECK(now_ms() - t0 < 500);
+    pthread_join(t, NULL);
+    CHECK_INT(duneos_vfs_ioctl(&g_v, fd, (int)FIONREAD, NULL), -EINVAL);
+}
+
+/* ---- POSIX-06: blocking calls are safe points ------------------------------------- */
 
 typedef struct { useconds_t delay; bool wake; osal_task_t owner; } stop_t;
 
@@ -2510,6 +2719,11 @@ int main(void)
     test_getsockname_and_getpeername();
     test_sendmsg_and_recvmsg();
     test_a_bad_buffer_is_efault_without_calling_lwip();
+    test_two_reads_of_a_socket_never_overlap_in_lwip();
+    test_a_second_reader_waits_its_turn();
+    test_a_reader_that_is_ended_gives_the_turn_back();
+    test_a_close_ends_the_wait_for_the_turn();
+    test_a_select_sees_what_another_tasks_read_leaves();
     test_a_stop_ends_a_blocked_recv();
     test_a_stop_ends_a_blocked_accept();
     test_a_blocked_accept_waits_outside_a_section();
