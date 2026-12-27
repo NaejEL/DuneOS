@@ -109,8 +109,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/riscv32/hal/hal_dsi_display.c` | api, inc | HAL | keep | the DSI bus, DPI scan-out and its vsync buffer flip (an OSAL semaphore from the refresh ISR), PHY LDO and PPA behind `duneos/hal_dsi_display.h` (ADR 075); P4-only, every failure an -errno |
 | `arch/riscv32/hal/hal_usb.c` | api, inc | HAL | keep | the ESP32-P4's PHY selector, the two words that survive a reset, the low-power watchdog and the core reset behind `duneos/hal_usb.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
 | `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
-| `arch/xtensa_esp32/hal/hal_eth.c` | api, inc | HAL | port | RMII EMAC; P4 EMAC clock and PHY pins differ |
-| `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |
+| `arch/xtensa_esp32/hal/hal_eth.c` | api, inc, isa | HAL | port | the RMII MAC and its DMA on `hal/emac_ll.h`; the PHY (`duneos/eth_phy.h`) and the rings (`ll_emac_ring.h`) are portable; P4 EMAC clock and pads differ |
 | `arch/xtensa_esp32/hal/hal_exec_ram.c` | inc | HAL | port | reserves the plain ESP32's IRAM-only range from the heap for the loader's exec pool; a target with no instruction-only RAM returns -ENOTSUP |
 | `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c` |
 | `arch/xtensa_esp32s3/hal/hal_adc.c` | api, cfg, inc, isa | HAL | port | the one-shot read on `hal/adc_ll.h`, any unit and channel, for the ESP32 and the ESP32-S3; ADC unit and channel map differ; keep unit ids 1-based |
@@ -310,7 +309,6 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c`
 - [ ] `arch/xtensa_esp32/hal/hal_eth.c`
 - [ ] `arch/xtensa_esp32/hal/hal_exec_ram.c`
-- [ ] `arch/xtensa_esp32/hal/hal_phy.c`
 - [ ] `kernel/duneos_kernel/src/drivers/usb/drv_usb.c`
 
 `retarget`:

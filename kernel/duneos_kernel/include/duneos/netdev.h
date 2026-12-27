@@ -114,6 +114,14 @@ int netdev_loopback_register(void);
  * when the interface is removed is processed there against a netif that is down. */
 int netdev_rx(int h, const uint8_t *frame, size_t len);
 
+/* The same for a frame in two parts (tail_len may be 0), into a buffer of the frame's size: the
+ * pool's buffers are 1494 bytes each on the heap whatever the frame, and a full Ethernet frame
+ * takes two of them. */
+int netdev_rx_split(int h, const uint8_t *head, size_t head_len, const uint8_t *tail, size_t tail_len);
+
+/* The link lost n frames before they reached netdev_rx: rx_dropped. */
+void netdev_rx_lost(int h, uint32_t n);
+
 /* The link gained or lost carrier. Applies the addressing method (starts or
  * stops the DHCP client), the DHCP server and the default route. 0 or -errno. */
 int netdev_set_carrier(int h, bool up);

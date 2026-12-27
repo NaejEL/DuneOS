@@ -9,10 +9,8 @@
  *   - the link: IFF_RUNNING from getifaddrs() or SIOCGIFFLAGS, or
  *     SIOCETHTOOL with ETHTOOL_GLINK (<linux/ethtool.h>).
  * Reason it stays: no Linux equivalent existed when it shipped; it is kept for apps
- * built against this header and for a board whose eth0 is not in the interface
- * registry yet (ifconfig falls back to it only there). Removal: the node, ETH_GET_*
- * and the duneos_eth_get_info export go in the first release after the wired link
- * is in the registry on every board that has one, with an ABI version bump.
+ * built against this header. Removal: the node, ETH_GET_* and the duneos_eth_get_info
+ * export go in the next release that changes the ABI (eth0 is on the interface registry).
  *
  * Part of the public DuneOS SDK; include it in app code as:
  *   #include <duneos/eth_ioctl.h>
