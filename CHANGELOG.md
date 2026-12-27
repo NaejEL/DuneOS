@@ -75,6 +75,7 @@ change ([release process](docs/dev/release.md)).
 - `battery_daemon` asks a gauge that does not answer less and less often.
 - `tail -f` carries on when the file is truncated.
 - `bala` stands with no settings file, and lets the wheels go when a sensor reading is missing and stays where it is moved.
+- An app started at the moment another one ended could lose its stack and crash the board.
 - A write the SD card refused is reported as an error.
 - An SD card left in the middle of a transfer by a reset is recovered.
 - An app stopped with a directory open no longer leaks it.
