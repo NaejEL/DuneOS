@@ -292,7 +292,7 @@ def test_the_slot_row_is_the_peak_concurrency_of_the_baseline_script_not_a_fitte
     assert row["value"] == (peak - first) * (SLOT_BYTES + TLSF_HEADER)
     assert "slot_alloc" in row["note"] and "peak" in row["note"]
     sup = _show("kernel/duneos_kernel/src/supervisor.c")
-    assert "if (!s->active && !s->stopped) return s;" in sup
+    assert "if (!s->active && !s->stopped && !s->reaping) return s;" in sup
     assert "s->stopped = false;" in sup
 
 
