@@ -79,6 +79,7 @@ change ([release process](docs/dev/release.md)).
 - An app stopped with a directory open no longer leaks it.
 - A task waiting for a mutex held on the other core is no longer kept waiting.
 - The Guition's USB works after a cold start.
+- Two tasks that read one socket at the same time take turns; they corrupted the kernel's memory.
 - A refused connection answers `ECONNREFUSED`.
 - `wpa_cli select_network` works on a board already connected.
 - A path with `../` in it works for every command, and `sha256sum` reads its input.
