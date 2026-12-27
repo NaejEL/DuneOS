@@ -1,0 +1,3 @@
+#pragma once
+#define SOC_DMA2D_TRIG_PERIPH_PPA_SRM_RX 1
+#define SOC_DMA2D_TRIG_PERIPH_PPA_SRM_TX 1

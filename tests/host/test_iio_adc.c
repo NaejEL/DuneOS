@@ -15,11 +15,10 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_gpio.h"
 #include "pinmux.h"
-#include "duneos/sd_ioctl.h"
 #include "duneos/vfs.h"
 #include "vfs_sysfs.h"
 
-void duneos_vfs_sd_info(struct sdctl_info *out) { memset(out, 0, sizeof(*out)); }
+bool duneos_vfs_sd_card(duneos_sd_seen_t *out) { memset(out, 0, sizeof(*out)); return false; }
 
 bool   klog_prev_boot(void) { return false; }
 bool   klog_launches;

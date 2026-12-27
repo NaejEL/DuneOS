@@ -32,14 +32,6 @@ esp_reset_reason_t esp_reset_reason(void);
 esp_err_t esp_register_shutdown_handler(void (*fn)(void));
 void esp_rom_delay_us(uint32_t us);
 
-typedef struct { int tx, rx; } usb_serial_jtag_driver_config_t;
-#define USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT() { 256, 256 }
-enum { ESP_LINE_ENDINGS_CR, ESP_LINE_ENDINGS_CRLF };
-esp_err_t usb_serial_jtag_driver_install(usb_serial_jtag_driver_config_t *c);
-void usb_serial_jtag_vfs_use_driver(void);
-void usb_serial_jtag_vfs_set_rx_line_endings(int e);
-void usb_serial_jtag_vfs_set_tx_line_endings(int e);
-
 typedef struct { uint8_t bytes[18]; } tusb_desc_device_t;
 enum { CFG_TUD_ENDPOINT0_SIZE = 64 };
 typedef enum { TUSB_ROLE_DEVICE = 1 } tusb_role_t;
@@ -51,7 +43,7 @@ bool tud_disconnect(void);
 bool tud_mounted(void);
 """
 
-SDK_HEADERS = ("tusb.h", "driver/usb_serial_jtag.h", "driver/usb_serial_jtag_vfs.h", "esp_attr.h",
+SDK_HEADERS = ("tusb.h", "esp_attr.h",
                "esp_system.h", "esp_rom_sys.h")
 
 

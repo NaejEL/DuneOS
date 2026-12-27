@@ -1,0 +1,31 @@
+# A board asked for its WiFi state about once a second joins its saved network at its time all the same.
+#   python3 tools/dbt.py shell script tests/board/wpa-status-join.yaml --usb <port> --fail-fast
+# The board already knows its network. Only the count of "wpa_state=COMPLETED" is printed: no name and no address.
+# Before the correction every one of the twenty answers was 0.
+description: Join the saved network while wpa_cli status is asked every second.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: service --status-all > /dev/null
+    status: 0
+    timeout: 20
+  - kind: run
+    command: service wpa_supplicant stop
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: "wpa_supplicant > /dev/null 2>&1 &"
+    status: any
+  # 0 until it has joined, then 1. The join starts 5 s after wpa_supplicant and takes a few more.
+  - kind: run
+    command: for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do wpa_cli status | grep -c '^wpa_state=COMPLETED$'; sleep 1; done
+    status: any
+    timeout: 90
+    expect:
+      - '^0\s*$'
+      - '^1\s*$'

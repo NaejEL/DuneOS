@@ -405,7 +405,7 @@ def test_progress_markers_locate_where_the_boot_stopped():
     m = qemu.SmokeMatcher()
     m.feed(HUNG_EARLY_LOG)
     seen = dict(m.progress_report())
-    assert seen["IDF early-log path alive"] is True
+    assert seen["early-log path alive"] is True
     # The decisive one: nothing from the stdout/VFS console path ever arrived.
     assert seen["IDF stdout-log path alive"] is False
     assert seen["app_main entered (IDF)"] is False

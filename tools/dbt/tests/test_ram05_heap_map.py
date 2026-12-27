@@ -21,8 +21,8 @@ BOOT_C = "kernel/duneos_boot/duneos_boot.c"
 EXEC_PSRAM_H = "kernel/duneos_loader/include/duneos/exec_psram.h"
 SOURCE_DIRS = ("kernel", "arch", "lib", "platform", "sdk", "libdune", "apps")
 
-STATIC_ASSERT_MACROS = ("SOC_MEMORY_TYPE_NO_PRIOS", "SOC_DIRAM_DRAM_HIGH", "SOC_DRAM_HIGH",
-                        "SOC_DMA_HIGH", "SOC_DROM_LOW")
+STATIC_ASSERT_MACROS = ("SOC_DIRAM_DRAM_HIGH", "SOC_DRAM_HIGH", "SOC_DMA_HIGH", "SOC_DROM_LOW")
+TABLE_H = "arch/xtensa_esp32s3/hal/heap_esp32s3.h"
 
 _COMMENTS = re.compile(r'"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*', re.S)
 
@@ -92,16 +92,20 @@ def private_capability_problems(files):
     return bad
 
 
-def plan_cap_problems(text):
-    """The 32 KB region is added with the plan's capabilities, which the policy refuses to build
-    from EXEC or RETENTION: the HAL must hand those two to the policy as forbidden."""
+def table_problems(text):
+    """The heap's table for the chip: the 32 KB bank without EXEC or RETENTION, first under the condition the
+    /tmp pool shares, and no row in the data-cache window."""
     src = code(text, strings=False)
     problems = []
-    if not re.search(r"\.forbidden_caps\s*=\s*MALLOC_CAP_EXEC\s*\|\s*MALLOC_CAP_RETENTION", src):
-        problems.append("EXEC and RETENTION are not forbidden to the plan")
-    add = re.search(r"heap_caps_add_region_with_caps\(([^;]*)\)", src, re.S)
-    if not add or not add.group(1).split(",")[0].strip() == "plan.heap32_caps":
-        problems.append("the region is not added with the plan's capabilities")
+    rows = re.findall(r"\{\s*S3_BANK\s*,\s*S3_BANK_END\s*,(.*?)\}\s*\}\s*,", src, re.S)
+    if len(rows) != 2:
+        problems.append("the bank has not its two rows, one per board kind")
+    if any(re.search(r"S3_CODE|DHEAP_EXEC|DHEAP_RETENTION|S3_MAIN", row) for row in rows):
+        problems.append("the bank is given for code or for the sleep hardware")
+    if not re.search(r"#if HEAP_MAP_BANK_FIRST\(S3_DCACHE_KB, S3_PSRAM\)\s*\n\s*\{ S3_BANK,", src):
+        problems.append("the bank is not first under HEAP_MAP_BANK_FIRST")
+    if re.search(r"0x3C0", src, re.I):
+        problems.append("the data-cache window is in the heap's table")
     return problems
 
 
@@ -172,26 +176,27 @@ def test_a_planted_private_capability_bit_is_caught():
     assert private_capability_problems(files) == [HAL_C]
 
 
-def test_the_32k_region_is_added_without_exec_or_retention():
-    assert plan_cap_problems(blob(HAL_C)) == []
+def test_the_32k_region_is_in_the_heaps_table_without_exec_or_retention():
+    assert table_problems(blob(TABLE_H)) == []
 
 
-def test_a_planted_exec_capability_on_the_region_is_caught():
-    text = blob(HAL_C).replace("heap_caps_add_region_with_caps(plan.heap32_caps",
-                               "heap_caps_add_region_with_caps(MALLOC_CAP_EXEC")
-    assert plan_cap_problems(text) == ["the region is not added with the plan's capabilities"]
-    text = blob(HAL_C).replace("MALLOC_CAP_EXEC | MALLOC_CAP_RETENTION", "0")
-    assert plan_cap_problems(text) == ["EXEC and RETENTION are not forbidden to the plan"]
+def test_a_planted_fault_in_the_heaps_table_is_caught():
+    text = blob(TABLE_H)
+    assert table_problems(text.replace("{ { S3_ANY | DHEAP_DMA | DHEAP_SIMD, 0, 0 } }",
+                                       "{ { S3_ANY | DHEAP_DMA | S3_CODE, 0, 0 } }")) \
+        == ["the bank is given for code or for the sleep hardware"]
+    assert table_problems(text.replace("HEAP_MAP_BANK_FIRST(S3_DCACHE_KB, S3_PSRAM)", "1")) \
+        == ["the bank is not first under HEAP_MAP_BANK_FIRST"]
+    assert table_problems(text + "\n#define X 0x3C000000u\n") == ["the data-cache window is in the heap's table"]
 
 
-def test_the_16k_region_is_reserved_and_never_added_to_the_allocator():
+def test_the_16k_region_is_never_given_to_the_allocator():
     src = code(blob(HAL_C), strings=False)
-    assert "SOC_RESERVE_MEMORY_REGION(POOL16_LOW" in src
-    adds = re.findall(r"heap_caps_add_region_with_caps\(([^;]*)\)", src, re.S)
-    assert len(adds) == 1 and "POOL16" not in adds[0]
+    assert "POOL16_LOW" in src
+    assert "heap_caps_add_region" not in src and "SOC_RESERVE_MEMORY_REGION" not in src
 
 
-def test_the_boot_takes_the_regions_before_anything_allocates():
+def test_the_boot_checks_the_regions_first():
     body = code(blob(BOOT_C))
     start = body.index("void duneos_boot_run(void)")
     first = body[start:].split("{", 1)[1].strip()

@@ -1,13 +1,8 @@
-"""VFS-NATIVE-01 S5 (AC26): esp_vfs is reached from a short list, and nothing registers with it.
+"""ESP-IDF's virtual file system stays out of the kernel (ADR 062), with FatFs and the log.
 
-After S5 the file systems, /dev, /tmp and sockets are native backends of
-`duneos_vfs`. What is left of ESP-IDF's VFS is its console devices, which
-`vfs/vfs_esp.c` reaches through `--wrap`ped libc names (never an `esp_vfs*.h`
-include).
-This fails when a new `esp_vfs_register*` call, an `esp_vfs*.h` / `esp_littlefs.h`
-include, or an `esp_vfs_fat_*` / `esp_vfs_littlefs_*` call appears in kernel, arch,
-platform, libdune or sdk code: the slot count in `sdkconfig.defaults` was derived from
-that list, and a registration the table cannot hold aborts the boot.
+Files, devices, sockets and the console are backends of `duneos_vfs`. Nothing of DuneOS calls
+`esp_vfs`, and `CONFIG_VFS_SUPPORT_IO=n` keeps ESP-IDF's own console files out. A component that brought one of them back would
+bring FreeRTOS calls with it.
 
 Reads the git index, never the working tree (the repo's test-hygiene rules).
 """
@@ -26,14 +21,8 @@ SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".hpp")
 ESP_VFS_NAME = re.compile(r"\besp_vfs_\w+|\besp_vfs\w*\.h|\besp_littlefs\w*\.h|"
                           r"\bvfs_register\w*|\besp_littlefs_\w+")
 VFS_POSIX = "kernel/duneos_kernel/src/vfs/vfs_posix.c"
-CONSOLE_PASSTHROUGH = "platform/esp_idf/duneos_entry/vfs_esp.c"
+CONSOLE = "platform/esp_idf/duneos_entry/console_dev.c"
 SDKCONFIG_DEFAULTS = "sdkconfig.defaults"
-
-# What ESP-IDF registers by itself: nullfs and /dev/console, plus one console
-# device on every bench board (3, read from their ELFs), plus one more on a board whose
-# console is usb_jtag or cdc and still has a secondary (4).
-MEASURED_FLOOR = 3
-CEILING = 4
 
 
 def _git(*args: str) -> str:
@@ -66,7 +55,7 @@ def test_the_scan_is_not_vacuous(tree):
     """LEG-38: a scan that matched nothing would be green on any tree."""
     assert VFS_POSIX in tree
     assert any(p.startswith("arch/") for p in tree)
-    assert CONSOLE_PASSTHROUGH in tree
+    assert CONSOLE in tree
 
 
 def test_the_pattern_catches_what_it_is_for():
@@ -84,12 +73,21 @@ def test_nothing_registers_with_esp_vfs_outside_the_allow_list(tree):
     assert violations(tree) == []
 
 
-def test_vfs_max_count_is_the_measured_residual_need():
+def test_esp_idfs_own_files_are_off():
     defaults = _git("show", f":{SDKCONFIG_DEFAULTS}")
-    m = re.search(r"^CONFIG_VFS_MAX_COUNT=(\d+)$", defaults, re.M)
-    assert m, "sdkconfig.defaults sets no CONFIG_VFS_MAX_COUNT"
-    count = int(m.group(1))
-    assert MEASURED_FLOOR <= count <= CEILING, (
-        f"CONFIG_VFS_MAX_COUNT={count}: below {MEASURED_FLOOR} a bench board aborts at "
-        f"boot, above {CEILING} it holds slots nothing registers. Re-measure, then "
-        "update this test and the comment in sdkconfig.defaults together.")
+    assert re.search(r"^CONFIG_VFS_SUPPORT_IO=n$", defaults, re.M)
+    assert not re.search(r"^CONFIG_(?:VFS_(?!SUPPORT_IO=n)|FATFS_)", defaults, re.M)
+
+
+def test_the_kernel_requires_neither_vfs_nor_fatfs():
+    cmake = re.sub(r"#[^\n]*", "", _git("show", ":kernel/duneos_kernel/CMakeLists.txt"))
+    requires = " ".join(re.findall(r"DUNEOS_KERNEL_REQUIRES\s([^)]*)\)", cmake)).split()
+    assert "lwip" in requires
+    assert not {"vfs", "fatfs", "log", "esp_driver_uart"} & set(requires)
+
+
+def test_the_log_component_is_ours():
+    cmake = _git("show", ":platform/esp_idf/log/CMakeLists.txt")
+    assert '"idf_log.c" "log_line.c"' in cmake
+    code = _strip_c(_git("show", ":platform/esp_idf/log/idf_log.c") + _git("show", ":platform/esp_idf/log/log_line.c"))
+    assert not re.search(r"freertos/|xSemaphore|xTask|malloc", code)

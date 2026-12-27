@@ -41,17 +41,17 @@ uint64_t duneos_hal_monotonic_us(void)
     return (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
 }
 
-typedef int (*vprintf_like_t)(const char *, va_list);
-static vprintf_like_t s_log;
-vprintf_like_t esp_log_set_vprintf(vprintf_like_t f) { s_log = f; return NULL; }
+static void (*s_log)(const char *text, size_t n);
+void duneos_sys_log_sink(void (*console)(const char *text, size_t n)) { s_log = console; }
 
-static int log_line(const char *fmt, ...)
+static void log_line(const char *fmt, ...)
 {
+    char text[256];
     va_list ap;
     va_start(ap, fmt);
-    int n = s_log(fmt, ap);
+    int n = vsnprintf(text, sizeof(text), fmt, ap);
     va_end(ap);
-    return n;
+    s_log(text, n < (int)sizeof(text) ? (size_t)n : sizeof(text) - 1);
 }
 
 const uint8_t  *tud_descriptor_device_cb(void) { return usb_desc_device; }

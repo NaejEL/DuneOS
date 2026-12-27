@@ -1,14 +1,14 @@
 # Profiles: m5stack-core-default cardputer-default t-embed-default guition-jc4880p443c-default
-# HAL-LL-01, the interrupt lines and the clock gates, with both owners. No hand, no pad: the sources are the two general timers of
-# timer group 0, which nothing else uses. The flash is read, never written.
+# HAL-LL-01, the interrupt lines, the clock gates, the analog bus and the RTC block's interrupt, with both owners.
+# No hand, no pad: the sources are the two general timers of timer group 0 and the RTC's alarm, which nothing else uses. The flash is read, never written.
 # Never a shipped image, and not for QEMU: where the PC is slower than the timers, a handler longer than half
 # its period never leaves the core. Build twice (the environment is read again at every configure, so one build directory
 # serves both; build the shipped image last):
 #   DUNEOS_HAL_CHIP_PROBE=1 python3 tools/dbt.py flash kernel --build-only                                (DuneOS)
 #   DUNEOS_HAL_CHIP_PROBE=1 DUNEOS_HAL_CHIP_BACKEND=idf python3 tools/dbt.py flash kernel --build-only    (ESP-IDF)
 # Run it first after the boot, before any other command. The log is saved beside the --log file whatever the
-# results; compare the `one line` figures of the two; the `gates` lines are
-# to be the same. Then, for each kernel flashed:
+# results; compare the `one line` figures of the two; the `gates` and
+# `analog` lines are to be the same. Then, for each kernel flashed:
 #   python3 tools/dbt.py shell script tests/board/hal-ll-chip-probe.yaml --usb <port> --log intr-<backend>.log
 description: The probe of the interrupt lines and the clock gates, saved to a file for the comparison.
 steps:
@@ -28,6 +28,10 @@ steps:
       - 'duneos/chip_probe[\]:] free from the other core: .* ok'
       - 'duneos/chip_probe[\]:] flash read .* ok'
       - 'duneos/chip_probe[\]:] refusals: .* ok'
-      - 'duneos/chip_probe[\]:] pass 2: 0 B of internal RAM not returned ok'
+      - 'duneos/chip_probe[\]:] analog bus: .* 0 wrong ok'
+      - 'duneos/chip_probe[\]:] rtc interrupt: (20 alarms of 20, .*|none on this chip) ok'
+      - 'duneos/chip_probe[\]:] pass 2: 0 wrong so far, 0 B of internal RAM not returned ok'
       - 'duneos/chip_probe[\]:] gates at the start: '
       - 'duneos/chip_probe[\]:] gates later: '
+      - 'duneos/chip_probe[\]:] analog at the start: '
+      - 'duneos/chip_probe[\]:] analog later: '

@@ -31,15 +31,6 @@ CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
 # nested-exception spin.
 CONFIG_ESP_INT_WDT=y
 
-# FatFS LFN — required for filenames with >3-char extensions (e.g. .json, .dap)
-CONFIG_FATFS_LFN_HEAP=y
-CONFIG_FATFS_MAX_LFN=255
-# Where FatFs takes its buffers, kept as ESP-IDF 6.0 had it. Off, 6.1's ff_memalloc() is a plain
-# default allocation, which is what a board without PSRAM had. A board with PSRAM needs it on:
-# 6.1 looks at CONFIG_FATFS_ALLOC_PREFER_EXTRAM only then, and off would move the buffers to
-# internal RAM. bspgen sets it for those boards.
-CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=n
-
 # 6.1 defaults the OWE-only soft AP on. DuneOS's access point is WPA2/WPA3-PSK or open
 # and never offers OWE; the option links its handshake and crypto glue into the image.
 CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n
@@ -79,8 +70,9 @@ CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y
 CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
 
 
-# select()/poll() on /dev devices (ADR 019)
-CONFIG_VFS_SUPPORT_SELECT=y
+# ESP-IDF's virtual file system stays out: files, devices, sockets and the console are the
+# kernel's (ADR 062). Off, ESP-IDF opens no stdin, stdout or stderr; console_dev.c does.
+CONFIG_VFS_SUPPORT_IO=n
 
 # WiFi — frugal buffer budget (ADR 025/008).
 # The WiFi + lwIP stack grabs internal RAM on association. On a no-PSRAM board
@@ -149,18 +141,6 @@ CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
 # overlaps a flash write only waits for the cache: no frame is sent during one.
 # CONFIG_RMT_ENCODER_FUNC_IN_IRAM is not set
 # CONFIG_RMT_TX_ISR_HANDLER_IN_IRAM is not set
-
-# Every esp_vfs registration consumes one table entry, and ESP-IDF's console drivers
-# abort the boot when none is left. Since VFS-NATIVE-01 S5 DuneOS registers nothing
-# with esp_vfs (file systems, /dev, /tmp and sockets are native). What is left is ESP-IDF's own,
-# read from the kernel ELFs of the four bench boards (`nm` for the callers of
-# esp_vfs_register_fs) and from its sources: nullfs (/dev/null), stdio's /dev/console
-# and one console device (/dev/uart on the UART boards, /dev/secondary on the two
-# usb_serial_jtag boards) is 3 everywhere. A board whose console is
-# usb_jtag or cdc adds /dev/usbserjtag or /dev/cdcacm beside a secondary: 4. That is
-# the value; the old 12 held lwIP and the mounts that are native now.
-# tools/dbt/tests/test_esp_vfs_allowlist.py refuses a new esp_vfs_register* call.
-CONFIG_VFS_MAX_COUNT=4
 
 # RAM-04: ISR-side code out of IRAM. On the ESP32-S3 IRAM above the first 16 KiB is
 # D/IRAM shared with data, so each byte moved to flash is a byte of heap. Safe only

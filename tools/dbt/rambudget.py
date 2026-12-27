@@ -804,9 +804,10 @@ def _exec_place(cap: dict, apps: list[AppRam]):
             over.append(a)
         else:
             lost.append(a)
-    # Commands that load later (the biggest bin is 3620 B) take the margin: from the overflow
-    # when the rule sends small apps there, from the IRAM-only range otherwise.
-    charge = min(bound, ov + (margin if keep else 0))
+    # Commands that load later take the margin: from the overflow when the rule sends small apps
+    # there, from the IRAM-only range otherwise. The row says all they need; what they can hold
+    # stops at the bound.
+    charge = ov + (margin if keep else 0)
     rows = [("exec pool", sum(a.exec for a in iram), iram_have, _top(iram, lambda a: a.exec))]
     if over or keep:
         rows.append(("exec pool overflow", charge, bound, _top(over, lambda a: a.exec) or "no app"))
@@ -814,7 +815,17 @@ def _exec_place(cap: dict, apps: list[AppRam]):
         rows.append((f"exec pool placement of {a.name}", a.exec, max(free1, bound - ov),
                      f"{a.name} fits no range whole (IRAM-only extent {free1} B, overflow bound "
                      f"{bound} B with {ov} B taken)"))
-    return rows, (charge if over or keep else 0), ov, over
+    return rows, (min(bound, charge) if over or keep else 0), ov, over
+
+
+def _with_built_exec_margin(cap: dict, locate) -> dict:
+    """On a board that keeps an extent for its biggest app, the command that loads later is
+    wpa_migrate, for a save_config: its size as built, not the figure of ram_budget.yaml."""
+    elf = locate("wpa_migrate") if cap.get("exec_keep") else None
+    if not elf:
+        return cap
+    size = read_app("wpa_migrate", Path(elf).read_bytes()).exec
+    return {**cap, "margins": {**cap["margins"], "exec": _round4(size)}}
 
 
 def _top(apps: list[AppRam], pick) -> str:
@@ -1352,5 +1363,5 @@ def check_profile(profile: dict, *, root: Path | None = None, locate=None,
             elf = name not in built and locate(name)
             if elf:
                 built[name] = read_app(name, Path(elf).read_bytes(), rela_buffer)
-    return check_scenarios(profile, cap, built, unbuilt, out,
+    return check_scenarios(profile, _with_built_exec_margin(cap, locate), built, unbuilt, out,
                            sizes={n: a.exec for n, a in built.items()}, is_bin=is_bin)

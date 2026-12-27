@@ -95,6 +95,16 @@ void duneos_vfs_sd_set_host_probe(bool (*host_owns_medium)(void));
  */
 struct sdctl_info;
 void duneos_vfs_sd_info(struct sdctl_info *out);
+
+/* The card as last seen, for what lists disks: no command goes to it. It stays known after an unmount,
+ * as a disk does on Linux, until a mount finds none. False when there is none. */
+typedef struct {
+    uint64_t bytes;
+    uint64_t part_bytes;        /* its first partition, or the whole card without a partition table */
+    char     name[8];           /* from the CID */
+    bool     ro;                /* write protected by its own setting */
+} duneos_sd_seen_t;
+bool duneos_vfs_sd_card(duneos_sd_seen_t *out);
 int  duneos_vfs_sd_eject(void);
 int  duneos_vfs_sd_remount(void);
 int  duneos_vfs_sd_format(const char *label);

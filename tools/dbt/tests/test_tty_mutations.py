@@ -122,7 +122,7 @@ TARGETS = {
         link=["-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc"]),
     "tty_jtag": dict(
         test="test_tty_jtag.c", shipped=TTY_JTAG, mutations=TTY_JTAG_MUTATIONS,
-        flags=["-D_GNU_SOURCE", f"-I{HOST / 'stubs_jtag'}", f"-I{KSRC / 'tty'}"],
+        flags=["-D_GNU_SOURCE", f"-I{KSRC / 'tty'}"],
         others=[KSRC / "tty" / "n_tty.c", KSRC / "tty" / "tty_session.c",
                 ROOT / "platform" / "esp_idf" / "duneos_entry" / "jtag_port.c", CHILD_TABLE,
                 KSRC / "drivers" / "termios_dev.c", KSRC / "osal_pthread.c"],

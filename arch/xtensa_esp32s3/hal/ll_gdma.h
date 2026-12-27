@@ -2,9 +2,8 @@
 
 /*
  * The channels of the general DMA controller, and who owns them (ADR 085). One allocator serves the
- * image: DuneOS's drivers call it, and on the ESP32-S3 the ESP-IDF code still in the image lands on it
- * too, because the link sends ESP-IDF's gdma_*() names to ll_gdma.c (arch.cmake). A gdma_*() call
- * ll_gdma.c does not provide is an undefined reference at the link, never a second owner.
+ * image, DuneOS's drivers. On the ESP32-S3 a call to ESP-IDF's gdma_*() is an undefined reference at
+ * the link (arch.cmake), never a second owner.
  *
  * The transmit and receive halves of a pair are given out separately. On the ESP32-P4 this is the AHB
  * controller; the AXI one is other hardware, and stays ESP-IDF's.

@@ -44,7 +44,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 - [~] **FIT-01**, priority 1: the second train fits the CardPuter and the M5Stack Core again (ABI unchanged). Delivered on `factory/fit-01`: `dbt build` drops the Xtensa `SLOT0_OP` relocation entries whose bytes the loader would write back unchanged (proved per entry), five more size flags, the shell's Tab table and variable table taken on demand, the `help` text read from a data file, `iconcache` and `read_line` kept out of line, `wpa_supplicant` building its reply on the heap, refusing `-B` by name and refusing a second copy. Open: the board runs AC13 to AC16 (LEG-37: every app image changes; [row](project/roadmap/board-runs-pending.md)).
 - [~] **SERIAL-RX-01**, priority 1: files to the SD card over the serial shell (ABI unchanged). Delivered on `factory/serial-rx-01`: `rx`, `rb`, `stty`, `sha256sum` on the M5Stack Core images, a serial shell that reads for Ctrl-C only while `ISIG` is set, and a `dbt` serial target for a board with a UART console and no USB file transfer. `uart_shell` costs 96 B more of exec pool on the M5 Core than the train (72796 B against 72700 B for `bala` beside the remote, 74320 B available); the spec's 64 B bound is not met. Open: the board runs AC9 to AC12 on the M5 Core and the CardPuter ([row](project/roadmap/board-runs-pending.md)).
-- [~] **TELNET-LOGIN-01**, priority 1: `telnetd` asks for a login before any shell (ABI unchanged, **a change of behaviour**: a board that starts `telnetd` from `init.yaml` stops offering it until `passwd` is run). Delivered on `factory/telnet-login`: `login` and `passwd` bins, `/data/etc/shadow` in the Linux format (sha512crypt `$6$`, 5000 rounds), three tries, a delay that grows across connections, a 60 s login timeout, `-b ADDR`, `lib/auth/`, the host suite `test_auth`, `tests/board/telnet-login-01.yaml` and its PC half. The board run is open ([row](project/roadmap/board-runs-pending.md)).
+- [~] **TELNET-LOGIN-01**, priority 1: `telnetd` asks for a login before any shell (ABI unchanged, **a change of behaviour**: a board that starts `telnetd` from `init.yaml` stops offering it until `passwd` is run). Delivered on `factory/telnet-login`: `login` and `passwd` bins, `/data/etc/shadow` in the Linux format (sha512crypt `$6$`, 5000 rounds), three tries, a delay that grows across connections, a 60 s login timeout, `-b ADDR`, `lib/auth/`, the host suite `test_auth`, `tests/board/telnet-login-01.yaml` and its PC half. The headless run passed on the CardPuter on 2026-12-25; `passwd` typed by hand is open ([row](project/roadmap/board-runs-pending.md)).
 - [~] **SHELL-RUN-01**, priority 1: `run` is removed and an app starts by its name (ABI unchanged). Delivered on `factory/shell-run-01`: one search path `/bin:/sd/bin:/sd/apps` for commands, scripts, Tab completion, the hand-off to `sh` and `posix_spawnp`; `cmd &` is a job of the shell that read it in all five resident shells (`[1] PID`, `$!`, `jobs`, `wait`, at most three, ended with the shell); `start-stop-daemon -S -b -x PATH` for a program that must outlive its shell; the board scripts, `dbt screenshot` and the docs migrated, with the guards `test_app_search_order.py` and `test_no_run_command.py`. Open: the board runs AC14 to AC17 on the CardPuter, the T-Embed and the M5Stack Core (LEG-37: the spawn path and the resident shells changed; [row](project/roadmap/board-runs-pending.md)).
 - [~] **LINUX-03**, priority 1: the daemons take the Linux daemon's name, flags and configuration format (ABI unchanged, breaking). Delivered on `factory/linux-03`: `logd` to `syslogd`, `telnet_shell` to `telnetd`, `wifi_daemon` to `wpa_supplicant` (with `wpa_supplicant.conf` and the wpa_ctrl verbs, `known.yaml` migrated once and never deleted), SNTP split into `ntpd`, `/tmp/state` to `/run`, no log on flash, `kb_iomatrix` editable on the device, `btn_gpio` removed; reference pages and ADR addenda written. Open: the orchestrator's board run of `tests/board/linux-03-daemons.yaml` on the CardPuter, T-Embed and M5 Core with 3 cold boots each ([row](project/roadmap/board-runs-pending.md)). Ethernet `ntpd` sync has no bench board and stays host-tested. Measured with SHELL-RUN-01 merged (CardPuter exec bytes): `wpa_supplicant` 7888 (ceiling 7000), `syslogd` 2524 (2400), `telnetd` 24380 (base 24144), `usb_shell` 23608. Open: Merged with BENCH-FIX-01, `cardputer-full` has 37 free sysbin blocks and `cardputer-release` 25 (margin 26), and both exit 1 in `dbt system size` on the daemon stages: Settings (29300 B) beside `wpa_supplicant` (7888 B) is short by 4520 B of exec with the margin and finds no whole extent by 424 B when it is asked back, and beside `hostapd` it is short by 2284 B of margin; FIT-01 is to win them back; S2a (launcher + iconcache) is short by 6892 B, `ntpd -q` does not fit beside the WiFi stack on `cardputer-net` (608 B of exec) and on the M5 Core profiles (398 B of internal RAM).
 - [~] **IDF-611-01**, priority 1: DuneOS moves from ESP-IDF v6.0.1 to v6.1.1 (ABI unchanged). Code and host gates delivered on `factory/idf-611-01`: dbt takes 6.1.x only and activates it without `export.sh`, a full flash, the log off stdout (fd 1 is the bound stdout in 6.1), the DSI VSYNC callback, no SDMMC wrapper, the Kconfig defaults, the pins of `third_party/DEPENDENCIES.yaml`, the companion built with its own 6.0.1. Build proofs done on 2026-12-24: every board builds without a new warning, one `esp_wifi_remote` on the Guition, all `.dap` files identical to 6.0.1. The owner accepted the static RAM cost on 2026-12-24 (M5Stack Core 2576 B of heap and 1360 B of exec pool, CardPuter 176 B, [ledger](project/net-ram-ledger.md)). Open: the headless board campaign AC19-AC25 ([row](project/roadmap/board-runs-pending.md)).
@@ -108,6 +108,31 @@ In priority order.
 - Workstreams: SCRIPT, DOC-IN-DEPTH, Phase 25.9 config layering, Phase 25.10 distribution ([workstreams.md](project/roadmap/workstreams.md)).
 - Audit row NET-STACK-01 ([legacy-audit.md](project/legacy-audit.md)).
 
+## What still differs from Linux
+
+The names and formats of [ADR 083](docs/adr/083-linux-userland-names-and-formats.md) are done; this is what a Linux user still finds different.
+
+Not decided, each needs a yes or a no from the owner:
+
+- [ ] **INPUT-EVDEV-01**: the `KEY_*` names have Linux's names but not its numbers, and all keys, buttons and touches come through one merged input node with requests of its own. It touches every keyboard app and driver. ADR 083 gives today's reason.
+- [ ] **NET-MONITOR-01**: a monitor interface and its socket instead of `/dev/raw80211`.
+- [ ] **MULTI-RUN-01**: `hostapd`, `dnsmasq`, `syslogd`, `telnetd` and `ntpd` refuse a second copy, as `wpa_supplicant` does.
+- [ ] Four missing tools: `fsck.vfat`, `gpiomon`, `gpiodetect`, `i2cdump`.
+
+Planned above: ETH-DEV-REMOVAL, the removal of the `known.yaml` import, `-B` for daemons, users and groups, crash containment on RISC-V.
+
+Known, with no work planned:
+
+- Storage: no program opens the card or a flash partition, `/dev/mmcblk0p1` is only a name. `mount`, `umount` and `mkfs.vfat` know only the SD card. `lsblk` has no UUID and lists only the partition in use.
+- GPIO: lines have no names, the program using a line is not shown, and a pin keeps its level after the command. I2C: no SMBus block mode, and `-y` is required.
+- `dmesg` cannot clear the ring, has no console level and no calendar dates. The previous boot's log cannot be deleted.
+- `waitpid` reports `abort()` as an exit with status 134, not as a signal.
+- `/tmp` and `/run` together hold 16 files and directories, with paths under 64 characters.
+- Shell: no `fg`, `bg` or Ctrl-Z, at most three jobs, and `sh` waits for its jobs. A shell started at boot always ends with status 0.
+- `init.yaml` stands in the place of init scripts. A service that `service NAME start` takes from it runs without its `restart:` rule until the next boot.
+- Log files are only on the card, never in flash (owner's rule). Daemons read subsets of their Linux files, and `wpa_supplicant` has no control socket. `route` is always numeric, `iw` shows no access point address.
+- Names of our own, each with its reason in ADR 083 or its own ADR: `.dap`, `/board.info`, `battery_daemon`, `kb_iomatrix`, `edit`, `companion`, `power`, `shot`, `usbmode`, `i2c_watch`, `iconcache`, `execbench`, `reboot download`, `/dev/shot0`, `/dev/logic0`, `/dev/sdctl`, `/dev/companion<N>`, `/dev/ledstrip<N>`.
+
 ## Waiting on the owner
 
 Specs merge on green CI and their hardware runs are done together. M = CardPuter, T = T-Embed. Each line is one open check, marked headless (a script over serial) or owner (a person at the board), and links the detail row.
@@ -120,12 +145,11 @@ CardPuter, T-Embed and M5Stack Core:
 - headless: **SHELL-RUN-01** AC14 `tests/board/shell-run-01.yaml`, AC15 lookup time, AC16 RAM per job, AC17 telnet session end and LEG-37 boots ([row](project/roadmap/board-runs-pending.md)).
 
 CardPuter and T-Embed:
-- headless: **LINUX-05A** `tests/board/linux-05a-hardware.yaml` and the per-board `linux-05a-hardware-<board>.yaml` on the CardPuter, the T-Embed and the M5 Core, reads only; the Guition when on the bench ([row](project/roadmap/board-runs-pending.md)).
-- headless: **TELNET-LOGIN-01** AC10 `tests/board/telnet-login-01.yaml`, then `tests/board/telnet_login_01_pc.py BOARD_ADDRESS` from the bench PC, then `telnet-login-01-after.yaml`, on a WiFi board with the `cardputer-net` image ([row](project/roadmap/board-runs-pending.md)).
 - headless: **LINUX-03** `tests/board/linux-03-daemons.yaml` on the CardPuter, T-Embed and M5 Core with 3 cold boots each, the orchestrator's run; owner: the `kb_iomatrix` FN check on the CardPuter ([row](project/roadmap/board-runs-pending.md)).
 
 - headless: **HAL-LL-01** LL-1, the PWM on `ledc_ll`: the register comparison of both backends on the CardPuter and the Guition, then 3 boots of the shipped image on each board ([row](project/roadmap/board-runs-pending.md)).
 - headless: **NET-RAM-01** AC17-AC21 ledger runs, **NET-RAM-02** AC15-AC21 teardown figures ([row](project/roadmap/board-runs-pending.md)).
+- owner: **TELNET-LOGIN-01** `passwd` typed by hand on the USB shell ([row](project/roadmap/board-runs-pending.md)).
 - owner: **NET-SVC-01** AC35, WPA3 and the mixed modes with a phone, turning the AP off (WPA2 passed 2026-12-24) ([row](project/roadmap/board-runs-pending.md)).
 - headless: **Phase 28.5** release profiles, boot-stack margin ([row](project/roadmap/board-runs-pending.md)).
 - headless + owner: **EDIT-01** the rest of AC19-AC21 ([row](project/roadmap/board-runs-pending.md)).

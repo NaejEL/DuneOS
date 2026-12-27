@@ -1,63 +1,55 @@
 /*
- * Heap regions for the calibration build: one row per heap the ESP-IDF allocator manages, from
- * its own walk. The walk holds the allocator's lock, so the callback only adds up numbers into
- * the caller's array.
+ * Heap regions for the calibration build: one row per region, from the heap's own walk, with what the same blocks
+ * would cost under ESP-IDF 6.1.1's allocator, which this heap replaced. The walk holds the region's lock, so the
+ * callback only adds up numbers.
  */
 #include "duneos/hal_heap.h"
-#include "duneos/hal_heap_map.h"
 
 #include "esp_heap_caps.h"
-#include "heap_memory_layout.h"
 
-typedef struct {
-    hal_heap_region_t *out;
-    size_t             max;
-    size_t             n;
-    bool               more;
-} walk_t;
+#include "duneos/dheap_regions.h"
 
-static uint32_t caps_of(intptr_t start)
+/* components/heap/tlsf/tlsf.c, control_construct(): 8, 16 or 32 classes per doubling by the size of the region. */
+static uint32_t idf_classes_log2(size_t region)
 {
-    uint32_t added = hal_heap_map_added_caps((uintptr_t)start);
-    if (added) return added;
-    for (size_t i = 0; i < soc_memory_region_count; i++) {
-        const soc_memory_region_t *r = &soc_memory_regions[i];
-        if (start >= r->start && (size_t)(start - r->start) < r->size)
-        {
-            uint32_t caps = 0;
-            for (size_t p = 0; p < sizeof(soc_memory_types[0].caps) / sizeof(soc_memory_types[0].caps[0]); p++)
-                caps |= soc_memory_types[r->type].caps[p];
-            return caps;
-        }
-    }
-    return 0;
+    return region <= 16u * 1024u ? 3u : region <= 256u * 1024u ? 4u : 5u;
 }
 
-static bool on_block(walker_heap_into_t heap, walker_block_info_t block, void *user)
+static size_t idf_table(size_t region)
 {
-    walk_t *w = user;
-    hal_heap_region_t *r = NULL;
-    for (size_t i = 0; i < w->n; i++)
-        if (w->out[i].start == (uintptr_t)heap.start) r = &w->out[i];
-    if (!r) {
-        if (w->n == w->max) {
-            w->more = true;
-            return false;
-        }
-        r = &w->out[w->n++];
-        r->start = (uintptr_t)heap.start;
-        r->size = (size_t)(heap.end - heap.start);
-        r->free = r->largest = 0;
-        r->caps = caps_of(heap.start);
-    }
-    if (!block.used) {
-        r->free += block.size;
-        if (block.size > r->largest) r->largest = block.size;
-    }
+    const size_t control = 36u, heap = 20u;             /* sizeof(control_t), sizeof(heap_t) */
+    uint32_t classes = idf_classes_log2(region);
+    size_t rows = (32u - (uint32_t)__builtin_clz((unsigned)region)) - (classes + 2u) + 1u;
+    return heap + control + rows * 4u + rows * (4u << classes);
+}
+
+/* mapping_search() rounds a size up to its class, and the block is cut there. */
+static size_t idf_block(size_t size, size_t region)
+{
+    uint32_t classes = idf_classes_log2(region);
+    if (size < (4u << classes)) return size;
+    size_t step = (size_t)1 << (31u - (uint32_t)__builtin_clz((unsigned)size) - classes);
+    return (size + step - 1u) & ~(step - 1u);
+}
+
+static bool on_block(void *p, size_t size, bool used, void *arg)
+{
+    (void)p;
+    hal_heap_region_t *r = arg;
+    if (used) r->idf_rounding += idf_block(size, r->size) - size;
     return true;
 }
 
-/* The allocator's own hook (CONFIG_HEAP_USE_HOOKS, set by the probe overlay only): it runs inside
+static void look(const dheap_t *h, uintptr_t start, uintptr_t end, uint32_t caps, void *arg)
+{
+    hal_heap_region_t *r = arg;
+    *r = (hal_heap_region_t){ .start = start, .size = end - start, .free = dheap_free_bytes(h),
+                              .largest = dheap_largest(h), .caps = caps, .table = dheap_table_bytes(h),
+                              .idf_table = idf_table(end - start) };
+    dheap_walk(h, on_block, r);
+}
+
+/* The heap's hook (CONFIG_HEAP_USE_HOOKS, set by the probe overlay only): it runs inside
  * every allocation, so it only keeps a maximum. */
 static volatile size_t s_largest_alloc;
 
@@ -76,7 +68,11 @@ size_t hal_heap_largest_alloc_take(void)
 
 size_t hal_heap_regions(hal_heap_region_t *out, size_t max)
 {
-    walk_t w = { .out = out, .max = max, .n = 0, .more = false };
-    heap_caps_walk_all(on_block, &w);
-    return w.more ? max + 1 : w.n;
+    size_t n = 0;
+    hal_heap_region_t r;
+    while (dheap_regions_look((unsigned)n, look, &r)) {
+        if (n == max) return max + 1;
+        out[n++] = r;
+    }
+    return n;
 }

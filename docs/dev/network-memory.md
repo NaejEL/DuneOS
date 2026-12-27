@@ -84,7 +84,7 @@ code, and `wpa_supplicant` (7876 B) is the one resident that runs from the overf
 size` places the boot set in launch order with the same rule and fails a scenario in which an app finds
 neither range.
 
-The gate's overflow row adds the exec margin (4356 B on the M5 Core: the biggest command that loads later, `wpa_migrate`) to what the resident
+The gate's overflow row adds what a command that loads later needs (on the M5 Core `wpa_migrate`, at its built size) to what the resident
 apps hold, so it reads more than the resident apps keep there at rest; the idle free-RAM target counts
 only the resident part.
 

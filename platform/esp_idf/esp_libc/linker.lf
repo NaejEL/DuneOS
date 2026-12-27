@@ -1,5 +1,7 @@
 # abort, assert and the atomics answer while a flash write has the caches off. The string functions are in the chip's
-# ROM, except on an ESP32 with PSRAM, whose ROM lacks the fix for its caches: there they are in internal RAM.
+# ROM, with two exceptions, which are in internal RAM: an ESP32 with PSRAM, whose ROM lacks the fix for its caches, and
+# seven functions on RISC-V, where ESP-IDF leaves the ROM's aside (slow on a misaligned address). A flash read copies
+# with memcpy while the caches are off. dbt refuses an image that has one of them in the flash (tools/dbt/cachecheck.py).
 [mapping:esp_libc]
 archive: libesp_libc.a
 entries:
@@ -24,6 +26,14 @@ entries:
         setjmp (noflash)
         memchr (noflash)
         memmove (noflash)
+    if IDF_TARGET_ARCH_RISCV = y:
+        memcpy-asm (noflash)
+        memmove (noflash)
+        memcmp (noflash)
+        strcpy (noflash)
+        strncpy (noflash)
+        strcmp (noflash)
+        strncmp (noflash)
 
 [mapping:gcc]
 archive: libgcc.a

@@ -40,10 +40,7 @@
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
 #include "drv_usb_cdc_priv.h"
 #include "duneos/usb_boot_mode.h"
-#ifdef DUNEOS_USB_OTG_PHY
-#include "driver/usb_serial_jtag.h"
-#include "driver/usb_serial_jtag_vfs.h"
-#endif
+#include "duneos/hal_usj.h"
 #include "esp_attr.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
@@ -497,20 +494,13 @@ bool drv_usb_boot_wants_tinyusb(void)
     return mode == DUNEOS_USB_BOOT_MODE_A;
 }
 
-/* On the P4 mode B has a shell: USB-Serial-JTAG on PHY 0, its driver behind /dev/secondary
+/* On the P4 mode B has a shell: USB-Serial-JTAG on PHY 0, behind /dev/secondary
  * (the secondary console ESP-IDF registers; jtag_shell opens it). */
 void drv_usb_mode_b_console(void)
 {
 #ifdef DUNEOS_USB_OTG_PHY
-    usb_serial_jtag_driver_config_t cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-    esp_err_t err = usb_serial_jtag_driver_install(&cfg);
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        klog_e(TAG, "usb_serial_jtag_driver_install: %s", esp_err_to_name(err));
-        return;
-    }
-    usb_serial_jtag_vfs_use_driver();
-    usb_serial_jtag_vfs_set_rx_line_endings(ESP_LINE_ENDINGS_CR);
-    usb_serial_jtag_vfs_set_tx_line_endings(ESP_LINE_ENDINGS_CRLF);
+    int rc = duneos_hal_usj_open();
+    if (rc != 0) klog_e(TAG, "USB-Serial-JTAG: %d", rc);
 #endif
     klog_w(TAG, "USB mode B (USB-Serial-JTAG): %s", mode_b_reason_text(s_mode_b_reason));
 #if defined(CONFIG_DUNEOS_USB_COMMISSION) && defined(DUNEOS_USB_OTG_PHY)

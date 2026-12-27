@@ -110,9 +110,8 @@ static int child_main(const char *mode)
     }
 #endif
     if (strcmp(mode, "div") == 0) {
-        volatile int zero = 0;
-        volatile int q = 1 / zero;
-        exit(q);
+        volatile int one = 1, zero = 0;     /* `1 / zero` with a constant is compiled to a comparison */
+        exit(one / zero);
     }
     if (strcmp(mode, "crash") == 0) {
         child_line();

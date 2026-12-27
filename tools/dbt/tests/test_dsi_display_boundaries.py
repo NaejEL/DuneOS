@@ -1,7 +1,7 @@
 """PORT-P4-03 — where the MIPI-DSI display code may reach the SDK.
 
 The kernel driver reaches ESP-IDF only through duneos/hal_*.h; the HAL and the
-driver never abort and map every ESP-IDF error to -errno (ADR 001); the pure units
+driver never abort and return no ESP-IDF error code (ADR 001); the pure units
 (lib/fb_xform, lib/st7701) include no SDK header; /dev/fb0's ABI is the one it was.
 """
 
@@ -11,6 +11,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DISPLAY_DIR = REPO_ROOT / "kernel" / "duneos_kernel" / "src" / "drivers" / "display"
 HAL_C = REPO_ROOT / "arch" / "riscv32" / "hal" / "hal_dsi_display.c"
+PPA_C = REPO_ROOT / "arch" / "riscv32" / "hal" / "ll_ppa.c"
 HAL_H = REPO_ROOT / "kernel" / "duneos_kernel" / "include" / "duneos" / "hal_dsi_display.h"
 DRIVER = DISPLAY_DIR / "drv_fb_dsi.c"
 UNITS = [REPO_ROOT / "lib" / "fb_xform" / "fb_xform.c",
@@ -42,7 +43,7 @@ def test_the_display_driver_directory_has_no_new_esp_idf_include():
 
 
 def test_neither_the_driver_nor_the_hal_aborts_or_checks_with_the_idf_macro():
-    for path in (DRIVER, HAL_C, HAL_H, *UNITS):
+    for path in (DRIVER, HAL_C, PPA_C, HAL_H, *UNITS):
         assert FORBIDDEN_CALL.findall(path.read_text(encoding="utf-8")) == [], path.name
 
 
@@ -52,11 +53,13 @@ def test_the_hal_header_names_no_esp_idf_type():
     assert FORBIDDEN_INCLUDE.findall(text) == []
 
 
-def test_the_hal_maps_every_esp_error_to_an_errno():
-    text = HAL_C.read_text(encoding="utf-8")
-    assert "errno_of(" in text
-    assert not re.search(r"return\s+ESP_(OK|FAIL|ERR_\w+)", text)
-    assert not re.search(r"\besp_err_t\s+\w+\s*\(", text.replace("static int errno_of", ""))
+def test_no_function_of_the_hal_returns_an_esp_error():
+    """The values themselves: test_whatever_fails_nothing_is_kept and test_a_rotation in
+    tests/host/test_hal_ll_dsi.c refuse each thing the display asks for, one at a time."""
+    for path in (HAL_C, PPA_C):
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"return\s+ESP_(OK|FAIL|ERR_\w+)", text), path.name
+        assert not re.search(r"\besp_err_t\s+\w+\s*\(", text), path.name
 
 
 def test_the_pure_units_include_no_sdk_header():
@@ -85,6 +88,8 @@ def test_the_fb_ioctl_abi_is_the_one_apps_were_built_against():
 
 
 def test_rotation_zero_flips_between_the_controllers_two_buffers_without_tearing():
+    """The driver's half. The HAL's, a swap at a frame's end and no copy, runs in
+    test_a_swap_is_at_a_frames_edge of tests/host/test_hal_ll_dsi.c."""
     text = DRIVER.read_text(encoding="utf-8")
     init = text[text.index("static int fb_init(void)"):text.index("static void present_software")]
     assert "s_direct = DUNEOS_DISPLAY_ROTATION == 0;" in init
@@ -101,5 +106,3 @@ def test_rotation_zero_flips_between_the_controllers_two_buffers_without_tearing
     assert write.index("flip_settle(") < write.index("memcpy(")
     present = text[text.index("static void present(uint16_t"):text.index("static int fb_open")]
     assert present.index("if (s_direct)") < present.index("duneos_hal_dsi_rotate")
-    hal = HAL_C.read_text(encoding="utf-8")
-    assert "esp_lcd_panel_draw_bitmap(" in hal and "FLIP_FRAMES" in hal
