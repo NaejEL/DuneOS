@@ -20,6 +20,9 @@ set(LL_ANALOG_NAMES
 set(LL_RTC_INTR_NAMES
     rtc_isr_register rtc_isr_deregister rtc_isr_noniram_disable rtc_isr_noniram_enable)
 
+# arch/riscv32/hal/ll_ldo.c, the ESP32-P4 only
+set(LL_LDO_NAMES esp_ldo_acquire_channel esp_ldo_release_channel esp_ldo_channel_adjust_voltage esp_ldo_dump)
+
 # hal_gpio.c and hal_gpio_names.c
 set(LL_GPIO_NAMES
     gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove gpio_config gpio_config_as_analog

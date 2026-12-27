@@ -329,3 +329,5 @@ test_hal_ll_rtc_intr
 analog_stage/
 test_hal_ll_dsi
 dsi_stage/
+test_hal_ll_ldo
+ldo_stage/

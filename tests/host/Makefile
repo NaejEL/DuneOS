@@ -187,6 +187,14 @@ $(DSI_STAGE): dsi_stage/%: $(ROOT)/arch/riscv32/hal/%
 test_hal_ll_dsi: test_hal_ll_dsi.c $(DSI_STAGE) $(wildcard fake_dsi/*.h fake_dsi/*/*.h) tassert.h
 	$(CC) $(CFLAGS) -no-pie -fno-pie -Ifake_dsi -Idsi_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_dsi.c -o $@
 
+# The ESP32-P4's own supply outputs (ll_ldo.c)
+TESTS += test_hal_ll_ldo
+ldo_stage/ll_ldo.c: $(ROOT)/arch/riscv32/hal/ll_ldo.c
+	mkdir -p ldo_stage
+	cp $< $@
+test_hal_ll_ldo: test_hal_ll_ldo.c ldo_stage/ll_ldo.c $(wildcard fake_ldo/*.h fake_ldo/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_ldo -Ildo_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_ldo.c -o $@
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c

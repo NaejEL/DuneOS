@@ -74,7 +74,8 @@ if(CONFIG_DUNEOS_DRV_SPI)
 endif()
 
 # HAL-LL-01: ll_intr.c owns the CPUs' interrupt lines, ll_gates.c the peripherals' clock and reset gates,
-# ll_analog.c the analog bus, the SAR's power and the ADC units, ll_rtc_intr.c the RTC block's interrupt, for
+# ll_analog.c the analog bus, the SAR's power and the ADC units, ll_rtc_intr.c the RTC block's interrupt,
+# ll_ldo.c the ESP32-P4's supply outputs, for
 # DuneOS's drivers and for the ESP-IDF code still in the image, whose names the link sends to them
 # (ll_names.cmake). A name with no caller is sent to a __wrap_ nobody defines, so a new caller is a link error
 # and not a second owner. Comparison builds, never a
@@ -89,6 +90,10 @@ else()
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/ll_intr.c" "${_DUNEOS_PORTABLE_HAL}/ll_gates.c"
          "${_DUNEOS_PORTABLE_HAL}/ll_analog.c" "${_DUNEOS_PORTABLE_HAL}/ll_rtc_intr.c")
     list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_ANALOG_NAMES} ${LL_RTC_INTR_NAMES})
+    if(IDF_TARGET STREQUAL "esp32p4")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_ldo.c")
+        list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_LDO_NAMES})
+    endif()
     list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_intr_alloc esp_intr_alloc_intrstatus esp_intr_alloc_info esp_intr_free
          esp_intr_enable esp_intr_disable esp_intr_get_cpu esp_intr_noniram_disable esp_intr_noniram_enable
          esp_intr_enable_source esp_intr_disable_source esp_intr_dump)

@@ -32,6 +32,7 @@ SUITES["analog"] = ([HAL + "ll_analog.c"], "test_hal_ll_analog.c", [],
                     ["tests/host/fake_analog", KERNEL + "include"], ["-DCONFIG_IDF_TARGET_ESP32S3=1", "-pthread"])
 SUITES["analog-esp32"] = (*SUITES["analog"][:4], ["-DCONFIG_IDF_TARGET_ESP32=1", "-pthread"])
 SUITES["analog-p4"] = (*SUITES["analog"][:4], ["-DCONFIG_IDF_TARGET_ESP32P4=1", "-pthread"])
+SUITES["ldo"] = (["arch/riscv32/hal/ll_ldo.c"], "test_hal_ll_ldo.c", [], ["tests/host/fake_ldo", KERNEL + "include"], [])
 SUITES["rtc-intr"] = ([HAL + "ll_rtc_intr.c", HAL + "ll_intr.h"], "test_hal_ll_rtc_intr.c", [],
                       ["tests/host/fake_rtcintr", "tests/host/fake_intr", KERNEL + "include"], ["-pthread"])
 P4 = "arch/riscv32/hal/"
@@ -119,6 +120,8 @@ MUTATIONS = [
     ("the lanes' PLL takes an odd factor", "dsi", "ll_dsi_timing.h", "        if (m == 0 || (m & 1u))", "        if (m == 0 || !(m & 1u))"),
     ("the erratum looks at the unturned block", "dsi", "ll_ppa_fit.h", "    const bool turned = op->quarter_turns & 1u;", "    const bool turned = false;"),
     ("a stopped engine is not reset", "dsi", "ll_ppa.c", "                   (unsigned)s_events);\n            (void)channels_reset();\n", "                   (unsigned)s_events);\n"),
+    ("the first user that leaves cuts the supply", "ldo", "ll_ldo.c", "held && --s->users == 0", "held && --s->users < 200"),
+    ("two users of a supply that changes", "ldo", "ll_ldo.c", "!c->flags.adjustable && !s->adjustable && ", ""),
     ("mono recording takes the right slot", "i2s", "hal_i2s.c", "&from[SLOTS * i]", "&from[SLOTS * i + 1u]"),
 ]
 

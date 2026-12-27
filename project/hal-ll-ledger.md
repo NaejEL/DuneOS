@@ -519,6 +519,14 @@ libphy's names are ESP-IDF's `phy_override.c`, which calls the names answered he
 | A handler that leaves while it runs | - | its record is freed under it | waited for | - |
 | Events whose handlers are in the flash, during a write | mask | cut | cut | - |
 
+### Supply outputs of the ESP32-P4 (`ll_ldo.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| 4 outputs, 500 to 2700 mV or the input | yes | yes | yes | - |
+| Several users of one output at one voltage, or one that changes it | - | yes | the same rule | - |
+| Delays at power-on and off, bypass | yes | registers only | no | 5 each |
+
 ### MIPI-DSI display (`hal_dsi_display.c`, ESP32-P4)
 
 | Feature | Hardware | ESP-IDF | Ours | Missing, size |
@@ -535,7 +543,6 @@ libphy's names are ESP-IDF's `phy_override.c`, which calls the names answered he
 | Test pattern of the host | bars, checkers | yes | no | 10 |
 | Very low power state, tearing signal | yes | registers only; no | no | with PWR-03, 30 |
 | Vertical sync interrupt | revision 3 of the chip | yes | end of the DMA's frame, as ESP-IDF on revision 1 | 10, when a board has a revision 3 |
-| Supply of the PHY (LDO) | yes | yes | ESP-IDF's | see "What stays" |
 
 ### Pixel accelerator (`ll_ppa.c`, ESP32-P4)
 

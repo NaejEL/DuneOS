@@ -306,6 +306,7 @@ def test_the_lists_hold_every_name_and_ours_are_the_ones_defined():
     assert lists["LL_RTC_INTR_NAMES"] == RTC_INTR_PUBLIC == answered_in(RTC_INTR_OWNER)
     analog = answered_in(ANALOG_OWNER)
     assert len(analog) > 20 and analog < ANALOG_PUBLIC
+    assert lists["LL_LDO_NAMES"] == answered_in("arch/riscv32/hal/ll_ldo.c") | {"esp_ldo_dump"}
     assert lists["LL_GPIO_NAMES"] == answered_in(*GPIO_OWNERS)
     assert not lists["LL_GPIO_NAMES"] & lists["LL_GPIO_TRAPS"]
     assert lists["LL_GPIO_NAMES"] | lists["LL_GPIO_TRAPS"] == GPIO_PUBLIC
