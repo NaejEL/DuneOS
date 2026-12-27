@@ -242,10 +242,12 @@ static void t_timer(unsigned c)
     spin_us(20000u);
     CHECK(c, contract_timer_calls[c] == n + 1u);
 
+    /* The deadline that is replaced is far enough for the call that sets it: under an emulator on a loaded PC, a few
+     * accesses to a timer have taken more than three milliseconds. */
     n = contract_timer_calls[c];
-    dsched_port_timer_arm(dsched_port_now_us() + 3000u);
+    dsched_port_timer_arm(dsched_port_now_us() + 30000u);
     dsched_port_timer_arm(UINT64_MAX);
-    spin_us(12000u);
+    spin_us(45000u);
     CHECK(c, contract_timer_calls[c] == n);
 
     n = contract_timer_calls[c];
@@ -259,13 +261,13 @@ static void t_timer(unsigned c)
 
     n = contract_timer_calls[c];
     t0 = dsched_port_now_us();
-    dsched_port_timer_arm(t0 + 2000u);
-    dsched_port_timer_arm(t0 + 60000u);
-    spin_us(30000u);
+    dsched_port_timer_arm(t0 + 20000u);
+    dsched_port_timer_arm(t0 + 90000u);
+    spin_us(50000u);
     CHECK(c, contract_timer_calls[c] == n);
     wait_calls(c, n, 200000u);
     CHECK(c, contract_timer_calls[c] == n + 1u);
-    CHECK(c, contract_timer_at[c] >= t0 + 60000u);
+    CHECK(c, contract_timer_at[c] >= t0 + 90000u);
 
     spin_us(20000u);
     CHECK(c, contract_timer_calls[c] == n + 1u);
