@@ -337,6 +337,44 @@ config DUNEOS_NET
         A network link is built: the interface registry, the socket layer and
         the socket exports. Set by either link driver; never selected by hand.
 
+config DUNEOS_SOCKETS
+    int "Sockets open at once"
+    default 8
+    range 1 16
+    help
+        The size of lwIP's socket table. A socket costs its RAM when it is opened.
+
+config DUNEOS_TCP_SEGMENTS
+    int "TCP receive window (full segments of 1440 bytes)"
+    default 2
+    range 1 8
+    help
+        What a peer may send before the app has read it: more is faster over a
+        fast or distant link, and is RAM that each unread connection may hold.
+
+config DUNEOS_TCP_SEND_SEGMENTS
+    int "TCP send buffer (full segments of 1440 bytes)"
+    default 2
+    range 1 8
+
+config DUNEOS_TCPIP_STACK
+    int "Stack of the TCP/IP thread (bytes)"
+    default 3584
+    range 2048 8192
+
+config DUNEOS_AP_STATIONS
+    int "Stations the access point accepts"
+    default 4
+    range 1 8
+    help
+        The radio's limit and the leases of the DHCP server.
+
+config DUNEOS_NET_STATS
+    bool "lwIP's own counters"
+    default n
+    help
+        For the calibration build that publishes /run/lwipstats; no image ships it.
+
 config DUNEOS_DRV_WIFI
     bool "WiFi STA helper functions (duneos_wifi_* ABI symbols)"
     default n

@@ -34,10 +34,12 @@ LWIP_INCLUDERS = (
     "kernel/duneos_kernel/include/duneos/vfs_socket.h",
     "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c",
     "kernel/duneos_kernel/src/symbols.c",
-    # lwIP's operating system layer over the OSAL.
-    "kernel/duneos_kernel/src/drivers/net/lwip_sys_arch.c",
-    "arch/*/hal/hal_lwip*.c",
-    "arch/*/hal/lwip_start*.c",
+    # What DuneOS adds to lwIP or replaces in it.
+    "kernel/duneos_kernel/src/drivers/net/lwip_*.c",
+    "kernel/duneos_kernel/src/drivers/net/dhcp_server.c",
+    "kernel/duneos_kernel/include/duneos/lwip_hooks.h",
+    # The POSIX names ESP-IDF's components include.
+    "platform/esp_idf/lwip/include/netinet/*.h",
 )
 
 # `\bdhcps_` and not `dhcps_`: the seam's own names (`hal_lwip_dhcps_start`) are the
@@ -151,13 +153,8 @@ def test_the_socket_bridge_is_the_one_caller_of_the_lwip_socket_calls(tree):
     assert socket_call_violations(tree) == []
 
 
-def test_lwip_runs_on_the_osal_and_not_on_the_sdks_port():
-    """ESP-IDF's sys_arch.c calls FreeRTOS, and its sys_init() registers the sockets with esp_vfs:
-    it leaves the library, and what replaces it knows no RTOS."""
-    cmake = _strip_cmake(_git("show", ":platform/esp_idf/duneos_entry/CMakeLists.txt"))
-    assert re.search(r"list\(FILTER \w+ EXCLUDE REGEX \"port/freertos/sys_arch", cmake)
-    assert re.search(r"target_include_directories\(\$\{duneos_lwip_lib\} BEFORE PUBLIC\s+"
-                     r'"[^"]+/include/duneos/backend/lwip"', cmake)
+def test_lwip_runs_on_the_osal():
+    """Its operating system layer knows no RTOS and no SDK."""
     for path in ("kernel/duneos_kernel/src/drivers/net/lwip_sys_arch.c",
                  "kernel/duneos_kernel/include/duneos/backend/lwip/arch/sys_arch.h"):
         code = _strip_c(_git("show", f":{path}"))
@@ -184,29 +181,10 @@ def test_the_registers_userspace_face_is_not_an_includer():
 
 def test_an_allowed_or_commented_include_is_not_flagged():
     files = {"kernel/duneos_kernel/src/vfs/vfs_socket.c": '#include "lwip/api.h"\n',
-             "arch/xtensa_esp32s3/hal/hal_lwip_stack.c": '#include "lwip/tcpip.h"\n',
+             "kernel/duneos_kernel/src/drivers/net/lwip_stack.c": '#include "lwip/tcpip.h"\n',
              "kernel/duneos_kernel/src/foo.c": '/* #include "lwip/sockets.h" */\n'
                                                '// #include "lwip/x.h"\n'}
     assert lwip_include_violations(files) == []
-
-
-def dhcpserver_include_violations(files: dict[str, str]) -> list[str]:
-    return [path for path, text in files.items()
-            if path.endswith(SOURCE_SUFFIXES)
-            and not fnmatch.fnmatchcase(path, "arch/*/hal/*.c")
-            and DHCPSERVER_INCLUDE.search(_strip_c(text))]
-
-
-def test_only_the_arch_hal_includes_the_dhcp_server(tree):
-    assert any(DHCPSERVER_INCLUDE.search(_strip_c(t)) for t in tree.values())
-    assert dhcpserver_include_violations(tree) == []
-
-
-def test_a_stray_dhcpserver_include_is_caught():
-    files = {"kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c": '#include "dhcpserver/dhcpserver.h"\n',
-             "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c": '#include "dhcpserver/dhcpserver.h"\n'}
-    assert dhcpserver_include_violations(files) == [
-        "kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c"]
 
 
 def test_the_dhcp_seam_names_are_not_the_forbidden_identifiers():

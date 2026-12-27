@@ -6,7 +6,7 @@
 
 # lwIP statistics. LWIP_STATS turns on the memp, mem and pbuf counters (lwIP's MEMP_STATS and
 # MEM_STATS default to it), which cross-check the per-unit figures of the ledger.
-CONFIG_LWIP_STATS=y
+CONFIG_DUNEOS_NET_STATS=y
 
 # One klog line per heap region at kernel-ready and once the boot set is launched
 # (kernel/duneos_boot, duneos/heap_regions.h).

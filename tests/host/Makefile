@@ -650,6 +650,23 @@ test_lwip_sys_arch: test_lwip_sys_arch.c $(KSRC)/drivers/net/lwip_sys_arch.c $(O
 	$(CC) $(CFLAGS) -pthread -Ilwip_port -I$(KINC)/duneos/backend/lwip -I$(KINC) test_lwip_sys_arch.c \
 	    $(KSRC)/drivers/net/lwip_sys_arch.c $(OSAL_SRC) -o $@
 
+# The whole network stack: third_party/lwip with the kernel's configuration and the files that replace
+# parts of it, on the pthread backend. The Kconfig values come from the kernel's Kconfig itself.
+LWIP_DIR   := $(ROOT)/third_party/lwip/src
+LWIP_BUILD := build_lwip
+LWIP_ALL   := $(filter-out %/memp.c %/acd.c,$(wildcard $(LWIP_DIR)/api/*.c $(LWIP_DIR)/core/*.c \
+              $(LWIP_DIR)/core/ipv4/*.c)) $(LWIP_DIR)/netif/ethernet.c
+LWIP_OURS  := $(wildcard $(KSRC)/drivers/net/lwip_*.c) $(KSRC)/drivers/net/dhcp_server.c $(ROOT)/lib/sha256/sha256.c
+LWIP_INC   := -I$(LWIP_BUILD) -I$(KINC)/duneos/backend/lwip -I$(LWIP_DIR)/include -I$(KINC) -I$(ROOT)/lib/sha256/include
+$(LWIP_BUILD)/sdkconfig.h: $(ROOT)/kernel/duneos_kernel/Kconfig
+	@mkdir -p $(LWIP_BUILD)
+	awk '/^config /{n=$$2} /^ +default [0-9]+$$/{if (n ~ /^DUNEOS_(SOCKETS|TCP.*|AP_STATIONS)$$/) \
+	    print "#define CONFIG_" n " " $$2; n=""}' $< > $@
+TESTS += test_lwip_stack
+test_lwip_stack: test_lwip_stack.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) $(LWIP_BUILD)/sdkconfig.h \
+                 $(wildcard $(KINC)/duneos/backend/lwip/*.h $(KINC)/duneos/backend/lwip/arch/*.h) tassert.h
+	$(CC) $(CFLAGS) -pthread $(LWIP_INC) -I. test_lwip_stack.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) -o $@
+
 # NET-CORE-02a: the Ethernet driver from the shipped source over a fake HAL (stubs/hal_eth_fake.c).
 HAL_ETH_FAKE := stubs/hal_eth_fake.c stubs/hal_eth_fake.h $(KINC)/duneos/hal_eth.h
 TESTS += test_drv_eth
@@ -667,7 +684,7 @@ test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.
 	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
 	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_netdev_stack_start test_lwip_sys_arch test_drv_eth test_eth_netif
+all: test_netdev_stack_start test_lwip_sys_arch test_lwip_stack test_drv_eth test_eth_netif
 
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.
@@ -676,14 +693,13 @@ test_netdev_layout: test_netdev_layout.c $(ROOT)/sdk/net/include/posix/net/if.h 
                     $(KINC)/duneos/net.h $(KINC)/duneos/socket.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include/posix -I$(KINC) test_netdev_layout.c -o $@
 
-# NET-CORE-01: the shipped ESP-IDF DHCP-server glue against a stub dhcpserver and the simulated
-# TCP/IP thread: one server per interface, no caller memory handed to lwIP, an abandoned request.
-test_lwip_dhcps: test_lwip_dhcps.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c \
-                 $(KINC)/duneos/hal_lwip.h stubs/dhcpserver/dhcpserver.h \
-                 stubs/dhcpserver/dhcpserver_options.h $(NETDEV_DEPS) $(OSAL_SRC) tassert.h
-	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -DHAL_LWIP_CALL_TIMEOUT_MS=150 \
+# NET-CORE-01: the shipped calls to the DHCP server against a stand-in and the simulated TCP/IP thread.
+TESTS += test_lwip_dhcps
+test_lwip_dhcps: test_lwip_dhcps.c $(KSRC)/drivers/net/lwip_dhcps.c $(KSRC)/drivers/net/dhcp_server.h \
+                 $(KINC)/duneos/hal_lwip.h $(NETDEV_DEPS) $(OSAL_SRC) tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) -I$(KSRC)/drivers/net -DHAL_LWIP_CALL_TIMEOUT_MS=150 \
 	    -DHAL_LWIP_SLOT_WAIT_MS=40 test_lwip_dhcps.c \
-	    $(ROOT)/arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c $(LWIP_SIM) $(OSAL_SRC) -o $@
+	    $(KSRC)/drivers/net/lwip_dhcps.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 
 # NET-CORE-01: ifconfig's pure formatting unit, compiled as shipped.
 test_netdev_ifconfig: test_netdev_ifconfig.c $(ROOT)/apps/system/bin/ifconfig/ifconfig_fmt.c \

@@ -55,7 +55,7 @@ def block_of(text, cond):
 # ---- AC2: the IDF start looks before it starts ----------------------------------------------
 
 def test_hal_lwip_start_returns_before_tcpip_init_when_a_thread_runs():
-    src = indexed("arch/xtensa_esp32s3/hal/lwip_start_idf.c")
+    src = indexed(f"{KERNEL}/src/drivers/net/lwip_start.c")
     body = src[src.index("int hal_lwip_start(void)"):]
     check = body.index("sys_thread_tcpip(LWIP_CORE_IS_TCPIP_INITIALIZED)")
     assert "return 0" in body[check:check + 120]
@@ -69,16 +69,10 @@ def test_the_registry_serialises_its_stack_start():
     assert start.count("hal_lwip_start()") == 1
 
 
-def test_the_lwip_start_hal_is_built_under_the_symbol_that_builds_netdev():
-    for arch, prefix in (("arch/xtensa_esp32s3/arch.cmake", "${CMAKE_CURRENT_LIST_DIR}/hal"),
-                         ("arch/riscv32/arch.cmake", "${_DUNEOS_PORTABLE_HAL}")):
-        text = indexed(arch)
-        net = block_of(text, "CONFIG_DUNEOS_NET")
-        for name in ("lwip_start_idf.c", "hal_lwip_dhcps.c"):
-            assert f"{prefix}/{name}" in net, (arch, name)
-        wifi = block_of(text, "CONFIG_DUNEOS_DRV_WIFI")
-        for name in ("lwip_start_idf.c", "hal_lwip_dhcps.c"):
-            assert name not in wifi, (arch, name)
+def test_the_lwip_start_is_built_under_the_symbol_that_builds_netdev():
+    net = block_of(indexed(f"{KERNEL}/sources.cmake"), "CONFIG_DUNEOS_NET")
+    for name in ("lwip_start.c", "lwip_dhcps.c", "lwip_sys_arch.c"):
+        assert f"src/drivers/net/{name}" in net, name
 
 
 # ---- AC4: the any-link condition -------------------------------------------------------------

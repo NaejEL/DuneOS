@@ -536,7 +536,7 @@ static osal_sem_t sem_create(uint32_t max_count, uint32_t initial_count)
     if (max_count == 0 || initial_count > max_count) {
         return NULL;
     }
-    osal_host_sem_t *s = malloc(sizeof(*s));
+    osal_host_sem_t *s = malloc(sizeof(osal_static_sem_t));    /* one handle, one size: osal.h */
     if (s && !sem_init(s, max_count, initial_count)) {
         free(s);
         s = NULL;

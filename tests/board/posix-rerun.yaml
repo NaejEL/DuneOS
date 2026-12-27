@@ -7,7 +7,7 @@
 # The spawn figures are the byte-exact MemFreeBytes of /proc/meminfo (`free` rounds to kB).
 # posixts_spawn runs four times: the 3rd and 4th run each lose less than 64 B (a thread left running
 # at exit leaves through its own exit path, not by force: no `stopped by force` in the klog).
-# posixts_sockets is read again after a sleep over 2 x CONFIG_LWIP_TCP_MSL: sockets in TIME_WAIT return then.
+# posixts_sockets is read again after a sleep over 2 x lwIP's TCP_MSL: sockets in TIME_WAIT return then.
 description: Each suite app that kept memory in the first board run, twice, with free between the runs.
 steps:
   - kind: reboot

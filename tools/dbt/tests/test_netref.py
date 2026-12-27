@@ -1,6 +1,7 @@
 """The stock ESP-IDF reference takes its lwIP and WiFi tuning from DuneOS's own Kconfig."""
 
 import importlib.util
+import re
 import subprocess
 from pathlib import Path
 
@@ -35,13 +36,24 @@ def test_only_the_stack_keys_are_taken_and_the_board_fragment_wins():
 def test_duneos_defaults_reach_the_reference_unchanged():
     mod = _netref()
     out = mod.derive_kconfig(_index("sdkconfig.defaults"))
-    for line in ("CONFIG_LWIP_TCP_WND_DEFAULT=2880", "CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=8",
-                 "CONFIG_LWIP_MAX_SOCKETS=8"):
-        assert line in out.splitlines()
+    assert "CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=8" in out.splitlines()
 
 
-def test_the_reference_keeps_no_stack_tuning_of_its_own():
-    assert mod_keys(_index("tools/netref/sdkconfig.defaults")) == []
+def test_the_reference_has_the_tuning_of_our_lwip():
+    """ESP-IDF's names, DuneOS's values: the kernel's Kconfig and lwipopts.h."""
+    ref = dict(line.split("=", 1) for line in mod_keys(_index("tools/netref/sdkconfig.defaults")))
+    assert all(key.startswith("CONFIG_LWIP_") for key in ref)
+    kconfig = _index("kernel/duneos_kernel/Kconfig")
+    ours = {m[1]: int(m[2]) for m in re.finditer(r"^config (\w+)\n\s+int [^\n]+\n\s+default (\d+)$", kconfig, re.M)}
+    opts = _index("kernel/duneos_kernel/include/duneos/backend/lwip/lwipopts.h")
+    mss = int(re.search(r"#define TCP_MSS\s+(\d+)", opts)[1])
+    assert int(ref["CONFIG_LWIP_MAX_SOCKETS"]) == ours["DUNEOS_SOCKETS"]
+    assert int(ref["CONFIG_LWIP_TCP_WND_DEFAULT"]) == ours["DUNEOS_TCP_SEGMENTS"] * mss
+    assert int(ref["CONFIG_LWIP_TCP_SND_BUF_DEFAULT"]) == ours["DUNEOS_TCP_SEND_SEGMENTS"] * mss
+    assert int(ref["CONFIG_LWIP_DHCPS_MAX_STATION_NUM"]) == ours["DUNEOS_AP_STATIONS"]
+    for key, name in (("TCPIP_RECVMBOX", "TCPIP_MBOX"), ("TCP_RECVMBOX", "DEFAULT_TCP_RECVMBOX"),
+                      ("UDP_RECVMBOX", "DEFAULT_UDP_RECVMBOX")):
+        assert ref[f"CONFIG_LWIP_{key}_SIZE"] == re.search(rf"#define {name}_SIZE\s+(\d+)", opts)[1]
 
 
 def mod_keys(text: str) -> list[str]:

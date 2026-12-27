@@ -247,7 +247,7 @@ int hal_wifi_disconnect(void)
 #define AP_PSK_MAX  63
 /* A station the DHCP server cannot lease to is no use, so the radio admits no more
  * than the server serves: one Kconfig value sizes both. */
-#define AP_MAX_CONNECTIONS CONFIG_LWIP_DHCPS_MAX_STATION_NUM
+#define AP_MAX_CONNECTIONS CONFIG_DUNEOS_AP_STATIONS
 
 unsigned hal_wifi_ap_caps(void)
 {

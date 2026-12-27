@@ -16,3 +16,6 @@
 [submodule "third_party/tlsf"]
 	path = third_party/tlsf
 	url = https://github.com/mattconte/tlsf
+[submodule "third_party/lwip"]
+	path = third_party/lwip
+	url = https://github.com/lwip-tcpip/lwip.git

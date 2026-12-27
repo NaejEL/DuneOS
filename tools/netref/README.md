@@ -10,9 +10,9 @@ no saved network. The figures go in the "DuneOS against stock ESP-IDF" table of
 The console goes to the chip's USB-Serial/JTAG where it has one (the CardPuter) and to the UART
 otherwise (the Core), set by `console_defaults`.
 
-The lwIP, WiFi and netif Kconfig values are not copied by hand: `netref.py` takes the
-`CONFIG_LWIP_*`, `CONFIG_ESP_WIFI_*` and `CONFIG_ESP_NETIF*` lines of `sdkconfig.defaults` and of the
-board's generated `boards/<board>/sdkconfig.board`, so the two stacks differ in code, not in tuning.
+The two stacks differ in code, not in tuning. `netref.py` takes the `CONFIG_ESP_WIFI_*` lines of
+`sdkconfig.defaults` and of the board's generated `boards/<board>/sdkconfig.board`. The lwIP values are in
+`tools/netref/sdkconfig.defaults`, under ESP-IDF's names: DuneOS's own lwIP has no Kconfig of ESP-IDF's.
 Run `python3 tools/dbt.py bspgen <board>` first if the board's fragment is absent.
 
 ```text
