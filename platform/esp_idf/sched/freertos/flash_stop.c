@@ -18,7 +18,10 @@ extern volatile unsigned port_xSchedulerRunning[];
 /* The core that writes asks; the other one, and nobody else, turns ASKED into PARKED. */
 enum { RUN, ASKED, PARKED };
 
-#define ASK_US   200u     /* the other core parks within microseconds, unless it waits masked for this one to switch */
+/* The other core parks within microseconds, unless it waits masked for this one to switch, or runs in an emulator on a
+ * busy PC: the wait doubles at each refusal, so that both cases end. */
+#define ASK_US     200u
+#define ASK_MAX_US 20000u
 #define RETRY_US 200u
 
 static dsched_mutex_t s_lock;
@@ -53,7 +56,7 @@ void IRAM_ATTR dsched_xtensa_park(void)
 
 /* False when the other core did not answer: the request is withdrawn, to be made again after a switch, for which that
  * core may be waiting (the delete of a task that runs here). */
-static bool park_other(unsigned c)
+static bool park_other(unsigned c, uint32_t ask_us)
 {
     const unsigned other = 1u - c;
     if (port_xSchedulerRunning[other] == 0u) {
@@ -63,7 +66,7 @@ static bool park_other(unsigned c)
     __asm__ volatile("memw" : : : "memory");
     s_state = ASKED;
     dsched_port_ipi(other);
-    const uint64_t end = dsched_port_now_us() + ASK_US;
+    const uint64_t end = dsched_port_now_us() + ask_us;
     while (s_state != PARKED) {
         if (dsched_port_now_us() >= end && state_change(ASKED, RUN)) {
             return false;
@@ -96,10 +99,10 @@ static bool one_task(void)
  * core from the lock to the unlock. */
 static void __attribute__((noinline)) stop_others(void)
 {
-    while (!one_task()) {
+    for (uint32_t ask = ASK_US; !one_task(); ask = ask < ASK_MAX_US ? 2u * ask : ask) {
         dsched_xtensa_hold();
         if (dsched_mutex_lock(&s_lock, 0) == 0) {
-            if (park_other(xPortGetCoreID())) {
+            if (park_other(xPortGetCoreID(), ask)) {
                 break;
             }
             dsched_mutex_unlock(&s_lock);
