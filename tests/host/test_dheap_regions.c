@@ -309,6 +309,42 @@ static void two_threads(void)
     CHECK_INT(all.free, all.total);
 }
 
+/* Every region is full but for one hole, which has room for both threads at any time: each call takes it off its list
+ * and puts it back, and the other thread must not take that moment for a lack of memory. */
+#define HOLE 8192u
+static void *in_the_hole(void *arg)
+{
+    for (int i = 0; i < 400000; i++) {
+        void *p = dheap_regions_alloc(2000, 4, PLAIN);
+        if (!p) return arg;
+        dheap_regions_free(p);
+    }
+    return NULL;
+}
+
+static void one_hole(void)
+{
+    typedef struct held { struct held *next; } held_t;
+    held_t *full = NULL, *p;
+    void *hole = dheap_regions_alloc(HOLE, 4, PLAIN);
+    for (size_t n = DHEAP_MIN << 17; n >= DHEAP_MIN; n /= 2)
+        while ((p = dheap_regions_alloc(n, 4, PLAIN))) { p->next = full; full = p; }
+    CHECK(dheap_regions_alloc(DHEAP_MIN, 4, PLAIN) == NULL);
+    CHECK_INT(dheap_regions_free(hole), DHEAP_OK);
+    pthread_t t[2];
+    void *bad = NULL;
+    for (int i = 0; i < 2; i++) pthread_create(&t[i], NULL, in_the_hole, s_swap);
+    for (int i = 0; i < 2; i++) {
+        pthread_join(t[i], &bad);
+        CHECK(bad == NULL);
+    }
+    while (full) {
+        p = full->next;
+        CHECK_INT(dheap_regions_free(full), DHEAP_OK);
+        full = p;
+    }
+}
+
 /* ESP-IDF's PSRAM driver sets internal memory aside by giving a block of it back as a piece of its own. */
 static void nested(void)
 {
@@ -359,6 +395,7 @@ int main(void)
     }
     exhaustion();
     two_threads();
+    one_hole();
     CHECK_INT(dheap_regions_free((void *)(uintptr_t)(MAP_AT + 64)), DHEAP_NOT_A_BLOCK);
     CHECK_INT(dheap_regions_free(&early), DHEAP_NOT_A_BLOCK);
     nested();

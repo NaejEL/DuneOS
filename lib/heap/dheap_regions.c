@@ -64,12 +64,19 @@ void dheap_regions_late(void)
     }
 }
 
+/* A full region is passed over without its lock. A block another core has in hand for a moment is missed that way, so
+ * nothing is refused before every region was asked under its lock. */
 void *dheap_regions_alloc(size_t size, size_t align, uint32_t caps)
 {
     region_t *last = s_region + count();
-    for (unsigned level = 0; level < DHEAP_LEVELS; level++) {
+    bool skipped = false;
+    for (unsigned look = 0; look < (skipped ? 2u : 1u) * DHEAP_LEVELS; look++) {
         for (region_t *r = last; r-- > s_region;) {
-            if (!(r->level[level] & caps) || (r->caps & caps) != caps || !r->heap) continue;
+            if (!(r->level[look % DHEAP_LEVELS] & caps) || (r->caps & caps) != caps || !r->heap) continue;
+            if (look < DHEAP_LEVELS && !dheap_may_fit(r->heap, size)) {
+                skipped = true;
+                continue;
+            }
             uint32_t was = dheap_lock(&r->lock);
             void *p = dheap_alloc(r->heap, size, align);
             dheap_unlock(&r->lock, was);

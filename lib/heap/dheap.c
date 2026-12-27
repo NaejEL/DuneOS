@@ -59,11 +59,14 @@ ALWAYS uint32_t class_of(const dheap_t *h, uint32_t size)
     return c < h->classes ? c : h->classes - 1u;
 }
 
+/* dheap_may_fit() reads the map while another core changes it. */
+ALWAYS void map_write(dheap_t *h, uint32_t w, uint32_t bits) { __atomic_store_n(&h->map[w], bits, __ATOMIC_RELAXED); }
+
 /* The first class from `c` on that has a block; CLASSES when there is none. */
 ALWAYS uint32_t class_from(const dheap_t *h, uint32_t c)
 {
     for (uint32_t w = c / 32u, low = c % 32u; w < 2u; w++, low = 0) {
-        uint32_t m = h->map[w] >> low << low;
+        uint32_t m = __atomic_load_n(&h->map[w], __ATOMIC_RELAXED) >> low << low;
         if (m) return w * 32u + (uint32_t)__builtin_ctz(m);
     }
     return CLASSES;
@@ -123,7 +126,7 @@ static void put(dheap_t *h, uint32_t b, uint32_t size)
     *at(h, after(b, size)) |= PREV_FREE;
     if (first) at(h, first)[2] = b;
     h->list[c] = b;
-    h->map[c / 32u] |= 1u << (c % 32u);
+    map_write(h, c / 32u, h->map[c / 32u] | 1u << (c % 32u));
     pattern(h, b, size, false);
 }
 
@@ -139,7 +142,7 @@ static void take(dheap_t *h, uint32_t b)
     }
     uint32_t c = class_of(h, size_of(w[0]));
     h->list[c] = next;
-    if (!next) h->map[c / 32u] &= ~(1u << (c % 32u));
+    if (!next) map_write(h, c / 32u, h->map[c / 32u] & ~(1u << (c % 32u)));
 }
 
 /* Bytes to leave free in front of an aligned block inside `b`: none, or enough for a block. */
@@ -215,6 +218,11 @@ ALWAYS void lower(dheap_t *h, uint32_t bytes)
 {
     h->free_bytes -= bytes;
     if (h->free_bytes < h->min_free) h->min_free = h->free_bytes;
+}
+
+bool dheap_may_fit(const dheap_t *h, size_t size)
+{
+    return size <= h->end && class_from(h, class_of(h, round_up((uint32_t)size + TAIL))) != CLASSES;
 }
 
 void *dheap_alloc(dheap_t *h, size_t size, size_t align)

@@ -65,6 +65,10 @@ bool dheap_join(dheap_t *h, uintptr_t new_end);
 /* `align`: a power of two. NULL when no free block fits or `size` is 0. */
 void *dheap_alloc(dheap_t *h, size_t size, size_t align);
 
+/* Without the lock of the heap. False: there is no block of that size, or another core is in the middle of a call that
+ * has the only one off its list. dheap_alloc() has the last word. */
+bool dheap_may_fit(const dheap_t *h, size_t size);
+
 /* Changes nothing when it returns anything but DHEAP_OK. */
 dheap_error_t dheap_free(dheap_t *h, void *p);
 
