@@ -5,6 +5,10 @@ board:
   cpu: esp32s3
   # ESP32-S3FN8: 8MB embedded quad flash, NO external PSRAM
   flash_size_mb: 8
+  # source: Arduino's definition of the CardPuter starts it this way
+  flash_read: qio
+  optimize: size
+  asserts: short
   flash_mode: quad   # measured: GigaDevice GD25Q64, see below
   # console: none — disables the ESP-IDF early-boot serial console entirely.
   # This does NOT mean "no log output". DuneOS redirects all ESP_LOG* output to
