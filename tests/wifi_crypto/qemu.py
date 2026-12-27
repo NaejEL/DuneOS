@@ -46,21 +46,23 @@ def build(idf, out):
 
 
 def count(idf, out):
-    """The instructions of crypto_p256.c, compiled as in the kernel, and of hostap's SAE over it at each level board.yaml's
-    `optimize` may give the rest of the kernel, for one secret and another."""
+    """The instructions of crypto_p256.c and of hostap's SAE, compiled as in the kernel, for one secret and another; the
+    files around them at each level board.yaml's `optimize` may give."""
     _, tc, qemu = run_qemu.tools()
     base.prepare(out, 0, False)
     esp32 = Path(tc["cc"]).with_name(Path(tc["cc"]).name.replace("esp32s3", "esp32"))
     src = idf / "components/wpa_supplicant/src"
-    hostap = [src / f"{f}.c" for f in ("common/sae", "common/dragonfly", "crypto/sha1", "crypto/sha1-internal", "crypto/sha256",
+    sae = [src / f"common/{f}.c" for f in ("sae", "dragonfly")]
+    hostap = [src / f"{f}.c" for f in ("crypto/sha1", "crypto/sha1-internal", "crypto/sha256",
                                        "crypto/sha256-prf", "crypto/sha256-kdf", "crypto/dh_groups", "utils/wpabuf", "utils/common",
                                        "common/wpa_common", "common/ieee802_11_common")]
-    for name, cc, fast, level in [("ESP32-S3", tc["cc"], base.FAST, o) for o in ("-Og", "-Os", "-O2")] + \
-                                 [("ESP32", esp32, [], o) for o in ("-Og", "-Os", "-O2")]:
+    for name, cc, fast, level in [("ESP32-S3", tc["cc"], base.FAST, o) for o in ("-Og", "-O2")] + \
+                                 [("ESP32", esp32, [], o) for o in ("-Og", "-O2")]:
         flags = ["-std=gnu17", "-ffunction-sections", "-fdata-sections", "-mlongcalls", "-w",
                  *(f"-D{d}" for d in base.DEFINES), *base.includes(idf, out)]
         units = [(ROOT / base.OWN / "crypto_p256.c", ["-O2", *fast]), (HERE / "s3/bare_start.S", []),
-                 (HERE / "s3/bare_count.c", ["-Os", "-fno-builtin"]), *((f, [level]) for f in hostap),
+                 (HERE / "s3/bare_count.c", ["-Os", "-fno-builtin"]), *((f, ["-Os"]) for f in sae),
+                 *((f, [level]) for f in hostap),
                  (ROOT / base.OWN / "crypto_hash.c", [level]), (ROOT / base.OWN / "sha_soft.c", [level]),
                  (ROOT / "lib/sha256/sha256.c", [level])]
         elf = out / "count.elf"

@@ -83,6 +83,9 @@ if(CONFIG_IDF_TARGET_ESP32S3)
     set_source_files_properties(crypto_p256.c PROPERTIES
         COMPILE_DEFINITIONS "MUL64_IS_CONSTANT_TIME;P256M_USE_UINT64_ADDSUB=")
 endif()
+# hostap's SAE chooses between two values without a branch; at -O2 the compiler puts one back. Not so at -Os, whatever
+# the board's `optimize` (tests/wifi_crypto/run.py count).
+set_source_files_properties("${S}/src/common/sae.c" "${S}/src/common/dragonfly.c" PROPERTIES COMPILE_OPTIONS "-Os")
 idf_build_get_property(python PYTHON)
 add_custom_command(TARGET ${COMPONENT_LIB} POST_BUILD
     COMMAND ${python} "${CMAKE_CURRENT_LIST_DIR}/check_constant_time.py" "${CMAKE_OBJDUMP}" "$<TARGET_FILE:${COMPONENT_LIB}>"
