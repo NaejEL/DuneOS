@@ -425,13 +425,20 @@ def _fetch_klog(session: Session, timeout: float) -> tuple[str, str]:
 
 
 def _fetch_previous(session: Session, timeout: float) -> tuple[str, str]:
-    """The same for the log of the boot before this one, "" when the board kept none."""
+    """The same for the log of the boot before this one. When the board has none any more, the
+    error says what it answered: this boot's lines take the place of that log one by one, and on a
+    CardPuter the last of it is gone some 6 s and three commands after the reboot."""
     command = f"cat {PSTORE_CONSOLE}"
     result = session.run(command, timeout)
     if result.outcome == "ok" and result.status == 0:
         return command, result.output
-    command, dump = _fetch_klog(session, timeout)
-    return command, klog_before(dump)
+    older, dump = _fetch_klog(session, timeout)
+    text = klog_before(dump)
+    if text:
+        return older, text
+    how = f"status {result.status}" if result.outcome == "ok" else result.outcome
+    raise ShellError(f"ERROR: no log of the boot before: `{command}` ended with {how}: "
+                     f"{result.output.strip()[-200:] or 'no text'}")
 
 
 def cmd_klog(args) -> None:

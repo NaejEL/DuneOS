@@ -79,9 +79,17 @@ def test_previous_reads_pstore_and_falls_back_on_the_marker(monkeypatch, tmp_pat
     code, out = _klog(monkeypatch, tmp_path, capsys, "--previous",
                       handler=_board([], {cat: missing, "klog": Reply(DUMP)}))
     assert (code, out) == (0, "[I] middle boot\n")
-    code, out = _klog(monkeypatch, tmp_path, capsys, "--previous",
-                      handler=_board([], {cat: missing, "dmesg -x": Reply("[    1.0] a\n")}))
-    assert (code, out) == (0, "")
+
+
+def test_previous_on_a_board_that_kept_none_says_what_the_board_answered():
+    class Board:
+        def run(self, command, timeout):
+            if command.startswith("cat "):
+                return shell.RunResult("cat: /sys/x: No such file or directory\n", 1, "ok")
+            return shell.RunResult("[    1.0] a\n", 0, "ok")
+
+    with pytest.raises(shell.ShellError, match=r"ended with status 1: cat: /sys/x: No such file"):
+        shell._fetch_previous(Board(), 5)
 
 
 def test_klog_this_boot_without_a_marker_is_the_whole_dump():
