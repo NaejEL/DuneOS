@@ -141,3 +141,9 @@ Clause 3 above describes the 6.0 numbering. In ESP-IDF 6.1 the console is opened
 ## Addendum 2026-12-25: Ctrl-C and the terminal
 
 fd 0 of a foreground child is routed to the owner's terminal inside the existing bodies of `duneos_read`, `api_read`, `duneos_fcntl`, `duneos_ioctl` and `select` (hook pointers, no new export); `O_NONBLOCK` on fd 0 is kept per child record. A `/dev/uart0` open by name goes through the terminal only while it is owned and a byte is queued or `ISIG`/`ICRNL` is set ([ADR 087](087-terminal-line-discipline.md)).
+
+## Addendum 2026-12-27: one reader of a socket at a time
+
+lwIP keeps what a read left over beside the socket and allows one reader. Two tasks in it at once, two threads of an app or a parent and a child that share the socket, free it under each other: lost data, and reads of freed memory on the kernel's heap. `vfs_socket.c` therefore gives a turn, one bit per socket, for `recv`, `recvfrom`, `recvmsg`, `read`, `MSG_PEEK`, `FIONREAD` and the look `select()` takes. The turn lives inside the kernel section of the call and never across a wait, so a stop cannot end a task that holds it. A reader that finds it taken waits as it does for data: `SO_RCVTIMEO` and a stop apply, and a non-blocking one gets `EAGAIN`. `accept()` has had its own turn before, and writes need none: lwIP's thread takes each one whole.
+
+Left open: an app that crashes inside lwIP's read, by a fault of the kernel or an overflow of its stack, keeps the turn. lwIP then keeps the socket too, and never gives its number to another. The addresses an app hands over are checked before the call, so a bad one does not lead there.

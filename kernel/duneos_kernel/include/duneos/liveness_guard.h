@@ -31,11 +31,13 @@
  * 250 ms, 500 ms for SDXC). A slower one fails the transfer with an I/O error. */
 #define DUNEOS_SD_CMD_TIMEOUT_MS 2000u
 
-/* One CDC TX queue + flush. tinyusb_cdcacm_write_flush runs with a zero timeout,
- * so it returns at once; only a wedged TinyUSB stack can hold it. A host stalling
+/* One CDC TX queue + flush. tud_cdc_write_flush returns at once; only a wedged TinyUSB stack can hold it. A host stalling
  * the IN endpoint is a normal condition that is not allowed to reboot the board,
  * hence the section starts after the write mutex is taken and the margin is wide. */
 #define DUNEOS_LIVENESS_CDC_FLUSH_MS 5000u
+
+/* One of TinyUSB's own locks, held for a copy of a few hundred bytes at most. */
+#define DUNEOS_LIVENESS_USB_LOCK_MS 5000u
 
 /* The test-only blocking hook (CONFIG_DUNEOS_LIVENESS_TEST_HOOK). */
 #define DUNEOS_LIVENESS_TEST_HOOK_MS 3000u

@@ -72,7 +72,8 @@ def pages_layout(release: dict, boards: list[str]) -> list[tuple[str, str]]:
     """`(release asset name, path under the site root)` for every board the
     release carries. A board with none of its assets is skipped; one with only
     some of them is an error. Releases published before RELEASE-04 carry the
-    SD zip as `-apps.zip`; it is served under the same `sd.zip` name."""
+    SD zip as `-apps.zip`; it is served under the same `sd.zip` name. The kernel's
+    ELF stays on the GitHub Release: the page has no use for it."""
     tag = release["tagName"]
     if _version_key(tag) is None:
         raise ReleaseError(f"release tag '{tag}' is not vX.Y.Z")
@@ -81,6 +82,7 @@ def pages_layout(release: dict, boards: list[str]) -> list[tuple[str, str]]:
     layout: list[tuple[str, str]] = []
     for board in boards:
         names = release_asset_names(board, version)
+        del names["elf"]
         legacy_sd = names["sd"][:-len("-sd.zip")] + "-apps.zip"
         if names["sd"] not in have and legacy_sd in have:
             names["sd"] = legacy_sd
