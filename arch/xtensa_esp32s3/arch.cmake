@@ -155,6 +155,13 @@ if(_hal_chip_idf OR _hal_chip_probe)
     message(WARNING "DUNEOS_HAL_CHIP: this is a comparison build, not a shipped image")
 endif()
 
+# The OTG controller and the connector it shares with USB-Serial-JTAG (hal_usb.h).
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_otg.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_dwc2.c")
+endif()
+
 # The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. The ESP-IDF code still in the image (the
 # AES of WiFi and TLS) reaches it through these names; every other gdma_*() entry point is
 # sent to a __wrap_ nobody defines, so new ESP-IDF code that wants one fails the link instead of
@@ -252,8 +259,8 @@ if(_hal_gpio_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_idf.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c" "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_names.c")
-    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
-    # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
+    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI,
+    # esp_hosted) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
     list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
     list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_config gpio_set_direction gpio_input_enable gpio_output_disable gpio_set_level gpio_get_level
          gpio_pullup_en gpio_pullup_dis gpio_pulldown_en gpio_pulldown_dis gpio_set_intr_type gpio_intr_enable
@@ -385,6 +392,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_uart        # hal/hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
+    esp_hal_usb         # hal/hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
     esp_hal_i2s         # hal/hal_i2s.c:21 (hal/i2s_ll.h, hal/i2s_periph.h)
     esp_hal_dma         # hal/ll_gdma.h:21 (hal/gdma_ll.h)

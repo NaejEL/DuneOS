@@ -54,8 +54,7 @@ def test_the_guition_gets_the_tinyusb_files_and_the_phy_define(regenerated_root)
     dest = regenerated_root / "boards" / GUITION
     lines = (dest / "sdkconfig.board").read_text(encoding="utf-8").splitlines()
     for line in ("CONFIG_ESP_CONSOLE_NONE=y", "CONFIG_DUNEOS_DRV_USB_MTP=y",
-                 "CONFIG_DUNEOS_DRV_USB_CDC=y", "CONFIG_TINYUSB_CDC_ENABLED=y",
-                 "CONFIG_TINYUSB_CDC_EP_BUFSIZE=64"):
+                 "CONFIG_DUNEOS_DRV_USB_CDC=y"):
         assert line in lines, line
     assert "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y" not in lines
     header = (dest / "board_config.h").read_text(encoding="utf-8")
@@ -150,6 +149,12 @@ def _as_the_base(lines: list[bytes]) -> list[bytes]:
     return text.replace(b"CONFIG_DUNEOS_DRV_IIO_ADC=y\n\n", b"").split(b"\n")
 
 
+def _without_esp_tinyusb(lines: list[bytes]) -> list[bytes]:
+    """The base generator also configured esp_tinyusb, a component no kernel builds any more."""
+    return [line.replace(b"TinyUSB \xe2\x80\x94 esp_tinyusb managed component", b"TinyUSB") for line in lines
+            if not line.startswith(b"CONFIG_TINYUSB_")]
+
+
 def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_path):
     base_bspgen = _base_tools(tmp_path / "base")
     checked = 0
@@ -174,6 +179,6 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
             a, b = now / fname, then / fname
             assert a.exists() == b.exists(), (name, fname)
             if a.exists():
-                assert _as_the_base(_undated(a)) == _undated(b), (name, fname)
+                assert _as_the_base(_undated(a)) == _without_esp_tinyusb(_undated(b)), (name, fname)
         checked += 1
     assert checked >= 8

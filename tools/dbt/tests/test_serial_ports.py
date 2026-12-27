@@ -531,9 +531,32 @@ def test_resolve_by_usb_path_without_a_board_lists_what_is_attached():
     assert "ttyS0" not in res.refusal
 
 
-def test_resolve_by_usb_path_ignores_a_rom_device_on_the_path():
+def test_a_shell_by_usb_path_ignores_a_rom_device_on_the_path():
     res = SP.resolve_usb([_at("/dev/ttyACM1", ROM, "3-4:1.0")], "3-4")
     assert res.refusal and res.device is None
+
+
+@pytest.mark.parametrize("ids, cls", [(ROM, SP.CLASS_ROM), (JTAG, SP.CLASS_JTAG), (CDC, SP.CLASS_CDC)])
+def test_a_flash_by_usb_path_takes_the_board_in_any_state(monkeypatch, ids, cls):
+    """`dbt reboot --download`, then the same --usb: the board is in its ROM by then."""
+    there = _at("/dev/ttyACM1", ids, "3-4.1:1.0")
+    monkeypatch.setattr(SP, "list_records", lambda: [_at("/dev/ttyACM0", ROM, "3-2:1.0"), there])
+    res = SP.resolve(None, "3-4.1")
+    assert res.refusal is None
+    assert (res.device, res.cls, res.record) == ("/dev/ttyACM1", cls, there)
+    if cls == SP.CLASS_ROM:
+        assert res.reset_args() == ["--before", "no-reset", "--after", "watchdog-reset"]
+
+
+def test_flash_kernel_by_usb_path_writes_to_a_board_in_its_rom(monkeypatch, tmp_path):
+    _ports(monkeypatch, tmp_path, [])
+    monkeypatch.setattr(SP, "list_records", lambda: [_at(ACM0, CDC, "3-2:1.0"), _at(ACM1, ROM, "3-4.1:1.0")])
+    rec = _Recorder()
+    _flash_kernel(monkeypatch, tmp_path, ["--usb", "3-4.1"], rec)
+    (write,) = rec.cmds
+    j = write.index("write_flash")
+    assert write[write.index("--port") + 1] == ACM1
+    assert write[j - 4:j] == ROM_FLAGS
 
 
 def test_ambiguous_refusal_suggests_usb_for_each_board():

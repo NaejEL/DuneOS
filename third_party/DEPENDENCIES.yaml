@@ -184,32 +184,6 @@ dependencies:
     port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
     switch: consumed unmodified, pinned with the blob
 
-  - name: tinyusb
-    class: E
-    upstream: https://github.com/espressif/idf-extra-components
-    component: espressif/tinyusb
-    version: 0.19.0~3
-    commit: null
-    license: MIT
-    notice: LICENSES/MIT.txt
-    patches: none
-    consumers: ["kernel/duneos_kernel/src/drivers/usb/**"]
-    port_layer: ["kernel/duneos_kernel/idf_component.yml", "dependencies.lock"]
-    switch: none; an SDK-managed component
-
-  - name: esp_tinyusb
-    class: E
-    upstream: https://github.com/espressif/idf-extra-components
-    component: espressif/esp_tinyusb
-    version: 2.2.0
-    commit: null
-    license: Apache-2.0
-    notice: LICENSES/Apache-2.0.txt
-    patches: none
-    consumers: ["kernel/duneos_kernel/src/drivers/usb/**"]
-    port_layer: ["kernel/duneos_kernel/idf_component.yml", "dependencies.lock"]
-    switch: none; an SDK-managed component
-
   - name: esp_hosted
     class: E
     upstream: https://github.com/espressif/esp-hosted-mcu
@@ -287,18 +261,18 @@ dependencies:
     port_layer: ["tools/dbt/toolchain/pico_sdk.py", "tools/dbt/toolchain/pins.yaml", "platform/pico_sdk/**", "arch/rp2350/**"]
     switch: fetched and pinned by dbt (release asset, sha256 in pins.yaml); only its register headers and clock set-up are used, never its spinlocks, mutexes, alarms, multicore, stdio, runtime or crt0
 
-  - name: tinyusb-hathach
+  - name: tinyusb
     class: A
     upstream: https://github.com/hathach/tinyusb
-    version: "0.18.0"
-    commit: 86ad6e56c1700e85f1c5678607a762cfe3aa2f47
+    version: "0.20.0"
+    commit: 3af1bec1a9161ee8dec29487831f7ac7ade9e189
     license: MIT
     notice: third_party/tinyusb/LICENSE
     patches: none
     path: third_party/tinyusb
-    consumers: ["platform/pico_sdk/**"]
-    port_layer: ["platform/pico_sdk/**"]
-    switch: vendored everywhere already (the commit pico-sdk 2.3.1 pins; the ESP-IDF boards use esp_tinyusb instead)
+    consumers: ["platform/pico_sdk/**", "kernel/duneos_kernel/src/drivers/usb/**", "arch/xtensa_esp32s3/hal/hal_usb_dwc2.c"]
+    port_layer: ["platform/pico_sdk/**", "kernel/duneos_kernel/src/drivers/usb/tusb/**", "arch/xtensa_esp32s3/hal/hal_usb_dwc2.c"]
+    switch: vendored everywhere already; newer than the commit pico-sdk 2.3.1 pins (0.18.0). 0.21.0 is out while its RP2040 driver takes pico-sdk's critical_section
 
   - name: tlsf
     class: A

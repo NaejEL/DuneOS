@@ -45,3 +45,11 @@ def test_a_header_without_exactly_one_stamp_is_refused():
 def test_only_the_header_is_masked():
     assert masked_output("sdkconfig.board", "CONFIG_X=y\n") == "CONFIG_X=y\n"
     assert masked_output("board_config.h", _header("2026-12-23 12:00 UTC")) == mask(_header("2026-12-23 12:00 UTC"))
+
+
+def test_only_esp_tinyusb_lines_leave_the_usb_section():
+    old = ("# USB OTG (TinyUSB — esp_tinyusb managed component)\nCONFIG_DUNEOS_DRV_USB_CDC=y\n"
+           "CONFIG_TINYUSB_CDC_ENABLED=y\nCONFIG_TINYUSB_CDC_EP_BUFSIZE=64\n\nCONFIG_X=y\n")
+    new = "# USB OTG (TinyUSB)\nCONFIG_DUNEOS_DRV_USB_CDC=y\n\nCONFIG_X=y\n"
+    assert masked_output("sdkconfig.board", old) == masked_output("sdkconfig.board", new) == new
+    assert masked_output("sdkconfig.board", old.replace("_CDC=y", "_CDC=n")) != new

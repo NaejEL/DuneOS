@@ -31,22 +31,6 @@ typedef enum { ESP_RST_WDT = 1 } esp_reset_reason_t;
 esp_reset_reason_t esp_reset_reason(void);
 esp_err_t esp_register_shutdown_handler(void (*fn)(void));
 void esp_rom_delay_us(uint32_t us);
-esp_err_t esp_efuse_mac_get_default(uint8_t *mac);
-
-typedef struct esp_timer *esp_timer_handle_t;
-typedef enum { ESP_TIMER_TASK } esp_timer_dispatch_t;
-typedef struct {
-    void (*callback)(void *);
-    void *arg;
-    esp_timer_dispatch_t dispatch_method;
-    const char *name;
-    bool skip_unhandled_events;
-} esp_timer_create_args_t;
-esp_err_t esp_timer_create(const esp_timer_create_args_t *a, esp_timer_handle_t *h);
-esp_err_t esp_timer_start_once(esp_timer_handle_t h, uint64_t us);
-esp_err_t esp_timer_start_periodic(esp_timer_handle_t h, uint64_t us);
-esp_err_t esp_timer_stop(esp_timer_handle_t h);
-int64_t esp_timer_get_time(void);
 
 typedef struct { int tx, rx; } usb_serial_jtag_driver_config_t;
 #define USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT() { 256, 256 }
@@ -56,51 +40,19 @@ void usb_serial_jtag_vfs_use_driver(void);
 void usb_serial_jtag_vfs_set_rx_line_endings(int e);
 void usb_serial_jtag_vfs_set_tx_line_endings(int e);
 
-typedef struct {
-    uint8_t bLength, bDescriptorType;
-    uint16_t bcdUSB;
-    uint8_t bDeviceClass, bDeviceSubClass, bDeviceProtocol, bMaxPacketSize0;
-    uint16_t idVendor, idProduct, bcdDevice;
-    uint8_t iManufacturer, iProduct, iSerialNumber, bNumConfigurations;
-} tusb_desc_device_t;
-enum {
-    TUSB_DESC_DEVICE = 1, TUSB_DESC_INTERFACE = 4, TUSB_DESC_ENDPOINT = 5, TUSB_CLASS_MISC = 0xEF,
-    MISC_SUBCLASS_COMMON = 2, MISC_PROTOCOL_IAD = 1, CFG_TUD_ENDPOINT0_SIZE = 64,
-    TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP = 32, TUSB_XFER_BULK = 2, TUSB_XFER_INTERRUPT = 3,
-    TUD_CONFIG_DESC_LEN = 9, TUD_CDC_DESC_LEN = 66,
-};
-#define U16_TO_U8S_LE(v) (uint8_t)(v), (uint8_t)((v) >> 8)
-#define TUD_CONFIG_DESCRIPTOR(n, itf, s, len, att, ma) n, itf, s, U16_TO_U8S_LE(len), att, ma
-#define TUD_CDC_DESCRIPTOR(itf, s, notif, nsz, out, in, sz) itf, s, notif, nsz, out, in, sz
+typedef struct { uint8_t bytes[18]; } tusb_desc_device_t;
+enum { CFG_TUD_ENDPOINT0_SIZE = 64 };
+typedef enum { TUSB_ROLE_DEVICE = 1 } tusb_role_t;
+typedef enum { TUSB_SPEED_FULL = 0 } tusb_speed_t;
+typedef struct { tusb_role_t role; tusb_speed_t speed; } tusb_rhport_init_t;
+bool tusb_init(uint8_t rhport, const tusb_rhport_init_t *init);
+void tud_task(void);
 bool tud_disconnect(void);
 bool tud_mounted(void);
-
-typedef struct { int type; } cdcacm_event_t;
-typedef void (*tusb_cdcacm_callback_t)(int itf, cdcacm_event_t *event);
-enum { TINYUSB_CDC_ACM_0, TINYUSB_PORT_FULL_SPEED_0, TINYUSB_PORT_HIGH_SPEED_0 };
-typedef struct {
-    int cdc_port;
-    tusb_cdcacm_callback_t callback_rx, callback_rx_wanted_char, callback_line_state_changed,
-        callback_line_coding_changed;
-} tinyusb_config_cdcacm_t;
-esp_err_t tinyusb_cdcacm_init(const tinyusb_config_cdcacm_t *c);
-typedef struct {
-    int port;
-    struct {
-        const tusb_desc_device_t *device;
-        const uint8_t *full_speed_config;
-        const char **string;
-        int string_count;
-    } descriptor;
-    struct { int size; } task;
-} tinyusb_config_t;
-#define TINYUSB_DEFAULT_CONFIG() { .port = TINYUSB_PORT_HIGH_SPEED_0 }
-esp_err_t tinyusb_driver_install(const tinyusb_config_t *c);
 """
 
-SDK_HEADERS = ("tinyusb.h", "tinyusb_default_config.h", "tinyusb_cdc_acm.h", "tusb.h",
-               "driver/usb_serial_jtag.h", "driver/usb_serial_jtag_vfs.h", "esp_attr.h",
-               "esp_system.h", "esp_timer.h", "esp_mac.h", "esp_rom_sys.h", "esp_err.h")
+SDK_HEADERS = ("tusb.h", "driver/usb_serial_jtag.h", "driver/usb_serial_jtag_vfs.h", "esp_attr.h",
+               "esp_system.h", "esp_rom_sys.h")
 
 
 def _index(path: str) -> str:
@@ -117,22 +69,23 @@ def _options(variant) -> list[str]:
     return found
 
 
-def _compile(tmp_path, variant, mutate=None):
+def _compile(tmp_path, variant, mutate=None, board="#define DUNEOS_USB_OTG_PHY 0\n"):
     gcc = shutil.which("gcc")
     assert gcc, "gcc is needed: the host C suite is built with it"
     src, sdk = tmp_path / "usb", tmp_path / "sdk"
     src.mkdir()
-    for name in ("drv_usb.c", "drv_usb_msc_priv.h", "drv_usb_mtp_priv.h", "drv_usb_cdc_priv.h"):
+    for name in ("drv_usb.c", "drv_usb_msc_priv.h", "drv_usb_mtp_priv.h", "drv_usb_cdc_priv.h", "usb_desc.h",
+                 "tusb/tusb_osal.h"):
         text = _index(USB_DIR + name)
         if mutate and name == "drv_usb.c":
             assert mutate[0] in text
             text = text.replace(mutate[0], mutate[1], 1)
-        (src / name).write_text(text)
+        (src / Path(name).name).write_text(text)
     for name in SDK_HEADERS:
         (sdk / name).parent.mkdir(parents=True, exist_ok=True)
         (sdk / name).write_text('#include "sdk_stub.h"\n')
     (sdk / "sdk_stub.h").write_text(SDK)
-    (sdk / "board_config.h").write_text("#define DUNEOS_USB_OTG_PHY 0\n")
+    (sdk / "board_config.h").write_text(board)
     options = ["CONFIG_DUNEOS_DRV_USB_CDC", "CONFIG_DUNEOS_DRV_USB_MTP", *_options(variant)]
     return subprocess.run(
         # -c, not -fsyntax-only: gcc looks for unused functions only when it generates code.
@@ -146,6 +99,12 @@ def _compile(tmp_path, variant, mutate=None):
 @pytest.mark.parametrize("variant", [None, *VARIANTS])
 def test_the_driver_compiles_without_a_warning(tmp_path, variant):
     done = _compile(tmp_path, variant)
+    assert done.returncode == 0, done.stderr
+
+
+@pytest.mark.parametrize("variant", [None, "usb-fallback", "usb-fallback-detached"])
+def test_the_esp32s3_compiles_without_a_warning(tmp_path, variant):
+    done = _compile(tmp_path, variant, board="")
     assert done.returncode == 0, done.stderr
 
 

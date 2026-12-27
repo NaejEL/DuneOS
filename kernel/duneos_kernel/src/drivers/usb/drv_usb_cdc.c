@@ -20,8 +20,7 @@
 #include "duneos/liveness_guard.h"
 #include "duneos/dev_driver.h"
 
-#include "tinyusb.h"
-#include "tinyusb_cdc_acm.h"
+#include "tusb.h"
 #include "duneos/hal_time.h"
 #include "esp_log.h"
 #include "drv_usb_cdc_sync.h"
@@ -67,16 +66,10 @@ static duneos_usb_touch_t s_touch;
  * TinyUSB CDC callbacks
  * ---------------------------------------------------------------------- */
 
-void drv_usb_cdc_rx_cb(int itf, cdcacm_event_t *event)
+void tud_cdc_rx_cb(uint8_t itf)
 {
-    (void)itf; (void)event;
-
-    uint8_t buf[CONFIG_TINYUSB_CDC_RX_BUFSIZE];
-    size_t  rx_size = 0;
-
-    esp_err_t ret = tinyusb_cdcacm_read(TINYUSB_CDC_ACM_0, buf,
-                                         sizeof(buf), &rx_size);
-    if (ret != ESP_OK || rx_size == 0) return;
+    uint8_t buf[CFG_TUD_CDC_RX_BUFSIZE];
+    size_t  rx_size = tud_cdc_n_read(itf, buf, sizeof(buf));
 
     /* Write bytes into the circular buffer, counting only stored bytes.
      * Give exactly one semaphore token per byte actually stored so the
@@ -96,21 +89,18 @@ void drv_usb_cdc_rx_cb(int itf, cdcacm_event_t *event)
     for (size_t i = 0; i < stored; i++) cdc_rx_give();
 }
 
-void drv_usb_cdc_line_state_cb(int itf, cdcacm_event_t *event)
+void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts)
 {
     (void)itf;
-    bool dtr = event->line_state_changed_data.dtr;
-    bool rts = event->line_state_changed_data.rts;
     s_connected = dtr;
     klog_d(TAG, "CDC line state: DTR=%d RTS=%d", dtr, rts);
     drv_usb_touch_perform(duneos_usb_touch_line_state(&s_touch, dtr, rts));
 }
 
-void drv_usb_cdc_line_coding_cb(int itf, cdcacm_event_t *event)
+void tud_cdc_line_coding_cb(uint8_t itf, const cdc_line_coding_t *coding)
 {
     (void)itf;
-    duneos_usb_touch_line_coding(&s_touch,
-                                 event->line_coding_changed_data.p_line_coding->bit_rate);
+    duneos_usb_touch_line_coding(&s_touch, coding->bit_rate);
 }
 
 /* -------------------------------------------------------------------------
@@ -120,10 +110,8 @@ void drv_usb_cdc_line_coding_cb(int itf, cdcacm_event_t *event)
 static int cdc_open(duneos_devfd_t *fd, int flags)
 {
     (void)fd; (void)flags;
-#ifdef DUNEOS_USB_OTG_PHY
     /* Mode B never brings the CDC buffers up: the port exists but has nothing behind it. */
     if (!cdc_sync_ready()) return -ENODEV;
-#endif
     return 0;
 }
 
@@ -190,22 +178,27 @@ static void tx_unlock(void *ctx)
     cdc_tx_unlock();
 }
 
+/* No more than fits: with no terminal the FIFO is overwritable and would drop its oldest bytes.
+ * And nothing before a host configured the device (the boot log): TinyUSB would send it on the
+ * control endpoint, the closed bulk endpoint having address 0. */
 static size_t tx_queue(void *ctx, const uint8_t *p, size_t n)
 {
     (void)ctx;
-    return tinyusb_cdcacm_write_queue(TINYUSB_CDC_ACM_0, p, n);
+    if (!tud_ready()) return 0;
+    size_t room = tud_cdc_write_available();
+    return tud_cdc_write(p, n < room ? n : room);
 }
 
 static size_t tx_space(void *ctx)
 {
     (void)ctx;
-    return tud_cdc_n_write_available(TINYUSB_CDC_ACM_0);
+    return tud_cdc_write_available();
 }
 
 static void tx_flush(void *ctx)
 {
     (void)ctx;
-    tinyusb_cdcacm_write_flush(TINYUSB_CDC_ACM_0, 0);
+    if (tud_ready()) tud_cdc_write_flush();
 }
 
 static bool tx_dtr(void *ctx)
@@ -298,12 +291,10 @@ void drv_usb_cdc_preinit(void)
     klog_d(TAG, "CDC RX circular buffer ready (%u B)", CDC_RX_BUF_SIZE);
 }
 
-#ifdef DUNEOS_USB_OTG_PHY
 void drv_usb_cdc_disable(void)
 {
     cdc_tx_destroy();
 }
-#endif
 
 void drv_usb_cdc_register(void)
 {

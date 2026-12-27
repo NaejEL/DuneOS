@@ -369,7 +369,7 @@ moved to the Finished Xtensa product milestone (PWR-01..03, 2026-12-13). What st
 - `dbt` fetches, at a pinned and verified revision, only what the chosen chip needs: the compiler, the register and LL headers, the radio blobs. A board that is not Espressif's downloads nothing of Espressif. Writing an app needs only the compiler and the DuneOS SDK.
 - Headers and start-up code: Espressif's `esp-hal-3rdparty` (Apache-2.0), made for other systems such as NuttX and Zephyr. Its synchronised branch follows ESP-IDF's development branch, not a release: pin a revision, test it, change it on purpose only.
 - Blobs: `esp32-wifi-lib` and `esp-phy-lib` (Apache-2.0). The first one's history weighs about 2.7 GB for some 35 MB of libraries, all chips together: fetched by `dbt`, not a submodule.
-- TinyUSB straight from its project (MIT), without the `esp_tinyusb` wrapper; small libraries stay submodules, unpatched, as cJSON, LittleFS and PicoLibc are. lwIP, mbedTLS and `wpa_supplicant` need a licence and version check of their own.
+- TinyUSB straight from its project (MIT), without the `esp_tinyusb` wrapper: done, `third_party/tinyusb` 0.20.0; small libraries stay submodules, unpatched, as cJSON, LittleFS and PicoLibc are. lwIP, mbedTLS and `wpa_supplicant` need a licence and version check of their own.
 - The compiler stays the largest download (about 2 GB unpacked per architecture).
 
 **The RP2350, wishes of the owner (2026-12-25, not started).**

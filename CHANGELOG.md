@@ -57,6 +57,7 @@ change ([release process](docs/dev/release.md)).
 - lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
 - Small reads from a TCP socket are faster.
 - GPIO, UART, I2C, PWM, ADC, the rotary encoder, infrared, LED strips and sound no longer go through ESP-IDF's drivers.
+- USB on the ESP32-S3 and the ESP32-P4 no longer goes through Espressif's components, and an ESP32-S3 board whose USB start crashes twice in a row comes back once as USB-Serial/JTAG, for `esptool`.
 - SPI and the SD card have drivers of our own on the ESP32 and the ESP32-S3: a slow card no longer keeps a core busy, and a write cut half way is sent again.
 - Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
 - WiFi gives its memory back when the last user leaves.
@@ -81,6 +82,7 @@ change ([release process](docs/dev/release.md)).
 - An app stopped with a directory open no longer leaks it.
 - A task waiting for a mutex held on the other core is no longer kept waiting.
 - The Guition's USB works after a cold start.
+- `dbt flash kernel --usb` and `dbt system flash --usb` reach a board that is in its ROM download mode.
 - Two tasks that read one socket at the same time take turns; they corrupted the kernel's memory.
 - A refused connection answers `ECONNREFUSED`.
 - A peer that closes its half of a connection behind many unread small segments can still be answered.

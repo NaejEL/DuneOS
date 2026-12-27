@@ -3,8 +3,7 @@
 Reads the git index, never the working tree (LEG-38). Each rule is a function over
 {path: text}, proved on a tree built in tmp_path and then run on the tracked tree.
 
-(a) hal/*_ll.h, soc/*_struct.h and soc/*_reg.h belong to arch/*/hal/; the one exception outside
-    it is a list that may only shrink.
+(a) hal/*_ll.h, soc/*_struct.h and soc/*_reg.h belong to arch/*/hal/.
 (b) A HAL file includes no driver/, esp_adc/ or esp_lcd header unless it is in a second list that
     may only shrink: each stage that converts a file removes its entry.
 (c) A file written on an LL header takes the clock gate lock only from ll_gates.c, an interrupt only from
@@ -36,13 +35,8 @@ SHARED_TAKE = re.compile(
     r"|periph_module_(?:enable|disable|reset)|esp_intr_alloc\w*|gdma_new_\w+)\b"
     r'|#\s*include\s*[<"](?:esp_private/(?:periph_ctrl|gdma)\.h|esp_intr_alloc\.h)[>"]')
 
-# Both lists may only shrink. A stale entry fails too, so a conversion removes its line, and the
+# The list may only shrink. A stale entry fails too, so a conversion removes its line, and the
 # ceiling is the size on 2026-12-24: raising it is a review decision, not a side effect.
-OUTSIDE_HAL_ALLOWED = {
-    "kernel/duneos_kernel/src/drivers/usb/drv_usb.c",
-}
-OUTSIDE_HAL_CEILING = 1
-
 DRIVER_INCLUDE_ALLOWED = {
     "arch/riscv32/hal/hal_dsi_display.c",
     "arch/xtensa_esp32s3/hal/hal_adc_idf.c",
@@ -157,13 +151,10 @@ def test_rule_c_names_an_ll_file_that_takes_a_shared_resource_without_the_thin_l
 # --- the tracked tree ----------------------------------------------------------------------------
 
 
-def test_a_file_outside_the_hal_directory_includes_no_ll_header_but_the_listed_one():
+def test_a_file_outside_the_hal_directory_includes_no_ll_header():
     found = includes_ll_outside_hal(read_index())
-    assert found == OUTSIDE_HAL_ALLOWED, (
-        "hal/*_ll.h, soc/*_struct.h and soc/*_reg.h are for arch/*/hal/ files; "
-        f"outside it found {sorted(found - OUTSIDE_HAL_ALLOWED)}, and the list names "
-        f"{sorted(OUTSIDE_HAL_ALLOWED - found)} which no longer does (remove the entry)")
-    assert len(OUTSIDE_HAL_ALLOWED) <= OUTSIDE_HAL_CEILING
+    assert not found, ("hal/*_ll.h, soc/*_struct.h and soc/*_reg.h are for arch/*/hal/ files; "
+                       f"outside it found {sorted(found)}")
 
 
 def test_a_hal_file_includes_no_driver_header_but_the_listed_ones():

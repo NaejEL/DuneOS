@@ -811,6 +811,58 @@ Read on 2026-12-27, from the code of the branch that put SPI and the SD card on 
 3. **New `board.yaml` fields:** `uart:` `rts_pin`, `cts_pin`, `de_pin`, `rx_buffer`; `pwm:` a list of outputs; free ADC pins.
 4. **New Linux ioctls:** `TIOCSRS485`, `TIOCGICOUNT`, `FIONREAD` on a UART, `I2C_TIMEOUT`.
 
+## USB: figures after (2026-12-26, against commit 3f659dc6)
+
+`esp_tinyusb`, `espressif/tinyusb`, `usb_phy` and `esp_hal_usb`'s compiled files give no section to the CardPuter, T-Embed and Guition images. The heap is not in the table: the event queue and the mutexes moved from static memory to it, about 400 B, computed.
+
+| Board | Static RAM (`.data`, `.bss`) | Flash sections | Image before / after | Commit |
+| --- | --- | --- | --- | --- |
+| CardPuter | -1088 B | -13900 B | 1200256 / 1186016 | b21be5c2 |
+| T-Embed | -1072 B | -14036 B | 1236064 / 1221696 | b21be5c2 |
+| Guition | -1408 B | -19032 B | 1069584 / 1049760 | 93323b1d |
+
+MTP on the CardPuter, a 5 MB file at b21be5c2: 207 KB/s written, 121 KB/s read; on the Guition at 93323b1d about 380 KB/s both ways. Neither was measured before the change.
+
+### USB: what the controllers can do, what ESP-IDF's components offered, what ours does
+
+Offered means `esp_tinyusb` 2.2.0 and `usb_phy`. "TinyUSB" in the last column means the class is in `third_party/tinyusb` and only needs its descriptor, a switch in `tusb_config.h` and a DuneOS front. Sizes are estimates in lines of C, tests apart.
+
+The full-speed controller has 5 IN endpoints, the control one included, on both chips. The shell (2) and MTP (2) use them all: **any other class with an IN endpoint replaces MTP, it does not come beside it**. The ESP32-P4's high-speed controller has 8.
+
+| Function | Offered | Ours | Missing, and room for it |
+| --- | --- | --- | --- |
+| Serial port (CDC-ACM) | 1 or 2 ports | 1, `/dev/ttyGS0` | a second port replaces MTP: 80 lines, the state of `drv_usb_cdc.c` becomes one per port |
+| Back-pressure on what the PC sends | no | no: past 512 bytes unread, bytes are dropped | leave the packet in the endpoint until there is room: 30 lines. Worth doing first |
+| Break, modem lines, serial state to the PC | callbacks | the rate and DTR, for the reset touch | 40 lines, through termios |
+| USB drive (MSC) | SD and flash, two at once, formatting | SD, one, with finite waits; off on every board | flash: not wanted, it is LittleFS |
+| MTP | no | yes | a task of its own, so that a slow card does not silence the shell: 150 lines |
+| Keyboard, mouse, gamepad (HID) | yes | no | TinyUSB; 150 lines with `/dev/hidg0`, as Linux |
+| MIDI | yes | no | TinyUSB; 100 lines |
+| Network (NCM; ECM, RNDIS) | yes | no | TinyUSB; 250 lines for a `usb0` interface, and about 10 KB of RAM |
+| Vendor class, WebUSB | vendor class | no | TinyUSB; 120 lines, and a BOS descriptor in `usb_desc.c` |
+| DFU, DFU runtime | yes | no; the 1200-baud touch and `reboot download` do its work | runtime: 40 lines, no endpoint |
+| Bluetooth controller (BTH) | yes | no | needs a Bluetooth stack first |
+| Audio, video | no | no | TinyUSB; 400 lines each. The isochronous endpoint takes most of the 1024-byte FIFO |
+| Isochronous transfers, double buffers | no class used them | no | the TinyUSB driver has them; nothing to add before audio |
+| Classes chosen at run time | descriptors given at start | fixed by the build | `usb_desc.c` is a constant table: 100 lines to build it at start; it is what choosing HID or MTP at boot needs |
+| Suspend and resume | callbacks | seen by TinyUSB: output is dropped while suspended; nothing sleeps | 40 lines, and a link with the wake locks |
+| Remote wake-up | `tinyusb_remote_wakeup()` | announced to the PC, as before, never used | one call to `tud_remote_wakeup()`, 15 lines |
+| VBUS detection | on a GPIO, for a self-powered device | no: the session is always valid | 30 lines, and a pin in `board.yaml` |
+| Stop and restart without a reboot | uninstall | no | `duneos_hal_usb_otg_stop()` exists; 60 lines to end the task and the classes |
+| External PHY, OTG pins, low speed | yes | no | 50 lines; no board has one |
+| ESP32-P4 high-speed port, 480 Mbit/s | yes | no | its PHY and its clock, 512-byte packets, a second set of descriptors: 250 lines. No bench board uses it |
+| Two controllers at once (P4) | yes | no | see below |
+| Host mode | not here: ESP-IDF's separate `usb` component | no | TinyUSB has a host for this controller: 300 lines for the port, then each class (keyboard, drive, serial) 100 to 200. Needs 5 V on the connector |
+| A start that fails or crashes | no | mode B, crash guard | none |
+
+What does not leave room today:
+
+- `duneos/hal_usb.h` knows one controller, and only as a device. A second port or host mode needs a port number and a role in `duneos_hal_usb_otg_start()`, `_intr()` and `_stop()`: three signatures, one caller each.
+- `usb_desc.c` places one function after the serial port, and `tusb_config.h` counts 5 endpoints and 4 interfaces.
+- `usbd_app_driver_get_cb()` hands TinyUSB the MTP class alone; a second class of our own makes it an array.
+
+TinyUSB's own classes, the OS layer (`tusb_osal.h`) and the P4's cache handling need no change.
+
 ## Ethernet: figures of the build (2026-12-26, KinCony A16)
 
 | Build | image, bytes | `.flash.text` + `.rodata` | `.dram0.data` + `.bss` | `.iram0.text` |

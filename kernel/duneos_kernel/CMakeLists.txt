@@ -35,9 +35,9 @@ endif()
 
 # ── Phase 27 (OSAL): replace with duneos_osal.h + freertos_osal.c ──────────
 # supervisor.c, task.c, symbols.c, klog.c, api.c, drv_input.c, input backends,
-# drv_fb_st7789.c, drv_usb_cdc.c
+# drv_fb_st7789.c
 # esp_ringbuf was here for a klog ring buffer that no longer exists: the tree
-# has no Ringbuffer call left (drv_usb_cdc.c uses xStreamBuffer).
+# has no Ringbuffer call left.
 set(DUNEOS_KERNEL_REQUIRES
     freertos            # src/klog.c:23
     pthread             # src/api.c:22
@@ -77,17 +77,6 @@ if(_duneos_hosted_line)
 endif()
 unset(_duneos_hosted_line)
 
-# ── TinyUSB: ESP32-S2/S3/P4 only (no USB OTG on plain ESP32/C3/H2) ─────────
-# The one REQUIRES append in this tree that is allowed to sit under a
-# CONFIG_DUNEOS_* guard, and the test that forbids the pattern names it
-# explicitly: idf_component.yml gates espressif/esp_tinyusb on the target, so
-# on esp32/esp32c3 the component does not exist and an unconditional REQUIRES
-# is a hard configure error. Its headers are only reached from sources guarded
-# by the same two symbols.
-if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
-    list(APPEND DUNEOS_KERNEL_REQUIRES espressif__esp_tinyusb) # src/drivers/usb/drv_usb.c:28
-endif()
-
 # ── MEASURE-01 measurement build only (specs/SPEC-measure-01.md) ───────────
 # The environment is visible in the requirements phase, a
 # CONFIG_* symbol is not. Absent, the default build does not even see these components.
@@ -107,6 +96,27 @@ include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     # MAIN-FIX-02: the pure CDC TX policy (host-testable), beside drv_usb_cdc.c.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/cdc_tx.c")
+endif()
+
+# TinyUSB's device stack, from the submodule, on DuneOS's OS layer (src/drivers/usb/tusb). Its
+# controller driver is compiled by arch/xtensa_esp32s3/hal/hal_usb_dwc2.c.
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
+    set(_tinyusb "${DUNEOS_ROOT}/third_party/tinyusb/src")
+    if(NOT EXISTS "${_tinyusb}/tusb.h")
+        message(FATAL_ERROR "third_party/tinyusb is not checked out (git submodule update --init).")
+    endif()
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/tusb/tusb_osal.c"
+                                   "${_tinyusb}/tusb.c"
+                                   "${_tinyusb}/common/tusb_fifo.c"
+                                   "${_tinyusb}/device/usbd.c"
+                                   "${_tinyusb}/device/usbd_control.c")
+    if(CONFIG_DUNEOS_DRV_USB_CDC)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_tinyusb}/class/cdc/cdc_device.c")
+    endif()
+    if(CONFIG_DUNEOS_DRV_USB_MSC)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_tinyusb}/class/msc/msc_device.c")
+    endif()
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "src/drivers/usb/tusb" "${_tinyusb}")
 endif()
 
 # What the SD card and the panel's bus deliver, in klog at boot, never a shipped image:
