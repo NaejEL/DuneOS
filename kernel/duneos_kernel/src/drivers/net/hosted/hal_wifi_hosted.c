@@ -12,6 +12,7 @@
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
+#include "duneos/wifi.h"
 
 #include <errno.h>
 #include <stdlib.h>
@@ -30,7 +31,6 @@ static const char *TAG = "duneos/hal_wifi_hosted";
 #define KEY_MIN            8
 #define KEY_MAX            63
 #define KEY_HEX            64
-#define AP_STATIONS        CONFIG_LWIP_DHCPS_MAX_STATION_NUM    /* no more than the server has leases */
 #define STATIONS_MAX       10
 
 #define REASON_WE_LEFT     8u           /* 802.11: disassociated because the station is leaving */
@@ -418,7 +418,7 @@ int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel, const 
     size_t n = ssid ? strlen(ssid) : 0, key = psk ? strlen(psk) : 0;
     if (n < 1 || n > SSID_MAX || (key && (key < KEY_MIN || key > KEY_MAX))) return -EINVAL;
     if (!s_radio) return -ENODEV;
-    hosted_ap_config_t ap = { .ssid = ssid, .key = psk, .channel = channel, .stations = AP_STATIONS };
+    hosted_ap_config_t ap = { .ssid = ssid, .key = psk, .channel = channel, .stations = DUNEOS_WIFI_AP_MAX_STATIONS };
     if (key) {
         ap.auth = AUTH_WPA2;
         if (sec) {

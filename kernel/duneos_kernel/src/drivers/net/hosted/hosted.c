@@ -8,13 +8,13 @@
 
 static const char *TAG = "duneos/hosted";
 
-#define TX_FRAMES      8u
-#define TX_WAIT_MS     20u          /* what a sender waits for a free frame */
+#define OUT_FRAMES     8u
+#define OUT_WAIT_MS    20u          /* what a sender waits for a free frame */
 #define HELLO_MS       1500u
 #define POLL_BUSY_MS   20u          /* looks without an interrupt while a reply or a frame is awaited, */
 #define POLL_IDLE_MS   1000u        /* and when nothing is */
 #define NO_CREDIT_MS   1u
-#define TX_BURST       4u
+#define OUT_BURST      4u
 #define TIMEOUTS_MAX   2u           /* requests without an answer, in a row, before it is taken for dead */
 #define CONTROL_TX_MAX (HOSTED_ENVELOPE + 1600u)    /* the longest request carries 1500 bytes of firmware */
 #define STACK          4096u
@@ -55,8 +55,8 @@ static struct {
     size_t   control_len;
     bool     control_spoilt;
 
-    uint8_t *frames;                /* TX_FRAMES of HOSTED_FRAME_MAX */
-    uint16_t frame_len[TX_FRAMES];
+    uint8_t *frames;                /* OUT_FRAMES of HOSTED_FRAME_MAX */
+    uint16_t frame_len[OUT_FRAMES];
     osal_queue_t free_q, ready_q;   /* uint8_t: which frame */
     int      held_back;             /* taken from ready_q and not sent yet, -1 */
 } s;
@@ -175,7 +175,7 @@ static int send_frame(void)
 static int send_some(void)
 {
     int went = 0;
-    for (unsigned i = 0; i < TX_BURST; i++) {
+    for (unsigned i = 0; i < OUT_BURST; i++) {
         int rc = send_control();
         if (rc == 0) rc = send_frame();
         if (rc == -EAGAIN) return went ? 1 : rc;
@@ -322,11 +322,11 @@ int hosted_start(const hosted_port_t *port, const hosted_client_t *client)
     if (!s.raised)        s.raised = osal_sem_create_binary();
     if (!s.lock)          s.lock = osal_mutex_create();
     if (!s.one_at_a_time) s.one_at_a_time = osal_rmutex_create();
-    if (!s.free_q)        s.free_q = osal_queue_create(TX_FRAMES, 1);
-    if (!s.ready_q)       s.ready_q = osal_queue_create(TX_FRAMES, 1);
+    if (!s.free_q)        s.free_q = osal_queue_create(OUT_FRAMES, 1);
+    if (!s.ready_q)       s.ready_q = osal_queue_create(OUT_FRAMES, 1);
     if (!s.rx)            s.rx = dma_buf(HOSTED_RX_BUF);
     if (!s.control_frame) s.control_frame = dma_buf(HOSTED_FRAME_MAX);
-    if (!s.frames)        s.frames = dma_buf(TX_FRAMES * HOSTED_FRAME_MAX);
+    if (!s.frames)        s.frames = dma_buf(OUT_FRAMES * HOSTED_FRAME_MAX);
     if (!s.control_tx)    s.control_tx = osal_mem_alloc(CONTROL_TX_MAX, OSAL_MEM_EXTERNAL);
     if (!s.control_rx)    s.control_rx = osal_mem_alloc(HOSTED_CONTROL_MAX, OSAL_MEM_EXTERNAL);
     if (!s.wake || !s.answered || !s.raised || !s.lock || !s.one_at_a_time || !s.free_q || !s.ready_q || !s.rx ||
@@ -339,7 +339,7 @@ int hosted_start(const hosted_port_t *port, const hosted_client_t *client)
     };
     int rc = osal_task_create(&t, NULL);
     if (rc != 0) return rc;
-    while (osal_queue_count(s.free_q) < TX_FRAMES) {
+    while (osal_queue_count(s.free_q) < OUT_FRAMES) {
         uint8_t i = (uint8_t)osal_queue_count(s.free_q);
         if (osal_queue_send(s.free_q, &i, 0) != 0) break;
     }
@@ -471,7 +471,7 @@ int hosted_tx(uint8_t ifc, const void *frame, size_t len)
     if (!frame || len == 0 || len > HOSTED_PAYLOAD_MAX) return -EINVAL;
     if (!s.up) return -ENETDOWN;
     uint8_t i;
-    if (osal_queue_receive(s.free_q, &i, TX_WAIT_MS) != 0) return -ENOBUFS;
+    if (osal_queue_receive(s.free_q, &i, OUT_WAIT_MS) != 0) return -ENOBUFS;
     uint8_t *b = s.frames + i * HOSTED_FRAME_MAX;
     hosted_frame_head(b, &(hosted_frame_t){ .ifc = ifc, .len = (uint16_t)len });
     memcpy(b + HOSTED_HEAD, frame, len);

@@ -1740,7 +1740,7 @@ test_hosted_link: test_hosted_link.c c6_sim.h $(wildcard $(HOSTED_DIR)/*) tasser
 
 HOSTED_SIM := c6_sim.h c6_sim_wifi.h c6_sim_port.h stubs_hosted/board_config.h
 HOSTED_SRC := $(wildcard $(HOSTED_DIR)/*.c)
-HOSTED_FLAGS := $(CFLAGS) -D_GNU_SOURCE -DCONFIG_LWIP_DHCPS_MAX_STATION_NUM=8 \
+HOSTED_FLAGS := $(CFLAGS) -D_GNU_SOURCE \
                 -DHOSTED_BACKOFF_MS=100u -DHOSTED_BACKOFF_MAX_MS=400u -pthread $(HOSTED_SAN) \
                 -Istubs_hosted -Istubs -I$(KINC) -I$(HOSTED_DIR) -I$(KSRC)/drivers/net
 test_hosted: test_hosted.c $(HOSTED_SRC) $(wildcard $(HOSTED_DIR)/*.h) $(HOSTED_SIM) $(OSAL_SRC) $(OSAL_HDR) \

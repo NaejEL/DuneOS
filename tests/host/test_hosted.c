@@ -9,6 +9,7 @@
 #include "duneos/hal_wifi.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
+#include "duneos/wifi.h"
 #include "hal_wifi_hosted.h"
 #include "tassert.h"
 
@@ -432,7 +433,7 @@ static void test_access_point(void)
     CHECK_INT(fw.ap_auth, 7);
     CHECK_INT(fw.ap_cipher, 4);
     CHECK_INT(fw.ap_pmf, 1);
-    CHECK_INT(fw.ap_max, CONFIG_LWIP_DHCPS_MAX_STATION_NUM);
+    CHECK_INT(fw.ap_max, DUNEOS_WIFI_AP_MAX_STATIONS);
     CHECK_INT(hal_wifi_get_ap_mac(mac), 0);
     CHECK_INT(mac[5], 0x11);
     CHECK_INT(hal_wifi_get_ap_channel(&ch), 0);
