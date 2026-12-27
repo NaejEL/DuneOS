@@ -1,0 +1,50 @@
+# How long an association takes, five times, on a second board's test network.
+# Needs a kernel built with DUNEOS_WIFI_TIMES=1 in the environment.
+#   python3 tools/dbt.py shell script tests/board/wifi-times-station.yaml --usb <port>
+# Start tests/board/wifi-times-ap-wpa2.yaml or -wpa3.yaml on the other board first, and this one when it says ENABLED.
+# Only the lines "wifi-times:" are read from the kernel log: the rest of it holds the network's name. They hold no name,
+# no address and no key. "WPA3: SAE was run" is said after the peer's SAE confirm was accepted, not from what is offered.
+description: Join the test network five times from a cold radio and read the times.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: "echo 'network={' > /tmp/wifi-times.conf"
+    status: 0
+  - kind: run
+    command: "echo 'ssid=\"wifi-times\"' >> /tmp/wifi-times.conf"
+    status: 0
+  - kind: run
+    command: "echo 'psk=\"only-for-this-test\"' >> /tmp/wifi-times.conf"
+    status: 0
+  - kind: run
+    command: "echo '}' >> /tmp/wifi-times.conf"
+    status: 0
+  - kind: repeat
+    count: 5
+    steps:
+      - kind: run
+        command: service wpa_supplicant stop
+        status: any
+      - kind: run
+        command: killall wpa_supplicant
+        status: any
+      - kind: sleep
+        seconds: 8
+      - kind: run
+        command: "wpa_supplicant -c /tmp/wifi-times.conf > /dev/null 2>&1 &"
+        status: any
+      - kind: sleep
+        seconds: 20
+  - kind: run
+    command: dmesg | grep wifi-times
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: connected in [0-9]+ us'
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: run
+    command: service wpa_supplicant start
+    status: any
