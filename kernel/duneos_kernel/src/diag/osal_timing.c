@@ -6,12 +6,14 @@
 #include <stdio.h>
 
 #include "esp_cpu.h"
-#include "esp_flash.h"
 #include "esp_rom_sys.h"
 
 #include "duneos/diag_irq.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
+
+/* esp_flash.h, whose component the kernel does not require. 0 is a success. */
+int esp_flash_read(void *chip, void *buffer, uint32_t address, uint32_t length);
 
 #define ROUNDS   2000u
 #define FLASH_ROUNDS 300u
@@ -134,7 +136,7 @@ static void flash_reads(void)
     uint32_t sum = 0, worst = 0, word;
     for (unsigned i = 0; i < FLASH_ROUNDS; i++) {
         const uint32_t t0 = esp_cpu_get_cycle_count();
-        if (esp_flash_read(NULL, &word, 0x1000, sizeof word) != ESP_OK) {
+        if (esp_flash_read(NULL, &word, 0x1000, sizeof word) != 0) {
             return;
         }
         const uint32_t t = esp_cpu_get_cycle_count() - t0;
