@@ -28,7 +28,6 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep (ADR 067); the neutral power code reaches ESP-IDF's sleep API only here
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
-    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_glue.c"  # VFS-NATIVE-01 S3 — lwIP's esp_vfs registration made empty (the --wrap below)
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi HAL (the portable driver calls only hal_wifi.h)
 )
 
@@ -63,9 +62,6 @@ endif()
 
 # Unguarded: CONFIG_* is empty in the requirements phase.
 list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_caps.h, heap_memory_layout.h (hal_heap.c:8 too)
-
-# References the kernel's link must send to this arch's __wrap_<name> (hal_lwip_glue.c).
-list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.
 # The kernel component is registered WHOLE_ARCHIVE, so an unguarded SRCS entry is
@@ -115,9 +111,9 @@ if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ir${_hal_periph}.c")
 endif()
 
-if(CONFIG_DUNEOS_DRV_SPI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
-endif()
+# Unguarded: the SD card, the panel and /dev/spidev use it, each under a condition of its own, and
+# a board with none of them drops it at the link.
+list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
 
 # HAL-LL-01: ll_intr.c owns the CPUs' interrupt lines, ll_gates.c the peripherals' clock and reset gates,
 # ll_analog.c the analog bus, the SAR's power and the ADC units, ll_rtc_intr.c the RTC block's interrupt, for
@@ -164,7 +160,7 @@ if(_hal_chip_idf OR _hal_chip_probe)
 endif()
 
 # The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. The ESP-IDF code still in the image (the
-# SPI driver, the AES of WiFi and TLS) reaches it through these names; every other gdma_*() entry point is
+# AES of WiFi and TLS) reaches it through these names; every other gdma_*() entry point is
 # sent to a __wrap_ nobody defines, so new ESP-IDF code that wants one fails the link instead of
 # bringing a second allocator in. The comparison build keeps ESP-IDF's.
 if(IDF_TARGET STREQUAL "esp32s3" AND NOT _hal_periph_idf)
@@ -385,8 +381,6 @@ endif()
 
 # ESP-IDF component deps required by the HAL implementations above.
 # These are ARCH-SCOPED: a RISC-V arch.cmake would list different deps here.
-# Phase 26: esp_driver_spi + esp_driver_sdspi removable once vfs.c SD init
-#           migrates from direct SPI to hal_spi/hal_gpio.
 # The `driver` umbrella was dropped here: every driver/*.h consumer below is
 # already covered by a named esp_driver_* component.
 list(APPEND DUNEOS_KERNEL_REQUIRES
@@ -395,12 +389,11 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_uart        # hal/hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
-    esp_driver_spi      # hal/hal_spi.c:9
+    esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
     esp_hal_i2s         # hal/hal_i2s.c:21 (hal/i2s_ll.h, hal/i2s_periph.h)
     esp_hal_dma         # hal/ll_gdma.h:21 (hal/gdma_ll.h)
     esp_driver_dma      # hal/ll_gdma.c:116 (the types of the names it answers for)
     esp_partition       # hal/hal_flash.c:8
-    esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
     esp_hal_clock       # hal/ll_gates.c:65 (hal/clk_gate_ll.h)
     esp_hal_regi2c      # hal/ll_analog.c:18 (esp_private/regi2c_ctrl.h)
@@ -443,4 +436,3 @@ endif()
 if(_hal_i2c_idf)
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_i2c)  # hal/hal_i2c_idf.c:9
 endif()
-

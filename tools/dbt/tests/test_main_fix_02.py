@@ -106,9 +106,9 @@ def test_the_cond_wrappers_reach_the_safe_point_through_the_mutex_releasing_path
 # --- E7: AC16 --------------------------------------------------------------------------
 
 def test_the_sdmmc_slot_release_hides_only_the_sd_host_tag_and_still_reports_a_failure():
-    vfs = _text(KSRC / "vfs.c")
-    start = vfs.index('esp_log_level_t host_level = esp_log_level_get("SD_HOST")')
-    block = vfs[start:vfs.index("sd_sdmmc_host_ensure()", start)]
+    slot = _text(KSRC / "drivers/storage/sd_slot_sdmmc.c")
+    start = slot.index('esp_log_level_t host_level = esp_log_level_get("SD_HOST")')
+    block = slot[start:slot.index("host_ensure()", start)]
     quiet = block.index('esp_log_level_set("SD_HOST", ESP_LOG_NONE)')
     call = block.index("sdmmc_host_deinit_slot(")
     restore = block.index('esp_log_level_set("SD_HOST", host_level)')

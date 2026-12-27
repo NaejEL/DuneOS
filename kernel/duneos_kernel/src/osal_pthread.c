@@ -515,26 +515,32 @@ typedef struct {
     uint32_t        max;
 } osal_host_sem_t;
 
+_Static_assert(sizeof(osal_host_sem_t) <= sizeof(osal_static_sem_t), "a static semaphore holds one");
+
+static osal_sem_t sem_init(osal_host_sem_t *s, uint32_t max_count, uint32_t initial_count)
+{
+    if (pthread_mutex_init(&s->m, NULL) != 0) {
+        return NULL;
+    }
+    if (pthread_cond_init(&s->cv, NULL) != 0) {
+        pthread_mutex_destroy(&s->m);
+        return NULL;
+    }
+    s->count = initial_count;
+    s->max   = max_count;
+    return (osal_sem_t)s;
+}
+
 static osal_sem_t sem_create(uint32_t max_count, uint32_t initial_count)
 {
     if (max_count == 0 || initial_count > max_count) {
         return NULL;
     }
-    osal_host_sem_t *s = malloc(sizeof(*s));
-    if (!s) {
-        return NULL;
-    }
-    if (pthread_mutex_init(&s->m, NULL) != 0) {
+    osal_host_sem_t *s = malloc(sizeof(osal_static_sem_t));    /* one handle, one size: osal.h */
+    if (s && !sem_init(s, max_count, initial_count)) {
         free(s);
-        return NULL;
+        s = NULL;
     }
-    if (pthread_cond_init(&s->cv, NULL) != 0) {
-        pthread_mutex_destroy(&s->m);
-        free(s);
-        return NULL;
-    }
-    s->count = initial_count;
-    s->max   = max_count;
     return (osal_sem_t)s;
 }
 
@@ -546,7 +552,7 @@ osal_sem_t osal_sem_create_binary(void)
 /* The host keeps no caller storage: the semaphore is made on the heap. */
 osal_sem_t osal_sem_create_binary_static(osal_static_sem_t *storage)
 {
-    return storage ? osal_sem_create_binary() : NULL;
+    return storage ? sem_init((osal_host_sem_t *)storage, 1, 0) : NULL;
 }
 
 osal_sem_t osal_sem_create_counting(uint32_t max_count, uint32_t initial_count)
@@ -1202,6 +1208,22 @@ uint32_t osal_ticks_to_ms(uint32_t ticks)
 uint32_t osal_max_priority(void)
 {
     return 24;
+}
+
+uint32_t osal_core_count(void)
+{
+    return 1;
+}
+
+int osal_thread_place_next(int prio, int core)
+{
+    (void)prio;
+    (void)core;
+    return 0;
+}
+
+void osal_thread_place_clear(void)
+{
 }
 
 static void (*g_idle_hook)(void);

@@ -4,8 +4,8 @@ Read from the git index, never the working tree. Two rules:
 
 1. The bins. `apps/system/bin` holds one directory per command: the Linux names are present
    (`killall`, `wpa_cli`, `companion`, `logread`, `edit`, `evtest`, `i2cdetect`, `route`,
-   `sleep`, `dmesg`, `service`) and the old names (`fwupd`, `fwupdmgr`, `logs`, `nano`, `input`, `klog`, `services`,
-   `start`, `stop`, `restart`) are not. No compatibility
+   `sleep`, `dmesg`, `service`, `lsblk`) and the old names (`fwupd`, `fwupdmgr`, `logs`, `nano`, `input`, `klog`, `services`,
+   `start`, `stop`, `restart`, `sd`) are not. No compatibility
    file keeps one alive.
 
 2. The callers. No profile, no board init file and no board script names an old command or
@@ -23,14 +23,14 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 NOT_FOUND_SCRIPT = "tests/board/linux-02-commands.yaml"
 NOT_FOUND_SCRIPTS = {NOT_FOUND_SCRIPT, "tests/board/linux-05a-hardware.yaml"}
 NEW_BINS = ("killall", "wpa_cli", "companion", "logread", "edit", "evtest", "i2cdetect",
-            "route", "sleep", "dmesg", "service")
-OLD_BINS = ("fwupd", "fwupdmgr", "logs", "nano", "input", "klog", "services", "start", "stop", "restart")
+            "route", "sleep", "dmesg", "service", "lsblk")
+OLD_BINS = ("fwupd", "fwupdmgr", "logs", "nano", "input", "klog", "services", "start", "stop", "restart", "sd")
 
 # What a script or a profile may no longer ask the shell to run.
 OLD_COMMANDS = (
     re.compile(r"\biw (join|scan|status|reconnect|disconnect)\b"),
     re.compile(r"\bi2c scan\b"),
-    re.compile(r"^\s*(-\s*)?command:\s*(fwupdmgr|fwupd|logs|nano|input|klog|services)\b", re.M),
+    re.compile(r"^\s*(-\s*)?command:\s*(fwupdmgr|fwupd|logs|nano|input|klog|services|sd)\b", re.M),
     re.compile(r"(?:^\s*(?:-\s*)?command:\s*|[;&|]\s+|\bdo )(?:start|stop|restart) [\w$]", re.M),
     re.compile(r"^\s*(-\s*)?command:\s*kill [A-Za-z_][\w.-]*\s*$", re.M),
     re.compile(r"\bping (?:-\w+ )*[A-Za-z0-9][\w.]* \d+\s*$", re.M),

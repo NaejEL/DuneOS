@@ -8,6 +8,7 @@
 #include "vfs_attrfs.h"
 #include "vfs_procfmt.h"
 
+#include "board_config.h"
 #include "duneos/meminfo.h"
 #include "duneos/supervisor.h"
 #include "duneos/vfs_posix.h"
@@ -21,15 +22,19 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <unistd.h>
 #include <string.h>
 
-enum { F_MEMINFO = 1, F_MOUNTS, F_ROUTE, F_STATUS };
+enum { F_MEMINFO = 1, F_MOUNTS, F_ROUTE, F_STATUS, F_MTD };
 
 static const attrfs_node_t s_nodes[] = {
     { "",          ATTRFS_DIR,  0, 0,         0 },
     { "meminfo",   ATTRFS_FILE, 0, F_MEMINFO, 0 },
     { "mounts",    ATTRFS_FILE, 0, F_MOUNTS,  0 },
+#ifdef DUNEOS_MTD_PARTS
+    { "mtd",       ATTRFS_FILE, 0, F_MTD,     0 },
+#endif
     { "net",       ATTRFS_DIR,  0, 0,         0 },
     { "net/route", ATTRFS_FILE, 0, F_ROUTE,   0 },
 };
@@ -103,6 +108,33 @@ static int meminfo_line(unsigned idx, char *buf, size_t n)
 #endif
 }
 
+#ifdef DUNEOS_MTD_PARTS
+static int mtd_line(unsigned idx, char *buf, size_t n)
+{
+#define MTD_ROW(i, name, offset, size) { (name), (size) },
+    static const struct { const char *name; uint32_t size; } parts[] = { DUNEOS_MTD_PARTS(MTD_ROW) };
+    if (idx == 0) return snprintf(buf, n, "dev:    size   erasesize  name\n");
+    idx--;
+    if (idx >= sizeof(parts) / sizeof(parts[0])) return 0;
+    return procfmt_mtd(idx, parts[idx].size, parts[idx].name, buf, n);
+}
+#endif
+
+/* The device a file system lives on, by the names Linux gives them. Names only: no program can
+ * open one (ADR 055). NULL for a file system with no device, listed under its own type. */
+static const char *mount_dev(const char *dir)
+{
+#define DEV_STR(x)  #x
+#define DEV_MTD(i)  "/dev/mtdblock" DEV_STR(i)
+#ifdef DUNEOS_MTD_SYSBIN
+    if (strcmp(dir, "/") == 0) return DEV_MTD(DUNEOS_MTD_SYSBIN);
+#endif
+#ifdef DUNEOS_MTD_USERDATA
+    if (strcmp(dir, "/data") == 0) return DEV_MTD(DUNEOS_MTD_USERDATA);
+#endif
+    return strcmp(dir, "/sd") == 0 ? "/dev/mmcblk0p1" : NULL;
+}
+
 static int mounts_line(unsigned idx, char *buf, size_t n)
 {
     const duneos_vfs_mounts_t *t = &duneos_vfs_get()->mounts;
@@ -110,7 +142,8 @@ static int mounts_line(unsigned idx, char *buf, size_t n)
     for (int i = 0; i < t->count; i++) {
         /* ESP-IDF's console devices are mounts under /dev, not file systems. */
         if (strncmp(t->m[i].path, "/dev/", 5) == 0) continue;
-        if (seen++ == idx) return procfmt_mounts(t->m[i].path, t->m[i].backend->name, buf, n);
+        if (seen++ == idx)
+            return procfmt_mounts(mount_dev(t->m[i].path), t->m[i].path, t->m[i].backend->name, buf, n);
     }
     return 0;
 }
@@ -164,6 +197,9 @@ static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
     switch (id) {
     case F_MEMINFO: return meminfo_line(idx, buf, n);
     case F_MOUNTS:  return mounts_line(idx, buf, n);
+#ifdef DUNEOS_MTD_PARTS
+    case F_MTD:     return mtd_line(idx, buf, n);
+#endif
     case F_ROUTE:   return route_line(idx, buf, n);
     case F_STATUS:  return status_line(pid, idx, buf, n);
     default:        return -ENOENT;
