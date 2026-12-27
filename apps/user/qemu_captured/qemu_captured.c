@@ -216,6 +216,10 @@ static void host_main(void)
     if (!self_mem(&m)) fail("qemu_captured is missing from duneos_supervisor_list_mem()");
     else if (m.heap_size != 0) fail("the host slot has a pool of its own");
 
+    /* The boot task still has a file of /run to write, below this app's priority: its block of heap
+     * must not come between the two measures. */
+    usleep(300000);
+
     /* The first run absorbs one-time allocations (the capture file, loader
      * state), so the baseline below is a steady state. */
     check_run(MODE_RETURN, 0);
