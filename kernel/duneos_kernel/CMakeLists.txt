@@ -93,15 +93,6 @@ endif()
 # The SDK-neutral source list (ADR 065). It comes after the REQUIRES above because
 # the arch modules it includes append to DUNEOS_KERNEL_REQUIRES.
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
-list(APPEND DUNEOS_KERNEL_SRCS "src/osal_esp_idf.c")
-
-# DuneOS's own scheduler (dbt flash kernel --sched dsched): the `freertos` component of
-# platform/esp_idf/sched compiles osal_dsched.c with the scheduler core.
-set(_osal_backend "esp_idf")
-if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
-    set(_osal_backend "esp_idf_dsched")
-    list(REMOVE_ITEM DUNEOS_KERNEL_SRCS "src/osal_freertos.c" "src/osal_freertos_esp.c")
-endif()
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     # MAIN-FIX-02: the pure CDC TX policy (host-testable), beside drv_usb_cdc.c.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/cdc_tx.c")
@@ -176,7 +167,7 @@ idf_component_register(
     INCLUDE_DIRS
         # First: it shadows include/duneos/osal_backend.h with the FreeRTOS one (osal.h is
         # hermetic and takes its backend header from the include path).
-        "include/duneos/backend/${_osal_backend}"
+        "include/duneos/backend/esp_idf"
         "include"
         "${DUNEOS_BOARD_CONFIG_DIR}"
     PRIV_INCLUDE_DIRS
@@ -270,7 +261,7 @@ unset(_sym)
 
 # C10 (ADR 050): ESP-IDF's two-core xTaskPriorityInherit() donates a waiter's priority to a
 # mutex holder without asking the holder's core to switch; osal_freertos_esp.c wraps it to ask.
-if(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1 AND _osal_backend STREQUAL "esp_idf")
+if(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=xTaskPriorityInherit")
 endif()
 
