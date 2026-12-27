@@ -171,6 +171,10 @@ static void test_faults_are_repaired(void)
         CHECK(memcmp(elsewhere, nc.mem[300], 16 * 512) == 0);
     }
     CHECK_INT(card.retries, 16 * 5);
+    fill(buf, 1, 77);
+    nc.refuse_at = 300;                                 /* one sector: no stop command to say it either */
+    CHECK_INT(duneos_sd_card_write(&card, buf, 299, 1), 0);
+    CHECK(memcmp(buf, nc.mem[299], 512) == 0);
     for (int one = 0; one < 2; one++) {
         sim.fault.reply_crc = true;
         CHECK_INT(duneos_sd_card_read(&card, buf, 40, one ? 1 : 8), 0);
@@ -181,6 +185,21 @@ static void test_faults_are_repaired(void)
         CHECK(memcmp(buf, nc.mem[40], 512) == 0);
         sim.fault.stuck = true;
         CHECK_INT(duneos_sd_card_read(&card, buf, 40, one ? 1 : 8), 0);
+    }
+    clean();
+}
+
+/* The start has data of its own: the card's register of widths, twice. */
+static void test_faults_at_the_start(void)
+{
+    ready();
+    for (int i = 0; i < 3; i++) {
+        if (i == 0) sim.fault.silent_card = true;
+        if (i == 1) sim.fault.data_crc_at = 1;
+        if (i == 2) sim.fault.no_start_at = 1;
+        CHECK_INT(duneos_sd_card_init(&card, &native.host, 40000), 0);
+        CHECK_INT(card.lines, 4);
+        CHECK_INT(card.khz, 40000);
     }
     clean();
 }
@@ -267,6 +286,7 @@ int main(void)
     test_identification();
     test_sectors();
     test_faults_are_repaired();
+    test_faults_at_the_start();
     test_a_card_that_refuses();
     test_pulled_out();
     test_a_busy_card_holds_nobody();
