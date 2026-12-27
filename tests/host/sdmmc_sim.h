@@ -35,7 +35,7 @@ typedef struct {
     bool        taken, running, held;
     uint64_t    path_free_ns;                       /* the data path */
     uint64_t    stop_ns;                            /* its own CMD12 is on the command line until then */
-    bool        busy_holds_path;                    /* the databook does not say whether a busy card does */
+    bool        busy_holds_path;                    /* a busy card does: on the board it does not hold a status command */
     /* what goes wrong, once */
     struct {
         bool stuck, no_reset, reply_crc, silent_card;
@@ -209,7 +209,8 @@ static void sim_data(sdmmc_dev_t *hw, unsigned slot, uint64_t t)
         sim_later(stop, SDMMC_LL_EVENT_ACD, 0);
     }
     /* the data line is done with the DMA, or before the DMA has emptied the FIFO, and before the stop command */
-    sim_later(t, SDMMC_LL_EVENT_DATA_OVER, c.rw ? SDMMC_LL_EVENT_DMA_TI | SDMMC_LL_EVENT_DMA_NI : 0);
+    sim_later(t, SDMMC_LL_EVENT_DATA_OVER, 0);
+    if (c.rw) sim_later(t - 10000, 0, SDMMC_LL_EVENT_DMA_TI | SDMMC_LL_EVENT_DMA_NI);   /* the last bytes are in the FIFO */
     if (!c.rw) {
         memset(sim.tail.to, 0xDD, sim.tail.n);
         sim_later(t + (sim.commands & 1u ? 2000u : 0), 0, SDMMC_LL_EVENT_DMA_RI | SDMMC_LL_EVENT_DMA_NI);
