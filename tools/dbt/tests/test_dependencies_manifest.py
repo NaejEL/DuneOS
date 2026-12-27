@@ -19,8 +19,7 @@ from dbt import deps  # noqa: E402
 EXPECTED = {
     "cjson", "littlefs", "tlsf", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
     "esp-idf-freertos", "freertos-kernel", "esp32-wifi-lib", "esp-phy-lib", "esp-coex-lib", "wpa_supplicant",
-    "tinyusb", "esp_tinyusb", "esp_hosted", "esp_wifi_remote", "wifi_remote_over_eppp",
-    "eppp_link", "esp_serial_slave_link", "pico-sdk", "tinyusb-hathach",
+    "tinyusb", "esp_tinyusb", "pico-sdk", "tinyusb-hathach",
 }
 
 
@@ -115,9 +114,9 @@ def test_component_pin_mismatch_fails(entries, inputs, tmp_path):
 
 
 def test_unrecorded_pin_fails(entries, inputs, tmp_path):
-    kept = constructed(tmp_path, [e for e in entries if e["name"] != "esp_hosted"])
+    kept = constructed(tmp_path, [e for e in entries if e["name"] != "esp_tinyusb"])
     problems = deps.check_component_pins(kept, inputs["yml_texts"])
-    assert any("espressif/esp_hosted" in p for p in problems)
+    assert any("espressif/esp_tinyusb" in p for p in problems)
 
 
 def test_tracked_file_under_pristine_path_fails(entries, tmp_path):

@@ -114,6 +114,13 @@ esp_hosted_slave_c6    (image esp_hosted_slave_c6_sdio in firmware/catalogue.yam
                        which ship under Espressif's own licence terms. A release
                        carries this notice next to every companion image.
 
+kernel/duneos_kernel/  The numbers of the messages and fields come from
+src/drivers/net/       esp_hosted_rpc.proto of ESP-Hosted-MCU, Apache-2.0,
+hosted                 Copyright (c) Espressif Systems (Shanghai) CO LTD.
+                       tests/host/hosted_vectors.h was written with its encoder
+                       and protobuf-c (BSD-2-Clause, Copyright (c) Dave Benson
+                       and the protobuf-c authors).
+
 Full texts are in each submodule's own licence file. ESP-IDF and the components
 pulled by the IDF component manager (kernel/duneos_kernel/idf_component.yml) are
 build inputs, not distributed here, and carry their own terms.

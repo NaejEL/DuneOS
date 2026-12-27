@@ -810,3 +810,29 @@ Sizes are estimates in lines of C, tests apart. Nothing here is planned before a
 | ESP32-P4: same MAC, 10 and 100 | yes | no | pads, clock from the MPLL, and in `ll_emac_ring.h` descriptors of 64 bytes and cache write-back: it has no room for these today, about 60 lines |
 | ESP32-S31: 1000 Mbit/s over RGMII | yes | no | as the P4, plus registers 9 and 10 in `eth_phy.c` (30 lines); `eth_phy_link_t` can already say 1000 |
 | Ethernet over SPI, several ports | yes | one port, `duneos/hal_eth.h` | a second backend implements the same header; two ports in one image would need an instance argument in it |
+
+### The WiFi companion: what esp_hosted offered, what ours does (2026-12-27)
+
+`src/drivers/net/hosted` against esp_hosted 2.11.7 and esp_wifi_remote 1.6.5, for an ESP32-C6 with their firmware 2.3.2 to 2.11.7. Read from the sources; the board figures are open.
+
+| Feature | esp_hosted | Ours |
+| --- | --- | --- |
+| Station: scan, join, signal, address | yes | yes |
+| Access point | yes | yes, on the simulated companion only so far |
+| Station and access point at once | yes | yes, the same |
+| Raw 802.11 frames | no | no: no version of the firmware has them |
+| Power save of the radio | yes | the request exists, nobody asks for it |
+| Bluetooth over the same link | yes (HCI) | no; its frames are dropped. Room: `on_frame()` in `hosted.c` |
+| WPA3, OWE | yes | what the firmware chooses by itself; no setting |
+| Enterprise networks, WPS, country, wake-up time, neighbour reports | yes | no |
+| Firmware update | yes, at any moment | yes, only once an update was begun |
+| Several frames in one read | yes | yes |
+| Several frames in one write | no | no |
+| Frame checksum | yes | no: SDIO has its own on every block, and the firmware leaves it off |
+| Power save of the host (deep sleep, wake by the companion) | yes | no |
+| SPI, UART, SPI half duplex | yes | no: SDIO alone. Room: `hosted_port_t` |
+| A companion that restarts by itself | the WiFi is lost until the next start | noticed by its counters, told as a lost connection, set up again by the next scan or connection |
+| A companion that stays silent | a restart of the board, or nothing, by choice | a growing pause between resets |
+| A failed transfer | the driver restarts the link | its frames are lost, the link stays; three in a row end it |
+| Tasks and stacks | six and 28672 B, and the event loop's 2304 B | two and 6656 B; the second goes with ESP-IDF's controller driver |
+| Aggregated frames (A-MPDU) on the companion | off, and the P4's small buffers sent to it | the same values, to compare one thing at a time; the C6 has the memory for more |

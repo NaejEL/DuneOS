@@ -152,15 +152,14 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_uart_probe.c` | api, cfg, inc | HAL | port | comparison probe: reads the UART registers back and times a line; never shipped |
 | `arch/xtensa_esp32s3/hal/ll_pad.h` | cfg, inc | HAL | port | the pad calls of the HAL files: ESP-IDF's, except on the ESP32-P4's connector pads (GPIO24-27) while the PHYs are swapped, where only the IO MUX field is written (a USB controller's pad bit is never touched); `CONFIG_IDF_TARGET_ESP32P4` branch |
 | `arch/xtensa_esp32s3/hal/ll_idf.h` | api, cfg, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation, interrupt lines, the claim of a GDMA channel, ADC lock, power and calibration; another SDK writes its own |
-| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the WiFi HAL over `esp_wifi_*` and `esp_wifi_internal_*`; how the driver comes up is `wifi_backend.h`; no on-chip radio on the P4, so an esp_hosted/companion backend replaces it |
+| `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the WiFi HAL over `esp_wifi_*` and `esp_wifi_internal_*`; how the driver comes up is `wifi_backend.h`; no on-chip radio on the P4, so the companion backend (`src/drivers/net/hosted`) replaces it |
 | `arch/xtensa_esp32s3/hal/hal_wifi_idf.c` | api, inc | HAL | port | the driver through ESP-IDF's `esp_wifi` wrapper and event loop: the plain ESP32, the C3 and the comparison build |
 | `arch/xtensa_esp32s3/hal/wifi_backend.h` | api, inc | HAL | port | what `hal_wifi.c` asks of the two ways to bring the driver up |
 | `arch/xtensa_esp32s3/hal/wifi_blob.c` | api, cfg, inc | HAL | port | bring-up and shutdown of the ESP32-S3 blob, and the names ESP-IDF's `wifi_init.c` gave the image |
 | `arch/xtensa_esp32s3/hal/wifi_blob_osi.c` | api, cfg, inc, isa | HAL | port | the blob's OS adapter table: interrupts, clocks, PHY, NVS, random; one per SoC |
 | `arch/xtensa_esp32s3/hal/wifi_blob_osal.c` | api, inc | HAL | port | the adapter members the OSAL answers |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
-| `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
-| `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
+| `arch/xtensa_esp32s3/hal/hosted_sdio.c` | api, inc | HAL | port | the SDIO transport of an ESP32-C6 companion on an SDMMC slot, through ESP-IDF's controller driver and `sdmmc_io_*`; everything above it (`src/drivers/net/hosted`) names no SDK |
 | `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c` | inc | HAL | port | the DHCP server seam over ESP-IDF's `dhcpserver` (lwIP `dhcps_*`), run on the TCP/IP thread; the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`), skipped when a TCP/IP thread already runs (`sys_thread_tcpip`); the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/sched/dsched_esp32s3.c` | isa | HAL | keep | the scheduler's clock, alarms, directed interrupt and second core on the ESP32-S3 (ADR 089); another chip brings its own |
@@ -178,8 +177,6 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_entry/platform.c` | api, cfg, inc | none | keep | reset reason, boot-stack size and the USB-Serial-JTAG console; same API on the P4 |
 | `platform/esp_idf/duneos_entry/jtag_port.c` | cfg, inc | none | keep | the one read of the USB-Serial-JTAG port the console terminal takes bytes from, with a zero wait (`duneos_platform_jtag_take`) |
 | `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; serves reads, select and writes of the UART console file from `hal_uart.c`'s ring and writer lock while its console port is open; routes the USB-Serial-JTAG console handles to the terminal while a shell owns the port |
-| `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
-| `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 | `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
 | `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |
@@ -305,8 +302,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/wifi_blob.c`
 - [ ] `arch/xtensa_esp32s3/hal/wifi_blob_osi.c`
 - [ ] `arch/xtensa_esp32s3/hal/wifi_blob_osal.c`
-- [ ] `arch/xtensa_esp32s3/hal/hal_companion_hosted.c`
-- [ ] `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c`
+- [ ] `arch/xtensa_esp32s3/hal/hosted_sdio.c`
 - [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c`
 - [ ] `arch/xtensa_esp32/hal/hal_eth.c`
@@ -355,7 +351,7 @@ The strings of the whole image are merged into one 105 KB block, which belongs t
 | Kconfig | 1087 options set; our sources read about 60, plus our own | a header written by bspgen, as on the RP2350; the supplicant needs its options there too |
 | `gen_esp32part.py` | turns bspgen's `partitions.csv` into its binary | a small function in `dbt` |
 | esptool | makes the image, flashes, resets | stays; `dbt` already installs it alone (5.2.0; ESP-IDF's is 5.7.0) |
-| Component manager | TinyUSB; esp_hosted on the Guition | nothing on the CardPuter; the Guition's two packages need pins |
+| Component manager | TinyUSB | nothing on the CardPuter |
 | Monitor, QEMU for Xtensa | `dbt monitor`, `dbt qemu` | both exist alone |
 | `gdbinit`, ULP tools, OpenOCD, clang | nothing | gone |
 
