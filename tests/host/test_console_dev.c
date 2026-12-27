@@ -12,10 +12,7 @@
 
 #include "tassert.h"
 
-static int fake_open(const char *path, int flags);
-#define open(path, flags) fake_open(path, flags)
 #include "console_dev.c"
-#undef open
 
 /* ---- the UART: what it took, and what a read or a wait gives ---- */
 
@@ -80,14 +77,6 @@ int duneos_tty_jtag_wait(uint32_t ms) { (void)ms; return s_owned ? 1 : -ENXIO; }
 
 #define BE s_console_backend
 
-static char s_opened[128];
-static int fake_open(const char *path, int flags)
-{
-    size_t at = strlen(s_opened);
-    snprintf(s_opened + at, sizeof(s_opened) - at, "%s:%s ", path, flags == O_RDONLY ? "r" : "w");
-    return BE.open(NULL, path, flags, 0);
-}
-
 static void reset(void)
 {
     memset(&u, 0, sizeof u);
@@ -99,8 +88,10 @@ static void reset(void)
 
 static void test_stdio_at_the_start(void)
 {
-    duneos_console_stdio_open();
-    CHECK_STR(s_opened, "/dev/console:r /dev/console:w /dev/console:w ");
+    /* As the C library's start does (esp_libc/system.c). */
+    CHECK_INT(BE.open(NULL, "/dev/console", O_RDONLY, 0), 0);
+    CHECK_INT(BE.open(NULL, "/dev/console", O_WRONLY, 0), 1);
+    CHECK_INT(BE.open(NULL, "/dev/console", O_WRONLY, 0), 2);
     CHECK(kind_of(0) == CONSOLE && kind_of(1) == CONSOLE && kind_of(2) == CONSOLE);
     for (int h = 0; h < 3; h++) CHECK_INT(BE.close(NULL, h), 0);
     CHECK_INT(BE.close(NULL, 0), -EBADF);

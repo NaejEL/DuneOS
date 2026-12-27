@@ -46,6 +46,7 @@ const char *__asan_default_options(void)
 #include "lwip/lwip_sim.h"
 #include "duneos/abi.h"
 #include "duneos/klog.h"
+#include "duneos/lwip_window.h"
 #include "duneos/net.h"
 #include "duneos/netdev.h"
 #include "duneos/netmem.h"
@@ -109,7 +110,6 @@ typedef struct {
     volatile bool  rcv, snd, err;
     int            pending;       /* connections waiting to be accepted */
     int            last_fcntl_cmd;
-    bool           nonblock;
     bool           eof;
     bool           slow_connect;  /* a non-blocking connect answers EINPROGRESS */
     int            connect_err;   /* a connect that lwIP fails with this errno */
@@ -136,6 +136,10 @@ static int      msg_log_len;
 static fsock_t  fs[NSOCK];
 static unsigned fake_closes;
 static unsigned lwip_own_cb_calls;
+
+/* lwip_window.c, which needs lwIP itself. */
+static unsigned window_news;
+void duneos_window_new(struct netconn *conn)  { (void)conn; window_news++; }
 
 static fsock_t *sock_of(int h)
 {
@@ -221,7 +225,7 @@ int lwip_accept(int h, struct sockaddr *addr, socklen_t *len)
     if (accept_delay_us) usleep(accept_delay_us);
     __atomic_sub_fetch(&accept_inside, 1, __ATOMIC_SEQ_CST);
     if (l->pending <= 0) {
-        if (!l->nonblock) in_lwip_waits++;
+        if (!l->conn.nonblocking) in_lwip_waits++;
         errno = EAGAIN;
         return -1;
     }
@@ -242,7 +246,7 @@ int lwip_connect(int h, const struct sockaddr *n, socklen_t l)
     if (!s) { errno = EBADF; return -1; }
     if (s->connect_err) { errno = s->connect_err; return -1; }
     if (s->slow_connect) {
-        if (!s->nonblock) in_lwip_waits++;
+        if (!s->conn.nonblocking) in_lwip_waits++;
         errno = EINPROGRESS;
         return -1;
     }
@@ -262,7 +266,7 @@ static ssize_t send_impl(int h, size_t n, int f)
     size_t take = n;
     if (s->sndspace >= 0 && (size_t)s->sndspace < n) take = (size_t)s->sndspace;
     if (take == 0 && n > 0) {
-        if (!(f & MSG_DONTWAIT) && !s->nonblock) in_lwip_waits++;
+        if (!(f & MSG_DONTWAIT) && !s->conn.nonblocking) in_lwip_waits++;
         errno = EAGAIN;
         return -1;
     }
@@ -296,7 +300,7 @@ static ssize_t recv_impl(int h, void *m, size_t n, int f)
     if (s->io_err) { errno = s->io_err; return -1; }
     if (s->eof) return 0;
     if (!s->rcv) {
-        if (!(f & MSG_DONTWAIT) && !s->nonblock) in_lwip_waits++;
+        if (!(f & MSG_DONTWAIT) && !s->conn.nonblocking) in_lwip_waits++;
         errno = EAGAIN;
         return -1;
     }
@@ -346,7 +350,7 @@ ssize_t lwip_recvmsg(int h, struct msghdr *msg, int f)
     if (!s) { errno = EBADF; return -1; }
     read_inside();
     if (!s->rcv) {
-        if (!(f & MSG_DONTWAIT) && !s->nonblock) in_lwip_waits++;
+        if (!(f & MSG_DONTWAIT) && !s->conn.nonblocking) in_lwip_waits++;
         errno = EAGAIN;
         return -1;
     }
@@ -469,8 +473,8 @@ int lwip_fcntl(int h, int cmd, int val)
     fsock_t *s = sock_of(h);
     if (!s) { errno = EBADF; return -1; }
     s->last_fcntl_cmd = cmd;
-    if (cmd == F_GETFL) return s->nonblock ? O_NONBLOCK : 0;
-    if (cmd == F_SETFL) s->nonblock = (val & O_NONBLOCK) != 0;
+    if (cmd == F_GETFL) return s->conn.nonblocking ? O_NONBLOCK : 0;
+    if (cmd == F_SETFL) s->conn.nonblocking = (val & O_NONBLOCK) != 0;
     return 0;
 }
 
@@ -714,7 +718,7 @@ static void test_socket_and_accept_return_native_fds(void)
     int c = duneos_sock_accept(a, NULL, NULL);
     CHECK(c >= 0 && c != a && c != b);
     CHECK_INT(duneos_vfs_handle_of(&g_v, c, &duneos_vfs_socket_backend), SOCKET_OFFSET + 2);
-    fs[0].nonblock = true;                      /* a blocking accept would wait: see below */
+    fs[0].conn.nonblocking = true;                      /* a blocking accept would wait: see below */
     CHECK_INT(duneos_sock_accept(a, NULL, NULL), -1);
     CHECK_INT(errno, EAGAIN);
 
@@ -1247,11 +1251,11 @@ static void test_a_second_reader_waits_its_turn(void)
     read_t second = { .fd = fd, .flags = MSG_DONTWAIT };
     read_once(&second);                                         /* it does not wait: told so */
     CHECK(second.rc == -1 && second.err == EAGAIN && second.ms < DUNEOS_STOP_SLICE_MS);
-    fs[0].nonblock = true;
+    fs[0].conn.nonblocking = true;
     second = (read_t){ .fd = fd };
     read_once(&second);
     CHECK(second.rc == -1 && second.err == EAGAIN && second.ms < DUNEOS_STOP_SLICE_MS);
-    fs[0].nonblock = false;
+    fs[0].conn.nonblocking = false;
 
     fs[0].rcvtimeo_ms = 80;                                     /* the turn counts in the timeout */
     second = (read_t){ .fd = fd };
@@ -1468,7 +1472,7 @@ static void test_two_accepters_never_wait_inside_lwip_for_the_connection_the_oth
     reset();
     int l = mksock();
     fs[0].pending = 1;
-    fs[0].nonblock = true;
+    fs[0].conn.nonblocking = true;
     accept_delay_us = 20000;
     accept_inside = accept_inside_max = 0;
     in_lwip_waits = 0;
@@ -1518,7 +1522,7 @@ static void test_accept_writes_the_apps_address_after_the_claim_and_truncates(vo
     reset();
     int l = mksock();
     fs[0].pending = 2;
-    fs[0].nonblock = true;
+    fs[0].conn.nonblocking = true;
     unsigned char app[sizeof(struct sockaddr_in) + 4];
     memset(app, 0xEE, sizeof(app));
     socklen_t alen = 4;
@@ -1556,7 +1560,7 @@ static void test_a_stop_ends_a_blocked_connect(void)
     CHECK_INT(errno, EINTR);
     pthread_join(th, NULL);
     CHECK_INT(in_lwip_waits, 0);
-    CHECK(!fs[0].nonblock);                     /* the socket is handed back as it was */
+    CHECK(!fs[0].conn.nonblocking);                     /* the socket is handed back as it was */
 }
 
 static void test_a_stop_ends_a_blocked_send(void)
@@ -1642,7 +1646,7 @@ static void test_a_reset_during_a_nonblocking_connect_reads_as_refused_in_so_err
 {
     reset();
     int f = mksock();
-    fs[0].nonblock = true;
+    fs[0].conn.nonblocking = true;
     fs[0].slow_connect = true;
     CHECK_INT(duneos_sock_connect(f, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
     CHECK_INT(errno, EINPROGRESS);
@@ -1658,7 +1662,7 @@ static void test_a_so_error_of_zero_during_the_handshake_keeps_the_refusal(void)
 {
     reset();
     int f = mksock();
-    fs[0].nonblock = true;
+    fs[0].conn.nonblocking = true;
     fs[0].slow_connect = true;
     CHECK_INT(duneos_sock_connect(f, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
     struct sockaddr_in peer;
@@ -1708,7 +1712,7 @@ static void test_a_reset_of_an_established_connection_stays_a_reset(void)
     CHECK_INT(so_error_of(a), ECONNRESET);
 
     int b = mksock();
-    fs[1].nonblock = true;
+    fs[1].conn.nonblocking = true;
     fs[1].slow_connect = true;
     CHECK_INT(duneos_sock_connect(b, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
     CHECK_INT(errno, EINPROGRESS);
@@ -1725,7 +1729,7 @@ static int start_connect(int *idx)
     int i = 0;
     while (fs[i].used) i++;
     int fd = mksock();
-    fs[i].nonblock = true;
+    fs[i].conn.nonblocking = true;
     fs[i].slow_connect = true;
     CHECK_INT(duneos_sock_connect(fd, (struct sockaddr *)&any_addr, sizeof(any_addr)), -1);
     CHECK_INT(errno, EINPROGRESS);
@@ -1864,13 +1868,13 @@ static void test_the_sockets_timeout_and_the_nonblocking_flags_are_kept(void)
     fs[0].rcvtimeo_ms = 0;
     CHECK_INT(duneos_sock_recv(fd, buf, sizeof(buf), MSG_DONTWAIT), -1);
     CHECK_INT(errno, EAGAIN);
-    fs[0].nonblock = true;
+    fs[0].conn.nonblocking = true;
     CHECK_INT(duneos_sock_recv(fd, buf, sizeof(buf), 0), -1);
     CHECK_INT(errno, EAGAIN);
     CHECK_INT(in_lwip_waits, 0);
 
     fs[0].eof = true;                           /* the peer closed: 0, not a wait */
-    fs[0].nonblock = false;
+    fs[0].conn.nonblocking = false;
     CHECK_INT(duneos_sock_recv(fd, buf, sizeof(buf), 0), 0);
 }
 

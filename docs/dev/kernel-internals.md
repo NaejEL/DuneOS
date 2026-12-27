@@ -653,7 +653,8 @@ A launch takes, in order: the ELF section tables, the app descriptor, the manife
 and freed), the symbol and string tables, the exec block (`.text` + `.literal`, from the exec pool), the data pool
 (arena, or PSRAM first on a PSRAM board), then in the supervisor the heap pool and the
 stack. Each of these that fails logs one `alloc failed: <what> <bytes> B (<source>:
-largest <n> B, free <n> B)` line, and a successful launch logs
+largest <n> B, free <n> B)` line, and a successful launch logs, once
+`echo 1 > /sys/module/supervisor/parameters/log_launches` has asked for it,
 `launch mem: '<app>' exec … data … heap … stack … load transient … internal largest
 before load …`. That pair is the first thing to read when an app answers `ENOMEM`.
 

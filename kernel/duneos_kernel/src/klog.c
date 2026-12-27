@@ -120,6 +120,8 @@ void klog_foreign(char level, const char *tag, const char *text)
     ring_add(head, (size_t)n, text, len);
 }
 
+bool klog_launches;
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     char line[256];

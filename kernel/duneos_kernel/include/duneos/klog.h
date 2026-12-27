@@ -37,6 +37,16 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
 
 #endif /* CONFIG_DUNEOS_KERNEL_SILENT */
 
+/* What each app start logs about itself: its manifest, where its code went, what its memory cost.
+ * About 500 B for one command, so off by default: the log ring also holds the end of the boot before,
+ * which these lines would push out in a few commands. On and off at run time:
+ * /sys/module/supervisor/parameters/log_launches. */
+extern bool klog_launches;
+#define klog_launch(tag, fmt, ...)                             \
+    do {                                                       \
+        if (klog_launches) klog_i(tag, fmt, ##__VA_ARGS__);    \
+    } while (0)
+
 /*
  * Ring buffer access — used internally by drv_klog.c to serve /dev/kmsg.
  * Not part of the kernel ABI exposed to apps.

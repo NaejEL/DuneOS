@@ -418,6 +418,25 @@ The four drivers of ESP-IDF have no member left in any of these maps, but for `d
 
 ESP-IDF's figure is in brackets. The bit of `tx_lim` (0x00200000, seen on the carrier step) is `loop_stop_en`: it stops a hardware loop, which neither driver counts.
 
+## Interrupt lines, clock gates and pads
+
+CardPuter, shipped image, against the same tree before it (e08f7847): IRAM -944 B, static RAM -48 B, flash -7956 B, the heap starts 1072 B lower; an interrupt holds 24 B of heap for 40. ESP-IDF's `intr_alloc.c`, `periph_ctrl.c` and `io_mux.c` and its whole GPIO driver are out of the image.
+
+### What the boards showed (2026-12-27, headless, commit 8a1f07d3; ESP-IDF's owners in brackets)
+
+| Check | M5Stack Core | Guition |
+| --- | --- | --- |
+| 1000 alarms, from the alarm to the handler | 2.3 us, 2.55 at worst (1.95, 3.55) | 1.4 us, 6.4 at worst (1.25, 6.8) |
+| Two handlers on one line | every alarm of both | the same |
+| Off and on from the other core | the neighbour loses nothing | the same |
+| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 (502 to 557: a task has to run there) | none, 404 us (442) |
+| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 (118) | 1171 in 117.2 ms, 108 us (107) |
+| Internal RAM for one line | 24 B, kept for the next user of the line (40) | the same |
+| Clock and reset registers, at the start and with the radio on | the same with both owners | the same at both moments |
+| Shipped services after it | smoke 3 of 3, SD copy, WiFi | smoke 3 of 3, the display, WiFi through the companion |
+
+The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 cycles at 160 MHz, and 0.15 us on the ESP32-P4. It is one call level more between the vector and the handler, on Xtensa a register window with it, and the mark that says the line is running. With that mark a handler is freed from the other core with no task there, and nobody may skip it, even on a line with one handler. After this measure the mark went from six memory barriers to three and the code from 38 to 32 instructions; not measured again. The mark costs nothing once the dispatcher is DuneOS's own: the scheduler's (ADR 089) already goes through one C function for each line, which can write it.
+
 ## What leaves with the wrapped DMA names
 
 On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s3/hal/ll_gdma.c`. It is scaffolding: each name goes with its last caller, and the list in `arch.cmake` only shrinks.
@@ -434,6 +453,39 @@ Three calls of ESP-IDF stay in these four drivers besides the ones every LL file
 ## What the hardware offers, what ESP-IDF's driver offered, what ours does
 
 Nothing here is built before a board or an app asks for it. "Size" is a rough count of lines of C, tests aside.
+
+### Interrupt lines (`ll_intr.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Lines | 32 a core: on Xtensa each has its level and its kind; on the P4 any level | all but the reserved | the same, chosen the same way | - |
+| Levels 1 to 3, handlers in C | yes | yes | yes (level 1 only on DuneOS's scheduler, by its design) | - |
+| Levels 4 and up, handlers in assembler | yes | yes | refused; ESP-IDF's watchdogs take theirs by number | 20, when one of ours needs it |
+| The CPU's own sources (timers, software) | Xtensa | yes | refused | 30 |
+| Shared lines, status bits, named groups | - | yes, handlers under one lock for both cores | yes, no lock | a group by the handle of another: 10 |
+| Enable, disable, free from any core | matrix | enable and disable; free through a task on the other core | yes, no task | - |
+| Taking a line on another core | per core | no | no | 40, a call made there |
+
+### Pads (`hal_gpio.c`, `hal_gpio_names.c`, `ll_pad.h`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Direction, open drain, pulls, level, interrupts | yes | yes | yes | open drain is open to ESP-IDF's names only: a flag in `hal_gpio.h`, 10 |
+| Matrix and direct routes | yes | yes | yes | - |
+| Drive strength | 4 steps | yes | the P4, for its SD host | a call in `hal_gpio.h`, 10 |
+| Pad state held through a sleep | yes | yes | for the sleep code | - |
+| Glitch filters | S3, P4 | yes | no | 60; the encoder has the pulse counter's |
+| Several pads at once, in one instruction | S3, P4 (dedicated GPIO) | yes | no | 120; a bus made in software |
+| Interrupts per core | ESP32 | one core for all | one core for all | - |
+
+### Clock and reset gates (`ll_gates.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| One bit per block, clock and reset | yes | one lock, a count for shared blocks | the same | - |
+| Radio gates | ESP32, S3 | yes | yes | the coexistence ones: nobody calls them |
+| Memories of a block powered down | per block | by the drivers | by the drivers | - |
+| Clocks off by themselves in sleep | P4, partly S3 | sleep code | no | with the sleep work |
 
 ### Pulse counter (`hal_encoder.c`)
 
@@ -911,3 +963,66 @@ Sizes are estimates in lines of C, tests apart. Nothing here is planned before a
 | ESP32-P4: same MAC, 10 and 100 | yes | no | pads, clock from the MPLL, and in `ll_emac_ring.h` descriptors of 64 bytes and cache write-back: it has no room for these today, about 60 lines |
 | ESP32-S31: 1000 Mbit/s over RGMII | yes | no | as the P4, plus registers 9 and 10 in `eth_phy.c` (30 lines); `eth_phy_link_t` can already say 1000 |
 | Ethernet over SPI, several ports | yes | one port, `duneos/hal_eth.h` | a second backend implements the same header; two ports in one image would need an instance argument in it |
+
+## Cryptography and eFuse: figures of the build (2026-12-27)
+
+"Before" is main at 7de3918d with ESP-IDF's `mbedtls`, `wpa_supplicant` and `efuse`; "after" has their replacements (`hal_crypto.c`, `hal_efuse.c`, `platform/esp_idf/wpa_supplicant`): 3814049c, and da882707 on the Core. Both sides carry the same WiFi time probe.
+
+| Board | Kernel image before / after | Flash | Data and bss | IRAM |
+| --- | --- | --- | --- | --- |
+| M5Stack Core | 1107408 / 995472 | -110931 | -400 | 0 |
+| T-Embed | 1237552 / 1123280 | -112738 | -853 | -144 |
+| CardPuter | 1201808 / 1087568 | -112537 | -989 | -144 |
+
+| Name | flash | DRAM | IRAM | source | date | commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libtfpsacrypto.a, CardPuter, before` | 105793 | 572 | 80 | map | 2026-12-27 | 7de3918d |
+| `libwpa_supplicant.a, CardPuter, before` | 79557 | 1715 | 0 | map | 2026-12-27 | 7de3918d |
+| `libefuse.a, CardPuter, before` | 2668 | 416 | 10 | map | 2026-12-27 | 7de3918d |
+| `libwpa_supplicant.a with its cryptography, CardPuter, after` | 80335 | 1731 | 0 | map | 2026-12-27 | 3814049c |
+| `crypto_p256.c, in the line above` | 8545 | 0 | 0 | map | 2026-12-27 | 3814049c |
+| `hal_crypto.c, CardPuter, after` | 1157 | 24 | 0 | map | 2026-12-27 | 3814049c |
+| `hal_efuse.c, CardPuter, after` | 347 | 0 | 10 | map | 2026-12-27 | 3814049c |
+| `libefuse.a, CardPuter, after: the field tables` | 1796 | 0 | 10 | map | 2026-12-27 | 3814049c |
+
+Joining a WPA2 network with the M5Stack Core: 945.5 to 949.3 ms before (four rounds, a fifth took 1099.4), 953.5 and 955.2 ms after (two rounds). The key made from the passphrase takes 265.7 ms, then 283.6. Free heap at rest: 90828 B, then 93848.
+
+With the CardPuter: 40.6 to 42.0 ms before, 31.2 to 32.9 after, five rounds each, with neither a search for the network nor a key to make in either image. Free heap at rest: 154084 B, then 157060. WPA3 has not been timed on a board.
+
+### Cryptography: what the hardware can do, what ESP-IDF offered, what ours does
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| SHA-1, SHA-256 | all; the ESP32's engine cannot take a state back | yes, with DMA, software beside it on the ESP32 | the engine, block by block, without DMA; software on the ESP32 | long files by DMA: 80 lines, behind `duneos_hal_sha_blocks` |
+| SHA-384, SHA-512 | ESP32, S3, P4 | yes | no | 30 lines, and a wider state in `hal_crypto.h`; TLS and SSH |
+| AES, keys of 128 and 256 bits | all | yes | one block at a time | none for WiFi, whose data frames the radio encrypts itself |
+| AES, 192 bits | ESP32 | yes | no | not wanted: no other chip has it |
+| AES modes: CBC, CTR, GCM, CCM, XTS | DMA on S3, C3, P4; GCM on the P4 | yes | hostap's software over our block (CBC, CTR, CMAC, CCM, GCM, SIV, key wrap), for the WiFi supplicant only; no XTS | by DMA: 200 lines, for TLS and SSH. Room: a call with a length and a mode |
+| P-256: multiplication, addition | P4 | the P4's engine, else software helped by the big number engine | `p256-m` in constant time, on the CPU | the P4's engine: 150 lines, behind `crypto_p256.c` |
+| Other curves: P-384, P-521, 25519, Brainpool | P-384 on the P4 | yes, software | no | a second library: SAE-PK below, TLS, SSH |
+| Big numbers, RSA to 4096 bits (3072 on the C3) | all | yes | no | 200 lines for the engine; TLS certificates |
+| HMAC and RSA signature with a key sealed in the eFuse | S3, C3, P4 | yes | no | needs a key burnt in the chip, which DuneOS never does |
+| ECDSA engine, sealed keys | P4 | yes | no | same |
+
+**Better:** no lock, interrupt or DMA channel, so two cores work side by side and a task killed in the middle leaves nothing taken; the keys are erased from the engine and from memory after use; the build refuses P-256 code with a branch on a secret.
+
+### WiFi security: what the supplicant did, what it does
+
+| Function | Before | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- |
+| WPA, WPA2 and WPA3 personal, station and access point; protected management frames | yes | yes | none |
+| Open network with encryption (OWE), station | yes | yes, never run against a real access point | such an access point |
+| SAE-PK, access point key on P-256 | yes | yes, never run against a real access point | such an access point |
+| **SAE-PK, key on P-384 or P-521** | yes | **no: the access point is refused. The one loss** | the second curve library above |
+| WPA-Enterprise (EAP), for schools and companies | configured, but no caller, so not in the image | no, **planned with TLS** | hostap's `eap_peer`, 41 to 57 KB of object code, and a TLS library behind hostap's `tls.h`: about 100 KB of flash and 40 KB of heap a session (estimates). The files are named in `platform/esp_idf/wpa_supplicant/CMakeLists.txt` |
+| WPS | no caller, not in the image | no | about 27 KB of object code and the arithmetic of DH group 5 |
+| Fast roaming (802.11r) | off | no | 5 KB and 224 B of RAM: `wpa_ft.c` |
+| OWE as an access point, WPA3 192 bits, DPP, 802.11k and v | off | no; the build refuses the options | nobody asked |
+
+### eFuse
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Read a field, the chip's package, whether the flash is encrypted, the error flags | all | yes | yes | none |
+| Read a whole block, a key's purpose, the secure version | all | yes | no | 40 lines; nobody asks |
+| Write a field, a key, a protection | all | yes | **never**: the function does not exist, and a caller of it does not link | not wanted: a write cannot be undone |

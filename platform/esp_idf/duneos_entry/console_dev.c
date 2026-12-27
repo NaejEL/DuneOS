@@ -13,7 +13,6 @@
 #include "duneos/sys_backend.h"
 #include "duneos/tty_jtag.h"
 
-#include "esp_private/startup_internal.h"
 #include "esp_rom_serial_output.h"
 
 #include <errno.h>
@@ -284,22 +283,4 @@ static const duneos_vfs_backend_t s_console_backend = {
 const duneos_vfs_backend_t *duneos_platform_console_backend(void)
 {
     return &s_console_backend;
-}
-
-/* ---- stdin, stdout, stderr --------------------------------------------------- */
-
-/* Fds 0, 1 and 2, before anything else can take them: the C library's streams are on those
- * numbers, and every task starts with them. */
-void duneos_console_stdio_open(void)
-{
-    (void)open("/dev/console", O_RDONLY);
-    (void)open("/dev/console", O_WRONLY);
-    (void)open("/dev/console", O_WRONLY);
-}
-
-/* Where ESP-IDF opened them. */
-ESP_SYSTEM_INIT_FN(duneos_stdio, CORE, BIT(0), 120)
-{
-    duneos_console_stdio_open();
-    return ESP_OK;
 }

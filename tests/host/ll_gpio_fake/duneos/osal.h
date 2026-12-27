@@ -8,6 +8,8 @@ void  osal_critical_enter(osal_spinlock_t *l);
 void  osal_critical_exit(osal_spinlock_t *l);
 void  osal_critical_enter_isr(osal_spinlock_t *l);
 void  osal_critical_exit_isr(osal_spinlock_t *l);
+void  osal_critical_enter_safe(osal_spinlock_t *l);
+void  osal_critical_exit_safe(osal_spinlock_t *l);
 int   osal_core_id(void);
 void  osal_delay_ms(uint32_t ms);
 uint32_t osal_uptime_ms(void);

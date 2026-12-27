@@ -1,7 +1,7 @@
 """OSAL-03: the app libc and the kernel libc agree on what crosses `duneos_api_t`.
 
-Apps compile against the vendored PicoLibc headers, the kernel against ESP-IDF's
-(the toolchain's PicoLibc plus `esp_libc/platform_include`). The two never link,
+Apps and kernel compile against two configurations of the vendored PicoLibc, the
+kernel's with ESP-IDF's `esp_libc/platform_include` in front. The two never link,
 so the only contract between them is the layout of the types the API table
 passes, plus the flag and errno values an app hands the kernel. This module
 measures both header sets with the same compiler and records the result in a
@@ -172,21 +172,19 @@ def idf_platform_include() -> Path:
 
 
 # The Kconfig values `esp_libc/platform_include` reads, as the kernel's build
-# sdkconfigs carry them (ESP-IDF's PicoLibc, newlib compatibility, VFS I/O).
+# sdkconfigs carry them (PicoLibc, VFS I/O).
 KERNEL_SDKCONFIG = (
     "#define CONFIG_LIBC_PICOLIBC 1\n"
-    "#define CONFIG_LIBC_PICOLIBC_NEWLIB_COMPATIBILITY 1\n"
     "#define CONFIG_VFS_SUPPORT_IO 1\n"
     "#define CONFIG_VFS_SUPPORT_TERMIOS 1\n"
 )
 
 
 def kernel_flags(tc: dict, machine: list, stub: Path) -> list:
-    sdk = Path(str(tc["cc"])).parent.parent / "picolibc" / "include"
     stub.mkdir(exist_ok=True)
     (stub / "sdkconfig.h").write_text(KERNEL_SDKCONFIG)
     return machine + [f"-I{stub}", f"-I{SDK_INCLUDE}", "-isystem", str(idf_platform_include()),
-                      "-isystem", str(sdk)]
+                      "-isystem", str(applibc.ensure(tc, machine, kernel=True).include)]
 
 
 def app_flags(tc: dict, cflags: list) -> list:

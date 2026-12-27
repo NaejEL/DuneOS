@@ -48,6 +48,9 @@ cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}"
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL duneos_do_not_ask_for vfs vfs_include_syscalls_impl)
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL duneos_do_not_ask_for vfs esp_vfs_include_nullfs_register)
 
+# lwIP tells drivers/net/lwip_window.c of each segment through its hook.
+target_compile_definitions(${duneos_lwip_lib} PRIVATE "ESP_IDF_LWIP_HOOK_FILENAME=\"duneos/lwip_window.h\"")
+
 # lwIP's operating system layer is DuneOS's (drivers/net/lwip_sys_arch.c over duneos/osal.h), not
 # ESP-IDF's, which calls FreeRTOS: its source leaves the library, and the directory of our
 # arch/sys_arch.h comes first for lwIP and for all that includes it.

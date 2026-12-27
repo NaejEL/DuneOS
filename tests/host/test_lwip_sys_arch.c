@@ -48,6 +48,14 @@ static void test_a_wait_without_limit_ends_with_the_signal(void)
     osal_delay_ms(SOON_MS);
 }
 
+static int s_end;
+
+int lwip_netconn_is_err_msg(void *msg, err_t *err)
+{
+    *err = ERR_MEM;
+    return msg == &s_end;
+}
+
 static void test_mailboxes(void)
 {
     sys_mbox_t mbox;
@@ -62,9 +70,12 @@ static void test_mailboxes(void)
     CHECK(sys_mbox_trypost(&mbox, &s_a) == ERR_OK);
     sys_mbox_post(&mbox, &s_b);
     CHECK(sys_mbox_trypost(&mbox, &s_c) == ERR_MEM);
+    CHECK(sys_mbox_trypost(&mbox, &s_end) == ERR_OK);       /* the end of a connection has its place */
+    CHECK(sys_mbox_trypost(&mbox, &s_end) == ERR_MEM);
     CHECK(sys_arch_mbox_fetch(&mbox, &msg, 0) == 0 && msg == &s_a);
     CHECK(sys_mbox_trypost_fromisr(&mbox, NULL) != ERR_MEM);
     CHECK(sys_arch_mbox_tryfetch(&mbox, NULL) == 0);        /* dropped: &s_b */
+    CHECK(sys_arch_mbox_tryfetch(&mbox, &msg) == 0 && msg == &s_end);
     msg = &s_c;
     CHECK(sys_arch_mbox_tryfetch(&mbox, &msg) == 0 && msg == NULL);
 

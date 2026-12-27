@@ -73,19 +73,22 @@ functions take no lock. So:
 
 - **One thin layer per SDK** sits under every such file. On ESP-IDF it is
   `arch/xtensa_esp32s3/hal/ll_idf.h`. It refuses to compile on any SDK version
-  but the pinned one, and it is the only place that takes what the SDK's
-  remaining code shares with DuneOS: the lock of the clock and reset gates, the
-  clock tree, the pad reservation, and later the interrupt and DMA allocators.
-  A second owner of the clock-gate lock would lose gate updates of the WiFi
-  PHY or of another driver. A new SDK or chip family adds its own layer with the
-  same job.
+  but the pinned one, and it is the only place that takes what the SDK still
+  shares with DuneOS: the clock tree and the pad reservation.
+- **What several drivers share has one owner in the image, and it is DuneOS's.**
+  `ll_intr.c` hands out the interrupt lines, `ll_gates.c` the clock and reset
+  gates, `ll_gdma.c` the DMA channels. The SDK code still linked asks the same
+  files: the build sends the SDK's function names to them
+  (`DUNEOS_ARCH_LINK_WRAPS`), and a name they do not serve is a link error. Two
+  owners would each give the same line or channel away. A new chip family brings
+  its own three files, or adds its lines to these.
 - **The functions in use are a tracked list**, `project/hal-ll-surface.yaml`,
   with the chips whose header carries each. A change of SDK version re-reads
   exactly those names; `tools/dbt/tests/test_hal_ll_surface.py` keeps the list
   equal to the code.
 - **Confinement is a test.** Register headers are included only under
   `arch/*/hal/`, and a file that includes one takes the clock lock, an interrupt
-  or a DMA channel only through the thin layer
+  or a DMA channel only from its owner
   (`tools/dbt/tests/test_hal_ll_confinement.py`).
 - **The caller serialises.** The converted file takes no lock of its own; the
   one kernel driver above it holds its own mutex around every call.

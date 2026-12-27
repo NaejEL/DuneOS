@@ -187,9 +187,14 @@ def test_no_iram_function_touches_the_heap():
     assert found == []
 
 
+# The owner of the interrupt lines reads the flag, and its probe registers a handler that takes no memory:
+# test_no_iram_function_touches_the_heap covers both.
+IRAM_FLAG_ALLOWED = {"arch/xtensa_esp32s3/hal/ll_intr.c", "arch/xtensa_esp32s3/hal/hal_chip_probe.c"}
+
+
 def test_no_source_registers_an_iram_interrupt():
     offenders = [p for p in tracked("kernel", "arch", "platform", "lib")
-                 if "ESP_INTR_FLAG_IRAM" in strip_comments(blob(p))]
+                 if p not in IRAM_FLAG_ALLOWED and "ESP_INTR_FLAG_IRAM" in strip_comments(blob(p))]
     assert offenders == []
 
 

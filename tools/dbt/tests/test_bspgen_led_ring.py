@@ -19,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import boardgen  # noqa: E402
-from dbt.tests.bspgen_stamp import mask, masked_output  # noqa: E402
+from dbt.tests.bspgen_stamp import mask, masked_output, without_speed_keys  # noqa: E402
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).parent))
 from arm_boards import ARM_BOARDS  # noqa: E402
@@ -313,6 +313,7 @@ def test_every_board_without_a_ring_is_byte_identical_to_the_generators_before_t
         (boards / name).mkdir(parents=True)
         raw = re.sub(rb"^[ \t]+wifi_min_free_internal:.*\n", b"", raw, flags=re.M)  # a key newer than the ring, orthogonal to it
         raw = re.sub(rb"^[ \t]+flash_mode:.*\n", b"", raw, flags=re.M)  # likewise
+        raw = without_speed_keys(raw)
         raw = re.sub(rb"^[ \t]+wake_pin:\n(?:[ \t]+(?:pin|active_low):.*\n)+", b"", raw, flags=re.M)  # a key newer than the ring, orthogonal to it
         (boards / name / "board.yaml").write_bytes(raw)
     stripped = tmp_path / "boards_without_rings"
