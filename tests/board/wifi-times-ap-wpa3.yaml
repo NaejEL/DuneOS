@@ -20,11 +20,9 @@ steps:
     status: 0
   # An app that is missing would only be seen as a network that never comes.
   - kind: run
-    command: service -h
-    status: any
+    command: service --status-all > /dev/null
+    status: 0
     timeout: 20
-    expect:
-      - 'usage: service'
   - kind: run
     command: hostapd -h
     status: any

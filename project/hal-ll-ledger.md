@@ -832,7 +832,9 @@ Sizes are estimates in lines of C, tests apart. Nothing here is planned before a
 | `hal_efuse.c, CardPuter, after` | 347 | 0 | 10 | map | 2026-12-27 | 3814049c |
 | `libefuse.a, CardPuter, after: the field tables` | 1796 | 0 | 10 | map | 2026-12-27 | 3814049c |
 
-Joining a WPA2 network with the M5Stack Core: 945.5 to 949.3 ms before (four rounds, a fifth took 1099.4), 953.5 and 955.2 ms after (two rounds). The key made from the passphrase takes 265.7 ms, then 283.6. Free heap at rest: 90828 B, then 93848. WPA3 has not been timed on a board.
+Joining a WPA2 network with the M5Stack Core: 945.5 to 949.3 ms before (four rounds, a fifth took 1099.4), 953.5 and 955.2 ms after (two rounds). The key made from the passphrase takes 265.7 ms, then 283.6. Free heap at rest: 90828 B, then 93848.
+
+With the CardPuter: 40.6 to 42.0 ms before, 31.2 to 32.9 after, five rounds each, with neither a search for the network nor a key to make in either image. Free heap at rest: 154084 B, then 157060. WPA3 has not been timed on a board.
 
 ### Cryptography: what the hardware can do, what ESP-IDF offered, what ours does
 
