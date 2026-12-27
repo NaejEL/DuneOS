@@ -190,7 +190,7 @@ port needs it (Phase 29, the first target on another SDK).
 | File | Kinds | Interface | Phase 28 action | Note |
 | --- | --- | --- | --- | --- |
 | `tools/dbt/applibc.py` | isa, tool | none | retarget | builds the pinned PicoLibc per toolchain and machine flags; the CMake processor is `xtensa` or `riscv` by compiler prefix, Cortex-M and x86_64 need a branch and a toolchain file |
-| `tools/dbt/board_facts.py` | tool, isa | none | keep | the RTC GPIO table of `power.wake_pin` names the chips |
+| `tools/dbt/board_facts.py` | tool, cfg, isa | none | keep | the RTC GPIO table of `power.wake_pin` names the chips |
 | `tools/dbt/builddir.py` | cfg | none | keep | |
 | `tools/dbt/builder.py` | isa | none | keep | `STRIP_SECTIONS` names the Xtensa `.xtensa.info`/`.xt.*` sections; absent on RISC-V, where `objcopy -R` ignores it |
 | `tools/dbt/libclayout.py` | cfg, tool | none | keep | measures the app and kernel libc headers with the build's machine flags; the kernel side needs ESP-IDF's `esp_libc/platform_include` |

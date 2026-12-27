@@ -38,7 +38,8 @@ board:
   # measurement ran with no SD card (mount fails early) and with the ST7789
   # init failing, so the deeper success paths are NOT in the figure. Re-measure
   # with a card inserted and a working display before trimming it.
-  main_task_stack: 5120
+  # 2026-12-27: raised for `optimize: size`, as on the CardPuter: worst peak 4600 before it.
+  main_task_stack: 5632
   # LilyGO BOARD_PWR_EN: enables a second 3V3 LDO, rail VCC3V3, which feeds
   # only the CC1101 module, the 8 WS2812, the IR LED + IR receiver and the
   # MAX98357 amp (schematic T-Embed-CC1101 V1.0 24-07-29). The ESP32-S3, SD
