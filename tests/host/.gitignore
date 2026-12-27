@@ -312,6 +312,7 @@ test_sh_restricted
 /gpio_stage/
 /rmt_stage/
 /i2s_stage/
+/gates_stage/
 /build_hal_ll_uart/
 /build_hal_ll_adc/
 test_measure

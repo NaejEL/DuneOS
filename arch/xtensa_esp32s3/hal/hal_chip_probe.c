@@ -36,7 +36,7 @@ extern const char duneos_hal_chip_idf_marker __attribute__((weak));
 
 #define GROUP          0
 #define TICKS_PER_US   20u
-#define NS_PER_TICK    50u
+#define TICKS_TO_NS(t) ((t) * (1000u / TICKS_PER_US))
 #define FAST_US        100u
 #define SLOW_US        170u
 #define LATENCY_ALARMS 1000u
@@ -177,7 +177,7 @@ static void probe_latency(void)
     (void)ll_intr_free(h);
     bool ok = n + 2u >= LATENCY_ALARMS && n <= LATENCY_ALARMS + 1u;
     klog_i(TAG, "one line: %u alarms of %u, handler after %u..%u ns, mean %u, %u B %s", (unsigned)n, LATENCY_ALARMS,
-           (unsigned)(low * NS_PER_TICK), (unsigned)(high * NS_PER_TICK), (unsigned)(mean * NS_PER_TICK),
+           (unsigned)TICKS_TO_NS(low), (unsigned)TICKS_TO_NS(high), (unsigned)TICKS_TO_NS(mean),
            (unsigned)held, verdict(ok));
 }
 
@@ -380,8 +380,7 @@ static void gates_later(void *arg)
 
 static void chip_probe_run(void)
 {
-    klog_i(TAG, "backend=%s, esp-idf %d.%d.%d, core %d", &duneos_hal_chip_idf_marker ? "idf" : "ll",
-           ESP_IDF_VERSION_MAJOR, ESP_IDF_VERSION_MINOR, ESP_IDF_VERSION_PATCH, osal_core_id());
+    klog_i(TAG, "backend=%s, esp-idf 6.1.1, core %d", &duneos_hal_chip_idf_marker ? "idf" : "ll", osal_core_id());
     src_open(&s_src[0], 0);
     src_open(&s_src[1], 1);
     uint32_t free0 = internal_free();

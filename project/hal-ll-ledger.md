@@ -418,6 +418,20 @@ The four drivers of ESP-IDF have no member left in any of these maps, but for `d
 
 ESP-IDF's figure is in brackets. The bit of `tx_lim` (0x00200000, seen on the carrier step) is `loop_stop_en`: it stops a hardware loop, which neither driver counts.
 
+## Interrupt lines, clock gates and pads
+
+### What the boards showed (2026-12-27, headless, commit 8a1f07d3)
+
+| Check | M5Stack Core | Guition |
+| --- | --- | --- |
+| 1000 alarms, from the alarm to the handler | 2.3 us each time, 2.55 at worst | 1.4 us, 6.4 at worst (8.6 in the first pass) |
+| Two handlers on one line | every alarm of both | the same |
+| Off and on from the other core | the neighbour loses nothing | the same |
+| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 | none, 404 us |
+| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 | 1171 in 117.2 ms, 108 us |
+| Internal RAM for one line | 24 B, kept for the next user of the line | the same |
+| Shipped services after it | smoke 3 of 3, SD copy, WiFi | smoke 3 of 3, the display, WiFi through the companion |
+
 ## What leaves with the wrapped DMA names
 
 On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s3/hal/ll_gdma.c`. It is scaffolding: each name goes with its last caller, and the list in `arch.cmake` only shrinks.

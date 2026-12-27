@@ -6,7 +6,7 @@
  * file. The flags and the handle are ESP-IDF's (esp_intr_alloc.h, a header with no driver behind it).
  *
  * A line is taken on the core that asks and its handler runs there. Every other call may come from any
- * core. The comparison build (DUNEOS_HAL_CHIP_BACKEND=idf) keeps ESP-IDF's allocator.
+ * core. The comparison build (ll_chip_idf.c) keeps ESP-IDF's allocator.
  */
 
 #include "esp_err.h"

@@ -1,6 +1,6 @@
 /*
  * Comparison backend: the calls of ll_intr.h and ll_gates.h on ESP-IDF's owners of the interrupt lines and
- * of the clock gates, chosen at configure time with DUNEOS_HAL_CHIP_BACKEND=idf (arch.cmake) and never in
+ * of the clock gates, chosen at configure time (arch.cmake) and never in
  * a shipped image.
  */
 #include "ll_gates.h"

@@ -11,6 +11,7 @@
 
 #include "duneos/osal.h"
 #include "esp_attr.h"
+#include "ll_idf.h"
 #include "sdkconfig.h"
 #include "soc/periph_defs.h"
 #include "soc/soc_caps.h"

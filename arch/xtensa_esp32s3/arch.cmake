@@ -398,7 +398,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_partition       # hal/hal_flash.c:8
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
-    esp_hal_clock       # hal/ll_gates.c:64 (hal/clk_gate_ll.h)
+    esp_hal_clock       # hal/ll_gates.c:65 (hal/clk_gate_ll.h)
     esp_hal_timg        # hal/hal_chip_probe.c:18 (hal/timer_ll.h)
     esp_hal_pcnt        # hal/hal_encoder.c:33 (hal/pcnt_periph.h, hal/pcnt_ll.h)
     esp_hal_rmt         # hal/ll_rmt.c:15 (hal/rmt_periph.h, hal/rmt_ll.h)

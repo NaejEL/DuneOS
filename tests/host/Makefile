@@ -153,8 +153,12 @@ test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4: test_hal_ll_intr
 
 # The clock and reset gates (ll_gates.c) over one flag per gate
 TESTS += test_hal_ll_gates
-test_hal_ll_gates: test_hal_ll_gates.c $(GPIO_HAL)/ll_gates.c $(GPIO_HAL)/ll_gates.h $(wildcard fake_gates/*.h fake_gates/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -Ifake_gates -I$(GPIO_HAL) -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_gates.c -o $@
+GATES_STAGE := gates_stage/ll_gates.c gates_stage/ll_gates.h
+$(GATES_STAGE): gates_stage/%: $(GPIO_HAL)/%
+	mkdir -p gates_stage
+	cp $< $@
+test_hal_ll_gates: test_hal_ll_gates.c $(GATES_STAGE) $(wildcard fake_gates/*.h fake_gates/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_gates -Igates_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_gates.c -o $@
 
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
