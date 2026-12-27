@@ -450,6 +450,16 @@ The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 c
 | Clocks of the accelerator and of the 2D DMA, picture not rotated | off | on |
 | A read of the analog bus | 20.1 us, 27.3 with the other core on it, none wrong | 20.0, 27.1 |
 
+### The analog side, the RTC interrupt and the display, before and after, per board
+
+"Before" is da945ea7, "after" 0317b29b, shipped images on ESP-IDF 6.1.1, 2026-12-27. Bytes.
+
+| Board | IRAM | DRAM data+bss | Flash text+rodata | Kernel image |
+| --- | --- | --- | --- | --- |
+| M5Stack Core | 48731 / 48751 (+20) | 51664 / 51680 (+16) | 738892 / 739024 (+132) | 804032 / 804176 (+144) |
+| CardPuter | 46583 / 46535 (-48) | 54956 / 54924 (-32) | 769504 / 768860 (-644) | 833776 / 833072 (-704) |
+| Guition | 48024 / 45474 (-2550) | 54988 / 54800 (-188) | 735776 / 707804 (-27972) | 796912 / 762496 (-34416) |
+
 ### The analog bus and the RTC interrupt (2026-12-27, headless, commit 3dee0de1; ESP-IDF's owners in brackets)
 
 | Check | M5Stack Core | CardPuter |
