@@ -113,7 +113,7 @@ static void c6_send(uint8_t ifc, uint8_t flags, uint8_t kind, const void *data, 
 
 /* generate_startup_event() of a C6, 2.3.2 */
 static uint8_t c6_major = 2;
-static void c6_hello(void)
+static void __attribute__((unused)) c6_hello(void)
 {
     const uint8_t hello[] = { 0x22, 21, 0x12, 1, 13, 0x11, 1, 0x0d, 0x13, 1, 0, 0x15, 1, 20,
                                      0x14, 1, 20, 0x17, 4, 2, 3, c6_major, 0 };
@@ -227,7 +227,7 @@ static int c6_data_write(void *ctx, uint32_t addr, const void *buf, size_t n)
 }
 
 /* 1 when the line is up within `ms`. */
-static int c6_wait(void *ctx, uint32_t ms)
+static int __attribute__((unused)) c6_wait(void *ctx, uint32_t ms)
 {
     (void)ctx;
     struct timespec t;

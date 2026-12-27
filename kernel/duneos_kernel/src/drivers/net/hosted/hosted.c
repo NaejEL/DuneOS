@@ -63,8 +63,13 @@ static struct {
 
 void hosted_wake(void)
 {
-    if (osal_in_isr()) (void)osal_sem_give_from_isr(s.wake, NULL);
-    else               (void)osal_sem_give(s.wake);
+    if (!osal_in_isr()) {
+        (void)osal_sem_give(s.wake);
+        return;
+    }
+    bool woken = false;
+    (void)osal_sem_give_from_isr(s.wake, &woken);
+    osal_yield_from_isr(woken);
 }
 
 /* ---- what comes in ---------------------------------------------------------------- */

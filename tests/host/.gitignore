@@ -337,3 +337,4 @@ test_hosted_sdio
 test_hal_ll_sdmmc
 test_sdmmc_turn
 test_sd_native
+test_hosted_sdmmc

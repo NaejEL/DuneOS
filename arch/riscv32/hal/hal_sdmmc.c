@@ -84,12 +84,16 @@ static const ll_sdmmc_env_t k_env = { .wait = env_wait, .sync = env_sync, .now_u
 static void isr(void *arg)
 {
     (void)arg;
+    void (*on[SLOTS])(void *ctx);
     osal_critical_enter_isr(&s.lock);
     uint32_t said = ll_sdmmc_isr(&s_x);
+    for (unsigned i = 0; i < SLOTS; i++) on[i] = said & 2u << i ? s.on_io[i] : NULL;
     osal_critical_exit_isr(&s.lock);
-    if (said & LL_SDMMC_WOKE) (void)osal_sem_give_from_isr(s.done, NULL);
+    bool woken = false;
+    if (said & LL_SDMMC_WOKE) (void)osal_sem_give_from_isr(s.done, &woken);
     for (unsigned i = 0; i < SLOTS; i++)
-        if (said & 2u << i && s.on_io[i]) s.on_io[i](s.io_ctx[i]);
+        if (on[i]) on[i](s.io_ctx[i]);
+    osal_yield_from_isr(woken);
 }
 
 /* ---- turns ------------------------------------------------------------------------------- */

@@ -40,7 +40,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 TESTS += test_bare_image
 
 # The WiFi companion
-TESTS += test_hosted_rpc test_hosted_link test_hosted test_hosted_sdio test_hal_ll_sdmmc test_sdmmc_turn test_sd_native
+TESTS += test_hosted_rpc test_hosted_link test_hosted test_hosted_sdio test_hal_ll_sdmmc test_sdmmc_turn test_sd_native test_hosted_sdmmc
 # The kernel without ESP-IDF
 TESTS += test_reloc_arm test_multi_heap test_boot_record
 # MEASURE-01
@@ -1796,6 +1796,13 @@ test_sd_native: test_sd_native.c sdmmc_sim_hal.h sdmmc_sim.h sd_native_sim.h fak
                 $(KINC)/duneos/hal_sdmmc.h $(KINC)/duneos/sd_card.h $(KINC)/duneos/sd_native.h tassert.h
 	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
 	    test_sd_native.c $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_native.c -o $@
+
+SDIO_SRC := $(KSRC)/drivers/net/hosted_sdmmc.c $(KSRC)/drivers/sdio_card.c $(HOSTED_DIR)/hosted_link.c $(HOSTED_DIR)/hosted_frame.c
+test_hosted_sdmmc: test_hosted_sdmmc.c sdmmc_sim_hal.h sdmmc_sim.h c6_sdio_sim.h c6_sim.h fake_sdmmc/hal/sdmmc_ll.h \
+                   $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h $(SDIO_SRC) $(wildcard $(HOSTED_DIR)/*.h) \
+                   $(KINC)/duneos/hal_sdmmc.h $(KINC)/duneos/sdio_card.h stubs_sdmmc/board_config.h tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -no-pie -fno-pie -Ifake_sdmmc -Istubs_sdmmc -I. \
+	    -I$(ROOT)/arch/riscv32/hal -I$(KINC) -I$(KSRC)/drivers -I$(HOSTED_DIR) test_hosted_sdmmc.c $(SDIO_SRC) -o $@
 
 test_sdmmc_turn: test_sdmmc_turn.c $(ROOT)/arch/riscv32/hal/ll_sdmmc_turn.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -I$(ROOT)/arch/riscv32/hal -I$(KINC) test_sdmmc_turn.c $(OSAL_SRC) -o $@
