@@ -18,8 +18,20 @@
 #error "written for 64 address registers, EXCM level 3 and debug level 6"
 #endif
 
+/* The table. ESP-IDF's linker script has a place for each vector, at the start of the internal code RAM, and its first C
+ * code points the processor there: an image it hosts fills those places. */
+#ifdef DSCHED_XTENSA_CHAIN
+    .macro  vector name, offset
+    .section .\name\().text, "ax"
+    .endm
+    .section .WindowVectors.text, "ax"
+#else
+    .macro  vector name, offset
+    .org    \offset
+    .endm
     .section .iram1.dsched_vectors, "ax"
     .balign 1024
+#endif
     .global dsched_xtensa_vectors
 dsched_xtensa_vectors:
 
@@ -100,34 +112,36 @@ uf12:
     l32e    a11, a11, -20
     rfwu
 
-    .org XCHAL_INTLEVEL2_VECOFS
+    vector  Level2InterruptVector, XCHAL_INTLEVEL2_VECOFS
     wsr.excsave2 a0
     j       level2
-    .org XCHAL_INTLEVEL3_VECOFS
+    vector  Level3InterruptVector, XCHAL_INTLEVEL3_VECOFS
     wsr.excsave3 a0
     j       level3
-    .org XCHAL_INTLEVEL4_VECOFS
+    vector  Level4InterruptVector, XCHAL_INTLEVEL4_VECOFS
     wsr.excsave4 a0
     j       level4
-    .org XCHAL_INTLEVEL5_VECOFS
+    vector  Level5InterruptVector, XCHAL_INTLEVEL5_VECOFS
     wsr.excsave5 a0
     j       level5
-    .org XCHAL_DEBUG_VECOFS
+    vector  DebugExceptionVector, XCHAL_DEBUG_VECOFS
     wsr.excsave6 a0
     j       debug
-    .org XCHAL_NMI_VECOFS
+    vector  NMIExceptionVector, XCHAL_NMI_VECOFS
     wsr.excsave7 a0
     j       level7
-    .org XCHAL_KERNEL_VECOFS
+    vector  KernelExceptionVector, XCHAL_KERNEL_VECOFS
     wsr.excsave1 a0
     j       kernel
-    .org XCHAL_USER_VECOFS
+    vector  UserExceptionVector, XCHAL_USER_VECOFS
     wsr.excsave1 a0
     j       user
-    .org XCHAL_DOUBLEEXC_VECOFS
+    vector  DoubleExceptionVector, XCHAL_DOUBLEEXC_VECOFS
     wsr.excsave1 a0
     j       double
+#ifndef DSCHED_XTENSA_CHAIN
     .org 0x400
+#endif
 
     .section .iram1.dsched_trap, "ax"
     .literal_position
