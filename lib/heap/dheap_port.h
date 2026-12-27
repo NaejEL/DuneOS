@@ -40,6 +40,20 @@ static inline __attribute__((always_inline)) void dheap_unmask(uint32_t was)
     __asm__ volatile("csrs mstatus, %0" : : "r"(was & 8u) : "memory");
 }
 
+#elif defined(__arm__)
+
+static inline __attribute__((always_inline)) uint32_t dheap_mask(void)
+{
+    uint32_t was;
+    __asm__ volatile("mrs %0, primask\n\tcpsid i" : "=r"(was) : : "memory");
+    return was;
+}
+
+static inline __attribute__((always_inline)) void dheap_unmask(uint32_t was)
+{
+    __asm__ volatile("msr primask, %0" : : "r"(was) : "memory");
+}
+
 #else
 
 static inline uint32_t dheap_mask(void) { return 0; }

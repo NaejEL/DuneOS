@@ -5,7 +5,7 @@
 ## Decision
 
 1. **One kernel, one source list.** `kernel/dsched_kernel.cmake` reads the same `sources.cmake` files as the ESP-IDF build and hands the list to dbt, which compiles it with the pinned neutral compiler. FreeRTOS's side of the OSAL and FatFS are left out.
-2. **`kernel/duneos_posix` is what ESP-IDF brought**: pthreads and semaphores over the OSAL, the clocks, the system calls of PicoLibc, the heap (TLSF, and a small list heap for an app's pool of a few KB). The kernel links the vendored PicoLibc the apps link. `errno` and thread-specific values live with the task.
+2. **`kernel/duneos_posix` is what ESP-IDF brought**: pthreads and semaphores over the OSAL, the clocks, the system calls of PicoLibc, the heap (`lib/heap`, the same as on the Espressif boards, [ADR 008](008-memory-fragmentation.md)). The kernel links the vendored PicoLibc the apps link. `errno` and thread-specific values live with the task.
 3. **The kernel runs from flash.** RAM holds the scheduler, the interrupt path and the code that writes the flash. Everything else of the 520 KB is for the kernel's heap and one arena where apps are loaded, code and data together.
 4. **A flash write stops both cores**, one 4 KB sector or one 256-byte page at a time: the ROM's functions make the flash unreadable. The other core waits in RAM, called by the second doorbell flag.
 5. **Flash: kernel 2 MB, system image 6 MB, `/data` the rest** less the last sector. No partition table of the ROM, no OTP. Images are UF2 files copied to the ROM's USB drive; the zones have the names of the Espressif boards.

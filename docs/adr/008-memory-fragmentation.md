@@ -306,6 +306,8 @@ ESP-IDF's `heap` component is no longer built for any board. `lib/heap` takes it
 
 **What the chips give.** The memory of the two start-up stacks becomes one piece with the main heap instead of a heap of its own. Two parts of the ROM's variables that no image uses are given to the heap: the ROM's USB driver (764 B) and the Bluetooth controller's interface (1620 B) on the ESP32-S3, the USB driver on the ESP32-P4, the SDIO loader (1088 B) on the ESP32. A build with Bluetooth or with the ROM's USB console keeps its own.
 
+**The RP2350** has the same heap since the Espressif boards ran it, in the place of TLSF and of the list heap for small pools. Its interrupt stacks and core 1's start keep banks 8 and 9; what the area kept over a reset leaves (4296 B) is a piece of its own, served first. Blocks are multiples of 8 bytes there, which GCC for Arm counts on. In QEMU, after the shell and the tests: 187968 B free and 168 kB in one piece, against 185284 and 144.
+
 **Not from an interrupt.** The heap refuses there and names the caller. The radio's interrupt handler, read in the closed libraries of the ESP32 and the ESP32-S3, reaches no allocation: it posts to a queue.
 
 **Not offered**, because nothing calls it: allocation tracing, a list of blocks per task, block counts, regions with several levels of poisoning. `CONFIG_DUNEOS_HEAP_DEBUG` finds a write past a block and a write after free.

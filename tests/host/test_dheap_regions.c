@@ -22,6 +22,9 @@
 #define S3_ROM_USB   0
 #define S3_BLUETOOTH 0
 #include "heap_esp32s3.h"
+#elif defined(CHIP_RP2350)
+#include "heap_rp2350.h"
+static const dheap_hole_t HEAP_ROM_HOLES[] = { { 0, 0 } };
 #else
 #define P4_L2_CACHE 0x20000u
 #define P4_REV3     0
@@ -86,6 +89,18 @@ static const want_t WANT[] = {
 #define NAME "CardPuter, ESP32-S3"
 #define PSRAM_AT 0u
 #endif
+#elif defined(CHIP_RP2350)
+#define NAME "RP2350-LCD-1.47-A"
+static dheap_hole_t s_image[] = { { 0x20000000, 0x2000A910 }, { 0x2007D000, 0x2007EF38 } };
+static const truth_t TRUTH[] = {
+    { 0x2000A910, 0x2007D000, DATA | DHEAP_DMA | DHEAP_EXEC }, { 0x2007EF38, 0x20080000, DATA | DHEAP_DMA | DHEAP_EXEC },
+};
+static const want_t WANT[] = {
+    { 0x2007EF38, 0x20080000, 0x20080000 }, { 0x2000A910, 0x2007D000, 0x2007D000 },
+};
+#define MAP_AT   0x20000000u
+#define MAP_LEN  0x82000u
+#define PSRAM_AT 0u
 #else
 #define NAME "Guition, ESP32-P4"
 static dheap_hole_t s_image[] = { { 0x4FF00000, 0x4FF0FC00 }, { 0x4FF0FC00, 0x4FF1E880 }, { 0x30100000, 0x301000B4 },
@@ -220,7 +235,7 @@ static void random_work(uint32_t seed)
                 continue;
             }
             const truth_t *t = where(x->p, x->n);
-            if (!t || (t->caps & x->caps) != x->caps || (uintptr_t)x->p % align) bad++;
+            if (!t || (t->caps & x->caps) != x->caps || (uintptr_t)x->p % (align > DHEAP_GRAIN ? align : DHEAP_GRAIN)) bad++;
         } else if (rnd(&seed, 4)) {
             if (dheap_regions_free(x->p) != DHEAP_OK) bad++;
             x->p = NULL;
@@ -400,7 +415,11 @@ int main(void)
     dheap_regions_info(PLAIN, &late);
     printf("%s: internal %zu B before the start-up stacks, %zu after, largest %zu, tables", NAME, early.free, late.free,
            late.largest);
+#ifdef CHIP_RP2350
+    CHECK_INT(late.free, early.free);            /* no memory comes late: the start-up's stacks stay stacks */
+#else
     CHECK(late.free > early.free);
+#endif
     size_t truth = 0;
     for (size_t i = 0; i < COUNT(TRUTH); i++) if (TRUTH[i].caps & DHEAP_INTERNAL) truth += TRUTH[i].end - TRUTH[i].start;
     printf(" %zu B\n", truth - late.total);
