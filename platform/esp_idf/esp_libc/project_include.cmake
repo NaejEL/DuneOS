@@ -69,7 +69,10 @@ foreach(_part "*cpp:\n|-isystem ${_inc} " "*cc1plus:\n|-isystem ${_inc} " "*link
     endif()
     string(REPLACE "${_head}" "${_head}${_ours}" _text "${_text}")
 endforeach()
-set(_ours_specs "${CMAKE_BINARY_DIR}/specs/picolibc.specs")
+# Named after the build of the library: another one compiles every file again.
+string(SHA256 _id "${DUNEOS_LIBC_INCLUDE}")
+string(SUBSTRING "${_id}" 0 8 _id)
+set(_ours_specs "${CMAKE_BINARY_DIR}/specs/picolibc-${_id}.specs")
 file(WRITE "${_ours_specs}.new" "${_text}")
 configure_file("${_ours_specs}.new" "${_ours_specs}" COPYONLY)
 

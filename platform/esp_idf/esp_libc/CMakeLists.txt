@@ -44,9 +44,10 @@ if(CONFIG_STDATOMIC_S32C1I_SPIRAM_WORKAROUND)
     set_source_files_properties("atomic.c" PROPERTIES COMPILE_OPTIONS "-mno-disable-hardware-atomics")
 endif()
 
-# The library needs the hooks and the hooks need the library, so each appears on both sides.
+# The library needs the hooks and the hooks need the library, so each appears on both sides. By its path, not as `c`:
+# another library then links the image again.
 idf_component_get_property(esp_libc esp_libc COMPONENT_LIB)
-target_link_libraries(${COMPONENT_LIB} INTERFACE c ${CONFIG_COMPILER_RT_LIB_NAME} "$<TARGET_FILE:${esp_libc}>"
+target_link_libraries(${COMPONENT_LIB} INTERFACE "${CMAKE_BINARY_DIR}/duneos_libc/libc.a" ${CONFIG_COMPILER_RT_LIB_NAME} "$<TARGET_FILE:${esp_libc}>"
                       "-u esp_libc_start_included" "-u abort" "-u __assert_func" "-u __flockfile_init" "-u __atomic_load_ungetc")
 
 # <sys/socket.h> of lwIP, for whoever asks for this component.
