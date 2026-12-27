@@ -16,12 +16,12 @@ ADR 083: a command, a daemon or a file takes the Linux name and format, and an i
 
 Facts are from `factory/linux-03` e2b53c05. That branch is still being built, so the Builder reads it again after its merge.
 
-**This is more than one cycle. The split, by subject:**
+**This was more than one cycle. The split, by subject:**
 
 | Part | Subject | Kernel | Why this place |
 | --- | --- | --- | --- |
 | **A, this spec** | GPIO, I2C and battery commands; `exit`; small names; every written reason | no | no kernel risk, and it brings the old-name gate |
-| B | Storage: what is left in `vfs.c` | yes | after the SD driver's rewrite |
+| B | Storage: `lsblk`, `/sys/block`, `/proc/mtd`, the device names; `sd` is gone | yes | delivered 2026-12-27 |
 
 - B changes what every board links, so LEG-37 applies: no merge before its board run.
 - The old service names (`wifi_daemon`, `logd`, `telnet_shell`) are better removed **in LINUX-03, before it merges**. What goes is `duneos_init_rename_legacy()` and its table in `init.c`, `LEGACY_APP_NAMES` in `tools/dbt/system.py`, their tests and the doc rows. If LINUX-03 merges with them, part D removes them.
@@ -160,18 +160,6 @@ ADR 083 gets one table, "Names with no Linux counterpart", holding every "Stays"
 - Commit before running tests that read the git index.
 - Pages for users and developers carry no ticket ID, phase or board run.
 
-### Brief for part B (decisions made)
-
-**B. Storage**, what is left (the rest is delivered: `lsblk`, `/sys/block`, `/proc/mtd`, the device names, `sd` gone)
-
-These change `vfs.c`, which the rewrite of the SD driver holds; they follow it.
-
-- After `umount /sd` the card stays listed, as on Linux, until a `mount /sd` finds none. Today it leaves `/sys/block`.
-- `/sys/block/mmcblk0/mmcblk0p1/size` is the partition's own size. Today it is that of its file system.
-- `(ro)` on the kernel's line when a write-protected card is mounted, as Linux logs it.
-- The kernel's line for a card that does not mount says `mkfs.vfat /dev/mmcblk0p1`, not `sd format --yes`.
-- `/sys/block/mmcblk0` asks a cheap call for the card's name, size and protection, not the whole of `duneos_vfs_sd_info`, which reads the label from the card each time.
-
 ## Acceptance criteria (part A)
 
 Host tests run under `make -C tests/host test` and compile the shipped sources.
@@ -254,37 +242,7 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
   Default: (b). `i2ctransfer` can do everything `i2cget` and `i2cset` do, so a board without a card loses only comfort.
 ## What this spec leaves out
 
-Everything that will still differ from Linux after parts A and B:
-
-1. Key numbers differ from Linux under the same names (INPUT-EVDEV-01).
-2. One merged input node, with DuneOS's own requests on it (INPUT-EVDEV-01).
-3. `/dev/eth0` and its requests (already planned: ETH-DEV-REMOVAL).
-4. `/dev/raw80211` instead of a monitor interface (NET-MONITOR-01).
-5. `/dev/sdctl`: apps cannot open the card or a flash partition, and `/dev/mmcblk0p1` is only a name.
-6. No FAT check: `fsck.vfat` does not exist.
-7. `lsblk` shows no UUID and only the partition that is used; cluster size and write-protect groups are no longer shown.
-8. `mount`, `umount` and `mkfs.vfat` know only the SD card.
-9. `/dev/shot0`, `/dev/logic0`, `/dev/companionN`, `/dev/ledstripN`: no Linux equivalent, reasons written.
-10. `shot`, `usbmode`, `i2c_watch`, `reboot download`: no Linux equivalent, reasons written.
-11. `battery_daemon`: on Linux this work is in the kernel.
-12. `kb_iomatrix` and its YAML file: no Linux equivalent, reason written.
-13. `init.yaml` instead of init scripts. A service that `service NAME start` takes from it runs without its `restart:` rule until the next boot: the kernel exports no start with a rule.
-14. `.dap` in file names.
-15. `/board.info` at the root.
-16. GPIO: lines have no names, the program using a line is not shown, and a pin keeps its level after the command. No `gpiodetect`, `gpiomon`.
-17. I2C: no SMBus block mode, no `i2cdump`, and `-y` is required.
-18. `dmesg`: no clearing, no console level, no calendar dates; times are whole milliseconds.
-19. The previous boot's log cannot be deleted from `/sys/fs/pstore`.
-20. `waitpid` reports `abort()` as a normal exit with 134, where Linux reports a signal.
-21. ESP32-P4 (Guition): the code that turns an app's crash into a status exists only for the Xtensa boards. A crash is expected to restart the board; not verified.
-22. `/tmp` and `/run` together hold 16 files and directories, with paths under 64 characters.
-23. A shell started at boot always ends with status 0.
-24. Jobs: no `fg`, `bg` or Ctrl-Z, three jobs, and `sh` waits for its jobs (SHELL-RUN-01).
-25. No users: everything belongs to `root`, and `ps` shows no processor time.
-26. Log files exist only on the card, never in flash (owner's rule).
-27. Daemons read subsets of their Linux files, and `wpa_supplicant` has no control socket (LINUX-03).
-28. The one-time import of the old `known.yaml` stays until its own removal date in the ROADMAP.
-29. `nano` uses `Esc`, `route` is always numeric, `iw` shows no access point address (LINUX-02).
+Moved to [ROADMAP.md](../ROADMAP.md), "What still differs from Linux".
 
 ## Orchestrator notes
 

@@ -378,9 +378,9 @@ static int probe_write(duneos_sd_medium_t *m, const void *buf, uint64_t lba, uin
 /* SETTINGS-05 mounts and unmounts /sd at run time, so the card pointer and the
  * state below change after boot. */
 static uint8_t      s_sd_state = SDCTL_STATE_NO_CARD;
-/* The CSD and CID of a card that answered but did not mount, for `sd info`. */
-static uint64_t     s_unmountable_bytes;
-static char         s_unmountable_name[SDCTL_NAME_MAX];
+/* From the CSD, the CID and the partition table of the last card that answered. */
+static duneos_sd_seen_t s_known;
+static osal_spinlock_t  s_known_lock = OSAL_SPINLOCK_INIT;
 static osal_mutex_t s_sd_mgmt;
 static osal_mutex_t s_ledger_mutex;
 
@@ -422,12 +422,41 @@ static uint64_t sd_bytes(const duneos_sd_medium_t *card)
     return card->sectors * card->sector_size;
 }
 
-static void sd_remember_card(const duneos_sd_medium_t *card)
+static void sd_know(const duneos_sd_seen_t *card)
 {
-    s_unmountable_bytes = sd_bytes(card);
+    osal_critical_enter(&s_known_lock);
+    s_known = *card;
+    osal_critical_exit(&s_known_lock);
+}
+
+bool duneos_vfs_sd_card(duneos_sd_seen_t *out)
+{
+    osal_critical_enter(&s_known_lock);
+    *out = s_known;
+    osal_critical_exit(&s_known_lock);
+    return out->bytes != 0;
+}
+
+static uint64_t sd_part_bytes(duneos_sd_medium_t *card)
+{
+    uint32_t sectors = 0;
+    uint8_t *sec = card->sector_size == 512 ? osal_mem_alloc(512, OSAL_MEM_DMA) : NULL;
+    if (sec && card->read(card, sec, 0, 1) == 0) sectors = sd_admin_mbr_first_sectors(sec);
+    if (sec) osal_mem_free(sec);
+    return sectors ? (uint64_t)sectors * 512u : sd_bytes(card);
+}
+
+static void sd_remember_card(duneos_sd_medium_t *card)
+{
     s_csd_wp = card->write_protect;
-    memset(s_unmountable_name, 0, sizeof s_unmountable_name);
-    memcpy(s_unmountable_name, card->name, SDCTL_NAME_MAX - 1);
+    duneos_sd_seen_t known = {
+        .bytes      = sd_bytes(card),
+        .part_bytes = sd_part_bytes(card),
+        .ro         = (card->write_protect & (SDCTL_HEALTH_WP_PERM | SDCTL_HEALTH_WP_TEMP)) != 0,
+    };
+    _Static_assert(sizeof(known.name) == SDCTL_NAME_MAX, "one size for the card's name");
+    memcpy(known.name, card->name, SDCTL_NAME_MAX - 1);
+    sd_know(&known);
 }
 
 static void sd_adopt_card(duneos_sd_medium_t *card)
@@ -437,7 +466,7 @@ static void sd_adopt_card(duneos_sd_medium_t *card)
     s_sd_state   = SDCTL_STATE_MOUNTED;
     s_write_err        = false;
     s_write_err_logged = false;
-    s_csd_wp     = card->write_protect;
+    sd_remember_card(card);
 #ifdef SDPROBE_FAIL_CMD25
     if (card->write != probe_write) {
         s_probe_write = card->write;
@@ -445,8 +474,9 @@ static void sd_adopt_card(duneos_sd_medium_t *card)
     }
 #endif
     register_mount(SD_MOUNT_POINT);
-    klog_i(TAG, "SD mounted at %s — %s %.1f GB, %d-bit, %u kHz", SD_MOUNT_POINT, card->name,
-           (double)sd_bytes(card) / (1024.0 * 1024.0 * 1024.0), card->lines, (unsigned)card->khz);
+    klog_i(TAG, "SD mounted at %s — %s %.1f GB%s, %d-bit, %u kHz", SD_MOUNT_POINT, card->name,
+           (double)sd_bytes(card) / (1024.0 * 1024.0 * 1024.0), s_known.ro ? " (ro)" : "", card->lines,
+           (unsigned)card->khz);
 }
 
 /* A volume that would not mount is -EIO to the callers, as it always was; the
@@ -477,6 +507,7 @@ static int sd_mount_card(bool boot)
     int err = duneos_sd_slot_open(boot && esp_reset_reason() == ESP_RST_POWERON, &card);
     if (err != 0) {
         s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
+        sd_know(&(duneos_sd_seen_t){ 0 });
         if (!duneos_sd_slot_empty()) klog_e(TAG, "SD mount failed: %d", err);
         return err;
     }
@@ -489,7 +520,7 @@ static int sd_mount_card(bool boot)
         s_sd_state = sd_admin_state_after_mount(outcome, boot, s_sd_state);
         klog_e(TAG, "SD mount failed: %d", rc);
         if (rc == -ENODEV)
-            klog_e(TAG, "Is a FAT-formatted SD card inserted? (sd format --yes)");
+            klog_e(TAG, "Is a FAT-formatted SD card inserted? (mkfs.vfat /dev/mmcblk0p1)");
         return sd_fs_mount_errno(rc);
     }
 
@@ -700,6 +731,7 @@ int duneos_vfs_sd_format(const char *label)
     } else {
         klog_i(TAG, "SD format started");
         rc = duneos_fat_format(s_fat);
+        if (rc == 0) sd_remember_card(s_card);      /* a new partition table */
         if (rc != 0)
             sd_unmount_locked();
         else if (label)
@@ -762,8 +794,8 @@ void duneos_vfs_sd_info(struct sdctl_info *out)
             sd_fill_label(out);
         }
     } else if (s_sd_state == SDCTL_STATE_UNMOUNTABLE) {
-        out->card_bytes = s_unmountable_bytes;
-        memcpy(out->card_name, s_unmountable_name, SDCTL_NAME_MAX - 1);
+        out->card_bytes = s_known.bytes;
+        memcpy(out->card_name, s_known.name, SDCTL_NAME_MAX - 1);
         out->health = s_csd_wp;
     }
     osal_mutex_unlock(s_sd_mgmt);
