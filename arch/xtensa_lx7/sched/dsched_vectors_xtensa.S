@@ -194,6 +194,7 @@ run_on:
     .align  4
 user:
     rsr.exccause a0
+    beqi    a0, 1, windows
     beqi    a0, 4, interrupt
     beqi    a0, 5, alloca
     addi    a0, a0, -32
@@ -207,6 +208,37 @@ kernel:
     rsr.exccause a0
     beqi    a0, 5, alloca
     j       fatal_kernel
+
+/* SYSCALL 0 asks for every caller's registers in its stack: setjmp(), which is in the chip's ROM, starts so. Another
+ * number gets -1. The words used here are under the 16 bytes where a caller's registers may land. */
+windows:
+    addi    a0, a1, -64
+    s32i    a2, a0, 0
+    s32i    a3, a0, 4
+    rsr.epc1 a2
+    addi    a2, a2, 3
+    s32i    a2, a0, 8
+    rsr.ps  a2
+    s32i    a2, a0, 12
+    extui   a2, a2, 0, 4
+    movi    a3, 3
+    maxu    a2, a2, a3
+    movi    a3, 0x40020                 /* WOE and UM, with EXCM off for the overflow vectors */
+    or      a2, a2, a3
+    wsr.ps  a2
+    rsync
+    spill_windows
+    l32i    a2, a0, 12
+    wsr.ps  a2
+    rsync
+    l32i    a2, a0, 8
+    wsr.epc1 a2
+    l32i    a3, a0, 4
+    l32i    a2, a0, 0
+    movi    a0, -1
+    movnez  a2, a0, a2
+    rsr.excsave1 a0
+    rfe
 
 /* --- The interrupt ------------------------------------------------------------------------------------------ */
 
