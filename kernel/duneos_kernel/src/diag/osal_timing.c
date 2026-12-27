@@ -5,11 +5,9 @@
 #include <stdint.h>
 
 #include "esp_cpu.h"
-#include "esp_intr_alloc.h"
 #include "esp_rom_sys.h"
-#include "soc/interrupts.h"
-#include "soc/system_reg.h"
 
+#include "duneos/diag_irq.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 
@@ -68,7 +66,6 @@ static void on_irq(void *arg)
 {
     bench_t *b = arg;
     bool woken = false;
-    REG_WRITE(SYSTEM_CPU_INTR_FROM_CPU_3_REG, 0);
     osal_sem_give_from_isr(b->ping, &woken);
     osal_yield_from_isr(woken);
 }
@@ -90,22 +87,21 @@ static void irq_waiter(void *arg)
 /* From the instruction that raises an interrupt to the first one of the task it wakes, on this core. */
 static void irq_to_task(bench_t *b, int core)
 {
-    intr_handle_t line;
     const osal_task_config_t cfg = { .name = "irqwait", .func = irq_waiter, .arg = b, .stack_size = 3072,
                                      .priority = PRIORITY + 1, .core_id = core };
-    if (esp_intr_alloc(ETS_FROM_CPU_INTR3_SOURCE, ESP_INTR_FLAG_LEVEL1, on_irq, b, &line) != ESP_OK) {
+    if (!duneos_diag_irq_start(on_irq, b)) {
         return;
     }
     if (osal_task_create(&cfg, NULL) == 0) {
         for (unsigned i = 0; i < ROUNDS; i++) {
             b->stamp = esp_cpu_get_cycle_count();
-            REG_WRITE(SYSTEM_CPU_INTR_FROM_CPU_3_REG, SYSTEM_CPU_INTR_FROM_CPU_3);
+            duneos_diag_irq_raise();
             osal_sem_take(b->pong, OSAL_WAIT_FOREVER);
         }
         osal_sem_take(b->ready, OSAL_WAIT_FOREVER);
         result("interrupt to task", b->sum, ROUNDS, b->worst);
     }
-    esp_intr_free(line);
+    duneos_diag_irq_stop();
 }
 
 /* A pair of calls that nobody else wants: no switch. */

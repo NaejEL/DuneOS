@@ -187,9 +187,14 @@ def test_no_iram_function_touches_the_heap():
     assert found == []
 
 
+# The scheduler's two interrupts are in internal RAM, and the build proves on the linked image that nothing they reach
+# is in flash, where the heap's code is (dbt.iramcheck).
+SCHED_PORT = "platform/esp_idf/sched/"
+
+
 def test_no_source_registers_an_iram_interrupt():
     offenders = [p for p in tracked("kernel", "arch", "platform", "lib")
-                 if "ESP_INTR_FLAG_IRAM" in strip_comments(blob(p))]
+                 if not p.startswith(SCHED_PORT) and "ESP_INTR_FLAG_IRAM" in strip_comments(blob(p))]
     assert offenders == []
 
 

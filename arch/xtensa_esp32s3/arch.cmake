@@ -67,6 +67,10 @@ list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_c
 # References the kernel's link must send to this arch's __wrap_<name> (hal_lwip_glue.c).
 list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 
+if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/diag_irq.c")
+endif()
+
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.
 # The kernel component is registered WHOLE_ARCHIVE, so an unguarded SRCS entry is
 # force-linked on every board and drags in the ESP-IDF component it calls together
