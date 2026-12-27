@@ -43,6 +43,7 @@ bool osal_conf_mutex_inherits(void) { return false; }
 typedef enum {
     FAULT_NONE,
     FAULT_SEM_GIVE_LOST,
+    FAULT_SEM_GIVE_TWICE,
     FAULT_MUTEX_NOT_TAKEN,
     FAULT_QUEUE_ITEM_LOST,
     FAULT_EVGRP_BIT_LOST,
@@ -60,6 +61,9 @@ int __wrap_osal_sem_give(osal_sem_t sem)
 {
     if (g_fault == FAULT_SEM_GIVE_LOST && ++g_count % 7 == 0) {
         return 0;
+    }
+    if (g_fault == FAULT_SEM_GIVE_TWICE && ++g_count % 100 == 0) {
+        __real_osal_sem_give(sem);
     }
     return __real_osal_sem_give(sem);
 }
@@ -150,6 +154,7 @@ typedef struct {
 static const seeded_t k_faults[] = {
     { FAULT_SEM_GIVE_LOST, "every 7th give is lost", "C11",
       "a_give_wakes_a_waiter_on_the_other_core_every_time" },
+    { FAULT_SEM_GIVE_TWICE, "every 100th give counts twice", "C11", "gives_and_wakes_are_the_same_number" },
     { FAULT_MUTEX_NOT_TAKEN, "osal_mutex_lock takes nothing", "C10",
       "a_mutex_held_on_the_other_core_is_handed_over_and_excludes" },
     { FAULT_QUEUE_ITEM_LOST, "every 50th queue item is lost", "C12",
