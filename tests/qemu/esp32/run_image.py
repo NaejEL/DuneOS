@@ -3,9 +3,11 @@
 
     python3 tests/qemu/esp32/run_image.py BUILD_DIR [--sysbin FILE OFFSET] [--seconds S] [--send COMMAND ...]
 
-It shows the start, the heap and the shell before a board does; it is not a gate and `dbt qemu` has no such board. What
+It shows the start, the heap and the shell before a board does; `dbt qemu` has no such board. With --until-prompt the
+exit status is 0 when the shell's prompt came without a reset, 1 otherwise; without it, it says only that QEMU ran. What
 this QEMU lacks: SRAM1's second address (0x400A0000 is separate memory from 0x3FFE0000 here), so an app whose code goes
-there dies; the flash, the SD card and the screen of a real board. The exit status says only that QEMU ran.
+there dies; the audio PLL, so a board whose Ethernet clock comes from it (kincony-A16) waits for ever; QIO on a 4 MB
+flash; the flash, the SD card and the screen of a real board.
 """
 import argparse
 import os
@@ -23,6 +25,7 @@ from dbt import qemu  # noqa: E402
 from dbt.toolchain import esp_idf  # noqa: E402
 
 PROMPT = b"]$ "
+RESET = b"rst:0x"          # the ROM's first line; the power-on is the only one expected
 
 
 def main():
@@ -31,6 +34,7 @@ def main():
     ap.add_argument("--sysbin", nargs=2, metavar=("FILE", "OFFSET"), help="the system image and where its partition starts")
     ap.add_argument("--seconds", type=int, default=90)
     ap.add_argument("--send", nargs="*", default=[], help="commands typed once the shell has a prompt")
+    ap.add_argument("--until-prompt", action="store_true", help="stop at the shell's prompt; fail on a reset or no prompt")
     a = ap.parse_args()
     emulator = esp_idf.find_qemu()
     if emulator is None:
@@ -56,11 +60,19 @@ def main():
             seen += data
             sys.stdout.write(data.decode("utf-8", "replace").replace("\r", ""))
             sys.stdout.flush()
+        if a.until_prompt and (seen.count(RESET) > 1 or (PROMPT in seen and not commands)):
+            break
         if commands and PROMPT in seen and time.time() - typed > 5.0:
             proc.stdin.write(commands.pop(0).encode() + b"\r")
             proc.stdin.flush()
             typed = time.time()
     proc.kill()
+    if not a.until_prompt:
+        return 0
+    resets = seen.count(RESET) - 1
+    if resets > 0 or PROMPT not in seen:
+        print(f"\n{a.build_dir}: {'reset during the start' if resets > 0 else f'no prompt in {a.seconds} s'}", file=sys.stderr)
+        return 1
     return 0
 
 

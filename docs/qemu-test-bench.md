@@ -275,7 +275,7 @@ payload run writes into the build directory, so it runs after them.
 
 ## A plain ESP32, by hand
 
-There is no ESP32 board in the bench. `tests/qemu/esp32/run_image.py BUILD_DIR` boots the kernel of one (the M5Stack Core's, for example) and prints its serial line, with `--sysbin FILE OFFSET` for a system image and `--send` for commands: enough to see the start, the heap and the shell before a board does. This emulator does not give the SRAM at 0x3FFE0000 its second address at 0x400A0000, so an app whose code is placed there dies in it and not on the chip.
+There is no ESP32 board in the bench. `tests/qemu/esp32/run_image.py BUILD_DIR` boots the kernel of one (the M5Stack Core's, for example) and prints its serial line, with `--sysbin FILE OFFSET` for a system image and `--send` for commands: enough to see the start, the heap and the shell before a board does. `--until-prompt` makes it a check: it fails on a reset or when no prompt comes. This emulator does not give the SRAM at 0x3FFE0000 its second address at 0x400A0000, so an app whose code is placed there dies in it and not on the chip. It has no audio PLL either, so the KinCony A16, whose Ethernet clock comes from it, does not get through its start.
 
 ## Blockers — where each board stands
 
