@@ -30,7 +30,8 @@ from pathlib import Path
 from . import xymodem
 from .constants import DUNEOS_ROOT
 
-APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail", "sleep", "wc", "test_posix_libc")
+APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail", "sleep", "wc", "rm",
+        "killall", "dmesg", "test_posix_libc")
 PSRAM_APPS = ("sh",)   # a board with PSRAM runs `while` and `for` through /bin/sh
 EARLY_S = (0.0, 0.05, 0.15, 0.4)   # after Enter: while the programs of the line are being loaded, wherever that falls
 PROMPT_S = 3.0         # every Ctrl-C step ends at a prompt within this
@@ -154,6 +155,37 @@ def _press(port: _Port, failures: list[str], label: str) -> None:
         failures.append(f"{label}: status is not 130")
 
 
+def _tmp_scenarios(port: _Port, failures: list[str], psram: bool) -> None:
+    """Commands start whatever /tmp holds, leave nothing there, and a writer nobody reads stops when asked."""
+    many = [f"/tmp/e{i}" for i in range(24)]
+    for name in many:
+        _command(port, f"echo line > {name}")
+    run = "cat /tmp/e23 | cat | wc -l"
+    if psram:
+        _command(port, f"echo '{run}' > /tmp/e.sh")
+        run = "sh /tmp/e.sh"
+    for _ in range(3):
+        out = _command(port, run)
+        if not re.search(rb"\n *1\r\n", out):
+            failures.append(f"24 files in /tmp: `{run}` gave {out[-160:]!r}")
+            break
+    listing = _command(port, "ls -a /tmp")
+    if b"e23" not in listing or b"exec_args" in listing:
+        failures.append(f"/tmp after those commands: {listing[-300:]!r}")
+    for i in range(0, len(many), 8):
+        _command(port, "rm " + " ".join(many[i:i + 8]))
+    if psram:
+        _command(port, "echo 'cat /bin/uart_shell.dap | sleep 30' > /tmp/e.sh")
+        _command(port, "sh /tmp/e.sh &")        # a pipeline with a `&` of its own would be waited for
+        time.sleep(3)
+        _command(port, "killall cat")
+        time.sleep(3)
+        log = _command(port, "dmesg | tail -n 6")
+        if b"'cat' stopped at a safe point" not in log:
+            failures.append(f"cat into a pipe nobody reads, then killall: {log[-300:]!r}")
+        _command(port, "killall sleep")
+
+
 def _ctrl_c_scenarios(port: _Port, failures: list[str]) -> None:
     for i in range(20):
         _interrupt(port, failures, f"cat #{i + 1}", "cat", b"some text")
@@ -236,6 +268,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         peak = re.search(rb"BootStackPeak: +(\d+)", meminfo)
         print(f"  boot stack peak: {peak.group(1).decode() if peak else 'not reported'} B")
 
+        _tmp_scenarios(port, failures, psram_mb > 0)
         for baud in RB_BAUDS:
             files = [(f"f{seed}_{baud}.bin", random.Random(seed).randbytes(n)) for seed, n in RB_FILES]
             files.append((f"ctl_{baud}.bin", bytes(CONTROL_BYTES) * 40 + random.Random(3).randbytes(300)))

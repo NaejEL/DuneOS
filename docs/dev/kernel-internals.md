@@ -27,7 +27,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here; the `duneos_vfs_*` functions return 0 or `-errno`. |
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
-| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp` and `/run`. 16 files and directories, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
+| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp` and `/run`. 16 files and directories in a table, more from the heap; chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
 | `klog.c` | Ring logger behind `/dev/kmsg` (in memory a warm reset keeps: 7680 B on the ESP32 and ESP32-S3, 16 KiB on the ESP32-P4), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
@@ -196,7 +196,7 @@ its exit code once the child is fully reaped. The stages of a pipeline are child
 together: each upstream stage's stdout fills a 512 B buffer that the next stage reads as
 `/dev/shellpipe`. The child records live in `child_table.c`, the buffer in `stdout_relay.c`; the
 exec-args file the shell wrote is renamed to `/tmp/.exec_args.<pid>` and served to the child under
-the old name. A child with no `heap_size` borrows the captured pool when it is free.
+the old name. The file goes when the child has opened it, or at its end if it never did. A child with no `heap_size` borrows the captured pool when it is free.
 
 **Captured** mode is what remains of the old shell path, kept exported for the QEMU payload:
 `duneos_loader_run_captured()` calls `app_main()` as an ordinary
@@ -447,8 +447,9 @@ of that image.
 ## tmpfs and devfs
 
 - **tmpfs** (`vfs_tmp.c`, mounted at `/tmp` and `/run`) is a RAM-backed, mutex-
-  guarded filesystem of 16 entries, files and directories together, each holding its whole
-  path (under 64 characters), so a directory costs one entry and no other memory. Files are lists of 2 KiB chunks that grow on write
+  guarded filesystem. Files and directories are entries, each holding its whole path (under 64
+  characters): the first 16 are in a fixed table, any more take about 100 bytes of the heap each,
+  under the rule of a chunk below. A file removed while it is open lives until it is closed. Files are lists of 2 KiB chunks that grow on write
   without copying, refused with `ENOSPC` once a write would take the
   heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (except the first chunk of
   `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead);

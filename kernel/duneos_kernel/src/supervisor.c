@@ -535,7 +535,7 @@ typedef struct child_ext {
     int8_t                smap[DUNEOS_SPAWN_FDS];
     int                   kfd[DUNEOS_SPAWN_FDS];   /* kernel fds the actions opened, -1 if none */
     const duneos_stdio_plan_t *plan_in;  /* only while the launch runs */
-    int                   args_pid;      /* the kernel wrote /tmp/.exec_args.<pid> */
+    int                   args_pid;      /* /tmp/.exec_args.<pid> is this child's, until it has read it */
 } child_ext_t;
 
 /* The bounded buffer between two stages of a streaming pipeline: the upstream
@@ -563,16 +563,23 @@ static void child_pipe_unref(child_pipe_t *p)
     free(p);
 }
 
+/* The arguments a child never read. Not from the parent's task: an unlink ends at a safe point,
+ * and a stop there would leave what the caller still holds. */
+static void child_args_drop(child_ext_t *x)
+{
+    if (x->args_pid <= 0) return;
+    char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
+    duneos_child_args_name(x->args_pid, args, sizeof(args));
+    x->args_pid = 0;
+    unlink(args);
+}
+
 static void child_ext_unref(child_ext_t *x)
 {
     if (!x || __atomic_sub_fetch(&x->refs, 1, __ATOMIC_ACQ_REL) > 0) return;
     for (int i = 0; i < DUNEOS_SPAWN_FDS; i++)
         if (x->kfd[i] >= 0) close(x->kfd[i]);
-    if (x->args_pid > 0) {
-        char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-        duneos_child_args_name(x->args_pid, args, sizeof(args));
-        unlink(args);
-    }
+    child_args_drop(x);
     child_ext_unref(x->route_to);
     child_pipe_unref(x->out);
     child_pipe_unref(x->in);
@@ -1875,7 +1882,8 @@ static void supervisor_task(void *arg)
             for (int fd = 3; fd < 64; fd++) {
                 if (fd_mask & (1ULL << fd)) { close(fd); leaked++; }
             }
-            if (duneos_supervisor_fd_reclaim_log_level(was_pending, forced)
+            /* A command leaves its files to the system when it ends, as on Linux. */
+            if (duneos_supervisor_fd_reclaim_log_level(was_pending || fg_child, forced)
                 == DUNEOS_EXIT_LOG_DEBUG)
                 klog_d(TAG, "'%s' stopped holding %d fd(s) — reclaimed", name, leaked);
             else
@@ -1938,17 +1946,16 @@ static void supervisor_task(void *arg)
             sv_lock();
             bool found = duneos_child_finish_ex(&s_children, slot, slot_gen, code, forced,
                                                 &final, &ext, &release);
+            /* A reference of our own: the parent may take the code and let go as soon as the lock is. */
+            if (found && ext && !release) __atomic_add_fetch(&((child_ext_t *)ext)->refs, 1, __ATOMIC_ACQ_REL);
             sv_unlock();
             if (found && release) child_ext_free(ext);
             else if (found && ext) {
                 child_ext_t *fx = ext;
-                if (fx->args_pid > 0) {
-                    char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-                    duneos_child_args_name(fx->args_pid, args, sizeof(args));
-                    unlink(args);
-                }
+                child_args_drop(fx);
                 osal_sem_give(fx->wake);
                 if (s_child_event) osal_sem_give(s_child_event);
+                child_ext_unref(fx);
             }
         }
 
@@ -3516,7 +3523,8 @@ int duneos_supervisor_chain(const char *child_path)
 /* ----- foreground children (SHELL-SPAWN-01, ADR 059) -------------------- */
 
 /* Pushes `len` bytes into a relay, blocking while it is full and its reader is
- * alive. Runs on the writing child's own task. */
+ * alive. Runs on the writing child's own task. A stop ends the wait when nothing was
+ * read for a slice: the next stage of a pipeline may never have started. */
 static void relay_put(duneos_stdout_relay_t *relay, osal_spinlock_t *mux, osal_sem_t wake,
                       osal_sem_t room, const volatile bool *dead, const char *data, size_t len,
                       duneos_stdio_order_t *order, duneos_stdio_stream_t stream)
@@ -3533,7 +3541,7 @@ static void relay_put(duneos_stdout_relay_t *relay, osal_spinlock_t *mux, osal_s
             osal_sem_give(wake);
         } else if (n == -EAGAIN) {
             osal_sem_give(wake);
-            osal_sem_take(room, 100);
+            if (duneos_sem_take_stop(room, 100) == -EINTR) break;     /* the write's end is a safe point */
         } else {
             break;
         }
@@ -3882,6 +3890,7 @@ static int child_spawn_impl(const char *path, int *pid, int upstream, int pipe_o
         x->plan_in = &job->plan;
     } else {
         rename(DUNEOS_EXEC_ARGS_PATH, args);
+        x->args_pid = new_pid;
     }
 
     if (rc == 0) rc = s_loader_ops.bind_stdout ? s_loader_ops.bind_stdout() : 0;
@@ -3955,12 +3964,7 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
             int rc = duneos_child_take(&s_children, self, pid, &cd, &ext);
             sv_unlock();
             if (rc != 0) return rc;
-            char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-            duneos_child_args_name(pid, args, sizeof(args));
-            /* The block first: the end of the unlink's section is a safe point, and a stop
-             * there would leave a block nobody owns. */
             child_ext_free(ext);
-            unlink(args);
             if (code) *code = cd;
             return 0;
         }
