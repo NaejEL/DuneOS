@@ -39,6 +39,9 @@ bool rtos_isr_level_ok(void);
 /* The scheduler's state is set up; any number of calls. */
 void rtos_ready(void);
 
+/* The first act of each core in start.c. */
+void rtos_vectors_start(void);
+
 /* The end of the start (start.c), on each core: neither returns. */
 void rtos_start_core0(void);
 void rtos_start_core1(void);

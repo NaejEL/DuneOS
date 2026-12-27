@@ -127,6 +127,7 @@ static volatile bool s_core1_go;
 /* Core 0. The other core waits in ESP-IDF's code, without reading the flash, until startup_resume_other_cores(). */
 void start_cpu0(void)
 {
+    rtos_vectors_start();
     heap_caps_init();
     ESP_ERROR_CHECK(esp_timer_early_init());
     esp_libc_init();
@@ -164,6 +165,7 @@ void IRAM_ATTR start_cpu_other_cores(void)
 {
     while (!s_core1_go || port_xSchedulerRunning[0] == 0u) {
     }
+    rtos_vectors_start();
     core_interrupts();
     rtos_start_core1();
 }

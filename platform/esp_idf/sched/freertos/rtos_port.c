@@ -60,13 +60,20 @@ void rtos_ready(void)
     }
 }
 
+/* From here on this core's interrupts and faults come to DuneOS's vectors. Until its first task, a handler runs on the
+ * stack it cuts into. */
+void rtos_vectors_start(void)
+{
+    const unsigned c = xPortGetCoreID();
+    memset(s_irq_stack[c], 0xA5, configISR_STACK_SIZE);
+    dsched_xtensa_core_init(c, (uint32_t)s_irq_stack[c], (uint32_t)(s_irq_stack[c] + configISR_STACK_SIZE), 0);
+}
+
 static void start_this_core(void)
 {
     const unsigned c = xPortGetCoreID();
     ESP_ERROR_CHECK(esp_intr_alloc(ETS_SYSTIMER_TARGET0_INTR_SOURCE + c, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
                                    (intr_handler_t)dsched_esp32s3_timer_irq, NULL, NULL));
-    memset(s_irq_stack[c], 0xA5, configISR_STACK_SIZE);
-    dsched_xtensa_core_init(c, (uint32_t)s_irq_stack[c], (uint32_t)(s_irq_stack[c] + configISR_STACK_SIZE), 0);
     dsched_esp32s3_alarm_start();
     port_xSchedulerRunning[c] = 1;
     xthal_window_spill();

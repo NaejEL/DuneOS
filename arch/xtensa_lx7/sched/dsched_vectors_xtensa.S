@@ -7,8 +7,8 @@
  *
  * MISC0 holds this core's dsched_xtensa_cpu_t; MISC1 to MISC3 belong to the fatal path.
  *
- * With DSCHED_XTENSA_CHAIN an SDK's own vectors answer everything the port does not: other exceptions, levels 2 and up.
- * They are entered as the hardware would enter them, with a0 as it was.
+ * With DSCHED_XTENSA_CHAIN the image that hosts the port answers what the port does not: other exceptions, levels 2 and
+ * up (rtos_trap_*). It is entered as the hardware would enter it, with a0 as it was.
  */
 #include <xtensa/config/core-isa.h>
 
@@ -520,16 +520,16 @@ debug:
     j       \vector
     .endm
 
-    chain   fatal_user, _UserExceptionVector, excsave1
+    chain   fatal_user, rtos_trap_fault, excsave1
     /* A fault in a handler goes the same way, so that its cause is reported. */
-    chain   fatal_kernel, _UserExceptionVector, excsave1
-    chain   double, _DoubleExceptionVector, excsave1
-    chain   level2, _Level2Vector, excsave2
-    chain   level3, _Level3Vector, excsave3
-    chain   level4, _Level4Vector, excsave4
-    chain   level5, _Level5Vector, excsave5
-    chain   level6, _DebugExceptionVector, excsave6
-    chain   level7, _NMIExceptionVector, excsave7
+    chain   fatal_kernel, rtos_trap_fault, excsave1
+    chain   double, rtos_trap_double, excsave1
+    chain   level2, rtos_trap_level2, excsave2
+    chain   level3, rtos_trap_level3, excsave3
+    chain   level4, rtos_trap_level4, excsave4
+    chain   level5, rtos_trap_level5, excsave5
+    chain   level6, rtos_trap_debug, excsave6
+    chain   level7, rtos_trap_level7, excsave7
 #else
     .macro  fatal_entry name, kind, epc, eps, save
 \name:
