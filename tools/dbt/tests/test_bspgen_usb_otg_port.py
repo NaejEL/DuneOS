@@ -147,7 +147,10 @@ def _without_iio(lines: list[bytes]) -> list[bytes]:
 
 
 def _without_esp_tinyusb(lines: list[bytes]) -> list[bytes]:
-    """The base generator also configured esp_tinyusb, a component no kernel builds any more."""
+    """The base generator also configured esp_tinyusb and ESP-IDF's FatFs, components no kernel
+    builds any more."""
+    lines = [line for line in lines
+             if not line.startswith((b"CONFIG_FATFS_", b"# Keeps FatFs buffers in PSRAM"))]
     return [line.replace(b"TinyUSB \xe2\x80\x94 esp_tinyusb managed component", b"TinyUSB") for line in lines
             if not line.startswith(b"CONFIG_TINYUSB_")]
 

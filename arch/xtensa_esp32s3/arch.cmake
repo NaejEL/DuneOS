@@ -285,7 +285,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
     esp_hal_dma         # hal/ll_spi_xfer.h:34 (hal/gdma_ll.h)
-    esp_driver_dma      # hal/ll_idf.h (esp_private/gdma.h: the channel claim)
+    esp_driver_dma      # hal/ll_idf.h:142 (esp_private/gdma.h: the channel claim)
     esp_hal_usb         # hal/hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_driver_i2s      # hal/hal_i2s.c:8
     esp_partition       # hal/hal_flash.c:8

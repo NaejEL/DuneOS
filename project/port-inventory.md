@@ -141,7 +141,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_usb_dwc2.c` | inc | HAL | port | TinyUSB's DWC2 driver with DuneOS's port layer, S3 and P4 |
 | `arch/xtensa_esp32s3/hal/hal_usb_otg.c` | api, cfg, inc, isa | HAL | port | the full-speed OTG controller on `hal/usb_wrap_ll.h`, S3 and P4: clock, reset, PHY, signals, interrupt, cache |
 | `arch/xtensa_esp32s3/hal/hal_uart.c` | api, cfg, inc | HAL | port | `hal/uart_ll.h` on the ESP32, S3 and P4 (LL-6); copy |
-| `arch/xtensa_esp32s3/hal/hal_uart_idf.c` | api, inc | HAL | port | the previous UART-driver backend, built only for the comparison; deleted by a later stage |
+| `arch/xtensa_esp32s3/hal/hal_uart_idf.c` | api, cfg, inc | HAL | port | the previous UART-driver backend, built only for the comparison; deleted by a later stage |
 | `arch/xtensa_esp32s3/hal/hal_uart_probe.c` | api, cfg, inc | HAL | port | comparison probe: reads the UART registers back and times a line; never shipped |
 | `arch/xtensa_esp32s3/hal/ll_pad.h` | cfg, inc | HAL | port | the pad calls of the HAL files: ESP-IDF's, except on the ESP32-P4's connector pads (GPIO24-27) while the PHYs are swapped, where only the IO MUX field is written (a USB controller's pad bit is never touched); `CONFIG_IDF_TARGET_ESP32P4` branch |
 | `arch/xtensa_esp32s3/hal/ll_idf.h` | api, cfg, inc, isa | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation, ADC lock, power and calibration, the S3's PLL count for the USB PHY; another SDK writes its own |

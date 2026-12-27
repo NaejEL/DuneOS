@@ -726,7 +726,16 @@ Only the Guition's USB mode B opens the port today. Its image is 1049760 B at 93
 
 ## Console, log and FAT: what ESP-IDF's components offered, what ours do (2026-12-27)
 
-Figures: see the table at the end of this section. Sizes are estimates in lines of C, tests apart.
+Commit 85071863 against b8908a86, from the ELFs. `libfatfs`, `libvfs`, `libesp_stdio`, `libesp_driver_uart`, `libesp_driver_usb_serial_jtag` and `libesp_ringbuf` give no section to any of the four images.
+
+| Board | Image before / after | Start of the heap | IRAM code before / after |
+| --- | --- | --- | --- |
+| CardPuter | 1136416 / 1123600 | 1056 B lower | 55607 / 55051 |
+| T-Embed | 1171872 / 1158928 | 1040 B lower | 63675 / 63151 |
+| Guition | 1039216 / 1019856 | 1104 B lower | 64420 / 63780 |
+| KinCony A16 (no SD card) | 1056480 / 1042096 | 848 B lower | 55899 / 55435 |
+
+Sizes in the table below are estimates in lines of C, tests apart.
 
 | Function | ESP-IDF 6.1.1 | Ours | Missing, and room for it |
 | --- | --- | --- | --- |
