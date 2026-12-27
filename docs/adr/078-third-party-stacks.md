@@ -14,13 +14,10 @@ What exists on `main`:
 - **One adopted, altered copy:** `third_party/nanosvg`. Its README names upstream commit 239e102 and says "ALTERED SOURCE". Copies sit in `apps/system/iconcache` and `apps/system/execbench`.
 - **ESP component-manager pins:** `dependencies.lock` (tinyusb, esp_tinyusb) and `platform/esp_idf/duneos_hosted/idf_component.yml` (esp_hosted ==2.11.7, esp_wifi_remote ==1.6.5 and three transitive pins).
 - **SDK-supplied forks inside ESP-IDF v6.0.1:**
-  - lwIP: espressif/esp-lwip, 2.2.0 line.
   - mbedTLS: espressif/mbedtls 4.0.0, with TF-PSA-Crypto.
   - FreeRTOS: ESP-IDF's dual-core fork. `CONFIG_FREERTOS_SMP` is not set.
 - **What the WiFi path still takes from ESP-IDF.** N3 already removed `esp_netif` from it: no `libesp_netif.a` in the CardPuter map. OSAL-04 confined the rest to `arch/xtensa_esp32s3/hal/`:
   - `hal_wifi.c`: `nvs_flash_init`, `esp_event_loop_create_default` with `WIFI_EVENT` handlers, `esp_wifi_init(WIFI_INIT_CONFIG_DEFAULT())`.
-  - `lwip_start_idf.c`: `tcpip_init` plus IDF's TCP ISN hook.
-  - `hal_lwip_dhcps.c`: IDF's `dhcpserver`.
   - `esp_wifi_init` and `esp_wifi_connect` are **not** in the blob: they are `esp_wifi/src/wifi_init.c`. That file does `coex_init`, then `esp_wifi_init_internal` with the OS adapter table from `esp_wifi/esp32s3/esp_adapter.c`, then PHY modem init and `esp_supplicant_init`.
   - `esp_phy/src/phy_init.c` stores RF calibration in the NVS namespace `phy`, because `CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=y` by default.
   - The supplicant (`wpa_supplicant/esp_supplicant/src/esp_common.c`) itself calls `esp_event_post` for neighbour reports.
@@ -43,26 +40,26 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 ### Class A: port layers and when each library moves to the vendored copy
 
 - **Port layers.**
-  - lwIP: `sys_arch` written on the OSAL. `lwipopts.h` is generated per board and profile from ADR 013's options record and `boards/<b>/ram_budget.yaml`. `test_lwip_options.py` keeps both realisations, `sdkconfig.defaults` and the generated header, equal to the record.
+  - lwIP: `sys_arch` on the OSAL, one `lwipopts.h` for every chip, and the files of ADR 013's last addendum.
   - mbedTLS: a DuneOS config header, plus PSA drivers or ALT hooks for hardware crypto under `arch/<arch>/crypto/`.
-  - Entropy for both comes from a HAL call that does not exist yet (`hal_*.h` has none today; `lwip_start_idf.c` calls `esp_fill_random`).
+  - Entropy for both comes from `hal_random.h`.
 - **When each switches:**
   - **cJSON, LittleFS:** vendored everywhere already.
   - **PicoLibc:** the apps' copy is already vendored. The kernel keeps the SDK's libc on ESP-IDF targets and takes the submodule at the first non-ESP-IDF target (Phase 29, "Bundled PicoLibc").
-  - **lwIP:** brought forward by the owner (2026-12-20): upstream lwIP 2.2.x is vendored **on the ESP-IDF targets**, not at the first non-ESP-IDF port. Doing it on the known architecture changes one variable at a time and is testable on today's bench; at the next port it would be mixed with a new chip, a new SDK and a new RTOS. It amends ADR 013's addendum. It runs after NET-CORE-01 (same seam files) and needs the `sys_arch` on the OSAL, the TCP ISN hook, and a DuneOS DHCP server (table below). The blob imports no lwIP symbol, so it is independent of WIFI-BLOB-03..05. `lwipopts.h` is generated from the RAM budget (NET-RAM-01), which is where the owner expects RAM below ESP-IDF's figure.
+  - **lwIP:** done (2026-12-27, ADR 013's last addendum, which has the revision and the reasons). As decided: brought forward by the owner (2026-12-20): upstream lwIP 2.2.x is vendored **on the ESP-IDF targets**, not at the first non-ESP-IDF port. Doing it on the known architecture changes one variable at a time and is testable on today's bench; at the next port it would be mixed with a new chip, a new SDK and a new RTOS. It amends ADR 013's addendum. It runs after NET-CORE-01 (same seam files) and needs the `sys_arch` on the OSAL, the TCP ISN hook, and a DuneOS DHCP server (table below). The blob imports no lwIP symbol, so it is independent of WIFI-BLOB-03..05. `lwipopts.h` is generated from the RAM budget (NET-RAM-01), which is where the owner expects RAM below ESP-IDF's figure.
   - **mbedTLS / TF-PSA-Crypto:** also brought forward, with Phase 34's TLS work: upstream 4.x vendored on the ESP-IDF targets behind `duneos/tls.h`, hardware crypto as PSA drivers under `arch/`. To avoid two copies, the supplicant is switched in the same change either to that copy or to its internal crypto (`CONFIG_ESP_WIFI_MBEDTLS_CRYPTO=n`); the choice is decided by measured flash/RAM and WPA3 support. On the Pico W only TLS needs it, because the CYW43 firmware does WPA.
   - **NimBLE:** ESP-IDF's esp-nimble while the BT controller is ESP-IDF's blob. Upstream apache/mynewt-nimble at the first non-Espressif BLE target (nRF52840), where its open controller avoids the SoftDevice. Final say belongs to the BLE ADR (Phase 34).
   - **LoRaWAN:** upstream submodule from the start, since no SDK supplies one. Its own ADR picks the stack.
-- **What DuneOS relies on from esp-lwip today, and what each becomes upstream-side:**
+- **What DuneOS relied on from esp-lwip, and what each became:**
 
 | ESP-IDF piece | Used by | Upstream-side |
 | --- | --- | --- |
 | `port/freertos/sys_arch.c` (mbox, sem, thread, per-thread netconn sem) | the whole stack | **Done:** `drivers/net/lwip_sys_arch.c` over `osal.h`, on the ESP-IDF targets too; the per-task semaphore is `osal_task_sem()` |
-| TCP ISN hook (`CONFIG_LWIP_HOOK_TCP_ISN_DEFAULT`) | `lwip_start_idf.c` | `LWIP_HOOK_TCP_ISN` with lwIP contrib's RFC 6528 addon, secret from HAL entropy |
-| `apps/dhcpserver` (Espressif's; upstream has none) | `hal_lwip_dhcps.c` (AP) | A DuneOS-owned server behind the same `hal_lwip_dhcps_*` seam that NET-CORE-01 reshapes |
+| TCP ISN hook (`CONFIG_LWIP_HOOK_TCP_ISN_DEFAULT`) | `lwip_start_idf.c` | `LWIP_HOOK_TCP_ISN` on `lib/sha256`, secret from `hal_random.h` |
+| `apps/dhcpserver` (Espressif's; upstream has none) | `hal_lwip_dhcps.c` (AP) | `dhcp_server.c`, behind the same `hal_lwip_dhcps_*` calls |
 | `esp_vfs` socket registration | gone with ESP-IDF's `sys_arch.c` | dropped |
 | `LWIP_SOCKET_OFFSET` from `CONFIG_LWIP_MAX_SOCKETS` | socket bridge | plain `lwipopts.h` option |
-| errno and libc type agreement | `socket_abi_freeze.c` | the same freeze, compiled against the vendored lwIP |
+| errno and libc type agreement | `socket_abi_freeze.c` | the same freeze, against the vendored lwIP |
 | `sockets_ext`, NAPT (off), lwIP SNTP (userspace since ADR 053) | nothing | dropped |
 
 - **mbedTLS.** Espressif's fork adds hardware drivers, dynamic buffers and a certificate bundle. DuneOS uses none of them directly. Hardware crypto comes back as PSA drivers under `arch/` only when DuneOS ships TLS.

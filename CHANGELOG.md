@@ -48,7 +48,7 @@ change ([release process](docs/dev/release.md)).
 ### Changed
 
 - ESP-IDF 6.1.1.
-- lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
+- The network stack is lwIP as its authors publish it, on DuneOS's own operating system layer, no longer ESP-IDF's modified copy. The access point no longer announces itself as a DNS server.
 - GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
 - Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
 - WiFi gives its memory back when the last user leaves.

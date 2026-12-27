@@ -384,8 +384,18 @@ static int adopt(int h)
     return fd;
 }
 
+/* lwIP waits on the calling task's own semaphore, made at its first call, and does not ask whether
+ * there was memory for it: the wait would end at once, with the request still in use. */
+static bool task_can_wait(void)
+{
+    if (osal_task_sem()) return true;
+    errno = ENOMEM;
+    return false;
+}
+
 static int handle_of(int fd)
 {
+    if (!task_can_wait()) return -1;
     int h = duneos_vfs_handle_of(duneos_vfs_get(), fd, &duneos_vfs_socket_backend);
     if (h < 0) errno = -h;
     return h;
@@ -395,6 +405,7 @@ static int handle_of(int fd)
  * not a socket (ENOTSOCK). */
 static int handle_of_strict(int fd)
 {
+    if (!task_can_wait()) return -1;
     duneos_vfs_target_t t;
     int rc = duneos_vfs_fd_get(&duneos_vfs_get()->fds, fd, &t);
     if (rc < 0) {
@@ -414,6 +425,7 @@ int duneos_sock_socket(int domain, int type, int protocol)
         errno = ENETDOWN;
         return -1;
     }
+    if (!task_can_wait()) return -1;
     int h = lwip_socket(domain, type, protocol);
     return h < 0 ? -1 : adopt(h);
 }

@@ -1,10 +1,8 @@
 #pragma once
 
 /*
- * lwIP start seam. The ESP-IDF implementation
- * (arch/xtensa_esp32s3/hal/lwip_start_idf.c) also seeds the TCP initial
- * sequence numbers with IDF's hook; a port with another stack supplies its
- * own. No lwIP or SDK type appears here.
+ * lwIP's start and its DHCP server for the link drivers and the interface registry. No lwIP type
+ * appears here.
  */
 
 #include <stdint.h>

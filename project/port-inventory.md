@@ -59,6 +59,14 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/input/enc_quadrature.c` | cfg, inc | none | keep | picks PCNT or GPIO fallback by Kconfig; PCNT exists on the P4 |
 | `kernel/duneos_kernel/src/drivers/led/ledtrig_input.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_LEDTRIG_INPUT` |
 | `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | link driver: registers `wlan0` with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
+| `kernel/duneos_kernel/include/duneos/lwip_hooks.h` | inc | none | keep | what DuneOS adds to lwIP through its hooks |
+| `kernel/duneos_kernel/src/drivers/net/dhcp_server.c` | inc | none | keep | the access point's DHCP server on lwIP's UDP; host-tested with the real stack |
+| `kernel/duneos_kernel/src/drivers/net/lwip_acd.c` | inc | none | keep | the one-second address check, in place of lwIP's file |
+| `kernel/duneos_kernel/src/drivers/net/lwip_dhcps.c` | inc | none | keep | the calls to the DHCP server, run on the TCP/IP thread; host-tested |
+| `kernel/duneos_kernel/src/drivers/net/lwip_hooks.c` | inc | none | keep | random numbers, DHCP client identifier, first sequence numbers |
+| `kernel/duneos_kernel/src/drivers/net/lwip_memp.c` | inc | none | keep | lwIP's typed allocations on the heap, with a bound on connections |
+| `kernel/duneos_kernel/src/drivers/net/lwip_start.c` | inc | none | keep | `tcpip_init` once, and lwIP's counters |
+| `kernel/duneos_kernel/src/drivers/net/lwip_timers.c` | inc | none | keep | lwIP's timers, running only with work to do |
 | `kernel/duneos_kernel/src/drivers/net/lwip_sys_arch.c` | inc | none | keep | lwIP's operating system layer over `osal.h`: no SDK type, one file for every scheduler; host-tested |
 | `kernel/duneos_kernel/src/drivers/net/netdev.c` | inc | none | keep | netdev registry: owns each lwIP `struct netif`, reconciled on the TCP/IP thread through `tcpip_callback`; host-tested |
 | `kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c` | inc | none | keep | link driver: registers the soft-AP `ap0` (192.168.4.1/24) with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
@@ -151,8 +159,6 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
 | `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
-| `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c` | inc | HAL | port | the DHCP server seam over ESP-IDF's `dhcpserver` (lwIP `dhcps_*`), run on the TCP/IP thread; the P4 runs the same IDF lwIP, copy |
-| `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`), skipped when a TCP/IP thread already runs (`sys_thread_tcpip`); the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/sched/dsched_esp32s3.c` | isa | HAL | keep | the scheduler's clock, alarms, directed interrupt and second core on the ESP32-S3 (ADR 089); another chip brings its own |
 | `arch/xtensa_esp32s3/sched/dsched_esp32s3.h` | isa | HAL | keep | what the start code of an image calls |
 | `arch/xtensa_esp32s3/sched/esp32s3_regs.h` | isa | HAL | keep | our own list of the registers that port uses |
@@ -214,17 +220,12 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/tui.py` | cfg | none | keep | builds, flashes and monitors through the plugin |
 | `tools/duneos-bspgen.py` | cfg, isa, tool | none | retarget | `esp32p4` is already in `VALID_CPUS`; the `sdkconfig.board` values (PSRAM, flash, USB OTG HS) are the work |
 
-## Network stack (NET-LWIP-01, option A)
+## Network stack
 
-Decided 2026-12-17 ([ADR 013](../docs/adr/013-network-architecture.md) addendum): ESP-IDF's lwIP on
-ESP-IDF targets, behind a seam; upstream lwIP vendored at the first non-ESP-IDF target. Every lwIP
-touchpoint above is `keep` for the P4: `wifi_netif.c`, the socket bridge `vfs/vfs_socket.c`, the socket
-export block of `symbols.c`, the compile-time freeze `socket_abi_freeze.c`, and the stack start
-(`arch/xtensa_esp32s3/hal/lwip_start_idf.c`). Vendoring `third_party/lwip` is `defer-29`: only a
-target with no SDK lwIP needs it. lwIP's operating system layer is `drivers/net/lwip_sys_arch.c`, on
-`osal.h` alone: it serves every target and every scheduler. The
-include list is enforced by `tools/dbt/tests/test_lwip_confinement.py`; the open question for the P4 is
-whether its WiFi backend exposes the raw-frame hooks `hal_wifi.c` needs (ADR 013 addendum).
+Upstream lwIP, unpatched, on every target ([ADR 013](../docs/adr/013-network-architecture.md), last addendum):
+`third_party/lwip`, configured and completed in `kernel/` alone. A port brings a link driver and
+`hal_random.h`, nothing of the stack. The include list is enforced by
+`tools/dbt/tests/test_lwip_confinement.py`.
 
 The one `esp_vfs` residue after VFS-NATIVE-01 S5 is `platform/esp_idf/duneos_entry/vfs_esp.c`
 (moved out of `kernel/` by Phase 28.5, [ADR 065](../docs/adr/065-sdk-boundary.md)), a passthrough for ESP-IDF's console devices (`/dev/console`, `/dev/uart`, `/dev/usbserjtag`,
@@ -284,8 +285,6 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/wifi_blob_osal.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_companion_hosted.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c`
-- [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`
-- [ ] `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c`
 - [ ] `arch/xtensa_esp32/hal/hal_eth.c`
 - [ ] `arch/xtensa_esp32/hal/hal_exec_ram.c`
 - [ ] `kernel/duneos_kernel/src/drivers/usb/drv_usb.c`

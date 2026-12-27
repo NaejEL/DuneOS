@@ -104,8 +104,8 @@
 #define LWIP_SOCKET_OFFSET              (FD_SETSIZE - MEMP_NUM_NETCONN)
 #define LWIP_COMPAT_SOCKETS             0
 #define LWIP_POSIX_SOCKETS_IO_NAMES     0
-#define LWIP_SOCKET_POLL                0       /* poll() and select() are the kernel's; it reads the */
-#define LWIP_SOCKET_SELECT              1       /* readiness lwIP keeps in a socket for its own select */
+#define LWIP_SOCKET_SELECT              0       /* select() and poll() are the kernel's, which asks lwIP's */
+#define LWIP_SOCKET_POLL                1       /* poll about one socket, without waiting */
 #define LWIP_SO_SNDTIMEO                1
 #define LWIP_SO_RCVTIMEO                1
 #define LWIP_SO_RCVBUF                  1       /* FIONREAD on a TCP socket */

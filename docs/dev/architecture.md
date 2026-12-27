@@ -110,9 +110,7 @@ The launcher lists the apps of `/bin`, `/sd/bin` and `/sd/apps` together.
 
 Every file system and device node the kernel serves is a native backend
 ([ADR 062](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/062-native-vfs.md)), numbered by one fd table.
-Sockets are native fds too: lwIP's own registration with ESP-IDF's VFS is replaced by an empty
-function at link time, so the network stack takes no ESP-IDF VFS table slot (it used to register its
-socket fd range lazily and abort when none was left). Only the ESP-IDF console devices are still
+Sockets are native fds too, so the network stack takes no ESP-IDF VFS table slot. Only the ESP-IDF console devices are still
 registered with `esp_vfs`, by ESP-IDF itself: DuneOS registers nothing, and `CONFIG_VFS_MAX_COUNT` is
 sized for those few entries.
 
@@ -194,10 +192,10 @@ use. The ordinary kernel is untouched by the option. `tests/board/osal-conforman
 the shell, and `python3 tools/dbt.py qemu --conformance` runs the same build on the emulated ESP32-S3 (`esp32s3-qemu`)
 and passes when the totals line says so. A new scheduler is judged by this same suite.
 
-Networking sits on ESP-IDF's lwIP, behind a seam of its own: one file (`vfs/vfs_socket.c`) calls lwIP's
+Networking sits on lwIP, as its authors publish it (`third_party/lwip`), behind a seam of its own: one file (`vfs/vfs_socket.c`) calls lwIP's
 socket functions, and one `select()` or `poll()` waits on devices and sockets together, woken by lwIP's own
 socket events. A blocking socket call never waits inside lwIP: it asks lwIP without waiting and sleeps on
-those queues in slices of 50 ms, so a stop request or a signal ends it there. The lwIP decision (ESP-IDF's, vendored only at the first non-ESP-IDF target) is in
+those queues in slices of 50 ms, so a stop request or a signal ends it there. Its configuration is one file for every chip, `duneos/backend/lwip/lwipopts.h`; what DuneOS adds and why is in
 [ADR 013](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/013-network-architecture.md). On WiFi the kernel owns the lwIP
 `struct netif` itself (`wifi_netif.c`): frames leave and arrive through
 `hal_wifi_tx_packet()` and `hal_wifi_set_rx_cb()`, and DHCP is lwIP's own, so
