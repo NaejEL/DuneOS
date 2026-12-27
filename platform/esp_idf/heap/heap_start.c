@@ -1,8 +1,8 @@
 /*
  * What the chip has for the heap at the start: its table (arch/.../heap_<chip>.h) less what the image and the ROM
  * take. ESP-IDF's start-up runs init_heap() on core 0 once the other core has left the ROM, whose start clears that
- * memory; a start-up of our own calls heap_caps_init(). Nothing allocates before it. It calls heap_caps_enable_nonos_stack_heaps() from the first task when both
- * cores have left their start-up stacks.
+ * memory; a start-up of our own calls heap_caps_init(). Nothing allocates before it. heap_caps_enable_nonos_stack_heaps()
+ * is called from the first task when both cores have left their start-up stacks.
  */
 #include <stdint.h>
 
