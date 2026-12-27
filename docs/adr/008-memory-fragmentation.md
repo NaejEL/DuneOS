@@ -299,6 +299,10 @@ ESP-IDF's `heap` component is no longer built for any board. `lib/heap` takes it
 - `lib/heap` keeps four classes per doubling, looks at 14 free blocks at most and keeps the one that fits best, cuts blocks up to 1 KB from the high end of the free block and larger ones from the low end, and cuts at the size asked.
 - Time, counted in Xtensa instructions for a `malloc` and a `free`: 372 on average, 412 for TLSF, 362 for ESP-IDF's; the worst `malloc` seen is 594, against 442 and 409. Interrupts are masked meanwhile, as before. Reading how much is free no longer walks the heap with interrupts masked, and a `realloc` that moves copies with interrupts on.
 
+**On the boards** (recorded runs of nine minutes, WiFi connected on the M5Stack Core only, replayed on the PC through the three): ours leaves 63992 B free against 60304 for ESP-IDF's and 52048 for TLSF on the Core, 130980 against 125736 and 117384 on the CardPuter. Interrupts are masked for 0.6 and 1.6 us (median), 69 us for 99 calls out of 100, 193 us at worst on the Core and 132 on the CardPuter. The worst is deduced to be the wait for the code in flash, not the search: the longest one built is 594 instructions. The other two were not timed on a board.
+
+**A full region is passed over without its lock**, on its bitmap. A block another core has off its list for a moment is missed that way, so nothing is refused before every region was asked under its lock.
+
 **What the chips give.** The memory of the two start-up stacks becomes one piece with the main heap instead of a heap of its own. Two parts of the ROM's variables that no image uses are given to the heap: the ROM's USB driver (764 B) and the Bluetooth controller's interface (1620 B) on the ESP32-S3, the USB driver on the ESP32-P4, the SDIO loader (1088 B) on the ESP32. A build with Bluetooth or with the ROM's USB console keeps its own.
 
 **Not from an interrupt.** The heap refuses there and names the caller. The radio's interrupt handler, read in the closed libraries of the ESP32 and the ESP32-S3, reaches no allocation: it posts to a queue.
