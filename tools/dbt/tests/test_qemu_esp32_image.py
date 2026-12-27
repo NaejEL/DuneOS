@@ -26,6 +26,8 @@ def boot(tmp_path, monkeypatch):
     (build / run_image.TABLE).write_bytes(row.pack(b"\xaa\x50", 0, 0, 0x10000, 0x180000, b"factory", 0)
                                           + row.pack(b"\xaa\x50", 1, 0x82, SYSBIN_AT, 0x200000, b"sysbin", 0)
                                           + b"\xeb\xeb" + b"\xff" * 30)
+    (build / "config").mkdir()
+    (build / "config" / "sdkconfig.h").write_text("#define CONFIG_ESPTOOLPY_FLASHMODE_DIO 1\n")
     (build / "duneos.bin").write_bytes(b"kernel")
     (build / "flash_args").write_text(f"--flash-size 4MB\n0x8000 {run_image.TABLE}\n0x10000 duneos.bin\n")
     (build / "sysbin.bin").write_bytes(SYSBIN)
@@ -38,6 +40,7 @@ def boot(tmp_path, monkeypatch):
         monkeypatch.setattr(run_image.esp_idf, "find_qemu", lambda: emulator)
         return run_image.main([str(build), "--sysbin", str(build / "sysbin.bin"), "--seconds", "3", *args])
 
+    run.build = build
     run.flash = lambda: next(tmp_path.glob("esp32-*/flash.bin")).read_bytes()
     return run
 
@@ -60,3 +63,9 @@ def test_silence_is_a_failure(boot, capsys):
 
 def test_without_until_prompt_it_only_shows(boot):
     assert boot(BOOT + CRASH) == 0
+
+
+def test_an_image_that_reads_the_flash_on_four_lines_is_refused_by_name(boot, capsys):
+    (boot.build / "config" / "sdkconfig.h").write_text("#define CONFIG_ESPTOOLPY_FLASHMODE_QIO 1\n")
+    assert boot(BOOT + "[/]$ ", "--until-prompt") == 1
+    assert "flash_read: dio" in capsys.readouterr().err

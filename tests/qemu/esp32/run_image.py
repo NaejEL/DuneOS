@@ -6,11 +6,12 @@
 It shows the start, the heap and the shell before a board does; `dbt qemu` has no such board. With --until-prompt the
 exit status is 0 when the shell's prompt came without a reset, 1 otherwise; without it, it says only that QEMU ran. What
 this QEMU lacks: SRAM1's second address (0x400A0000 is separate memory from 0x3FFE0000 here), so an app whose code goes
-there dies; the audio PLL, so a board whose Ethernet clock comes from it (kincony-A16) waits for ever; QIO on a 4 MB
-flash; the flash, the SD card and the screen of a real board.
+there dies; the audio PLL, so a board whose Ethernet clock comes from it (kincony-A16) waits for ever; reads on
+four data lines (`flash_read: qio`), refused here by name; the flash, the SD card and the screen of a real board.
 """
 import argparse
 import os
+import re
 import select
 import struct
 import subprocess
@@ -26,6 +27,7 @@ from dbt import qemu  # noqa: E402
 from dbt.toolchain import esp_idf  # noqa: E402
 
 TABLE = "partition_table/partition-table.bin"
+QIO = re.compile(r"^#define CONFIG_ESPTOOLPY_FLASHMODE_QIO 1$", re.M)
 PROMPT = b"]$ "
 RESET = b"rst:0x"          # the ROM's first line; the power-on is the only one expected
 
@@ -46,6 +48,9 @@ def main(argv=None):
     ap.add_argument("--send", nargs="*", default=[], help="commands typed once the shell has a prompt")
     ap.add_argument("--until-prompt", action="store_true", help="stop at the shell's prompt; fail on a reset or no prompt")
     a = ap.parse_args(argv)
+    if QIO.search((a.build_dir / "config" / "sdkconfig.h").read_text()):
+        print("this QEMU cannot read the flash on four data lines: build with `flash_read: dio`", file=sys.stderr)
+        return 1
     emulator = esp_idf.find_qemu()
     if emulator is None and esp_idf.install_qemu():
         emulator = esp_idf.find_qemu()

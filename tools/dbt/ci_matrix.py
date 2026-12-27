@@ -170,8 +170,7 @@ def discover(root: Path = REPO_ROOT) -> dict:
     pack_boards = sorted({p["board"] for p in profiles.values()
                           if p["board"] in kernel_boards and p["n_apps"] >= 1})
 
-    esp32_boot_profiles = {profiles[n]["board"]: n for n in build_profiles
-                           if profiles[n]["board"] in ESP32_BOOT_BOARDS}
+    esp32_boot_profiles = [n for n in build_profiles if profiles[n]["board"] in ESP32_BOOT_BOARDS]
 
     return {
         "kernel_boards": kernel_boards,
