@@ -12,6 +12,8 @@
 
 #include "rtos_internal.h"
 
+#include "boot_guard.h"
+
 #include <string.h>
 
 #include "bootloader_flash_config.h"
@@ -133,6 +135,7 @@ void IRAM_ATTR call_start_cpu0(void)
     if (esp_rom_get_reset_reason(0) != RESET_REASON_CORE_DEEP_SLEEP) {
         memset(&_rtc_bss_start, 0, (size_t)(&_rtc_bss_end - &_rtc_bss_start));
     }
+    boot_guard_first_lines();
     rtos_vectors_start();
     tls_start(0);
     caches_start();

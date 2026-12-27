@@ -25,4 +25,6 @@ bool boot_guard_settle(boot_guard_record_t *r, bool reachable);
 /* The ESP32-S3's side (boot_guard_s3.c): the rule, once the reset cause is known, and the clock of its other half, with
  * the scheduler. */
 void boot_guard_start(void);
+/* The same for the lines before that: called first of all, it needs nothing but .bss. */
+void boot_guard_first_lines(void);
 void boot_guard_watch(void);

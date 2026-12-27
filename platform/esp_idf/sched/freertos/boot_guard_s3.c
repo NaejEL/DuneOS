@@ -45,8 +45,23 @@ static void go_to_download(void)
     esp_rom_software_reset_system();
 }
 
+/* Attempts that did not come as far as boot_guard_start(). The bootloader's watchdog ends one that hangs. */
+#define FIRST_LINES 0xB0070000u
+static RTC_NOINIT_ATTR uint32_t s_first_lines;
+
+void boot_guard_first_lines(void)
+{
+    const uint32_t tried = (s_first_lines & 0xFFFF0000u) == FIRST_LINES ? s_first_lines & 0xFFFFu : 0u;
+    s_first_lines = FIRST_LINES | (tried + 1u);
+    if (tried >= BOOT_GUARD_MAX) {
+        s_first_lines = 0u;
+        go_to_download();
+    }
+}
+
 void boot_guard_start(void)
 {
+    s_first_lines = 0u;
     const esp_reset_reason_t why = esp_reset_reason();
     const bool fault = why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT || why == ESP_RST_WDT;
     if (boot_guard_begin(&s_record, fault)) {
