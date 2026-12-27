@@ -2832,8 +2832,8 @@ test_auth: test_auth.c $(wildcard $(AUTH_SRC)/*.c) $(wildcard $(AUTH_SRC)/includ
 # The hooks under the kernel's PicoLibc on ESP-IDF, from the SHIPPED sources (platform/esp_idf/esp_libc).
 LIBC_DIR := $(ROOT)/platform/esp_idf/esp_libc
 LIBC_INC := -Istubs_libc -I$(KINC)
-TESTS += test_libc_lock test_libc_atomic test_libc_clock
-all: test_libc_lock test_libc_atomic test_libc_clock
+TESTS += test_libc_lock test_libc_atomic test_libc_clock test_libc_abort
+all: test_libc_lock test_libc_atomic test_libc_clock test_libc_abort
 test_libc_lock: test_libc_lock.c $(LIBC_DIR)/lock.c stubs_libc/sys/lock.h tassert.h
 	$(CC) $(CFLAGS) $(LIBC_INC) -Dabort=fake_abort -c $(LIBC_DIR)/lock.c -o libc_lock.o
 	$(CC) $(CFLAGS) $(LIBC_INC) -pthread test_libc_lock.c libc_lock.o -o $@
@@ -2843,3 +2843,6 @@ test_libc_clock: test_libc_clock.c $(LIBC_DIR)/clock.c stubs_libc/clock_names.h 
 	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE -DOSAL_BACKEND_FREERTOS_ESP_IDF -include stubs_libc/clock_names.h \
 	    -c $(LIBC_DIR)/clock.c -o libc_clock.o
 	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE test_libc_clock.c libc_clock.o -o $@
+test_libc_abort: test_libc_abort.c $(LIBC_DIR)/abort.c $(wildcard stubs_libc_abort/*.h stubs_libc_abort/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Istubs_libc_abort -Dabort=our_abort -D__assert_func=our_assert_func -c $(LIBC_DIR)/abort.c -o libc_abort.o
+	$(CC) $(CFLAGS) test_libc_abort.c libc_abort.o -o $@

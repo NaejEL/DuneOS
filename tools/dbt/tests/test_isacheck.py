@@ -55,3 +55,9 @@ def test_two_chips_of_one_toolchain_get_two_keys(tmp_path):
         ids.append(applibc._compiler_id(cc))
     assert ids[0] != ids[1]
     assert applibc.cache_key("1.8.10", ids[0], []) != applibc.cache_key("1.8.10", ids[1], [])
+
+
+def test_loop_and_vector_instructions_of_a_riscv_library_are_seen():
+    text = ("   0:\t00c5a02b          \tesp.lp.setup\tx0,a1,18 <f+0x18>\n"
+            "   4:\t0141                \tcm.nop\n   6:\t00052783          \tlw\ta5,0(a0) # esp.x\n")
+    assert isacheck._ESP.findall(text) == ["esp.lp.setup"]
