@@ -322,3 +322,4 @@ test_sh_restricted
 test_measure
 test_iio_adc
 test_lwip_sys_arch
+test_rp2350_park
