@@ -32,8 +32,8 @@ MUTATIONS = {
         "    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    gpio_ll_output_enable(GPIO_HW, g);",
         "    gpio_ll_output_enable(GPIO_HW, g);"),
     "set_dir applies a pull-up": (
-        "config_pin(gpio_num, !out, out, false, false, GPIO_INTR_DISABLE)",
-        "config_pin(gpio_num, !out, out, true, false, GPIO_INTR_DISABLE)"),
+        "GPIO_MODE_INPUT, false, false, GPIO_INTR_DISABLE)",
+        "GPIO_MODE_INPUT, true, false, GPIO_INTR_DISABLE)"),
     "the ISR reads the published pointer, not its argument": (
         "    svc_t *sv = arg;\n", "    (void)arg;\n    svc_t *sv = svc();\n    if (!sv) return;\n"),
     "the table is not handed to the interrupt": (
@@ -135,6 +135,14 @@ MUTATIONS = {
         "    LL_RTC_ENTER();\n    rtcio_ll_function_select", "    rtcio_ll_function_select"),
     "pad hysteresis left on (P4)": (
         "    gpio_ll_pin_input_hysteresis_disable(GPIO_HW, g);\n", "\n"),
+    "an open drain is not set": (
+        "    if (mode & GPIO_MODE_DEF_OD) gpio_ll_od_enable(GPIO_HW, g);\n    else                         gpio_ll_od_disable", "    gpio_ll_od_disable"),
+    "a parked pad stays reserved": (
+        "    if (rtc_pad(g)) rtc_deinit(g);\n    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    (void)esp_gpio_revoke(PIN_BIT(g));\n}",
+        "    if (rtc_pad(g)) rtc_deinit(g);\n    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n}"),
+    "ESP-IDF's calls take no lock": (
+        "void hal_gpio_lock(void)   { osal_critical_enter_safe(&s_lock); }\nvoid hal_gpio_unlock(void) { osal_critical_exit_safe(&s_lock); }",
+        "void hal_gpio_lock(void)   { }\nvoid hal_gpio_unlock(void) { }"),
     "output level written through a read-modify-write": (
         "gpio_ll_set_level(GPIO_HW, gpio_num, (uint32_t)value);",
         "gpio_ll_set_level(GPIO_HW, gpio_num, (uint32_t)value); gpio_ll_pullup_dis(GPIO_HW, gpio_num);"),
@@ -145,10 +153,12 @@ def build_and_run(workdir: Path, chip: str, source: str | None):
     stage = workdir / f"stage_{chip}"
     stage.mkdir()
     shutil.copy(HAL / "hal_gpio_priv.h", stage)
+    shutil.copy(HAL / "hal_gpio_names.c", stage)
     text = (HAL / "hal_gpio.c").read_text() if source is None else source
     (stage / "hal_gpio.c").write_text(text)
     exe = workdir / f"t_{chip}"
     cc = subprocess.run(["gcc", *CFLAGS, f"-D{chip}", f"-DHAL_GPIO_SRC=\"{stage}/hal_gpio.c\"",
+                         f"-DHAL_GPIO_NAMES_SRC=\"{stage}/hal_gpio_names.c\"",
                          f"-I{HOST / 'll_gpio_fake'}", f"-I{HAL}", f"-I{KINC}", str(HOST / "test_hal_ll_gpio.c"),
                          "-o", str(exe)], capture_output=True, text=True)
     if cc.returncode != 0:

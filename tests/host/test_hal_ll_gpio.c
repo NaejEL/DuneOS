@@ -26,6 +26,13 @@
 /* The shipped file, under test: its includes bring in the fake LL headers, whose functions are
  * defined below. */
 #include HAL_GPIO_SRC
+#ifdef FAKE_ESP32P4
+#define CONFIG_IDF_TARGET_ESP32P4 1
+#endif
+#ifndef HAL_GPIO_NAMES_SRC
+#define HAL_GPIO_NAMES_SRC "gpio_stage/hal_gpio_names.c"
+#endif
+#include HAL_GPIO_NAMES_SRC
 
 /* --- the recorder --------------------------------------------------------------------------- */
 
@@ -71,7 +78,6 @@ static void usb_bit_write(int g)
 }
 bool duneos_hal_usb_pin_shared(int g) { return fake_phys_swapped && g >= 24 && g <= 27; }
 bool duneos_hal_usb_pin_bus(int g) { return fake_phys_swapped && (g == 24 || g == 25); }
-void gpio_ll_set_input_signal_from(gpio_dev_t *h, uint32_t sig, bool m) { (void)h; (void)sig; (void)m; }
 
 /* the pad model */
 #define PADS 64
@@ -105,6 +111,8 @@ void osal_critical_exit(osal_spinlock_t *l)
 }
 void osal_critical_enter_isr(osal_spinlock_t *l) { (void)l; lock_depth++; EV("lock_isr"); }
 void osal_critical_exit_isr(osal_spinlock_t *l)  { (void)l; lock_depth--; EV("unlock_isr"); }
+void osal_critical_enter_safe(osal_spinlock_t *l) { osal_critical_enter(l); }
+void osal_critical_exit_safe(osal_spinlock_t *l)  { osal_critical_exit(l); }
 int  osal_core_id(void) { return 1; }
 static int delay_hook;
 static uint32_t fake_ms;
@@ -155,6 +163,21 @@ void gpio_ll_input_enable(gpio_dev_t *h, int g)  { (void)h; RMW(); EV("ie+ %d", 
 void gpio_ll_input_disable(gpio_dev_t *h, int g) { (void)h; RMW(); EV("ie- %d", g); SIM(g).ie = 0; }
 bool gpio_ll_input_is_enabled(gpio_dev_t *h, int g) { (void)h; return SIM(g).ie; }
 void gpio_ll_od_disable(gpio_dev_t *h, int g)    { (void)h; RMW(); EV("od- %d", g); }
+void gpio_ll_od_enable(gpio_dev_t *h, int g)     { (void)h; RMW(); EV("od+ %d", g); }
+void gpio_ll_set_input_signal_from(gpio_dev_t *h, uint32_t sig, bool m) { (void)h; EV("from %u %d", sig, m); }
+void gpio_ll_set_input_signal_matrix_source(gpio_dev_t *h, uint32_t sig, uint32_t n, bool i) { (void)h; EV("insig %u %u %d", sig, n, i); }
+void gpio_ll_hold_en(gpio_dev_t *h, int g)       { (void)h; RMW(); EV("hold+ %d", g); }
+void gpio_ll_hold_dis(gpio_dev_t *h, int g)      { (void)h; RMW(); EV("hold- %d", g); }
+void gpio_ll_set_drive_capability(gpio_dev_t *h, int g, gpio_drive_cap_t c) { (void)h; RMW(); EV("drive %d %d", g, (int)c); }
+void gpio_ll_sleep_input_enable(gpio_dev_t *h, int g)    { (void)h; RMW(); EV("s.ie+ %d", g); }
+void gpio_ll_sleep_input_disable(gpio_dev_t *h, int g)   { (void)h; RMW(); EV("s.ie- %d", g); }
+void gpio_ll_sleep_output_enable(gpio_dev_t *h, int g)   { (void)h; RMW(); EV("s.oe+ %d", g); }
+void gpio_ll_sleep_output_disable(gpio_dev_t *h, int g)  { (void)h; RMW(); EV("s.oe- %d", g); }
+void gpio_ll_sleep_pullup_en(gpio_dev_t *h, int g)       { (void)h; RMW(); EV("s.pu+ %d", g); }
+void gpio_ll_sleep_pullup_dis(gpio_dev_t *h, int g)      { (void)h; RMW(); EV("s.pu- %d", g); }
+void gpio_ll_sleep_pulldown_en(gpio_dev_t *h, int g)     { (void)h; RMW(); EV("s.pd+ %d", g); }
+void gpio_ll_sleep_pulldown_dis(gpio_dev_t *h, int g)    { (void)h; RMW(); EV("s.pd- %d", g); }
+const uint32_t GPIO_HOLD_MASK[SOC_GPIO_PIN_COUNT] = { [33] = 1, [35] = 1 };
 void gpio_ll_output_enable(gpio_dev_t *h, int g)
 {
     (void)h; EV("oe+ %d", g);
@@ -223,6 +246,8 @@ void rtcio_ll_pulldown_enable(int n) { rtc_need(); EV("r.pd+ %d", n); pad[rtc_gp
 void rtcio_ll_pulldown_disable(int n){ rtc_need(); EV("r.pd- %d", n); pad[rtc_gpio(n)].pd = 0; }
 void rtcio_ll_wakeup_enable(int n, gpio_int_type_t t) { rtc_need(); EV("r.wake+ %d %d", n, (int)t); }
 void rtcio_ll_wakeup_disable(int n)  { rtc_need(); EV("r.wake- %d", n); }
+void rtcio_ll_force_hold_enable(int n)  { rtc_need(); EV("r.hold+ %d", n); }
+void rtcio_ll_force_hold_disable(int n) { rtc_need(); EV("r.hold- %d", n); }
 
 int8_t rtc_io_num_map[SOC_GPIO_PIN_COUNT];
 
@@ -836,6 +861,143 @@ static void test_no_pad_call_writes_a_usb_bit_while_the_phys_are_swapped(void)
 #endif
 }
 
+/* --- ESP-IDF's names (hal_gpio_names.c): the driver's writes, in its order, under the one lock ------- */
+
+#define NAME(what, call, ...)                                       \
+    do {                                                            \
+        fresh();                                                    \
+        CHECK_INT(call, ESP_OK);                                    \
+        static const char *const want[] = { __VA_ARGS__ };          \
+        EXPECT(want, what);                                         \
+        CHECK_INT(rmw_unlocked, 0);                                 \
+        CHECK_INT(lock_depth + rtc_depth, 0);                       \
+    } while (0)
+
+static void test_the_names_make_the_drivers_writes(void)
+{
+#if defined(FAKE_ESP32)
+#define FN "2"
+#else
+#define FN "1"
+#endif
+    /* Pad 33: no RTC pad on the S3 and the P4; the plain ESP32's has its pulls in the RTC block. */
+    NAME("func_sel", __wrap_gpio_func_sel(5, 3), "lock", "func 5 3", "unlock");
+    NAME("iomux_input", __wrap_gpio_iomux_input(5, 3, 14), "lock", "from 14 0", "ie+ 5", "func 5 3", "unlock");
+    NAME("iomux_output", __wrap_gpio_iomux_output(5, 3), "lock", "func 5 3", "unlock");
+    NAME("matrix_input", __wrap_gpio_matrix_input(5, 14, true), "lock", "ie+ 5", "insig 14 5 1", "unlock");
+    NAME("a constant", __wrap_gpio_matrix_input(GPIO_MATRIX_CONST_ONE_INPUT, 14, false), "lock", "insig 14 56 0", "unlock");
+    NAME("matrix_output", __wrap_gpio_matrix_output(5, 14, false, false), "lock", "func 5 " FN, "rom_connect 5 14", "unlock");
+    NAME("output_disable", __wrap_gpio_output_disable(5), "lock", "oe- 5", "oectl 5 0 0", "func 5 " FN, "unlock");
+    NAME("input_enable", __wrap_gpio_input_enable(5), "lock", "ie+ 5", "unlock");
+    NAME("set_intr_type", __wrap_gpio_set_intr_type(5, GPIO_INTR_LOW_LEVEL), "lock", "itype 5 4", "unlock");
+    NAME("intr_enable", __wrap_gpio_intr_enable(5), "lock", "clr 5", "int+ 5 c0", "unlock");
+    NAME("intr_disable", __wrap_gpio_intr_disable(5), "lock", "int- 5", "unlock");
+    NAME("pullup_en", __wrap_gpio_pullup_en(5), "lock", "pu+ 5", "unlock");
+    NAME("pullup_dis", __wrap_gpio_pullup_dis(5), "lock", "pu- 5", "unlock");
+    NAME("pulldown_en", __wrap_gpio_pulldown_en(5), "lock", "pd+ 5", "unlock");
+    NAME("pulldown_dis", __wrap_gpio_pulldown_dis(5), "lock", "pd- 5", "unlock");
+    NAME("direction", __wrap_gpio_set_direction(5, GPIO_MODE_INPUT_OUTPUT_OD), "lock", "ie+ 5", "od+ 5",
+         "outsig 5 256", "oe+ 5", "func 5 " FN, "unlock");
+    NAME("sleep_sel_en", __wrap_gpio_sleep_sel_en(5), "lock", "slp+ 5", "unlock");
+    NAME("sleep_sel_dis", __wrap_gpio_sleep_sel_dis(5), "lock", "slp- 5", "unlock");
+    NAME("sleep direction", __wrap_gpio_sleep_set_direction(5, GPIO_MODE_INPUT), "lock", "s.ie+ 5", "s.oe- 5", "unlock");
+    NAME("sleep pull up", __wrap_gpio_sleep_set_pull_mode(5, GPIO_PULLUP_ONLY), "lock", "s.pd- 5", "s.pu+ 5", "unlock");
+    NAME("sleep pull down", __wrap_gpio_sleep_set_pull_mode(5, GPIO_PULLDOWN_ONLY), "lock", "s.pd+ 5", "s.pu- 5", "unlock");
+    NAME("sleep, both", __wrap_gpio_sleep_set_pull_mode(5, GPIO_PULLUP_PULLDOWN), "lock", "s.pd+ 5", "s.pu+ 5", "unlock");
+    NAME("sleep, none", __wrap_gpio_sleep_set_pull_mode(5, GPIO_FLOATING), "lock", "s.pd- 5", "s.pu- 5", "unlock");
+#if !defined(FAKE_ESP32)
+    NAME("hold", __wrap_gpio_hold_en(33), "lock", "hold+ 33", "unlock");
+    NAME("release a hold", __wrap_gpio_hold_dis(33), "lock", "hold- 33", "unlock");
+#endif
+#if defined(FAKE_ESP32P4)
+    NAME("drive", __wrap_gpio_set_drive_capability(5, GPIO_DRIVE_CAP_3), "lock", "drive 5 3", "unlock");
+#endif
+}
+
+static void test_the_names_on_an_rtc_pad(void)
+{
+    fresh();
+    CHECK(__wrap_rtc_gpio_is_valid_gpio(HOLD_LOW_PAD) && !__wrap_rtc_gpio_is_valid_gpio(40) &&
+          !__wrap_rtc_gpio_is_valid_gpio(GPIO_PIN_COUNT));
+    CHECK_INT(__wrap_rtc_io_number_get(HOLD_LOW_PAD), HOLD_LOW_RTC);
+    CHECK_INT(__wrap_gpio_hold_en(HOLD_LOW_PAD), ESP_OK);
+    CHECK_INT(__wrap_gpio_hold_dis(HOLD_LOW_PAD), ESP_OK);
+    char on[16], off[16];
+    snprintf(on, sizeof on, "r.hold+ %d", HOLD_LOW_RTC);
+    snprintf(off, sizeof off, "r.hold- %d", HOLD_LOW_RTC);
+    const char *want[] = { "rtc+", on, "rtc-", "rtc+", off, "rtc-" };
+    EXPECT(want, "hold of an RTC pad");
+    CHECK_INT(rmw_unlocked, 0);
+}
+
+/* gpio_config() of ESP-IDF's code and set_dir() of DuneOS's go through one function. */
+static void test_config_is_the_hal_path(void)
+{
+    char hal[MAXEV][48];
+    fresh();
+    CHECK_INT(duneos_hal_gpio_set_dir(5, DUNEOS_GPIO_DIR_OUTPUT), 0);
+    int n = nev;
+    memcpy(hal, ev, sizeof hal);
+    fresh();
+    const pads_config_t one = { .pin_bit_mask = 1ull << 5, .mode = GPIO_MODE_OUTPUT };
+    CHECK_INT(__wrap_gpio_config(&one), ESP_OK);
+    CHECK_INT(nev, n);
+    for (int i = 0; i < n; i++) CHECK_STR(ev[i], hal[i]);
+
+    fresh();
+    const pads_config_t two = { .pin_bit_mask = 1ull << 5 | 1ull << 33, .mode = GPIO_MODE_INPUT_OUTPUT_OD,
+                                .pull_up_en = GPIO_PULLUP_ENABLE, .intr_type = GPIO_INTR_NEGEDGE };
+    CHECK_INT(__wrap_gpio_config(&two), ESP_OK);
+    CHECK(pad[5].oe && pad[33].oe && pad[5].ie && pad[33].ie && pad[5].pu && pad[33].pu && !pad[5].pd);
+    CHECK(pad[5].intr_type == GPIO_INTR_NEGEDGE && pad[33].intr_ena);
+    CHECK_INT(rmw_unlocked, 0);
+
+    fresh();
+    pad[5].oe = 1;
+    reserved_mask = 1ull << 5;
+    CHECK_INT(__wrap_gpio_reset_pin(5), ESP_OK);
+    CHECK(!pad[5].oe && !pad[5].ie && pad[5].pu && !pad[5].pd && !pad[5].intr_ena && !reserved_mask);
+}
+
+static void test_the_names_refuse_a_pad_that_is_not_one(void)
+{
+    fresh();
+    const pads_config_t none = { .mode = GPIO_MODE_INPUT }, far = { .pin_bit_mask = 1ull << 60, .mode = GPIO_MODE_INPUT };
+    CHECK_INT(__wrap_gpio_config(NULL), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_config(&none), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_config(&far), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_set_level(-1, 1), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_pullup_en(-1), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_matrix_output(60, 1, false, false), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_matrix_input(60 + 4, 1, false), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_set_intr_type(5, GPIO_INTR_MAX), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_reset_pin(-1), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_gpio_hold_en(41), ESP_ERR_NOT_SUPPORTED);
+#if defined(FAKE_ESP32)
+    CHECK_INT(__wrap_gpio_set_direction(34, GPIO_MODE_OUTPUT), ESP_ERR_INVALID_ARG);     /* input only */
+    CHECK_INT(__wrap_gpio_pullup_en(34), ESP_ERR_INVALID_ARG);
+#endif
+    CHECK_INT(nev, 0);
+}
+
+/* ESP-IDF's code may not reach a USB controller's bits either (the Guition's connector). */
+static void test_the_names_write_no_usb_bit_while_the_phys_are_swapped(void)
+{
+#if defined(FAKE_ESP32P4)
+    for (int swapped = 0; swapped <= 1; swapped++) {
+        fresh();
+        fake_phys_swapped = swapped;
+        (void)__wrap_gpio_func_sel(26, 2);
+        (void)__wrap_gpio_iomux_input(26, 2, 14);
+        (void)__wrap_gpio_iomux_output(27, 2);
+        (void)__wrap_gpio_matrix_output(26, 14, false, false);
+        (void)__wrap_gpio_output_disable(27);
+        (void)__wrap_gpio_pullup_dis(27);
+        CHECK(swapped ? usb_bit_writes == 0 : usb_bit_writes >= 6);
+    }
+#endif
+}
+
 int main(void)
 {
     test_set_dir_output_on_the_pad_that_must_not_glitch();
@@ -866,5 +1028,10 @@ int main(void)
     test_pads_of_the_high_register_are_cleared_and_read_there();
     test_a_released_chip_select_is_driven_high_with_its_pull_up_kept();
     test_no_pad_call_writes_a_usb_bit_while_the_phys_are_swapped();
+    test_the_names_make_the_drivers_writes();
+    test_the_names_on_an_rtc_pad();
+    test_config_is_the_hal_path();
+    test_the_names_refuse_a_pad_that_is_not_one();
+    test_the_names_write_no_usb_bit_while_the_phys_are_swapped();
     return t_report("test_hal_ll_gpio");
 }

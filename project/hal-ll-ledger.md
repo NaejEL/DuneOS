@@ -435,6 +435,39 @@ Three calls of ESP-IDF stay in these four drivers besides the ones every LL file
 
 Nothing here is built before a board or an app asks for it. "Size" is a rough count of lines of C, tests aside.
 
+### Interrupt lines (`ll_intr.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Lines | 32 a core: on Xtensa each has its level and its kind; on the P4 any level | all but the reserved | the same, chosen the same way | - |
+| Levels 1 to 3, handlers in C | yes | yes | yes (level 1 only on DuneOS's scheduler, by its design) | - |
+| Levels 4 and up, handlers in assembler | yes | yes | refused; ESP-IDF's watchdogs take theirs by number | 20, when one of ours needs it |
+| The CPU's own sources (timers, software) | Xtensa | yes | refused | 30 |
+| Shared lines, status bits, named groups | - | yes, handlers under one lock for both cores | yes, no lock | a group by the handle of another: 10 |
+| Enable, disable, free from any core | matrix | enable and disable; free through a task on the other core | yes, no task | - |
+| Taking a line on another core | per core | no | no | 40, a call made there |
+
+### Pads (`hal_gpio.c`, `hal_gpio_names.c`, `ll_pad.h`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Direction, open drain, pulls, level, interrupts | yes | yes | yes | open drain is open to ESP-IDF's names only: a flag in `hal_gpio.h`, 10 |
+| Matrix and direct routes | yes | yes | yes | - |
+| Drive strength | 4 steps | yes | the P4, for its SD host | a call in `hal_gpio.h`, 10 |
+| Pad state held through a sleep | yes | yes | for the sleep code | - |
+| Glitch filters | S3, P4 | yes | no | 60; the encoder has the pulse counter's |
+| Several pads at once, in one instruction | S3, P4 (dedicated GPIO) | yes | no | 120; a bus made in software |
+| Interrupts per core | ESP32 | one core for all | one core for all | - |
+
+### Clock and reset gates (`ll_gates.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| One bit per block, clock and reset | yes | one lock, a count for shared blocks | the same | - |
+| Radio gates | ESP32, S3 | yes | yes | the coexistence ones: nobody calls them |
+| Memories of a block powered down | per block | by the drivers | by the drivers | - |
+| Clocks off by themselves in sleep | P4, partly S3 | sleep code | no | with the sleep work |
+
 ### Pulse counter (`hal_encoder.c`)
 
 | Feature | Hardware | ESP-IDF | Ours | Missing, size |

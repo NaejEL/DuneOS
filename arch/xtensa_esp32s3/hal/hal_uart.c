@@ -584,7 +584,7 @@ static void pin_rx(int port, int pin)
         ll_pad_iomux_in(pin, p->iomux_func, p->signal);
         pad_reserve(pin);
     } else {
-        gpio_matrix_input((gpio_num_t)pin, p->signal, false);
+        ll_pad_signal_in(pin, p->signal);
     }
 }
 

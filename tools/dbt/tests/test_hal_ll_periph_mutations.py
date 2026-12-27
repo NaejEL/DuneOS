@@ -1,4 +1,4 @@
-"""HAL-LL-01 — the host suites of the encoder, RMT and I2S code fail when that code is broken.
+"""HAL-LL-01 — the host suites of the encoder, RMT, I2S and interrupt code fail when that code is broken.
 
 Each case breaks one rule of a shipped file (an interrupt acknowledged too late, a frame with no end, a
 buffer not blanked, a deadline off by one...), compiles the suite of tests/host that runs the file and
@@ -23,7 +23,12 @@ SUITES = {
             ["tests/host/fake_rmt", KERNEL + "include", "lib/ledstrip/include"], []),
     "i2s": ([HAL + f for f in ("hal_i2s.c", "ll_pcm_ring.h", "ll_i2s_div.h")], "test_hal_ll_i2s.c", [],
             ["tests/host/fake_i2s", KERNEL + "include"], []),
+    "intr": ([HAL + "ll_intr.c", HAL + "ll_intr.h"], "test_hal_ll_intr.c", [],
+             ["tests/host/fake_intr", KERNEL + "include"], ["-D__XTENSA__=1", "-pthread", "-fno-pie", "-no-pie"]),
 }
+SUITES["gates"] = ([HAL + "ll_gates.c", HAL + "ll_gates.h"], "test_hal_ll_gates.c", [],
+                   ["tests/host/fake_gates", KERNEL + "include"], [])
+SUITES["intr-p4"] = (*SUITES["intr"][:4], SUITES["intr"][4][1:])
 SUITES["rmt-esp32"] = (*SUITES["rmt"][:4], ["-DFAKE_ESP32"])
 
 # (name, suite, file, old, new)
@@ -52,6 +57,25 @@ MUTATIONS = [
     ("a new start plays what a stop dropped", "i2s", "hal_i2s.c", "            memset(buf_at(i), 0, buf_bytes(s.channels));\n    s.pos = 0;", "            (void)i;\n    s.pos = 0;"),
     ("a refused format is not rolled back", "i2s", "hal_i2s.c", "            if (ring_alloc() != 0)\n", "            if (true)\n"),
     ("the ring is freed under the DMA", "i2s", "hal_i2s.c", "    if (channels < 1 || channels > SLOTS) return -EINVAL;\n    halt();\n", "    if (channels < 1 || channels > SLOTS) return -EINVAL;\n"),
+    ("nobody waits for a handler that is leaving", "intr", "ll_intr.c",
+     "    while (esp_cpu_get_core_id() != core && (s_running[core] & BIT_OF(line))) {", "    while (0) {"),
+    ("a line does not say that it runs", "intr", "ll_intr.c", "    *running |= bit;\n", ""),
+    ("a nested handler clears the word", "intr", "ll_intr.c", "*running &= ~bit;", "*running = 0;"),
+    ("a source is cut under another handler", "intr", "ll_intr.c", "r->used && !r->off && r->source == gone->source", "0"),
+    ("a line shares during a write what may not run", "intr", "ll_intr.c", " || l->iram != w->iram", ""),
+    ("a line stays silenced after its handler left", "intr", "ll_intr.c", "        s_flash[core] &= ~BIT_OF(line);\n", "        (void)0;\n"),
+    ("a line that was off comes back on after a write", "intr", "ll_intr.c", "esp_cpu_intr_get_enabled_mask() & s_flash[core]", "s_flash[core]"),
+    ("a line taken by its number is given away", "intr", "ll_intr.c", "!line_find(w->core, line) && esp_cpu_intr_has_handler(line)", "0"),
+    ("a source gets a second line", "intr", "ll_intr.c", "        if (line_has(l, w->source)) {", "        if (0) {"),
+    ("the status bits are not looked at", "intr", "ll_intr.c", "r->filter && f->status && !(*f->status & f->mask)", "0"),
+    ("a record without room gets status bits", "intr", "ll_intr.c", "(first->filter || !filter)", "1"),
+    ("a group runs on two cores", "intr", "ll_intr.c", "l->core != w.core && group &&", "0 && group &&"),
+    ("a line used again keeps its old level", "intr-p4", "ll_intr.c", "        first->level = (uint16_t)level;\n", ""),
+    ("a line of the vector table is given away", "intr-p4", "ll_intr.c", "            lines |= BIT_OF(n);\n", "            (void)0;\n"),
+    ("the last user leaves the clock on", "gates", "ll_gates.c", "return --s_users[block] == 0;", "return --s_users[block] > 200;"),
+    ("a calibration closes the WiFi's clock", "gates", "ll_gates.c",
+     "    if (first_in(PERIPH_WIFI_MODULE))\n        periph_ll_wifi_module_enable_clk_clear_rst();\n    if (first_in(PERIPH_BT", "    periph_ll_wifi_module_enable_clk_clear_rst();\n    if (first_in(PERIPH_BT"),
+    ("the lock is given back too early", "gates", "ll_gates.c", "    ll_gates_enter();\n    return s_users[block];", "    ll_gates_enter();\n    ll_gates_exit();\n    return s_users[block];"),
     ("mono recording takes the right slot", "i2s", "hal_i2s.c", "&from[SLOTS * i]", "&from[SLOTS * i + 1u]"),
 ]
 

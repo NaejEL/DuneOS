@@ -11,9 +11,8 @@
  * or write-one-to-clear form (output level, output enable, interrupt status). The others have none
  * and are read-modify-write: GPIO_PINn (interrupt type and enable, wake-up, open drain), IO_MUX_n
  * (function, pulls, input enable), FUNC_OUT_SEL_CFG_n (the matrix source). They are written under
- * s_lock, which the interrupt service's mask takes too. ESP-IDF's own spinlock is private to its
- * driver and cannot be shared: ESP-IDF code in the image that configures the same pad at the same
- * moment is the one race this does not exclude, as it was not excluded before. The RTC pad
+ * s_lock, which the interrupt service's mask takes too, and so do the ESP-IDF functions left in the
+ * image, whose GPIO calls end here (hal_gpio_names.c). The RTC pad
  * registers hold the pad's hold bit beside its mux, so they are written under rtc_spinlock, the
  * lock ESP-IDF's rtc_io.c takes. The hold bits themselves are never written.
  */
@@ -97,6 +96,10 @@ static struct {
 
 #define PIN_LOCK()   osal_critical_enter(&s_lock)
 #define PIN_UNLOCK() osal_critical_exit(&s_lock)
+
+/* ESP-IDF's code masks a pad's interrupt from its handler too. */
+void hal_gpio_lock(void)   { osal_critical_enter_safe(&s_lock); }
+void hal_gpio_unlock(void) { osal_critical_exit_safe(&s_lock); }
 
 /* Not inlined: the range test is a chip-specific expression, repeated in every caller otherwise. */
 static __attribute__((noinline)) bool pin_valid(int g)        { return GPIO_IS_VALID_GPIO(g); }
@@ -272,9 +275,21 @@ static void pin_intr_enable(int g)
 
 /* --- gpio_config() for one pad ---------------------------------------------------------- */
 
-static int config_pin(int g, bool input, bool output, bool pull_up, bool pull_down,
-                      gpio_int_type_t intr)
+static void pad_mode(int g, unsigned mode)
 {
+    if (mode & GPIO_MODE_DEF_INPUT) gpio_ll_input_enable(GPIO_HW, g);
+    else                            gpio_ll_input_disable(GPIO_HW, g);
+
+    if (mode & GPIO_MODE_DEF_OD) gpio_ll_od_enable(GPIO_HW, g);
+    else                         gpio_ll_od_disable(GPIO_HW, g);
+
+    if (mode & GPIO_MODE_DEF_OUTPUT) output_enable(g);
+    else                             output_disable(g);
+}
+
+static int config_pin(int g, unsigned mode, bool pull_up, bool pull_down, gpio_int_type_t intr)
+{
+    const bool output = mode & GPIO_MODE_DEF_OUTPUT;
     if (!pin_valid(g) || (output && !pin_valid_output(g)))
         return -EINVAL;
 
@@ -293,14 +308,7 @@ static int config_pin(int g, bool input, bool output, bool pull_up, bool pull_do
     PIN_LOCK();
     if (rtc_pad(g)) rtc_deinit(g);
 
-    if (input) gpio_ll_input_enable(GPIO_HW, g);
-    else       gpio_ll_input_disable(GPIO_HW, g);
-
-    gpio_ll_od_disable(GPIO_HW, g);
-
-    if (output) output_enable(g);
-    else        output_disable(g);
-
+    pad_mode(g, mode);
     pulls_config(g, pull_up, pull_down);
 
     gpio_ll_set_intr_type(GPIO_HW, g, intr);
@@ -452,6 +460,34 @@ esp_err_t __wrap_gpio_isr_handler_remove(int gpio_num)
     return ESP_OK;
 }
 
+/* --- for hal_gpio_names.c --------------------------------------------------------------- */
+
+int hal_gpio_config_pin(int g, unsigned mode, bool pull_up, bool pull_down, unsigned intr)
+{
+    return config_pin(g, mode, pull_up, pull_down, (gpio_int_type_t)intr);
+}
+
+/* gpio_reset_pin() */
+void hal_gpio_park(int g)
+{
+    PIN_LOCK();
+    pin_intr_disable(g);
+    pullup_en(g);
+    pulldown_dis(g);
+    gpio_ll_input_disable(GPIO_HW, g);
+    output_disable(g);
+    if (rtc_pad(g)) rtc_deinit(g);
+    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
+    PIN_UNLOCK();
+    (void)esp_gpio_revoke(PIN_BIT(g));
+}
+
+void hal_gpio_mode(int g, unsigned mode)    { pad_mode(g, mode); }
+void hal_gpio_output_off(int g)             { output_disable(g); }
+void hal_gpio_pullup(int g, bool on)        { if (on) pullup_en(g); else pullup_dis(g); }
+void hal_gpio_pulldown(int g, bool on)      { if (on) pulldown_en(g); else pulldown_dis(g); }
+void hal_gpio_intr(int g, bool on)          { if (on) pin_intr_enable(g); else gpio_ll_intr_disable(GPIO_HW, g); }
+
 /* --- hal_gpio.h ------------------------------------------------------------------------- */
 
 int duneos_hal_gpio_count(void)
@@ -463,7 +499,7 @@ int duneos_hal_gpio_set_dir(int gpio_num, duneos_gpio_dir_t dir)
 {
     const bool out = dir == DUNEOS_GPIO_DIR_OUTPUT;
     if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
-    if (config_pin(gpio_num, !out, out, false, false, GPIO_INTR_DISABLE) != 0) {
+    if (config_pin(gpio_num, out ? GPIO_MODE_OUTPUT : GPIO_MODE_INPUT, false, false, GPIO_INTR_DISABLE) != 0) {
         errno = EINVAL; return -1;
     }
     return 0;
@@ -511,7 +547,7 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
     PIN_UNLOCK();
     (void)esp_gpio_revoke(PIN_BIT(g));
 
-    if (config_pin(g, true, false, pull == DUNEOS_GPIO_PULL_UP, pull == DUNEOS_GPIO_PULL_DOWN,
+    if (config_pin(g, GPIO_MODE_INPUT, pull == DUNEOS_GPIO_PULL_UP, pull == DUNEOS_GPIO_PULL_DOWN,
                    GPIO_INTR_DISABLE) != 0) {
         errno = EINVAL; return -1;
     }
@@ -575,7 +611,7 @@ int duneos_hal_gpio_set_intr(int gpio_num, duneos_gpio_intr_type_t intr_type,
 
     if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (service_ensure() != 0) { errno = EIO; return -1; }
-    if (config_pin(gpio_num, true, false, false, false, type) != 0) { errno = EINVAL; return -1; }
+    if (config_pin(gpio_num, GPIO_MODE_INPUT, false, false, type) != 0) { errno = EINVAL; return -1; }
     handler_set(gpio_num, isr, arg);
     return 0;
 }

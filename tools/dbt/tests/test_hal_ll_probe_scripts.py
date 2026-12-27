@@ -20,13 +20,15 @@ from dbt import shell  # noqa: E402
 
 SCRIPTS = {"uart-probe": "uart", "uart-probe-cardputer": "uart", "i2c-probe": "i2c", "gpio-probe": "gpio",
            "periph-probe": "rmt", "periph-probe-tembed": "enc",
-           "periph-probe-m5core": "rmt", "periph-probe-guition": "i2s"}
+           "periph-probe-m5core": "rmt", "periph-probe-guition": "i2s",
+           "chip-probe": "chip"}
 PROBES = {"uart": "arch/xtensa_esp32s3/hal/hal_uart_probe.c",
           "i2c": "arch/xtensa_esp32s3/hal/hal_i2c_probe.c",
           "gpio": "arch/xtensa_esp32s3/hal/hal_gpio_probe.c",
           "enc": "arch/xtensa_esp32s3/hal/hal_encoder_probe.c",
           "rmt": "arch/xtensa_esp32s3/hal/hal_rmt_probe.c",
-          "i2s": "arch/xtensa_esp32s3/hal/hal_i2s_probe.c"}
+          "i2s": "arch/xtensa_esp32s3/hal/hal_i2s_probe.c",
+          "chip": "arch/xtensa_esp32s3/hal/hal_chip_probe.c"}
 
 
 def _blob(path: str) -> str:
