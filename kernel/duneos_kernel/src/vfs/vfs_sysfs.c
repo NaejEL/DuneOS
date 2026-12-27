@@ -3,7 +3,6 @@
 #include "board_config.h"
 #include "duneos/klog.h"
 #if DUNEOS_HAS_SD
-#include "duneos/sd_ioctl.h"
 #include "duneos/vfs.h"
 #endif
 
@@ -125,9 +124,8 @@ static bool visible(uint8_t group)
 {
 #if DUNEOS_HAS_SD
     if (group == G_MMC) {
-        sdctl_info_t card;
-        duneos_vfs_sd_info(&card);
-        return card.card_bytes != 0;
+        duneos_sd_card_t card;
+        return duneos_vfs_sd_card(&card);
     }
 #endif
     if (group == G_PSTORE) return klog_prev_boot();
@@ -187,13 +185,11 @@ static int blk_line(uint8_t id, char *buf, size_t n)
     }
 #if DUNEOS_HAS_SD
     if (what == BLK_DEV && id != A_MMC_NAME) return snprintf(buf, n, "179:%u\n", disk - BLK_MMC);
-    sdctl_info_t card;
-    duneos_vfs_sd_info(&card);
-    if (id == A_MMC_NAME) return snprintf(buf, n, "%.*s\n", SDCTL_NAME_MAX, card.card_name);
-    if (what == BLK_RO) return put(buf, n, (card.health & (SDCTL_HEALTH_WP_PERM | SDCTL_HEALTH_WP_TEMP)) != 0);
-    /* The partition is the size of its file system, or of the card when that is not known. */
-    uint64_t bytes = disk == BLK_MMC_PART && card.fs_total ? card.fs_total : card.card_bytes;
-    return put(buf, n, (unsigned long)(bytes / 512u));
+    duneos_sd_card_t card;
+    if (!duneos_vfs_sd_card(&card)) return -ENODEV;
+    if (id == A_MMC_NAME) return snprintf(buf, n, "%s\n", card.name);
+    if (what == BLK_RO) return put(buf, n, card.ro);
+    return put(buf, n, (unsigned long)((disk == BLK_MMC_PART ? card.part_bytes : card.bytes) / 512u));
 #else
     return -ENODEV;
 #endif

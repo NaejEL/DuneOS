@@ -13,12 +13,11 @@
 #include <sys/stat.h>
 
 #include "tassert.h"
-#include "duneos/sd_ioctl.h"
 #include "duneos/vfs.h"
 #include "vfs_sysfs.h"
 
-static sdctl_info_t g_card;
-void duneos_vfs_sd_info(struct sdctl_info *out) { *out = g_card; }
+static duneos_sd_card_t g_card;
+bool duneos_vfs_sd_card(duneos_sd_card_t *out) { *out = g_card; return g_card.bytes != 0; }
 
 static duneos_power_supply_t g_ps = { .present = 1, .status = DUNEOS_PS_CHARGING,
                                       .capacity = 87, .voltage_uv = 3912000 };
@@ -244,8 +243,7 @@ static void test_disks(void)
     expect("/block/mtdblock1/ro", "0\n");
     CHECK_INT(cat("/block/mmcblk0/size", buf, sizeof(buf)), -ENOENT);
 
-    g_card.card_bytes = 31914983424ull;
-    snprintf(g_card.card_name, sizeof(g_card.card_name), "SD32G");
+    g_card = (duneos_sd_card_t){ .bytes = 31914983424ull, .part_bytes = 31910789120ull, .name = "SD32G" };
     CHECK_INT(list("/block", names, 8), 3);
     CHECK_STR(names[2], "mmcblk0");
     CHECK_INT(list("/block/mmcblk0", names, 8), 6);
@@ -256,12 +254,8 @@ static void test_disks(void)
     expect("/block/mmcblk0/device/name", "SD32G\n");
     expect("/block/mmcblk0/ro", "0\n");
     expect("/block/mmcblk0/mmcblk0p1/dev", "179:1\n");
-    expect("/block/mmcblk0/mmcblk0p1/size", "62333952\n");
-    g_card.fs_total = 512000;
-    g_card.health = SDCTL_HEALTH_WP_GROUP;
-    expect("/block/mmcblk0/mmcblk0p1/size", "1000\n");
-    expect("/block/mmcblk0/ro", "0\n");
-    g_card.health = SDCTL_HEALTH_WP_TEMP;
+    expect("/block/mmcblk0/mmcblk0p1/size", "62325760\n");
+    g_card.ro = true;
     expect("/block/mmcblk0/ro", "1\n");
     CHECK_INT(BE.open(CTX, "/block/mmcblk0/ro", O_WRONLY, 0), -EACCES);
     memset(&g_card, 0, sizeof(g_card));

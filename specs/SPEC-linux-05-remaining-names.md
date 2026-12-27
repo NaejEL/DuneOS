@@ -16,12 +16,12 @@ ADR 083: a command, a daemon or a file takes the Linux name and format, and an i
 
 Facts are from `factory/linux-03` e2b53c05. That branch is still being built, so the Builder reads it again after its merge.
 
-**This is more than one cycle. The split, by subject:**
+**This was more than one cycle. The split, by subject:**
 
 | Part | Subject | Kernel | Why this place |
 | --- | --- | --- | --- |
 | **A, this spec** | GPIO, I2C and battery commands; `exit`; small names; every written reason | no | no kernel risk, and it brings the old-name gate |
-| B | Storage: what is left in `vfs.c` | yes | after the SD driver's rewrite |
+| B | Storage: `lsblk`, `/sys/block`, `/proc/mtd`, the device names; `sd` is gone | yes | delivered 2026-12-27 |
 
 - B changes what every board links, so LEG-37 applies: no merge before its board run.
 - The old service names (`wifi_daemon`, `logd`, `telnet_shell`) are better removed **in LINUX-03, before it merges**. What goes is `duneos_init_rename_legacy()` and its table in `init.c`, `LEGACY_APP_NAMES` in `tools/dbt/system.py`, their tests and the doc rows. If LINUX-03 merges with them, part D removes them.
@@ -159,18 +159,6 @@ ADR 083 gets one table, "Names with no Linux counterpart", holding every "Stays"
 - Every cycle runs `--no-ship`. No worktree and no build under `/tmp`. No serial port.
 - Commit before running tests that read the git index.
 - Pages for users and developers carry no ticket ID, phase or board run.
-
-### Brief for part B (decisions made)
-
-**B. Storage**, what is left (the rest is delivered: `lsblk`, `/sys/block`, `/proc/mtd`, the device names, `sd` gone)
-
-These change `vfs.c`, which the rewrite of the SD driver holds; they follow it.
-
-- After `umount /sd` the card stays listed, as on Linux, until a `mount /sd` finds none. Today it leaves `/sys/block`.
-- `/sys/block/mmcblk0/mmcblk0p1/size` is the partition's own size. Today it is that of its file system.
-- `(ro)` on the kernel's line when a write-protected card is mounted, as Linux logs it.
-- The kernel's line for a card that does not mount says `mkfs.vfat /dev/mmcblk0p1`, not `sd format --yes`.
-- `/sys/block/mmcblk0` asks a cheap call for the card's name, size and protection, not the whole of `duneos_vfs_sd_info`, which reads the label from the card each time.
 
 ## Acceptance criteria (part A)
 
