@@ -5,7 +5,7 @@
  *
  * Pure-C API: no esp_err_t, no SDK types. One TX channel at a time, master
  * role, Philips framing, 16-bit samples. Mono data reaches both slots. The
- * ESP-IDF implementation lives in arch/<arch>/hal/hal_i2s.c.
+ * implementation lives in arch/<arch>/hal/hal_i2s.c.
  *
  * Every call returns 0 (or a count) on success and -errno on failure (ADR 001).
  */
@@ -54,7 +54,7 @@ size_t duneos_hal_i2s_ring_bytes(void);
 
 /*
  * Boards with a codec behind the port (board.yaml audio.codec): MCLK leaves on
- * the declared pin, and one direction at a time is opened. The ESP-IDF
+ * the declared pin, and one direction at a time is opened. The
  * implementation compiles these only for such a board.
  */
 

@@ -105,6 +105,42 @@ test_hal_ll_gpio_esp32s3: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll
 test_hal_ll_gpio_esp32p4: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
 	$(CC) $(CFLAGS) -DFAKE_ESP32P4 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
 
+# The encoder's counting engine (ll_pcnt_enc.h) and its decoder over a model of the pulse counter
+TESTS += test_hal_ll_pcnt
+test_hal_ll_pcnt: test_hal_ll_pcnt.c $(GPIO_HAL)/ll_pcnt_enc.h fake_pcnt/hal/pcnt_ll.h \
+                  $(ROOT)/kernel/duneos_kernel/src/drivers/input/enc_decode.c tassert.h
+	$(CC) $(CFLAGS) -DLL_PCNT_HOST_TEST -I$(GPIO_HAL) -Ifake_pcnt -I$(ROOT)/kernel/duneos_kernel/src/drivers/input test_hal_ll_pcnt.c \
+	    $(ROOT)/kernel/duneos_kernel/src/drivers/input/enc_decode.c -o $@
+
+# The infrared and strip HALs over ll_rmt.c, staged so that their quoted ll_idf.h is the stand-in,
+# against a model of the RMT on the two chips that have one in use
+TESTS += test_hal_ll_rmt_esp32 test_hal_ll_rmt_s3
+RMTLL_FILES := hal_ir.c hal_ledstrip.c ll_rmt.c ll_rmt.h ll_rmt_xfer.h
+RMTLL_STAGE := $(addprefix rmt_stage/,$(RMTLL_FILES))
+$(RMTLL_STAGE): rmt_stage/%: $(GPIO_HAL)/%
+	mkdir -p rmt_stage
+	cp $< $@
+RMTLL_DEPS := test_hal_ll_rmt.c $(RMTLL_STAGE) $(wildcard fake_rmt/*.h fake_rmt/*/*.h) \
+              $(ROOT)/kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c $(ROOT)/lib/ledstrip/ledstrip_core.c tassert.h
+RMTLL_CC    = $(CC) $(CFLAGS) $(RMTLL_CHIP) -Ifake_rmt -Irmt_stage -I$(ROOT)/kernel/duneos_kernel/include \
+              -I$(ROOT)/lib/ledstrip/include test_hal_ll_rmt.c $(ROOT)/kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c \
+              $(ROOT)/lib/ledstrip/ledstrip_core.c -o $@
+test_hal_ll_rmt_esp32: RMTLL_CHIP := -DFAKE_ESP32
+test_hal_ll_rmt_esp32: $(RMTLL_DEPS)
+	$(RMTLL_CC)
+test_hal_ll_rmt_s3: $(RMTLL_DEPS)
+	$(RMTLL_CC)
+
+# The I2S HAL, its ring and its divider, staged so that its quoted ll_idf.h and ll_gdma.h are the
+# stand-ins, against a model of the cyclic DMA
+TESTS += test_hal_ll_i2s
+I2SLL_STAGE := $(addprefix i2s_stage/,hal_i2s.c ll_pcm_ring.h ll_i2s_div.h)
+$(I2SLL_STAGE): i2s_stage/%: $(GPIO_HAL)/%
+	mkdir -p i2s_stage
+	cp $< $@
+test_hal_ll_i2s: test_hal_ll_i2s.c $(I2SLL_STAGE) $(wildcard fake_i2s/*.h fake_i2s/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_i2s -Ii2s_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_i2s.c -o $@
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
@@ -657,6 +693,7 @@ LWIP_BUILD := build_lwip
 LWIP_ALL   := $(filter-out %/memp.c %/acd.c,$(wildcard $(LWIP_DIR)/api/*.c $(LWIP_DIR)/core/*.c \
               $(LWIP_DIR)/core/ipv4/*.c)) $(LWIP_DIR)/netif/ethernet.c
 LWIP_OURS  := $(wildcard $(KSRC)/drivers/net/lwip_*.c) $(KSRC)/drivers/net/dhcp_server.c $(ROOT)/lib/sha256/sha256.c
+LWIP_WRAPS := -Wl,--wrap=netconn_tcp_recvd,--wrap=netconn_shutdown,--wrap=netconn_prepare_delete
 LWIP_INC   := -I$(LWIP_BUILD) -I$(KINC)/duneos/backend/lwip -I$(LWIP_DIR)/include -I$(KINC) -I$(ROOT)/lib/sha256/include
 $(LWIP_BUILD)/sdkconfig.h: $(ROOT)/kernel/duneos_kernel/Kconfig
 	@mkdir -p $(LWIP_BUILD)
@@ -665,7 +702,19 @@ $(LWIP_BUILD)/sdkconfig.h: $(ROOT)/kernel/duneos_kernel/Kconfig
 TESTS += test_lwip_stack
 test_lwip_stack: test_lwip_stack.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) $(LWIP_BUILD)/sdkconfig.h \
                  $(wildcard $(KINC)/duneos/backend/lwip/*.h $(KINC)/duneos/backend/lwip/arch/*.h) tassert.h
-	$(CC) $(CFLAGS) -pthread $(LWIP_INC) -I. test_lwip_stack.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) -o $@
+	$(CC) $(CFLAGS) -pthread $(LWIP_WRAPS) $(LWIP_INC) -I. test_lwip_stack.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) -o $@
+
+# The window count on the wire, for windows of 2, 3, 4 and 6 segments.
+LWIP_WINDOWS := test_lwip_window2 test_lwip_window3 test_lwip_window4 test_lwip_window6
+TESTS += $(LWIP_WINDOWS)
+$(LWIP_WINDOWS): test_lwip_window%: test_lwip_window.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) \
+                 $(LWIP_BUILD)/sdkconfig.h $(wildcard $(KINC)/duneos/backend/lwip/*.h $(KINC)/duneos/backend/lwip/arch/*.h) tassert.h
+	@mkdir -p $(LWIP_BUILD)/$*
+	sed 's/\(DUNEOS_TCP_SEGMENTS\) .*/\1 $*/' $(LWIP_BUILD)/sdkconfig.h > $(LWIP_BUILD)/$*/sdkconfig.h
+	$(CC) $(CFLAGS) -pthread -I$(LWIP_BUILD)/$* $(LWIP_INC) -I. -Dtcpip_api_call=counted_call \
+	    -c $(KSRC)/drivers/net/lwip_window.c -o $(LWIP_BUILD)/$*/lwip_window.o
+	$(CC) $(CFLAGS) -pthread $(LWIP_WRAPS) -I$(LWIP_BUILD)/$* $(LWIP_INC) -I. test_lwip_window.c \
+	    $(LWIP_BUILD)/$*/lwip_window.o $(LWIP_ALL) $(filter-out %/lwip_window.c,$(LWIP_OURS)) $(OSAL_SRC) -o $@
 
 # NET-CORE-02a: the Ethernet driver from the shipped source over a fake HAL (stubs/hal_eth_fake.c).
 HAL_ETH_FAKE := stubs/hal_eth_fake.c stubs/hal_eth_fake.h $(KINC)/duneos/hal_eth.h
@@ -684,7 +733,7 @@ test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.
 	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register,--wrap=pbuf_alloc,--wrap=tcpip_input -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
 	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_netdev_stack_start test_lwip_sys_arch test_lwip_stack test_drv_eth test_eth_netif
+all: test_netdev_stack_start test_lwip_sys_arch test_lwip_stack $(LWIP_WINDOWS) test_drv_eth test_eth_netif
 
 # The wired link's two pure halves: the clause 22 PHY against a fake one behind MDIO, and the
 # EMAC's descriptor rings against a model of its DMA.
@@ -1244,8 +1293,8 @@ test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
 # STOP-FORCE-01: the write of /dev/uart0 in pieces, from the shipped drv_uart.c.
 TESTS += test_drv_uart
 
-# STOP-FORCE-01: the transmit wait of hal_ir.c, from the SHIPPED source over a model of the RMT driver.
-test_hal_ir_tx: test_hal_ir_tx.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_ir.c \
+# STOP-FORCE-01: the transmit wait of hal_ir_idf.c over a model of the RMT driver.
+test_hal_ir_tx: test_hal_ir_tx.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_ir_idf.c \
                 $(KSRC)/drivers/ir/rf_tx_pack.c tassert.h
 	$(CC) $(CFLAGS) -Istubs_rmt -I$(KSRC)/drivers/ir -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_hal_ir_tx.c $(KSRC)/drivers/ir/rf_tx_pack.c -o $@

@@ -310,6 +310,7 @@ if(CONFIG_DUNEOS_NET)
                                    "src/drivers/net/lwip_dhcps.c"
                                    "src/drivers/net/dhcp_server.c"
                                    "${CMAKE_CURRENT_LIST_DIR}/../../lib/sha256/sha256.c"
+                                   "src/drivers/net/lwip_window.c"
                                    "src/vfs/vfs_socket.c"
                                    "src/drivers/net/socket_abi_freeze.c")
 else()

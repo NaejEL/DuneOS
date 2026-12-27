@@ -310,6 +310,8 @@ test_httpd_sock.??????
 test_dlog_ring
 test_sh_restricted
 /gpio_stage/
+/rmt_stage/
+/i2s_stage/
 /build_hal_ll_uart/
 /build_hal_ll_adc/
 test_measure
@@ -317,3 +319,4 @@ test_iio_adc
 test_lwip_sys_arch
 test_lwip_stack
 /build_lwip/
+/test_lwip_window?

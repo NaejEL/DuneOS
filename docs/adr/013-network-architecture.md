@@ -356,3 +356,17 @@ The revision and its date are in `third_party/DEPENDENCIES.yaml`. Upstream's uni
 - A socket call by a task with no memory for its semaphore is refused before it reaches lwIP.
 
 **What is lost, none of it in use:** NAPT, several addresses per DNS name, the fallback and per-interface DNS servers, the external DNS resolver, and Espressif's additions to IPv6 (off). When an ARP queue is full lwIP drops the oldest packet, where Espressif refused the newest. NAPT, to share an uplink from the access point, is planned: lwIP's `LWIP_HOOK_IP4_INPUT` and the output function of an interface are free for it.
+
+## Addendum — small reads without lwIP's core lock (2026-12)
+
+After each read lwIP sends its thread the number of bytes taken, to reopen the receive window. An app that reads 256 bytes at a time pays that crossing, about 116 us on the KinCony, at every read. Two ways out were measured or written.
+
+**`LWIP_TCPIP_CORE_LOCKING`, refused.** The caller takes a lock and does the work of lwIP's thread itself. Measured on the KinCony, WiFi joined, same image otherwise: one `recv` of 256 bytes 156 us instead of 231, one download 224 KB/s instead of 197, four at once 601 instead of 458. What it costs:
+
+- **A crash.** A fault inside lwIP on an app's task ends the app only, and the lock stays taken: the network is gone until a reboot. A stop cannot do that (each lwIP call is a kernel section, ADR 060), a fault or a stack overflow can.
+- **The stack.** The send path, down to the driver, runs on the stack of each app that uses the network, instead of lwIP's one.
+- **The priority.** An app of low priority that holds the lock holds up every connection while a busier one has the processor.
+
+**The count kept by the kernel, `drivers/net/lwip_window.c`.** lwIP announces a window to the peer only when a whole segment is free again, so nine of ten messages from small reads change nothing. The bytes are counted beside the socket, and lwIP's thread is told with the read that makes the announcement. Two rules keep the wire identical, the same segments with the same numbers and windows: the count is given to lwIP before it looks at an incoming segment (its input hook), and before a close or a shutdown, which would otherwise reset the connection. It costs 4 bytes per socket. It is off for a peer whose segments are shorter than ours and for a window above four segments, where lwIP also announces in between. lwIP's sources are not edited: three calls between two of its files are redirected by the linker.
+
+A mailbox holds one message more than lwIP asks for. lwIP posts the end of a connection once and never again: behind a mailbox already full of small segments it was lost, and the reader waited for ever.

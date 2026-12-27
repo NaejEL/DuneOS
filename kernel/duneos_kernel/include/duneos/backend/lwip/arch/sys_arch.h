@@ -18,7 +18,7 @@ extern "C" {
 /* lwIP embeds a semaphore in its structures and passes its address, which is its osal handle too. */
 typedef osal_static_sem_t sys_sem_t;
 typedef osal_mutex_t      sys_mutex_t;
-typedef osal_queue_t      sys_mbox_t;      /* of message pointers */
+typedef struct { osal_queue_t queue; uint32_t size; } sys_mbox_t;     /* of message pointers */
 typedef osal_task_t       sys_thread_t;
 
 #define LWIP_COMPAT_MUTEX 0
@@ -34,8 +34,8 @@ static inline bool sys_sem_valid(const sys_sem_t *sem)
 
 #define sys_mutex_valid(mutex)       (*(mutex) != NULL)
 #define sys_mutex_set_invalid(mutex) (*(mutex) = NULL)
-#define sys_mbox_valid(mbox)         (*(mbox) != NULL)
-#define sys_mbox_set_invalid(mbox)   (*(mbox) = NULL)
+#define sys_mbox_valid(mbox)         ((mbox)->queue != NULL)
+#define sys_mbox_set_invalid(mbox)   ((mbox)->queue = NULL)
 
 #define sys_msleep(ms)               osal_delay_ms(ms)
 
