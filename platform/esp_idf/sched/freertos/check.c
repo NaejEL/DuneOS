@@ -27,8 +27,14 @@ static DRAM_ATTR struct {
     uint32_t sent, answered, handled, worst_us, asked_at;
 } s_ipi[portNUM_PROCESSORS];
 
+/* Only while the check is on: the times of the same image are not to pay for it. */
+static DRAM_ATTR volatile bool s_on;
+
 void IRAM_ATTR rtos_check_ipi_sent(unsigned core)
 {
+    if (!s_on) {
+        return;
+    }
     uint32_t none = 0u;
     __atomic_add_fetch(&s_ipi[core].sent, 1u, __ATOMIC_SEQ_CST);
     __atomic_compare_exchange_n(&s_ipi[core].asked_at, &none, (uint32_t)dsched_port_now_us() | 1u, false,
@@ -37,6 +43,9 @@ void IRAM_ATTR rtos_check_ipi_sent(unsigned core)
 
 void IRAM_ATTR rtos_check_ipi_cleared(unsigned core)
 {
+    if (!s_on) {
+        return;
+    }
     s_ipi[core].handled++;
     s_ipi[core].answered = __atomic_load_n(&s_ipi[core].sent, __ATOMIC_SEQ_CST);
     const uint32_t at = __atomic_exchange_n(&s_ipi[core].asked_at, 0u, __ATOMIC_SEQ_CST);
@@ -87,30 +96,30 @@ static void timer_costs(void)
            (unsigned)(arm / TIMER_ROUNDS));
 }
 
-static uint32_t s_from[portNUM_PROCESSORS];
-
 void rtos_check_begin(void)
 {
     interrupt_watchdog(false);
     dsched_esp32s3_pulse_every(PULSE_CHECK_US);
     osal_delay_ms(150);                /* the last short one is over */
     for (unsigned c = 0; c < portNUM_PROCESSORS; c++) {
-        s_from[c] = s_ipi[c].sent;
+        s_ipi[c].handled = 0u;
         s_ipi[c].worst_us = 0u;
         (void)dsched_esp32s3_alarm_late(c);
     }
+    s_on = true;
 }
 
 bool rtos_check_end(void)
 {
     bool good = true;
     osal_delay_ms(5);
+    s_on = false;
     for (unsigned c = 0; c < portNUM_PROCESSORS; c++) {
         const uint32_t sent = s_ipi[c].sent, open = sent - s_ipi[c].answered;
-        const bool ok = open == 0u && sent != s_from[c];
+        const bool ok = open == 0u && sent != 0u;
         char line[128];
         snprintf(line, sizeof line, "OSAL-CONFORMANCE-REQUESTS to_core=%u sent=%u unanswered=%u worst_us=%u interrupts=%u %s", c,
-                 (unsigned)(sent - s_from[c]), (unsigned)open, (unsigned)s_ipi[c].worst_us, (unsigned)s_ipi[c].handled,
+                 (unsigned)sent, (unsigned)open, (unsigned)s_ipi[c].worst_us, (unsigned)s_ipi[c].handled,
                  ok ? "PASS" : "FAIL");
         klog_i("sched", "%s", line);
         printf("%s\n", line);
