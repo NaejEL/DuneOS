@@ -13,7 +13,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_sh_rights test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap test_app_arena \
+           test_fs_perm test_sh_rights test_svc_policy test_slot_life test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap test_app_arena \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
@@ -598,6 +598,10 @@ test_abort_report: test_abort_report.c $(KSRC)/abort_report.c $(KINC)/duneos/abo
 test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
                  $(KINC)/duneos/supervisor_policy.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_svc_policy.c $(KSRC)/supervisor_policy.c -o $@
+
+# The life of an app slot, the shipped source under AddressSanitizer.
+test_slot_life: test_slot_life.c $(KSRC)/slot_life.c $(KINC)/duneos/slot_life.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -pthread -I$(KINC) test_slot_life.c $(KSRC)/slot_life.c -o $@
 
 # TWDT-01: the devfs select registration table and the task-watchdog record, from
 # the SHIPPED sources. -Werror here keeps them free of ESP-IDF and FreeRTOS.

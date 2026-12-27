@@ -39,6 +39,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/symbols.c"
     "src/supervisor.c"
     "src/supervisor_policy.c"
+    "src/slot_life.c"
     "src/recv_wait.c"
     "src/abort_report.c"
     "src/init.c"
