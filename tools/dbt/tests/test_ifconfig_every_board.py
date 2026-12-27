@@ -24,7 +24,7 @@ from dbt import symcheck  # noqa: E402
 # and format functions it calls are in the table on every board too.
 KERNEL_IMPORTS = ("socket", "close", "ioctl", "write", "getifaddrs",
                   "freeifaddrs")
-LIBC_IMPORTS = ("memset", "memcpy", "strlen", "strncpy", "strncmp", "strcmp",
+LIBC_IMPORTS = ("memset", "memcpy", "strlen", "strncpy", "strcmp",
                 "snprintf", "vsnprintf")
 # Imported by the built app through libdune and the app libc, not called in its own source.
 LINKED_IMPORTS = ("atoi", "strchr")
