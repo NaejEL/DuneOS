@@ -1,4 +1,4 @@
-# profile: kincony-a16-default
+# profile: cardputer-full
 # How long an association takes, five times, on a second board's test network.
 # Needs a kernel built with DUNEOS_WIFI_TIMES=1 in the environment.
 #   python3 tools/dbt.py shell script tests/board/wifi-times-station.yaml --usb <port> --fail-fast --no-reset
@@ -12,11 +12,6 @@ description: Join the test network five times from a cold radio and read the tim
 steps:
   - kind: wait_prompt
     timeout: 60
-  # The log's command, dmesg, is klog in an older system image. With neither, the script stops here and not on a
-  # time that would seem to be missing.
-  - kind: run
-    command: dmesg > /dev/null 2>&1 || klog > /dev/null
-    status: 0
   # An app that is missing would only be seen as a network that never comes.
   - kind: run
     command: service --status-all > /dev/null
@@ -65,11 +60,17 @@ steps:
     expect:
       - '^1\s*$'
   - kind: run
-    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    command: dmesg | grep wifi-times
     status: 0
     timeout: 30
     expect:
-      - 'wifi-times: round 1\b[\s\S]*wifi-times: connected in [0-9]+ us'
+      - 'wifi-times: round 1\b'
+  - kind: run
+    command: dmesg | grep wifi-times | tail -n 1
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: connected in [0-9]+ us'
   - kind: run
     command: service wpa_supplicant stop
     status: any
@@ -94,11 +95,17 @@ steps:
     expect:
       - '^1\s*$'
   - kind: run
-    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    command: dmesg | grep wifi-times
     status: 0
     timeout: 30
     expect:
-      - 'wifi-times: round 2\b[\s\S]*wifi-times: connected in [0-9]+ us'
+      - 'wifi-times: round 2\b'
+  - kind: run
+    command: dmesg | grep wifi-times | tail -n 1
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: connected in [0-9]+ us'
   - kind: run
     command: service wpa_supplicant stop
     status: any
@@ -123,11 +130,17 @@ steps:
     expect:
       - '^1\s*$'
   - kind: run
-    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    command: dmesg | grep wifi-times
     status: 0
     timeout: 30
     expect:
-      - 'wifi-times: round 3\b[\s\S]*wifi-times: connected in [0-9]+ us'
+      - 'wifi-times: round 3\b'
+  - kind: run
+    command: dmesg | grep wifi-times | tail -n 1
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: connected in [0-9]+ us'
   - kind: run
     command: service wpa_supplicant stop
     status: any
@@ -152,11 +165,17 @@ steps:
     expect:
       - '^1\s*$'
   - kind: run
-    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    command: dmesg | grep wifi-times
     status: 0
     timeout: 30
     expect:
-      - 'wifi-times: round 4\b[\s\S]*wifi-times: connected in [0-9]+ us'
+      - 'wifi-times: round 4\b'
+  - kind: run
+    command: dmesg | grep wifi-times | tail -n 1
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: connected in [0-9]+ us'
   - kind: run
     command: service wpa_supplicant stop
     status: any
@@ -181,11 +200,17 @@ steps:
     expect:
       - '^1\s*$'
   - kind: run
-    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    command: dmesg | grep wifi-times
     status: 0
     timeout: 30
     expect:
-      - 'wifi-times: round 5\b[\s\S]*wifi-times: connected in [0-9]+ us'
+      - 'wifi-times: round 5\b'
+  - kind: run
+    command: dmesg | grep wifi-times | tail -n 1
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: connected in [0-9]+ us'
   - kind: run
     command: killall wpa_supplicant
     status: any

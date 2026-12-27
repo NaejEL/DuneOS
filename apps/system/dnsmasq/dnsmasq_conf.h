@@ -90,5 +90,9 @@ void dm_reload(dm_t *d, const dm_env_t *env);
 /* Republishes the state file (STATUS), even when unchanged if force. */
 void dm_publish(dm_t *d, const dm_env_t *env, bool force);
 
+/* One turn of the daemon: a request ("RELOAD", "STATUS") or NULL when none came. Every turn
+ * evaluates the interface, so requests never hold that off. */
+void dm_turn(dm_t *d, const dm_env_t *env, const char *request);
+
 /* --test: 0 with "dnsmasq: syntax check OK." said, or 1 with the error said. No ioctl. */
 int dm_check(dm_t *d, const dm_env_t *env);

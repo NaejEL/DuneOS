@@ -191,6 +191,32 @@ def test_a_kept_extent_that_leaves_the_overflow_no_room_for_the_small_apps_fails
     assert not _fits(rows)
 
 
+def test_what_a_later_command_needs_beyond_the_bound_is_said_and_fails():
+    """The M5Stack Core of 2026-12-27: wpa_supplicant 8276 B and wpa_migrate 4312 B in 12544 B."""
+    sizes = [("uart_shell", 21984), ("battery", 1164), ("wpa_supplicant", 8276), ("bala", 48072)]
+    cap = _capacity(exec_pool=72960, exec_keep=48080, exec_overflow_max=12544, margins={"exec": 4312})
+    rows, spill, held = _exec(cap, sizes)
+    assert rows["exec pool overflow"][1:3] == (12588, 12544) and not _fits(rows)
+    assert held == 8276
+    assert spill == 12544               # the loader never lends more
+    sizes[2] = ("wpa_supplicant", 8232)
+    rows, _, _ = _exec(cap, sizes)
+    assert rows["exec pool overflow"][1:3] == (12544, 12544) and _fits(rows)
+
+
+def test_the_later_command_counts_as_built_and_only_where_an_extent_is_kept(tmp_path, monkeypatch):
+    ram = _rambudget()
+    elf = tmp_path / "app.elf"
+    elf.write_bytes(b"")
+    monkeypatch.setattr(ram, "read_app", lambda name, blob: ram.AppRam(name, exec=4313))
+    keeps = _capacity(exec_keep=48080)
+    assert ram._with_built_exec_margin(keeps, {"wpa_migrate": elf}.get)["margins"]["exec"] == 4316
+    assert keeps["margins"]["exec"] == 4096
+    assert ram._with_built_exec_margin(keeps, {}.get) is keeps
+    plain = _capacity()
+    assert ram._with_built_exec_margin(plain, {"wpa_migrate": elf}.get) is plain
+
+
 def test_a_board_with_no_overflow_figure_keeps_one_pool_and_spills_nothing():
     rows, spill, _ = _exec(_capacity(exec_overflow_max=None), [("a", 50000)])
     assert spill == 0 and rows["exec pool"][2] == 36864

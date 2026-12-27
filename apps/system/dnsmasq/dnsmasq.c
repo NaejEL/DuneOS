@@ -198,15 +198,7 @@ void app_main(void)
     for (;;) {
         duneos_msg_t msg;
         int n = duneos_recv(&msg, RECV_MS);
-        if (n > 0) {
-            msg.data[sizeof(msg.data) - 1] = '\0';
-            if (strcmp(msg.data, "RELOAD") == 0) {
-                dm_reload(&d, &s_env);
-            } else if (strcmp(msg.data, "STATUS") == 0) {
-                dm_publish(&d, &s_env, true);
-            }
-            continue;
-        }
-        dm_poll(&d, &s_env);
+        msg.data[sizeof(msg.data) - 1] = '\0';
+        dm_turn(&d, &s_env, n > 0 ? msg.data : NULL);
     }
 }
