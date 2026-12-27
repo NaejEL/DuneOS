@@ -51,7 +51,7 @@ size_t klog_ring_copy(const klog_ring_t *r, size_t *abs_pos, char *buf,
 
 /*
  * A line is "[L]<ms>[tag] text\n", <ms> the decimal milliseconds since boot at which
- * klog_write() wrote it. ROM panic output has no such head: it is text only.
+ * klog_write() wrote it, or the SDK's own "L (<ms>) tag: text\n". ROM panic output has no head: it is text only.
  */
 typedef struct {
     char     level;                 /* 'I' for a line with no head */

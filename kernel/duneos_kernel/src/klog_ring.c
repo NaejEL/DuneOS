@@ -89,15 +89,45 @@ size_t klog_ring_copy(const klog_ring_t *r, size_t *abs_pos, char *buf,
     return n;
 }
 
+static uint64_t number(const char *line, size_t n, size_t *i)
+{
+    uint64_t v = 0;
+    while (*i < n && line[*i] >= '0' && line[*i] <= '9') v = v * 10 + (uint64_t)(line[(*i)++] - '0');
+    return v;
+}
+
+/* "I (335) cpu_start: text", as the SDK writes its lines before the kernel runs, and its
+ * watchdog in an interrupt. Any other shape (a panic, an assert) is a line with no head. */
+static void sdk_head_parse(const char *line, size_t n, klog_head_t *out)
+{
+    if (n < 8 || !memchr("EWIDV", line[0], 5) || line[1] != ' ' || line[2] != '(') return;
+    size_t   i  = 3;
+    uint64_t ms = number(line, n, &i);
+    if (i == 3 || i > 13 || i + 2 >= n || line[i] != ')' || line[i + 1] != ' ') return;
+
+    size_t tag = i + 2, end = tag;
+    while (end < n && line[end] > ' ' && line[end] != ':') end++;
+    if (end == tag || end - tag > 32 || end + 1 >= n || line[end] != ':' || line[end + 1] != ' ') return;
+
+    out->level   = line[0] == 'V' ? 'D' : line[0];
+    out->timed   = true;
+    out->ms      = ms;
+    out->tag     = (uint16_t)tag;
+    out->tag_len = (uint16_t)(end - tag);
+    out->text    = (uint16_t)(end + 2);
+}
+
 void klog_head_parse(const char *line, size_t n, klog_head_t *out)
 {
     memset(out, 0, sizeof(*out));
     out->level = 'I';
-    if (n < 5 || line[0] != '[' || line[2] != ']') return;
+    if (n < 5 || line[0] != '[' || line[2] != ']') {
+        sdk_head_parse(line, n, out);
+        return;
+    }
 
     size_t   i  = 3;
-    uint64_t ms = 0;
-    while (i < n && line[i] >= '0' && line[i] <= '9') ms = ms * 10 + (uint64_t)(line[i++] - '0');
+    uint64_t ms = number(line, n, &i);
     if (i == 3 || i >= n || line[i] != '[') return;
     const char *close = memchr(line + i, ']', n - i);
     if (!close || close + 1 >= line + n || close[1] != ' ') return;
