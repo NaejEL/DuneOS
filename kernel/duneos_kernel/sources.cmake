@@ -298,7 +298,8 @@ if(CONFIG_DUNEOS_NET)
                                    "src/drivers/net/netmem.c")
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
     # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
-    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/lwip_sys_arch.c"
+                                   "src/vfs/vfs_socket.c"
                                    "src/drivers/net/socket_abi_freeze.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev_nosocket.c")

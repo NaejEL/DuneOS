@@ -74,7 +74,7 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 - [x] **The decision and the seam it needs under every option** (P1-P5), delivered on host and build gates with S3: the ADR 013 addendum (options, the retained one, the trigger, the options record) [detail](../roadmap-archive.md#r-029)
 - [ ] NET-ETH-01 (P6): plain-ESP32 Ethernet off `esp_netif` onto a kernel-owned `struct netif`. A separate slice, with its own board run on the kincony-A16.
-- [ ] **Moved to the first non-ESP-IDF phase (Phase 29 or the host simulator)**: the `third_party/lwip` git submodule (the 2.2.x line matching ESP-IDF's base, a DuneOS `sys_arch` on the OSAL, the options record as its configuration), and `tools/dbt/toolchain/esp_idf.py` linking it explicitly instead of the `lwip` component.
+- [ ] **Moved to the first non-ESP-IDF phase (Phase 29 or the host simulator)**: the `third_party/lwip` git submodule (the 2.2.x line matching ESP-IDF's base, DuneOS's `sys_arch` on the OSAL (already in use on the ESP-IDF targets), the options record as its configuration), and `tools/dbt/toolchain/esp_idf.py` linking it explicitly instead of the `lwip` component.
 
 **Network HAL (split per medium, ADR 013)**:
 

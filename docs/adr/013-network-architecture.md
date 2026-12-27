@@ -208,8 +208,8 @@ See [ADR 078](078-third-party-stacks.md) for how the vendored lwIP and mbedTLS a
   file is exempt.
 - *No ESP-IDF port identifier under `kernel/`*: `lwip_default_hooks`, `esp_netif`, `CONFIG_LWIP_`,
   `sockets_ext` and `vfs_lwip` are named outside comments by no file of `kernel/` (the same exemption).
-  lwIP's own `esp_vfs` registration (`esp_vfs_lwip_sockets_register`) is neutralised in `arch/`
-  (`hal_lwip_glue.c`, a link-time `--wrap` the kernel only forwards), never named in `kernel/`.
+  lwIP's own `esp_vfs` registration (`esp_vfs_lwip_sockets_register`) is never named in `kernel/`, and
+  the ESP-IDF file that called it is not in the image (addendum below, lwIP on the OSAL).
 - *The socket ABI is frozen against the compiled lwIP* (`kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c`,
   `test_socket_abi_freeze.py`): every constant, typedef and struct field of `duneos/socket.h` is a
   `_Static_assert` against the lwIP the kernel sees, and the test ties each literal to the header. The
@@ -247,7 +247,7 @@ a kernel `wifi_cyw43.c` in this ADR) is left to Phase 29.
 `socket()` and `accept()` return fds of the kernel's native table, not lwIP's numbers
 ([ADR 062](062-native-vfs.md), decisions 6 and S3). lwIP is called from one file, `vfs/vfs_socket.c`;
 the socket exports of `symbols.c` name its `duneos_sock_*` functions. lwIP's own registration with `esp_vfs`
-is wrapped to nothing (`arch/xtensa_esp32s3/hal/hal_lwip_glue.c`), so lwIP takes no `esp_vfs` slot and
+is not made (it was in ESP-IDF's `sys_arch.c`, which DuneOS does not link), so lwIP takes no `esp_vfs` slot and
 the abort the slot count caused cannot happen. One `select()` or `poll()` waits on a device and a socket
 together on the kernel's wait queues: the socket's netconn callback is wrapped so that lwIP's own
 callback runs first and the same event is then raised on those queues, so no loop polls. The WiFi path
@@ -317,3 +317,12 @@ The kernel can run an access point next to the station. `duneos_wifi_ap_start/st
 ## Addendum — interfaces are a kernel layer (NET-CORE-01)
 
 Every link registers a named interface with one registry that owns its lwIP `struct netif`, address, flags, metric, DHCP server and default route; apps see it through Linux's interface ioctls on any socket, `getifaddrs` and the `NET_ADMIN` bit, all in [ADR 079](079-network-interfaces-netdev-layer.md) (ABI 13). A request to the TCP/IP thread is driver-owned and bounded, never on the caller's stack.
+
+## Addendum — lwIP on the OSAL (2026-12)
+
+lwIP's operating system layer is DuneOS's own: `drivers/net/lwip_sys_arch.c` and `duneos/backend/lwip/arch/sys_arch.h`, which call `duneos/osal.h` and nothing else, so one file serves every scheduler. On the ESP-IDF targets `platform/esp_idf/duneos_entry/CMakeLists.txt` takes ESP-IDF's `port/freertos/sys_arch.c` out of the lwIP library and puts our header first; ESP-IDF itself is not edited.
+
+- A mailbox is an osal queue of pointers, a mutex an osal mutex, the TCP/IP thread an osal task with the stack and the priority lwIP's options give and no core of its own, as before.
+- lwIP embeds a semaphore in its structures and passes its address. The type is therefore the OSAL's caller-owned semaphore, and `osal.h` now says that its handle is its address.
+- The semaphore each task waits on in a socket call is `osal_task_sem()`, freed with the task. The WiFi driver uses the same one: a task is in one call or the other, and both wait without a limit for exactly one signal, so none is left behind.
+- The short protected sections stay a mutex: lwIP signals a semaphore inside one of them.

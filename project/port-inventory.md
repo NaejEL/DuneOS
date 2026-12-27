@@ -221,8 +221,8 @@ ESP-IDF targets, behind a seam; upstream lwIP vendored at the first non-ESP-IDF 
 touchpoint above is `keep` for the P4: `wifi_netif.c`, the socket bridge `vfs/vfs_socket.c`, the socket
 export block of `symbols.c`, the compile-time freeze `socket_abi_freeze.c`, and the stack start
 (`arch/xtensa_esp32s3/hal/lwip_start_idf.c`). Vendoring `third_party/lwip` is `defer-29`: only a
-target with no SDK lwIP needs it. `arch/xtensa_esp32s3/hal/hal_lwip_glue.c` (the empty replacement of
-lwIP's `esp_vfs` registration) is ESP-IDF-specific and moves with any ESP-IDF target's arch. The
+target with no SDK lwIP needs it. lwIP's operating system layer is `drivers/net/lwip_sys_arch.c`, on
+`osal.h` alone: it serves every target and every scheduler. The
 include list is enforced by `tools/dbt/tests/test_lwip_confinement.py`; the open question for the P4 is
 whether its WiFi backend exposes the raw-frame hooks `hal_wifi.c` needs (ADR 013 addendum).
 

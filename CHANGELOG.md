@@ -48,6 +48,7 @@ change ([release process](docs/dev/release.md)).
 ### Changed
 
 - ESP-IDF 6.1.1.
+- lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
 - GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
 - WiFi gives its memory back when the last user leaves.
 - WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
