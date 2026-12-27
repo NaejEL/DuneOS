@@ -681,10 +681,20 @@ TESTS += test_eth_netif
 test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.h $(NETDEV_SRC) \
                 $(KSRC)/drivers/net/netdev_ioctl.c $(OSAL_SRC) $(OSAL_HDR) $(HAL_ETH_FAKE) $(NETDEV_DEPS) \
                 $(KINC)/duneos/supervisor.h tassert.h
-	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
+	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register,--wrap=pbuf_alloc,--wrap=tcpip_input -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
 	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
 all: test_netdev_stack_start test_lwip_sys_arch test_lwip_stack test_drv_eth test_eth_netif
+
+# The wired link's two pure halves: the clause 22 PHY against a fake one behind MDIO, and the
+# EMAC's descriptor rings against a model of its DMA.
+ETH_PHY_SRC := $(KSRC)/drivers/net/eth_phy.c $(KSRC)/drivers/net/eth_phy_lan8720.c
+TESTS += test_eth_phy test_emac_ring
+test_eth_phy: test_eth_phy.c $(ETH_PHY_SRC) $(KINC)/duneos/eth_phy.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -Istubs -I$(KINC) test_eth_phy.c $(ETH_PHY_SRC) -o $@
+test_emac_ring: test_emac_ring.c $(ROOT)/arch/xtensa_esp32/hal/ll_emac_ring.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -I$(ROOT)/arch/xtensa_esp32/hal test_emac_ring.c -o $@
+all: test_eth_phy test_emac_ring
 
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.

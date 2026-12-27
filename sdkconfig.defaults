@@ -141,8 +141,7 @@ CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
 
 # Every esp_vfs registration consumes one table entry, and ESP-IDF's console drivers
 # abort the boot when none is left. Since VFS-NATIVE-01 S5 DuneOS registers nothing
-# with esp_vfs (file systems, /dev, /tmp and sockets are native; lwIP's registration
-# is wrapped to nothing in arch/.../hal_lwip_glue.c). What is left is ESP-IDF's own,
+# with esp_vfs (file systems, /dev, /tmp and sockets are native). What is left is ESP-IDF's own,
 # read from the kernel ELFs of the four bench boards (`nm` for the callers of
 # esp_vfs_register_fs) and from its sources: nullfs (/dev/null), stdio's /dev/console
 # and one console device (/dev/uart on the UART boards, /dev/secondary on the two

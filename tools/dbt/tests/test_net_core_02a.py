@@ -154,7 +154,7 @@ def test_capability_map_ties_net_and_net_admin_to_the_symbol():
 
 def test_a_net_app_passes_the_check_on_a_board_with_ethernet_alone():
     net = next(b for b, n in capability_map.PERM_NAMES.items() if n == "DUNEOS_PERM_NET")
-    eth_only = ["CONFIG_DUNEOS_DRV_ETH=y", "CONFIG_ETH_ENABLED=y"]
+    eth_only = ["CONFIG_DUNEOS_DRV_ETH=y"]
     assert capability_map.check_app("tcp_client", net, eth_only) == []
     assert capability_map.check_app("tcp_client", net, ["CONFIG_DUNEOS_DRV_WIFI=y"]) == []
     assert capability_map.check_app("tcp_client", net, ["CONFIG_DUNEOS_DRV_GPIO=y"]) != []
@@ -180,17 +180,12 @@ def test_an_ethernet_only_board_generates_eth_and_no_wifi(tmp_path):
     assert git("status", "--porcelain", "--", "boards/").strip() == ""
 
 
-# ---- AC10: the deprecated node is named in one place -----------------------------------------
+# ---- AC10: the deprecated node is used nowhere -----------------------------------------------
 
-def test_ifconfig_reaches_the_deprecated_node_from_one_function():
-    text = indexed("apps/system/bin/ifconfig/ifconfig.c")
-    funcs = re.split(r"\n(?=(?:static )?[A-Za-z_][\w \*]*\([^;{]*\)\n\{)", text)
-    holders = [f.splitlines()[0] if f.strip() else "" for f in funcs
-               if re.search(r"/dev/eth0|ETH_GET_LINK_STATUS|duneos_eth_get_info", f)]
-    assert len(holders) == 1, holders
-    assert "print_legacy_eth" in holders[0]
-    head = text[:text.index("static void out(")]
-    assert "/dev/eth0" not in head
+def test_no_command_reaches_the_deprecated_node():
+    for path in git("ls-files", "--", "apps/", "sdk/", "libdune/").split():
+        if path.endswith((".c", ".h")):
+            assert not re.search(r"/dev/eth0|ETH_GET_\w+|duneos_eth_get_info", indexed(path)), path
 
 
 # ---- AC11: the deprecation is written --------------------------------------------------------
@@ -227,6 +222,28 @@ def test_the_ethernet_seam_header_names_no_sdk_type():
     for name in ("duneos_hal_eth_set_rx_callback", "duneos_hal_eth_tx",
                  "duneos_hal_eth_set_link_callback", "duneos_hal_eth_get_mac"):
         assert name in header, name
+
+
+def test_eth0_goes_through_the_registry_and_nothing_of_duneos_uses_esp_netif():
+    eth = block_of(indexed(f"{KERNEL}/sources.cmake"), "CONFIG_DUNEOS_DRV_ETH")
+    assert "drv_eth.c" in eth and "eth_netif.c" in eth
+    for path in git("ls-files", "--", "arch/", "kernel/", "platform/").split():
+        if path.endswith((".c", ".h")):
+            code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", indexed(path), flags=re.S)
+            assert not re.search(r"\besp_netif", code), path
+
+
+def test_the_wired_driver_stands_on_the_osal_and_the_registers():
+    net = f"{KERNEL}/src/drivers/net/"
+    # What another chip reuses names no SDK and no chip.
+    for path in (net + "eth_phy.c", net + "eth_phy_lan8720.c", net + "eth_netif.c", net + "drv_eth.c",
+                 f"{KERNEL}/include/duneos/eth_phy.h", "arch/xtensa_esp32/hal/ll_emac_ring.h"):
+        headers = re.findall(r'#\s*include\s*[<"]([^>"]+)[>"]', indexed(path))
+        assert all(h.startswith("duneos/") or h in ("eth_netif.h", "errno.h", "string.h", "stdio.h", "stdint.h",
+                                                     "stdbool.h", "stddef.h") for h in headers), (path, headers)
+    hal = re.sub(r"/\*.*?\*/|//[^\n]*", " ", indexed("arch/xtensa_esp32/hal/hal_eth.c"), flags=re.S)
+    assert not re.search(r"\besp_eth|\besp_event|\besp_netif|freertos/|driver/|\b[xv]Task|\bportM|IRAM_ATTR", hal)
+    assert "ESP_INTR_FLAG_IRAM" not in hal
 
 
 # ---- AC13: ABI and records -------------------------------------------------------------------

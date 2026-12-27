@@ -141,9 +141,7 @@ static void protected_adds(void *arg)
 {
     for (int i = 0; i < CALLS; i++) {
         const sys_prot_t level = sys_arch_protect();
-        const int seen = s_count;
-        osal_task_yield();
-        s_count = seen + 1;
+        s_count++;
         sys_arch_unprotect(level);
     }
     sys_sem_signal(arg);

@@ -28,7 +28,7 @@ Plain ESP32:
 | --- | --- | --- | --- |
 | `m5stack-core` | `m5stack-core-default`, `m5stack-core-netram` | `uart_shell` on the CP2104 port, the 320x240 display apps, three buttons, WiFi, `bala` for the M5Bala base; headless smoke 21/21 on 2026-12-20 | Owner check AC17, the bala sessions, the NET-FIX-01 station points |
 | `lilygo-t-watch-2020-v1` | `lilygo-t-watch-2020-v1-default` | `uart_shell` on the CP2104 port, launcher and apps in flash, touch, WiFi | Whether a touch wakes the dark screen |
-| `kincony-A16` | `kincony-a16-default` | UART shell, WiFi, Ethernet, 4x PCF8574 | Not on the bench; NET-CORE-02b needs it |
+| `kincony-A16` | `kincony-a16-default` | UART shell, WiFi, Ethernet, 4x PCF8574 | The cable runs of NET-CORE-02b |
 
 ESP32-P4 and RISC-V:
 
@@ -72,7 +72,7 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 - [ ] **WIFI-BLOB-01**: approved, WiFi on the blob alone; removes NVS and the event loop, 5292 B on the CardPuter ([spec](specs/SPEC-wifi-blob-01-blob-only-wifi.md)).
 - [~] **NET-SVC-01**, ABI 21: the access point, interface addressing and DHCP as Linux services (`hostapd`, `ifup`/`ifdown`/`networking`, `dnsmasq`, `hostapd_cli`, `wget`), the AP security request (WPA, WPA2, WPA3-SAE, ciphers, PMF), `httpd_listen_on`, Settings AP row, `web_hello`; delivered on the host and build gates, board runs open (spec, [row](project/roadmap/board-runs-pending.md)). Follow-up: a per-path / group permission model for `/data` secrets.
 - [~] **NET-CORE-02a**: one lwIP start for every link, the network layer and sockets on any link (`CONFIG_DUNEOS_NET`), `eth0` on the registry (host only), `SIOCETHTOOL`, `ifconfig` on the Linux faces (**ABI 17**, spec). Code and host gates delivered; board runs on the CardPuter and the T-Embed open (LEG-37, WiFi regression: [row](project/roadmap/board-runs-pending.md)).
-- [ ] **NET-CORE-02b**: `hal_eth` moved onto the registry (the seam of 02a), `eth_netif.c` in the kincony image, the `ifconfig` fallback removed; needs the `kincony-A16` on the bench ([spec](specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [~] **NET-CORE-02b**: `eth0` on the interface registry and DuneOS's own Ethernet driver for the plain ESP32 (EMAC, DMA and PHY without `esp_eth`, [ADR 085](docs/adr/085-hardware-layer-on-ll-headers.md)). Runs on the `kincony-A16` since 2026-12-26; the cable and WiFi-beside runs are open ([row](project/roadmap/board-runs-pending.md)).
 - [ ] **ETH-DEV-REMOVAL**: remove `/dev/eth0`, `ETH_GET_MAC`, `ETH_GET_LINK_STATUS` and the `duneos_eth_get_info` export (deprecated by NET-CORE-02a, no Linux equivalent) in the first release after NET-CORE-02b, with an ABI bump.
 - [~] **SCHED-01**: DuneOS's own scheduler core on the PC, no image change (spec, [ADR 086](docs/adr/086-own-scheduler-core.md)). S1-S3 (core, objects and OSAL backend, classes and placement) and S4 (the explorer, 122 mutations, the page-guard build, the figures in [`project/sched-figures.md`](project/sched-figures.md)) delivered on the host; CI runs `sched-explore-fast` (bounded explorer, 2 and 3 cores) and `sched-guard`; `sched-explore` (complete up to 2 preemptions, never called exhaustive) and `sched-mutants` run on demand and before any change of `lib/sched` merges. No board runs it.
 - [~] **OSAL-05**: the OSAL contract, hermetic header and pthread layer ([spec](specs/SPEC-osal-05-scheduler-swap-readiness.md)). A merged (PR #271); B delivered on the host and build gates, its boot run open ([row](project/roadmap/board-runs-pending.md)); C, D, E open.

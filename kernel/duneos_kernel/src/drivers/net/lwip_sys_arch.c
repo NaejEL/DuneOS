@@ -79,25 +79,25 @@ void sys_mutex_free(sys_mutex_t *mutex)
     *mutex = NULL;
 }
 
-/* lwIP's short sections. A mutex and not a critical section: one of them signals a semaphore. */
-static sys_mutex_t s_protect;
+/* lwIP's short sections: a reference count, a flag of a socket. Several in each call, so a critical
+ * section and not a mutex. The one that signals a semaphore wakes a waiter of lwIP's own select() or
+ * poll(), which nothing calls: vfs/vfs_socket.c has the kernel's. */
+static osal_spinlock_t s_protect = OSAL_SPINLOCK_INIT;
 
 sys_prot_t sys_arch_protect(void)
 {
-    (void)osal_mutex_lock(s_protect);
-    return 1;
+    osal_critical_enter(&s_protect);
+    return 0;
 }
 
 void sys_arch_unprotect(sys_prot_t level)
 {
     (void)level;
-    (void)osal_mutex_unlock(s_protect);
+    osal_critical_exit(&s_protect);
 }
 
 void sys_init(void)
 {
-    if (s_protect == NULL && sys_mutex_new(&s_protect) != ERR_OK)
-        LWIP_PLATFORM_ASSERT("no memory for lwIP's mutex");
 }
 
 /* --- mailboxes -------------------------------------------------------------------------- */
