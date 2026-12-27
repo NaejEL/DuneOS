@@ -18,6 +18,7 @@ import yaml
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).parent))
 from arm_boards import ARM_BOARDS  # noqa: E402
+from bspgen_stamp import without_esp_eth  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GUITION = "guition-jc4880p443c"
@@ -133,7 +134,7 @@ def test_otg_port_needs_the_cdc_shell(cdc, capsys):
 
 def _undated(path: Path) -> list[bytes]:
     """The file without its generation time: the two generators run a second apart."""
-    lines = path.read_bytes().splitlines()
+    lines = without_esp_eth(path.read_text(encoding="utf-8")).encode().splitlines()
     kept = [line for line in lines if not re.search(rb"\d{4}-\d\d-\d\d[ T]\d\d:\d\d", line)]
     assert len(lines) - len(kept) <= 1, "more than one dated line"
     return kept

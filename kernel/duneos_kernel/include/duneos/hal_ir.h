@@ -3,7 +3,7 @@
 /*
  * DuneOS Hardware Interface — infrared capture and emit.
  *
- * Pure-C API: no esp_err_t, no SDK types. The ESP-IDF implementation, on the
+ * Pure-C API: no esp_err_t, no SDK types. The implementation, on the
  * RMT receiver and transmitter, lives in arch/xtensa_esp32s3/hal/hal_ir.c. One
  * receiver per consumer (the remote's, and the sub-GHz capture's on a board
  * that builds it) and one transmitter exist at a time; each uses its own RMT

@@ -2299,8 +2299,6 @@ def generate(board: dict) -> str:
         if not phy_type:
             continue
         clk_raw = net.get("clk_mode", _CLK_MODE_DEFAULTS.get(iface, "ETH_CLOCK_GPIO0_IN"))
-        # Translate legacy ETH_CLOCK_GPIO*_OUT/IN to IDF v6 EMAC_ enum names.
-        clk_mode_v6 = "EMAC_CLK_OUT" if "_OUT" in clk_raw else "EMAC_CLK_EXT_IN"
         try:
             clk_gpio_num = int(clk_raw.replace("ETH_CLOCK_GPIO", "").split("_")[0])
         except (ValueError, IndexError):
@@ -2312,7 +2310,7 @@ def generate(board: dict) -> str:
             _define("DUNEOS_ETH_PHY_ADDR",     net.get("phy_addr", 0)),
             _define("DUNEOS_ETH_MDC_PIN",      net["phy_mdc_pin"]),
             _define("DUNEOS_ETH_MDIO_PIN",     net["phy_mdio_pin"]),
-            _define("DUNEOS_ETH_CLK_MODE",     clk_mode_v6),
+            _define("DUNEOS_ETH_CLK_OUT",      1 if "_OUT" in clk_raw else 0),
             _define("DUNEOS_ETH_CLK_GPIO",     clk_gpio_num),
             "",
         ]
@@ -2893,40 +2891,8 @@ def generate_sdkconfig_board(board: dict) -> str:
         lines.append("")
 
 
-    for net in board.get("network", []):
-        if net.get("interface", "").lower() == "rmii":
-            lines += [
-                "# Ethernet RMII",
-                "CONFIG_DUNEOS_DRV_ETH=y",
-                "CONFIG_ETH_ENABLED=y",
-                "CONFIG_ETH_USE_ESP32_EMAC=y",
-            ]
-            phy = net.get("type", "").lower()
-            # Keep in sync with _PHY_TYPE_MAP (board_config.h side) so every PHY
-            # the kernel can be compiled for also gets its IDF Kconfig enabled.
-            _phy_kconfig = {
-                "lan8720": "CONFIG_ETH_PHY_LAN8720=y",
-                "ksz8081": "CONFIG_ETH_PHY_KSZ8081=y",
-                "rtl8201": "CONFIG_ETH_PHY_RTL8201=y",
-                "ip101":   "CONFIG_ETH_PHY_IP101=y",
-            }
-            if phy in _phy_kconfig:
-                lines.append(_phy_kconfig[phy])
-            # Generic ETH_CLOCK_GPIO<N>_<IN|OUT> parsing — mirrors the
-            # board_config.h DUNEOS_ETH_CLK_GPIO emission so the two stay in
-            # sync for any pin (GPIO0 in, GPIO0/16/17 out on ESP32).
-            clk_mode = net.get("clk_mode", "ETH_CLOCK_GPIO0_IN")
-            try:
-                clk_gpio = int(clk_mode.replace("ETH_CLOCK_GPIO", "").split("_")[0])
-            except (ValueError, IndexError):
-                clk_gpio = 0
-            if "_OUT" in clk_mode:
-                lines += ["CONFIG_ETH_RMII_CLK_OUTPUT=y",
-                          f"CONFIG_ETH_RMII_CLK_OUT_GPIO={clk_gpio}"]
-            else:
-                lines.append("CONFIG_ETH_RMII_CLK_INPUT=y")
-            lines.append("")
-            break
+    if any(n.get("interface", "").lower() == "rmii" for n in board.get("network", [])):
+        lines += ["# Ethernet RMII", "CONFIG_DUNEOS_DRV_ETH=y", ""]
 
     if board.get("wifi") is True:
         lines += ["CONFIG_DUNEOS_DRV_WIFI=y", ""]

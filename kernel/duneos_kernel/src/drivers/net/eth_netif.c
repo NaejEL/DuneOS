@@ -24,9 +24,11 @@ static int eth_tx(void *ctx, const uint8_t *frame, size_t len)
     return duneos_hal_eth_tx(frame, len);
 }
 
-static void on_rx(const uint8_t *frame, size_t len)
+static void on_rx(const uint8_t *head, size_t head_len, const uint8_t *tail, size_t tail_len)
 {
-    if (s_h >= 0) (void)netdev_rx(s_h, frame, len);
+    if (s_h < 0) return;
+    if (!head) netdev_rx_lost(s_h, (uint32_t)head_len);
+    else (void)netdev_rx_split(s_h, head, head_len, tail, tail_len);
 }
 
 static void on_link(bool up, uint32_t speed_mbps, bool full_duplex)
@@ -39,6 +41,12 @@ static void on_link(bool up, uint32_t speed_mbps, bool full_duplex)
     if (s_h < 0) return;
     int rc = netdev_set_carrier(s_h, up);
     if (rc != 0) klog_w(TAG, "carrier %s: %d", up ? "up" : "down", rc);
+}
+
+static int eth_admin(void *ctx, bool up)
+{
+    (void)ctx;
+    return up ? duneos_hal_eth_start() : duneos_hal_eth_stop();
 }
 
 int eth_netif_attach(void)
@@ -64,6 +72,7 @@ int eth_netif_attach(void)
     if (h < 0) return h;
     s_h = h;
 
+    (void)netdev_set_admin_hook(h, eth_admin, NULL);
     duneos_hal_eth_set_rx_callback(on_rx);
     duneos_hal_eth_set_link_callback(on_link);
     return 0;

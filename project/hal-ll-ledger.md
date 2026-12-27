@@ -384,11 +384,116 @@ Procedure, the same for every slot: with two images of the same tree (the driver
 | RMT, one LED strip | while the strip is open; 88 stay after the first close | computed: 772 | computed: 772 | computed: 804 | not used |
 | RMT, infrared and sub-GHz | while the node is open | not measured | not measured | not used | not used |
 | SPI and SDSPI | at boot | not measured | not measured | not measured | not measured |
-| I2S | while `/dev/dsp` is open | not measured | not measured | not used | not measured |
+| I2S | while `/dev/dsp` is open | measured: 2712 mono, 4632 stereo; 2096 and 4012 after | measured: 2116 mono after | not used | measured: 2696 mono; 2260 after |
 | ADC | at boot | not measured | not used | not used | not used |
 | PCNT | at boot | not used | not measured | not used | not used |
 
 A port that is not the console does not create the read lock of ESP-IDF's console file, hence 1644 and not 1732.
+
+## PCNT, RMT, DMA and I2S, before and after, per board
+
+"Before" is the branch at 22385af3 with ESP-IDF's drivers (the comparison backends), "after" the shipped image at e08f7847, both on ESP-IDF 6.1.1, 2026-12-27. Bytes of the ELF's loaded sections; the kernel image is `duneos.bin`.
+
+| Board | IRAM | DRAM data+bss | Flash text+rodata | Kernel image | `_heap_start` |
+| --- | --- | --- | --- | --- | --- |
+| CardPuter | 57671 / 56415 (-1256) | 61643 / 61263 (-380) | 1120574 / 1084354 (-36220) | 1200256 / 1162448 (-37808) | -1664 |
+| T-Embed | 65851 / 63095 (-2756) | 69423 / 68539 (-884) | 1147090 / 1100214 (-46876) | 1236064 / 1186096 (-49968) | -3696 |
+| M5Stack Core | 57719 / 57719 (+0) | 55599 / 55455 (-144) | 1029622 / 1022142 (-7480) | 1106208 / 1098640 (-7568) | -144 |
+| Guition | 64698 / 62636 (-2062) | 61862 / 61538 (-324) | 990690 / 957346 (-33344) | 1069584 / 1033888 (-35696) | -2336 |
+
+The four drivers of ESP-IDF have no member left in any of these maps, but for `dma2d.c` and `dw_gdma.c` of `esp_driver_dma` on the ESP32-P4, which are the display's.
+
+### What the boards showed (2026-12-27, headless, no sound)
+
+| Check | CardPuter | T-Embed | M5Stack Core | Guition |
+| --- | --- | --- | --- | --- |
+| Registers against ESP-IDF's driver | PCNT and I2S equal; RMT equal but for one bit of `tx_lim`, below | not compared, same chip | RMT equal | I2S equal but for the 44.1 kHz divider, closer here (0.64 ppm against 0.84) |
+| Encoder: 200 detents each way, 500 to 20 us an edge | exact | exact | - | - |
+| Encoder: 50 detents with the interrupts held off | 50 (2) | 50 | - | - |
+| Strip: one frame, best to worst | 357 to 457 us (385 to 595), wire 330 | 571 to 711 us, wire 540 | 426 to 565 us (470 to 885), wire 388 | - |
+| Infrared, heard on its own pad | 899 runs, none wrong; 190 carrier cycles of 190 | the same, and 7 runs of 7 through the air | - | - |
+| Playback, 8000 to 48000 Hz | 5 rates exact | 5 rates exact | - | 5 rates exact (up to 0.8 % slow in this measure) |
+| Recording, 16000 and 48000 Hz | - | - | - | exact |
+| Drain of 62.5 ms of sound | 149 ms (239) | 149 ms | - | 149 ms (223) |
+
+ESP-IDF's figure is in brackets. The bit of `tx_lim` (0x00200000, seen on the carrier step) is `loop_stop_en`: it stops a hardware loop, which neither driver counts.
+
+## What leaves with the wrapped DMA names
+
+On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s3/hal/ll_gdma.c`. It is scaffolding: each name goes with its last caller, and the list in `arch.cmake` only shrinks.
+
+| Names answered | Who still calls them | What removes them |
+| --- | --- | --- |
+| `gdma_get_channel_alignment_constraints`, `gdma_reset` | `spi_master` (`spi_common.c`, `spi_master.c`) | the SPI and SD card on the LL layer |
+| `gdma_new_ahb_channel`, `gdma_get_group_channel_id`, `gdma_del_channel` | the same, then its successor's own claim | that driver claiming with `ll_gdma_take()` |
+| the four above that remain, `gdma_connect`, `gdma_disconnect`, `gdma_config_transfer`, `gdma_start` | the AES of mbedTLS (`esp_crypto_shared_gdma.c`: WPA2, TLS) | an AES driver of ours, or the software AES (`CONFIG_MBEDTLS_HARDWARE_AES=n`, speed not measured) |
+| the nine names sent to nothing | nobody: a caller is a link error | they go with the last answered name |
+
+Three calls of ESP-IDF stay in these four drivers besides the ones every LL file shares (`ll_idf.h`: clock gates, clock tree, interrupts, pad reservation): `gpio_matrix_output()` in `ll_pad.h`, `esp_sleep_enable_gpio_wakeup()` in `hal_encoder.c`, and `esp_cache_msync()` once per audio buffer on the ESP32-P4.
+
+## What the hardware offers, what ESP-IDF's driver offered, what ours does
+
+Nothing here is built before a board or an app asks for it. "Size" is a rough count of lines of C, tests aside.
+
+### Pulse counter (`hal_encoder.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Quadrature, 4 edges a cycle | 2 channels a unit | yes | yes, two units, no count lost in a late interrupt (of 50 detents turned meanwhile, ESP-IDF's reports 2) | - |
+| Units | 4 (S3, P4), 8 (ESP32) | all | 2, for one encoder | a second encoder: a unit base in the handle, 30 |
+| Glitch filter | 1023 ticks of 12.5 ns | yes | yes, from `board.yaml` | - |
+| Watch points | 2 thresholds, zero, 2 limits | any value | the detent multiples | - |
+| Counting pulses (flow meter, tachometer, frequency) | yes | yes | no | a `hal_counter.h` of its own, 150 |
+| Step events and clear input | P4 | yes | no | 40, in that same contract |
+
+`hal_encoder.h` gives a handle and takes the pins, so a second encoder fits. It counts detents only: pulses need another contract, not a wider one.
+
+### RMT (`ll_rmt.c`, under `hal_ir.c` and `hal_ledstrip.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Transmit of any length | 4 channels (S3, P4), 8 (ESP32) | yes, objects and queues | yes, symbols made in the interrupt, fewer blocks taken when they run out (ESP-IDF fails) | - |
+| Receive of any length | 4 channels (S3, P4) | yes | yes | the ESP32 receives one memory of 64 symbols and no more: 60 |
+| Carrier on transmit | yes | yes | yes | - |
+| Carrier removed on receive | S3, P4 | yes | no: the boards' receivers demodulate | 25 |
+| DMA | one transmitter and one receiver (S3, P4) | yes | no | 200; worth it for long strips: the interrupt must answer in 30 us today (24 WS2812 bits) |
+| Loops counted by the hardware | S3, P4 | yes | no | 40 |
+| Transmitters started together | S3, P4 | yes | no | 40; parallel strips |
+| Queue of frames | - | yes | no, a sender waits for its frame | 60 |
+| Inverted output, open drain | pad matrix | yes | no | 10 |
+
+`hal_ir.h` and `hal_ledstrip.h` leave room for DMA, which is hidden from their callers. They do not for a frame sent without waiting, nor for strips started together: each needs a new call.
+
+### General DMA (`ll_gdma.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Channels | 5 pairs (S3), 3 AHB and 3 AXI pairs (P4) | all | the S3's, the P4's AHB | the P4's AXI: 80 |
+| Memory to memory | yes | `esp_async_memcpy` | no | 150; a copy of PSRAM without the CPU |
+| Priority, weights | 6 levels; weights on the P4 rev 3 | yes | no, all equal | 10; what the sound needs if the display starves it |
+| Bursts, external memory | yes | yes | the calls exist; the I2S uses internal RAM, no burst | - |
+| Descriptor chains | yes | `gdma_link` | each driver writes its own (the I2S a ring) | 80 for a shared one, when a second driver needs it |
+| CRC, event matrix | P4 | yes | no | 60 each |
+
+`ll_gdma_take(tx)` gives one direction. A memory copy needs both halves of one pair: the allocator does it already, for ESP-IDF's callers, and ours would be one more function.
+
+### I2S (`hal_i2s.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Ports | 2 (S3, ESP32), 3 (P4) | all | port 0 | 20 |
+| Play, 16 bits, mono and stereo | yes | yes | yes, late buffers all blanked (ESP-IDF replays) | - |
+| Record through a codec | yes | yes | yes, one direction at a time | both at once: 120 and a second ring |
+| 24 and 32 bits | yes | yes | no | 30, and `soundcard.h` has to name the formats |
+| PDM microphone (the CardPuter's and the T-Embed's) | port 0, up to 4 lines, filter to PCM | yes | no | 120; first in line, both boards declare one |
+| PDM output | port 0 | yes | no | 80 |
+| TDM, up to 16 slots | S3, P4 | yes | no | 80 |
+| Slave clock, external clock | yes | yes | no | 40 |
+| Audio clock (APLL) | ESP32, P4 | yes | no: the divider is within 243 ppm of any rate, exact at the usual ones, 0.64 ppm at 44.1 kHz on the P4 | 40 |
+| Parallel screen, camera, internal ADC and DAC | ESP32 only | other drivers | no | the M5Stack Core's speaker is on the internal DAC: 150 with its own DMA |
+| The ESP32's port at all | its own DMA | yes | no, a build error | 150; the T-Watch's amplifier needs it |
+
+`hal_i2s.h` takes a rate and one or two channels. 24 bits, TDM and playing while recording do not fit its configuration: a sample width, a slot count and a direction have to enter `duneos_hal_i2s_config_t`, which is internal to the kernel. The microphone fits as one more way to open.
 
 ## What only a board can fill
 
@@ -594,3 +699,55 @@ What does not leave room today:
 - `usbd_app_driver_get_cb()` hands TinyUSB the MTP class alone; a second class of our own makes it an array.
 
 TinyUSB's own classes, the OS layer (`tusb_osal.h`) and the P4's cache handling need no change.
+
+## Ethernet: figures of the build (2026-12-26, KinCony A16)
+
+| Build | image, bytes | `.flash.text` + `.rodata` | `.dram0.data` + `.bss` | `.iram0.text` |
+| --- | --- | --- | --- | --- |
+| 8c9e06b4: `esp_eth` and `esp_netif` | 1056096 | 980226 | 54291 | 55899 |
+| ede3a079: `esp_eth` under the interface registry | 1046080 | 970206 | 54099 | 55899 |
+| 995d6c57: `hal_eth.c` on `emac_ll.h` | 998912 | 923446 | 54015 | 55643 |
+
+Heap while the port runs, computed: 12672 B of buffers and descriptors (995d6c57: 8064 B), a 3072 B stack and about 700 B of task, semaphores and mutexes, against 10880 B, a 4096 B receive task, its link timer and objects, and ESP-IDF's event loop (4096 B of stack on this board) when WiFi has not started it. `ifconfig eth0 down` gives the buffers back.
+
+Measured on the board, `MemFreeBytes` at rest with the link up: 125852 with `esp_eth` and `esp_netif`, 126244 on the registry, 135916 with `hal_eth.c` of 995d6c57 (142252 with `eth0` down). The larger receive ring takes 4608 B of it: 131308 with 40ea0398, and 129380 after two, six and ten downs and ups alike.
+
+One connection, then four, downloading from a public server 24 ms away (KB/s; the server varies from run to run):
+
+| Build | receive ring | TCP window | one | four | lost frames |
+| --- | --- | --- | --- | --- | --- |
+| `esp_eth` on the registry (ede3a079) | 10 x 512 B | 2880 | 68 | 136 | not counted |
+| 995d6c57 | 16 x 256 B | 2880 | 83 | 109 | 196, some counted twice |
+| 7ee23f29 | 16 x 256 B | 5760 | 58 | 124 | 915, some counted twice |
+| 40ea0398, window commit reverted | 32 x 256 B | 2880 | 65, 66 | 158 | 0 |
+| 40ea0398 | 32 x 256 B | 5760 | 146, 152 | 171 | 0, then 2 |
+
+### Ethernet: what the hardware can do, what ESP-IDF offered, what ours does (2026-12-26)
+
+Sizes are estimates in lines of C, tests apart. Nothing here is planned before a board or an app asks for it, but for the first three rows.
+
+| Function (ESP32's EMAC unless named) | ESP-IDF 6.1.1 | Ours | Missing, and room for it |
+| --- | --- | --- | --- |
+| 100 and 10 Mbit/s, full and half duplex, by negotiation | yes | yes; only 100 full has run on a board, the others on the PC against a fake PHY | a run on a 10 Mbit/s or half-duplex port |
+| Pause frames (802.3x) | `ETH_SOFT_FLOW_CONTROL`, off by default | no, and not advertised | 40 lines: a `pause` field in `eth_phy_link_t`, two advertisement bits, `emac_ll_pause_frame_enable` at a low and a high mark of the ring. It would stop the last losses with no RAM, if the switch obeys |
+| Frames lost counted | no | yes, in `ifconfig` | bad checksums are dropped unseen by the FIFO, in both |
+| Receive checksums (IP, TCP, UDP, ICMP) | yes | yes | none |
+| Transmit checksums inserted by the MAC | by descriptor flags, a raw command | no, lwIP computes them | 10 lines in the ring, plus lwIP's per-interface switch; needs transmit store and forward |
+| Multicast | exact filters, 8 addresses, or all | all received, IPv4 groups kept by the driver | exact filters: 30 lines and lwIP's `igmp_mac_filter`; `wanted()` must change the day IPv6 comes |
+| Promiscuous mode, another MAC address | yes | no | 10 lines each in `hal_eth.c`; `duneos/hal_eth.h` has no call for them |
+| Forced speed or duplex, loopback, PHY registers from an app | yes | no | 40 lines in `eth_phy.c`; same remark on the seam |
+| PHY address found by a scan, PHY reset pin | yes | no: the address comes from `board.yaml` | 15 lines; the pin needs a `board.yaml` field |
+| KSZ80xx, RTL8201, IP101 | chip identifier, vendor speed register | standard registers, never run on such a chip | an `eth_phy_chip_t` of 20 lines each if one needs it |
+| Clock from outside on GPIO0 | yes | yes, never run on a board | a board |
+| Clock out on GPIO16, GPIO17 | yes | yes, GPIO17 run | none |
+| Clock out on GPIO0 | yes, through `esp_clock_output` | refused at compile time | 20 lines; no reason to: the erratum holds for it too |
+| MII (18 wires) | yes | no | 60 lines, pads and clocks; no board known |
+| Controller switched off by software, memory given back | driver uninstall | `ifconfig eth0 down`: buffers freed, PHY powered down, clock kept | stopping the PLL: 5 lines |
+| Wake on a magic packet | registers only, no function | no | 60 lines and a sleep mode that keeps the EMAC and its clock running |
+| Energy-efficient Ethernet | no | no | registers are there; the LAN8720A cannot do it |
+| IEEE 1588 timestamps | ESP32-P4 and S31 only; the ESP32 has none | no | the descriptor keeps the four words they use |
+| Jumbo frames | no | no, frames end at 1518 bytes | not wanted: RAM |
+| Code in IRAM during a flash write | `ETH_IRAM_OPTIMIZATION`, interrupt in IRAM always | no, frames wait in the ring, then are lost and sent again | not wanted: no interrupt in IRAM |
+| ESP32-P4: same MAC, 10 and 100 | yes | no | pads, clock from the MPLL, and in `ll_emac_ring.h` descriptors of 64 bytes and cache write-back: it has no room for these today, about 60 lines |
+| ESP32-S31: 1000 Mbit/s over RGMII | yes | no | as the P4, plus registers 9 and 10 in `eth_phy.c` (30 lines); `eth_phy_link_t` can already say 1000 |
+| Ethernet over SPI, several ports | yes | one port, `duneos/hal_eth.h` | a second backend implements the same header; two ports in one image would need an instance argument in it |

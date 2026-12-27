@@ -6,8 +6,8 @@ Reads the git index, never the working tree (LEG-38). Each rule is a function ov
 (a) hal/*_ll.h, soc/*_struct.h and soc/*_reg.h belong to arch/*/hal/.
 (b) A HAL file includes no driver/, esp_adc/ or esp_lcd header unless it is in a second list that
     may only shrink: each stage that converts a file removes its entry.
-(c) A file written on an LL header takes the clock gate lock, an interrupt or a DMA channel only
-    through ll_idf.h.
+(c) A file written on an LL header takes the clock gate lock or an interrupt only through ll_idf.h, and
+    a DMA channel only from ll_gdma.c, which alone knows ESP-IDF's names for them.
 """
 
 import re
@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".cc")
 HAL_DIR = re.compile(r"^arch/[^/]+/hal/")
 THIN_LAYER = "arch/xtensa_esp32s3/hal/ll_idf.h"
+DMA_OWNER = "arch/xtensa_esp32s3/hal/ll_gdma.c"
 
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"](hal/\w+_ll\.h|soc/\w+_(?:struct|reg)\.h)[>"]')
 LL_HEADER_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
@@ -35,12 +36,12 @@ SHARED_TAKE = re.compile(
 DRIVER_INCLUDE_ALLOWED = {
     "arch/riscv32/hal/hal_dsi_display.c",
     "arch/xtensa_esp32s3/hal/hal_adc_idf.c",
-    "arch/xtensa_esp32s3/hal/hal_encoder.c",
+    "arch/xtensa_esp32s3/hal/hal_encoder_idf.c",
     "arch/xtensa_esp32s3/hal/hal_gpio_idf.c",
     "arch/xtensa_esp32s3/hal/hal_i2c_idf.c",
-    "arch/xtensa_esp32s3/hal/hal_i2s.c",
-    "arch/xtensa_esp32s3/hal/hal_ir.c",
-    "arch/xtensa_esp32s3/hal/hal_ledstrip.c",
+    "arch/xtensa_esp32s3/hal/hal_i2s_idf.c",
+    "arch/xtensa_esp32s3/hal/hal_ir_idf.c",
+    "arch/xtensa_esp32s3/hal/hal_ledstrip_idf.c",
     "arch/xtensa_esp32s3/hal/hal_spi.c",
     "arch/xtensa_esp32s3/hal/hal_uart_idf.c",
     "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c",
@@ -88,7 +89,7 @@ def hal_files_including_drivers(files: dict[str, str]) -> set[str]:
 
 def takes_shared_resource_raw(files: dict[str, str]) -> set[str]:
     return {path for path, text in files.items()
-            if path != THIN_LAYER
+            if path not in (THIN_LAYER, DMA_OWNER)
             and LL_HEADER_INCLUDE.search(strip_comments(text))
             and SHARED_TAKE.search(strip_comments(text))}
 
@@ -164,6 +165,36 @@ def test_a_hal_file_includes_no_driver_header_but_the_listed_ones():
 def test_no_ll_file_takes_the_clock_lock_an_interrupt_or_dma_without_the_thin_layer():
     found = takes_shared_resource_raw(read_index())
     assert not found, f"take it through arch/xtensa_esp32s3/hal/ll_idf.h: {sorted(found)}"
+
+
+# --- one allocator for the general DMA -------------------------------------------------------------
+
+# What esp_driver_dma's gdma.c defines on the ESP32-S3: every public name must be answered or trapped.
+GDMA_PUBLIC = {
+    "gdma_new_ahb_channel", "gdma_del_channel", "gdma_get_group_channel_id", "gdma_connect",
+    "gdma_disconnect", "gdma_get_free_m2m_trig_id_mask", "gdma_config_transfer",
+    "gdma_get_channel_alignment_constraints", "gdma_get_buffer_alignment_constraint",
+    "gdma_apply_strategy", "gdma_set_priority", "gdma_register_tx_event_callbacks",
+    "gdma_register_rx_event_callbacks", "gdma_start", "gdma_stop", "gdma_append", "gdma_reset",
+    "gdma_request_link_switch_event",
+}
+
+
+def test_every_gdma_name_of_esp_idf_is_wrapped_on_the_s3_and_ours_are_the_ones_defined():
+    cmake = re.sub(r"#[^\n]*", "", git("show", ":arch/xtensa_esp32s3/arch.cmake").decode())
+    wrapped = set()
+    for args in re.findall(r"list\(APPEND DUNEOS_ARCH_LINK_WRAPS([^)]*)\)", cmake):
+        wrapped |= {name for name in args.split() if name.startswith("gdma_")}
+    assert wrapped == GDMA_PUBLIC
+    answered = set(re.findall(r"^esp_err_t __wrap_(gdma_\w+)\(", read_index()[DMA_OWNER], re.M))
+    assert answered and answered < GDMA_PUBLIC
+
+
+def test_the_ahb_dma_of_the_p4_has_no_esp_idf_owner():
+    cmake = git("show", ":arch/riscv32/arch.cmake").decode()
+    assert re.search(r"list\(APPEND DUNEOS_ARCH_LINK_WRAPS gdma_new_ahb_channel\)", cmake)
+    assert "__wrap_gdma_new_ahb_channel" not in "".join(
+        text for path, text in read_index().items() if path.startswith("arch/riscv32/"))
 
 
 # --- the GPIO driver (ADR 085, LL-7) -------------------------------------------------------------

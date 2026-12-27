@@ -68,22 +68,6 @@ size_t ifc_format_iface(char *out, size_t cap, const ifc_view_t *v)
     return at;
 }
 
-size_t ifc_format_legacy_eth(char *out, size_t cap, const ifc_legacy_eth_t *l)
-{
-    if (cap == 0) return 0;
-    out[0] = '\0';
-    size_t at = 0;
-    if (l->has_info) {
-        at = put(out, cap, at, "eth0:  inet %s  netmask %s  gateway %s\r\n", l->ip, l->netmask, l->gw);
-        at = put(out, cap, at, "       ether %s\r\n", l->mac);
-    } else if (l->up) {
-        at = put(out, cap, at, "eth0:  link up, no IP yet (DHCP pending)\r\n");
-    } else {
-        at = put(out, cap, at, "eth0:  no link\r\n");
-    }
-    return at;
-}
-
 static void ifc_diag(const ifc_env_t *e, const char *text)
 {
     (e->err ? e->err : e->out)(e->ctx, text);
@@ -92,12 +76,11 @@ static void ifc_diag(const ifc_env_t *e, const char *text)
 int ifc_run(const ifc_env_t *e, const char *only)
 {
     const int sock = e->sock_open(e->ctx);
-    bool shown = false, eth_listed = false;
+    bool shown = false;
     char buf[400];
     ifc_view_t v;
 
     for (int i = 0; e->iface(e->ctx, i, sock, &v); i++) {
-        if (strncmp(v.name, "eth", 3) == 0) eth_listed = true;
         if (only && strcmp(only, v.name) != 0) continue;
         ifc_format_iface(buf, sizeof(buf), &v);
         e->out(e->ctx, buf);
@@ -110,8 +93,6 @@ int ifc_run(const ifc_env_t *e, const char *only)
                  "ifconfig: %s: error fetching interface information: Device not found\r\n", only);
         ifc_diag(e, buf);
         status = IFC_EXIT_FAIL;
-    } else if (!only && !eth_listed && e->no_eth) {
-        e->no_eth(e->ctx);
     }
 
     if (sock >= 0) e->sock_close(e->ctx, sock);
