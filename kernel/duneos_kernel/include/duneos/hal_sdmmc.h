@@ -72,6 +72,10 @@ bool duneos_hal_sdmmc_direct(const void *p, size_t n);
 void duneos_hal_sdmmc_irq(unsigned slot, void (*on)(void *ctx), void *ctx);
 void duneos_hal_sdmmc_irq_arm(unsigned slot);
 
-/* The longest a slot waited for its turn, and the longest transfer it made, in microseconds, since the last
- * call. */
-void duneos_hal_sdmmc_longest(unsigned slot, uint32_t *wait_us, uint32_t *transfer_us);
+/* The longest it waited for its turn and the longest transfer it made, since the last call; the counts are
+ * since the start. */
+typedef struct { uint32_t wait_us, transfer_us, transfers, failures; } duneos_sdmmc_stats_t;
+void duneos_hal_sdmmc_stats(unsigned slot, duneos_sdmmc_stats_t *out);
+
+/* The supply of the memory card's slot, on a board where the chip gives it. On for good. */
+int  duneos_hal_sd_power_on(void);

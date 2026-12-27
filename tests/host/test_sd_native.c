@@ -255,6 +255,12 @@ static void test_a_busy_card_holds_nobody(void)
     uint64_t t0 = sim.ns;
     CHECK_INT(duneos_sd_card_write(&card, buf, 100, 64), -ETIMEDOUT);
     CHECK((sim.ns - t0) / 1000000u < 1200u);
+    nc.busy_until_ns = 0;
+    nc.store_us = 900000;                       /* slow at each part of a write cut in eight */
+    duneos_sd_cmd_t w = { .index = 25, .arg = 100, .write = true, .data = elsewhere, .blocks = 64, .blklen = 512 };
+    t0 = sim.ns;
+    CHECK_INT(native.host.command(&native, &w), -ETIMEDOUT);
+    CHECK((sim.ns - t0) / 1000000u <= DUNEOS_SD_NATIVE_PARTS_MS + DUNEOS_SD_NATIVE_BUSY_MS);
     clean();
 }
 

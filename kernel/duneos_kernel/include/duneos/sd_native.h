@@ -7,6 +7,7 @@
 #include "duneos/sd_card.h"
 
 #define DUNEOS_SD_NATIVE_XFER_MS 1000u      /* one command and its data, blocks stored in the middle included */
+#define DUNEOS_SD_NATIVE_PARTS_MS 1500u     /* past it, no other part of a transfer cut in several begins */
 #define DUNEOS_SD_NATIVE_BUSY_MS 1000u      /* storing, after it: the specification says 250, 500 for an SDXC */
 
 typedef struct {

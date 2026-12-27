@@ -89,7 +89,9 @@ static int data(duneos_sd_native_t *s, duneos_sd_cmd_t *cmd)
     uint32_t total = cmd->blocks, most = DUNEOS_SDMMC_BYTES_MAX / cmd->blklen;
     if (!duneos_hal_sdmmc_direct(cmd->data, (size_t)total * cmd->blklen)) most = DUNEOS_SDMMC_BOUNCE / cmd->blklen;
     bool sectors = cmd->index == 17 || cmd->index == 18 || cmd->index == 24 || cmd->index == 25;
+    uint32_t t0 = s->host.now_ms(s);
     while (cmd->done < total) {
+        if (s->host.now_ms(s) - t0 > DUNEOS_SD_NATIVE_PARTS_MS) return -ETIMEDOUT;
         uint32_t n = total - cmd->done < most ? total - cmd->done : most;
         duneos_sdmmc_xfer_t t = {
             .index  = sectors ? (uint8_t)((cmd->write ? 24 : 17) + (n > 1)) : cmd->index,

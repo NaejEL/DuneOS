@@ -47,7 +47,7 @@ static struct {
     duneos_sdmmc_slot_t cfg[SLOTS];
     void          (*on_io[SLOTS])(void *ctx);
     void           *io_ctx[SLOTS];
-    uint32_t        wait_us[SLOTS], transfer_us[SLOTS];
+    duneos_sdmmc_stats_t stats[SLOTS];
 } s = { .lock = OSAL_SPINLOCK_INIT };
 
 /* ---- the engine's surroundings --------------------------------------------------------- */
@@ -109,7 +109,7 @@ static int enter(unsigned slot)
         return rc;
     }
     uint32_t us = (uint32_t)(duneos_hal_monotonic_us() - t0);
-    if (us > s.wait_us[slot]) s.wait_us[slot] = us;
+    if (us > s.stats[slot].wait_us) s.stats[slot].wait_us = us;
     return 0;
 }
 
@@ -294,7 +294,9 @@ int duneos_hal_sdmmc_transfer(unsigned slot, duneos_sdmmc_xfer_t *t)
     uint64_t t0 = duneos_hal_monotonic_us();
     rc = ll_sdmmc_do(&s_x, slot, t);
     uint32_t us = (uint32_t)(duneos_hal_monotonic_us() - t0);
-    if (us > s.transfer_us[slot]) s.transfer_us[slot] = us;
+    if (us > s.stats[slot].transfer_us) s.stats[slot].transfer_us = us;
+    s.stats[slot].transfers++;
+    if (rc != 0) s.stats[slot].failures++;
     if (bounced) {
         if (!t->write && rc == 0) memcpy(data, s_bounce, n);
         t->data = data;
@@ -329,10 +331,9 @@ void duneos_hal_sdmmc_irq_arm(unsigned slot)
     if (low) s.on_io[slot](s.io_ctx[slot]);
 }
 
-void duneos_hal_sdmmc_longest(unsigned slot, uint32_t *wait_us, uint32_t *transfer_us)
+void duneos_hal_sdmmc_stats(unsigned slot, duneos_sdmmc_stats_t *out)
 {
     if (slot >= SLOTS) return;
-    if (wait_us)     *wait_us = s.wait_us[slot];
-    if (transfer_us) *transfer_us = s.transfer_us[slot];
-    s.wait_us[slot] = s.transfer_us[slot] = 0;
+    *out = s.stats[slot];
+    s.stats[slot].wait_us = s.stats[slot].transfer_us = 0;
 }
