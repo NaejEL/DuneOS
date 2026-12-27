@@ -94,6 +94,7 @@ change ([release process](docs/dev/release.md)).
 - A path with `../` in it works for every command, and `sha256sum` reads its input.
 - A 64-byte command line no longer waits for the next key.
 - `ledbench` and `radar` no longer reset the board; `tetris` draws on the T-Embed.
+- A file sent over the serial line survives an answer that comes late or twice: a transfer ends complete or says that it failed.
 
 ### Removed
 

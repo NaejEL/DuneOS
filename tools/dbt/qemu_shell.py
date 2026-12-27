@@ -247,7 +247,10 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
             names = " ".join(f"/data/{n}" for n, _ in files)
             out = _command(port, f"sha256sum {names}", 40)
             for name, data in files:
-                if hashlib.sha256(data).hexdigest().encode() not in out:
+                got = re.search(rb"([0-9a-f]{64})  /data/" + re.escape(name.encode()), out)
+                if not got:
+                    failures.append(f"rb at {baud}: sha256sum gave no digest of {name}")
+                elif got[1].decode() != hashlib.sha256(data).hexdigest():
                     failures.append(f"rb at {baud}: digest of {name} differs")
 
         expect("stty after rb", _command(port, "stty"), b"speed 115200 baud")
