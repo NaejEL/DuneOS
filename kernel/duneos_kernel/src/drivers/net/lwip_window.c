@@ -1,9 +1,9 @@
 /*
  * After each read lwIP tells its own thread how many bytes were taken, a message and two task
- * switches, to reopen the receive window. The thread announces nothing to the peer until a whole
- * segment is free again (tcp_update_rcv_ann_wnd() and tcp_recved(), core/tcp.c), so with small reads
- * most of the messages change nothing. Here the bytes are counted, and the message sent with the
- * read that makes the announcement.
+ * switches, to reopen the receive window. The thread changes nothing until a segment of the peer's
+ * size is free again (tcp_update_rcv_ann_wnd(), core/tcp.c), so with small reads most of the
+ * messages are for nothing. Here the bytes are counted, and the message sent from the read that
+ * frees that much.
  *
  * What goes on the wire is the same as without this: lwIP is told the count before it looks at a
  * segment that comes in (it refuses a FIN or a probe for which it sees no room), and before a close
@@ -21,18 +21,12 @@
 #include "lwip/sys.h"
 #include "lwip/tcp.h"
 
-/* What must be free before lwIP announces it, for a peer that sends full segments. */
-#define ANNOUNCED   LWIP_MIN(TCP_WND / 2, TCP_MSS)
-/* With a window above four segments lwIP waits longer than that before it sends the announcement by
- * itself, but puts it in whatever it sends meanwhile: every read counts then. */
-#define FOLLOWED    (TCP_WND_UPDATE_THRESHOLD <= ANNOUNCED)
-
 typedef struct {
-    u16_t taken : 15;       /* since the last announcement */
-    u16_t keep  : 1;        /* the peer sends full segments: a read may stay untold */
-    u16_t untold;
+    u16_t freed;        /* since lwIP last announced a window; never less than what it would find */
+    u16_t untold;       /* of these, what it does not know */
+    u16_t limit;        /* where it starts to take notice; 0 until its thread has said */
 } count_t;
-_Static_assert(ANNOUNCED < 1 << 15 && TCP_WND <= 0xffff, "a count holds what a window can");
+_Static_assert(TCP_WND <= 0xffff, "a count holds what a window can");
 
 static count_t s_count[MEMP_NUM_NETCONN];
 
@@ -55,18 +49,6 @@ void duneos_window_new(struct netconn *conn)
     if (c) *c = (count_t){ 0 };
 }
 
-void duneos_window_data(struct netconn *conn)
-{
-    count_t *c = count_of(conn);
-    if (!FOLLOWED || !c || c->keep || NETCONNTYPE_GROUP(netconn_type(conn)) != NETCONN_TCP) return;
-    const struct tcp_pcb *pcb = conn->pcb.tcp;
-    if (!pcb || pcb->state == LISTEN || tcp_mss(pcb) < ANNOUNCED) return;
-    SYS_ARCH_DECL_PROTECT(level);
-    SYS_ARCH_PROTECT(level);
-    c->keep = 1;
-    SYS_ARCH_UNPROTECT(level);
-}
-
 /* On lwIP's thread. */
 static void tell(count_t *c, struct tcp_pcb *pcb)
 {
@@ -75,7 +57,14 @@ static void tell(count_t *c, struct tcp_pcb *pcb)
     const u16_t n = c->untold;
     c->untold = 0;
     SYS_ARCH_UNPROTECT(level);
-    if (n && pcb) tcp_recved(pcb, n);
+    if (!pcb) return;
+    if (n) tcp_recved(pcb, n);
+
+    const u32_t freed = pcb->rcv_nxt + pcb->rcv_wnd - pcb->rcv_ann_right_edge;
+    SYS_ARCH_PROTECT(level);
+    c->freed = (u16_t)(freed + c->untold);
+    c->limit = LWIP_MIN(TCP_WND / 2, pcb->mss) - 1;     /* the FIN counts for one byte */
+    SYS_ARCH_UNPROTECT(level);
 }
 
 void duneos_window_segment(struct tcp_pcb *pcb)
@@ -113,10 +102,9 @@ err_t __wrap_netconn_tcp_recvd(struct netconn *conn, size_t len)
 
     SYS_ARCH_DECL_PROTECT(level);
     SYS_ARCH_PROTECT(level);
-    const size_t taken = c->taken + len;
-    const bool wait = c->keep && taken < ANNOUNCED;
-    c->taken = taken < ANNOUNCED ? taken : 0;
     c->untold += (u16_t)len;
+    c->freed += (u16_t)len;
+    const bool wait = c->freed < c->limit;
     SYS_ARCH_UNPROTECT(level);
     return wait ? ERR_OK : tell_thread(conn, c);
 }

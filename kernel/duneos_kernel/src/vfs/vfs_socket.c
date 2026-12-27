@@ -72,10 +72,7 @@ static void sock_event(struct netconn *conn, enum netconn_evt evt, u16_t len)
 
     uint32_t kinds;
     switch (evt) {
-    case NETCONN_EVT_RCVPLUS:
-        duneos_window_data(conn);
-        kinds = DUNEOS_VFS_WAIT_READ;
-        break;
+    case NETCONN_EVT_RCVPLUS:  kinds = DUNEOS_VFS_WAIT_READ; break;
     case NETCONN_EVT_SENDPLUS: kinds = DUNEOS_VFS_WAIT_WRITE; break;
     case NETCONN_EVT_ERROR:
         kinds = DUNEOS_VFS_WAIT_READ | DUNEOS_VFS_WAIT_WRITE | DUNEOS_VFS_WAIT_EXCEPT;
