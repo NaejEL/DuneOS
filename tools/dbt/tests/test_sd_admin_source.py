@@ -1,11 +1,11 @@
 """SETTINGS-05: the SD card administration must never take the SPI bus away.
 
-On the T-Embed the SD mount owns SPI2's init and the display and the CC1101 only
-attach to it; freeing the bus on an eject would black the screen out. Reads
+On the T-Embed the display and the CC1101 are on the card's bus; freeing it on an
+eject would black the screen out. Reads
 `vfs.c`, the Settings manifest, `abi.h` and `symbols.c` from the git index
 (LEG-38), strips comments, and asks that:
 
-- the eject, remount and format paths contain no `spi_bus_free`;
+- the eject, remount and format paths contain no `duneos_sd_slot_bus_down`;
 - the file still holds exactly its two calls, each under `#if !DUNEOS_SD_BUS_SHARED`;
 - Settings declares FS_WRITE, which `/dev/sdctl` asks for at call time;
 - the ABI did not move, and no export row was added for the node.
@@ -29,15 +29,11 @@ ADMIN_FUNCTIONS = (
     "sd_unmount_locked",
     "sd_forget_card",
     "sd_mount_card",
-    "sd_card_bring_up",
-    "sd_card_release",
     "sd_fs_mount",
     "sd_fs_mount_errno",
-    "sd_host_release",
     "sd_remember_card",
     "sd_adopt_card",
     "sd_write_label",
-    "sd_spi_bus_ensure",
     "sd_fmt_bring_up",
     "sd_fmt_mkfs",
     "sd_fmt_write_label",
@@ -76,20 +72,20 @@ def function_body(src, name):
 def test_admin_paths_do_not_free_the_bus():
     src = strip_comments(blob(VFS_C))
     for name in ADMIN_FUNCTIONS:
-        assert "spi_bus_free" not in function_body(src, name), name
+        assert "duneos_sd_slot_bus_down" not in function_body(src, name), name
 
 
 def test_gate_is_red_on_a_freeing_path():
     src = strip_comments(blob(VFS_C)).replace(
         "int duneos_vfs_sd_eject(void)\n{\n",
-        "int duneos_vfs_sd_eject(void)\n{\n    spi_bus_free(DUNEOS_SD_SPI_HOST);\n", 1)
-    assert "spi_bus_free" in function_body(src, "duneos_vfs_sd_eject")
+        "int duneos_vfs_sd_eject(void)\n{\n    duneos_sd_slot_bus_down();\n", 1)
+    assert "duneos_sd_slot_bus_down" in function_body(src, "duneos_vfs_sd_eject")
 
 
 def test_vfs_keeps_exactly_its_two_bus_frees():
     src = strip_comments(blob(VFS_C))
     lines = src.split("\n")
-    calls = [i for i, line in enumerate(lines) if "spi_bus_free(" in line]
+    calls = [i for i, line in enumerate(lines) if "duneos_sd_slot_bus_down(" in line]
     assert len(calls) == 2, calls
     for i in calls:
         guard = next(line.strip() for line in reversed(lines[:i])
@@ -172,25 +168,39 @@ def test_static_gate_is_red_on_an_injected_buffer():
     assert _static_objects("static int helper(int a)\n{\n") == []
 
 
+SLOT_SPI = "kernel/duneos_kernel/src/drivers/storage/sd_slot_spi.c"
+SLOT_SDMMC = "kernel/duneos_kernel/src/drivers/storage/sd_slot_sdmmc.c"
+
+
 def _host_names(src):
     return re.findall(r"\bsdmmc_host_t\s+(\w+)\s*=", src)
 
 
 def _all_guarded(src):
-    return all(re.search(rf"\b{n}\.do_transaction\s*=\s*sd_transaction_guarded\s*;", src)
+    return all(re.search(rf"\b{n}\.do_transaction\s*=\s*transaction_guarded\s*;", src)
                for n in _host_names(src))
 
 
 def test_every_host_is_the_guarded_one():
-    src = strip_comments(blob(VFS_C))
-    assert _host_names(src), "no sdmmc_host_t is initialised in vfs.c"
+    src = strip_comments(blob(SLOT_SDMMC))
+    assert _host_names(src), "no sdmmc_host_t is initialised"
     assert _all_guarded(src)
+    assert "duneos_vfs_sd_enter(" in function_body(src, "transaction_inner")
 
 
 def test_host_gate_is_red_on_an_unguarded_host():
-    src = strip_comments(blob(VFS_C)).replace(
-        "host.do_transaction = sd_transaction_guarded;", "", 1)
+    src = strip_comments(blob(SLOT_SDMMC)).replace(
+        "host.do_transaction = transaction_guarded;", "", 1)
     assert not _all_guarded(src)
+
+
+def test_an_operation_of_the_spi_card_takes_the_command_lock_and_gives_it_back():
+    src = strip_comments(blob(SLOT_SPI))
+    begin = function_body(src, "host_begin")
+    assert begin.index("duneos_vfs_sd_enter(") < begin.index("duneos_hal_spi_acquire(")
+    end = function_body(src, "host_end")
+    assert end.index("duneos_hal_spi_release(") < end.index("duneos_vfs_sd_leave(")
+    assert ".begin = host_begin, .end = host_end, .command = host_command" in src
 
 
 VFS_FAT_C = "kernel/duneos_kernel/src/vfs/vfs_fat.c"
@@ -209,8 +219,9 @@ def test_no_mount_ever_formats_by_itself():
     for name in MOUNT_PATH_FUNCTIONS:
         assert _formats(function_body(src, name)) == [], name
     assert _formats(function_body(strip_comments(blob(VFS_FAT_C)), "duneos_fat_mount")) == []
-    sd_part = src[src.index("static esp_err_t sd_card_bring_up"):]
-    assert "format_if_mount_failed" not in sd_part
+    for path in (SLOT_SPI, SLOT_SDMMC):
+        assert _formats(strip_comments(blob(path))) == [], path
+        assert "duneos_sd_card_erase" not in blob(path), path
 
 
 def test_format_gate_is_red_on_an_auto_format():
@@ -223,31 +234,31 @@ def test_format_gate_is_red_on_an_auto_format():
 def test_the_format_path_functions_exist_and_never_free_the_bus():
     src = strip_comments(blob(VFS_C))
     for name in ADMIN_FUNCTIONS:
-        assert "spi_bus_free" not in function_body(src, name), name
+        assert "duneos_sd_slot_bus_down" not in function_body(src, name), name
 
 
 def _brings_bus_up_before_the_card(src, name):
     body = function_body(src, name)
-    bus = body.find("sd_spi_bus_ensure(")
-    card = body.find("sd_card_bring_up(")
+    bus = body.find("duneos_sd_slot_bus_up(")
+    card = body.find("duneos_sd_slot_open(")
     return 0 <= bus < card
 
 
 def test_unmounted_format_brings_the_bus_up_before_the_card():
     src = strip_comments(blob(VFS_C))
     assert _brings_bus_up_before_the_card(src, "sd_fmt_bring_up")
-    assert "sd_spi_bus_ensure(" in function_body(src, "sd_mount_sequence")
+    assert "duneos_sd_slot_bus_up(" in function_body(src, "sd_mount_sequence")
 
 
 def test_bus_bring_up_gate_is_red_when_the_call_is_removed():
     src = strip_comments(blob(VFS_C)).replace(
-        "esp_err_t err = sd_spi_bus_ensure();\n    if (err == ESP_OK) err = sd_card_bring_up",
-        "esp_err_t err = ESP_OK;\n    if (err == ESP_OK) err = sd_card_bring_up", 1)
+        "int rc = duneos_sd_slot_bus_up();\n    if (rc == 0) rc = duneos_sd_slot_open",
+        "int rc = 0;\n    if (rc == 0) rc = duneos_sd_slot_open", 1)
     assert not _brings_bus_up_before_the_card(src, "sd_fmt_bring_up")
 
 
 def test_the_format_path_gate_is_red_on_a_freeing_function():
     src = strip_comments(blob(VFS_C)).replace(
-        "static void sd_card_release(sdmmc_card_t *card)\n{\n",
-        "static void sd_card_release(sdmmc_card_t *card)\n{\n    spi_bus_free(0);\n", 1)
-    assert "spi_bus_free" in function_body(src, "sd_card_release")
+        "static void sd_forget_card(void)\n{\n",
+        "static void sd_forget_card(void)\n{\n    duneos_sd_slot_bus_down();\n", 1)
+    assert "duneos_sd_slot_bus_down" in function_body(src, "sd_forget_card")

@@ -243,33 +243,6 @@ static void test_csd_and_status_decoding(void)
     CHECK_STR(sdctl_r2_text(0x0401, b, sizeof b), "idle,error");
     char tiny[8];
     CHECK_STR(sdctl_r2_text(0x2000, tiny, sizeof tiny), "write-p");
-
-    /* ESP-IDF judges a write by its second CMD13: a refusal seen only on the
-     * first must reach it. */
-    sdctl_wstat_t w = { 0, 0 };
-    uint32_t resp = 0x2000;
-    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
-    sdctl_wstat_wrote(&w);
-    resp = 0x2000;
-    CHECK_INT(sdctl_wstat_status(&w, &resp), 0x2000);
-    resp = 0;
-    CHECK_INT(sdctl_wstat_status(&w, &resp), 0x2000);
-    CHECK_INT(resp, 0x2000);
-    resp = 0;
-    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
-    CHECK_INT(resp, 0);
-
-    sdctl_wstat_wrote(&w);
-    resp = 0;
-    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
-    resp = 0;
-    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
-    CHECK_INT(resp, 0);
-
-    sdctl_wstat_wrote(&w);
-    sdctl_wstat_other(&w);
-    resp = 0x2000;
-    CHECK_INT(sdctl_wstat_status(&w, &resp), 0);
 }
 
 static void test_format_plan(void)

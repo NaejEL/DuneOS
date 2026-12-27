@@ -83,9 +83,9 @@ if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ir.c")
 endif()
 
-if(CONFIG_DUNEOS_DRV_SPI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
-endif()
+# Unguarded: the SD card, the panel and /dev/spidev use it, each under a condition of its own, and
+# a board with none of them drops it at the link.
+list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
 
 # The OTG controller and the connector it shares with USB-Serial-JTAG (hal_usb.h).
 if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
@@ -274,8 +274,6 @@ endif()
 
 # ESP-IDF component deps required by the HAL implementations above.
 # These are ARCH-SCOPED: a RISC-V arch.cmake would list different deps here.
-# Phase 26: esp_driver_spi + esp_driver_sdspi removable once vfs.c SD init
-#           migrates from direct SPI to hal_spi/hal_gpio.
 # The `driver` umbrella was dropped here: every driver/*.h consumer below is
 # already covered by a named esp_driver_* component.
 list(APPEND DUNEOS_KERNEL_REQUIRES
@@ -284,11 +282,12 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_uart        # hal/hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
+    esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
+    esp_hal_dma         # hal/ll_spi_xfer.h:34 (hal/gdma_ll.h)
+    esp_driver_dma      # hal/ll_idf.h (esp_private/gdma.h: the channel claim)
     esp_hal_usb         # hal/hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
-    esp_driver_spi      # hal/hal_spi.c:9
     esp_driver_i2s      # hal/hal_i2s.c:8
     esp_partition       # hal/hal_flash.c:8
-    esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
     esp_driver_pcnt     # hal/hal_encoder.c:22
     esp_driver_rmt      # hal/hal_ir.c:12

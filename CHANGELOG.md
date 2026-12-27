@@ -49,6 +49,7 @@ change ([release process](docs/dev/release.md)).
 
 - ESP-IDF 6.1.1.
 - GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
+- SPI and the SD card have drivers of our own on the ESP32 and the ESP32-S3: a slow card no longer keeps a core busy, and a write cut half way is sent again.
 - USB on the ESP32-S3 and the ESP32-P4 no longer goes through Espressif's components, and an ESP32-S3 board whose USB start crashes twice in a row comes back once as USB-Serial/JTAG, for `esptool`.
 - The shell over USB-Serial/JTAG loses no pasted byte: the PC waits while the board is busy.
 - WiFi gives its memory back when the last user leaves.

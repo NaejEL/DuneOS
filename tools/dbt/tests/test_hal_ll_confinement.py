@@ -41,7 +41,7 @@ DRIVER_INCLUDE_ALLOWED = {
     "arch/xtensa_esp32s3/hal/hal_i2s.c",
     "arch/xtensa_esp32s3/hal/hal_ir.c",
     "arch/xtensa_esp32s3/hal/hal_ledstrip.c",
-    "arch/xtensa_esp32s3/hal/hal_spi.c",
+    "arch/xtensa_esp32s3/hal/hal_spi_idf.c",
     "arch/xtensa_esp32s3/hal/hal_uart_idf.c",
     "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c",
 }

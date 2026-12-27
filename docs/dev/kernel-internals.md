@@ -352,10 +352,10 @@ the hardware worst case and documented there: `DUNEOS_LIVENESS_SD_XFER_MS`
 
 Wrapped today:
 
-- `sd/xfer`, `sd_transaction_guarded` in `vfs.c`: installed as the SD host's
-  `do_transaction`, which the card copies at init, so every SD command is one
-  section. That covers FatFS, an app's `open`/`read`/`write` on `/sd`, the kernel's
-  own `/sd` accesses and the USB MSC sector callbacks.
+- `sd/xfer`, one SD command, in the slot's driver (`sd_slot_spi.c`,
+  `sd_slot_sdmmc.c`). Every access goes through it: FatFS, an app's
+  `open`/`read`/`write` on `/sd`, the kernel's own `/sd` accesses and the USB MSC
+  sector callbacks.
 - `cdc/tx`, `cdc_write` in `drv_usb_cdc.c`: the queue + flush, after the write
   mutex is taken.
 

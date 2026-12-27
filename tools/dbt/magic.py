@@ -297,6 +297,36 @@ class Waiver:
 # the code, and it cannot carry dead weight.
 WAIVERS = (
     Waiver(
+        "arch/xtensa_esp32s3/hal/hal_spi.c",
+        "ESP32_MATRIX_DELAY_NS", "26",
+        "False positive: a fact of the ESP32 chip, not of a board: the input delay of its GPIO matrix, "
+        "with the margin ESP-IDF's spi_hal_cal_timing adds.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "ID_KHZ", "400",
+        "False positive: a constant of the SD specification, not of a board: the identification clock every card must accept. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "DEFAULT_SPEED_KHZ", "25000",
+        "False positive: a constant of the SD specification, not of a board: the default speed of every card. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "HIGH_SPEED_KHZ", "50000",
+        "False positive: a constant of the SD specification, not of a board: the high-speed function a card switches to. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_slot_spi.c",
+        "WAKE_HZ", "400000",
+        "False positive: the identification clock of the SD specification, at which a card is woken; "
+        "the board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/src/drivers/input/touch_cst3530.c",
         "CST_I2C_ADDR", "0x58",
         "False positive: a fact of the Hynitron CST3530, which has this one address; a board cannot change it.",
