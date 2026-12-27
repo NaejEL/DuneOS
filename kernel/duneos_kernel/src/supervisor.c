@@ -3941,8 +3941,8 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
         uint32_t wait = OSAL_WAIT_FOREVER;
         if (timeout_ms != OSAL_WAIT_FOREVER) {
             uint32_t elapsed = osal_uptime_ms() - t0;
-            if (elapsed >= timeout_ms) return -ETIMEDOUT;
-            wait = timeout_ms - elapsed;
+            if (elapsed > timeout_ms || timeout_ms == 0) return -ETIMEDOUT;
+            wait = elapsed < timeout_ms ? timeout_ms - elapsed : 1u;     /* both ends are truncated */
         }
         if (duneos_tty_caller_owns(duneos_console_tty()) && wait > DUNEOS_TTY_SLICE_MS)
             wait = DUNEOS_TTY_SLICE_MS;
