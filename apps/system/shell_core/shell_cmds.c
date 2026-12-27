@@ -3352,7 +3352,6 @@ static __attribute__((noinline)) int ctrl_case(stmts_t *S, int i, int run)
     if (cword) expand_value(hdr, cword, SH_VARVAL);
     *stop = saved;
     if (!cword) { sh_outln("shell: out of memory"); s_status = 1; return end < S->n ? end + 1 : end; }
-    if (s_sigint) { free(cword); s_status = 130; return end < S->n ? end + 1 : end; }
 
     int matched = 0;
     for (i++; i < end; ) {

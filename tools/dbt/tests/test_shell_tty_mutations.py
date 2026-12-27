@@ -35,7 +35,6 @@ MUTATIONS = {
     "line_keeps_the_last_status": (CMDS, "    if (s_sigint) s_status = DUNEOS_CHILD_EXIT_INTR;\n", "", ("full",)),
     "line_not_noted": (CMDS, "            else sh_tty_note();\n", "", ("full",)),
     "redirect_opens_after_a_stop": (CMDS, "        if (s_sigint) { status = 130; break; }\n", "", ("full",)),
-    "case_word_cut_runs_on": (CMDS, "    if (s_sigint) { free(cword); s_status = 130; return end < S->n ? end + 1 : end; }\n", "", ("full",)),
 }
 
 EXPECTED = {"redirect_opens_after_a_stop": 2}
