@@ -18,6 +18,9 @@ extern "C" {
 
 typedef int sys_prot_t;
 
+/* htons() and the like are the C library's. */
+#define LWIP_DONT_PROVIDE_BYTEORDER_FUNCTIONS
+
 uint32_t duneos_lwip_random(void);
 #define LWIP_RAND() duneos_lwip_random()
 

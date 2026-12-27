@@ -5,6 +5,8 @@
 #include "lwip/ip_addr.h"
 #include "lwip/netif.h"
 
+#include "duneos/lwip_window.h"
+
 struct dhcp_msg;
 
 /* The client identifier (RFC 2132, 9.14), the interface's MAC: a server that keeps an address per
