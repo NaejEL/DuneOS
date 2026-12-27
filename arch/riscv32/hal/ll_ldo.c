@@ -2,9 +2,9 @@
  * ll_ldo.c — the ESP32-P4's own supply outputs (ADR 085), built only when DUNEOS_HAL_LDO_BACKEND=ll asks for
  * it. A wrong level can destroy what an output feeds, so what each one may do is a table here and not the
  * caller's choice:
- * - the flash's output is never written: the flash runs on it before this code does;
- * - the PSRAM's is turned on once if it is off, at the one voltage of the configuration, in ESP-IDF's order,
- *   and never changed or turned off;
+ * - the flash's and the PSRAM's are set once, at the first request, to the one voltage of the configuration,
+ *   with the writes ESP-IDF makes in its order; after that they are never written again, nor turned off. Leaving
+ *   them as the boot loader does is no choice: it leaves the PSRAM's off, and the flash's at its reset value;
  * - the others are the board's: the display's link, the SD card.
  * A request that does not fit is refused and the output stays as it is. The link sends here ESP-IDF's names
  * (ll_names.cmake); the start-up calls them before the heap and the scheduler.
@@ -67,12 +67,6 @@ static void turn_on(int unit, int mv, bool by_hardware)
     ldo_ll_enable_current_limit(unit, false);
 }
 
-static bool is_on(int unit)
-{
-    static const uint8_t block[SOC_GP_LDO_NUM_UNITS] = { 0, 3, 1, 4 };
-    return PMU.ext_ldo[block[unit]].pmu_ext_ldo.xpd;
-}
-
 esp_err_t __wrap_esp_ldo_acquire_channel(const esp_ldo_channel_config_t *c, esp_ldo_channel_handle_t *out)
 {
     if (!c || !ldo_ll_is_valid_ldo_channel(c->chan_id))
@@ -87,7 +81,7 @@ esp_err_t __wrap_esp_ldo_acquire_channel(const esp_ldo_channel_config_t *c, esp_
     osal_critical_enter(&s_lock);
     const bool first = s->users == 0;
     const bool ok = first || (!c->flags.adjustable && !s->adjustable && s->mv == c->voltage_mv);
-    const bool write = ok && first && c->chan_id != FLASH_ID && !(c->chan_id == PSRAM_ID && is_on(unit));
+    const bool write = ok && first && !(is_a_memorys(c->chan_id) && s->mv);
     if (write)
         turn_on(unit, c->voltage_mv, c->flags.owned_by_hw);
     if (ok && first) {

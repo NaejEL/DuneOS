@@ -8,6 +8,7 @@
 #include "duneos/driver_init.h"
 #include "duneos/klog.h"
 #include "esp_ldo_regulator.h"
+#include "esp_rom_spiflash.h"
 #include "ll_idf.h"
 #include "soc/efuse_struct.h"
 #include "soc/pmu_struct.h"
@@ -108,6 +109,11 @@ static void ldo_probe_run(void)
     klog_i(TAG, "backend=%s, esp-idf 6.1.1, calibration %08x %08x %08x, %u requests", BACKEND,
            (unsigned)EFUSE.rd_mac_sys_2.val, (unsigned)EFUSE.rd_mac_sys_3.val, (unsigned)EFUSE.rd_mac_sys_4.val,
            (unsigned)s_notes);
+    /* Who holds the rail bit of an output its register does not (bit 7 clear): 0 a constant 1, 2 the register. */
+    klog_i(TAG, "rail bit by efuse: %u %u %u %u, flash chip %06x", (unsigned)EFUSE.rd_repeat_data4.pxa0_tieh_sel_0,
+           (unsigned)EFUSE.rd_repeat_data4.pxa0_tieh_sel_1, (unsigned)EFUSE.rd_repeat_data4.pxa0_tieh_sel_2,
+           (unsigned)EFUSE.rd_repeat_data4.pxa0_tieh_sel_3,
+           (unsigned)g_rom_flashchip.device_id);
     for (uint32_t n = 0; n < s_notes && n < NOTES; n++) {
         klog_i(TAG, "%u %s output %d, %d mV, flags %x, from %08x: %d", (unsigned)n, s_note[n].what, s_note[n].id,
                s_note[n].mv, (unsigned)s_note[n].flags, (unsigned)s_note[n].caller, s_note[n].rc);

@@ -527,8 +527,8 @@ Who asks, in this order at a start of the Guition (ESP-IDF 6.1.1), and what is w
 
 | Output | Who, when | Request | ESP-IDF writes | Ours writes |
 | --- | --- | --- | --- | --- |
-| 2, the PSRAM and its PLL | `esp_clk_tree_mpll_acquire()`, from the PSRAM's start in `cpu_start.c`, before the heap | 1800 mV, fixed | 9 register writes, on or not | the same 9 if it is off; nothing if it is on; never changed, never turned off |
-| 1, the flash | `esp_flash_app_init()`, `init_flash`, before the scheduler | 3300 mV, owned by the hardware | 10, the last one to the supply of the active mode | nothing, ever |
+| 2, the PSRAM and its PLL | `esp_clk_tree_mpll_acquire()`, from the PSRAM's start in `cpu_start.c`, before the heap | 1800 mV, fixed | 9 register writes | the same 9, once; never changed, never turned off |
+| 1, the flash | `esp_flash_app_init()`, `init_flash`, before the scheduler | 3300 mV, owned by the hardware | 10, one of them to the supply of the active mode | the same 10, once; never changed, never turned off |
 | 3, the display's link | `duneos_hal_dsi_open()` | 2500 mV | 9 | the same 9 |
 | 4, the SD card | `sd_pwr_ctrl_new_on_chip_ldo()`, then the card's speed | 3300 mV, adjustable, then 3300 or 1800 | 9, then 3 a change | the same |
 
@@ -539,7 +539,18 @@ Who asks, in this order at a start of the Guition (ESP-IDF 6.1.1), and what is w
 | The flash's and the PSRAM's | - | like the others | above | - |
 | Delays at power-on and off, bypass | yes | registers only | no | 5 each |
 
-Compared on the PC, ESP-IDF's own source and ours over the same registers, every write logged in its order: 105696 requests for outputs 3 and 4 (every voltage, six sets of registers and calibrations), 1024 for output 2 (every value of its calibration), 44040 changes and releases of output 4, no difference. Requests that must write nothing: none did.
+As the Guition's boot loader leaves them (read on 2026-12-27; control and analog word of each):
+
+| Output | Found | Set by ESP-IDF | Meaning of the words |
+| --- | --- | --- | --- |
+| 1, flash | 40200100 b1000000, the chip's reset values | 40204100 b7800000 | found: on, target 1.2 V by a gain of 1.5 = 1.8 V, rail bit clear. Set: rail bit, the 3.3 V input. In both the owner bit is clear, so the rail bit comes from an eFuse and not from this word; its reset value, 0, is described (for revision 3 of the chip) as a constant 1, the 3.3 V input. If the board has it, the flash runs at 3.3 V before and after, and the words do nothing |
+| 2, PSRAM | 40200000 a0000000, off | 40200180 47800000 | 1.8 V, from the chip's own calibration |
+| 3, display | 40200000 a0000000, off | 40200180 97000000 | 2.5 V |
+| 4, SD | 40200000 a0000000, off | 40204180 e6800000 | rail, 3.3 V |
+
+So "leave the memories' outputs alone" is not the safe form: the PSRAM would have no supply, and the flash would keep words this board has never run on with DuneOS. The safe form is what runs today, write for write.
+
+Compared on the PC, ESP-IDF's own source and ours over the same registers, every write logged in its order: 800 requests for outputs 1 and 2 from any registers and calibration, 1024 for output 2 (every value of its calibration), 105696 for outputs 3 and 4 (every voltage, six sets of registers and calibrations), 44040 changes and releases of output 4, no difference. From the words found on the Guition, with its calibration, both end at the four pairs the board showed. Requests that must write nothing: none did.
 
 ### MIPI-DSI display (`hal_dsi_display.c`, ESP32-P4)
 
