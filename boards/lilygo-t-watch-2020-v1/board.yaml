@@ -8,6 +8,11 @@ board:
 
   # source: maker, docs/watch_2020_v1.md
   flash_size_mb: 16
+  # The PSRAM stays at 40 MHz.
+  flash_read: qio
+  flash_mhz: 80
+  optimize: size
+  asserts: short
   # Every theme's icons live here: the watch has no card slot.
   sysbin_size_kb: 6144
   # source: maker, docs/watch_2020_v1.md: 8 MB fitted, of which the ESP32 maps 4

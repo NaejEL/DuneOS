@@ -5,6 +5,10 @@ board:
   cpu: esp32s3
   # ESP32-S3FN8: 8MB embedded quad flash, NO external PSRAM
   flash_size_mb: 8
+  # source: Arduino's definition of the CardPuter starts it this way
+  flash_read: qio
+  optimize: size
+  asserts: short
   flash_mode: quad   # measured: GigaDevice GD25Q64, see below
   # console: none — disables the ESP-IDF early-boot serial console entirely.
   # This does NOT mean "no log output". DuneOS redirects all ESP_LOG* output to
@@ -59,7 +63,10 @@ board:
   # what makes an under-estimate here a named panic rather than heap
   # corruption, though only for an overflow landing in the last 32 B.
   # tools/dbt/tests/test_main_task_stack_floor.py holds this value to the floor.
-  main_task_stack: 5120
+  # 2026-12-27: `optimize: size` takes 360 to 516 B more at the peak (measured on the T-Watch and the
+  # Guition), about 5050 here at worst. 5632 + 512 extra leaves the floor up to a peak of 5300. ESP-IDF
+  # gives the stack back when the boot ends: it costs nothing at idle.
+  main_task_stack: 5632
 
   # No UART0: the port has no header on this board, and GPIO43 is the
   # speaker's word select below (AUDIO-01 Q5). drv_uart registers /dev/ttyS0

@@ -5,6 +5,10 @@ board:
   cpu: esp32s3
   # ESP32-S3-WROOM-1-N16R8: 16MB quad flash, 8MB OPI PSRAM
   flash_size_mb: 16
+  # The GD25Q128 is inside the module, with its four lines.
+  flash_read: qio
+  optimize: size
+  asserts: short
   # Measured 2026-12-22 (esptool flash-id): 0xC8 0x4018, GigaDevice GD25Q128, a quad part.
   flash_mode: quad
   # source: dbt system size on the unmerged command and network chain, 2026-12-23: t-embed-release leaves 19 of
@@ -34,7 +38,8 @@ board:
   # measurement ran with no SD card (mount fails early) and with the ST7789
   # init failing, so the deeper success paths are NOT in the figure. Re-measure
   # with a card inserted and a working display before trimming it.
-  main_task_stack: 5120
+  # 2026-12-27: raised for `optimize: size`, as on the CardPuter: worst peak 4600 before it.
+  main_task_stack: 5632
   # LilyGO BOARD_PWR_EN: enables a second 3V3 LDO, rail VCC3V3, which feeds
   # only the CC1101 module, the 8 WS2812, the IR LED + IR receiver and the
   # MAX98357 amp (schematic T-Embed-CC1101 V1.0 24-07-29). The ESP32-S3, SD
