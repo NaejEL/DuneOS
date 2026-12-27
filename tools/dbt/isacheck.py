@@ -17,6 +17,8 @@ SALT_SINCE = 270000
 _MARCH = re.compile(r"^#define __XTENSA_MARCH_EARLIEST (\d+)$", re.M)
 _MEMBER = re.compile(r"^(\S+):\s+file format ")
 _WORD = re.compile(r"^\s*[0-9a-f]+:\t([0-9a-f]{6})\s")
+# Espressif's loop and vector instructions: their registers are kept per task, on first use, never in an interrupt.
+_ESP = re.compile(r"^\s*[0-9a-f]+:\t[0-9a-f ]+\t(esp\.\S+)", re.M)
 _ARCH = re.compile(r'Tag_(?:RISCV_arch|CPU_arch|CPU_name): "?([^"\n]+)"?')
 
 
@@ -53,20 +55,26 @@ def foreign(tc: dict, archive: Path, flags: list) -> str:
         return subprocess.run([*map(str, cmd)], capture_output=True, text=True, check=True).stdout
 
     text = macros(tc["cc"])
+    objdump = re.sub(r"nm(?=(\.exe)?$)", "objdump", str(tc["nm"]))
     if "__XTENSA__" in text:
         if not lacks_salt(text):
             return ""
-        objdump = re.sub(r"nm(?=(\.exe)?$)", "objdump", str(tc["nm"]))
         found = salt_members(run(objdump, "-d", archive))
         if not found:
             return ""
         return (f"{sum(found.values())} SALT/SALTU instructions, which this core does not have, in "
                 + ", ".join(sorted(found)[:6]) + (" ..." if len(found) > 6 else ""))
+    want = set()
     with tempfile.TemporaryDirectory() as tmp:
-        src, obj = Path(tmp, "core.c"), Path(tmp, "core.o")
-        src.write_text("int core;\n")
-        run(tc["cc"], *flags, "-c", src, "-o", obj)
-        want = arch_tags(run(tc["readelf"], "-A", obj))
+        # One march gives two tags: the compiler and the assembler differ on the version of an extension named without one.
+        for name, source in (("core.c", "int core;\n"), ("core.S", ".text\n")):
+            src, obj = Path(tmp, name), Path(tmp, "core.o")
+            src.write_text(source)
+            run(tc["cc"], *flags, "-c", src, "-o", obj)
+            want |= arch_tags(run(tc["readelf"], "-A", obj))
+    if "__riscv" in text:
+        if used := sorted(set(_ESP.findall(run(objdump, "-d", archive)))):
+            return f"{', '.join(used[:6])}: an interrupt could not use this library"
     other = arch_tags(run(tc["readelf"], "-A", archive)) - want
     return f"compiled for {', '.join(sorted(other))}, not {', '.join(sorted(want))}" if other else ""
 

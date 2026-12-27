@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "duneos/osal.h"
 #include "esp_attr.h"
 #include "esp_cpu.h"
 #include "esp_private/cache_utils.h"
@@ -36,7 +37,7 @@ static void put(line_t *l, char c)
 
 static void put_text(line_t *l, const char *s)
 {
-    while (*s) put(l, *s++);
+    while (s && *s) put(l, *s++);
 }
 
 static void put_number(line_t *l, uint32_t v, unsigned base)
@@ -73,10 +74,20 @@ void __attribute__((noreturn)) abort(void)
 void __attribute__((noreturn)) __assert_func(const char *file, int line, const char *func, const char *expr)
 {
     static const DRAM_ATTR char failed[] = "assert failed: ", hidden[] = "<cached disabled>";
+    static const DRAM_ATTR char pc[] = "PC ", task[] = " in task ";
     const bool flash = spi_flash_cache_enabled();
     char       text[CONFIG_LIBC_ASSERT_BUFFER_SIZE];
     line_t     l = { text, sizeof(text) };
     put_text(&l, failed);
+    if (!file && !expr) {       /* the option that keeps no text of an assert */
+        put_text(&l, pc);
+        put_address(&l, __builtin_return_address(0));
+        if (flash && osal_task_current()) {
+            put_text(&l, task);
+            put_text(&l, osal_task_name(NULL));
+        }
+        esp_system_abort(text);
+    }
     if (func && !flash && esp_ptr_in_drom(func)) put_address(&l, __builtin_return_address(0));
     else if (func) put_text(&l, func);
     put(&l, ' ');
