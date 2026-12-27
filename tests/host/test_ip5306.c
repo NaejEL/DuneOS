@@ -4,6 +4,7 @@
  */
 #include "duneos/battery.h"
 #include "tassert.h"
+#include "../../apps/system/battery_daemon/sample_period.h"
 
 #include <errno.h>
 #include <stdint.h>
@@ -119,8 +120,38 @@ static void test_a_bus_error_is_returned_and_leaves_the_result_alone(void)
     }
 }
 
+static void test_a_gauge_that_fails_is_asked_less_often(void)
+{
+    unsigned ms = SAMPLE_PERIOD_MS;
+    ms = sample_period_next(ms, 1);
+    CHECK_INT(ms, 2000);
+    static const unsigned down[] = { 4000, 8000, 16000, 32000, 64000, 64000 };
+    for (unsigned i = 0; i < sizeof(down) / sizeof(down[0]); i++) {
+        ms = sample_period_next(ms, 0);
+        CHECK_INT(ms, down[i]);
+    }
+    static const unsigned up[] = { 32000, 16000, 8000, 4000, 2000, 2000 };
+    for (unsigned i = 0; i < sizeof(up) / sizeof(up[0]); i++) {
+        ms = sample_period_next(ms, 1);
+        CHECK_INT(ms, up[i]);
+    }
+}
+
+/* One failed register ends the read: the others would each hold the bus as long. */
+static void test_a_failed_read_makes_one_transfer(void)
+{
+    regs(0, 0, 0);
+    g.fail_reg = REG_READ0;
+    g.calls = 0;
+    battery_info_t info = { 0 };
+    CHECK_INT(read_once(&info), -EIO);
+    CHECK_INT(g.calls, 1);
+}
+
 int main(void)
 {
+    test_a_gauge_that_fails_is_asked_less_often();
+    test_a_failed_read_makes_one_transfer();
     test_the_level_nibble_maps_to_quarters();
     test_only_the_high_nibble_counts();
     test_the_bench_values_read_full_and_100();

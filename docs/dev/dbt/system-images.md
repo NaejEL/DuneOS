@@ -197,7 +197,7 @@ skips the member with one printed line:
 | `ping` | `net` | a WiFi radio or a `network:` list |
 | `i2cget`, `i2cset`, `i2ctransfer`, `i2c_watch`, `i2cdetect` | `i2c` | an `i2c:` bus |
 | `shot` | `screen` | a `display:` section |
-| `sd`, `umount`, `mkfs.vfat` | `sd_card` | `has_sd` not false |
+| `umount`, `mkfs.vfat` | `sd_card` | `has_sd` not false |
 
 Every other member (the file, text, process and service tools, `gpioinfo`, `gpioget`, `gpioset`, `ifconfig`, `route`,
 `mount`) runs on any board.

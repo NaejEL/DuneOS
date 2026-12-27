@@ -202,13 +202,6 @@ esp_err_t duneos_loader_scan(duneos_app_info_t *list, int max, int *found)
     return 0;
 }
 
-const duneos_app_info_t *duneos_loader_select(const duneos_app_info_t *list, int count)
-{
-    (void)count;
-    call("loader_select");
-    return &list[0];
-}
-
 int duneos_supervisor_launch(const char *path)
 {
     call("launch(%s)", path);
@@ -355,13 +348,12 @@ static void test_missing_init_yaml_falls_back_to_autoboot(void)
     CHECK(logged("I autoboot: launching 'hello' v1.2.3"));
     CHECK(!called("init_run"));
 
-    int scan = -1, select = -1, launch = -1;
+    int scan = -1, launch = -1;
     for (int i = 0; i < s_ncalls; i++) {
         if (strcmp(s_calls[i], "loader_scan") == 0)   scan = i;
-        if (strcmp(s_calls[i], "loader_select") == 0) select = i;
         if (strcmp(s_calls[i], "launch(/bin/hello.dap)") == 0) launch = i;
     }
-    CHECK(scan >= 0 && scan < select && select < launch);
+    CHECK(scan >= 0 && scan < launch);
 }
 
 static void test_a_broken_init_yaml_says_why_and_falls_back(void)
@@ -384,7 +376,6 @@ static void test_no_apps_found_is_nothing_to_run(void)
     CHECK_INT(run_boot(), 0);
     CHECK(logged("W no apps found in /bin, /sd/bin or /sd/apps"));
     CHECK(logged("W nothing to run"));
-    CHECK(!called("loader_select"));
 }
 
 static void test_a_failed_autoboot_launch_still_publishes_the_stack_mark(void)

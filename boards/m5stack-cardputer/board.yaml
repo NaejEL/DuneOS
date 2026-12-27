@@ -62,10 +62,10 @@ board:
   main_task_stack: 5120
 
   # No UART0: the port has no header on this board, and GPIO43 is the
-  # speaker's word select below (AUDIO-01 Q5). drv_uart registers /dev/uart0
+  # speaker's word select below (AUDIO-01 Q5). drv_uart registers /dev/ttyS0
   # only when DUNEOS_UART0_TX_PIN is generated.
   # The Grove HY2.0 port (GPIO1/GPIO2) is one set of pins with two functions,
-  # /dev/uart1 and /dev/i2c-0. The group below makes each function take the pins
+  # /dev/ttyS1 and /dev/i2c-0. The group below makes each function take the pins
   # when an app opens it and give them back when it closes it (ADR 082).
   pin_groups:
     grove:
@@ -74,7 +74,7 @@ board:
   uart:
     # UART1 on the Grove port: the HLK-LD2450 mmWave radar link.
     # Wiring (Grove pin → sensor): G2/GPIO2 = CardPuter TX → LD2450 RX,
-    # G1/GPIO1 = CardPuter RX ← LD2450 TX. Exposed as /dev/uart1, never a
+    # G1/GPIO1 = CardPuter RX ← LD2450 TX. Exposed as /dev/ttyS1, never a
     # console candidate. 256000 8N1 is the LD2450 factory baud rate.
     - id: 1
       tx_pin: 2
@@ -109,7 +109,7 @@ board:
     cd_pin: -1
 
   # I2C0 on the Grove port (SDA=GPIO2 / SCL=GPIO1), the other function of the
-  # `grove` group. It is /dev/i2c-0 while no app holds /dev/uart1, and an open
+  # `grove` group. It is /dev/i2c-0 while no app holds /dev/ttyS1, and an open
   # of either node while the other is open fails with EBUSY.
   i2c:
     - id: 0
