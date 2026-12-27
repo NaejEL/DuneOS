@@ -97,7 +97,7 @@ def test_rtc_slow_has_the_same_users_on_every_plain_esp32_board():
         assert "#ifdef DUNEOS_USB_OTG_PHY" in guard and "#endif /* DUNEOS_USB_OTG_PHY */" not in guard
         assert guard.rindex("#ifdef CONFIG_DUNEOS_USB_COMMISSION") > guard.rfind("#endif")
     kincony = _show("boards/kincony-A16/board.yaml")
-    assert not re.search(r"ulp|deep_sleep|bluetooth|ble", kincony, re.IGNORECASE)
+    assert not re.search(r"ulp|deep_sleep|bluetooth|\bble", kincony, re.IGNORECASE)
     assert "kincony-A16" in _board(M5)["reclaim"]["rtc_memory"]["reason"]
 
 

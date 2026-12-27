@@ -281,7 +281,7 @@ generated header and drive the chip in userspace.
 | Section | Key fields |
 | --- | --- |
 | `wifi` | opt-in. `wifi: true` builds `CONFIG_DUNEOS_DRV_WIFI` on the chip's own radio. A mapping (`transport: esp_hosted_sdio`, `companion: esp32c6`, `slot`, `width`, `clk_khz` or `freq_khz`, the six data pins and `reset_pin`) declares a radio on a companion chip behind the SDMMC controller's slot 1 (ESP32-P4 only): scan, join and the IP stack work, the access-point mode and raw frames answer `-ENOTSUP`. The companion shares the controller with the SD card. Absence leaves the radio off. |
-| `network` | list of Ethernet interfaces: `type` (`lan8720`, `ksz8081`, `rtl8201`, `ip101`), `phy_addr`, `phy_mdc_pin`, `phy_mdio_pin`, `clk_mode` (`ETH_CLOCK_GPIO<N>_<IN\|OUT>`), `interface: rmii`. Builds `CONFIG_DUNEOS_DRV_ETH`. |
+| `network` | list of Ethernet interfaces: `type` (`lan8720`, `ksz8081`, `rtl8201`, `ip101`), `phy_addr`, `phy_mdc_pin`, `phy_mdio_pin`, `clk_mode`, `interface: rmii`. Builds `CONFIG_DUNEOS_DRV_ETH` (plain ESP32 only). `clk_mode` says who makes the 50 MHz clock: `ETH_CLOCK_GPIO0_IN` (an oscillator or the PHY, on GPIO0), `ETH_CLOCK_GPIO16_OUT` or `ETH_CLOCK_GPIO17_OUT` (the ESP32, inverted on GPIO17). On a new board choose `GPIO0_IN`: the ESP32's own clock is unstable while WiFi runs (Espressif's errata for the ESP32, item 3.22, every revision). Any PHY with the standard registers works; the four names differ only in what the driver does beyond them, today for the LAN87xx family alone. |
 | `lora` | sub-GHz radio (e.g. `cc1101`): `spi_id`, `cs_pin`, `gdo0_pin`, `gdo2_pin`, `sw1_pin`, `sw2_pin`, `pwr_enable_pin`. Note: CC1101 is sub-GHz, not LoRa. |
 | `rfid` | NFC reader (e.g. `pn532`): `i2c_id`, `irq_pin`, `reset_pin`, `addr`. |
 

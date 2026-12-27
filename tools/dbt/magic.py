@@ -156,6 +156,8 @@ EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
     "SYSBIN": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "USERDATA": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
+    "MTD": _SUBSYSTEM + "; the flash partitions as Linux numbers them",
+    "PARTS": _STRUCTURAL + "; the list of the flash partitions, copied from partitions.csv",
     "RP2350": "the chip's name, which prefixes the constants of arch/rp2350: chip facts, waived by name where the sweep finds one",
     "BOOT": _SUBSYSTEM + "; the BOOT key of an RP2350", "KEY": _SUBSYSTEM, "SHORT": _STRUCTURAL + "; a kind of press",
     "LONG": _STRUCTURAL + "; a kind of press", "DOUBLE": _STRUCTURAL + "; a kind of press",
@@ -211,7 +213,7 @@ EXCLUDED_SEGMENTS = {
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,
     "ACTIVE": _FLAG, "HIGH": _FLAG, "LOW": _FLAG, "HAS": _FLAG,
-    "HAVE": _FLAG, "ENABLED": _FLAG, "SHARED": _FLAG, "SWAP": _FLAG,
+    "HAVE": _FLAG, "ENABLED": _FLAG, "OUT": _FLAG + "; DUNEOS_ETH_CLK_OUT is 1 when the chip makes the PHY's clock", "SHARED": _FLAG, "SWAP": _FLAG,
     "XY": _FLAG,
     "DESIGN": _QUALIFIER, "EMPTY": _QUALIFIER, "FULL": _QUALIFIER,
     "TAPER": _QUALIFIER, "TERM": _QUALIFIER, "GAUGE": _QUALIFIER,
@@ -315,6 +317,10 @@ WAIVERS = (
         "kernel/duneos_kernel/src/drivers/power/drv_axp202.c",
         "AXP202_I2C_ADDR", "0x35",
         "False positive: a fact of the AXP202, which has this one address; a board cannot change it.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32/hal/hal_eth.c", "RMII_HZ", "50000000",
+        "the reference clock of RMII, fixed by its specification on every board",
     ),
     Waiver(
         "arch/arm_cortex_m/arm_cpu.h",
@@ -528,7 +534,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 36
+WAIVER_COUNT = 37
 
 
 @dataclass(frozen=True)
@@ -805,7 +811,7 @@ def _enumerators(text: str) -> frozenset[str]:
     """`DUNEOS_*` names appearing inside an `enum { ... }` body.
 
     `DUNEOS_ETH_PHY_LAN8720` is both a bspgen output value and a C enum constant
-    in `hal_phy.h`, and `hal_phy.c` switches on it without including
+    in `eth_phy.h`, and `eth_phy.c` tests it without including
     `board_config.h`. An enum constant is not a generated macro, so the
     include-liveness rule must not claim it is.
     """

@@ -542,3 +542,55 @@ Ours is one output, for the backlight. No app reaches it, but through the bright
 2. **ADC capture's name.** `project/roadmap/apps.md` says `/dev/adc*`; the readings are already in `/sys/bus/iio`, whose capture node is `/dev/iio:deviceN`. Proposed: Linux's.
 3. **New `board.yaml` fields:** `uart:` `rts_pin`, `cts_pin`, `de_pin`, `rx_buffer`; `pwm:` a list of outputs; free ADC pins.
 4. **New Linux ioctls:** `TIOCSRS485`, `TIOCGICOUNT`, `FIONREAD` on a UART, `I2C_TIMEOUT`.
+
+## Ethernet: figures of the build (2026-12-26, KinCony A16)
+
+| Build | image, bytes | `.flash.text` + `.rodata` | `.dram0.data` + `.bss` | `.iram0.text` |
+| --- | --- | --- | --- | --- |
+| 8c9e06b4: `esp_eth` and `esp_netif` | 1056096 | 980226 | 54291 | 55899 |
+| ede3a079: `esp_eth` under the interface registry | 1046080 | 970206 | 54099 | 55899 |
+| 995d6c57: `hal_eth.c` on `emac_ll.h` | 998912 | 923446 | 54015 | 55643 |
+
+Heap while the port runs, computed: 12672 B of buffers and descriptors (995d6c57: 8064 B), a 3072 B stack and about 700 B of task, semaphores and mutexes, against 10880 B, a 4096 B receive task, its link timer and objects, and ESP-IDF's event loop (4096 B of stack on this board) when WiFi has not started it. `ifconfig eth0 down` gives the buffers back.
+
+Measured on the board, `MemFreeBytes` at rest with the link up: 125852 with `esp_eth` and `esp_netif`, 126244 on the registry, 135916 with `hal_eth.c` of 995d6c57 (142252 with `eth0` down). The larger receive ring takes 4608 B of it: 131308 with 40ea0398, and 129380 after two, six and ten downs and ups alike.
+
+One connection, then four, downloading from a public server 24 ms away (KB/s; the server varies from run to run):
+
+| Build | receive ring | TCP window | one | four | lost frames |
+| --- | --- | --- | --- | --- | --- |
+| `esp_eth` on the registry (ede3a079) | 10 x 512 B | 2880 | 68 | 136 | not counted |
+| 995d6c57 | 16 x 256 B | 2880 | 83 | 109 | 196, some counted twice |
+| 7ee23f29 | 16 x 256 B | 5760 | 58 | 124 | 915, some counted twice |
+| 40ea0398, window commit reverted | 32 x 256 B | 2880 | 65, 66 | 158 | 0 |
+| 40ea0398 | 32 x 256 B | 5760 | 146, 152 | 171 | 0, then 2 |
+
+### Ethernet: what the hardware can do, what ESP-IDF offered, what ours does (2026-12-26)
+
+Sizes are estimates in lines of C, tests apart. Nothing here is planned before a board or an app asks for it, but for the first three rows.
+
+| Function (ESP32's EMAC unless named) | ESP-IDF 6.1.1 | Ours | Missing, and room for it |
+| --- | --- | --- | --- |
+| 100 and 10 Mbit/s, full and half duplex, by negotiation | yes | yes; only 100 full has run on a board, the others on the PC against a fake PHY | a run on a 10 Mbit/s or half-duplex port |
+| Pause frames (802.3x) | `ETH_SOFT_FLOW_CONTROL`, off by default | no, and not advertised | 40 lines: a `pause` field in `eth_phy_link_t`, two advertisement bits, `emac_ll_pause_frame_enable` at a low and a high mark of the ring. It would stop the last losses with no RAM, if the switch obeys |
+| Frames lost counted | no | yes, in `ifconfig` | bad checksums are dropped unseen by the FIFO, in both |
+| Receive checksums (IP, TCP, UDP, ICMP) | yes | yes | none |
+| Transmit checksums inserted by the MAC | by descriptor flags, a raw command | no, lwIP computes them | 10 lines in the ring, plus lwIP's per-interface switch; needs transmit store and forward |
+| Multicast | exact filters, 8 addresses, or all | all received, IPv4 groups kept by the driver | exact filters: 30 lines and lwIP's `igmp_mac_filter`; `wanted()` must change the day IPv6 comes |
+| Promiscuous mode, another MAC address | yes | no | 10 lines each in `hal_eth.c`; `duneos/hal_eth.h` has no call for them |
+| Forced speed or duplex, loopback, PHY registers from an app | yes | no | 40 lines in `eth_phy.c`; same remark on the seam |
+| PHY address found by a scan, PHY reset pin | yes | no: the address comes from `board.yaml` | 15 lines; the pin needs a `board.yaml` field |
+| KSZ80xx, RTL8201, IP101 | chip identifier, vendor speed register | standard registers, never run on such a chip | an `eth_phy_chip_t` of 20 lines each if one needs it |
+| Clock from outside on GPIO0 | yes | yes, never run on a board | a board |
+| Clock out on GPIO16, GPIO17 | yes | yes, GPIO17 run | none |
+| Clock out on GPIO0 | yes, through `esp_clock_output` | refused at compile time | 20 lines; no reason to: the erratum holds for it too |
+| MII (18 wires) | yes | no | 60 lines, pads and clocks; no board known |
+| Controller switched off by software, memory given back | driver uninstall | `ifconfig eth0 down`: buffers freed, PHY powered down, clock kept | stopping the PLL: 5 lines |
+| Wake on a magic packet | registers only, no function | no | 60 lines and a sleep mode that keeps the EMAC and its clock running |
+| Energy-efficient Ethernet | no | no | registers are there; the LAN8720A cannot do it |
+| IEEE 1588 timestamps | ESP32-P4 and S31 only; the ESP32 has none | no | the descriptor keeps the four words they use |
+| Jumbo frames | no | no, frames end at 1518 bytes | not wanted: RAM |
+| Code in IRAM during a flash write | `ETH_IRAM_OPTIMIZATION`, interrupt in IRAM always | no, frames wait in the ring, then are lost and sent again | not wanted: no interrupt in IRAM |
+| ESP32-P4: same MAC, 10 and 100 | yes | no | pads, clock from the MPLL, and in `ll_emac_ring.h` descriptors of 64 bytes and cache write-back: it has no room for these today, about 60 lines |
+| ESP32-S31: 1000 Mbit/s over RGMII | yes | no | as the P4, plus registers 9 and 10 in `eth_phy.c` (30 lines); `eth_phy_link_t` can already say 1000 |
+| Ethernet over SPI, several ports | yes | one port, `duneos/hal_eth.h` | a second backend implements the same header; two ports in one image would need an instance argument in it |

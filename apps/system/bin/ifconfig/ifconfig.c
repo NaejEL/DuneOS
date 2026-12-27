@@ -11,7 +11,6 @@
  */
 
 #include <unistd.h>
-#include <fcntl.h>
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>
@@ -22,10 +21,11 @@
 #include <sys/socket.h>
 
 #include "duneos/net.h"
-#include "duneos/eth_ioctl.h"
 #include "duneos/bin_args.h"
 
 #include "ifconfig_fmt.h"
+
+extern int ioctl(int fd, unsigned long request, ...);
 
 static void out(const char *s) { write(STDOUT_FILENO, s, strlen(s)); }
 
@@ -69,32 +69,6 @@ static void fill_view(ifc_view_t *v, const struct ifaddrs *ifa, int sock)
     }
 }
 
-/* A board whose wired link is not in the registry: the one place that still opens the
- * deprecated device node and calls the deprecated getter. */
-static void print_legacy_eth(void)
-{
-    eth_link_status_t lnk = { 0 };
-    int efd = open("/dev/eth0", O_RDWR);
-    if (efd < 0) return;
-    ioctl(efd, ETH_GET_LINK_STATUS, &lnk);
-    close(efd);
-
-    duneos_net_info_t info;
-    ifc_legacy_eth_t  l = {
-        .up = lnk.up,
-    };
-    if (duneos_eth_get_info(&info) == 0) {
-        l.has_info = true;
-        l.ip       = info.ip;
-        l.netmask  = info.netmask;
-        l.gw       = info.gw;
-        l.mac      = info.mac;
-    }
-    char text[320];
-    ifc_format_legacy_eth(text, sizeof(text), &l);
-    out(text);
-}
-
 typedef struct {
     struct ifaddrs *list;
 } run_t;
@@ -120,12 +94,6 @@ static int env_iface(void *ctx, int idx, int sock, ifc_view_t *v)
     if (!ifa) return 0;
     fill_view(v, ifa, sock);
     return 1;
-}
-
-static void env_no_eth(void *ctx)
-{
-    (void)ctx;
-    print_legacy_eth();
 }
 
 static int env_set_up(void *ctx, int sock, const char *name, bool up)
@@ -163,7 +131,6 @@ static int bin_main(void)
         .sock_open     = env_sock_open,
         .sock_close    = env_sock_close,
         .iface         = env_iface,
-        .no_eth        = env_no_eth,
         .out           = env_out,
         .err           = env_err,
         .set_up        = env_set_up,
