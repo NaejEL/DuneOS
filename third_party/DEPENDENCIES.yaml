@@ -54,6 +54,19 @@ dependencies:
     port_layer: ["tools/dbt/applibc.py", "tools/dbt/libc_pure.yaml"]
     switch: apps already use the vendored copy; the kernel takes it at the first non-ESP-IDF target (ADR 063)
 
+  - name: p256-m
+    class: A
+    upstream: https://github.com/mpg/p256-m
+    version: master
+    commit: 01dc850f1dacecfcf2ee462600f2a414857b35ac
+    license: Apache-2.0
+    notice: third_party/p256-m/apache-2.0.txt
+    patches: none
+    path: third_party/p256-m
+    consumers: ["platform/esp_idf/wpa_supplicant/crypto_p256.c"]
+    port_layer: ["platform/esp_idf/wpa_supplicant/crypto_p256.c", "platform/esp_idf/wpa_supplicant/CMakeLists.txt"]
+    switch: vendored everywhere already; not the copy inside TF-PSA-Crypto, which ESP-IDF 6.1.1 has without the side channel fixes of October 2026
+
   - name: nanosvg
     class: A'
     upstream: https://github.com/memononen/nanosvg
@@ -101,9 +114,9 @@ dependencies:
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
     patches: none
-    consumers: ["sdkconfig.defaults"]
-    port_layer: ["sdkconfig.defaults"]
-    switch: upstream 4.x with TF-PSA-Crypto vendored with the TLS work (ADR 078)
+    consumers: ["platform/esp_idf/mbedtls/CMakeLists.txt"]
+    port_layer: ["platform/esp_idf/mbedtls/CMakeLists.txt"]
+    switch: headers only, no code in an image; upstream 4.x with TF-PSA-Crypto vendored with the TLS work (ADR 078)
 
   - name: esp-idf-freertos
     class: C
@@ -180,8 +193,8 @@ dependencies:
     license: BSD-3-Clause
     notice: LICENSES/BSD-3-Clause.txt
     patches: none
-    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
-    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
+    consumers: ["platform/esp_idf/wpa_supplicant/**", "arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
+    port_layer: ["platform/esp_idf/wpa_supplicant/**", "arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
     switch: consumed unmodified, pinned with the blob
 
   - name: tinyusb

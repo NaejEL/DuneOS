@@ -41,6 +41,16 @@ third_party/littlefs   littlefs     BSD-3-Clause
                        Copyright (c) 2022, The littlefs authors.
                        Copyright (c) 2017, Arm Limited. Git submodule.
 
+third_party/p256-m     p256-m       Apache-2.0
+                       Copyright (c) Manuel Pegourie-Gonnard. Git submodule,
+                       unpatched, dual Apache-2.0 / GPL-2.0-or-later, taken
+                       under Apache-2.0; the WiFi supplicant's elliptic curve
+                       (platform/esp_idf/wpa_supplicant).
+
+tests/wifi_crypto/wycheproof.txt  Project Wycheproof  Apache-2.0
+                       Copyright Google LLC and the C2SP contributors. An
+                       extract of its test vectors; never in an image.
+
 third_party/picolibc   PicoLibc     BSD-3-Clause
                        Copyright (c) Keith Packard and the PicoLibc and Newlib
                        authors (licenses per file: third_party/picolibc/
