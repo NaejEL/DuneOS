@@ -5,6 +5,7 @@ Dispatches to the active board's toolchain plugin so that a future RP2040
 board (pico-sdk plugin) works without changing this file.
 """
 import functools
+import hashlib
 import os
 import sys
 import time
