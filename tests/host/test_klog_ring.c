@@ -336,10 +336,10 @@ static void test_the_previous_boot_and_only_it(void)
     CHECK(!klog_ring_attach(&r));
     CHECK(!klog_ring_prev(&r, &start, &end));
     CHECK_STR(prev_text(&r, 64), "");
-    put_str(&r, "[I]12[a] first boot\n");
+    put_str(&r, "I (9) cpu_start: Pro\n[I]12[a] first boot\n");
 
     CHECK(klog_ring_attach(&r));
-    CHECK_STR(prev_text(&r, 64), "[    0.012000] a: first boot\n");
+    CHECK_STR(prev_text(&r, 64), "[    0.009000] cpu_start: Pro\n[    0.012000] a: first boot\n");
     put_str(&r, "[W]61002[duneos/vfs] SD ejected\nGuru Meditation\n\n[E]70[x] cut sho");
 
     CHECK(klog_ring_attach(&r));
@@ -402,6 +402,14 @@ static void test_head_parse(void)
         { "[I]5[t] x", 1, 5, 1, 8 },   { "[E]123456[duneos/vfs] y", 1, 123456, 10, 22 },
         { "[I][t] x", 0, 0, 0, 0 },    { "[I]5[t]x", 0, 0, 0, 0 }, { "[I]5", 0, 0, 0, 0 },
         { "", 0, 0, 0, 0 },            { "Backtrace: 0x4", 0, 0, 0, 0 },
+        { "I (335) cpu_start: Pro cpu", 1, 335, 9, 19 },
+        { "E (4294967295) task_wdt: x", 1, 4294967295u, 8, 25 },
+        { "I (335) cpu_start:", 0, 0, 0, 0 },   { "I (335) two words: x", 0, 0, 0, 0 },
+        { "I () tag: x", 0, 0, 0, 0 },          { "I (12a) tag: x", 0, 0, 0, 0 },
+        { "X (335) tag: x", 0, 0, 0, 0 },       { "I (335) : x", 0, 0, 0, 0 },
+        { "I (12345678901) tag: x", 0, 0, 0, 0 },
+        { "assert failed: PC 0x400d5c45 in task main", 0, 0, 0, 0 },
+        { "Guru Meditation Error: Core  0 panic'ed (LoadProhibited).", 0, 0, 0, 0 },
     };
     for (unsigned i = 0; i < sizeof(c) / sizeof(c[0]); i++) {
         klog_head_t h;
