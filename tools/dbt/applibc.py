@@ -50,6 +50,8 @@ CONFIG_HEADER = "picolibc.h"
 # snprintf family apps take from the kernel formats as before. PicoLibc's CMake has no option
 # for the lines below; meson writes them in the same generated header. With __INIT_FINI_FUNCS,
 # __libc_init_array() of 1.8.10 ends its second loop at the wrong address and runs no constructor.
+# Without the core's own description (the last one) the Xtensa assembly, setjmp and memcpy among it,
+# is that of a core with no register windows.
 KERNEL_CMAKE_OPTIONS = {"__IO_LONG_LONG": "ON", "__IO_POS_ARGS": "ON"}
 KERNEL_CONFIG_LINES = """
 /* DuneOS's kernel (tools/dbt/applibc.py) */
@@ -57,6 +59,9 @@ KERNEL_CONFIG_LINES = """
 #define __FAST_BUFIO
 #define BUFSIZ 128
 #undef __INIT_FINI_FUNCS
+#ifdef __XTENSA__
+#define _XTENSA_HAVE_CONFIG_CORE_ISA_H
+#endif
 """
 PSRAM_FIX_FLAG = "-mfix-esp32-psram-cache-issue"
 OVERLAY_DIR = "include"
