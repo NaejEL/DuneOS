@@ -320,3 +320,4 @@ test_lwip_sys_arch
 test_lwip_stack
 /build_lwip/
 /test_lwip_window?
+test_socket_tasks

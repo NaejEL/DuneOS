@@ -707,7 +707,7 @@ test_lwip_stack: test_lwip_stack.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_H
 # The window count on the wire, for windows of 2, 3, 4 and 6 segments.
 LWIP_WINDOWS := test_lwip_window2 test_lwip_window3 test_lwip_window4 test_lwip_window6
 TESTS += $(LWIP_WINDOWS)
-$(LWIP_WINDOWS): test_lwip_window%: test_lwip_window.c $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) \
+$(LWIP_WINDOWS): test_lwip_window%: test_lwip_window.c lwip_peer.h $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) \
                  $(LWIP_BUILD)/sdkconfig.h $(wildcard $(KINC)/duneos/backend/lwip/*.h $(KINC)/duneos/backend/lwip/arch/*.h) tassert.h
 	@mkdir -p $(LWIP_BUILD)/$*
 	sed 's/\(DUNEOS_TCP_SEGMENTS\) .*/\1 $*/' $(LWIP_BUILD)/sdkconfig.h > $(LWIP_BUILD)/$*/sdkconfig.h
@@ -715,6 +715,14 @@ $(LWIP_WINDOWS): test_lwip_window%: test_lwip_window.c $(LWIP_ALL) $(LWIP_OURS) 
 	    -c $(KSRC)/drivers/net/lwip_window.c -o $(LWIP_BUILD)/$*/lwip_window.o
 	$(CC) $(CFLAGS) -pthread $(LWIP_WRAPS) -I$(LWIP_BUILD)/$* $(LWIP_INC) -I. test_lwip_window.c \
 	    $(LWIP_BUILD)/$*/lwip_window.o $(LWIP_ALL) $(filter-out %/lwip_window.c,$(LWIP_OURS)) $(OSAL_SRC) -o $@
+
+# The shipped socket bridge on that lwIP, under AddressSanitizer: several tasks on one socket.
+TESTS += test_socket_tasks
+BRIDGE_SRC := $(addprefix $(KSRC)/vfs/,vfs_socket.c vfs_dispatch.c vfs_mount.c vfs_fdtable.c vfs_wait.c)
+test_socket_tasks: test_socket_tasks.c lwip_peer.h $(BRIDGE_SRC) $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) $(OSAL_HDR) \
+                   $(wildcard $(KINC)/duneos/vfs*.h) $(LWIP_BUILD)/sdkconfig.h tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DEAI_AGAIN=201 -fsanitize=address -fno-omit-frame-pointer -pthread $(LWIP_WRAPS) \
+	    $(LWIP_INC) -I. test_socket_tasks.c $(BRIDGE_SRC) $(LWIP_ALL) $(LWIP_OURS) $(OSAL_SRC) -o $@
 
 # NET-CORE-02a: the Ethernet driver from the shipped source over a fake HAL (stubs/hal_eth_fake.c).
 HAL_ETH_FAKE := stubs/hal_eth_fake.c stubs/hal_eth_fake.h $(KINC)/duneos/hal_eth.h
@@ -733,7 +741,7 @@ test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.
 	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register,--wrap=pbuf_alloc,--wrap=tcpip_input -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
 	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_netdev_stack_start test_lwip_sys_arch test_lwip_stack $(LWIP_WINDOWS) test_drv_eth test_eth_netif
+all: test_netdev_stack_start test_lwip_sys_arch test_lwip_stack $(LWIP_WINDOWS) test_socket_tasks test_drv_eth test_eth_netif
 
 # The wired link's two pure halves: the clause 22 PHY against a fake one behind MDIO, and the
 # EMAC's descriptor rings against a model of its DMA.
