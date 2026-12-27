@@ -278,8 +278,8 @@ int netdev_default(uint32_t *gw)
 
 static slot_t *slot_of_netif(const struct netif *nif);
 
-/* A default netif the stack got from somewhere else (ESP-IDF's Ethernet until it
- * moves here) that still has a link, an address and a gateway keeps the route. */
+/* A default netif the stack got from somewhere else (an SDK component that adds its
+ * own) that still has a link, an address and a gateway keeps the route. */
 static bool foreign_default_usable(void)
 {
     const struct netif *cur = netif_default;
@@ -469,6 +469,8 @@ static void reconcile(void *arg)
             s->dhcp_running = false;
             osal_critical_exit(&s_mux);
         }
+        /* The client's state hangs from the netif, which the next add clears: lwIP frees it nowhere else. */
+        dhcp_cleanup(&s->nif);
         netif_set_link_down(&s->nif);
         osal_critical_enter(&s_mux);
         s->present = false;
@@ -626,7 +628,7 @@ int netdev_loopback_register(void)
         s->carrier = true;
         s->type    = NETDEV_LOOPBACK;
         s->method  = NETDEV_ADDR_STATIC;
-        s->mtu     = lo->mtu;
+        s->mtu     = lo->mtu ? lo->mtu : UINT16_MAX;   /* lwIP leaves it unset */
         s->ip      = netif_ip4_addr(lo)->addr;
         s->mask    = netif_ip4_netmask(lo)->addr;
         memcpy(s->name, "lo", 3);
@@ -734,8 +736,10 @@ int netdev_register(const netdev_desc_t *d)
     return h;
 }
 
-int netdev_rx(int h, const uint8_t *frame, size_t len)
+static inline __attribute__((always_inline)) int rx_parts(int h, const uint8_t *frame, size_t head_len,
+                                                          const uint8_t *tail, size_t tail_len, pbuf_type type)
 {
+    const size_t len = head_len + tail_len;
     slot_t *s = slot_at(h);
     if (!s) return -ENODEV;
     if (s->foreign) return -EOPNOTSUPP;
@@ -756,10 +760,11 @@ int netdev_rx(int h, const uint8_t *frame, size_t len)
     }
 
     int rc = 0;
-    struct pbuf *p = pbuf_alloc(PBUF_RAW, (u16_t)len, PBUF_POOL);
+    struct pbuf *p = pbuf_alloc(PBUF_RAW, (u16_t)len, type);
     if (!p) {
         rc = -ENOMEM;
-    } else if (pbuf_take(p, frame, (u16_t)len) != ERR_OK) {
+    } else if (pbuf_take(p, frame, (u16_t)head_len) != ERR_OK ||
+               (tail_len && pbuf_take_at(p, tail, (u16_t)tail_len, (u16_t)head_len) != ERR_OK)) {
         pbuf_free(p);
         p  = NULL;
         rc = -ENOMEM;
@@ -793,6 +798,22 @@ int netdev_rx(int h, const uint8_t *frame, size_t len)
     s->rx_busy--;
     osal_critical_exit(&s_mux);
     return rc;
+}
+
+int netdev_rx(int h, const uint8_t *frame, size_t len)
+{
+    return rx_parts(h, frame, len, NULL, 0, PBUF_POOL);
+}
+
+int netdev_rx_split(int h, const uint8_t *head, size_t head_len, const uint8_t *tail, size_t tail_len)
+{
+    return rx_parts(h, head, head_len, tail, tail_len, PBUF_RAM);
+}
+
+void netdev_rx_lost(int h, uint32_t n)
+{
+    slot_t *s = slot_at(h);
+    if (s && !s->foreign) __atomic_fetch_add(&s->st.rx_dropped, n, __ATOMIC_RELAXED);
 }
 
 int netdev_set_carrier(int h, bool up)

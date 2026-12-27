@@ -42,7 +42,7 @@ ADMIN_FUNCTIONS = (
 )
 
 FS_READ = 32
-SD_BIN_DIR = "apps/system/bin/sd"
+SD_BIN_DIR = "apps/system/bin/mount"
 
 
 def git(*args):
@@ -140,28 +140,28 @@ def _static_objects(src):
     return bad
 
 
-def test_sd_manifest_is_captured_and_reads_and_writes():
+def test_mount_manifest_reads_and_writes():
     text = blob(f"{SD_BIN_DIR}/duneos.yaml")
-    assert re.search(r"^name:\s*sd\s*$", text, flags=re.M)
+    assert re.search(r"^name:\s*mount\s*$", text, flags=re.M)
     m = re.search(r"^permissions:\s*(\d+)", text, flags=re.M)
     assert m and int(m.group(1)) == FS_READ | FS_WRITE == 96
     assert not re.search(r"^heap_size\s*:", text, flags=re.M)
 
 
 def test_sd_bin_reads_its_args_through_the_shared_helper():
-    assert "duneos_bin_args(" in strip_comments(blob(f"{SD_BIN_DIR}/sd.c"))
+    assert "duneos_bin_args(" in strip_comments(blob(f"{SD_BIN_DIR}/mount.c"))
 
 
 def test_sd_bin_honours_the_captured_contract():
     sources = _sd_bin_sources()
-    assert f"{SD_BIN_DIR}/sd.c" in sources
+    assert f"{SD_BIN_DIR}/mount.c" in sources
     for name, src in sources.items():
         assert "pthread_create" not in src, name
         assert _static_objects(src) == [], name
 
 
 def test_static_gate_is_red_on_an_injected_buffer():
-    src = strip_comments(blob(f"{SD_BIN_DIR}/sd.c")) + "\nstatic char buf[64];\n"
+    src = strip_comments(blob(f"{SD_BIN_DIR}/mount.c")) + "\nstatic char buf[64];\n"
     assert _static_objects(src) == ["static char buf["]
     assert _static_objects("    static int counter = 0;\n")
     assert _static_objects('static const char k[] = "x";\n') == []

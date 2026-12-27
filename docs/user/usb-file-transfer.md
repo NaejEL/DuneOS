@@ -51,5 +51,5 @@ macOS has no built-in MTP support. Install a third-party client such as
 - The Guition is a full-speed USB device: expect copies of a few hundred KB/s, not the
   megabytes per second of a card reader.
 - Pulling the cable while the battery keeps the board on does not end the session on the
-  board's side: the next connection starts a new one. Until then `sd eject` can answer
+  board's side: the next connection starts a new one. Until then `umount /sd` can answer
   busy.

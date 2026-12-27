@@ -243,7 +243,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
 
 - **Taking PHY 0.** `duneos_hal_usb_phy_take()` selects PHY 0 for the OTG
   controller, raises the drive strength of GPIO24/25, and disables the USB-Serial/JTAG pad, which
-  is now mapped to GPIO26/27: the pins of `/dev/uart1` and the RS-485 driver.
+  is now mapped to GPIO26/27: the pins of `/dev/ttyS1` and the RS-485 driver.
   `duneos_hal_usb_otg_start()` then sets the controller up, as on the S3.
 - **Giving it back.** The selector is in the low-power domain: neither `esp_restart()` (CPUs
   only) nor a core reset clears it. Every restart the driver asks for (`reboot`, `reboot

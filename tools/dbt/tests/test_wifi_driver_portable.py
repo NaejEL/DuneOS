@@ -173,8 +173,7 @@ def test_bring_up_has_one_caller_per_backend():
     sources = {p: strip_comments(blob(p)) for p in git("ls-files", "--", "*.c").split() if not p.startswith(("tests/", "tools/netref/"))}
     assert set(BACKENDS) <= set(sources)
     assert bring_up_violations(sources) == []
-    # The plain-ESP32 Ethernet HAL makes its own default event loop; each WiFi backend
-    # has exactly one.
+    # Each WiFi backend has exactly one, and nothing else makes a default event loop.
     loops = _callers("esp_event_loop_create_default", sources)
     for path in set(BACKENDS) - {ARCH_HAL + "wifi_blob.c"}:
         assert loops.pop(path) in (["hal_wifi_init"], LINK_OWNERS if path == LINK_ONLY else None,
@@ -183,7 +182,7 @@ def test_bring_up_has_one_caller_per_backend():
     ups = _callers("wifi_backend_up", sources)
     assert ups.pop(ARCH_HAL + "hal_wifi.c") == ["hal_wifi_init"]
     assert set(ups) == {ARCH_HAL + "wifi_blob.c", ARCH_HAL + "hal_wifi_idf.c"}   # the two definitions
-    assert set(loops) <= {"arch/xtensa_esp32/hal/hal_eth.c"}
+    assert set(loops) == set()
 
 
 def test_a_second_bring_up_caller_is_caught():

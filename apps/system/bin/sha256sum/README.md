@@ -15,7 +15,9 @@ error output and the exit status is 1. `dbt` uses it to check what it sent over 
 ## Usage
 
 ```text
-sha256sum FILE...
+sha256sum [FILE...]
 ```
+
+Without a file, or for `-`, it reads its input: `cat /init.yaml | sha256sum`.
 
 See also: [rb](../rb/README.md), [rx](../rx/README.md).

@@ -4,7 +4,7 @@
  * DuneOS Hardware Interface — Quadrature encoder.
  *
  * Pure-C API: no ESP-IDF types.  Two implementations are compiled together:
- *   arch/xtensa_esp32s3/hal/hal_encoder.c    — ESP-IDF PCNT (strong symbol)
+ *   arch/xtensa_esp32s3/hal/hal_encoder.c    — the PCNT block (strong symbol)
  *   src/drivers/input/hal_encoder_fallback.c — GPIO polling every 2 ms (weak)
  *
  * The linker automatically picks the PCNT implementation on targets that

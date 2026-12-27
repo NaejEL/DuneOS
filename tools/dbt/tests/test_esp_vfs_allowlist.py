@@ -1,9 +1,7 @@
 """ESP-IDF's virtual file system stays out of the kernel (ADR 062), with FatFs and the log.
 
 Files, devices, sockets and the console are backends of `duneos_vfs`. Nothing of DuneOS calls
-`esp_vfs`, and `CONFIG_VFS_SUPPORT_IO=n` keeps ESP-IDF's own console files out. lwIP's one
-registration is wrapped to nothing in `arch/`: the word boundary of the pattern does not match
-inside `__wrap_esp_vfs_lwip_sockets_register`. A component that brought one of them back would
+`esp_vfs`, and `CONFIG_VFS_SUPPORT_IO=n` keeps ESP-IDF's own console files out. A component that brought one of them back would
 bring FreeRTOS calls with it.
 
 Reads the git index, never the working tree (the repo's test-hygiene rules).
@@ -58,9 +56,6 @@ def test_the_scan_is_not_vacuous(tree):
     assert VFS_POSIX in tree
     assert any(p.startswith("arch/") for p in tree)
     assert CONSOLE in tree
-    glue = "arch/xtensa_esp32s3/hal/hal_lwip_glue.c"
-    assert "__wrap_esp_vfs_lwip_sockets_register" in tree[glue], \
-        "the wrap that replaces lwIP's registration moved: re-read this test's pattern"
 
 
 def test_the_pattern_catches_what_it_is_for():

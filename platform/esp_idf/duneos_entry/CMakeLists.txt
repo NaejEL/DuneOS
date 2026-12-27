@@ -47,3 +47,18 @@ cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}"
                CALL duneos_do_not_ask_for esp_driver_usb_serial_jtag usb_serial_jtag_connection_monitor_include)
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL duneos_do_not_ask_for vfs vfs_include_syscalls_impl)
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL duneos_do_not_ask_for vfs esp_vfs_include_nullfs_register)
+
+# lwIP's operating system layer is DuneOS's (drivers/net/lwip_sys_arch.c over duneos/osal.h), not
+# ESP-IDF's, which calls FreeRTOS: its source leaves the library, and the directory of our
+# arch/sys_arch.h comes first for lwIP and for all that includes it.
+get_target_property(_lwip_srcs ${duneos_lwip_lib} SOURCES)
+set(_lwip_kept ${_lwip_srcs})
+list(FILTER _lwip_kept EXCLUDE REGEX "port/freertos/sys_arch\\.c$")
+if(_lwip_kept STREQUAL _lwip_srcs)
+    message(FATAL_ERROR "duneos_entry: port/freertos/sys_arch.c is not in the lwip component any more")
+endif()
+set_property(TARGET ${duneos_lwip_lib} PROPERTY SOURCES ${_lwip_kept})
+idf_component_get_property(_kernel_lib duneos_kernel COMPONENT_LIB)
+target_include_directories(${duneos_lwip_lib} BEFORE PUBLIC
+    "${DUNEOS_ROOT}/kernel/duneos_kernel/include/duneos/backend/lwip"
+    $<TARGET_PROPERTY:${_kernel_lib},INTERFACE_INCLUDE_DIRECTORIES>)

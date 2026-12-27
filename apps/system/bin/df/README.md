@@ -25,7 +25,7 @@ df [-a] [-h] [-k] [PATH...]
 | `-a` | Also list the places that have no size, such as `/tmp` |
 
 With a path, only the storage that holds it is shown: `df /sd/music` shows the card. The first column
-is the kind of storage (`littlefs`, `vfat`). A path that does not exist prints an error and ends with
+is the storage's name, as [`lsblk`](../lsblk/README.md) lists it. A path that does not exist prints an error and ends with
 status 1.
 
 See also: [du](../du/README.md), [mount](../mount/README.md).

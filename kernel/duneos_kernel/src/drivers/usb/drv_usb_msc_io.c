@@ -61,13 +61,6 @@ static bool medium_present(uint8_t lun)
     return false;
 }
 
-static bool medium_present(uint8_t lun)
-{
-    if (duneos_vfs_get_sd_card() && drv_usb_msc_storage_ready()) return true;
-    tud_msc_set_sense(lun, SCSI_SENSE_NOT_READY, SCSI_ASC_MEDIUM_NOT_PRESENT, 0);
-    return false;
-}
-
 static int32_t msc_xfer(uint8_t lun, uint32_t lba, uint32_t offset, void *buf,
                         uint32_t bytes, bool write)
 {
@@ -112,7 +105,7 @@ int32_t tud_msc_write10_cb(uint8_t lun, uint32_t lba, uint32_t offset,
     return msc_xfer(lun, lba, offset, buffer, bufsize, true);
 }
 
-/* TinyUSB has filled the fields with spaces. */
+/* The strings the PC has always seen. TinyUSB fills the rest with spaces. */
 void tud_msc_inquiry_cb(uint8_t lun, uint8_t vendor_id[8], uint8_t product_id[16],
                         uint8_t product_rev[4])
 {

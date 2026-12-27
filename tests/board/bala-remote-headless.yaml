@@ -1,9 +1,9 @@
 # The web remote of bala, M5Stack Core side: one session, the robot on its base on the bench.
 #   python3 tools/dbt.py shell script tests/board/bala-remote-headless.yaml --usb <port-of-the-CP2104> --log bala-remote-headless.log
 #
-# RULE: no step of any script under tests/board runs `bala` with an argument other than `probe ...`,
-# `--remote` or `--remote --port <n>`, and none switches the motors on. That is two screens on the
-# device, by a person (specs/SPEC-bala-01-balancing-app.md AC24). Nothing here uses a WiFi password:
+# RULE: no step of any script under tests/board runs `bala` except as `probe ...` or with
+# `--motors-off` (`--motors-off --remote [--port <n>]`): a bare `bala` switches the motors on at launch. Only a
+# person at the device does that. Nothing here uses a WiFi password:
 # the network is an open access point started on a peer board (`ap_smoke <ssid> --open &`).
 # tools/dbt/tests/test_bala_board_scripts.py fails a script that breaks this.
 #
@@ -43,7 +43,7 @@ steps:
     command: echo ready > /tmp/bala.txt
     status: 0
   - kind: run
-    command: bala > /dev/null 2>&1 &
+    command: bala --motors-off > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -65,7 +65,7 @@ steps:
 
   # R3: the URL and the token are printed once, on stdout
   - kind: run
-    command: bala --remote &
+    command: bala --motors-off --remote &
     status: 0
     expect:
       - 'bala: remote http://\d+\.\d+\.\d+\.\d+/\?k=[2-9A-HJKMNP-Zr]{8}'

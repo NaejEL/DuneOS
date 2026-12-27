@@ -1,35 +1,18 @@
 /*
- * Quadrature encoder HAL — ESP-IDF PCNT backend.
+ * Quadrature encoder HAL — duneos/hal_encoder.h on the pulse counter's register layer
+ * (hal/pcnt_ll.h), not on ESP-IDF's esp_driver_pcnt (ADR 085). The counting is ll_pcnt_enc.h; this
+ * file holds what needs the SDK: the clock gate, the pads and the interrupt.
  *
  * Strong-symbol implementation: the linker prefers this over the GPIO polling
  * fallback in hal_encoder_fallback.c (which uses __attribute__((weak))).
  *
- * x4 decoding: all 4 signal edges per quadrature cycle are counted; a detent is
- * DETENT_COUNTS of them (board-declared: 2 on the T-Embed, 4 by default).
+ * The position is never cleared after open (ENC-01). Clearing it in the callback zeroed it wherever
+ * the interrupt found it, so zero stopped sitting on a detent rest and the spring back into the
+ * detent gave a reverse step. The handler reads the accumulated count and lets enc_decode, whose
+ * reference only moves by whole detents, turn it into +/-1 callbacks.
  *
- * The counter is never cleared after open (ENC-01). Clearing it in the callback
- * zeroed it wherever the ISR found it — past the watch point under fast motion,
- * or mid-bounce — so zero stopped sitting on a detent rest, and the spring back
- * into the detent then crossed the opposite watch point: a reverse step. The
- * callback now reads the accumulated count and lets enc_decode, whose reference
- * only moves by whole detents, turn it into ±1 callbacks.
- *
- * Every multiple of DETENT_COUNTS in the hardware range must raise an event, or
- * a detent away from zero would never be seen. The S3 unit has exactly five
- * comparators — two thresholds, zero, high and low limit — so the limits are
- * ±2·DETENT_COUNTS and all five are armed. accum_count carries the count across
- * each limit reset, so a limit hit serviced promptly loses nothing. Counts are
- * lost if the ISR is held off (flash writes, the ISR is not IRAM-safe) while the
- * count moves more than DETENT_COUNTS past a limit reset: pcnt_unit_get_count's
- * half-limit compensation (pulse_cnt.c, DIG-683) then skips the pending limit.
- *
- * Edge/level action derivation (CW = +1, AB Gray-code 00→10→11→01→00):
- *   Channel A (A=edge, B=level):
- *     A rises, B=0 → CW  (+): INCREASE × KEEP   ✓
- *     A rises, B=1 → CCW (−): INCREASE × INVERSE ✓
- *     A falls, B=1 → CW  (+): DECREASE × INVERSE ✓
- *     A falls, B=0 → CCW (−): DECREASE × KEEP    ✓
- *   Channel B (B=edge, A=level): symmetric, same action codes.
+ * The handler is in flash and not registered for IRAM: while a flash write stops the cache it waits,
+ * then delivers every detent at once (ll_pcnt_enc.h says why none is lost).
  */
 
 #include "duneos/hal_encoder.h"
@@ -40,13 +23,14 @@
 #include "input/enc_reconcile.h"
 
 #include "duneos/hal_gpio.h"
+#include "duneos/osal.h"
 #include "hal_gpio_priv.h"
 #include "ll_idf.h"
+#include "ll_pcnt_enc.h"
 
-#include "driver/pulse_cnt.h"
-#include "esp_attr.h"
 #include "esp_sleep.h"
 #include "hal/gpio_ll.h"
+#include "hal/pcnt_periph.h"
 #include "sdkconfig.h"
 
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
@@ -65,13 +49,17 @@
 #define DETENT_COUNTS 4
 #endif
 
+#define ENC_GROUP        0
+#define ENC_PCNT         PCNT_LL_GET_HW(ENC_GROUP)
+#define NANOS_PER_MICRO  1000u
+#define MILLION          1000000u
+
 struct duneos_hal_encoder_s {
-    pcnt_unit_handle_t    unit;
-    pcnt_channel_handle_t chan_a;
-    pcnt_channel_handle_t chan_b;
+    ll_enc_t                count;
     duneos_hal_encoder_cb_t cb;
     void                   *ctx;
     enc_decode_t            dec;
+    intr_handle_t           intr;
     int                     pin_a;
     int                     pin_b;
     uint32_t                parked_ab;
@@ -81,115 +69,115 @@ struct duneos_hal_encoder_s {
 #endif
 };
 
-#ifdef CONFIG_DUNEOS_ENCODER_TRACE
-static duneos_hal_encoder_t *s_trace_enc;
-#endif
+static duneos_hal_encoder_t *s_enc;
+static osal_spinlock_t       s_lock = OSAL_SPINLOCK_INIT;
 
-static bool IRAM_ATTR pcnt_event_cb(pcnt_unit_handle_t unit,
-                                    const pcnt_watch_event_data_t *edata,
-                                    void *user_ctx)
+static void enc_isr(void *arg)
 {
-    (void)edata;
-    duneos_hal_encoder_t *enc = user_ctx;
-    int count;
-    if (pcnt_unit_get_count(unit, &count) != ESP_OK) return false;
+    duneos_hal_encoder_t *enc = arg;
+    int32_t position;
 
-    int32_t detents = enc_decode_feed(&enc->dec, count);
+    osal_critical_enter_isr(&s_lock);
+    bool mine = ll_enc_isr(ENC_PCNT, &enc->count, &position);
+    osal_critical_exit_isr(&s_lock);
+    if (!mine)
+        return;
+
+    int32_t detents = enc_decode_feed(&enc->dec, position);
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
     enc->emitted += detents;
 #endif
+    /* The consumer yields itself (drv_input_push_event). */
     for (; detents > 0; detents--) enc->cb(1, enc->ctx);
     for (; detents < 0; detents++) enc->cb(-1, enc->ctx);
-    /* The consumer yields itself (drv_input_push_event, portYIELD_FROM_ISR). */
-    return false;
+}
+
+static void count_start(duneos_hal_encoder_t *enc)
+{
+    osal_critical_enter(&s_lock);
+    ll_enc_start(ENC_PCNT, &enc->count);
+    osal_critical_exit(&s_lock);
+}
+
+static void count_stop(void)
+{
+    osal_critical_enter(&s_lock);
+    ll_enc_stop(ENC_PCNT);
+    osal_critical_exit(&s_lock);
+}
+
+/* The pulls are left as they are: the lines carry their own pull-ups. */
+static void lines_connect(int pin_a, int pin_b, bool connect)
+{
+    static const uint8_t units[] = { LL_ENC_UNIT_EVENTS, LL_ENC_UNIT_POSITION };
+    gpio_dev_t *g = GPIO_LL_GET_HW(0);
+    if (connect) {
+        ll_pad_func_sel(g, (uint8_t)pin_a, PIN_FUNC_GPIO);
+        ll_pad_func_sel(g, (uint8_t)pin_b, PIN_FUNC_GPIO);
+        gpio_ll_input_enable(g, (uint32_t)pin_a);
+        gpio_ll_input_enable(g, (uint32_t)pin_b);
+    }
+    int a = connect ? pin_a : GPIO_MATRIX_CONST_ONE_INPUT;
+    int b = connect ? pin_b : GPIO_MATRIX_CONST_ONE_INPUT;
+    for (unsigned i = 0; i < sizeof(units); i++) {
+        const __auto_type u = &soc_pcnt_signals[ENC_GROUP].units[units[i]];
+        ll_pad_matrix_in(a, (uint32_t)u->channels[LL_ENC_CHAN_A].pulse_sig_id_matrix);
+        ll_pad_matrix_in(b, (uint32_t)u->channels[LL_ENC_CHAN_A].ctl_sig_id_matrix);
+        ll_pad_matrix_in(b, (uint32_t)u->channels[LL_ENC_CHAN_B].pulse_sig_id_matrix);
+        ll_pad_matrix_in(a, (uint32_t)u->channels[LL_ENC_CHAN_B].ctl_sig_id_matrix);
+    }
+}
+
+static uint32_t filter_ticks(void)
+{
+#ifdef DUNEOS_ENCODER_GLITCH_FILTER_NS
+    /* Board-declared contact-bounce rejection (MAGIC-03). A rotary works unfiltered, so a width
+     * the hardware cannot do is skipped by ll_enc_setup rather than refused. */
+    return ll_clk_src_hz(PCNT_CLK_SRC_DEFAULT, false) / MILLION * DUNEOS_ENCODER_GLITCH_FILTER_NS / NANOS_PER_MICRO;
+#else
+    return 0;
+#endif
 }
 
 duneos_hal_encoder_t *duneos_hal_encoder_open(const duneos_hal_encoder_config_t *cfg)
 {
     if (!cfg || !cfg->cb) { errno = EINVAL; return NULL; }
+    if (s_enc) { errno = EIO; return NULL; }
 
-    duneos_hal_encoder_t *enc = malloc(sizeof(*enc));
+    duneos_hal_encoder_t *enc = calloc(1, sizeof(*enc));
     if (!enc) { errno = ENOMEM; return NULL; }
-    enc->cb  = cfg->cb;
-    enc->ctx = cfg->ctx;
+    enc->cb    = cfg->cb;
+    enc->ctx   = cfg->ctx;
+    enc->pin_a = cfg->pin_a;
+    enc->pin_b = cfg->pin_b;
     enc_decode_init(&enc->dec, DETENT_COUNTS, 0);
-    enc->pin_a     = cfg->pin_a;
-    enc->pin_b     = cfg->pin_b;
-    enc->parked_ab = 0;
-    enc->parked    = false;
-#ifdef CONFIG_DUNEOS_ENCODER_TRACE
-    enc->emitted = 0;
-#endif
 
-    const pcnt_unit_config_t unit_cfg = {
-        .high_limit =  DETENT_COUNTS * 2,
-        .low_limit  = -DETENT_COUNTS * 2,
-        .flags.accum_count = 1,
-    };
-    if (pcnt_new_unit(&unit_cfg, &enc->unit) != ESP_OK) goto fail_unit;
+    if (!ll_clk_src_enable(PCNT_CLK_SRC_DEFAULT)) goto fail_mem;
+    LL_PERIPH_ATOMIC() {
+        pcnt_ll_enable_bus_clock(ENC_GROUP, true);
+        pcnt_ll_reset_register(ENC_GROUP);
+        pcnt_ll_set_clock_source(ENC_PCNT, PCNT_CLK_SRC_DEFAULT);
+    }
+    pcnt_ll_enable_intr(ENC_PCNT, UINT32_MAX, false);
+    pcnt_ll_clear_intr_status(ENC_PCNT, UINT32_MAX);
+    ll_enc_setup(ENC_PCNT, DETENT_COUNTS, filter_ticks());
 
-#ifdef DUNEOS_ENCODER_GLITCH_FILTER_NS
-    /* Board-declared contact-bounce rejection (MAGIC-03). Best-effort: a rotary
-     * works unfiltered, so a filter the hardware refuses must not kill input —
-     * log nothing here (no klog in the HAL), just skip it. */
-    const pcnt_glitch_filter_config_t filter = {
-        .max_glitch_ns = DUNEOS_ENCODER_GLITCH_FILTER_NS,
-    };
-    pcnt_unit_set_glitch_filter(enc->unit, &filter);
-#endif
+    /* Shared, as ESP-IDF's driver asks for: a line of its own is one fewer for the radio. */
+    if (ll_intr_alloc(soc_pcnt_signals[ENC_GROUP].irq_id, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_SHARED,
+                      enc_isr, enc, &enc->intr) != ESP_OK)
+        goto fail_clk;
 
-    /* Channel A: A is the edge pin, B is the level (direction) pin */
-    const pcnt_chan_config_t chan_a_cfg = {
-        .edge_gpio_num  = cfg->pin_a,
-        .level_gpio_num = cfg->pin_b,
-    };
-    if (pcnt_new_channel(enc->unit, &chan_a_cfg, &enc->chan_a) != ESP_OK)
-        goto fail_chan_a;
-    pcnt_channel_set_edge_action(enc->chan_a,
-        PCNT_CHANNEL_EDGE_ACTION_INCREASE,
-        PCNT_CHANNEL_EDGE_ACTION_DECREASE);
-    pcnt_channel_set_level_action(enc->chan_a,
-        PCNT_CHANNEL_LEVEL_ACTION_INVERSE,
-        PCNT_CHANNEL_LEVEL_ACTION_KEEP);
-
-    /* Channel B: B is the edge pin, A is the level (direction) pin */
-    const pcnt_chan_config_t chan_b_cfg = {
-        .edge_gpio_num  = cfg->pin_b,
-        .level_gpio_num = cfg->pin_a,
-    };
-    if (pcnt_new_channel(enc->unit, &chan_b_cfg, &enc->chan_b) != ESP_OK)
-        goto fail_chan_b;
-    pcnt_channel_set_edge_action(enc->chan_b,
-        PCNT_CHANNEL_EDGE_ACTION_INCREASE,
-        PCNT_CHANNEL_EDGE_ACTION_DECREASE);
-    pcnt_channel_set_level_action(enc->chan_b,
-        PCNT_CHANNEL_LEVEL_ACTION_KEEP,
-        PCNT_CHANNEL_LEVEL_ACTION_INVERSE);
-
-    if (pcnt_unit_add_watch_point(enc->unit,  DETENT_COUNTS) != ESP_OK) goto fail_wp;
-    if (pcnt_unit_add_watch_point(enc->unit, -DETENT_COUNTS) != ESP_OK) goto fail_wp;
-    if (pcnt_unit_add_watch_point(enc->unit, 0) != ESP_OK) goto fail_wp;
-    if (pcnt_unit_add_watch_point(enc->unit,  DETENT_COUNTS * 2) != ESP_OK) goto fail_wp;
-    if (pcnt_unit_add_watch_point(enc->unit, -DETENT_COUNTS * 2) != ESP_OK) goto fail_wp;
-
-    const pcnt_event_callbacks_t cbs = { .on_reach = pcnt_event_cb };
-    pcnt_unit_register_event_callbacks(enc->unit, &cbs, enc);
-
-    pcnt_unit_enable(enc->unit);
-    pcnt_unit_clear_count(enc->unit);
-    pcnt_unit_start(enc->unit);
-#ifdef CONFIG_DUNEOS_ENCODER_TRACE
-    s_trace_enc = enc;
-#endif
+    lines_connect(enc->pin_a, enc->pin_b, true);
+    s_enc = enc;
+    count_start(enc);
     return enc;
 
-fail_wp:
-    pcnt_del_channel(enc->chan_b);
-fail_chan_b:
-    pcnt_del_channel(enc->chan_a);
-fail_chan_a:
-    pcnt_del_unit(enc->unit);
-fail_unit:
+fail_clk:
+    LL_PERIPH_ATOMIC() {
+        pcnt_ll_enable_bus_clock(ENC_GROUP, false);
+    }
+    ll_clk_src_disable(PCNT_CLK_SRC_DEFAULT);
+fail_mem:
     free(enc);
     errno = EIO;
     return NULL;
@@ -198,14 +186,18 @@ fail_unit:
 void duneos_hal_encoder_close(duneos_hal_encoder_t *enc)
 {
     if (!enc) return;
-#ifdef CONFIG_DUNEOS_ENCODER_TRACE
-    if (s_trace_enc == enc) s_trace_enc = NULL;
-#endif
-    pcnt_unit_stop(enc->unit);
-    pcnt_unit_disable(enc->unit);
-    pcnt_del_channel(enc->chan_b);
-    pcnt_del_channel(enc->chan_a);
-    pcnt_del_unit(enc->unit);
+    if (enc->parked) {
+        hal_gpio_wakeup_disable(enc->pin_a);
+        hal_gpio_wakeup_disable(enc->pin_b);
+    }
+    count_stop();
+    (void)ll_intr_free(enc->intr);
+    lines_connect(enc->pin_a, enc->pin_b, false);
+    LL_PERIPH_ATOMIC() {
+        pcnt_ll_enable_bus_clock(ENC_GROUP, false);
+    }
+    ll_clk_src_disable(PCNT_CLK_SRC_DEFAULT);
+    s_enc = NULL;
     free(enc);
 }
 
@@ -221,21 +213,14 @@ static int wake_level_for(uint32_t levels, uint32_t line)
     return (levels & line) ? 0 : 1;
 }
 
-/* The PCNT driver holds an APB frequency lock from pcnt_unit_enable to
- * pcnt_unit_disable, and PCNT is clock-gated in light sleep, so a parked unit
- * is a disabled one. No interrupt is armed on A/B: the wake source is the level
- * alone and the sleep-ready tick reads it back. */
+/* The counter is clock-gated in light sleep, so a parked encoder is a stopped one. No interrupt is
+ * armed on A/B: the wake source is the level alone and the sleep-ready tick reads it back. */
 int duneos_hal_encoder_park(duneos_hal_encoder_t *enc)
 {
     if (!enc) return -EINVAL;
     if (enc->parked) return 0;
 
-    if (pcnt_unit_stop(enc->unit) != ESP_OK) return -EIO;
-    if (pcnt_unit_disable(enc->unit) != ESP_OK) {
-        pcnt_unit_start(enc->unit);
-        return -EIO;
-    }
-
+    count_stop();
     enc->parked_ab = read_levels(enc);
     hal_gpio_wakeup_enable(enc->pin_a, wake_level_for(enc->parked_ab, ENC_LEVEL_A));
     hal_gpio_wakeup_enable(enc->pin_b, wake_level_for(enc->parked_ab, ENC_LEVEL_B));
@@ -252,9 +237,7 @@ void duneos_hal_encoder_resume(duneos_hal_encoder_t *enc)
     hal_gpio_wakeup_disable(enc->pin_b);
 
     enc_reconcile(&enc->dec, enc->parked_ab, read_levels(enc), 0);
-    pcnt_unit_enable(enc->unit);
-    pcnt_unit_clear_count(enc->unit);
-    pcnt_unit_start(enc->unit);
+    count_start(enc);
     enc->parked = false;
 }
 
@@ -264,16 +247,16 @@ bool duneos_hal_encoder_wake_active(const duneos_hal_encoder_t *enc)
 }
 
 #ifdef CONFIG_DUNEOS_ENCODER_TRACE
-/* Task context only: the GPIO and PCNT getters below take spinlocks. Pull-up
- * state is reported because pcnt_new_channel enables the inputs without
- * touching the pulls, while the GPIO fallback sets pull-ups (spec candidate 2). */
+/* Task context only. The pull-up state is reported because the pads keep the pulls they had,
+ * while the GPIO fallback sets pull-ups (spec candidate 2). */
 int enc_trace_read(enc_trace_t *out)
 {
-    duneos_hal_encoder_t *enc = s_trace_enc;
+    duneos_hal_encoder_t *enc = s_enc;
     if (!enc) return -ENODEV;
 
-    int count;
-    if (pcnt_unit_get_count(enc->unit, &count) != ESP_OK) return -EIO;
+    osal_critical_enter(&s_lock);
+    int32_t count = ll_enc_position(ENC_PCNT, &enc->count);
+    osal_critical_exit(&s_lock);
 
     gpio_io_config_t io_a = { 0 }, io_b = { 0 };
     gpio_ll_get_io_config(GPIO_LL_GET_HW(0), (uint32_t)enc->pin_a, &io_a);

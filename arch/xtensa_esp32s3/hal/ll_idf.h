@@ -34,6 +34,16 @@
 #include "esp_private/periph_ctrl.h"
 #include "ll_pad.h"
 
+/* A few registers are plain members of ESP-IDF's structs (the EMAC's ring addresses, poll demands
+ * and low address word): without this the compiler may move the write past the one that starts the
+ * DMA, and at -O2 it does. tools/dbt/tests/test_hal_ll_guard.py lists the LL calls concerned. */
+#define LL_PLAIN_REG(write)                         \
+    do {                                            \
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);    \
+        write;                                      \
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);    \
+    } while (0)
+
 /* Clock and reset gates: the spinlock ESP-IDF's periph_ctrl.c, the PHY and every driver take. */
 #define LL_PERIPH_ATOMIC() PERIPH_RCC_ATOMIC()
 
@@ -83,6 +93,15 @@ static inline uint32_t ll_clk_src_hz(int src, bool exact)
 static inline bool ll_clk_src_enable(int src)
 {
     return esp_clk_tree_enable_src((soc_module_clk_t)src, true) == ESP_OK;
+}
+
+/* The frequency an adjustable source runs at once asked for hz, 0 when it has none. A source another
+ * user holds keeps its own. */
+static inline uint32_t ll_clk_src_set_hz(int src, uint32_t hz)
+{
+    uint32_t real = 0;
+    (void)esp_clk_tree_src_set_freq_hz((soc_module_clk_t)src, hz, &real);
+    return real;
 }
 
 /* Give back one reference taken with ll_clk_src_enable. */
@@ -138,31 +157,15 @@ static inline esp_err_t ll_intr_free(intr_handle_t handle)
     return esp_intr_free(handle);
 }
 
-#if CONFIG_IDF_TARGET_ESP32S3
-#include "esp_private/gdma.h"
+#if CONFIG_IDF_TARGET_ESP32P4
+#include "esp_cache.h"
 
-/* One direction of one GDMA channel: its number for hal/gdma_ll.h, or -1 when none is free. The
- * claim is ESP-IDF's, which the I2S driver and the WiFi crypto take channels from too; everything
- * after it is registers. *owner is what ll_gdma_free takes back. */
-static inline int ll_gdma_claim(bool tx, void **owner)
+/* Writes back and forgets what the CPU's cache holds of a buffer the CPU will then reach only by its
+ * uncached address. The cache's maintenance registers are one set for both cores, behind ESP-IDF's
+ * lock, which the display takes as well. */
+static inline bool ll_cache_forget(void *p, size_t len)
 {
-    const gdma_channel_alloc_config_t cfg = { 0 };
-    gdma_channel_handle_t chan = NULL;
-    int id = -1;
-    *owner = NULL;
-    if (gdma_new_ahb_channel(&cfg, tx ? &chan : NULL, tx ? NULL : &chan) != ESP_OK)
-        return -1;
-    if (gdma_get_channel_id(chan, &id) != ESP_OK) {
-        (void)gdma_del_channel(chan);
-        return -1;
-    }
-    *owner = chan;
-    return id;
-}
-
-static inline void ll_gdma_free(void *owner)
-{
-    (void)gdma_del_channel((gdma_channel_handle_t)owner);
+    return esp_cache_msync(p, len, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_INVALIDATE) == ESP_OK;
 }
 #endif
 

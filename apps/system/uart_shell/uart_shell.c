@@ -1,5 +1,5 @@
 #define SHELL_BANNER "DuneOS uart_shell"
-#define SHELL_TTY "/dev/uart0"
+#define SHELL_TTY "/dev/ttyS0"
 /* Drain stale RX bytes from boot noise before starting the shell.
  * Safe because hal_uart_read uses a 100 ms timeout, not portMAX_DELAY. */
 #define SHELL_FLUSH_ON_START
@@ -7,7 +7,7 @@
 
 void app_main(void)
 {
-    int fd = shell_open_above_stdio("/dev/uart0", O_RDWR, 0);
+    int fd = shell_open_above_stdio("/dev/ttyS0", O_RDWR, 0);
     if (fd < 0) {
         duneos_exit(1);
         return;

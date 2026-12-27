@@ -27,7 +27,6 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep refused: no RISC-V board has a proven wake source (ADR 067)
     "${_DUNEOS_PORTABLE_HAL}/hal_random.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
-    "${_DUNEOS_PORTABLE_HAL}/hal_lwip_glue.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_usj.c"  # the USB Serial/JTAG port
 )
 
@@ -40,7 +39,7 @@ list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/../../lib/elf/include"  # duneos/elf.h, the R_RISCV_* numbers
 )
 
-list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register esp_panic_handler)
+list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_panic_handler)
 
 # Peripheral HALs gated on the symbol that gates their sole consumer, exactly as the Xtensa module
 # does (the kernel component is WHOLE_ARCHIVE: an unguarded entry is force-linked on every board).
@@ -75,9 +74,40 @@ endif()
 # Unguarded: the SD card uses it on a board that declares no raw bus.
 list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi_idf.c")
 
-# /dev/dsp over the I2S peripheral (ADR 049), the same i2s_std API as on the S3.
+# /dev/dsp over the I2S peripheral (ADR 049), on the LL headers and ll_gdma.c, as on the S3.
+# HAL-LL-01 comparison builds, never a shipped image: DUNEOS_HAL_PERIPH_BACKEND=idf in the environment of
+# the configure builds hal_i2s_idf.c on ESP-IDF's driver, DUNEOS_HAL_PERIPH_PROBE=1 adds hal_i2s_probe.c
+# (build it with DUNEOS_AUDIO_PA_HOLD_OFF=1: it plays).
+if("$ENV{DUNEOS_HAL_PERIPH_BACKEND}" STREQUAL "idf")
+    set(_hal_periph_idf ON)
+else()
+    set(_hal_periph_idf OFF)
+endif()
+if(DEFINED ENV{DUNEOS_HAL_PERIPH_PROBE} AND NOT "$ENV{DUNEOS_HAL_PERIPH_PROBE}" STREQUAL "0")
+    set(_hal_periph_probe ON)
+else()
+    set(_hal_periph_probe OFF)
+endif()
+if(NOT "${_hal_periph_idf}/${_hal_periph_probe}" STREQUAL "${DUNEOS_HAL_PERIPH_BUILT}")
+    message(STATUS "DUNEOS_HAL_PERIPH idf/probe: ${DUNEOS_HAL_PERIPH_BUILT} -> ${_hal_periph_idf}/${_hal_periph_probe}")
+endif()
+set(DUNEOS_HAL_PERIPH_BUILT "${_hal_periph_idf}/${_hal_periph_probe}" CACHE INTERNAL "I2S backend and probe of the last configure")
+if(_hal_periph_idf OR _hal_periph_probe)
+    message(WARNING "DUNEOS_HAL_PERIPH: this is a comparison build, not a shipped image")
+endif()
 if(CONFIG_DUNEOS_DRV_I2S)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s.c")
+    if(_hal_periph_idf)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s_idf.c")
+    else()
+        # The AHB DMA is DuneOS's here. ESP-IDF code that asks for one of its channels fails the link
+        # (nobody defines the __wrap_); the AXI DMA is another controller and stays ESP-IDF's.
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s.c" "${_DUNEOS_PORTABLE_HAL}/ll_gdma.c")
+        list(APPEND DUNEOS_ARCH_LINK_WRAPS gdma_new_ahb_channel)
+    endif()
+    if(_hal_periph_probe)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_i2s_probe.c")
+        set_source_files_properties(${_DUNEOS_PORTABLE_HAL}/hal_i2s_probe.c PROPERTIES COMPILE_DEFINITIONS HAL_PROBE_ALONE=1)
+    endif()
 endif()
 
 if(CONFIG_DUNEOS_HAL_ADC)
@@ -234,8 +264,14 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_adc             # hal_adc_idf.c
     esp_timer           # hal_time.c
     esp_hal_ledc        # hal_pwm.c:15 (hal/ledc_ll.h)
-    esp_driver_i2s      # hal_i2s.c
+    esp_hal_i2s         # hal_i2s.c (hal/i2s_ll.h, hal/i2s_periph.h)
+    esp_hal_dma         # ll_gdma.h (hal/ahb_dma_ll.h)
 )
+
+# hal_i2s.c is written on hal/i2s_ll.h; the I2S driver is only the comparison backend.
+if(_hal_periph_idf)
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_i2s)  # hal_i2s_idf.c
+endif()
 
 # hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.
 if(_hal_uart_idf)

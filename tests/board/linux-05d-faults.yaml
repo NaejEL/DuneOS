@@ -1,0 +1,31 @@
+# The status of an app that crashes, on the ESP32-S3 and ESP32 boards. Not on the Guition: a crash
+# there restarts the board. test_spawn must be on the card (`cd apps/user/test_spawn &&
+# python3 ../../../tools/dbt.py deploy <sd>`).
+#   python3 tools/dbt.py shell script tests/board/linux-05d-faults.yaml --usb 3-2 --log run.log
+description: A bad store is 139, an illegal instruction 132, a division by zero 136, and the shell goes on.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: test_spawn child crash
+    status: 139
+  - kind: run
+    command: test_spawn child ill
+    status: 132
+  - kind: run
+    command: test_spawn child div
+    status: 136
+  - kind: run
+    command: test_spawn child 139
+    status: 139
+  - kind: run
+    command: dmesg -l err | tail -n 6
+    status: 0
+    expect:
+      - 'CPU exception: cause=6 '
+  - kind: run
+    command: test_spawn
+    timeout: 120
+    status: 0
+    expect_not:
+      - 'FAIL'

@@ -21,7 +21,6 @@ What exists on `main`:
   - `hal_wifi.c`: `nvs_flash_init`, `esp_event_loop_create_default` with `WIFI_EVENT` handlers, `esp_wifi_init(WIFI_INIT_CONFIG_DEFAULT())`.
   - `lwip_start_idf.c`: `tcpip_init` plus IDF's TCP ISN hook.
   - `hal_lwip_dhcps.c`: IDF's `dhcpserver`.
-  - `hal_lwip_glue.c`: lwIP's `esp_vfs` registration wrapped to nothing.
   - `esp_wifi_init` and `esp_wifi_connect` are **not** in the blob: they are `esp_wifi/src/wifi_init.c`. That file does `coex_init`, then `esp_wifi_init_internal` with the OS adapter table from `esp_wifi/esp32s3/esp_adapter.c`, then PHY modem init and `esp_supplicant_init`.
   - `esp_phy/src/phy_init.c` stores RF calibration in the NVS namespace `phy`, because `CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=y` by default.
   - The supplicant (`wpa_supplicant/esp_supplicant/src/esp_common.c`) itself calls `esp_event_post` for neighbour reports.
@@ -58,10 +57,10 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 
 | ESP-IDF piece | Used by | Upstream-side |
 | --- | --- | --- |
-| `port/freertos/sys_arch.c` (mbox, sem, thread, per-thread netconn sem) | the whole stack | DuneOS `sys_arch` on the OSAL. Needs task-local storage, an OSAL gap. |
+| `port/freertos/sys_arch.c` (mbox, sem, thread, per-thread netconn sem) | the whole stack | **Done:** `drivers/net/lwip_sys_arch.c` over `osal.h`, on the ESP-IDF targets too; the per-task semaphore is `osal_task_sem()` |
 | TCP ISN hook (`CONFIG_LWIP_HOOK_TCP_ISN_DEFAULT`) | `lwip_start_idf.c` | `LWIP_HOOK_TCP_ISN` with lwIP contrib's RFC 6528 addon, secret from HAL entropy |
 | `apps/dhcpserver` (Espressif's; upstream has none) | `hal_lwip_dhcps.c` (AP) | A DuneOS-owned server behind the same `hal_lwip_dhcps_*` seam that NET-CORE-01 reshapes |
-| `esp_vfs` socket registration | wrapped to nothing | dropped |
+| `esp_vfs` socket registration | gone with ESP-IDF's `sys_arch.c` | dropped |
 | `LWIP_SOCKET_OFFSET` from `CONFIG_LWIP_MAX_SOCKETS` | socket bridge | plain `lwipopts.h` option |
 | errno and libc type agreement | `socket_abi_freeze.c` | the same freeze, compiled against the vendored lwIP |
 | `sockets_ext`, NAPT (off), lwIP SNTP (userspace since ADR 053) | nothing | dropped |

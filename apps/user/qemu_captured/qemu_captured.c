@@ -73,7 +73,7 @@ static void emit(const char *s)
 
 static void emit_uart(const char *s)
 {
-    int fd = open("/dev/uart0", O_WRONLY);
+    int fd = open("/dev/ttyS0", O_WRONLY);
     if (fd < 0) return;
     write(fd, s, strlen(s));
     close(fd);

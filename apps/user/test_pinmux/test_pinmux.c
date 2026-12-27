@@ -3,13 +3,13 @@
  *   test_pinmux hold <node> <seconds>   open the node and keep it
  *   test_pinmux open <node>             print ok or the errno name, then close
  *   test_pinmux logic <gpio> <gpio>     open /dev/logic0, set the config, print ok or the errno name
- *   test_pinmux cycle <n>               open and close /dev/uart1 and /dev/i2c-0 n times
+ *   test_pinmux cycle <n>               open and close /dev/ttyS1 and /dev/i2c-0 n times
  *   test_pinmux handoff <node> <probe> <ms>
  *                                           wait until <node> opens (the group was released), then
  *                                           report when another app holds the group again, seen as
  *                                           <probe>, a function that conflicts with the one the
  *                                           other app takes, answering EBUSY (exit 1 past <ms>)
- * <node> is a path such as /dev/uart1.
+ * <node> is a path such as /dev/ttyS1.
  */
 
 #include <errno.h>
@@ -95,7 +95,7 @@ static int do_logic(int a, int b)
 
 static int do_cycle(int n)
 {
-    static const char *const k_nodes[] = { "/dev/uart1", "/dev/i2c-0" };
+    static const char *const k_nodes[] = { "/dev/ttyS1", "/dev/i2c-0" };
     int failures = 0;
     uint32_t before = free_internal();
     for (int i = 0; i < n; i++) {

@@ -105,6 +105,13 @@ static void test_a_closed_peer_ends_the_jobs_of_its_session(void)
     CHECK(s_jobs == NULL);
 }
 
+static void test_ctrl_c_at_the_prompt_is_a_status(void)
+{
+    ch_reset();
+    session("true\rech\003echo st=$?\r");
+    CHECK(strstr(s_console, "st=130\r\n") != NULL);
+}
+
 int main(void)
 {
     snprintf(g_root, sizeof(g_root), "%s/shsess.XXXXXX", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp");
@@ -116,6 +123,7 @@ int main(void)
     put_file("/bin/job.dap");
 
     test_a_closed_peer_ends_the_jobs_of_its_session();
+    test_ctrl_c_at_the_prompt_is_a_status();
 
     nftw(g_root, rm_cb, 16, FTW_DEPTH | FTW_PHYS);
     return t_report("test_shell_session");

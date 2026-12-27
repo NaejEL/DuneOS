@@ -20,6 +20,7 @@ static inline void gpio_ll_output_disable(gpio_dev_t *hw, uint32_t n) { (void)hw
 static inline void gpio_ll_set_output_enable_ctrl(gpio_dev_t *hw, uint8_t n, bool a, bool b) { (void)hw; (void)n; (void)a; (void)b; op('E'); }
 static inline void gpio_ll_func_sel(gpio_dev_t *hw, uint8_t n, uint32_t f) { (void)hw; (void)f; g_gpio_func_sel++; usb_bit_model(n); op('F'); }
 static inline void gpio_ll_pullup_dis(gpio_dev_t *hw, uint32_t n) { (void)hw; usb_bit_model(n); op('P'); }
+static inline void gpio_ll_set_input_signal_matrix_source(gpio_dev_t *hw, uint32_t s, uint32_t n, bool i) { (void)hw; (void)n; (void)s; (void)i; op('N'); }
 static inline void gpio_ll_set_output_signal_matrix_source(gpio_dev_t *hw, uint32_t n, uint32_t s, bool i) { (void)hw; (void)n; (void)s; (void)i; op('S'); }
 static inline void gpio_ll_set_input_signal_from(gpio_dev_t *hw, uint32_t s, bool m) { (void)hw; (void)s; (void)m; op('G'); }
 /* 'j' when the pad already left the GPIO function: an input is made readable before that. */

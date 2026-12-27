@@ -120,8 +120,8 @@ owner fixed. All are static placements or lifetimes, so [ADR 003](003-allocation
    16384 B to 7680 B plus a 20 B header, and all of it leaves DRAM `.bss` (`_heap_start` drops by
    about 16 KB). The header (magic, layout version, capacity, a check word over those, and the
    write position) is validated once per boot by `klog_ring.c`, a pure unit tested on the host:
-   a valid header keeps the ring (so `klog` after a warm or panic reboot still shows the previous
-   boot, behind one `--- ring kept from previous boot ---` line), anything else resets it. RTC
+   a valid header keeps the ring (so the lines of the previous boot survive a warm or panic reboot,
+   in `/sys/fs/pstore/console-ramoops-0`), anything else resets it. RTC
    FAST is not used: it is already given to the heap.
 2. **The supervisor stack is measured before it is cut.** `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE`
    (default 7168 since the 2026-12-16 board run: worst peak 3676 B + 3072 B, rounded up to 1024; was 24576) and a `supervisor stack peak <used> of <total> B` line in klog.

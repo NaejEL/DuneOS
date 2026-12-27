@@ -12,8 +12,13 @@ change ([release process](docs/dev/release.md)).
 - The daemons take their Linux names and configuration files: `logd` is `syslogd`, `wifi_daemon` is `wpa_supplicant`, `telnet_shell` is `telnetd`. No alias.
 - `/tmp/state` is `/run`.
 - `gpio` is `gpioinfo`, `gpioget` and `gpioset`; `i2c` is `i2cget`, `i2cset`, `i2ctransfer` and `i2c_watch`; `battery` and `run` are gone.
-- `klog` is `dmesg`. No alias.
+- `klog` is `dmesg`, with Linux's lines and `-l`, `-r`, `-t`, `-w`, `-x`. No alias. It shows this start only; the previous one's log is `/sys/fs/pstore/console-ramoops-0`.
 - `service NAME start|stop|restart|status` and `service --status-all` replace `services`, `start`, `stop` and `restart`. No alias.
+- `/dev/uart0` and `/dev/uart1` are `/dev/ttyS0` and `/dev/ttyS1`. No alias.
+- An app the kernel ends reports 128 plus the signal, as on Linux: 139, 132, 136, 134 or 137, no longer 125 to 127.
+- `/tmp` and `/run` have real directories: `mkdir` before you write inside one.
+- `/sd/autoboot` is no longer read.
+- `sd` is gone: `lsblk` lists the disks, `mount`, `umount` and `mkfs.vfat` do the rest. `df` and `mount` name the devices.
 - SPI is Linux's spidev: `/dev/spidev<B>.<C>` replaces `/dev/spi-N` and its ioctls.
 - `telnetd` asks for a login, and refuses every session until a password is set.
 - The T-Embed's system image is 2 MiB: flash the kernel, then the system image.
@@ -32,6 +37,7 @@ change ([release process](docs/dev/release.md)).
 - `subghz`: read, record and replay, with Flipper's files.
 - `nfc`: write a saved dump to a magic card.
 - `bala`: a self-balancing robot on the M5Bala base.
+- An app's thread can ask for its priority and core.
 - Addressable LEDs, with a colour library; the T-Embed's ring follows the encoder.
 - `/dev/klog` accepts writes, as Linux's `/dev/kmsg`.
 - One data directory per app, `share/<app>/`.
@@ -48,9 +54,11 @@ change ([release process](docs/dev/release.md)).
 ### Changed
 
 - ESP-IDF 6.1.1.
-- GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
+- lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
+- GPIO, UART, I2C, PWM, ADC, the rotary encoder, infrared, LED strips and sound no longer go through ESP-IDF's drivers.
 - SPI and the SD card have drivers of our own on the ESP32 and the ESP32-S3: a slow card no longer keeps a core busy, and a write cut half way is sent again.
 - USB on the ESP32-S3 and the ESP32-P4 no longer goes through Espressif's components, and an ESP32-S3 board whose USB start crashes twice in a row comes back once as USB-Serial/JTAG, for `esptool`.
+- Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
 - The shell over USB-Serial/JTAG loses no pasted byte: the PC waits while the board is busy.
 - The SD card's file system, the console and ESP-IDF's log no longer go through ESP-IDF's components; its warnings and errors show in `dmesg`. On a board whose console is a UART, the text of a kernel panic is printed there as well. The ESP32-P4 keeps `dmesg` over a warm reset, with the cause of the panic that led to it.
 - WiFi gives its memory back when the last user leaves.
@@ -60,10 +68,15 @@ change ([release process](docs/dev/release.md)).
 - Logs go to the SD card, never to the internal flash.
 - Stopping an app never cuts a kernel call that holds a lock.
 - Ctrl-C stops any command, a pipeline or a loop on every serial console.
+- Ctrl-C between two commands, two stages of a pipeline or two passes of a loop is no longer lost: the line ends and `$?` is 130.
 - The clock sits in the middle of the status bar.
 
 ### Fixed
 
+- An I2C device that does not answer holds the bus for a few milliseconds, not 50.
+- `battery_daemon` asks a gauge that does not answer less and less often.
+- `tail -f` carries on when the file is truncated.
+- `bala` stands with no settings file, and lets the wheels go when a sensor reading is missing and stays where it is moved.
 - An app started at the moment another one ended could lose its stack and crash the board.
 - A write the SD card refused is reported as an error.
 - An SD card left in the middle of a transfer by a reset is recovered.
@@ -71,14 +84,20 @@ change ([release process](docs/dev/release.md)).
 - A task waiting for a mutex held on the other core is no longer kept waiting.
 - The Guition's USB works after a cold start.
 - `dbt flash kernel --usb` and `dbt system flash --usb` reach a board that is in its ROM download mode.
+- Two tasks that read one socket at the same time take turns; they corrupted the kernel's memory.
 - A refused connection answers `ECONNREFUSED`.
 - `wpa_cli select_network` works on a board already connected.
+- A path with `../` in it works for every command, and `sha256sum` reads its input.
 - A 64-byte command line no longer waits for the next key.
 - `ledbench` and `radar` no longer reset the board; `tetris` draws on the T-Embed.
 
 ### Removed
 
 - `ir_read`, `ir_remote`, `nfc_read`, `subghz_replay`, `subghz_scan` and `btn_gpio`.
+
+## [0.23.0]
+
+Kernel ABI 23. The entries are under Unreleased until the release is cut.
 
 ## [0.22.0]
 
