@@ -258,7 +258,10 @@ def _target(tmp_path):
 def _flash_kernel(monkeypatch, tmp_path, argv, rec=None):
     build = tmp_path / "build-m5stack-cardputer"
     build.mkdir()
-    (build / "flash_args").write_text("0x0 bootloader.bin\n")
+    (build / "flash_args").write_text("0x0 bootloader.bin\n0x10000 duneos.bin\n")
+    for name in ("bootloader.bin", "duneos.bin"):
+        (build / name).write_bytes(b"x")
+    (build / "duneos_last_board.stamp").write_text("m5stack-cardputer")
     (build / "flasher_args.json").write_text(
         json.dumps({"extra_esptool_args": {"chip": "esp32s3"}}))
     monkeypatch.setattr(kernel, "DUNEOS_ROOT", tmp_path)

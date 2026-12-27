@@ -5,9 +5,9 @@ Dispatches to the active board's toolchain plugin so that a future RP2040
 board (pico-sdk plugin) works without changing this file.
 """
 import functools
-import hashlib
 import os
 import sys
+import time
 from pathlib import Path
 
 from . import board_reset, cachecheck, ctorcheck, isacheck, serial_ports
@@ -185,12 +185,13 @@ def _load_sram_image(args, plugin, board: str, console) -> None:
         sys.exit(f"ERROR: image load failed (exit {rc})")
 
 
-@_overlay_env
-def _image_digest(build_dir: Path) -> str | None:
+def _describe_image(plugin, build_dir: Path) -> str:
     image = build_dir / "duneos.bin"
-    return hashlib.sha256(image.read_bytes()).hexdigest() if image.exists() else None
+    built = time.strftime("%Y-%m-%d %H:%M", time.localtime(image.stat().st_mtime))
+    return f"{plugin.image_kernel_version(image) or 'no version'}, {image.stat().st_size} bytes, built {built}"
 
 
+@_overlay_env
 def cmd_flash_kernel(args) -> None:
     """Build and/or flash the DuneOS kernel."""
     try:
@@ -328,6 +329,10 @@ def cmd_flash_kernel(args) -> None:
         enforce_sdkconfig(board, sdkconfig)
 
     # 4. Build
+    if flash_only and uses_sdkconfig:
+        problem = getattr(plugin, "built_image_problem", lambda *a: "")(build_dir, board)
+        if problem:
+            sys.exit(f"ERROR: {problem}")
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
         build_kwargs = ({"conformance": conformance}
@@ -360,17 +365,14 @@ def cmd_flash_kernel(args) -> None:
             print(f"  {note}")
         _msg(console, f"\n[bold]Flashing kernel to [cyan]{port}[/cyan]…[/bold]",
                       f"\nFlashing kernel to {port}…")
-        before = _image_digest(build_dir)
-        rc = plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args(),
-                                 sdkconfig=sdkconfig)
+        reset = resolved.reset_args()
+        if flash_only:
+            print(f"  Image: {_describe_image(plugin, build_dir)}")
+            # With resets the plugin writes the files itself, and never builds.
+            reset = reset or getattr(plugin, "built_image_resets", lambda *a: [])(build_dir)
+        rc = plugin.flash_kernel(build_dir, port, 460800, reset, sdkconfig=sdkconfig)
         if rc != 0:
             sys.exit(f"ERROR: kernel flash failed (exit {rc})")
-        # idf.py configures and builds before it flashes, --flash-only or not.
-        if flash_only and _image_digest(build_dir) != before:
-            _msg(console, "[bold yellow]WARNING: the image was built again before the flash: a source, or a "
-                          "DUNEOS_* variable of the environment, is not what it was at the last build.[/bold yellow]",
-                 "WARNING: the image was built again before the flash: a source, or a DUNEOS_* variable of the "
-                 "environment, is not what it was at the last build.")
         _msg(console, "[bold green]✓ Kernel flashed![/bold green]",
                       "✓ Kernel flashed!")
 
