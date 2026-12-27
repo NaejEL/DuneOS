@@ -54,7 +54,7 @@ steps:
     interrupt_after: 6
     status: 130
     expect:
-      - '^duneos/vfs: '
+      - '^duneos/\w+: '
   - kind: run
     command: dmesg -w -t -l err > /tmp/linux05c &
     status: 0

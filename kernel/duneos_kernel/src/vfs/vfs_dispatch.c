@@ -203,7 +203,7 @@ static void rootdir_snapshot(rootdir_t *r, const duneos_vfs_mounts_t *mounts)
     if (count > DUNEOS_VFS_MOUNT_MAX) count = DUNEOS_VFS_MOUNT_MAX;
     for (int i = 0; i < count; i++) {
         const char *name = root_child(&mounts->m[i]);
-        if (!name) continue;
+        if (!name || !duneos_vfs_mount_live(&mounts->m[i])) continue;
         bool dup = false;
         for (int j = 0; j < r->count; j++)
             if (strcmp(r->names[j], name) == 0) dup = true;
