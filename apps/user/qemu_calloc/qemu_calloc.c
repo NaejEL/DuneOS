@@ -24,7 +24,7 @@
  *
  * Like qemu_smoke, this app drains /dev/kmsg to its stdout: klog.c forwards
  * only level 'E' to ESP_LOG, so the boot lines the bench asserts on reach the
- * emulated UART no other way. Its own verdict goes to /dev/uart0 as well as
+ * emulated UART no other way. Its own verdict goes to /dev/ttyS0 as well as
  * stdout, so it survives a supervisor-launched app's fd 1 pointing elsewhere.
  */
 
@@ -69,7 +69,7 @@ static void emit(const char *s)
 
 static void emit_uart(const char *s)
 {
-    int fd = open("/dev/uart0", O_WRONLY);
+    int fd = open("/dev/ttyS0", O_WRONLY);
     if (fd < 0) return;
     write(fd, s, strlen(s));
     close(fd);

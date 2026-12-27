@@ -298,7 +298,7 @@ steps:
     status: 0
     timeout: 60
   - kind: run
-    command: sd info
+    command: lsblk -f
     status: 0
   - kind: run
     command: mount

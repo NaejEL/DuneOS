@@ -114,7 +114,7 @@ static const int8_t k_uart_pins[] = { 2, 1 };
 static const int8_t k_aux_pins[]  = { 7 };
 
 static const pinmux_fn_t k_uart = {
-    .node = "uart1", .group = 0, .observable = false,
+    .node = "ttyS1", .group = 0, .observable = false,
     .npins = 2, .pins = k_uart_pins, .hw_init = uart_init, .hw_deinit = uart_deinit,
 };
 static const pinmux_fn_t k_i2c = {
@@ -184,7 +184,7 @@ static void test_other_function_is_refused_with_one_log_then_opens_after_release
     CHECK_INT(g_nlog, 1);
     CHECK(strstr(g_log[0], "grove") != NULL);
     CHECK(strstr(g_log[0], "i2c-0") != NULL);
-    CHECK(strstr(g_log[0], "uart1") != NULL);
+    CHECK(strstr(g_log[0], "ttyS1") != NULL);
     CHECK_INT(s_i2c_init, 0);
     CHECK_INT(s_uart_deinit, 0);
     CHECK_INT(g_nrel, 0);
@@ -301,7 +301,7 @@ static void test_observer_and_uart_refuse_each_other(void)
     pinmux_open(&k_uart);
     CHECK_INT(pinmux_observe_begin(0, "logic0"), -EBUSY);
     CHECK_INT(g_nlog, 1);
-    CHECK(strstr(g_log[0], "uart1") != NULL);
+    CHECK(strstr(g_log[0], "ttyS1") != NULL);
     CHECK(strstr(g_log[0], "logic0") != NULL);
     pinmux_close(&k_uart);
 
@@ -530,9 +530,9 @@ static void test_refusal_during_another_init_names_the_function_being_initialise
 
     CHECK_INT(pinmux_open(&k_i2c), -EBUSY);
     CHECK_INT(g_nlog, 1);
-    CHECK(strstr(g_log[0], "held by uart1") != NULL);
+    CHECK(strstr(g_log[0], "held by ttyS1") != NULL);
     CHECK_INT(pinmux_observe_begin(0, "logic0"), -EBUSY);
-    CHECK(strstr(g_log[1], "held by uart1") != NULL);
+    CHECK(strstr(g_log[1], "held by ttyS1") != NULL);
 
     g_hold_init = 0;
     pthread_join(t, NULL);

@@ -88,14 +88,11 @@ status 0 has handed its data to the card; `umount /sd` then `mount /sd` and a re
 To check that data really reached the card, run `umount /sd` then `mount /sd` and read the file
 again: the card is unmounted and mounted again, so the read comes from the card and not from memory.
 
-[`sd info`](../../apps/system/bin/sd/README.md) helps to name a bad card:
+Two commands help to name a bad card:
 
-- `protect` says `permanent write protect (CSD)` or `temporary write protect (CSD)` when the card
-  itself refuses writes, and `none` otherwise. `none set (write protect groups are enabled)` means
-  the card has no write protect switch set but supports locking groups of sectors, which is normal
-  on small cards; on its own it does not mean a group is locked.
-- `writes` says `failed since mount` once a write was refused or its status was bad since the card
-  was mounted. The kernel log (`dmesg`) then holds one `SD write failed` line with the card's status.
+- [`lsblk`](../../apps/system/bin/lsblk/README.md) shows 1 under `RO` when the card itself refuses writes.
+- `dmesg | grep "SD write"` shows one `SD write failed` line, with the card's status, once a write was refused
+  or went wrong since the card was mounted.
 
 A card that is not write protected, whose writes do not fail and whose data does not come back after
 a remount has silently dropped its writes: replace it.
@@ -117,4 +114,4 @@ or Settings does not start.
 | [`umount /sd`](../../apps/system/bin/umount/README.md) | Eject: release the card so it can be pulled out |
 | [`mount /sd`](../../apps/system/bin/mount/README.md) | Remount: use it again |
 | [`mkfs.vfat /dev/mmcblk0p1`](../../apps/system/bin/mkfs.vfat/README.md) | Format: erase everything |
-| [`sd info`](../../apps/system/bin/sd/README.md) | Show the state of the card |
+| [`lsblk -f`](../../apps/system/bin/lsblk/README.md) | Show the card, its label and the space left |

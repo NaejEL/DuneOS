@@ -39,7 +39,7 @@ steps:
     expect:
       - '^\d{1,4}$'
   - kind: run
-    command: sleep 12 > /dev/uart1 &
+    command: sleep 12 > /dev/ttyS1 &
   - kind: run
     command: cat $D/in_voltage0_raw
     status: 1

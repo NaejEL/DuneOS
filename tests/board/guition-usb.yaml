@@ -4,7 +4,7 @@
 # orchestrator beside this script, and its figures go in the spec.
 # Needs the sysbin of `guition-jc4880p443c-default` and a card in the slot. It never plays a sound
 # and never touches the high-speed connector.
-description: The shell on the one connector, the card used by the board, /dev/uart1 free of the USB pad, and a clean klog over three reboots.
+description: The shell on the one connector, the card used by the board, /dev/ttyS1 free of the USB pad, and a clean klog over three reboots.
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -62,10 +62,10 @@ steps:
       - '^0123456789012345678901234567890123456789012345678901234567$'
   # R6: the USB-Serial/JTAG pad is mapped to GPIO26/27 in this mode and must be off: the port opens and takes a write.
   - kind: run
-    command: ls /dev/uart1
+    command: ls /dev/ttyS1
     status: 0
   - kind: run
-    command: echo uart1-ok > /dev/uart1
+    command: echo uart1-ok > /dev/ttyS1
     status: 0
   - kind: klog
     alerts: none

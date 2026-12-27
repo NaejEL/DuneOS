@@ -16,31 +16,35 @@
 
 #define BALA_NX  5
 
-/* The dead-zone lift in units of the modelled dead zone: tuned in test_bala_sim over the
- * +-50% dead-zone box (a lift well above the nominal costs little chatter, a lift below
- * the real dead zone leaves a hunting band). */
-#define BALA_DZ_FACTOR        1.92f
-#define BALA_DZ_FACTOR_MILLI  1920
+/* The dead-zone lift in units of the modelled dead zone, found on the robot. */
+#define BALA_DZ_FACTOR        1.2f
+#define BALA_DZ_FACTOR_MILLI  1200
 
+/*
+ * Each field is measured (a person measured the robot), documented (a manufacturer's page), fitted to recordings, or
+ * assumed. Only ratios of masses, inertias and torques enter the gains (DEVELOPING.md).
+ */
 typedef struct {
     /* body: the Core and the base without the wheels */
-    float m_body;       /* kg    assumed: Core 0.15 kg + base and battery, M5Stack's published weights */
-    float l_com;        /* m     assumed: centre of mass above the axle, half the stack height */
-    float i_body;       /* kg m2 assumed: a 0.04 m radius of gyration about the centre of mass */
+    float m_body;       /* documented: 0.155 kg in all, one sixth of it the wheels (assumed) */
+    float l_com;        /* assumed: height of the centre of mass above the axle */
+    float i_body;       /* fitted: about the centre of mass, from falls with the motors off */
     /* wheels, both together */
-    float m_wheels;     /* kg    assumed: two 65 mm wheels */
-    float i_wheels;     /* kg m2 assumed: wheels plus the gearbox's reflected rotor inertia */
-    float r_wheel;      /* m     assumed: 65 mm wheel diameter */
+    float m_wheels;     /* assumed: one sixth of the mass */
+    float i_wheels;     /* assumed: two solid wheels, without the rotors */
+    float i_rotor;      /* fitted: the motors' rotors seen at the wheel; they turn with the wheel relative to the body */
+    float r_wheel;      /* measured */
     /* drive, both motors together, at full command */
-    float t_stall;      /* N m   assumed: N20 gear motors on a 2S pack, stall at the wheels */
-    float w_noload;     /* rad/s assumed: about 190 rpm at the wheels, unloaded */
-    float counts_rev;   /* counts per wheel revolution, assumed: a 12-count encoder behind a 1:~170 gear */
+    float t_stall;      /* fitted, on the body hung by its wheels */
+    float w_noload;     /* fitted: the linear equivalent of the drag at the speeds of a balancing robot */
+    float w_top;        /* fitted: the free wheel's speed at full command, behind the speed cap and the runaway rule */
+    float counts_rev;   /* measured: encoder counts a turn */
     /* dead zone of the drive, in command units */
-    float dz;           /* assumed: the base does not turn below PWM ~30/255 */
-    float dz_w;         /* assumed: ramp width of the continuous compensation, chosen in test_bala_sim */
+    float dz;           /* fitted */
+    float dz_w;         /* assumed: width of the compensation's ramp */
     /* yaw */
-    float track;        /* m     assumed: the wheels' distance apart */
-    float yaw_tau;      /* s     assumed: first-order lag of the yaw rate behind the wheel difference */
+    float track;        /* measured: wheel centre to wheel centre */
+    float yaw_tau;      /* assumed: lag of the yaw rate behind the wheel difference */
 } bala_model_t;
 
 typedef struct { float q_p, q_v, q_th, q_w, r; } bala_weights_t;
