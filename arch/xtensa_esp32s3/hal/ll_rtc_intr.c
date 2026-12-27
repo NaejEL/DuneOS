@@ -14,6 +14,7 @@ osal_spinlock_t rtc_spinlock = OSAL_SPINLOCK_INIT;
 #if SOC_LP_PERIPH_SHARE_INTERRUPT
 
 #include "esp_private/rtc_ctrl.h"
+#include "soc/interrupts.h"
 #include "soc/rtc_cntl_reg.h"
 #include "soc/soc.h"
 
