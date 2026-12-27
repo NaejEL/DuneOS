@@ -182,7 +182,7 @@ NEEDS = {
     "sh": {"psram"}, "edit": {"display", "input_events"}, "companion": {"companion"},
     "usbmode": {"usb_cdc"}, "evtest": {"input_events"},
     "iw": {"wifi"}, "wpa_cli": {"wifi"}, "ping": {"net"}, "i2cget": {"i2c"},
-    "i2cset": {"i2c"}, "i2ctransfer": {"i2c"}, "i2c_watch": {"i2c"}, "i2cdetect": {"i2c"}, "shot": {"screen"}, "sd": {"sd_card"}, "umount": {"sd_card"},
+    "i2cset": {"i2c"}, "i2ctransfer": {"i2c"}, "i2c_watch": {"i2c"}, "i2cdetect": {"i2c"}, "shot": {"screen"}, "umount": {"sd_card"},
     "mkfs.vfat": {"sd_card"}, "power": {"wake_pin"},
 }
 

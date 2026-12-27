@@ -27,7 +27,7 @@
 #include <duneos/charger.h>
 #include <duneos/dlog.h>
 
-#define SAMPLE_PERIOD_MS  2000
+#include "sample_period.h"
 
 extern int  usleep(unsigned int useconds);
 extern void duneos_exit(int code);
@@ -65,10 +65,12 @@ void app_main(void)
     }
 #endif
 
+    unsigned period = SAMPLE_PERIOD_MS;
     for (;;) {
         battery_info_t info;
         memset(&info, 0, sizeof(info));
-        if (battery_read(h, &info) == 0) {
+        int ok = battery_read(h, &info) == 0;
+        if (ok) {
             /* Let the charger overrule the gauge on the charge phase. The
              * gauge's DSG/FC bits answer "is current flowing out" and "did I
              * detect termination"; the charger answers "am I filling it, and
@@ -89,6 +91,7 @@ void app_main(void)
             }
             battery_sys_write(&info);
         }
-        usleep(SAMPLE_PERIOD_MS * 1000);
+        period = sample_period_next(period, ok);
+        usleep(period * 1000);
     }
 }

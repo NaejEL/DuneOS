@@ -61,9 +61,9 @@ if(CONFIG_DUNEOS_DRV_COMPANION AND CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
 endif()
 
 
-if(CONFIG_DUNEOS_DRV_SPI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi.c")
-endif()
+# hal_spi.c drives the DMA of the ESP32 and the ESP32-S3; the C3 and the P4 keep ESP-IDF's driver.
+# Unguarded: the SD card uses it on a board that declares no raw bus.
+list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi_idf.c")
 
 # /dev/dsp over the I2S peripheral (ADR 049), on the LL headers and ll_gdma.c, as on the S3.
 # HAL-LL-01 comparison builds, never a shipped image: DUNEOS_HAL_PERIPH_BACKEND=idf in the environment of
@@ -242,10 +242,9 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_uart        # hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal_gpio.c (hal/gpio_ll.h, hal/rtc_io_ll.h)
     esp_hal_i2c         # hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
-    esp_driver_spi      # hal_spi.c
+    esp_driver_spi      # hal_spi_idf.c
     esp_partition       # hal_flash.c
-    esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c (SPI SD)
-    esp_driver_sdmmc    # kernel/duneos_kernel/src/vfs.c (SDMMC SD, boards that declare it)
+    esp_driver_sdmmc    # kernel/duneos_kernel/src/drivers/storage/sd_slot_sdmmc.c (boards that declare it)
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc_idf.c
     esp_timer           # hal_time.c

@@ -119,7 +119,7 @@ single-bus and names `/dev/i2c-0` literally).
 
 | Section | Key fields |
 | --- | --- |
-| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`, `pin_group`. Exposed as `/dev/uartN`. `default_baud` is the rate the port boots at; a program changes it at run time with `tcsetattr` and the change lasts until reboot, except on a port in a pin group, which returns to `default_baud` at each fresh open. |
+| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`, `pin_group`. Exposed as `/dev/ttySN`. `default_baud` is the rate the port boots at; a program changes it at run time with `tcsetattr` and the change lasts until reboot, except on a port in a pin group, which returns to `default_baud` at each fresh open. |
 | `i2c` | `id`, `sda_pin`, `scl_pin`, `freq_hz`, `pin_group`. Enables `CONFIG_DUNEOS_DRV_I2C`. |
 | `spi` | `id` (2=SPI2_HOST, 3=SPI3_HOST), `mosi_pin`, `miso_pin`, `clk_pin`, `cs_pin`, `max_freq_hz`, `role`. `role: raw` makes the bus available to userspace drivers: each device the board declares on it with a chip-select (`lora:` with `spi_id` and `cs_pin`, and a `display:` the kernel does not drive) becomes one node, `/dev/spidev<B>.<C>`, where `B` counts the raw buses from 1 in declaration order and `C` ranks the devices on that bus by ascending chip-select. Two devices on one chip-select are refused. A raw bus with no declared device gets no node. `role: master` is kernel-internal (e.g. the SD card). |
 
@@ -138,7 +138,7 @@ i2c:
   - { id: 0, sda_pin: 2, scl_pin: 1, freq_hz: 400000, pin_group: grove }
 ```
 
-Both nodes, `/dev/uart1` and `/dev/i2c-0`, exist from boot, and neither takes the pins until an app opens it. The first open sets the pins up with the baud rate or frequency from the board file; the last close hands them back, as inputs with `idle_pull`. While one function is open, an open of the other fails with `EBUSY` and one line in `klog` names the group, the node asked for and the node that holds it. Several opens of the same node, from one app or several, share it. Killing an app closes what it opened, so a kill frees the port. A UART opened again starts with the board file's settings, not the ones the last user set with `tcsetattr`.
+Both nodes, `/dev/ttyS1` and `/dev/i2c-0`, exist from boot, and neither takes the pins until an app opens it. The first open sets the pins up with the baud rate or frequency from the board file; the last close hands them back, as inputs with `idle_pull`. While one function is open, an open of the other fails with `EBUSY` and one line in `klog` names the group, the node asked for and the node that holds it. Several opens of the same node, from one app or several, share it. Killing an app closes what it opened, so a kill frees the port. A UART opened again starts with the board file's settings, not the ones the last user set with `tcsetattr`.
 
 `/dev/logic0`, the bus sniffer, may look at a group beside its I2C function: the pull-up it puts on a channel matches an idle I2C line. Beside the UART it is refused, both ways, because the pull-up would cut the UART's TX.
 

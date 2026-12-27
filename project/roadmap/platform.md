@@ -65,7 +65,7 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 **Remaining hardware DHI migrations** (the only ones still on `driver/spi_master.h` after Phase 24a):
 
-- [ ] **`vfs.c` SD init**: replace `driver/spi_master.h` + `driver/gpio.h` (the SD card's SPI bus init) with `hal_spi.h` + `hal_gpio.h` — the implementations already exist, migration only.
+- [x] **`vfs.c` SD init**: the SD card on SPI is `sd_slot_spi.c`, on `hal_spi.h` and `hal_gpio.h`; `vfs.c` names no bus.
 - [ ] **`display/st7789_hw.c/.h`**: replace `driver/spi_master.h` with `hal_spi.h` — `spi_device_handle_t` types encapsulated in the implementation, the public header purged of `esp_err.h`.
 
 **Network architecture** — frozen by [ADR 013](../../docs/adr/013-network-architecture.md): POSIX sockets + upstream lwIP on every target (addendum 2026-12-27) + a per-medium HAL (`hal_wifi.h` ≠ `hal_eth.h`) + lwIP's `struct netif` directly as the registry. No `duneos_netif_t` wrapper. No `esp_netif`.
@@ -150,7 +150,7 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 
 - [~] **PORT-P4-01, the Guition JC4880P443C headless slice** (spec; the vendor spells it P443C, early press P433C). Delivered: `boards/guition-jc4880p443c`, bspgen `psram_type: hex` and `chip_rev_min`, the P4 kernel and `buildall`, two devkits in CI. Board run 2026-12-18 (§6): R1-R3, R5-R7 passed, R4 not met (no SD). It fixed `.sdata`/`.sbss` in RISC-V apps (`-msmall-data-limit=0`) and set `main_task_stack: 5120`. Opened before the Xtensa milestone closed (owner).
 - [~] **PORT-P4-02, SD card on the Guition over SDMMC slot 0, 4-bit** (spec): `sd_card: {interface: sdmmc, ...}` in bspgen (P4, LDO 4 at 3.3 V), the legacy SDMMC host in `vfs.c` behind the board's `DUNEOS_SD_SDMMC`, every command under the SD lock and `sd/xfer`, slot rebuilt per card, dead mount replaced on remount. SPI path and Xtensa unchanged. Hot-pull run open (§6).
-- [ ] **hal_sd.h**: the SD host (SPI and SDMMC) sits in `vfs.c` as direct ESP-IDF use; a port outside ESP-IDF (Phase 29) needs it behind a HAL interface.
+- [~] **The SD host behind an interface**: `duneos/sd_slot.h`. A card on SPI has a protocol of our own (`sd_card.c`, `sd_spi.c`) and works on any chip with a `hal_spi.h`. Left: a `duneos_sd_host_t` for an SDMMC controller, to replace ESP-IDF's under the Guition's slot.
 - [~] **PORT-P4-05** (spec): Guition WiFi, board run passed.
 - [~] **PORT-P4-09** (spec): Guition audio, headless board run passed 2026-12-19; owner listening checks H1-H3 pending (§6).
 - [~] **PORT-P4-10, companion firmware, Guition C6 first** (spec, [ADR 076](../../docs/adr/076-companion-firmware.md)): `companions:`, `firmware/catalogue.yaml`, `/dev/companion<N>`, `companion`, `dbt companion`. Runs open (§6).
@@ -300,7 +300,7 @@ arch/arm_cortex_m/
 - [ ] **`arch/arm_cortex_m/arch.cmake`**: guard `DUNEOS_ARCH STREQUAL "arm_cortex_m"`. Includes `loader_reloc_arm.c`. Includes `hal/${DUNEOS_BOARD_SOC}/hal_sources.cmake`.
 - [ ] **`arch/arm_cortex_m/reloc/loader_reloc_arm.c`**: ARM Thumb-2 ELF relocations (`R_ARM_THM_CALL`, `R_ARM_ABS32`, `R_ARM_THM_MOVW_ABS_NC`, `R_ARM_THM_MOVT_ABS`). Shared by M0+/M4/M7.
 - [ ] **`arch/arm_cortex_m/hal/rp2040/hal_*.c`**: 6 RP2040 HAL files through the pico-sdk.
-- [ ] **Reroute the display driver off ESP-IDF peripherals (portability debt, found 2026-12-12)**: `kernel/duneos_kernel/src/drivers/display/st7789_hw.c` includes `driver/spi_master.h` + `driver/gpio.h` **directly** instead of going through `hal_spi.h`/`hal_gpio.h`, so it will not compile in standalone (non-ESP) mode even once the RP2040 HAL exists. It is the **only** kernel driver still binding an ESP-IDF *peripheral* API directly — every other driver reaches only `freertos/` (which the OSAL lifts out of the core in Phase 26) or the clean `hal_*.h` seam. Before the first non-ESP build: route its SPI transactions and CS/DC/reset GPIO through the HAL, or give it a per-SOC backend under `arch/*/hal/`. Tracks to [ADR 009](../../docs/adr/009-driver-boundary.md)'s kernel/arch driver boundary.
+- [x] **Reroute the display driver off ESP-IDF peripherals**: `st7789_hw.c` is on `hal_spi.h` and `hal_gpio.h`.
 - [ ] **`boards/rp2040-pico/board.yaml`**: `arch: arm_cortex_m`, `sdk: pico-sdk`, `soc: rp2040`.
 - [ ] **`boards/rp2040-pico-w/board.yaml`**: identical + a WiFi section (CYW43439 through pico_cyw43_arch in userspace). WiFi = the app opens `/dev/spi-1` and drives the CYW43 in userspace, not in the kernel.
 - [ ] **Bundled PicoLibc**: check that the PicoLibc from `third_party/` compiles for ARM Cortex-M0+ and provides coherent syscall stubs.

@@ -8,10 +8,10 @@ config DUNEOS_DRV_NULL
         (read returns infinite zeroes). Always safe to enable.
 
 config DUNEOS_DRV_UART
-    bool "UART0 serial device (/dev/uart0)"
+    bool "UART0 serial device (/dev/ttyS0)"
     default y
     help
-        Enable /dev/uart0 backed by the UART port defined in board_config.h.
+        Enable /dev/ttyS0 backed by the UART port defined in board_config.h.
         Installs the ESP-IDF UART driver and routes stdout through it.
 
 config DUNEOS_DRV_KLOG
@@ -503,7 +503,7 @@ config DUNEOS_DRV_USB_CDC
         Registers /dev/ttyGS0 (Linux's name for a device-side serial gadget) as a
         standard character device backed by the
         USB virtual serial port. Frees the physical UART for app use.
-        The shell can use /dev/ttyGS0 instead of /dev/uart0 for its console.
+        The shell can use /dev/ttyGS0 instead of /dev/ttyS0 for its console.
         NOTE: same USB-JTAG conflict as DUNEOS_DRV_USB_MSC applies.
 
 config DUNEOS_USB_COMMISSION

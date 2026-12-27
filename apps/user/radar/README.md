@@ -27,4 +27,4 @@ Demo mode feeds the screen test frames, so you can check the display without a s
 | **BUSY** | Another program holds the port. The app tries again every second. |
 | **DEMO** | You switched demo mode on, or the board has no sensor port. |
 
-When the port is missing the app says `radar: /dev/uart1 unavailable`, and starts in demo mode. The port runs at 256000 baud, the sensor's factory setting. The screen also prints `selftest FAIL` if the built-in check of the sensor's data format fails.
+When the port is missing the app says `radar: /dev/ttyS1 unavailable`, and starts in demo mode. The port runs at 256000 baud, the sensor's factory setting. The screen also prints `selftest FAIL` if the built-in check of the sensor's data format fails.

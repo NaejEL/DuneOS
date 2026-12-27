@@ -11,6 +11,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 KERNEL = "kernel/"
+SLOT = "kernel/duneos_kernel/src/drivers/storage/sd_slot_sdmmc.c"
+SLOT_SPI = "kernel/duneos_kernel/src/drivers/storage/sd_slot_spi.c"
 
 
 def _git(*args):
@@ -42,9 +44,9 @@ def _function_around(src, offset):
 
 def test_each_host_transaction_is_called_once_inside_a_liveness_section():
     sources = _kernel_sources()
-    for call in ("sdmmc_host_do_transaction(", "sdspi_host_do_transaction("):
+    for call in ("sdmmc_host_do_transaction(", "duneos_sd_spi_command("):
         hits = [(p, m.start()) for p, s in sources.items() for m in re.finditer(
-            r"(?<![\w])" + re.escape(call), s)]
+            r"(?<![\w])" + re.escape(call), s) if p in (SLOT, SLOT_SPI)]
         assert len(hits) == 1, (call, hits)
         path, off = hits[0]
         body = _function_around(sources[path], off)
@@ -65,52 +67,63 @@ def test_the_ldo_channel_is_never_released():
 
 
 def test_the_sd_code_never_names_the_chip():
-    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
+    sources = _kernel_sources()
+    vfs = "".join(sources[p] for p in ("kernel/duneos_kernel/src/vfs.c", SLOT, SLOT_SPI,
+                                       "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+                                       "kernel/duneos_kernel/src/drivers/storage/sd_spi.c"))
     for token in ("esp32p4", "ESP32P4", "CONFIG_IDF_TARGET_"):
         assert token not in vfs, token
 
 
 def test_the_sdmmc_host_is_chosen_by_the_generated_define():
-    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
-    assert re.search(r"#if\s+DUNEOS_SD_SDMMC\b", vfs)
-    assert "sdmmc_host_init_slot(" in vfs and "sdmmc_host_init()" in vfs
+    sources = _kernel_sources()
+    assert re.search(r"#if\s+defined\(DUNEOS_SD_SDMMC\)\s*&&\s*DUNEOS_SD_SDMMC\b", sources[SLOT])
+    assert re.search(r"#if DUNEOS_SD_SDMMC == 0\n", sources[SLOT_SPI])
+    assert "sdmmc_host_init_slot(" in sources[SLOT] and "sdmmc_host_init()" in sources[SLOT]
+
+
+def test_only_the_sdmmc_slot_calls_esp_idfs_card_code():
+    """The SPI boards run DuneOS's own card driver; ESP-IDF's stays behind the Guition's slot."""
+    used = {p for p, s in _kernel_sources().items()
+            if re.search(r"\b(?:sdmmc|sdspi|spi_bus|spi_device)_\w+\s*\(|sdmmc_cmd\.h|driver/s(?:pi|d)", s)}
+    assert used == {SLOT}
 
 
 def test_the_check_is_red_when_a_second_transaction_call_appears():
-    src = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
+    src = _kernel_sources()[SLOT]
     doubled = src + "\nvoid x(void)\n{\n    sdmmc_host_do_transaction(0, 0);\n}\n"
     assert len(re.findall(r"\bsdmmc_host_do_transaction\(", doubled)) == 2
 
 
 def test_the_sdmmc_slot_is_rebuilt_before_a_re_init_and_never_reset_in_place():
-    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
-    start = vfs.index("static esp_err_t sd_card_bring_up(")
-    body = vfs[start:vfs.index("\n}\n", start)]
-    assert re.search(r"if\s*\(s_sdmmc_slot_used\)\s*\{\s*err = sdmmc_host_deinit_slot\(", body)
-    assert body.index("sdmmc_host_deinit_slot(") < body.index("sd_sdmmc_host_ensure()") < body.index("sdmmc_card_init(")
+    slot = _kernel_sources()[SLOT]
+    start = slot.index("int duneos_sd_slot_open(")
+    body = slot[start:slot.index("\n}\n", start)]
+    assert re.search(r"if\s*\(s_slot_used\)\s*\{\s*err = sdmmc_host_deinit_slot\(", body)
+    assert body.index("sdmmc_host_deinit_slot(") < body.index("host_ensure()") < body.index("sdmmc_card_init(")
     assert "set_card_clk" not in body and "set_bus_width" not in body
-    assert len(re.findall(r"s_sdmmc_slot_used\s*=\s*true", vfs)) == 1
+    assert len(re.findall(r"s_slot_used\s*=\s*true", slot)) == 1
 
 
 def test_no_flag_remembers_a_controller_the_driver_may_have_deleted():
-    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
-    assert "s_sdmmc_host_up" not in vfs
-    start = vfs.index("sd_sdmmc_host_ensure(void)")
-    body = vfs[start:vfs.index("\n}\n", start)]
-    assert body.startswith("sd_sdmmc_host_ensure(void)\n{\n    if (s_sdmmc_up) return ESP_OK;")
-    assert re.search(r"err = sdmmc_host_init\(\);", body)
-    assert body.index("sdmmc_host_init()") < body.index("sdmmc_host_init_slot(")
+    slot = _kernel_sources()[SLOT]
+    start = slot.index("host_ensure(void)")
+    body = slot[start:slot.index("\n}\n", start)]
+    assert body.startswith("host_ensure(void)\n{\n    if (s_up) return ESP_OK;")
+    assert body.index("err = sdmmc_host_init();") < body.index("sdmmc_host_init_slot(")
 
 
 def test_an_sdmmc_probe_timeout_is_one_info_line_and_real_failures_stay_errors():
-    vfs = _kernel_sources()["kernel/duneos_kernel/src/vfs.c"]
-    start = vfs.index("static esp_err_t sd_card_bring_up(")
-    body = vfs[start:vfs.index("\n}\n", start)]
-    assert re.search(r"s_sd_no_card\s*=\s*\(err == ESP_ERR_TIMEOUT\)", body)
+    sources = _kernel_sources()
+    slot = sources[SLOT]
+    start = slot.index("int duneos_sd_slot_open(")
+    body = slot[start:slot.index("\n}\n", start)]
+    assert re.search(r"s_empty\s*=\s*\(err == ESP_ERR_TIMEOUT\)", body)
     assert 'esp_log_level_set("sdmmc_common", ESP_LOG_NONE)' in body
-    assert body.index("s_sd_no_card = ") < body.index('klog_e(TAG, "sdmmc_card_init failed')
-    assert re.search(r'if \(s_sd_no_card\)\s*klog_i\(TAG, "no SD card', vfs)
-    assert 'klog_e(TAG, "SD mount failed: %s"' in vfs
+    assert "if (!s_empty) klog_e(TAG, \"sdmmc_card_init failed" in body
+    vfs = sources["kernel/duneos_kernel/src/vfs.c"]
+    assert re.search(r'if \(duneos_sd_slot_empty\(\)\)\s*klog_i\(TAG, "no SD card', vfs)
+    assert 'if (!duneos_sd_slot_empty()) klog_e(TAG, "SD mount failed: %d"' in vfs
 
 
 def test_a_remount_replaces_a_mount_whose_card_stopped_answering():
@@ -119,11 +132,11 @@ def test_a_remount_replaces_a_mount_whose_card_stopped_answering():
     remount = vfs[vfs.index("int duneos_vfs_sd_remount(void)"):]
     remount = remount[:remount.index("\n}\n")]
     assert re.search(r"#if DUNEOS_SD_SDMMC\s*if \(s_sd_mounted && s_card && "
-                     r"sdmmc_get_status\(s_card\) != ESP_OK\)\s*sd_unmount_locked\(\);\s*#endif",
+                     r"s_card->status\(s_card\) != 0\)\s*sd_unmount_locked\(\);\s*#endif",
                      remount)
     gone = vfs[vfs.index("bool duneos_vfs_sd_card_gone(void)"):]
     assert vfs.rindex("#if DUNEOS_SD_SDMMC", 0, vfs.index("bool duneos_vfs_sd_card_gone(void)")) > 0
-    assert "sdmmc_get_status(s_card)" in gone[:gone.index("\n}\n")]
+    assert "s_card->status(s_card)" in gone[:gone.index("\n}\n")]
     ctl = sources["kernel/duneos_kernel/src/drivers/storage/drv_sdctl.c"]
     assert re.search(r"#if DUNEOS_SD_SDMMC\s*if \(op == SD_ADMIN_REMOUNT && st\.mounted && "
                      r"duneos_vfs_sd_card_gone\(\)\)\s*st\.mounted = false;\s*#endif", ctl)

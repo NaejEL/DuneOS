@@ -39,7 +39,7 @@ with the calling task's permissions.
    | `lirc<digits>` (IR-01; `lirc1` is the sub-GHz capture and, opened for writing, transmit, SUBGHZ-03/04, [ADR 071](071-subghz-raw-capture.md)) | GPIO |
    | `i2c-<digits>` | I2C |
    | `spidev<digits>.<digits>` (24.12; was `spi-<digits>`) | SPI |
-   | `uart<digits>`, `ttyUSB<digits>`, `usbserjtag` (Q4) | UART |
+   | `ttyS<digits>` (was `uart<digits>`), `ttyUSB<digits>`, `usbserjtag` (Q4) | UART |
    | `console`, `uart` (so `/dev/uart` and `/dev/uart/<anything>`), `secondary`, `cdcacm` (PERM-03) | UART |
    | `fb<digits>` | FB |
    | `backlight<digits>` (SETTINGS-04, [ADR 056](056-backlight-brightness.md)) | FB |
@@ -147,8 +147,8 @@ with the calling task's permissions.
   - `/dev/i2c-0` (I2C): `i2cscope`; `bqinfo`, `bqprov`, `battery_daemon`
     through `libbq27220.c`/`libbq25896.c` (`DUNEOS_BATTERY_I2C_DEV`,
     `DUNEOS_CHARGER_I2C_DEV`).
-  - `/dev/uart0` (UART): `uart_shell`, `uart_echo`, `qemu_smoke`,
-    `qemu_calloc`. `/dev/uart1` (UART): `radar` (`libld2450.c`).
+  - `/dev/ttyS0` (UART): `uart_shell`, `uart_echo`, `qemu_smoke`,
+    `qemu_calloc`. `/dev/ttyS1` (UART): `radar` (`libld2450.c`).
     `/dev/ttyUSB0` (UART, now `/dev/ttyGS0`): `usb_shell`. `/dev/usbserjtag` (UART):
     `jtag_shell`.
   - `/dev/fb0` (FB): `gfx.c:42`, every display app. On a board without the

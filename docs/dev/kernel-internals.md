@@ -26,7 +26,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here; the `duneos_vfs_*` functions return 0 or `-errno`. |
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
-| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
+| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp` and `/run`. 16 files and directories, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
 | `klog.c` | Ring logger behind `/dev/kmsg` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
@@ -241,15 +241,16 @@ task before unloading its code.
 - **Software WDT** — `wdt_timer_cb()` runs every 500 ms in the timer-daemon
   task (deliberately not on the supervisor, to keep it off the delayed-task
   list). A slot whose `wdt_timeout_ticks` elapsed since its last
-  `duneos_wdt_reset()` is killed with code `DUNEOS_EXIT_WDT`.
+  `duneos_wdt_reset()` is killed with status 137 (SIGKILL).
 - **Stack overflow** — the RTOS hook (`vApplicationStackOverflowHook()`, in
   `osal_freertos.c`) fires from tick ISR context on canary corruption and calls
   the supervisor's handler, registered through `osal_set_stack_overflow_handler`,
-  which posts `DUNEOS_EXIT_STACK_OVF`. A kernel task overflow (handler declines)
+  which posts status 139 (SIGSEGV). A kernel task overflow (handler declines)
   still aborts.
 - **CPU exception (Xtensa)** — `app_exception_handler()` is installed per-core
   for a set of fault causes. If the fault was in app task context it records the
-  cause/PC, redirects the frame to a landing pad and recovers; a kernel-context
+  cause/PC, redirects the frame to a landing pad and recovers, with the status Linux gives
+  (139, 132, 134 or 136); a kernel-context
   fault prints cause/PC/VADDR once and aborts (re-entry guarded, because
   `esp_system_abort()` itself raises an intercepted cause).
 
@@ -352,11 +353,10 @@ the hardware worst case and documented there: `DUNEOS_LIVENESS_SD_XFER_MS`
 
 Wrapped today:
 
-- `sd/xfer`, `sd_transaction_guarded` in `vfs.c`: installed as the SD host's
-  `do_transaction`, which the card copies at init, so every SD command is one
-  section. That covers FatFS, an app's `open`/`read`/`write` on `/sd`, the kernel's
-  own `/sd` accesses and the USB MSC sector callbacks (esp_tinyusb reads and
-  writes the same `sdmmc_card_t`).
+- `sd/xfer`, one SD command, in the slot's driver (`sd_slot_spi.c`,
+  `sd_slot_sdmmc.c`). Every access goes through it: FatFS, an app's
+  `open`/`read`/`write` on `/sd`, the kernel's own `/sd` accesses and the USB MSC
+  sector callbacks.
 - `cdc/tx`, `cdc_write` in `drv_usb_cdc.c`: the queue + flush, after the write
   mutex is taken.
 
@@ -378,19 +378,19 @@ window, so a bad `init.yaml` cannot loop forever and lock the user out.
 `klog.c` is a circular buffer: 7680 B in RTC SLOW memory (`RTC_NOINIT_ATTR`) on
 the ESP32-S3 and the plain ESP32, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for
 those two targets); 16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
-TWDT records, so the ring plus its 20 B header leave about 300 B free
+TWDT records, so the ring plus its 28 B header leave about 290 B free
 (`rtc_slow_seg` in the link map; the link fails if it does not fit). The ring
 left DRAM `.bss`, so the heap starts 16 KiB lower.
 
 The validation, append and read live in `klog_ring.c`, a pure unit the host
 tests (`tests/host/test_klog_ring.c`). The header holds a magic, a layout
-version, the capacity, a check word over those three, and the absolute write
-position (not covered by the check word, so a write torn by a panic never
-invalidates the ring). The first ring access of a boot validates the header,
-whichever API makes it: a valid one keeps the ring and writes one
-`--- ring kept from previous boot ---` line; a cold one (power-on garbage,
-another capacity or version) resets it. So `dmesg` after a warm or panic reboot
-still shows the lines from before. The QEMU GDB report reads
+version, the capacity, a check word over those three, the absolute write
+position, and where the lines of this boot and of the one before start (not covered by the check
+word, so a write torn by a panic never invalidates the ring). The first ring access of a boot validates
+the header, whichever API makes it: a valid one keeps the lines; a cold one (power-on garbage,
+another capacity or version) resets it. `/dev/kmsg` shows this boot only. What the previous one left is
+`/sys/fs/pstore/console-ramoops-0`, console text rendered from the ring as it is read; it exists until
+this boot has overwritten the last of those lines. The QEMU GDB report reads
 `s_klog_store.hdr.write_abs` and `s_klog_store.data`.
 
 Writes always succeed (overwrite
@@ -401,12 +401,12 @@ ring so a shell can read it without touching app stdout. A `read()` returns one 
 record, `pri,seq,ts_us,-;text`, followed by ` TAG=<tag>` on a second line of the
 same record when the line had a tag. `pri` is the syslog severity (error 3, warning 4,
 info 6, debug 7), `seq` counts the ring's lines, and `ts_us` is the monotonic time the line was
-written, kept for the last 64 lines of the boot (0 for an older line, one from a previous boot
-and ROM panic output). A buffer smaller than the record gets `EINVAL`; a reader that has
+written, a whole number of milliseconds: the ring keeps it in the line itself, `[L]<ms>[tag] text`. ROM
+panic output has none and takes that of the line before it. A buffer smaller than the record gets `EINVAL`; a reader that has
 caught up blocks until the next line, or gets `EAGAIN` when it opened the node with
-`O_NONBLOCK`, as on Linux; the `dmesg` command and the other in-tree readers open it non-blocking.
+`O_NONBLOCK`, as on Linux; only `dmesg -w` blocks, the other in-tree readers open it non-blocking.
 `lseek(0, SEEK_SET)` and `SEEK_DATA` go back to the oldest record, `SEEK_END` to the
-next one to be written. The `dmesg` command rebuilds the plain `[L][tag] text` lines.
+next one to be written.
 
 An app can also `write()` to `/dev/kmsg`: each write
 is one record. A leading `<N>` (0..7) sets the level (default info), the record
@@ -432,12 +432,13 @@ panic output survives the reboot the panic causes.
 
 ## tmpfs and devfs
 
-- **tmpfs** (`vfs_tmp.c`, mounted at `/tmp`) is a flat, RAM-backed, mutex-
-  guarded filesystem. Files are lists of 2 KiB chunks that grow on write
+- **tmpfs** (`vfs_tmp.c`, mounted at `/tmp` and `/run`) is a RAM-backed, mutex-
+  guarded filesystem of 16 entries, files and directories together, each holding its whole
+  path (under 64 characters), so a directory costs one entry and no other memory. Files are lists of 2 KiB chunks that grow on write
   without copying, refused with `ENOSPC` once a write would take the
   heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (except the first chunk of
-  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead); no
-  subdirectories, small limits (the MCU has no swap). It backs captured-app
+  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead);
+  small limits (the MCU has no swap). It backs captured-app
   stdout redirection among other things.
   `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`)
   cuts a file opened for writing back to `size`; the shell uses it to restore a

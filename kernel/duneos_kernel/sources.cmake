@@ -50,6 +50,10 @@ set(DUNEOS_KERNEL_SRCS
     "src/settime.c"
     "src/sd_admin.c"
     "src/sd_wake.c"
+    "src/drivers/storage/sd_card.c"
+    "src/drivers/storage/sd_spi.c"
+    "src/drivers/storage/sd_slot_spi.c"    # these two: one is empty, by the board's DUNEOS_SD_SDMMC
+    "src/drivers/storage/sd_slot_sdmmc.c"
     "src/drivers/storage/drv_sdctl.c"
     "src/drivers/display/drv_shot.c"
     "src/captured_state.c"
@@ -68,6 +72,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/stdout_relay.c"
     "src/stack_stash.c"
     "src/thread_reg.c"
+    "src/thread_place.c"
     "src/lazy_sync.c"
     "src/idle_guard.c"
     "src/idle_guard_point.c"

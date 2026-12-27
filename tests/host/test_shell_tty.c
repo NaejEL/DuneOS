@@ -11,7 +11,7 @@
 #else
 #define SHELL_FULL 1
 #endif
-#define SHELL_TTY "/dev/uart0"
+#define SHELL_TTY "/dev/ttyS0"
 #include <fcntl.h>
 #include <ftw.h>
 #include <stdarg.h>
@@ -141,6 +141,7 @@ static int pending_bytes(char *out, int cap)
 static int run_job(int ends_after)
 {
     char *argv[] = { (char *)"job", NULL };
+    s_sigint = 0;
     g_job_end_after = ends_after;
     return run_app_path("job", "/bin/job.dap", 1, argv, sink, NULL);
 }
@@ -183,7 +184,7 @@ static void test_a_ctrl_c_ends_the_wait_once(void)
 
     CHECK_INT(run_job(0), 130);
     CHECK_INT(g_kstops, 1);
-    CHECK_INT(g_nstops, 0);                 /* the kernel stopped it: the shell does not */
+    CHECK_INT(g_nstops, 1);                 /* asked again: it may have started after the key */
     CHECK_INT(count_str(g_con, "^C"), 1);
     CHECK_INT(s_sigint, 1);
 }
