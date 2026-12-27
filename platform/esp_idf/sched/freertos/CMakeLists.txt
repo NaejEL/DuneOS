@@ -17,6 +17,7 @@ idf_component_register(
     SRCS
         "boot_guard.c"
         "boot_guard_s3.c"
+        "chip_start_s3.c"
         "fault_record.c"
         "flash_stop.c"
         "libc.c"
@@ -57,8 +58,11 @@ idf_component_register(
         "${LX7}"
         "${S3}"
         "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos"
+        "$ENV{IDF_PATH}/components/esp_system/port/include"
+        "$ENV{IDF_PATH}/components/esp_system/port/include/private"
+        "$ENV{IDF_PATH}/components/bootloader_support/bootloader_flash/include"
     LDFRAGMENTS "linker.lf"
-    PRIV_REQUIRES esp_hal_systimer esp_psram log spi_flash
+    PRIV_REQUIRES bootloader_support esp_hal_systimer esp_mm esp_psram log spi_flash
 )
 idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
 

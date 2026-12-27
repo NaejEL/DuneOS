@@ -39,8 +39,12 @@ bool rtos_isr_level_ok(void);
 /* The scheduler's state is set up; any number of calls. */
 void rtos_ready(void);
 
-/* The first act of each core in start.c. */
+/* This core's vectors and interrupt stack; among the first acts of each. */
 void rtos_vectors_start(void);
+
+/* start.c, on each core, once the chip is set up: neither returns. */
+void start_cpu0(void);
+void start_cpu_other_cores(void);
 
 /* The end of the start (start.c), on each core: neither returns. */
 void rtos_start_core0(void);

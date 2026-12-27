@@ -1,5 +1,5 @@
 /*
- * start.c — from ESP-IDF's cpu_start.c, which leaves with .bss, the caches and the clocks ready, to the first task.
+ * start.c — from chip_start_s3.c, which leaves with .bss, the caches and the clocks ready, to the first task.
  * ESP-IDF collects its start functions with the linker, 45 in all, and runs those of the image by number. Here are the
  * ones this image needs, by name and in order.
  */
@@ -124,10 +124,12 @@ static void main_task(void *arg)
 
 static volatile bool s_core1_go;
 
-/* Core 0. The other core waits in ESP-IDF's code, without reading the flash, until startup_resume_other_cores(). */
+/* Core 0. The other one waits below, without reading the flash. */
 void start_cpu0(void)
 {
+#if CONFIG_SPIRAM
     rtos_vectors_start();
+#endif
     heap_caps_init();
     ESP_ERROR_CHECK(esp_timer_early_init());
     esp_libc_init();
@@ -143,7 +145,9 @@ void start_cpu0(void)
     extern void __libc_init_array(void);
     __libc_init_array();         /* reads the reset cause, for the next line */
     boot_guard_start();
-    startup_resume_other_cores();
+#if CONFIG_SPIRAM
+    startup_resume_other_cores();      /* ESP-IDF's cpu_start.c holds core 1 until then */
+#endif
 
     ESP_ERROR_CHECK(psa_crypto_init == NULL || psa_crypto_init() == 0 ? ESP_OK : ESP_FAIL);
     sleep_pads_start();
@@ -165,7 +169,9 @@ void IRAM_ATTR start_cpu_other_cores(void)
 {
     while (!s_core1_go || port_xSchedulerRunning[0] == 0u) {
     }
+#if CONFIG_SPIRAM
     rtos_vectors_start();
+#endif
     core_interrupts();
     rtos_start_core1();
 }
