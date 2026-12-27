@@ -764,6 +764,7 @@ static int duneos_open(const char *path, int flags, ...)
         return -1;
     }
     if (fd >= 0) duneos_supervisor_track_fd(fd);
+    if (fd >= 0 && path == child_args) unlink(path);    /* read once: it goes with this fd */
     duneos_supervisor_io_leave();
     errno = oe;
     return fd;

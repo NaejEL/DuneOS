@@ -30,7 +30,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 
-#define TMPFS_MAX_FILES  16
+#define TMPFS_MAX_FILES  16     /* entries with a place of their own; the others come from the heap */
 #define TMPFS_MAX_FDS    16
 #define TMPFS_NAME_MAX   64
 
@@ -43,7 +43,16 @@ typedef struct {
     tmpfs_file_t file;
     bool     used;
     bool     dir;
+    bool     gone;      /* removed while open: no name finds it, the last close frees it */
+    uint8_t  refs;      /* open files and directory streams */
 } tmpfs_inode_t;
+
+/* An entry from the heap, in the order they were made; `no` goes on from the table's indices. */
+typedef struct tmpfs_extra {
+    tmpfs_inode_t       e;
+    struct tmpfs_extra *next;
+    int                 no;
+} tmpfs_extra_t;
 
 /* ----- open file descriptor ---------------------------------------------- */
 
@@ -55,6 +64,8 @@ typedef struct {
 } tmpfs_fd_t;
 
 static tmpfs_inode_t     s_inodes[TMPFS_MAX_FILES];
+static tmpfs_extra_t    *s_extra;
+static int               s_extra_no = TMPFS_MAX_FILES;
 static tmpfs_fd_t        s_fds[TMPFS_MAX_FDS];
 static osal_mutex_t      s_lock;
 
@@ -99,26 +110,102 @@ static const tmpfs_store_ops_t s_ops = {
 
 /* ----- internal helpers -------------------------------------------------- */
 
+/* All under s_lock. */
+
+static bool in_table(const tmpfs_inode_t *e)
+{
+    return e >= s_inodes && e < s_inodes + TMPFS_MAX_FILES;
+}
+
+/* The place after `e` (NULL: the first), used or not; NULL after the last. */
+static tmpfs_inode_t *inode_next(tmpfs_inode_t *e)
+{
+    if (!e) return &s_inodes[0];
+    tmpfs_extra_t *x = in_table(e) ? s_extra : ((tmpfs_extra_t *)e)->next;
+    if (in_table(e) && e + 1 < s_inodes + TMPFS_MAX_FILES) return e + 1;
+    return x ? &x->e : NULL;
+}
+
+#define REFUSED_LOG_MS 10000u
+
+/* A command whose arguments found no room does not run; its shell says so on the terminal, and
+ * this line, one in ten seconds at most, to whoever reads the log. Outside s_lock. */
+static void args_refused(const char *why)
+{
+    static uint32_t s_last_ms;
+    static bool     s_told;
+    const uint32_t  now = osal_uptime_ms();
+    if (s_told && now - s_last_ms < REFUSED_LOG_MS) return;
+    s_told    = true;
+    s_last_ms = now;
+    const char *who = osal_task_name(NULL);
+    klog_w(TAG, "command not run by '%s': no room in /tmp for its arguments (%s, %u B of heap free)",
+           who ? who : "?", why, (unsigned)s_ops.free_bytes());
+}
+
+static bool inode_live(const tmpfs_inode_t *e)
+{
+    return e->used && !e->gone;
+}
+
 static tmpfs_inode_t *inode_find(const char *name)
 {
-    for (int i = 0; i < TMPFS_MAX_FILES; i++) {
-        if (s_inodes[i].used && strcmp(s_inodes[i].name, name) == 0)
-            return &s_inodes[i];
-    }
+    for (tmpfs_inode_t *e = inode_next(NULL); e; e = inode_next(e))
+        if (inode_live(e) && strcmp(e->name, name) == 0) return e;
     return NULL;
 }
 
+/* The table first; then the heap, under the rule of a file's first chunk. */
 static tmpfs_inode_t *inode_alloc(const char *name)
 {
-    for (int i = 0; i < TMPFS_MAX_FILES; i++) {
-        if (!s_inodes[i].used) {
-            memset(&s_inodes[i], 0, sizeof(s_inodes[i]));
-            strlcpy(s_inodes[i].name, name, TMPFS_NAME_MAX);
-            s_inodes[i].used = true;
-            return &s_inodes[i];
-        }
+    const int      control = tmpfs_name_is_control(name);
+    tmpfs_inode_t *e = NULL;
+    for (int i = 0; i < TMPFS_MAX_FILES && !e; i++)
+        if (!s_inodes[i].used) e = &s_inodes[i];
+    if (!e) {
+        size_t keep = control && s_ops.reserve > TMPFS_CONTROL_FLOOR ? TMPFS_CONTROL_FLOOR : s_ops.reserve;
+        if (s_ops.free_bytes() < sizeof(tmpfs_extra_t) + keep) return NULL;
+        tmpfs_extra_t *x = s_ops.alloc(sizeof(*x));
+        if (!x) return NULL;
+        x->next = NULL;
+        x->no   = s_extra_no++;
+        tmpfs_extra_t **at = &s_extra;
+        while (*at) at = &(*at)->next;
+        *at = x;
+        e = &x->e;
     }
-    return NULL;
+    memset(e, 0, sizeof(*e));
+    strlcpy(e->name, name, TMPFS_NAME_MAX);
+    e->used = true;
+    e->file.control = control;
+    return e;
+}
+
+/* Frees a removed entry that nothing has open. */
+static void inode_settle(tmpfs_inode_t *e)
+{
+    if (!e->gone || e->refs) return;
+    tmpfs_file_clear(&e->file, &s_ops);
+    if (in_table(e)) {
+        memset(e, 0, sizeof(*e));
+        return;
+    }
+    tmpfs_extra_t *x = (tmpfs_extra_t *)e, **at = &s_extra;
+    while (*at != x) at = &(*at)->next;
+    *at = x->next;
+    s_ops.release(x);
+}
+
+static void inode_remove(tmpfs_inode_t *e)
+{
+    e->gone = true;
+    inode_settle(e);
+}
+
+static void inode_unref(tmpfs_inode_t *e)
+{
+    e->refs--;
+    inode_settle(e);
 }
 
 static int fd_alloc(void)
@@ -162,10 +249,8 @@ static const char *base_of(const char *name)
 static tmpfs_inode_t *first_inside(const char *name)
 {
     size_t len = strlen(name);
-    for (int i = 0; i < TMPFS_MAX_FILES; i++)
-        if (s_inodes[i].used && strncmp(s_inodes[i].name, name, len) == 0 &&
-            s_inodes[i].name[len] == '/')
-            return &s_inodes[i];
+    for (tmpfs_inode_t *e = inode_next(NULL); e; e = inode_next(e))
+        if (inode_live(e) && strncmp(e->name, name, len) == 0 && e->name[len] == '/') return e;
     return NULL;
 }
 
@@ -199,6 +284,13 @@ static int tmpfs_open(void *ctx, const char *path, int flags, int mode)
 
     osal_mutex_lock(s_lock);
 
+    const bool args = (flags & O_CREAT) && !ctx && tmpfs_name_is_control(name);
+    int fd = fd_alloc();
+    if (fd < 0) {
+        osal_mutex_unlock(s_lock);
+        if (args) args_refused("too many open files");
+        return -EMFILE;
+    }
     tmpfs_inode_t *inode = inode_find(name);
 
     if (!inode) {
@@ -214,9 +306,9 @@ static int tmpfs_open(void *ctx, const char *path, int flags, int mode)
         inode = inode_alloc(name);
         if (!inode) {
             osal_mutex_unlock(s_lock);
+            if (args) args_refused("no entry");
             return -ENOSPC;
         }
-        inode->file.control = tmpfs_name_is_control(name);
     } else if ((flags & O_CREAT) && (flags & O_EXCL)) {
         osal_mutex_unlock(s_lock);
         return -EEXIST;
@@ -229,12 +321,7 @@ static int tmpfs_open(void *ctx, const char *path, int flags, int mode)
         tmpfs_file_reset(&inode->file, &s_ops);
     }
 
-    int fd = fd_alloc();
-    if (fd < 0) {
-        osal_mutex_unlock(s_lock);
-        return -EMFILE;
-    }
-
+    inode->refs++;
     s_fds[fd].inode  = inode;
     s_fds[fd].pos    = (flags & O_APPEND) ? inode->file.size : 0;
     s_fds[fd].oflags = flags;
@@ -249,8 +336,11 @@ static int tmpfs_close(void *ctx, int fd)
     (void)ctx;
     tmpfs_fd_t *f = fd_get(fd);
     if (!f) return -EBADF;
+    osal_mutex_lock(s_lock);
+    inode_unref(f->inode);
     f->open  = false;
     f->inode = NULL;
+    osal_mutex_unlock(s_lock);
     return 0;
 }
 
@@ -282,8 +372,10 @@ static ssize_t tmpfs_write(void *ctx, int fd, const void *buf, size_t len)
     int err;
     size_t n = tmpfs_file_write(&inode->file, f->pos, buf, len, &s_ops, &err);
     f->pos += n;
+    const bool args = inode->file.control;
 
     osal_mutex_unlock(s_lock);
+    if (n < len && args) args_refused("full");
     if (n == 0 && len > 0) return -err;
     return (ssize_t)n;
 }
@@ -366,12 +458,14 @@ static int tmpfs_stat(void *ctx, const char *path, struct stat *st)
     memset(st, 0, sizeof(*st));
     st->st_mode = S_IFDIR | 0777;
     if (!name[0]) return 0;               /* the mount root itself */
-    tmpfs_inode_t *inode = inode_find(name);
-    if (!inode) return -ENOENT;
-    if (inode->dir) return 0;
-    st->st_mode = S_IFREG | 0666;
-    st->st_size = (off_t)inode->file.size;
-    return 0;
+    osal_mutex_lock(s_lock);
+    const tmpfs_inode_t *inode = inode_find(name);
+    if (inode && !inode->dir) {
+        st->st_mode = S_IFREG | 0666;
+        st->st_size = (off_t)inode->file.size;
+    }
+    osal_mutex_unlock(s_lock);
+    return inode ? 0 : -ENOENT;
 }
 
 static int tmpfs_unlink(void *ctx, const char *path)
@@ -386,8 +480,7 @@ static int tmpfs_unlink(void *ctx, const char *path)
     } else if (!inode) {
         rc = -ENOENT;
     } else {
-        tmpfs_file_clear(&inode->file, &s_ops);
-        memset(inode, 0, sizeof(*inode));
+        inode_remove(inode);
     }
     osal_mutex_unlock(s_lock);
     return rc;
@@ -398,9 +491,9 @@ static int tmpfs_unlink(void *ctx, const char *path)
 static bool rename_inside(const char *from, const char *to, bool apply)
 {
     size_t flen = strlen(from), tlen = strlen(to);
-    for (int i = 0; i < TMPFS_MAX_FILES; i++) {
-        char *n = s_inodes[i].name;
-        if (!s_inodes[i].used || strncmp(n, from, flen) != 0 || n[flen] != '/') continue;
+    for (tmpfs_inode_t *e = inode_next(NULL); e; e = inode_next(e)) {
+        char *n = e->name;
+        if (!inode_live(e) || strncmp(n, from, flen) != 0 || n[flen] != '/') continue;
         size_t rest = strlen(n + flen) + 1;
         if (tlen + rest > TMPFS_NAME_MAX) return false;
         if (!apply) continue;
@@ -429,10 +522,7 @@ static int rename_locked(const char *sname, const char *dname)
         if (strncmp(dname, sname, len) == 0 && dname[len] == '/') return -EINVAL;
         if (!rename_inside(sname, dname, false)) return -ENAMETOOLONG;
     }
-    if (victim) {
-        tmpfs_file_clear(&victim->file, &s_ops);
-        memset(victim, 0, sizeof(*victim));
-    }
+    if (victim) inode_remove(victim);
     if (inode->dir) rename_inside(sname, dname, true);
     strlcpy(inode->name, dname, TMPFS_NAME_MAX);
     inode->file.control = tmpfs_name_is_control(inode->name);
@@ -481,7 +571,7 @@ static int tmpfs_rmdir(void *ctx, const char *path)
     if (!d) rc = -ENOENT;
     else if (!d->dir) rc = -ENOTDIR;
     else if (first_inside(name)) rc = -ENOTEMPTY;
-    else memset(d, 0, sizeof(*d));
+    else inode_remove(d);
     osal_mutex_unlock(s_lock);
     return rc;
 }
@@ -489,55 +579,76 @@ static int tmpfs_rmdir(void *ctx, const char *path)
 /* ----- directory iteration ----------------------------------------------- */
 
 typedef struct {
-    int                  scan_idx;
-    const tmpfs_inode_t *dir;       /* NULL: the root of the mount */
+    int            scan_idx;
+    tmpfs_inode_t *dir;             /* NULL: the root of the mount */
 } tmpfs_dir_ctx_t;
 
 static void *tmpfs_opendir(void *ctx, const char *path, int *err)
 {
     char name[TMPFS_NAME_MAX];
     int  rc = tmpfs_name(ctx, path, name);
-    const tmpfs_inode_t *d = rc == 0 && name[0] ? inode_find(name) : NULL;
-    if (rc == 0 && name[0]) rc = !d ? -ENOENT : d->dir ? 0 : -ENOTDIR;
-    if (rc != 0) {
-        *err = -rc;
-        return NULL;
+    tmpfs_dir_ctx_t *dir = rc == 0 ? calloc(1, sizeof(tmpfs_dir_ctx_t)) : NULL;
+    if (rc == 0 && !dir) rc = -ENOMEM;
+    if (rc == 0 && name[0]) {
+        osal_mutex_lock(s_lock);
+        tmpfs_inode_t *d = inode_find(name);
+        rc = !d ? -ENOENT : d->dir ? 0 : -ENOTDIR;
+        if (rc == 0) {
+            d->refs++;
+            dir->dir = d;
+        }
+        osal_mutex_unlock(s_lock);
     }
-    tmpfs_dir_ctx_t *dir = calloc(1, sizeof(tmpfs_dir_ctx_t));
-    if (!dir) *err = ENOMEM;
-    else dir->dir = d;
-    return dir;
+    if (rc == 0) return dir;
+    free(dir);
+    *err = -rc;
+    return NULL;
+}
+
+/* The place of an entry in the order of a listing. A removal moves no other entry. */
+static int inode_no(const tmpfs_inode_t *e)
+{
+    return in_table(e) ? (int)(e - s_inodes) : ((const tmpfs_extra_t *)e)->no;
 }
 
 static struct dirent *tmpfs_readdir(void *ctx, void *pdir)
 {
     tmpfs_dir_ctx_t *dir = pdir;
     static struct dirent ent;
-    if (dir->dir && !dir->dir->used) return NULL;     /* removed meanwhile */
+    struct dirent *found = NULL;
+    osal_mutex_lock(s_lock);
     const char *in   = dir->dir ? dir->dir->name : ctx ? "\001" : "";
     size_t      ilen = strlen(in);
+    tmpfs_inode_t *e = dir->dir && dir->dir->gone ? NULL : inode_next(NULL);     /* removed meanwhile */
 
-    while (dir->scan_idx < TMPFS_MAX_FILES) {
-        int i = dir->scan_idx++;
-        if (!s_inodes[i].used) continue;
-        const char *name = s_inodes[i].name;
-        const char *base = base_of(name);
+    for (; e && !found; e = inode_next(e)) {
+        const int no = inode_no(e);
+        if (no < dir->scan_idx || !inode_live(e)) continue;
+        const char *base = base_of(e->name);
         /* An entry of this directory: its name up to its last component is `in` and a '/'. */
-        size_t plen = (size_t)(base - name);
-        if (plen != (ilen ? ilen + 1 : 0) || strncmp(name, in, ilen) != 0) continue;
+        size_t plen = (size_t)(base - e->name);
+        if (plen != (ilen ? ilen + 1 : 0) || strncmp(e->name, in, ilen) != 0) continue;
+        dir->scan_idx = no + 1;
         memset(&ent, 0, sizeof(ent));
-        ent.d_ino  = (ino_t)(i + 1);
-        ent.d_type = s_inodes[i].dir ? DT_DIR : DT_REG;
+        ent.d_ino  = (ino_t)(no + 1);
+        ent.d_type = e->dir ? DT_DIR : DT_REG;
         strlcpy(ent.d_name, base, sizeof(ent.d_name));
-        return &ent;
+        found = &ent;
     }
-    return NULL;
+    osal_mutex_unlock(s_lock);
+    return found;
 }
 
 static int tmpfs_closedir(void *ctx, void *pdir)
 {
     (void)ctx;
-    free(pdir);
+    tmpfs_dir_ctx_t *dir = pdir;
+    if (dir->dir) {
+        osal_mutex_lock(s_lock);
+        inode_unref(dir->dir);
+        osal_mutex_unlock(s_lock);
+    }
+    free(dir);
     return 0;
 }
 
