@@ -139,10 +139,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
                        key used to default to True and gave an ESP32-P4 a radio.
   wifi:                A radio on a companion chip (PORT-P4-05): a mapping instead of
       transport: esp_hosted_sdio   `true`, which stays the chip's own radio. The P4
-      companion: esp32c6           reaches its ESP32-C6 through ESP-Hosted over the
-      slot: 1                      SDMMC controller's slot 1; the mapping names the
-      width: 1 | 4                 link and the C6's reset line, and bspgen turns it
-      clk_pin / cmd_pin / d0_pin.. into the esp_hosted Kconfig. esp32p4 only.
+      companion: esp32c6           reaches its ESP32-C6, which runs Espressif's
+      slot: 1                      esp_hosted firmware, over the SDMMC controller's
+      width: 1 | 4                 slot 1; the mapping names the link and the C6's
+      clk_pin / cmd_pin / d0_pin.. reset line. esp32p4 only.
       reset_pin: N                 `wifi: true` on an esp32p4 is refused.
       reset_active_high: bool
       freq_khz: 20000 | 40000
@@ -2923,38 +2923,14 @@ def generate_sdkconfig_board(board: dict) -> str:
                   "CONFIG_DUNEOS_DRV_COMPANION=y", ""]
 
     hosted = board_facts.wifi_hosted(board)
-    if not hosted and board["cpu"] == "esp32p4":
-        lines += ["# No radio here: ESP-IDF offers the remote one on every ESP32-P4, none is linked",
+    if board["cpu"] == "esp32p4":
+        lines += ["# ESP-IDF offers a remote radio on every ESP32-P4; DuneOS links none of it",
                   *REMOTE_RADIO_LINES, ""]
     if hosted:
-        w = hosted["width"]
         lines += [
-            "# WiFi on the ESP32-C6 companion: ESP-Hosted over SDIO (managed components",
-            "# espressif/esp_hosted + espressif/esp_wifi_remote, platform/esp_idf/duneos_hosted)",
+            "# WiFi on the ESP32-C6 companion, over SDIO (src/drivers/net/hosted)",
             "CONFIG_DUNEOS_DRV_WIFI=y",
             "CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y",
-            "CONFIG_ESP_WIFI_REMOTE_ENABLED=y",
-            "CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y",
-            "CONFIG_SLAVE_IDF_TARGET_ESP32C6=y",
-            "CONFIG_ESP_HOSTED_ENABLED=y",
-            "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y",
-            *REMOTE_RADIO_LINES,
-            "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set",
-            "# CONFIG_ESP_HOSTED_WIFI_AUTO_CONNECT_ON_STA_START is not set",
-            f"CONFIG_ESP_HOSTED_SDIO_SLOT_{hosted['slot']}=y",
-            f"CONFIG_ESP_HOSTED_SDIO_{w}_BIT_BUS=y",
-            f"CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ={hosted['freq_khz']}",
-            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_{hosted['slot']}={hosted['clk_pin']}",
-            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_{hosted['slot']}={hosted['cmd_pin']}",
-            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_{hosted['slot']}={hosted['d0_pin']}",
-        ]
-        suffix = "4BIT_BUS" if w == 4 else "1BIT_BUS"
-        for i in range(1, w):
-            lines.append(f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D{i}_{suffix}_SLOT_{hosted['slot']}="
-                         f"{hosted[f'd{i}_pin']}")
-        lines += [
-            f"CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE={hosted['reset_pin']}",
-            "CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_" + ("HIGH" if hosted["reset_active_high"] else "LOW") + "=y",
             "",
         ]
 

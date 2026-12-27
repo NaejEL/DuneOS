@@ -444,13 +444,34 @@ static void test_update(void)
 
     uint8_t chunk[COMPANION_CHUNK_MAX];
     memset(chunk, 0x5a, sizeof chunk);
-    CHECK_INT(hal_companion_update_write(0, chunk, sizeof chunk), -EIO);
+    /* all that ran before, faults included, and what comes without a BEGIN: nothing of an update went out */
+    CHECK_INT(hal_companion_update_write(0, chunk, sizeof chunk), -EPERM);
+    CHECK_INT(hal_companion_update_end(0), -EPERM);
+    CHECK_INT(hal_companion_update_activate(0), -EPERM);
+    CHECK_INT(fw.requests[266] + fw.requests[272] + fw.requests[273] + fw.requests[274], 0);
+
+    /* nobody resets the companion under an update */
+    CHECK_INT(hal_wifi_deinit(), 0);
     CHECK_INT(hal_companion_update_begin(0, 30000), 0);
+    unsigned before = c6.resets;
+    CHECK_INT(init(), -EBUSY);
+    CHECK_INT(hosted_restart(), -EBUSY);
+    CHECK_INT(c6.resets, before);
     for (int i = 0; i < 20; i++) CHECK_INT(hal_companion_update_write(0, chunk, sizeof chunk), 0);
     CHECK_INT(fw.update_bytes, 20 * COMPANION_CHUNK_MAX);
     CHECK_INT(hal_companion_update_end(0), 0);
     CHECK_INT(fw.updates, 1);
     CHECK_INT(hal_companion_update_activate(0), -ENOTSUP);
+
+    /* one that restarts in the middle: the update is over, not taken up in the void */
+    CHECK_INT(hal_companion_update_abort(0), 0);
+    CHECK_INT(hal_companion_update_begin(0, 30000), 0);
+    unsigned writes = fw.requests[HOSTED_UPDATE_WRITE];
+    fw_reset();
+    for (int i = 0; i < 2000 && hosted_is_up(); i++) osal_delay_ms(1);
+    CHECK_INT(hal_companion_update_write(0, chunk, sizeof chunk), -EPERM);
+    CHECK_INT(fw.requests[HOSTED_UPDATE_WRITE], writes);
+    CHECK_INT(init(), 0);
 
     unsigned resets = c6.resets;
     CHECK_INT(hal_companion_reset(0), 0);

@@ -31,7 +31,7 @@ static struct {
     osal_sem_t   wake, answered, raised;
     osal_mutex_t lock;              /* the fields of `call`, `up`, `want_up` */
     osal_rmutex_t one_at_a_time;    /* held by whoever asks something */
-    volatile bool up;
+    volatile bool up, updating;
     bool want_up;
     int  up_rc;
 
@@ -208,7 +208,7 @@ static void go_down(int why)
 {
     osal_mutex_lock(s.lock);
     bool was_up = s.up;
-    s.up = false;
+    s.up = s.updating = false;
     osal_mutex_unlock(s.lock);
     s.control_len = 0;
     s.control_spoilt = false;
@@ -353,9 +353,25 @@ void hosted_hello(hosted_hello_t *out)
     *out = s.hello;
 }
 
+int hosted_update(bool on)
+{
+    if (!s.lock) return on ? -ENODEV : 0;
+    osal_mutex_lock(s.lock);
+    s.updating = on && s.up;
+    osal_mutex_unlock(s.lock);
+    return on && !s.updating ? -ENODEV : 0;
+}
+
+static bool writes_firmware(uint16_t call)
+{
+    return call == HOSTED_UPDATE_BEGIN || call == HOSTED_UPDATE_WRITE || call == HOSTED_UPDATE_END ||
+           call == HOSTED_UPDATE_SWITCH;
+}
+
 static int raise_it(bool again)
 {
     if (!s.one_at_a_time) return -ENODEV;
+    if (again && s.updating) return -EBUSY;
     if (osal_rmutex_lock(s.one_at_a_time, HOSTED_UP_MS) != 0) return -ETIMEDOUT;
     int rc = 0;
     if (again || !s.up) {
@@ -375,6 +391,7 @@ int hosted_restart(void) { return raise_it(true); }
 
 int hosted_call(const hosted_request_t *rq, hosted_take_t take, void *ctx, uint32_t timeout_ms)
 {
+    if (writes_firmware(rq->call) && !s.updating) return -EPERM;
     if (!s.up) return -ENODEV;
     if (osal_rmutex_lock(s.one_at_a_time, timeout_ms) != 0) return -ETIMEDOUT;
 

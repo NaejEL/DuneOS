@@ -41,7 +41,7 @@ list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
 # does (the kernel component is WHOLE_ARCHIVE: an unguarded entry is force-linked on every board).
 # hal_wifi.c drives the chip's own radio through esp_wifi; the P4 has none, so it is built only
 # when a board asks for the native WiFi driver on its own radio. A board whose radio is a
-# companion chip takes hal_wifi_hosted.c instead.
+# companion chip takes src/drivers/net/hosted instead, over the transport of the arch.
 if(CONFIG_DUNEOS_NET)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/lwip_start_idf.c"
                                    "${_DUNEOS_PORTABLE_HAL}/hal_lwip_dhcps.c")
@@ -49,20 +49,11 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
     if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
-        # The radio is an ESP32-C6 on the SDMMC controller's slot 1 (PORT-P4-05). esp_hosted
-        # creates the SDMMC controller with sdmmc_host_init(), which the SD card's own bring-up
-        # may already have done: ESP-IDF 6.1 answers a second call with the existing controller.
-        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi_hosted.c")
+        list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hosted_sdio.c")
     else()
         list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c"
                                        "${_DUNEOS_PORTABLE_HAL}/hal_wifi_idf.c")
     endif()
-endif()
-
-# The firmware update transport of a companion chip: the esp_hosted OTA calls, over the link
-# hal_wifi_hosted.c brings up.
-if(CONFIG_DUNEOS_DRV_COMPANION AND CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_companion_hosted.c")
 endif()
 
 

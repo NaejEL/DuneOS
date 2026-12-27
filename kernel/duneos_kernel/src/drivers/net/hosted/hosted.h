@@ -44,6 +44,11 @@ void hosted_hello(hosted_hello_t *out);
 typedef void (*hosted_take_t)(void *ctx, const hosted_msg_t *reply);
 int  hosted_call(const hosted_request_t *rq, hosted_take_t take, void *ctx, uint32_t timeout_ms);
 
+/* The companion's own firmware is only written between the two: without the first, a request of an update
+ * is refused here (-EPERM) and never reaches the link. While it lasts nobody may reset the companion
+ * (hosted_up() and hosted_restart() answer -EBUSY). A lost link ends it. */
+int  hosted_update(bool on);
+
 /* Queues an Ethernet frame. -ENOBUFS when the queue stays full: the frame is dropped. */
 int  hosted_tx(uint8_t ifc, const void *frame, size_t len);
 

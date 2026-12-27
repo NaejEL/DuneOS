@@ -33,6 +33,7 @@ static const char *TAG = "duneos/hosted_sdio";
 #define BLOCK_SIZE_LO(fn) (0x100u * (fn) + 0x10u)
 
 #define RESET_PULSE_MS 10u
+#define FIRST_TRY_MS   1500u       /* what esp_hosted leaves the firmware to start */
 #define TRY_EACH_MS    100u
 #define FN_READY_MS    200u
 #define WAIT_SLICE_MS  100u
@@ -190,6 +191,7 @@ static int reset(void *ctx)
     if (rc != 0) return rc;
     osal_mutex_lock(s_watching);
     s_card_up = false;
+    rc = slot_up();         /* the lines are driven before the companion starts */
 
     const int pin = DUNEOS_WIFI_HOSTED_RESET_PIN, on = DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH;
     (void)duneos_hal_gpio_set_level(pin, on);
@@ -206,11 +208,13 @@ static int reset(void *ctx)
         esp_log_level_set(k_quiet[i], ESP_LOG_NONE);
     }
     uint32_t t0 = osal_uptime_ms();
-    do {
+    osal_delay_ms(FIRST_TRY_MS);
+    if (rc == 0) rc = card_up();
+    while (rc != 0 && osal_uptime_ms() - t0 < HOSTED_RESET_MS - 2 * TRY_EACH_MS) {
         osal_delay_ms(TRY_EACH_MS);
         rc = slot_up();
         if (rc == 0) rc = card_up();
-    } while (rc != 0 && osal_uptime_ms() - t0 < HOSTED_RESET_MS - 4 * TRY_EACH_MS);
+    }
     for (size_t i = 0; i < QUIET_N; i++) esp_log_level_set(k_quiet[i], level[i]);
 
     s_card_up = rc == 0;

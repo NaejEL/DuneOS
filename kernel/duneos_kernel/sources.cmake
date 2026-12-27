@@ -298,6 +298,17 @@ if(CONFIG_DUNEOS_DRV_WIFI)
                                    "src/drivers/net/wifi_ap_auth.c")
 endif()
 
+# The radio is a companion chip; its transport is the arch's (hosted_sdio.c).
+if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/hosted/pb.c"
+                                   "src/drivers/net/hosted/hosted_frame.c"
+                                   "src/drivers/net/hosted/hosted_rpc.c"
+                                   "src/drivers/net/hosted/hosted_link.c"
+                                   "src/drivers/net/hosted/hosted.c"
+                                   "src/drivers/net/hosted/hal_wifi_hosted.c"
+                                   "src/drivers/net/hosted/hal_companion_hosted.c")
+endif()
+
 # NET-CORE-02a: the network layer follows "a link is built" (WiFi or Ethernet), not WiFi.
 if(CONFIG_DUNEOS_NET)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev.c"

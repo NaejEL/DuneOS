@@ -346,36 +346,9 @@ config DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
     default n
     depends on DUNEOS_DRV_WIFI
     help
-        The radio is not on the chip: hal_wifi_hosted.c drives an ESP32-C6 over
-        an SDIO link through the esp_hosted host and esp_wifi_remote managed
-        components (platform/esp_idf/duneos_hosted). bspgen sets it from
-        `wifi.transport: esp_hosted_sdio` in board.yaml; the other `wifi`
-        symbols are emitted with it.
-
-# esp_hosted's manifest adds its USB-transport dependencies under
-# `if: $CONFIG{ESP_HOSTED_HOST_USB_*_MANIFEST}` rules. The component manager of ESP-IDF's
-# container image counts an option it cannot find in the Kconfig menus as missing and ends the
-# configure with "Missing required kconfig option after retry". The rules compare the option
-# with the number 1, which the same manager rejects against a bool ("Invalid boolean"), so the
-# options are ints, with a prompt (a symbol without one is not a menu entry); they stay 0.
-if DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
-
-config ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST
-    int "esp_hosted USB CDC-ACM transport manifest (stays 0)"
-    default 0
-    range 0 0
-
-config ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST
-    int "esp_hosted USB CherryUSB transport manifest (stays 0)"
-    default 0
-    range 0 0
-
-config ESP_HOSTED_HOST_USB_RNDIS_MANIFEST
-    int "esp_hosted USB RNDIS transport manifest (stays 0)"
-    default 0
-    range 0 0
-
-endif
+        The radio is not on the chip: src/drivers/net/hosted speaks to an
+        ESP32-C6 that runs Espressif's esp_hosted firmware, over an SDIO link.
+        bspgen sets it from `wifi.transport: esp_hosted_sdio` in board.yaml.
 
 config DUNEOS_DRV_COMPANION
     bool "Companion chip firmware (/dev/companion<N>)"
@@ -386,7 +359,7 @@ config DUNEOS_DRV_COMPANION
         recovery class) and the transport of an update (begin, write, end,
         activate). Opening needs DUNEOS_PERM_FIRMWARE. The decision to update
         lives in apps/system/bin/companion, not here. bspgen sets it from
-        `companions:`; the backend is hal_companion_hosted.c over the ESP-Hosted
+        `companions:`; the backend is hal_companion_hosted.c over the
         link of `wifi.transport: esp_hosted_sdio`.
 
 config DUNEOS_DRV_RAW80211

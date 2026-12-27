@@ -28,10 +28,9 @@ static int ready(unsigned idx)
     return idx < DUNEOS_COMPANION_COUNT ? hal_wifi_hosted_link_up(false) : -ENODEV;
 }
 
-static int ask(unsigned idx, hosted_call_t what, uint32_t ms)
+static int ask(hosted_call_t what, uint32_t ms)
 {
-    int rc = ready(idx);
-    return rc != 0 ? rc : hosted_call(&(hosted_request_t){ .call = (uint16_t)what }, NULL, NULL, ms);
+    return hosted_call(&(hosted_request_t){ .call = (uint16_t)what }, NULL, NULL, ms);
 }
 
 static void take_version(void *ctx, const hosted_msg_t *m)
@@ -57,13 +56,17 @@ int hal_companion_get_version(unsigned idx, bool *valid, uint16_t *major, uint16
 int hal_companion_update_begin(unsigned idx, uint32_t size)
 {
     (void)size;
-    return ask(idx, HOSTED_UPDATE_BEGIN, BEGIN_MS);
+    int rc = ready(idx);
+    if (rc == 0) rc = hosted_update(true);
+    if (rc == 0) rc = ask(HOSTED_UPDATE_BEGIN, BEGIN_MS);
+    if (rc != 0) (void)hosted_update(false);
+    return rc;
 }
 
+/* From here on the link is never brought up again: a companion that restarted has forgotten the update. */
 int hal_companion_update_write(unsigned idx, const void *data, size_t len)
 {
-    int rc = ready(idx);
-    if (rc != 0) return rc;
+    if (idx >= DUNEOS_COMPANION_COUNT) return -ENODEV;
     const hosted_blob_t b = { .data = data, .len = len };
     return hosted_call(&(hosted_request_t){ .call = HOSTED_UPDATE_WRITE, .body = hosted_body_update, .arg = &b },
                        NULL, NULL, WRITE_MS);
@@ -71,21 +74,23 @@ int hal_companion_update_write(unsigned idx, const void *data, size_t len)
 
 int hal_companion_update_end(unsigned idx)
 {
-    return ask(idx, HOSTED_UPDATE_END, END_MS);
+    return idx < DUNEOS_COMPANION_COUNT ? ask(HOSTED_UPDATE_END, END_MS) : -ENODEV;
 }
 
 int hal_companion_update_activate(unsigned idx)
 {
-    return ask(idx, HOSTED_UPDATE_SWITCH, SWITCH_MS);
+    return idx < DUNEOS_COMPANION_COUNT ? ask(HOSTED_UPDATE_SWITCH, SWITCH_MS) : -ENODEV;
 }
 
 int hal_companion_update_abort(unsigned idx)
 {
-    return idx < DUNEOS_COMPANION_COUNT ? 0 : -ENODEV;
+    return idx < DUNEOS_COMPANION_COUNT ? hosted_update(false) : -ENODEV;
 }
 
 /* The WiFi's setup goes with it: the next connection sets it up again. */
 int hal_companion_reset(unsigned idx)
 {
-    return idx < DUNEOS_COMPANION_COUNT ? hal_wifi_hosted_link_up(true) : -ENODEV;
+    if (idx >= DUNEOS_COMPANION_COUNT) return -ENODEV;
+    (void)hosted_update(false);
+    return hal_wifi_hosted_link_up(true);
 }
