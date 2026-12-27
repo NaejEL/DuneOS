@@ -29,7 +29,7 @@ def refusal(plugin, arch: str, cpu: str, build_dir: Path) -> str:
     """After a build: why the kernel must not be flashed, or "". Only Espressif's chips run from a
     cached flash that they turn off to write."""
     elf = Path(build_dir) / "duneos.elf"
-    if plugin.SDK_SLUG != "esp_idf" or not elf.is_file():
+    if not elf.is_file() or plugin.SDK_SLUG != "esp_idf":
         return ""
     objdump = re.sub(r"nm(?=(\.exe)?$)", "objdump", str(plugin.find_compiler(arch, cpu)["nm"]))
     table = subprocess.run([objdump, "-t", str(elf)], capture_output=True, text=True, check=True).stdout
