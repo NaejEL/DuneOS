@@ -1,7 +1,7 @@
 /*
  * What the chip has for the heap at the start: its table (arch/.../heap_<chip>.h) less what the image and the ROM
  * take. ESP-IDF's start-up runs init_heap() on core 0 once the other core has left the ROM, whose start clears that
- * memory; nothing allocates before it. It calls heap_caps_enable_nonos_stack_heaps() from the first task when both
+ * memory; a start-up of our own calls heap_caps_init(). Nothing allocates before it. It calls heap_caps_enable_nonos_stack_heaps() from the first task when both
  * cores have left their start-up stacks.
  */
 #include <stdint.h>
@@ -182,7 +182,7 @@ static unsigned rom_holes(dheap_hole_t *out)
 extern const soc_reserved_region_t soc_reserved_memory_region_start[], soc_reserved_memory_region_end[];
 #define OTHER_HOLES_MAX 8u
 
-ESP_SYSTEM_INIT_FN(init_heap, CORE, BIT(0), 100)
+void heap_caps_init(void)
 {
     const dheap_hole_t image[] = { IMAGE_HOLES };
     dheap_hole_t holes[sizeof(image) / sizeof(image[0]) + sizeof(HEAP_ROM_HOLES) / sizeof(HEAP_ROM_HOLES[0]) + ROM_HOLES +
@@ -204,5 +204,10 @@ ESP_SYSTEM_INIT_FN(init_heap, CORE, BIT(0), 100)
                        (unsigned)(p->end - p->start), (unsigned)(p->late_end - p->start));
         if (!dheap_regions_add(p)) abort();
     }
+}
+
+ESP_SYSTEM_INIT_FN(init_heap, CORE, BIT(0), 100)
+{
+    heap_caps_init();
     return ESP_OK;
 }
