@@ -486,6 +486,11 @@ static int fat_closedir(void *ctx, void *dir)
     return duneos_fat_errno(fr);
 }
 
+static bool fat_medium(void *ctx)
+{
+    return duneos_fat_mounted(ctx);
+}
+
 const duneos_vfs_backend_t duneos_fat_backend = {
     .name     = "fatfs",
     .open     = fat_open,
@@ -504,4 +509,5 @@ const duneos_vfs_backend_t duneos_fat_backend = {
     .opendir  = fat_opendir,
     .readdir  = fat_readdir,
     .closedir = fat_closedir,
+    .mounted  = fat_medium,
 };

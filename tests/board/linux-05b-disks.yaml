@@ -1,5 +1,6 @@
-# The disks as Linux shows them. Every board; with a card in, nothing is written to it. The unmount
-# needs no file open on the card and no PC reading it over MTP: syslogd is stopped, and the reboot at the end brings it back.
+# The disks as Linux shows them. For a board with an SD slot and a card in it (CardPuter, T-Embed, M5Stack Core,
+# Guition); the KinCony A16 and the T-Watch have no slot. Nothing is written to the card. The unmount needs no file
+# open on it and no PC reading it over MTP: syslogd is stopped, and the reboot at the end brings it back.
 #   python3 tools/dbt.py shell script tests/board/linux-05b-disks.yaml --usb 3-2 --log run.log
 description: lsblk, /sys/block, /proc/mtd, the device names in mount and df, and a card taken out and back.
 steps:
@@ -57,6 +58,16 @@ steps:
     status: 0
     expect_not:
       - ' on /sd '
+  - kind: run
+    command: df
+    status: 0
+    expect_not:
+      - '/sd$'
+  - kind: run
+    command: ls /
+    status: 0
+    expect_not:
+      - '(^|\s)sd(\s|$)'
   - kind: run
     command: mount /sd
     status: 0
