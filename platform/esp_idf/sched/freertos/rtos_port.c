@@ -170,6 +170,9 @@ void IRAM_ATTR dsched_xtensa_check_switch(void)
 
 void IRAM_ATTR dsched_port_ipi(unsigned core)
 {
+#if CONFIG_DUNEOS_OSAL_CONFORMANCE
+    rtos_check_ipi_sent(core);
+#endif
     __asm__ volatile("memw");
     crosscore_int_ll_trigger_interrupt(core);
 }

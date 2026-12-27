@@ -223,7 +223,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
 
         for _ in range(3):
             _command(port, "test_fault")
-        if b"\r\n0\r\n" in _status(port) or port.log.count(b"app 'test_fault' exception") != 3:
+        if b"\r\n0\r\n" in _status(port) or port.log.count(b"'test_fault' CPU exception: cause=29") != 3:
             failures.append("a program that faults: not killed each time, or a status of 0")
         expect("after a program that faulted", _command(port, "echo still-here"), b"still-here\r\n")
 

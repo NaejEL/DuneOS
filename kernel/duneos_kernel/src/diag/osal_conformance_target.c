@@ -410,6 +410,27 @@ static bool flash_survives_kills(void)
 }
 #endif
 
+/* The scheduler's own check of the requests between its cores (check.c), around the clause that makes them. */
+extern void rtos_check_begin(void) __attribute__((weak));
+extern bool rtos_check_end(void) __attribute__((weak));
+static bool s_checking, s_requests_good = true;
+
+static void requests_checked(const char *clause, const char *name)
+{
+    (void)clause;
+    if (rtos_check_begin == NULL) {
+        return;
+    }
+    if (s_checking) {
+        s_checking = false;
+        s_requests_good = rtos_check_end();
+    }
+    if (strcmp(name, "gives_and_wakes_are_the_same_number") == 0) {
+        s_checking = true;
+        rtos_check_begin();
+    }
+}
+
 static void to_klog(const char *line)
 {
     klog_i(TAG, "%s", line);
@@ -423,22 +444,25 @@ static void runner_task(void *arg)
 
     osal_delay_ms((uint32_t)CONFIG_DUNEOS_OSAL_CONFORMANCE_DELAY_S * 1000u);
     osal_conf_line_sink = to_klog;
+    osal_conf_start_sink = requests_checked;
 
     printf("OSAL-CONFORMANCE-BEGIN cores=%d\n", OSAL_NUM_CORES);
     klog_i(TAG, "OSAL-CONFORMANCE-BEGIN cores=%d", OSAL_NUM_CORES);
 
     int rc = osal_conf_run("osal_conformance_target", false);
 
+    requests_checked("", "");
     int run, failed, skipped;
     osal_conf_totals(&run, &failed, &skipped);
 #if OSAL_NUM_CORES > 1
     klog_i(TAG, "C10 worst wait of a correct run: %u ms (limit 20)", (unsigned)osal_conf_boost_worst_wait_ms);
-    klog_i(TAG, "OSAL-CONFORMANCE-WAKES late=%u worst_ms=%u", (unsigned)osal_conf_wakes_late, (unsigned)osal_conf_wakes_worst_ms);
-    printf("OSAL-CONFORMANCE-WAKES late=%u worst_ms=%u\n", (unsigned)osal_conf_wakes_late, (unsigned)osal_conf_wakes_worst_ms);
+    klog_i(TAG, "OSAL-CONFORMANCE-WAKES of=600 late=%u worst_ms=%u", (unsigned)osal_conf_wakes_late, (unsigned)osal_conf_wakes_worst_ms);
+    printf("OSAL-CONFORMANCE-WAKES of=600 late=%u worst_ms=%u\n", (unsigned)osal_conf_wakes_late, (unsigned)osal_conf_wakes_worst_ms);
 #endif
     bool boost_caught = boost_fault_caught();
     bool delete_caught = delete_fault_caught();
-    if (!errno_is_per_task() || !refusals_hold() || !flash_survives_kills() || !boost_caught || !delete_caught) {
+    if (!errno_is_per_task() || !refusals_hold() || !flash_survives_kills() || !boost_caught || !delete_caught ||
+        !s_requests_good) {
         rc = 1;
     }
     osal_timing_run();

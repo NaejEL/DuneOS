@@ -46,6 +46,10 @@ void rtos_vectors_start(void);
 void rtos_start_core(void);
 void rtos_start_other_core(void);
 
+/* The conformance build, check.c. */
+void rtos_check_ipi_sent(unsigned core);
+void rtos_check_ipi_cleared(unsigned core);
+
 /* A probe build, chip_state.c. */
 void chip_state_take(void);
 void chip_state_report(void);

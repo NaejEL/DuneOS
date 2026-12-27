@@ -180,6 +180,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/sched/freertos/CMakeLists.txt` | cfg, isa | none | keep | the component that takes ESP-IDF's FreeRTOS's place on DuneOS's own scheduler; ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/Kconfig` | cfg | none | keep | reads ESP-IDF's FreeRTOS options, which its headers need |
 | `platform/esp_idf/sched/freertos/boot_guard_s3.c` | api, inc | none | keep | failed starts counted in RTC memory, then the ROM's download mode; ESP32-S3 registers |
+| `platform/esp_idf/sched/freertos/check.c` | api, cfg, inc, isa, rtos | none | keep | the conformance build only: counts the requests between the two cores |
 | `platform/esp_idf/sched/freertos/chip_start_s3.c` | api, cfg, inc, isa | none | keep | the first C code of both cores, in the place of ESP-IDF's `cpu_start.c`; ESP32-S3 without external RAM |
 | `platform/esp_idf/sched/freertos/chip_state.c` | inc | none | keep | a probe build only: the registers the first C code left, to compare two starts on a board |
 | `platform/esp_idf/sched/freertos/fault_record.c` | api, inc, isa, rtos | none | keep | both cores at the moment of a panic or a watchdog, kept in RTC memory for the next start's log; ESP32-S3 only |

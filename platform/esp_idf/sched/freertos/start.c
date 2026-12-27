@@ -95,6 +95,9 @@ static void IRAM_ATTR ipi_irq(void *arg)
     (void)arg;
     crosscore_int_ll_clear_interrupt(xPortGetCoreID());
     __asm__ volatile("memw");
+#if CONFIG_DUNEOS_OSAL_CONFORMANCE
+    rtos_check_ipi_cleared(xPortGetCoreID());
+#endif
     dsched_on_ipi();
 }
 

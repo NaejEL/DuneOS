@@ -17,6 +17,7 @@ idf_component_register(
     SRCS
         "boot_guard.c"
         "boot_guard_s3.c"
+        "check.c"
         "chip_start_s3.c"
         "fault_record.c"
         "flash_stop.c"

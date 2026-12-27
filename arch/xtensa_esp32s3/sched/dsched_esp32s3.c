@@ -46,6 +46,7 @@ static uint64_t g_deadline[DSCHED_NUM_CORES];
  * this often, and calls dsched_esp32s3_pulse(). */
 #define PULSE_US 100000u
 static uint64_t g_pulse[DSCHED_NUM_CORES];
+static volatile uint32_t g_pulse_us = PULSE_US;
 static uint32_t g_late[DSCHED_NUM_CORES];
 #define EARLIEST(core, deadline) ((deadline) < g_pulse[core] ? (deadline) : g_pulse[core])
 #else
@@ -139,7 +140,7 @@ IRAM static void timer_irq(void)
         if (g_pulse[c] != 0u && now - g_pulse[c] > g_late[c]) {
             g_late[c] = (uint32_t)(now - g_pulse[c]);
         }
-        g_pulse[c] = now + PULSE_US;
+        g_pulse[c] = now + g_pulse_us;
         dsched_esp32s3_pulse();
     }
     if (deadline == UINT64_MAX || now < deadline) {
@@ -161,6 +162,11 @@ IRAM static void timer_irq(void)
 }
 
 #ifdef DSCHED_XTENSA_CHAIN
+void dsched_esp32s3_pulse_every(uint32_t us)
+{
+    g_pulse_us = us == 0u ? PULSE_US : us;
+}
+
 static int32_t from_now(uint64_t t_us, uint64_t now)
 {
     int64_t d = (int64_t)(t_us - now);

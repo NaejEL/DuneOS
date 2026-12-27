@@ -12,6 +12,9 @@ void dsched_esp32s3_timer_irq(void);
 void dsched_esp32s3_alarm_start(void);
 void dsched_esp32s3_pulse(void);
 
+/* For a check image: the time between two pulses from the next one on; 0 gives the usual one back. */
+void dsched_esp32s3_pulse_every(uint32_t us);
+
 /* The alarm of a core, for a fault report, in microseconds from now: when its next pulse is due, what the scheduler
  * asked for, the target the code wrote and the one the comparator holds. `raised`: its interrupt is pending.
  * `late_us`: the most a pulse was ever late. */
