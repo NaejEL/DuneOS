@@ -6,6 +6,7 @@
     python3 run.py eloop     the event loop, with the PC's threads (address, then thread sanitizer)
     python3 run.py efuse     the eFuse reads of each chip, over a page that cannot be written
     python3 run.py ct        constant time, with clang's MemorySanitizer
+    python3 run.py count     constant time again, in the instructions of the kernel's compilers on an emulated core
     python3 run.py qemu      known answers, two cores and task deletions on the emulated ESP32-S3
 
 Exit status: 0 passed, 1 failed, 70 when a tool is missing.
@@ -172,7 +173,7 @@ def efuse(idf, out):
 
 
 def main():
-    modes = ("host", "host32", "eloop", "efuse", "ct", "qemu")
+    modes = ("host", "host32", "eloop", "efuse", "ct", "count", "qemu")
     if len(sys.argv) != 2 or sys.argv[1] not in modes:
         print(__doc__)
         return 2
@@ -189,9 +190,9 @@ def main():
             return efuse(idf, out)
         if mode == "ct":
             return constant_time(idf, out)
-        if mode == "qemu":
+        if mode in ("qemu", "count"):
             import qemu
-            return qemu.run(idf, out)
+            return (qemu.run if mode == "qemu" else qemu.count)(idf, out)
         return host(idf, out, mode == "host32")
 
 

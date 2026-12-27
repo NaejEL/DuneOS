@@ -324,7 +324,7 @@ static void test_known(void)
     CHECK(!memcmp(ct, pt, 16));
     CHECK(!aes_encrypt_init(key, 24) && !aes_encrypt_init(key, 0));
 
-    /* IEEE 802.11-2020, J.4: passphrase to PSK. J.7 pairwise key derivation with its first PSK's successor. */
+    /* IEEE 802.11-2020, J.4: passphrase to PSK, then the pairwise key derivation from the third. */
     uint8_t pmk[32], prf[64];
     CHECK(!pbkdf2_sha1("password", (const u8 *)"IEEE", 4, 4096, pmk, 32));
     SAME(pmk, "f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e");
@@ -431,10 +431,9 @@ static void test_sae_vectors(void)
     sae_deinit_pt(pt);
 }
 
-static int commit_accepted(const struct sae_data *good, const uint8_t *commit, size_t len)
+static int commit_accepted(const uint8_t *commit, size_t len)
 {
     struct sae_data sae;
-    (void)good;
     memset(&sae, 0, sizeof(sae));
     int groups[] = { 19, 0 };
     CHECK(!sae_set_group(&sae, 19));
@@ -448,21 +447,20 @@ static void test_sae_refusals(void)
 {
     uint8_t c[98];
     const size_t scalar = 2, x = 34, y = 66;
-    struct sae_data *none = NULL;
     static const char n_hex[] = "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551";
     static const char p_hex[] = "ffffffff00000001000000000000000000000000ffffffffffffffffffffffff";
 #define FRESH() memcpy(c, k_peer_commit, sizeof(c))
-    FRESH(); CHECK(commit_accepted(none, c, sizeof(c)));
-    FRESH(); memset(c + scalar, 0, 32); CHECK(!commit_accepted(none, c, sizeof(c)));                  /* zero scalar */
-    FRESH(); memset(c + scalar, 0, 32); c[x - 1] = 1; CHECK(!commit_accepted(none, c, sizeof(c)));    /* one */
-    FRESH(); unhex(n_hex, c + scalar); CHECK(!commit_accepted(none, c, sizeof(c)));                   /* the order */
-    FRESH(); memset(c + scalar, 0xff, 32); CHECK(!commit_accepted(none, c, sizeof(c)));               /* above it */
-    FRESH(); c[y + 31] ^= 1; CHECK(!commit_accepted(none, c, sizeof(c)));                             /* off the curve */
-    FRESH(); memset(c + x, 0, 64); CHECK(!commit_accepted(none, c, sizeof(c)));                       /* infinity's stand-in */
-    FRESH(); unhex(p_hex, c + x); CHECK(!commit_accepted(none, c, sizeof(c)));                        /* x = p */
-    FRESH(); memset(c + x, 0xff, 32); CHECK(!commit_accepted(none, c, sizeof(c)));
-    FRESH(); CHECK(!commit_accepted(none, c, sizeof(c) - 1));                                         /* cut short */
-    FRESH(); c[0] = 20; CHECK(!commit_accepted(none, c, sizeof(c)));                                  /* another group */
+    FRESH(); CHECK(commit_accepted(c, sizeof(c)));
+    FRESH(); memset(c + scalar, 0, 32); CHECK(!commit_accepted(c, sizeof(c)));                  /* zero scalar */
+    FRESH(); memset(c + scalar, 0, 32); c[x - 1] = 1; CHECK(!commit_accepted(c, sizeof(c)));    /* one */
+    FRESH(); unhex(n_hex, c + scalar); CHECK(!commit_accepted(c, sizeof(c)));                   /* the order */
+    FRESH(); memset(c + scalar, 0xff, 32); CHECK(!commit_accepted(c, sizeof(c)));               /* above it */
+    FRESH(); c[y + 31] ^= 1; CHECK(!commit_accepted(c, sizeof(c)));                             /* off the curve */
+    FRESH(); memset(c + x, 0, 64); CHECK(!commit_accepted(c, sizeof(c)));                       /* infinity's stand-in */
+    FRESH(); unhex(p_hex, c + x); CHECK(!commit_accepted(c, sizeof(c)));                        /* x = p */
+    FRESH(); memset(c + x, 0xff, 32); CHECK(!commit_accepted(c, sizeof(c)));
+    FRESH(); CHECK(!commit_accepted(c, sizeof(c) - 1));                                         /* cut short */
+    FRESH(); c[0] = 20; CHECK(!commit_accepted(c, sizeof(c)));                                  /* another group */
 }
 
 /* Two stations with the same password agree; with another password, or a changed confirm, they do not. */

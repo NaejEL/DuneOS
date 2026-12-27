@@ -259,7 +259,7 @@ jobs:
           git submodule update --init --depth 1 third_party/p256-m || git submodule update --init third_party/p256-m
           apt-get update && apt-get install -y clang
           . $IDF_PATH/export.sh
-          for mode in host host32 eloop efuse ct qemu; do python tests/wifi_crypto/run.py $mode; done
+          for mode in host host32 eloop efuse ct count qemu; do python tests/wifi_crypto/run.py $mode; done
 
   profile-check:
     needs: discover

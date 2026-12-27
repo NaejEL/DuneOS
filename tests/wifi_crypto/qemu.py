@@ -45,6 +45,35 @@ def build(idf, out):
     return qemu, elf
 
 
+def count(idf, out):
+    """The instructions of crypto_p256.c, compiled as in the kernel, for one secret and another."""
+    _, tc, qemu = run_qemu.tools()
+    base.prepare(out, 0, False)
+    esp32 = Path(tc["cc"]).with_name(Path(tc["cc"]).name.replace("esp32s3", "esp32"))
+    for name, cc, fast in (("ESP32-S3", tc["cc"], base.FAST), ("ESP32", esp32, [])):
+        flags = ["-std=gnu17", "-ffunction-sections", "-fdata-sections", "-mlongcalls", "-w",
+                 *(f"-D{d}" for d in base.DEFINES), *base.includes(idf, out)]
+        units = [(ROOT / base.OWN / "crypto_p256.c", ["-O2", *fast]), (HERE / "s3/bare_start.S", []),
+                 (HERE / "s3/bare_count.c", ["-Os", "-fno-builtin"]),
+                 (idf / "components/wpa_supplicant/src/utils/wpabuf.c", ["-Os"])]
+        elf = out / "count.elf"
+        link = subprocess.run([str(a) for a in [cc, "-nostartfiles", "-static", "-Wl,--gc-sections",
+                                                f"-Wl,-T,{HERE / 's3/bare.ld'}", *base.compile_all(cc, flags, units, out),
+                                                "-o", elf]], capture_output=True, text=True)
+        if link.returncode:  # else newlib's notes about system calls nothing here makes
+            print(link.stderr)
+            return 1
+        print(f"code for the {name}:", flush=True)
+        # 32 ns of the emulator's clock for each instruction, more than one tick of the cycle counter.
+        rc = subprocess.run([str(qemu), "-M", "esp32s3", "-semihosting", "-display", "none", "-monitor", "none", "-serial", "none",
+                             "-icount", "shift=5,align=off,sleep=off", "-kernel", str(elf)],
+                            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600).returncode
+        if rc:
+            print(f"exit {rc}")
+            return 1
+    return 0
+
+
 def run(idf, out):
     qemu, elf = build(idf, out)
     run_qemu.VERDICT["crypto"] = r"crypto (PASSED|FAILED)"
