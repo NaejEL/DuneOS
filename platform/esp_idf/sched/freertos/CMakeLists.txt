@@ -79,6 +79,12 @@ if(DEFINED ENV{DUNEOS_SCHED_TRIAL_FAULT})
     message(WARNING "DUNEOS_SCHED_TRIAL_FAULT: this is a probe build")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_SCHED_TRIAL_FAULT=$ENV{DUNEOS_SCHED_TRIAL_FAULT})
 endif()
+# DUNEOS_SCHED_TRIAL_REGS, likewise: the image prints the registers its first C code left (chip_state.c).
+if(DEFINED ENV{DUNEOS_SCHED_TRIAL_REGS})
+    message(WARNING "DUNEOS_SCHED_TRIAL_REGS: this is a probe build")
+    target_sources(${COMPONENT_LIB} PRIVATE chip_state.c)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_SCHED_TRIAL_REGS)
+endif()
 # For size, whatever the project's setting: most of it sits in internal RAM.
 target_compile_options(${COMPONENT_LIB} PRIVATE "-Os")
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-u app_main")

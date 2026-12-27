@@ -127,6 +127,9 @@ static volatile bool s_core1_go;
 /* Core 0. The other one waits below, without reading the flash. */
 void start_cpu0(void)
 {
+#ifdef DUNEOS_SCHED_TRIAL_REGS
+    chip_state_take();
+#endif
 #if !DUNEOS_OWN_CHIP_START
     boot_guard_first_lines();
     rtos_vectors_start();

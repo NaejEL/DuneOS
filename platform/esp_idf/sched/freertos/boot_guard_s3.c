@@ -90,6 +90,9 @@ static void report(void *arg)
 {
     (void)arg;
     fault_record_report();
+#ifdef DUNEOS_SCHED_TRIAL_REGS
+    chip_state_report();
+#endif
 }
 
 void boot_guard_watch(void)

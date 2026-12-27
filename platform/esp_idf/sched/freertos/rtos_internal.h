@@ -46,6 +46,10 @@ void rtos_vectors_start(void);
 void start_cpu0(void);
 void start_cpu_other_cores(void);
 
+/* A probe build, chip_state.c. */
+void chip_state_take(void);
+void chip_state_report(void);
+
 /* The end of the start (start.c), on each core: neither returns. */
 void rtos_start_core0(void);
 void rtos_start_core1(void);
