@@ -25,3 +25,7 @@ bool duneos_hal_usj_readable(void);
  * port for a second, -ENODEV before the open.
  */
 int  duneos_hal_usj_write(const void *buf, size_t n);
+
+/* The same for a port nobody opened: byte by byte, for the few lines of a start. The host is given
+ * the same 50 ms once. */
+void duneos_hal_usj_write_closed(const void *buf, size_t n);

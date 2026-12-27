@@ -15,8 +15,7 @@ HEADER = "board_config.h"
 _OLD_MEMPROT = "CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n"
 _NEW_MEMPROT = "CONFIG_ESP_SYSTEM_MEMPROT=n"
 _HOSTED_OWE = "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set\n"
-_KEPT_AS_6_0 = re.compile(r"# Keeps FatFs buffers in PSRAM [^\n]*\nCONFIG_FATFS_[^\n]*\n"
-                          r"|# Flash not declared quad: [^\n]*\nCONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP=y\n\n")
+_KEPT_AS_6_0 = re.compile(r"# Flash not declared quad: [^\n]*\nCONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP=y\n\n")
 _NO_RADIO = re.compile(r"# No radio here: [^\n]*\n(?:(?:# )?CONFIG_WIFI_RMT_[^\n]*\n)+\n")
 
 _OLD_USB_TITLE = "# USB OTG (TinyUSB — esp_tinyusb managed component)\n"
@@ -42,8 +41,8 @@ def masked_output(fname, data):
     """The generator output `fname`, with the clock removed where it has one and the two
     changes ESP-IDF 6.1 made to the fragments: a Kconfig rename (the base generators emit
     the old name) and the remote radio's symbols, which they do not know: its OWE soft AP
-    on a hosted radio, all of them on an ESP32-P4 without a radio. Two lines that only say
-    what 6.0 did by default go too: FatFs in PSRAM and the octal flash driver.
+    on a hosted radio, all of them on an ESP32-P4 without a radio. The octal flash driver goes
+    too: it only says what 6.0 did by default.
     The USB lines are those of DuneOS's own device."""
     if fname == HEADER:
         return mask(data)

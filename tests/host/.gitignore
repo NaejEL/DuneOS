@@ -317,5 +317,8 @@ test_sh_restricted
 test_measure
 test_iio_adc
 test_hal_usj
-test_vfs_esp_console_usj
 usj_stage/
+test_vfs_fat
+test_vfs_fat_psram
+test_log_line
+test_console_dev_[1-4]

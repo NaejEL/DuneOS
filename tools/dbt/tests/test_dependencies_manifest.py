@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import deps  # noqa: E402
 
 EXPECTED = {
-    "cjson", "littlefs", "tlsf", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
+    "cjson", "littlefs", "fatfs", "tlsf", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
     "esp-idf-freertos", "freertos-kernel", "esp32-wifi-lib", "esp-phy-lib", "esp-coex-lib", "wpa_supplicant",
     "esp_hosted", "esp_wifi_remote", "wifi_remote_over_eppp",
     "eppp_link", "esp_serial_slave_link", "pico-sdk", "tinyusb",
@@ -124,6 +124,15 @@ def test_tracked_file_under_pristine_path_fails(entries, tmp_path):
     problems = deps.check_no_tracked_files(
         constructed(tmp_path, entries), ["third_party/cjson", "third_party/cjson/cJSON.c"])
     assert any("cjson" in p for p in problems)
+
+
+def test_a_copy_that_is_not_the_recorded_file_fails(entries, inputs, tmp_path):
+    fat = constructed(tmp_path, [entry(entries, "fatfs")])
+    assert deps.check_copies(fat, inputs["tracked"], blob) == []
+    changed = deps.check_copies(fat, inputs["tracked"],
+                                lambda p: blob(p) + ("x" if p.endswith("ff.c") else ""))
+    assert [p for p in changed if "ff.c" in p] and len(changed) == 1
+    assert deps.check_copies(fat, [], blob) != []
 
 
 def test_owned_entry_needs_readme_commit_and_altered(entries, tmp_path):

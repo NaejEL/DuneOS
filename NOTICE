@@ -41,6 +41,11 @@ third_party/littlefs   littlefs     BSD-3-Clause
                        Copyright (c) 2022, The littlefs authors.
                        Copyright (c) 2017, Arm Limited. Git submodule.
 
+third_party/fatfs      FatFs        BSD-1-Clause
+                       Copyright (C) 2025, ChaN. Unmodified copy of R0.16
+                       with its author's patches (third_party/fatfs/
+                       README.md); compiled into the kernel.
+
 third_party/picolibc   PicoLibc     BSD-3-Clause
                        Copyright (c) Keith Packard and the PicoLibc and Newlib
                        authors (licenses per file: third_party/picolibc/

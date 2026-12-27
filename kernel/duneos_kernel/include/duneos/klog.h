@@ -65,6 +65,12 @@ size_t klog_ring_oldest(void);
 bool klog_line_time_us(size_t pos, uint64_t *us);
 void klog_set_listener(void (*fn)(void));
 
+/* A warning or an error of the SDK's own code, already on the console: into the ring alone. */
+void klog_foreign(char level, const char *tag, const char *text);
+
+/* One character of a text the kernel did not write (the SDK's start-up). No lock. */
+void klog_put_raw(char c);
+
 /* Route esp_rom_printf (panic/assert/abort output, normally lost on boards
  * with no UART0 header) into the klog ring. Call once at kernel init. */
 void klog_capture_rom_output(void);

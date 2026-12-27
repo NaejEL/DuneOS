@@ -45,14 +45,6 @@ set(DUNEOS_KERNEL_REQUIRES
     esp_libc            # src/klog.c:79 (vsnprintf)
 )
 
-# ── Phase 26 (VFS natif): replace esp_vfs with duneos_vfs ──────────────────
-# LittleFS is third_party/littlefs, compiled in place (S4); FatFS is the IDF
-# component's core with no vfs_fat.c. `vfs` stays for the console passthrough.
-list(APPEND DUNEOS_KERNEL_REQUIRES
-    fatfs                # src/vfs/vfs_fat.c:21
-    vfs                  # platform/esp_idf/duneos_entry/vfs_esp.c:13 — the console devices
-)
-
 # ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
 # drv_wifi.c brings lwIP up through hal_lwip_start and wifi_netif.c registers the STA
 # struct netif itself, so esp_netif is off the WiFi path and `lwip` is a direct
@@ -176,6 +168,8 @@ idf_component_register(
         "src/drivers/usb"
         "${DUNEOS_ROOT}/lib/st7789/include"
         "${DUNEOS_ROOT}/third_party/littlefs"
+        "${DUNEOS_ROOT}/third_party/fatfs"
+        "src/vfs/fat"
         # Include directories an arch module needs (arch/*/arch.cmake appends to it).
         ${DUNEOS_ARCH_PRIV_INCLUDE_DIRS}
     REQUIRES
@@ -238,13 +232,10 @@ if(DUNEOS_NET_BRINGUP_PROBE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE NETMEM_BRINGUP_PROBE=1)
 endif()
 
-# VFS-NATIVE-01 S1 (ADR 062): every libc file call reaches duneos_vfs. The vfs
-# component defines _open_r and the rest strongly (vfs_calls.c), so a second
-# strong definition would not link; --wrap sends each reference to
-# vfs/vfs_posix.c and keeps the original as __real_ for the console passthrough
-# (platform/esp_idf/duneos_entry/vfs_esp.c), the only user of esp_vfs left
-# (VFS-NATIVE-01 S5). INTERFACE: the references that need redirecting sit in
-# esp_libc and the other components, which only the final link sees.
+# Every libc file call reaches duneos_vfs (ADR 062): vfs/vfs_posix.c. The C library's own
+# answers are weak ones that refuse, and lwIP's are for a system without files. INTERFACE:
+# the references that need redirecting sit in esp_libc and the other components, which only
+# the final link sees.
 foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_r
              _unlink_r _rename_r mkdir rmdir opendir readdir closedir ioctl fsync
              select poll)

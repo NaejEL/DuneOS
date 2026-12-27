@@ -723,3 +723,26 @@ Only the Guition's USB mode B opens the port today. Its image is 1049760 B at 93
 | Kept alive in light sleep | a lock, where the chip can | no | 20 lines, with the wake locks |
 | JTAG, the reset by DTR and RTS | hardware | hardware | none |
 | `/dev/console` and its registration | yes | still ESP-IDF's files, their reads and writes served by ours | leaves with `esp_vfs` |
+
+## Console, log and FAT: what ESP-IDF's components offered, what ours do (2026-12-27)
+
+Figures: see the table at the end of this section. Sizes are estimates in lines of C, tests apart.
+
+| Function | ESP-IDF 6.1.1 | Ours | Missing, and room for it |
+| --- | --- | --- | --- |
+| Console on a UART, on USB Serial/JTAG, or none | yes | yes | none |
+| The same text on two ports at once | up to 10 "sinks" | the console, and the USB port beside it | none wanted |
+| Console on the ROM's USB port (`usb_cdc`) | yes, but not beside TinyUSB | no, refused at compile time | no board uses it |
+| `poll()` on the console mixed with sockets and devices | `select()` over everything | `select()` on the console alone, as before | a `poll` member and a wake-up from the two ports: 60 lines |
+| Terminal settings (`tcsetattr`) on the console | an option, off | through the terminal of the shell on it | none |
+| Console over JTAG (semihosting) | yes | no | not wanted |
+| Log levels, by tag | any number of tags, a cache and a list on the heap | the default level and 4 tags, no heap | a larger table |
+| Log while two tasks write | the second waits for a mutex, 10 ms at most, then the line is lost | the second writes a line of 47 characters | none |
+| Colours, wall-clock times, binary log | options, off | no | not wanted |
+| Errors and warnings of ESP-IDF in `dmesg` | no | yes | info lines: only those of the start |
+| FAT12, FAT16, FAT32, long names | yes | yes | none |
+| exFAT (cards over 32 GB as sold) | an option, off | no | `FF_FS_EXFAT 1`: a few KB of flash. Cards over 32 GB do not mount without it, unless reformatted |
+| Names in UTF-8 | an option, off: code page 437 | code page 437 | `FF_LFN_UNICODE 2`; names with accents already on a card change |
+| Fast seek, volume label, `ftruncate` | options, or offered by its `vfs_fat.c` | no | `ftruncate`: 15 lines; the others are options of FatFs |
+| Sectors of 4096 bytes, wear levelling on flash | yes | no | not wanted: internal flash is LittleFS |
+| Trim: telling the card which sectors are free | yes, on SDMMC | no | needs an erase in `duneos_sd_medium_t`: 40 lines |

@@ -35,5 +35,5 @@ def test_no_peripheral_hal_is_unconditional_beyond_the_headless_set():
     text = re.sub(r"#[^\n]*", "", ARCH_CMAKE.read_text(encoding="utf-8"))
     unconditional = text[text.index("list(APPEND DUNEOS_KERNEL_SRCS"):text.index("if(CONFIG_")]
     for hal in re.findall(r"hal_(\w+)\.c", unconditional):
-        # usj: the console passthrough (vfs_esp.c) calls it on every board, as it does the UART
+        # usj: the console (console_dev.c) calls it on every board, as it does the UART
         assert hal in {"uart", "usj", "gpio", "time", "flash", "lwip_glue", "random", "heap_map", "sleep"}, hal

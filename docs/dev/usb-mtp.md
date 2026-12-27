@@ -261,7 +261,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
   the next boot, which gives PHY 0 back before any other USB action.
 - **Mode B.** `usbmode jtag`, `reboot download` and the guards restart without TinyUSB: the
   connector is USB-Serial/JTAG again and the kernel installs its driver. `jtag_shell` opens the
-  secondary console (`/dev/secondary`, already registered by ESP-IDF, so no `esp_vfs` slot is
+  secondary console (`/dev/secondary`, which `console_dev.c` serves, so no slot is
   taken) while `usb_shell` finds `/dev/ttyGS0` with nothing behind it (`ENODEV`) and idles. In
   the normal mode `jtag_shell` finds the CDC port and exits. The mode is one-shot: it lives in
   `LP_STORE11` (`usb_boot_mode.h`), which reads zero after a power-on reset. Its upper byte

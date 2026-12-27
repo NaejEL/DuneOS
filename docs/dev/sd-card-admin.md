@@ -140,7 +140,7 @@ shutdown in the file, each under `#if !DUNEOS_SD_BUS_SHARED`.
 `duneos_vfs_sd_info`: the FAT type and sizes come from `f_getfree` (`FATFS.fs_type`,
 `n_fatent`, `csize`); the label is `BS_VolLab` of the boot sector, read by
 `sd_admin_boot_label` (behind the MBR through `sd_admin_mbr_first_lba` when the card has one),
-because `f_getlabel` needs `FF_USE_LABEL` and the project does not set `CONFIG_FATFS_USE_LABEL`.
+because `f_getlabel` needs `FF_USE_LABEL` which `src/vfs/fat/ffconf.h` leaves off.
 On a FAT32 card whose free count is unknown the first `f_getfree` scans the FAT: the Settings panel
 reads it once on entry and after an action, never on its refresh tick.
 

@@ -1,7 +1,0 @@
-#pragma once
-#ifdef TEST_CONSOLE_IS_USJ
-#define CONFIG_ESP_CONSOLE_UART_NUM (-1)
-#define CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG 1
-#else
-#define CONFIG_ESP_CONSOLE_UART_NUM 0
-#endif

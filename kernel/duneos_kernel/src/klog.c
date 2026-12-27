@@ -101,7 +101,36 @@ void klog_capture_rom_output(void)
     duneos_sys_capture_panic_output(rom_putc);
 }
 
+void klog_put_raw(char c)
+{
+    rom_putc(c);
+}
+
 /* ----- public API -------------------------------------------------------- */
+
+/* One line, in two pieces, `rest` to its newline or its end. */
+static void ring_line(const char *head, const char *rest)
+{
+    uint32_t now_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000u);
+    osal_critical_enter(&s_mux);
+    ring_ensure();
+    s_stamp_pos[s_stamp_next] = (uint16_t)klog_ring_pos_write(&s_ring);
+    s_stamp_ms[s_stamp_next]  = now_ms;
+    s_stamp_next              = (uint8_t)((s_stamp_next + 1u) % KLOG_STAMPS);
+    if (s_stamp_used < KLOG_STAMPS) s_stamp_used++;
+    klog_ring_append(&s_ring, head, strlen(head));
+    klog_ring_append(&s_ring, rest, strcspn(rest, "\n"));
+    klog_ring_put(&s_ring, '\n');
+    osal_critical_exit(&s_mux);
+    if (s_listener && !osal_in_isr()) s_listener();
+}
+
+void klog_foreign(char level, const char *tag, const char *text)
+{
+    char head[40];
+    (void)snprintf(head, sizeof(head), "[%c][%.32s] ", level, tag);
+    ring_line(head, text);
+}
 
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
@@ -129,18 +158,7 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
      * relocation section (~180 per app load), which otherwise floods the
      * ring and evicts the boot sequence before it can be read back.
      * DEBUG still reaches the live console below when explicitly enabled. */
-    if (level != 'D') {
-        uint32_t now_ms = (uint32_t)(duneos_hal_monotonic_us() / 1000u);
-        osal_critical_enter(&s_mux);
-        ring_ensure();
-        s_stamp_pos[s_stamp_next] = (uint16_t)klog_ring_pos_write(&s_ring);
-        s_stamp_ms[s_stamp_next]  = now_ms;
-        s_stamp_next              = (uint8_t)((s_stamp_next + 1u) % KLOG_STAMPS);
-        if (s_stamp_used < KLOG_STAMPS) s_stamp_used++;
-        klog_ring_append(&s_ring, line, total);
-        osal_critical_exit(&s_mux);
-        if (s_listener && !osal_in_isr()) s_listener();
-    }
+    if (level != 'D') ring_line("", line);
 
     /* Forward only errors to ESP_LOG — I/W stay in the ring buffer only. */
     if (level == 'E') duneos_sys_console_error(tag, line + prefix_len);

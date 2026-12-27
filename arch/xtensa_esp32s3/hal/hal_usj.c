@@ -138,6 +138,28 @@ bool duneos_hal_usj_readable(void)
     return u && u->head != u->tail;
 }
 
+void duneos_hal_usj_write_closed(const void *buf, size_t n)
+{
+    static bool stalled;
+    const uint8_t *in = buf;
+    for (size_t i = 0; i < n; i++) {
+        const uint8_t crlf[2] = { '\r', '\n' };
+        const uint8_t *p = in[i] == '\n' ? crlf : &in[i];
+        for (size_t k = in[i] == '\n' ? 2 : 1; k; k--, p++) {
+            uint32_t t0 = osal_uptime_ms();
+            while (!usb_serial_jtag_ll_txfifo_writable()) {
+                if (stalled || osal_uptime_ms() - t0 >= HOST_GONE_MS) {
+                    stalled = true;
+                    return;
+                }
+            }
+            stalled = false;
+            (void)usb_serial_jtag_ll_write_txfifo(p, 1);
+        }
+    }
+    usb_serial_jtag_ll_txfifo_flush();
+}
+
 /* --- Transmit, under tx_lock ------------------------------------------------- */
 
 static void arm_empty(void)
@@ -215,5 +237,6 @@ bool duneos_hal_usj_is_open(void) { return false; }
 int  duneos_hal_usj_take(void *buf, size_t n) { (void)buf; (void)n; return 0; }
 bool duneos_hal_usj_readable(void) { return false; }
 int  duneos_hal_usj_write(const void *buf, size_t n) { (void)buf; (void)n; return -ENODEV; }
+void duneos_hal_usj_write_closed(const void *buf, size_t n) { (void)buf; (void)n; }
 
 #endif

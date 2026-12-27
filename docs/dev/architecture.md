@@ -110,11 +110,8 @@ The launcher lists the apps of `/bin`, `/sd/bin` and `/sd/apps` together.
 
 Every file system and device node the kernel serves is a native backend
 ([ADR 062](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/062-native-vfs.md)), numbered by one fd table.
-Sockets are native fds too: lwIP's own registration with ESP-IDF's VFS is replaced by an empty
-function at link time, so the network stack takes no ESP-IDF VFS table slot (it used to register its
-socket fd range lazily and abort when none was left). Only the ESP-IDF console devices are still
-registered with `esp_vfs`, by ESP-IDF itself: DuneOS registers nothing, and `CONFIG_VFS_MAX_COUNT` is
-sized for those few entries.
+Sockets and the board's console are native fds too. ESP-IDF's own virtual file system is not in the
+image.
 
 ## Boot order
 

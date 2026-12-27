@@ -70,6 +70,7 @@ int usb_serial_jtag_ll_write_txfifo(const uint8_t *buf, uint32_t n)
     int room = 64 - b.rom_steals;
     b.rom_steals = 0;
     while (k < (int)n && !b.tx_done && b.tx_n < room) b.tx[b.tx_n++] = buf[k++];
+    if (b.tx_n == 64) b.tx_done = true;      /* the hardware hands a full FIFO over by itself */
     unlock();
     return k;
 }
@@ -124,6 +125,31 @@ static void test_a_refused_open_keeps_nothing(void)
     CHECK(mallinfo2().uordblks == used);
     CHECK(!duneos_hal_usj_is_open());
     b.no_interrupt = false;
+}
+
+/* The few lines of a start: they wait for a host once, not at every line. */
+static void test_a_write_to_a_closed_port(void)
+{
+    char big[200];
+    memset(big, 'z', sizeof big);
+    lock(); b.host_reads = false; unlock();
+    uint32_t t0 = osal_uptime_ms();
+    duneos_hal_usj_write_closed(big, sizeof big);
+    uint32_t once = osal_uptime_ms() - t0;
+    CHECK(once >= 50 && once < 500);
+    t0 = osal_uptime_ms();
+    for (int i = 0; i < 20; i++) duneos_hal_usj_write_closed(big, sizeof big);
+    CHECK(osal_uptime_ms() - t0 < 50);
+
+    lock(); b.host_reads = true; unlock();
+    settle();
+    forget();
+    duneos_hal_usj_write_closed("one\ntwo", 7);
+    settle();
+    lock();
+    CHECK(b.got_n == 8 && memcmp(b.got, "one\r\ntwo", 8) == 0);
+    unlock();
+    forget();
 }
 
 static void test_before_the_open(void)
@@ -256,6 +282,7 @@ int main(void)
     pthread_t t;
     pthread_mutex_init(&b.m, NULL);
     pthread_create(&t, NULL, world, NULL);
+    test_a_write_to_a_closed_port();
     test_a_refused_open_keeps_nothing();
     test_before_the_open();
     test_receive_never_loses();

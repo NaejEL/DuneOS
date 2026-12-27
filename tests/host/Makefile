@@ -57,7 +57,7 @@ TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
 TESTS += test_chunk_pool test_heap_map
 
 # IDF-611-01: the log line has a console handle of its own
-TESTS += test_console_log
+TESTS += test_log_line
 
 # The USB device: descriptors, TinyUSB's OS layer, the stack against a fake controller
 TESTS += test_usb_desc_1 test_usb_desc_2 test_usb_desc_3 test_usb_desc_4 test_usb_desc_5 test_tusb_osal test_usb_device
@@ -85,7 +85,8 @@ TESTS += test_axp202 test_axp202_battery
 TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_btn_click test_ui_statusbar_round test_ui_one_way test_spidev_msg_words test_ui_carousel_drag test_evtest_fmt_touch
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
-TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
+TESTS += test_hal_ll_pwm test_hal_ll_uart
+TESTS += test_console_dev_1 test_console_dev_2 test_console_dev_3 test_console_dev_4
 
 # HAL-LL-01 LL-5: the I2C transfer engine of hal_i2c.c (ll_i2c_xfer.h), the shipped text, against a
 # register-level fake of the I2C block, once per chip shape
@@ -466,7 +467,7 @@ KSRC := $(ROOT)/kernel/duneos_kernel/src
 KINC := $(ROOT)/kernel/duneos_kernel/include
 
 # CAT-CTRLC-01: the line discipline's pure unit and the terminal session over it
-TESTS += test_n_tty test_tty_session test_tty_jtag test_hal_usj test_vfs_esp_console_usj
+TESTS += test_n_tty test_tty_session test_tty_jtag test_hal_usj
 
 test_n_tty: test_n_tty.c $(KSRC)/tty/n_tty.c $(KINC)/duneos/n_tty.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) -DN_TTY_SRC='"$(KSRC)/tty/n_tty.c"' -DN_TTY_HDR='"$(KINC)/duneos/n_tty.h"' \
@@ -495,7 +496,7 @@ test_hal_usj: test_hal_usj.c $(USJ) $(KINC)/duneos/hal_usj.h $(KSRC)/osal_pthrea
 	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -Istubs_usj -I$(KINC) test_hal_usj.c usj_stage/hal_usj.c $(KSRC)/osal_pthread.c -o $@
 
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_n_tty test_tty_session test_tty_jtag test_hal_usj test_vfs_esp_console_usj
+all: test_n_tty test_tty_session test_tty_jtag test_hal_usj
 
 SH_DIR := $(ROOT)/apps/system/bin/sh
 
@@ -864,10 +865,9 @@ test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h \
 test_chunk_pool: test_chunk_pool.c $(KINC)/duneos/chunk_pool.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_chunk_pool.c -o $@
 
-test_console_log: test_console_log.c $(ROOT)/platform/esp_idf/duneos_entry/console_log.c \
-                  $(ROOT)/platform/esp_idf/duneos_entry/console_log.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/platform/esp_idf/duneos_entry test_console_log.c \
-	      $(ROOT)/platform/esp_idf/duneos_entry/console_log.c -o $@
+IDF_LOG := $(ROOT)/platform/esp_idf/log
+test_log_line: test_log_line.c $(IDF_LOG)/log_line.c $(IDF_LOG)/log_line.h tassert.h
+	$(CC) $(CFLAGS) -I$(IDF_LOG) test_log_line.c $(IDF_LOG)/log_line.c -o $@
 
 test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_heap_map.c -o $@
@@ -931,13 +931,12 @@ test_hal_ll_pad: test_hal_ll_pad.c $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/
                  $(ROOT)/arch/xtensa_esp32s3/hal/ll_pad.h $(KINC)/duneos/hal_usb.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_uart_ll -I$(ROOT)/arch/xtensa_esp32s3/hal -I$(KINC) test_hal_ll_pad.c -o $@
 
-# The console passthrough of the ESP-IDF platform entry, #included as shipped over fakes of the
-# libc originals and of the HAL's console calls (stubs_vfs_esp/ stands in for sdkconfig.h, reent.h).
-test_vfs_esp_console test_vfs_esp_console_usj: test_vfs_esp_console.c $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.c \
-                      $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.h $(KINC)/duneos/hal_uart.h $(KINC)/duneos/hal_usj.h \
-                      $(wildcard stubs_vfs_esp/*.h) tassert.h
-	$(CC) $(CFLAGS) $(if $(filter %_usj,$@),-DTEST_CONSOLE_IS_USJ) -D_DEFAULT_SOURCE -Istubs_vfs_esp -I$(ROOT)/platform/esp_idf/duneos_entry \
-	    -I$(KINC) test_vfs_esp_console.c -o $@
+# The console files, for each console a board can have (stubs_console/sdkconfig.h).
+ENTRY := $(ROOT)/platform/esp_idf/duneos_entry
+test_console_dev_%: test_console_dev.c $(ENTRY)/console_dev.c $(ENTRY)/console_dev.h $(KINC)/duneos/hal_uart.h \
+                    $(KINC)/duneos/hal_usj.h $(OSAL_SRC) $(OSAL_HDR) $(wildcard stubs_console/*.h stubs_console/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -DTEST_CONSOLE=$* -D_DEFAULT_SOURCE -pthread -Istubs_console -I$(ENTRY) -I$(KINC) \
+	    test_console_dev.c $(OSAL_SRC) -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
@@ -2283,7 +2282,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch gpio_stage usj_stage $(UARTLL_BUILD)
-	rm -f frt_*.o tusb_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f frt_*.o tusb_*.o fatfs_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
@@ -2329,8 +2328,23 @@ test_flash_lookup: test_flash_lookup.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) -I$(ROOT)/apps/system/bin/ls \
 	    test_flash_lookup.c $(VFS_DIR)/vfs_lfs.c $(ROOT)/apps/system/bin/ls/ls_fmt.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
 
-test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h stubs/ff.h tassert.h
-	$(CC) $(CFLAGS) -Istubs -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@
+# FatFs as the kernel builds it (third_party/fatfs, vfs/fat/ffconf.h). Its warnings are not ours.
+FATFS := $(ROOT)/third_party/fatfs
+FATFS_INC := -I$(FATFS) -I$(VFS_DIR)/fat -I$(KINC)
+fatfs_%.o: $(FATFS)/%.c $(FATFS)/ff.h $(VFS_DIR)/fat/ffconf.h
+	$(CC) -std=gnu17 -O1 -g -w $(FATFS_INC) -c $< -o $@
+
+test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h $(VFS_DIR)/fat/ffconf.h tassert.h
+	$(CC) $(CFLAGS) $(FATFS_INC) -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@
+
+TESTS += test_vfs_fat test_vfs_fat_psram
+all: test_vfs_fat test_vfs_fat_psram
+test_vfs_fat test_vfs_fat_psram: test_vfs_fat.c $(VFS_DIR)/vfs_fat.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/fat/fat_port.c \
+              $(VFS_DIR)/fat/fat_port.h $(KINC)/duneos/vfs_fat.h $(KINC)/duneos/sd_slot.h fatfs_ff.o fatfs_ffunicode.o \
+              $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) $(if $(filter %_psram,$@),-DCONFIG_SPIRAM=1) -pthread -D_DEFAULT_SOURCE $(FATFS_INC) -I$(VFS_DIR) \
+	    test_vfs_fat.c $(VFS_DIR)/vfs_fat.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/fat/fat_port.c fatfs_ff.o \
+	    fatfs_ffunicode.o $(OSAL_SRC) -o $@
 
 # PORT-P4-01: the RISC-V relocation arithmetic the loader calls, compiled from the shipped source.
 test_reloc_riscv: test_reloc_riscv.c $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.c \

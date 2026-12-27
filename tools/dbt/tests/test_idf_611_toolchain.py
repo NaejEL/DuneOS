@@ -222,21 +222,6 @@ def test_no_sdmmc_host_init_wrap_remains():
         "sdmmc_host_init()", "")
 
 
-def test_fatfs_buffers_stay_where_6_0_put_them(regenerated_root):
-    """6.1's ff_memalloc() reads CONFIG_FATFS_ALLOC_PREFER_EXTRAM only with the aligned option
-    on, so a PSRAM board needs it; off, the call is 6.0's plain malloc()."""
-    from dbt.sdkconfig_check import declared_config
-    seen = set()
-    for fragment in sorted((regenerated_root / "boards").glob("*/sdkconfig.board")):
-        got = declared_config([regenerated_root / "sdkconfig.defaults", fragment])
-        if not (fragment.parent / "idf_target.txt").exists():
-            continue    # not an ESP-IDF board
-        psram = got["CONFIG_SPIRAM"]
-        assert got["CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS"] == psram, fragment.parent.name
-        seen.add(psram)
-    assert seen == {"y", "n"}
-
-
 def test_kconfig_defaults_for_6_1():
     text = _tracked("sdkconfig.defaults")
     assert "CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n" in text
@@ -274,12 +259,6 @@ def test_the_lock_file_is_on_6_1_1_and_keeps_its_target():
     lock = _tracked("dependencies.lock")
     assert "    version: 6.1.1\n" in lock and "version: 6.0.1" not in lock
     assert "target: esp32s3" in lock
-
-
-def test_the_log_writer_is_installed_at_boot():
-    platform = _tracked("platform/esp_idf/duneos_entry/platform.c")
-    assert "esp_log_set_vprintf(console_log_vprintf)" in platform
-    assert "console_log.c" in _tracked("platform/esp_idf/duneos_entry/CMakeLists.txt")
 
 
 def test_build_kernel_itself_refuses_a_stale_build_dir(tmp_path, monkeypatch):
