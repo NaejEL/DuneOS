@@ -424,7 +424,7 @@ On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s
 
 | Names answered | Who still calls them | What removes them |
 | --- | --- | --- |
-| `gdma_get_channel_alignment_constraints`, `gdma_reset` | `spi_master` (`spi_common.c`, `spi_master.c`) | the SPI and SD card on the LL layer |
+| `gdma_get_channel_alignment_constraints`, `gdma_reset` | nobody since SPI left `spi_master` | the next change of `ll_gdma.c` |
 | `gdma_new_ahb_channel`, `gdma_get_group_channel_id`, `gdma_del_channel` | the same, then its successor's own claim | that driver claiming with `ll_gdma_take()` |
 | the four above that remain, `gdma_connect`, `gdma_disconnect`, `gdma_config_transfer`, `gdma_start` | the AES of mbedTLS (`esp_crypto_shared_gdma.c`: WPA2, TLS) | an AES driver of ours, or the software AES (`CONFIG_MBEDTLS_HARDWARE_AES=n`, speed not measured) |
 | the nine names sent to nothing | nobody: a caller is a link error | they go with the last answered name |
