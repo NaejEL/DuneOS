@@ -163,11 +163,11 @@ static void waiter(void *arg)
         printf("%s\n", line);                  \
     } while (0)
 
-static void report(int far, unsigned rounds, unsigned skipped, const uint32_t *sum, const uint32_t *least,
+static void report(int far, unsigned rounds, unsigned skipped, unsigned unmatched, const uint32_t *sum, const uint32_t *least,
                    const uint32_t *most, const uint32_t *worst)
 {
-    SAY("OSAL-WAKE to core %d: %u rounds, %u without a request, cycles at %u MHz", far, rounds, skipped,
-        (unsigned)esp_rom_get_cpu_ticks_per_us());
+    SAY("OSAL-WAKE to core %d: %u rounds, %u without a request, %u with counters that do not match, cycles at %u MHz", far,
+        rounds, skipped, unmatched, (unsigned)esp_rom_get_cpu_ticks_per_us());
     for (unsigned p = 1; rounds != 0u && p <= POINTS; p++) {
         const unsigned s = p % POINTS;                 /* the whole wake last */
         SAY("OSAL-WAKE  %-21s mean %5u  least %5u  most %6u  in the worst round %6u", k_stage[s],
@@ -182,7 +182,7 @@ static void giver(void *arg)
     const osal_task_config_t cfg = { .name = "woken", .func = waiter, .arg = b, .stack_size = 3072,
                                      .priority = PRIORITY, .core_id = far };
     uint32_t sum[POINTS] = { 0 }, least[POINTS], most[POINTS] = { 0 }, worst[POINTS] = { 0 };
-    unsigned rounds = 0, skipped = 0;
+    unsigned rounds = 0, skipped = 0, unmatched = 0;
     for (unsigned s = 0; s < POINTS; s++) {
         least[s] = UINT32_MAX;
     }
@@ -216,6 +216,10 @@ static void giver(void *arg)
         }
         took[ENTERED] -= diff;                         /* the one stage that starts on this core and ends there */
         took[GIVE] = s_at[RUNS] - (s_at[GIVE] + diff);
+        if ((int32_t)took[ENTERED] < 0) {              /* an emulator that stood still while they were compared */
+            unmatched++;
+            continue;
+        }
         rounds++;
         if (took[GIVE] > most[GIVE]) {
             for (unsigned p = 0; p < POINTS; p++) {
@@ -229,7 +233,7 @@ static void giver(void *arg)
         }
     }
     osal_sem_take(b->left, OSAL_WAIT_FOREVER);
-    report(far, rounds, skipped, sum, least, most, worst);
+    report(far, rounds, skipped, unmatched, sum, least, most, worst);
     osal_sem_give(b->done);
     osal_task_delete(NULL);
 }
