@@ -98,7 +98,7 @@ static const truth_t TRUTH[] = {
     { 0x48000000, 0x48800000, DHEAP_DEFAULT | DHEAP_SPIRAM | DHEAP_8BIT | DHEAP_32BIT | DHEAP_SIMD },
 };
 static const want_t WANT[] = {
-    { 0x4FF40000, 0x4FF40000, 0x4FFA0000 }, { 0x4FF1E880, 0x4FF3AFC0, 0x4FF3FE98 },
+    { 0x4FF1E880, 0x4FF3AFC0, 0x4FF3FE98 }, { 0x4FF40000, 0x4FF40000, 0x4FFA0000 },
     { 0x50108110, 0x50110000, 0x50110000 }, { 0x301000B4, 0x30102000, 0x30102000 },
 };
 #define MAP_AT   0x4FF00000u
@@ -345,6 +345,22 @@ static void one_hole(void)
     }
 }
 
+#ifdef SPM_AT
+/* The ESP32-P4's low half goes first: the 384 KB above it are whole as long as it has room. */
+static void low_half_first(void)
+{
+    void *held[128];
+    unsigned k = 0;
+    while (k < COUNT(held) && (uintptr_t)(held[k] = dheap_regions_alloc(4096, 4, PLAIN)) < 0x4FF40000u) k++;
+    CHECK(k * 4096u > 0x4FF3FE98u - 0x4FF1E880u - 2u * 4096u);
+    CHECK_INT(dheap_regions_free(held[k]), DHEAP_OK);
+    dheap_info_t all;
+    dheap_regions_info(PLAIN, &all);
+    CHECK(all.largest > 0x4FFA0000u - 0x4FF40000u - 512u);
+    while (k--) CHECK_INT(dheap_regions_free(held[k]), DHEAP_OK);
+}
+#endif
+
 /* ESP-IDF's PSRAM driver sets internal memory aside by giving a block of it back as a piece of its own. */
 static void nested(void)
 {
@@ -396,6 +412,9 @@ int main(void)
     exhaustion();
     two_threads();
     one_hole();
+#ifdef SPM_AT
+    low_half_first();
+#endif
     CHECK_INT(dheap_regions_free((void *)(uintptr_t)(MAP_AT + 64)), DHEAP_NOT_A_BLOCK);
     CHECK_INT(dheap_regions_free(&early), DHEAP_NOT_A_BLOCK);
     nested();
