@@ -216,6 +216,13 @@ if(_sd_read_only)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_READ_ONLY=1)
 endif()
 
+if(NOT DUNEOS_SDMMC_DRIVER STREQUAL "idf")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_NATIVE=1)
+    if(DUNEOS_SDMMC_DRIVER STREQUAL "ll-companion")
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_UNTOUCHED=1)
+    endif()
+endif()
+
 if(_io_bench)
     message(WARNING "DUNEOS_IO_BENCH: this is a bench build, not a shipped image")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE IO_BENCH=1)

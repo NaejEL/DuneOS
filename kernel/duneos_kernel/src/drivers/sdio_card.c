@@ -19,8 +19,8 @@
 #define R_INT_ENABLE  0x04u
 #define R_CONTROL     0x06u
 #define   CONTROL_RESET     0x08u
-#define R_BUS_WIDTH   0x07u
-#define   WIDTH_4           0x02u
+#define R_BUS_CONTROL 0x07u
+#define   FOUR_LINES        0x02u
 #define R_CAPABILITY  0x08u
 #define   LOW_SPEED         0x40u
 #define   LOW_SPEED_4_LINES 0x80u
@@ -107,7 +107,7 @@ int duneos_sdio_card_init(duneos_sdio_card_t *c, unsigned slot, unsigned lines, 
         else if (khz > HIGH_SPEED_KHZ) khz = HIGH_SPEED_KHZ;
     }
     if (lines == 4 && (!(can & LOW_SPEED) || can & LOW_SPEED_4_LINES)) {
-        if ((rc = set(c, R_BUS_WIDTH, WIDTH_4)) != 0 || (rc = duneos_hal_sdmmc_set_lines(slot, 4)) != 0) return rc;
+        if ((rc = set(c, R_BUS_CONTROL, FOUR_LINES)) != 0 || (rc = duneos_hal_sdmmc_set_lines(slot, 4)) != 0) return rc;
         c->lines = 4;
     }
     rc = duneos_hal_sdmmc_set_khz(slot, khz);

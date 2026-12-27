@@ -14,6 +14,9 @@
  */
 
 #include "duneos/hal_sdmmc.h"
+#ifndef LL_SDMMC_HOST_TEST
+#include "ll_idf.h"
+#endif
 #include "hal/sdmmc_ll.h"
 
 #include <errno.h>
@@ -252,7 +255,8 @@ static inline int ll_sdmmc_check(const ll_sdmmc_t *x, unsigned slot, const duneo
     if (t->index > 63 || t->ms == 0) return -EINVAL;
     if (t->data && (t->blocks == 0 || t->blklen == 0 || t->blklen % 4 || t->blklen > DUNEOS_SDMMC_BLOCK_MAX ||
                     t->blocks > DUNEOS_SDMMC_BYTES_MAX / t->blklen)) return -EINVAL;
-    return x->allowed[slot] >> t->index & 1u ? 0 : -EPERM;
+    if (!(x->allowed[slot] >> t->index & 1u)) return -EPERM;
+    return x->khz[slot] ? 0 : -EIO;
 }
 
 /* The caller has the turn. After a failure the controller is ready for the next

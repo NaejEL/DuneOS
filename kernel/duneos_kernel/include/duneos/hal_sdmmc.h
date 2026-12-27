@@ -50,7 +50,7 @@ typedef struct {
 
 typedef struct {
     int8_t   clk, cmd, d[4];    /* pads; d[1..3] are -1 with one line */
-    uint8_t  lines;             /* 1 or 4: what is wired. A slot starts on one line at 400 kHz */
+    uint8_t  lines;             /* 1 or 4: what is wired. A slot starts on one line, its clock stopped */
     uint64_t allowed;           /* bit n: CMDn may be sent. The rest never reaches the wire */
 } duneos_sdmmc_slot_t;
 

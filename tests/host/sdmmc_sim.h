@@ -5,7 +5,7 @@
  * write-back copies one to the other, and only an invalidation brings back what the DMA wrote. What no driver
  * may do is counted in sim.viol.
  */
-#include "hal/sdmmc_ll.h"
+#include "ll_sdmmc_xfer.h"
 
 #include <stdio.h>
 #include <stdlib.h>

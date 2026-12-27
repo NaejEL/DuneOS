@@ -47,34 +47,11 @@ if(CONFIG_DUNEOS_NET)
                                    "${_DUNEOS_PORTABLE_HAL}/hal_lwip_dhcps.c")
 endif()
 
-# The SDMMC controller, for the memory card and the WiFi companion. DuneOS's own driver is chosen in the
-# environment of the configure until it has run on the board, and is then the only one:
-# DUNEOS_HAL_SDMMC_BACKEND=ll for both slots, =ll-companion for the companion's alone, the card's left untouched.
-# DUNEOS_HAL_SDMMC_PROBE=1 logs its waits and transfers. DUNEOS_SD_READ_ONLY=1 holds for it too.
-set(_hal_kernel_drivers "${CMAKE_CURRENT_LIST_DIR}/../../kernel/duneos_kernel/src/drivers")
-if("$ENV{DUNEOS_HAL_SDMMC_BACKEND}" STREQUAL "" OR "$ENV{DUNEOS_HAL_SDMMC_BACKEND}" STREQUAL "idf")
-    set(_hal_sdmmc "idf")
-elseif("$ENV{DUNEOS_HAL_SDMMC_BACKEND}" MATCHES "^(ll|ll-companion)$")
-    set(_hal_sdmmc "$ENV{DUNEOS_HAL_SDMMC_BACKEND}")
-else()
-    message(FATAL_ERROR "DUNEOS_HAL_SDMMC_BACKEND is '$ENV{DUNEOS_HAL_SDMMC_BACKEND}': idf, ll or ll-companion")
-endif()
-if(NOT "${_hal_sdmmc}" STREQUAL "${DUNEOS_HAL_SDMMC_BUILT}")
-    message(STATUS "DUNEOS_HAL_SDMMC: ${DUNEOS_HAL_SDMMC_BUILT} -> ${_hal_sdmmc}")
-endif()
-set(DUNEOS_HAL_SDMMC_BUILT "${_hal_sdmmc}" CACHE INTERNAL "SDMMC driver of the last configure")
-if(NOT _hal_sdmmc STREQUAL "idf")
-    message(WARNING "DUNEOS_HAL_SDMMC: ${_hal_sdmmc}, this is a comparison build, not a shipped image")
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sdmmc.c"
-                                   "${_hal_kernel_drivers}/storage/sd_slot_native.c")
-    if(NOT CMAKE_BUILD_EARLY_EXPANSION)     # a source has no properties while ESP-IDF only asks for requirements
-        set_source_files_properties("${_hal_kernel_drivers}/storage/sd_slot_sdmmc.c" PROPERTIES COMPILE_DEFINITIONS DUNEOS_SDMMC_LL=1)
-        if(_hal_sdmmc STREQUAL "ll-companion")
-            set_source_files_properties("${_hal_kernel_drivers}/storage/sd_slot_native.c" PROPERTIES COMPILE_DEFINITIONS SDSLOT_UNTOUCHED=1)
-        endif()
-    endif()
-    if(_hal_sdmmc STREQUAL "ll")
-        list(APPEND DUNEOS_KERNEL_SRCS "${_hal_kernel_drivers}/storage/sd_native.c" "${CMAKE_CURRENT_LIST_DIR}/hal/sd_power_idf.c")
+# The SDMMC controller (DUNEOS_SDMMC_DRIVER: sources.cmake).
+if(NOT DUNEOS_SDMMC_DRIVER STREQUAL "idf")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sdmmc.c")
+    if(DUNEOS_SDMMC_DRIVER STREQUAL "ll")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/sd_power_idf.c")
     endif()
     if("$ENV{DUNEOS_HAL_SDMMC_PROBE}" STREQUAL "1")
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sdmmc_probe.c")
@@ -83,10 +60,8 @@ endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
     if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
-        if(_hal_sdmmc STREQUAL "idf")
+        if(DUNEOS_SDMMC_DRIVER STREQUAL "idf")
             list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hosted_sdio.c")
-        else()
-            list(APPEND DUNEOS_KERNEL_SRCS "${_hal_kernel_drivers}/net/hosted_sdmmc.c" "${_hal_kernel_drivers}/sdio_card.c")
         endif()
     else()
         list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_wifi.c"

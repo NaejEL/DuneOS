@@ -7,26 +7,26 @@
 #include <string.h>
 
 /* The card's status word, as every R1 brings it. */
-#define CS_OUT_OF_RANGE  (1u << 31)
-#define CS_ADDRESS       (1u << 30)
-#define CS_BLOCK_LEN     (1u << 29)
-#define CS_ERASE_SEQ     (1u << 28)
-#define CS_ERASE_PARAM   (1u << 27)
-#define CS_WP_VIOLATION  (1u << 26)
-#define CS_LOCKED        (1u << 25)
-#define CS_LOCK_FAILED   (1u << 24)
-#define CS_CRC           (1u << 23)
-#define CS_ILLEGAL       (1u << 22)
-#define CS_ECC           (1u << 21)
-#define CS_CONTROLLER    (1u << 20)
-#define CS_ERROR         (1u << 19)
-#define CS_CSD_OVERWRITE (1u << 16)
-#define CS_WP_SKIP       (1u << 15)
-#define CS_ERASE_RESET   (1u << 13)
-#define CS_STATE(s)      ((s) >> 9 & 0xFu)
-#define CS_READY         (1u << 8)
-#define CS_APP           (1u << 5)
-#define CS_ERRORS        (0xFFF90000u | CS_WP_SKIP | CS_ERASE_RESET)    /* not CARD_ECC_DISABLED, nor the state */
+#define STATUS_OUT_OF_RANGE  (1u << 31)
+#define STATUS_ADDRESS       (1u << 30)
+#define STATUS_BLOCK_LEN     (1u << 29)
+#define STATUS_ERASE_SEQ     (1u << 28)
+#define STATUS_ERASE_PARAM   (1u << 27)
+#define STATUS_WP_VIOLATION  (1u << 26)
+#define STATUS_LOCKED        (1u << 25)
+#define STATUS_LOCK_FAILED   (1u << 24)
+#define STATUS_CRC           (1u << 23)
+#define STATUS_ILLEGAL       (1u << 22)
+#define STATUS_ECC           (1u << 21)
+#define STATUS_CONTROLLER    (1u << 20)
+#define STATUS_ERROR         (1u << 19)
+#define STATUS_CSD_OVERWRITE (1u << 16)
+#define STATUS_WP_SKIP       (1u << 15)
+#define STATUS_ERASE_RESET   (1u << 13)
+#define STATUS_STATE(s)      ((s) >> 9 & 0xFu)
+#define STATUS_READY         (1u << 8)
+#define STATUS_APP           (1u << 5)
+#define STATUS_ERRORS        (0xFFF90000u | STATUS_WP_SKIP | STATUS_ERASE_RESET)    /* not CARD_ECC_DISABLED, nor the state */
 enum { ST_IDLE, ST_READY, ST_IDENT, ST_STANDBY, ST_TRANSFER, ST_DATA, ST_RECEIVE, ST_PROGRAM };
 
 #define R1_IDLE     0x01u
@@ -38,15 +38,15 @@ enum { ST_IDLE, ST_READY, ST_IDENT, ST_STANDBY, ST_TRANSFER, ST_DATA, ST_RECEIVE
 /* The same faults in SPI mode's bits, which sd_card.c judges by. */
 static uint8_t r1_of(uint32_t cs)
 {
-    return (uint8_t)((cs & CS_ERASE_RESET ? 0x02u : 0) | (cs & CS_ILLEGAL ? R1_ILLEGAL : 0) | (cs & CS_CRC ? R1_CRC : 0) |
-                     (cs & CS_ERASE_SEQ ? 0x10u : 0) | (cs & CS_ADDRESS ? 0x20u : 0) | (cs & CS_BLOCK_LEN ? 0x40u : 0));
+    return (uint8_t)((cs & STATUS_ERASE_RESET ? 0x02u : 0) | (cs & STATUS_ILLEGAL ? R1_ILLEGAL : 0) | (cs & STATUS_CRC ? R1_CRC : 0) |
+                     (cs & STATUS_ERASE_SEQ ? 0x10u : 0) | (cs & STATUS_ADDRESS ? 0x20u : 0) | (cs & STATUS_BLOCK_LEN ? 0x40u : 0));
 }
 
 static uint32_t second_of(uint32_t cs)
 {
-    return (cs & CS_LOCKED ? 0x01u : 0) | (cs & (CS_WP_SKIP | CS_LOCK_FAILED) ? 0x02u : 0) | (cs & CS_ERROR ? 0x04u : 0) |
-           (cs & CS_CONTROLLER ? 0x08u : 0) | (cs & CS_ECC ? 0x10u : 0) | (cs & CS_WP_VIOLATION ? 0x20u : 0) |
-           (cs & CS_ERASE_PARAM ? 0x40u : 0) | (cs & (CS_OUT_OF_RANGE | CS_CSD_OVERWRITE) ? 0x80u : 0);
+    return (cs & STATUS_LOCKED ? 0x01u : 0) | (cs & (STATUS_WP_SKIP | STATUS_LOCK_FAILED) ? 0x02u : 0) | (cs & STATUS_ERROR ? 0x04u : 0) |
+           (cs & STATUS_CONTROLLER ? 0x08u : 0) | (cs & STATUS_ECC ? 0x10u : 0) | (cs & STATUS_WP_VIOLATION ? 0x20u : 0) |
+           (cs & STATUS_ERASE_PARAM ? 0x40u : 0) | (cs & (STATUS_OUT_OF_RANGE | STATUS_CSD_OVERWRITE) ? 0x80u : 0);
 }
 
 static int plain(duneos_sd_native_t *s, uint8_t index, uint32_t arg, duneos_sdmmc_answer_t answer, uint32_t reply[4])
@@ -65,14 +65,14 @@ static int settle(duneos_sd_native_t *s, uint32_t *status)
     for (unsigned look = 0;; look++) {
         int rc = plain(s, 13, s->rca, DUNEOS_SDMMC_SHORT, r);
         if (rc != 0) return rc;
-        errors |= r[0] & CS_ERRORS;
-        unsigned state = CS_STATE(r[0]);
-        if (state != ST_DATA && state != ST_RECEIVE && state != ST_PROGRAM && (r[0] & CS_READY || state < ST_TRANSFER)) break;
+        errors |= r[0] & STATUS_ERRORS;
+        unsigned state = STATUS_STATE(r[0]);
+        if (state != ST_DATA && state != ST_RECEIVE && state != ST_PROGRAM && (r[0] & STATUS_READY || state < ST_TRANSFER)) break;
         if (state == ST_DATA || state == ST_RECEIVE) (void)plain(s, 12, 0, DUNEOS_SDMMC_SHORT, r);
         if (s->host.now_ms(s) - t0 >= DUNEOS_SD_NATIVE_BUSY_MS) return -ETIMEDOUT;
         if (look >= QUICK_LOOKS) s->host.sleep_ms(s, 1);
     }
-    *status = errors | (r[0] & ~CS_ERRORS);
+    *status = errors | (r[0] & ~STATUS_ERRORS);
     return 0;
 }
 
@@ -81,7 +81,7 @@ static int judge(duneos_sd_cmd_t *cmd, uint32_t cs)
     cmd->r1 = r1_of(cs);
     if (cmd->r1 & R1_ILLEGAL) return -EOPNOTSUPP;
     if (cmd->r1 & R1_CRC) return -EILSEQ;
-    return cs & CS_ERRORS & ~CS_LOCKED ? -EIO : 0;
+    return cs & STATUS_ERRORS & ~STATUS_LOCKED ? -EIO : 0;
 }
 
 static int data(duneos_sd_native_t *s, duneos_sd_cmd_t *cmd)
@@ -107,15 +107,15 @@ static int data(duneos_sd_native_t *s, duneos_sd_cmd_t *cmd)
         int rc = duneos_hal_sdmmc_transfer(s->slot, &t);
         /* An error met while storing comes with the answer to CMD12, which clears it. After the last sector
          * of the card that answer says "out of range", and means nothing. */
-        uint32_t said = t.reply[0] | (rc == 0 && t.stop ? t.reply[1] & ~CS_OUT_OF_RANGE : 0);
+        uint32_t said = t.reply[0] | (rc == 0 && t.stop ? t.reply[1] & ~STATUS_OUT_OF_RANGE : 0);
         int why = judge(cmd, said);
         if (why != 0) {
-            s->seen |= said & CS_ERRORS;
+            s->seen |= said & STATUS_ERRORS;
             rc = why;                   /* the card's reason, rather than what became of the data */
         }
         if (rc != 0) {
             uint32_t cs;                /* it may still be sending, or waiting for more */
-            if (rc != -EPERM && settle(s, &cs) == 0) s->seen |= cs & CS_ERRORS;
+            if (rc != -EPERM && settle(s, &cs) == 0) s->seen |= cs & STATUS_ERRORS;
             return rc;
         }
         cmd->done += n;
@@ -123,7 +123,7 @@ static int data(duneos_sd_native_t *s, duneos_sd_cmd_t *cmd)
         if (cmd->write && cmd->done < total) {
             uint32_t cs;
             if ((rc = settle(s, &cs)) != 0) return rc;
-            s->seen |= cs & CS_ERRORS;
+            s->seen |= cs & STATUS_ERRORS;
             if (s->seen) return -EIO;
         }
     }
@@ -157,7 +157,7 @@ static int native_command(void *ctx, duneos_sd_cmd_t *cmd)
         if (rc != 0) return rc;
         cs |= s->seen;
         s->seen = 0;
-        cmd->r1 = r1_of(cs) | (CS_STATE(cs) < ST_STANDBY ? R1_IDLE : 0);
+        cmd->r1 = r1_of(cs) | (STATUS_STATE(cs) < ST_STANDBY ? R1_IDLE : 0);
         cmd->value = second_of(cs);
         return 0;
     case 41:
@@ -173,7 +173,7 @@ static int native_command(void *ctx, duneos_sd_cmd_t *cmd)
     if (cmd->index == 55) {
         /* it also brings the refusal of a CMD8 the card did not know */
         rc = plain(s, 55, cmd->arg, DUNEOS_SDMMC_SHORT, r);
-        return rc != 0 ? rc : r[0] & CS_APP ? 0 : -EIO;
+        return rc != 0 ? rc : r[0] & STATUS_APP ? 0 : -EIO;
     }
     rc = plain(s, cmd->index, cmd->arg, DUNEOS_SDMMC_SHORT, r);
     if (rc == 0) rc = judge(cmd, r[0]);

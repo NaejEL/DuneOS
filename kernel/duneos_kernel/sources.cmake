@@ -102,6 +102,33 @@ else()
     set(_DUNEOS_GLOB_DEPENDS CONFIGURE_DEPENDS)
 endif()
 
+# --- SDMMC controller --------------------------------------------------------
+# Of the memory card's slot and the WiFi companion's, on a chip that has one. DuneOS's own driver is chosen in the
+# environment of the configure until it has run on the board, and is then the only one:
+# DUNEOS_HAL_SDMMC_BACKEND=ll for both slots, =ll-companion for the companion's alone, the card's left untouched.
+# DUNEOS_HAL_SDMMC_PROBE=1 logs its waits and transfers. DUNEOS_SD_READ_ONLY=1 holds for it too.
+if("$ENV{DUNEOS_HAL_SDMMC_BACKEND}" STREQUAL "")
+    set(DUNEOS_SDMMC_DRIVER "idf")
+elseif("$ENV{DUNEOS_HAL_SDMMC_BACKEND}" MATCHES "^(idf|ll|ll-companion)$")
+    set(DUNEOS_SDMMC_DRIVER "$ENV{DUNEOS_HAL_SDMMC_BACKEND}")
+else()
+    message(FATAL_ERROR "DUNEOS_HAL_SDMMC_BACKEND is '$ENV{DUNEOS_HAL_SDMMC_BACKEND}': idf, ll or ll-companion")
+endif()
+if(NOT "${DUNEOS_SDMMC_DRIVER}" STREQUAL "${DUNEOS_HAL_SDMMC_BUILT}")
+    message(STATUS "DUNEOS_HAL_SDMMC: ${DUNEOS_HAL_SDMMC_BUILT} -> ${DUNEOS_SDMMC_DRIVER}")
+endif()
+set(DUNEOS_HAL_SDMMC_BUILT "${DUNEOS_SDMMC_DRIVER}" CACHE INTERNAL "SDMMC driver of the last configure")
+if(NOT DUNEOS_SDMMC_DRIVER STREQUAL "idf")
+    message(WARNING "DUNEOS_HAL_SDMMC: ${DUNEOS_SDMMC_DRIVER}, this is a comparison build, not a shipped image")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/storage/sd_slot_native.c")
+    if(DUNEOS_SDMMC_DRIVER STREQUAL "ll")
+        list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/storage/sd_native.c")
+    endif()
+    if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
+        list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/hosted_sdmmc.c" "src/drivers/sdio_card.c")
+    endif()
+endif()
+
 # --- Arch discovery ----------------------------------------------------------
 # Each arch/*/arch.cmake self-selects via CONFIG_IDF_TARGET_ARCH_* and appends
 # its HAL sources + ESP-IDF component deps to DUNEOS_KERNEL_SRCS/REQUIRES.

@@ -5,7 +5,7 @@
  */
 #include "board_config.h"
 
-#if defined(DUNEOS_SD_SDMMC) && DUNEOS_SD_SDMMC && !defined(DUNEOS_SDMMC_LL)
+#if defined(DUNEOS_SD_SDMMC) && DUNEOS_SD_SDMMC && !defined(SDSLOT_NATIVE)
 
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"

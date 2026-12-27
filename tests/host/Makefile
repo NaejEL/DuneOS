@@ -1788,20 +1788,20 @@ test_hosted_sdio: test_hosted_sdio.c $(ROOT)/arch/xtensa_esp32s3/hal/hosted_sdio
 # The controller's DMA addresses are 32 bits wide: the buffers must be below 4 GB.
 test_hal_ll_sdmmc: test_hal_ll_sdmmc.c sdmmc_sim.h fake_sdmmc/hal/sdmmc_ll.h $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h \
                    $(KINC)/duneos/hal_sdmmc.h tassert.h
-	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
 	    test_hal_ll_sdmmc.c -o $@
 
 test_sd_native: test_sd_native.c sdmmc_sim_hal.h sdmmc_sim.h sd_native_sim.h fake_sdmmc/hal/sdmmc_ll.h \
                 $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_native.c \
                 $(KINC)/duneos/hal_sdmmc.h $(KINC)/duneos/sd_card.h $(KINC)/duneos/sd_native.h tassert.h
-	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
 	    test_sd_native.c $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_native.c -o $@
 
 SDIO_SRC := $(KSRC)/drivers/net/hosted_sdmmc.c $(KSRC)/drivers/sdio_card.c $(HOSTED_DIR)/hosted_link.c $(HOSTED_DIR)/hosted_frame.c
 test_hosted_sdmmc: test_hosted_sdmmc.c sdmmc_sim_hal.h sdmmc_sim.h c6_sdio_sim.h c6_sim.h fake_sdmmc/hal/sdmmc_ll.h \
                    $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h $(SDIO_SRC) $(wildcard $(HOSTED_DIR)/*.h) \
                    $(KINC)/duneos/hal_sdmmc.h $(KINC)/duneos/sdio_card.h stubs_sdmmc/board_config.h tassert.h
-	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -no-pie -fno-pie -Ifake_sdmmc -Istubs_sdmmc -I. \
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -Istubs_sdmmc -I. \
 	    -I$(ROOT)/arch/riscv32/hal -I$(KINC) -I$(KSRC)/drivers -I$(HOSTED_DIR) test_hosted_sdmmc.c $(SDIO_SRC) -o $@
 
 test_sdmmc_turn: test_sdmmc_turn.c $(ROOT)/arch/riscv32/hal/ll_sdmmc_turn.h $(OSAL_SRC) $(OSAL_HDR) tassert.h

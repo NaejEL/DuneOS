@@ -51,7 +51,7 @@ int duneos_hal_sdmmc_open(unsigned slot, const duneos_sdmmc_slot_t *cfg)
     hal_open[slot] = true;
     hx->allowed[slot] = cfg->allowed;
     ll_sdmmc_set_lines(hx, slot, 1);
-    return ll_sdmmc_set_clock(hx, slot, 400) ? 0 : -EIO;
+    return ll_sdmmc_set_clock(hx, slot, 0) ? 0 : -EIO;
 }
 void duneos_hal_sdmmc_close(unsigned slot)
 {

@@ -13,7 +13,6 @@
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 
-#include "ll_idf.h"
 #include "ll_sdmmc_turn.h"
 #include "ll_sdmmc_xfer.h"
 
@@ -32,7 +31,6 @@ static const char *TAG = "duneos/hal_sdmmc";
 #define BOUNCE        DUNEOS_SDMMC_BOUNCE
 #define CACHE_LINE      128u          /* of either cache */
 #define DRIVE         3             /* the strongest, as ESP-IDF's driver sets for slot 0 */
-#define ID_KHZ        400u
 
 static ll_sdmmc_t s_x;
 static uint8_t    s_bounce[BOUNCE] __attribute__((aligned(CACHE_LINE)));
@@ -212,7 +210,7 @@ int duneos_hal_sdmmc_open(unsigned slot, const duneos_sdmmc_slot_t *cfg)
         s_x.allowed[slot] = cfg->allowed;
         sdmmc_ll_enable_ddr_mode(s_x.hw, slot, false);
         ll_sdmmc_set_lines(&s_x, slot, 1);
-        rc = ll_sdmmc_set_clock(&s_x, slot, ID_KHZ) ? 0 : -EIO;
+        rc = ll_sdmmc_set_clock(&s_x, slot, 0) ? 0 : -EIO;
         s.open[slot] = rc == 0;
         ll_sdmmc_turn_give(&s.turn, slot);
     }
