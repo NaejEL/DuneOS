@@ -34,5 +34,5 @@ def refusal(plugin, arch: str, cpu: str, build_dir: Path) -> str:
     objdump = re.sub(r"nm(?=(\.exe)?$)", "objdump", str(plugin.find_compiler(arch, cpu)["nm"]))
     table = subprocess.run([objdump, "-t", str(elf)], capture_output=True, text=True, check=True).stdout
     lost = in_flash(table, NAMES + (RISCV_NAMES if arch.startswith("riscv") else ()))
-    return (f"{', '.join(lost)} in the flash, and called while its cache is off: the board would stop "
-            "with a cache error now and then (platform/esp_idf/esp_libc/linker.lf)") if lost else ""
+    return (f"{', '.join(lost)} in the flash: called while its cache is off, they stop the board with a "
+            "cache error (platform/esp_idf/esp_libc/linker.lf)") if lost else ""
