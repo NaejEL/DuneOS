@@ -105,6 +105,7 @@ int sha256_vector(size_t num_elem, const u8 *addr[], const size_t *len, u8 *mac)
 typedef struct {
     uint32_t inner[DUNEOS_SHA1_LEN / sizeof(uint32_t)];  /* after the passphrase xor ipad */
     uint32_t outer[DUNEOS_SHA1_LEN / sizeof(uint32_t)];  /* after the passphrase xor opad */
+    uint32_t state[DUNEOS_SHA1_LEN / sizeof(uint32_t)];  /* of the hash being computed; here to be erased with the rest */
     block_t  text;                                       /* a digest and the padding of a 64 + 20 byte message */
 } prf_t;
 
@@ -125,13 +126,12 @@ static void prf_key(prf_t *p, const uint8_t *key, size_t len)
     put_bit_length(&p->text, DUNEOS_SHA_BLOCK_LEN + DUNEOS_SHA1_LEN);
 }
 
-/* text's first 20 bytes := the outer hash of what they hold. */
-static void prf_outer(prf_t *p)
+/* text's first 20 bytes := the hash, from this state, of what they hold. */
+static void prf_step(prf_t *p, const uint32_t *from)
 {
-    uint32_t state[DUNEOS_SHA1_LEN / sizeof(uint32_t)];
-    os_memcpy(state, p->outer, sizeof(state));
-    duneos_hal_sha_blocks(DUNEOS_SHA1, state, p->text.w, 1);
-    os_memcpy(p->text.w, state, sizeof(state));
+    os_memcpy(p->state, from, sizeof(p->state));
+    duneos_hal_sha_blocks(DUNEOS_SHA1, p->state, p->text.w, 1);
+    os_memcpy(p->text.w, p->state, sizeof(p->state));
 }
 
 int pbkdf2_sha1(const char *passphrase, const u8 *ssid, size_t ssid_len, int iterations, u8 *buf, size_t buflen)
@@ -151,15 +151,12 @@ int pbkdf2_sha1(const char *passphrase, const u8 *ssid, size_t ssid_len, int ite
         hash_add(&h, ssid, ssid_len);
         hash_add(&h, count_be, sizeof(count_be));
         hash_end(&h, p.text.b, DUNEOS_SHA1_LEN);
-        prf_outer(&p);
+        prf_step(&p, p.outer);
         os_memcpy(sum, p.text.w, sizeof(sum));
 
         for (int i = 1; i < iterations; i++) {
-            uint32_t state[DUNEOS_SHA1_LEN / sizeof(uint32_t)];
-            os_memcpy(state, p.inner, sizeof(state));
-            duneos_hal_sha_blocks(DUNEOS_SHA1, state, p.text.w, 1);
-            os_memcpy(p.text.w, state, sizeof(state));
-            prf_outer(&p);
+            prf_step(&p, p.inner);
+            prf_step(&p, p.outer);
             for (size_t w = 0; w < sizeof(sum) / sizeof(sum[0]); w++) sum[w] ^= p.text.w[w];
         }
 

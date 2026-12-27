@@ -19,6 +19,7 @@
 #define P256_WORDS   8
 #define BN_WORDS     12   /* 384 bits: hash_to_field's ceil((256 + 128) / 8) = 48 bytes, the largest value of group 19 */
 #define BN_LEN       (BN_WORDS * sizeof(uint32_t))
+#define LADDER_STACK 640  /* bytes of stack p256-m's scalar_mult() and what it calls take on the Xtensa, rounded up */
 #define RAND_TRIES   100  /* a draw below a modulus just under 2^256 fails once in 2^32 */
 
 struct crypto_bignum {
@@ -79,6 +80,14 @@ static uint32_t bn_sub_words(uint32_t *z, const uint32_t *x, const uint32_t *y)
 static void bn_wipe(void *p, size_t len)
 {
     forced_memzero(p, len);
+}
+
+/* p256-m erases its callers' copies of a scalar, not the one scalar_mult() worked on: called right after it, this takes
+ * the same place on the stack. */
+static __attribute__((noinline)) void wipe_ladder(void)
+{
+    uint8_t below[LADDER_STACK];
+    bn_wipe(below, sizeof(below));
 }
 
 /* The field or the scalar ring a public modulus names; NULL for any other. */
@@ -454,6 +463,7 @@ int crypto_ec_point_mul(struct crypto_ec *e, const struct crypto_ec_point *p, co
     bn_wipe(&t, sizeof(t));
     if (!told(in_range) || at_infinity(p)) return -1;
     scalar_mult(r.x, r.y, p->x, p->y, b->w);
+    wipe_ladder();
     *res = r;
     bn_wipe(&r, sizeof(r));
     return 0;
@@ -538,7 +548,9 @@ struct crypto_ecdh *crypto_ecdh_init(int group)
 {
     if (group != GROUP_P256) return NULL;
     struct crypto_ecdh *k = os_zalloc(sizeof(*k));
-    if (k && p256_gen_keypair(k->priv, k->pub) != P256_SUCCESS) {
+    int made = k ? p256_gen_keypair(k->priv, k->pub) : P256_SUCCESS;
+    wipe_ladder();
+    if (made != P256_SUCCESS) {
         crypto_ecdh_deinit(k);
         return NULL;
     }
@@ -564,8 +576,9 @@ struct wpabuf *crypto_ecdh_set_peerkey(struct crypto_ecdh *ecdh, int inc_y, cons
     if (inc_y) os_memcpy(peer, key, sizeof(peer));
     else if (decompress(peer, key, 0)) return NULL;
     struct wpabuf *out = NULL;
-    if (p256_ecdh_shared_secret(secret, ecdh->priv, peer) == P256_SUCCESS)
-        out = wpabuf_alloc_copy(secret, sizeof(secret));
+    int done = p256_ecdh_shared_secret(secret, ecdh->priv, peer);
+    wipe_ladder();
+    if (done == P256_SUCCESS) out = wpabuf_alloc_copy(secret, sizeof(secret));
     bn_wipe(secret, sizeof(secret));
     return out;
 }

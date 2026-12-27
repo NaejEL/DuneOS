@@ -160,11 +160,39 @@ static void test_two_cores(void)
     if (s_wrong || s_victim_rounds == 0) t_failed++;
 }
 
+/* What the calls before this one left on the stack below. */
+static __attribute__((noinline)) int stack_holds(const uint32_t *words)
+{
+    volatile uint32_t below[512];
+    int found = 0;
+    for (size_t i = 0; i + 1 < ARRAY_SIZE(below); i++) found |= below[i] == words[0] && below[i + 1] == words[1];
+    return found;
+}
+
+static void test_stack(void)
+{
+    static const uint8_t scalar[32] = "a scalar that is odd, so it stay";
+    uint32_t low[2];
+    struct crypto_ec *e = crypto_ec_init(19);
+    struct crypto_ec_point *g = crypto_ec_point_from_bin(e, k_generator), *r = crypto_ec_point_init(e);
+    struct crypto_bignum *k = crypto_bignum_init_set(scalar, 32);
+    memcpy(low, k, sizeof(low));
+    int ret = crypto_ec_point_mul(e, g, k, r);
+    int left = stack_holds(low);
+    t_checks++;
+    if (ret || !(low[0] & 1) || left) t_failed++, test_printf("FAILED the scalar is still on the stack (%d)\r\n", left);
+    crypto_bignum_deinit(k, 1);
+    crypto_ec_point_deinit(g, 1);
+    crypto_ec_point_deinit(r, 1);
+    crypto_ec_deinit(e);
+}
+
 static void runner_task(void *arg)
 {
     (void)arg;
     image_doing("known answers");
     test_all(k_cases, ARRAY_SIZE(k_cases), 300);
+    test_stack();
     image_doing("two cores");
     test_two_cores();
     test_all(k_cases, 0, 20);  /* the engines after the deletions */
