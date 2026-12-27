@@ -33,7 +33,7 @@ Two facts shape the rule:
 - Flash and partitions: a write stops the cache and the other core.
 - `esp_timer` and the random source: shared by WiFi and the OSAL; the generator needs the read-rate limit.
 - WiFi, PHY, coexistence: WIFI-BLOB's work, the blobs stay (ADR 078).
-- Ethernet (its only board is not on the bench), DSI, PPA and LDO on the P4 (many blocks with DMA and cache, one board).
+- DSI, PPA and LDO on the P4 (many blocks with DMA and cache, one board).
 - The interrupt, clock and DMA allocators and the heap leave with ESP-IDF itself, in Phase 35 step 5.
 
 ## Consequences
@@ -125,6 +125,18 @@ The owner made the GPIO stage required: ESP-IDF's GPIO driver takes FreeRTOS spi
 
 `hal_adc.c` drives the RTC controller of the ESP32 and the ESP32-S3; the RISC-V chips keep `hal_adc_idf.c`. On the ESP32 WiFi holds ADC2's lock while it runs; on the S3 it takes none and the hardware arbiter flags the sample that lost; WiFi never uses ADC1; the SAR power is one count shared with the PHY.
 A conversion is given up after 1 ms (`-ETIMEDOUT`), the idle wait inside `adc_oneshot_ll_start()` included, and a dead ADC fails the init before ESP-IDF's self-calibration, whose waits have no limit.
+
+## Addendum: the ESP32's Ethernet MAC (2026-12-26)
+
+`arch/xtensa_esp32/hal/hal_eth.c` drives the EMAC and its DMA on `hal/emac_ll.h`; nothing of `esp_eth`, `esp_event` or the PHY components of Espressif's registry is left. Three parts: the controller, the descriptor rings (`ll_emac_ring.h`, host-tested against a model of the DMA) and the PHY (`duneos/eth_phy.h`, IEEE 802.3 clause 22, portable, host-tested against a fake PHY), with the LAN8720A's own register in `eth_phy_lan8720.c`. `ll_idf.h` gains `ll_clk_src_set_hz` for the audio PLL.
+
+- **Buffers.** 32 receive buffers of 256 B and 12 transmit ones, 12672 B with their descriptors, taken at start and given back by `ifconfig eth0 down`. ESP-IDF's default is 10 and 10 of 512 B, 10880 B. A full frame takes six buffers of 256 B and a short one a single buffer: five full frames and two short ones fit, or 32 short ones; ESP-IDF's ring holds three full or ten short. Measured on the KinCony A16 with 16 receive buffers: a frame takes 0.3 ms on average to hand to the stack and 0.12 ms to arrive, a burst of four cut the third one short, and each of the 3 to 9 % of frames lost cost a retransmission timeout, near half the time of a download. Smaller buffers cost descriptors of 32 B, larger ones hold fewer short frames. The descriptor stays at eight words: the receive checksum engine writes the fifth, and lwIP is built without its own IP, TCP and UDP checks.
+- **One task, 3072 B,** for the frames and the link (read twice a second), in place of ESP-IDF's receive task, link timer and event loop. It runs above lwIP's thread. After 64 frames without an empty ring it sleeps one tick, so a flood drops frames instead of starving the idle task into the watchdog.
+- **The interrupt** is level 1 and in flash. It masks itself until the task has emptied the ring, so a flood costs one interrupt, not one per frame.
+- **Kept from ESP-IDF:** the MAC's transmitter is enabled before the DMA's (`emac_hal_start`: the other order can hang). **Not kept:** ESP-IDF gives a frame's first descriptor to the DMA before the others; the reference manual (TDES0[31]) asks for the reverse, and so it is done here. ESP-IDF clears a bit of GPIO0's output register for each RMII input pad (`gpio_iomux_input` with a signal index of 256, one past the array); the pads are set without it.
+- **The clock.** The EMAC takes its 50 MHz from the audio PLL or from outside on GPIO0, and from nothing else (reference manual, table 7.2-3 and figure 24.6-4). Erratum CLK-3.22 (every revision, no fix planned) says the PLL's clock is unstable while WiFi runs: a board that makes it on the chip has no software way out, only an external oscillator on GPIO0.
+- **Other PHYs** (KSZ80xx, RTL8201, IP101) run on the standard registers. They lose ESP-IDF's check of the chip identifier and its reading of the speed from a vendor register, replaced by the result of the negotiation; loopback and forced speed, which DuneOS never used, are gone for all.
+- **An SPI controller** implements `duneos/hal_eth.h` in its own arch file; `eth_netif.c` and `drv_eth.c` do not change.
 
 ## Addendum: the encoder, the RMT, the DMA and the I2S (LL-3, LL-4, LL-8)
 

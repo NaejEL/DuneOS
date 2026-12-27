@@ -238,6 +238,87 @@ static void test_frames_in_and_out_are_counted(void)
     CHECK_INT(sent.stats.tx_bytes, after.stats.tx_bytes + sizeof(out));
 }
 
+static uint8_t s_got[1514];
+static size_t  s_got_len;
+static int     s_got_type = -1;
+
+struct pbuf *__real_pbuf_alloc(int layer, u16_t length, pbuf_type type);
+struct pbuf *__wrap_pbuf_alloc(int layer, u16_t length, pbuf_type type)
+{
+    s_got_type = type;
+    return __real_pbuf_alloc(layer, length, type);
+}
+
+err_t __real_tcpip_input(struct pbuf *p, struct netif *n);
+err_t __wrap_tcpip_input(struct pbuf *p, struct netif *n)
+{
+    s_got_len = p->tot_len;
+    memcpy(s_got, p->payload, p->tot_len < sizeof(s_got) ? p->tot_len : sizeof(s_got));
+    return __real_tcpip_input(p, n);
+}
+
+/* A frame that wraps around the controller's ring is one frame to the stack, in a buffer of its size. */
+static void test_a_frame_in_two_parts_is_one_frame_and_lost_ones_are_counted(void)
+{
+    uint8_t frame[1514];
+    for (size_t i = 0; i < sizeof(frame); i++) frame[i] = (uint8_t)(i * 13);
+    netdev_info_t before = info_of(H_eth);
+    hal_eth_fake_rx_split(frame, 512, frame + 512, sizeof(frame) - 512);
+    CHECK_INT(s_got_len, sizeof(frame));
+    CHECK_INT(memcmp(s_got, frame, sizeof(frame)), 0);
+    CHECK_INT(s_got_type, PBUF_RAM);
+    netdev_info_t after = info_of(H_eth);
+    CHECK_INT(after.stats.rx_packets, before.stats.rx_packets + 1);
+    CHECK_INT(after.stats.rx_bytes, before.stats.rx_bytes + sizeof(frame));
+
+    hal_eth_fake_rx_split(NULL, 7, NULL, 0);
+    after = info_of(H_eth);
+    CHECK_INT(after.stats.rx_dropped, before.stats.rx_dropped + 7);
+    CHECK_INT(after.stats.rx_packets, before.stats.rx_packets + 1);
+}
+
+static void test_ifconfig_down_stops_the_controller_and_up_starts_it(void)
+{
+    link_up();
+    lease(IP4(192, 168, 1, 50), MASK24, IP4(192, 168, 1, 1));
+    const int starts = hal_eth_fake.start_calls, removes = lwip_sim.removes;
+
+    struct duneos_ifreq r = named("eth0");
+    r.u.flags = 0;
+    CHECK_INT(sioc(DUNEOS_SIOCSIFFLAGS, &r), 0);
+    CHECK_INT(hal_eth_fake.stop_calls, 1);
+    CHECK_INT(lwip_sim.removes, removes + 1);
+    CHECK(!(info_of(H_eth).flags & DUNEOS_IFF_UP));
+    link_down();
+
+    r = named("eth0");
+    r.u.flags = DUNEOS_IFF_UP;
+    CHECK_INT(sioc(DUNEOS_SIOCSIFFLAGS, &r), 0);
+    CHECK_INT(hal_eth_fake.start_calls, starts + 1);
+    CHECK(info_of(H_eth).flags & DUNEOS_IFF_UP);
+    link_up();
+    CHECK(info_of(H_eth).flags & DUNEOS_IFF_RUNNING);
+}
+
+/* What lwIP allocates for the DHCP client is freed with the interface, round after round, with the
+ * cable in or out. */
+static void test_ten_downs_and_ups_leave_one_dhcp_state(void)
+{
+    for (int round = 0; round < 10; round++) {
+        CHECK_INT(lwip_sim.dhcp_states, 1);
+        if (round % 2) link_down();
+        struct duneos_ifreq r = named("eth0");
+        r.u.flags = 0;
+        CHECK_INT(sioc(DUNEOS_SIOCSIFFLAGS, &r), 0);
+        CHECK_INT(lwip_sim.dhcp_states, 0);
+        r = named("eth0");
+        r.u.flags = DUNEOS_IFF_UP;
+        CHECK_INT(sioc(DUNEOS_SIOCSIFFLAGS, &r), 0);
+        link_up();
+        lease(IP4(192, 168, 1, 50), MASK24, IP4(192, 168, 1, 1));
+    }
+}
+
 /* ---- AC7 --------------------------------------------------------------------------------------- */
 
 static void test_a_static_stanza_applies_once_and_holds(void)
@@ -351,6 +432,9 @@ int main(void)
     test_eth0_registers_non_transient_with_kernel_defaults();
     test_a_link_event_moves_carrier_and_the_dhcp_client_only();
     test_frames_in_and_out_are_counted();
+    test_a_frame_in_two_parts_is_one_frame_and_lost_ones_are_counted();
+    test_ifconfig_down_stops_the_controller_and_up_starts_it();
+    test_ten_downs_and_ups_leave_one_dhcp_state();
     test_a_static_stanza_applies_once_and_holds();
     test_a_dhcp_stanza_applies_once_and_holds();
     test_a_lease_on_another_subnet_drops_the_pending_gateway();

@@ -22,7 +22,12 @@ void hal_eth_fake_link(bool up, uint32_t speed, bool full)
 
 void hal_eth_fake_rx(const uint8_t *frame, size_t len)
 {
-    if (hal_eth_fake.rx_cb) hal_eth_fake.rx_cb(frame, len);
+    hal_eth_fake_rx_split(frame, len, NULL, 0);
+}
+
+void hal_eth_fake_rx_split(const uint8_t *head, size_t head_len, const uint8_t *tail, size_t tail_len)
+{
+    if (hal_eth_fake.rx_cb) hal_eth_fake.rx_cb(head, head_len, tail, tail_len);
 }
 
 int duneos_hal_eth_init(void)
@@ -40,6 +45,7 @@ int duneos_hal_eth_start(void)
 
 int duneos_hal_eth_stop(void)
 {
+    hal_eth_fake.stop_calls++;
     return 0;
 }
 
@@ -55,14 +61,6 @@ int duneos_hal_eth_get_link(bool *up, uint32_t *speed_mbps, bool *full_duplex)
     if (speed_mbps) *speed_mbps = hal_eth_fake.speed;
     if (full_duplex) *full_duplex = hal_eth_fake.full;
     return 0;
-}
-
-int duneos_hal_eth_get_ip(uint32_t *ip, uint32_t *gw, uint32_t *netmask)
-{
-    if (ip) *ip = hal_eth_fake.ip;
-    if (gw) *gw = hal_eth_fake.gw;
-    if (netmask) *netmask = hal_eth_fake.mask;
-    return hal_eth_fake.ip ? 0 : -1;
 }
 
 int duneos_hal_eth_set_link_callback(duneos_hal_eth_link_cb_t cb)
