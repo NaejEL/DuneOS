@@ -299,7 +299,7 @@ static esp_err_t request_check(const esp_intr_alloc_info_t *in, want_t *w)
     return w->levels ? ESP_OK : ESP_ERR_NOT_SUPPORTED;
 }
 
-static void source_route(const rec_t *r, bool on)
+static void IRAM_ATTR source_route(const rec_t *r, bool on)
 {
     esp_rom_route_intr_matrix(r->core, (uint32_t)r->source, on ? r->line : OFF_LINE);
 }

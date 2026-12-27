@@ -247,6 +247,29 @@ def test_every_gate_name_of_esp_idf_is_wrapped_and_ours_are_the_ones_defined(arc
     assert answered and answered < GATES_PUBLIC
 
 
+def flash_calls_of_iram_functions(text: str) -> list[str]:
+    """Functions of the file marked IRAM_ATTR that call one of the file's that is not."""
+    text = strip_comments(text)
+    bodies = {m.group(2): (m.group(1), m.group(3)) for m in re.finditer(
+        r"^((?:[\w*]+[ \t]+\**)*(?:__attribute__\(\([^\n]*\)\)[ \t]+)?\**)(\w+)\([^;{]*\)\n\{\n(.*?)^\}", text, re.S | re.M)}
+    safe = {n for n, (head, _) in bodies.items() if "IRAM_ATTR" in head or "always_inline" in head}
+    return sorted(f"{n}() calls {c}()" for n in safe for c in set(re.findall(r"\b(\w+)\(", bodies[n][1]))
+                  if c in bodies and c not in safe)
+
+
+def test_a_flash_call_of_an_iram_function_is_found():
+    text = ("static void far(int x)\n{\n    y();\n}\n\nstatic void IRAM_ATTR near(int x)\n{\n    far(x);\n}\n\n"
+            "void IRAM_ATTR top(void)\n{\n    near(1);\n}\n")
+    assert flash_calls_of_iram_functions(text) == ["near() calls far()"]
+
+
+@pytest.mark.parametrize("path", [INTR_OWNER, GATES_OWNER])
+def test_what_runs_while_the_flash_is_written_calls_nothing_in_the_flash(path):
+    text = read_index()[path]
+    assert text.count("IRAM_ATTR") > 5
+    assert flash_calls_of_iram_functions(text) == []
+
+
 def test_only_the_owner_and_its_comparison_backend_call_the_esp_idf_allocator():
     found = {path for path, text in read_index().items()
              if path.startswith(("arch/", "kernel/", "platform/")) and not path.endswith("_idf.c")
