@@ -6,6 +6,7 @@ texts (the git index in the test, LEG-38; the working tree and the ESP-IDF tree
 in `dbt deps --check`).
 """
 
+import hashlib
 import re
 import subprocess
 import sys
@@ -99,12 +100,31 @@ def check_no_tracked_files(entries: list[dict], tracked: list[str]) -> list[str]
     problems = []
     for entry in entries:
         path = entry.get("path")
-        if entry.get("class") != "A" or entry.get("patches") != "none" or not path:
+        if entry.get("class") != "A" or entry.get("patches") != "none" or not path or not entry.get("commit"):
             continue
         inside = [f for f in tracked if f.startswith(path + "/")]
         if inside:
             problems.append(f"{entry['name']}: {len(inside)} tracked file(s) under "
                             f"{path} (first: {inside[0]}) although patches is none")
+    return problems
+
+
+def check_copies(entries: list[dict], tracked: list[str], read) -> list[str]:
+    """An upstream with no repository is a tracked copy: its README has the SHA-256 of every file."""
+    problems = []
+    for entry in entries:
+        path = entry.get("path")
+        if entry.get("class") != "A" or entry.get("patches") != "none" or not path or entry.get("commit"):
+            continue
+        readme = f"{path}/README.md"
+        table = read(readme) or ""
+        files = [f for f in tracked if f.startswith(path + "/") and f != readme]
+        if not files:
+            problems.append(f"{entry['name']}: no tracked file under {path}")
+        for name in files:
+            digest = hashlib.sha256((read(name) or "").encode()).hexdigest()
+            if f"`{name[len(path) + 1:]}` | `{digest}`" not in table:
+                problems.append(f"{name}: not the file {readme} records")
     return problems
 
 
@@ -142,6 +162,7 @@ def check_index(entries: list[dict], *, submodule_paths, gitlinks, yml_texts, tr
             + check_gitlinks(entries, submodule_paths, gitlinks)
             + check_component_pins(entries, yml_texts)
             + check_no_tracked_files(entries, tracked)
+            + check_copies(entries, tracked, read)
             + check_owned(entries, read)
             + check_licenses(entries, tracked))
 

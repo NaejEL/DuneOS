@@ -101,6 +101,8 @@ int sd_admin_boot_label(const uint8_t *sec, char out[12]);
 
 /* First partition's start LBA when `sec` is an MBR, else 0. */
 uint32_t sd_admin_mbr_first_lba(const uint8_t *sec);
+/* Its size in sectors, 0 when `sec` is no MBR. */
+uint32_t sd_admin_mbr_first_sectors(const uint8_t *sec);
 
 /* Validates a volume label: 1-11 characters from [A-Za-z0-9 _-], no trailing space.
  * `out` receives it upper-cased; -EINVAL otherwise. */

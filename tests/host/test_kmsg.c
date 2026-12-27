@@ -320,6 +320,21 @@ static void test_every_line_has_its_time_and_a_panic_line_that_of_the_line_befor
     expect_record(&fd, ",32250000,-;last\n");
 }
 
+/* What the SDK wrote before the kernel ran reads like the kernel's own lines. */
+static void test_the_sdks_lines_have_their_level_time_and_tag(void)
+{
+    static const char start[] = "ESP-ROM:esp32\nI (335) cpu_start: Pro cpu start user code\n"
+                                "W (410) spi_flash: a warning\nassert failed: PC 0x40\n";
+    ring_reset(CAP);
+    klog_ring_append(&s_ring, start, sizeof(start) - 1);
+
+    duneos_devfd_t fd = open_node();
+    expect_record(&fd, "6,0,0,-;ESP-ROM:esp32\n");
+    expect_record(&fd, "6,1,335000,-;Pro cpu start user code\n TAG=cpu_start\n");
+    expect_record(&fd, "4,2,410000,-;a warning\n TAG=spi_flash\n");
+    expect_record(&fd, "6,3,410000,-;assert failed: PC 0x40\n");
+}
+
 static void test_a_reader_sees_this_boot_only(void)
 {
     char rec[512];
@@ -371,6 +386,7 @@ int main(void)
     test_worst_case_record_fits_the_readers_buffer();
     test_wrap_keeps_sequence_rising();
     test_every_line_has_its_time_and_a_panic_line_that_of_the_line_before();
+    test_the_sdks_lines_have_their_level_time_and_tag();
     test_a_reader_sees_this_boot_only();
     test_a_caught_up_reader_waits_for_the_next_line();
     test_node_name();

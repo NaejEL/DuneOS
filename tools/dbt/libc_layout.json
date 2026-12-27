@@ -822,7 +822,8 @@
  },
  "picolibc": "1.8.10",
  "target": [
-  "-mlongcalls"
+  "-mlongcalls",
+  "-mno-target-align"
  ],
  "toolchain": "xtensa-esp-elf-gcc (crosstool-NG esp-15.2.0_20251204) 15.2.0"
 }

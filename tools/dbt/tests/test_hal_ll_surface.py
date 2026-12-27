@@ -87,13 +87,15 @@ def test_a_name_in_a_comment_or_outside_arch_is_not_a_use():
     assert used_names(files) == set()
 
 
+def test_a_header_named_with_several_words_is_seen():
+    code = "adc_oneshot_ll_start(u, true); mipi_dsi_host_ll_enable_bta(DW_GDMA_LL_GET_HW(0), true);"
+    assert used_names({"arch/x/hal/a.c": code}) == {
+        "adc_oneshot_ll_start", "mipi_dsi_host_ll_enable_bta", "DW_GDMA_LL_GET_HW"}
+
+
 def test_a_peripheral_named_in_several_words_is_seen():
     files = {"arch/x/hal/a.c": "int f(void){ usb_wrap_ll_reset_register(); return USB_SERIAL_JTAG_LL_INTR_MASK; }"}
     assert used_names(files) == {"usb_wrap_ll_reset_register", "USB_SERIAL_JTAG_LL_INTR_MASK"}
-
-
-def test_the_one_shot_adc_functions_are_seen():
-    assert used_names({"arch/x/hal/a.c": "adc_oneshot_ll_start(u, true);"}) == {"adc_oneshot_ll_start"}
 
 
 def test_an_entry_must_name_known_chips():

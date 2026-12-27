@@ -349,6 +349,11 @@ uint32_t sd_admin_mbr_first_lba(const uint8_t *sec)
     return rd32(sec + 446 + 8);
 }
 
+uint32_t sd_admin_mbr_first_sectors(const uint8_t *sec)
+{
+    return sd_admin_mbr_first_lba(sec) ? rd32(sec + 446 + 12) : 0;
+}
+
 uint8_t sd_admin_state_after_mount(sd_mount_outcome_t outcome, bool boot, uint8_t prior)
 {
     switch (outcome) {

@@ -161,12 +161,16 @@ def toolchain_file(tc: dict, flags: list) -> str:
     ])
 
 
-def _compiler_id(cc: Path) -> str:
-    """The version line alone is the same for every Xtensa chip."""
+def compiler_version(cc: Path) -> str:
     out = subprocess.run([str(cc), "--version"], capture_output=True,
                          text=True, check=True).stdout
+    return out.splitlines()[0].strip()
+
+
+def _compiler_id(cc: Path) -> str:
+    """The version line alone is the same for every Xtensa chip."""
     core = hashlib.sha256(isacheck.macros(cc).encode()).hexdigest()
-    return f"{out.splitlines()[0].strip()} {core}"
+    return f"{compiler_version(cc)} {core}"
 
 
 def _run(cmd: list, log: Path):

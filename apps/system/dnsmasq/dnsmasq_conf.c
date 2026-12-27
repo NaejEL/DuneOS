@@ -309,6 +309,16 @@ void dm_reload(dm_t *d, const dm_env_t *env)
     dm_poll(d, env);
 }
 
+void dm_turn(dm_t *d, const dm_env_t *env, const char *request)
+{
+    if (request && strcmp(request, "RELOAD") == 0) {
+        dm_reload(d, env);
+        return;
+    }
+    dm_poll(d, env);
+    if (request && strcmp(request, "STATUS") == 0) dm_publish(d, env, true);
+}
+
 static void dotted(uint32_t a, char *out, size_t n)
 {
     snprintf(out, n, "%u.%u.%u.%u", (unsigned)(a & 0xff), (unsigned)(a >> 8 & 0xff),

@@ -1,6 +1,6 @@
 # ADR 083 — Userland follows Linux: command, daemon and configuration names and formats
 
-Status: Proposed 2026-12-22. Extends [ADR 019](019-linux-device-interface-semantics.md) from `/dev` to the rest of userland; consistent with [ADR 079](079-network-interfaces-netdev-layer.md) (policy in userspace daemons).
+Status: Proposed 2026-12-22, applied since 2026-12-23 (the addenda below). Extends [ADR 019](019-linux-device-interface-semantics.md) from `/dev` to the rest of userland; consistent with [ADR 079](079-network-interfaces-netdev-layer.md) (policy in userspace daemons).
 
 ## Context
 
@@ -109,6 +109,8 @@ Every image carries `/etc/os-release` (`NAME`, `ID=duneos`, `VERSION_ID`, `PRETT
 | `/dev/logic0` | Linux has no standard node for a logic analyser; the closest is a debug file of one driver. |
 | `/dev/raw80211` | Linux uses a monitor interface and an `AF_PACKET` socket, which the IP stack here does not have. |
 | `/dev/companion<N>` | Programs a second chip on the board; Linux has one private driver for each such chip (ADR 076). |
+| `iconcache` | Draws the SVG icons of every app into picture files, in the theme's colours and each size the screen uses. `gtk-update-icon-cache` draws nothing: it writes one index of the pictures a theme already has. `rsvg-convert` draws one file it is given. |
+| `execbench` | Times this system's two places for app code, internal RAM and PSRAM. A measuring tool of the full images, with no counterpart. |
 | `usbmode` | Chooses what the USB plug is at the next start; Linux has no command for it. |
 | `reboot download` | The only software way into the flashing mode on a native-USB board. |
 | `KEY_*` values | A key event carries the character itself (`KEY_ENTER` is 13); Linux sends a key number and needs a keyboard layout. Moving to key numbers changes every keyboard app and driver. |

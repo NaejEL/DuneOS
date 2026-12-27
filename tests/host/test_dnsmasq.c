@@ -307,6 +307,37 @@ static void test_address_moves(void)
     CHECK(strstr(f.says, "dhcp-range"));
 }
 
+static void test_a_request_at_every_turn_does_not_hide_the_interface(void)
+{
+    reset();
+    static_ap();
+    strcpy(f.file, GOOD);
+    dm_t d;
+    dm_init(&d, NULL);
+    CHECK_INT(dm_load(&d, &env), 0);
+
+    dm_turn(&d, &env, "STATUS");
+    CHECK_INT(f.starts, 1);
+    int before = f.publishes;
+    dm_turn(&d, &env, "STATUS");
+    CHECK_INT(f.publishes, before + 1);          /* answered, though nothing changed */
+    CHECK_INT(f.starts, 1);
+
+    f.present = 0;
+    dm_turn(&d, &env, "STATUS");
+    CHECK_INT(f.stops, 1);
+    f.present = 1;
+    dm_turn(&d, &env, "anything else");
+    CHECK_INT(f.starts, 2);
+
+    dm_turn(&d, &env, NULL);
+    CHECK_INT(f.starts, 2);
+    strcpy(f.file, "interface=ap0\ndhcp-range=192.168.5.20,192.168.5.29\n");
+    dm_turn(&d, &env, "RELOAD");
+    CHECK_INT(f.starts, 3);
+    CHECK(f.first == IP4(192, 168, 5, 20));
+}
+
 static void test_precedence_and_check(void)
 {
     reset();
@@ -344,6 +375,7 @@ int main(void)
     test_key_errors();
     test_reload();
     test_address_moves();
+    test_a_request_at_every_turn_does_not_hide_the_interface();
     test_precedence_and_check();
     return t_report("test_dnsmasq");
 }

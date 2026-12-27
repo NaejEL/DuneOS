@@ -14,7 +14,7 @@ static const duneos_vfs_backend_t be_dev     = { .name = "dev" };
 static const duneos_vfs_backend_t be_console = { .name = "console", .whole_path = true };
 
 static const char *const k_names[] = {
-    "/dev/console", "/dev/uart", "/dev/usbserjtag", "/dev/secondary", "/dev/cdcacm",
+    "/dev/console", "/dev/uart", "/dev/usbserjtag", "/dev/secondary",
 };
 
 static void boot_mounts(duneos_vfs_mounts_t *t)
@@ -31,7 +31,7 @@ static const duneos_vfs_backend_t *owner(const duneos_vfs_mounts_t *t, const cha
     return m.mount->backend;
 }
 
-static void test_the_platform_backend_owns_the_five_console_names(void)
+static void test_the_platform_backend_owns_the_console_names(void)
 {
     duneos_vfs_mounts_t t;
     boot_mounts(&t);
@@ -42,6 +42,7 @@ static void test_the_platform_backend_owns_the_five_console_names(void)
     CHECK(owner(&t, "/dev/uart/0") == &be_console);
     CHECK(owner(&t, "/dev/null") == &be_dev);
     CHECK(owner(&t, "/dev/consolex") == &be_dev);
+    CHECK(owner(&t, "/dev/cdcacm") == &be_dev);       /* ESP-IDF's console over TinyUSB: not built */
 }
 
 static void test_no_backend_leaves_the_names_to_devfs(void)
@@ -66,7 +67,7 @@ static void test_a_second_mount_reports_the_error(void)
 
 int main(void)
 {
-    test_the_platform_backend_owns_the_five_console_names();
+    test_the_platform_backend_owns_the_console_names();
     test_no_backend_leaves_the_names_to_devfs();
     test_a_second_mount_reports_the_error();
     return t_report("test_vfs_console");

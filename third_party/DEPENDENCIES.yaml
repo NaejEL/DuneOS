@@ -3,7 +3,8 @@
 # tools/dbt/tests/test_dependencies_manifest.py (which reads the git index).
 #
 # Fields: name, class (A, A', B, C, D, E), upstream, version, commit (the gitlink, or the
-# SDK's submodule commit; null for a component-manager pin), license (SPDX; each id has a
+# SDK's submodule commit; null for a component-manager pin and for an unmodified copy of an
+# upstream that has no repository, whose README lists the digests), license (SPDX; each id has a
 # LICENSES/<id>.txt), notice (the licence text a release is to ship), patches (none|owned),
 # consumers (globs), port_layer (paths), switch (the trigger that moves it to the vendored
 # copy).
@@ -39,6 +40,19 @@ dependencies:
     path: third_party/littlefs
     consumers: ["kernel/duneos_kernel/src/vfs/vfs_lfs.c"]
     port_layer: ["kernel/duneos_kernel/src/vfs/vfs_lfs.c", "kernel/duneos_kernel/include/duneos/hal_flash.h"]
+    switch: vendored everywhere already
+
+  - name: fatfs
+    class: A
+    upstream: https://elm-chan.org/fsw/ff/
+    version: "R0.16 with the author's patch 2"
+    commit: null
+    license: BSD-1-Clause
+    notice: third_party/fatfs/LICENSE.txt
+    patches: none
+    path: third_party/fatfs
+    consumers: ["kernel/duneos_kernel/src/vfs/vfs_fat.c", "kernel/duneos_kernel/src/vfs/vfs_fat_map.c"]
+    port_layer: ["kernel/duneos_kernel/src/vfs/fat/**"]
     switch: vendored everywhere already
 
   - name: picolibc

@@ -222,7 +222,7 @@ _COMMON_PROGRESS_MARKERS: tuple[tuple[str, str], ...] = (
     ("ROM bootloader ran",            r"ESP-ROM:esp32"),
     ("2nd stage bootloader ran",      r"boot: ESP-IDF"),
     ("app image loaded from flash",   r"boot: Loaded app from partition"),
-    ("IDF early-log path alive",      r"heap_init: Initializing"),
+    ("early-log path alive",          r"heap_init: "),
     ("IDF stdout-log path alive",     r"main_task: Started on CPU"),
     ("app_main entered (IDF)",      r"main_task: Calling app_main\(\)"),
     # Matches the ESP_LOG form, not klog's own "[E][tag] " prefix: klog_write()

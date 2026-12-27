@@ -8,7 +8,6 @@
 #include "duneos/osal.h"
 
 #include "driver/uart.h"
-#include "driver/uart_vfs.h"
 #include "esp_err.h"
 
 #include <stdlib.h>
@@ -21,6 +20,7 @@ static const char *TAG = "duneos/hal_uart";
 struct duneos_hal_uart {
     uart_port_t port;
 };
+static duneos_hal_uart_t *s_console;
 
 duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
 {
@@ -57,16 +57,13 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
         return NULL;
     }
 
-    /* Route VFS stdin/stdout/stderr through this UART when requested. */
-    if (cfg->use_as_console)
-        uart_vfs_dev_use_driver((uart_port_t)cfg->port);
-
     duneos_hal_uart_t *h = malloc(sizeof(*h));
     if (!h) {
         uart_driver_delete((uart_port_t)cfg->port);
         return NULL;
     }
     h->port = (uart_port_t)cfg->port;
+    if (cfg->use_as_console && cfg->port == CONFIG_ESP_CONSOLE_UART_NUM) s_console = h;
 
     klog_i(TAG, "UART%d ready TX=%d RX=%d baud=%lu",
            cfg->port, cfg->tx_pin, cfg->rx_pin, (unsigned long)cfg->baud_rate);
@@ -76,6 +73,7 @@ duneos_hal_uart_t *duneos_hal_uart_init(const duneos_hal_uart_config_t *cfg)
 void duneos_hal_uart_deinit(duneos_hal_uart_t *h)
 {
     if (!h) return;
+    if (s_console == h) s_console = NULL;
     uart_driver_delete(h->port);
     free(h);
 }
@@ -160,27 +158,29 @@ int duneos_hal_uart_drain(duneos_hal_uart_t *h, uint32_t timeout_ms)
     return 0;
 }
 
-/* ESP-IDF's console file transmits through this driver (uart_vfs_dev_use_driver above), so the
- * log needs no sink of its own: the caller falls back to the console file. */
 int duneos_hal_uart_console_write(const void *buf, size_t len)
 {
-    (void)buf; (void)len;
-    errno = ENODEV;
-    return -1;
+    if (!s_console) { errno = ENODEV; return -1; }
+    const char *p = buf;
+    for (size_t i = 0; i < len; i++) uart_write_bytes(s_console->port, p[i] == '\n' ? "\r\n" : &p[i], p[i] == '\n' ? 2 : 1);
+    return (int)len;
 }
 
 int duneos_hal_uart_console_read(void *buf, size_t len, bool nonblock)
 {
-    (void)buf; (void)len; (void)nonblock;
-    errno = ENODEV;
-    return -1;
+    if (!s_console) { errno = ENODEV; return -1; }
+    int n;
+    do {
+        n = duneos_hal_uart_read(s_console, buf, len);
+    } while (n == 0 && !nonblock);
+    if (n == 0) { errno = EWOULDBLOCK; return -1; }
+    return n;
 }
 
 int duneos_hal_uart_console_wait(uint32_t timeout_ms)
 {
-    (void)timeout_ms;
-    errno = ENODEV;
-    return -1;
+    if (!s_console) { errno = ENODEV; return -1; }
+    return duneos_hal_uart_wait(s_console, timeout_ms);
 }
 
 /* Read by hal_uart_probe.c to name the backend it measured. */

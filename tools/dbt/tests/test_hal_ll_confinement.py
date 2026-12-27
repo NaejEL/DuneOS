@@ -21,9 +21,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".cc")
 HAL_DIR = re.compile(r"^arch/[^/]+/hal/")
 THIN_LAYER = "arch/xtensa_esp32s3/hal/ll_idf.h"
-DMA_OWNER = "arch/xtensa_esp32s3/hal/ll_gdma.c"
 INTR_OWNER = "arch/xtensa_esp32s3/hal/ll_intr.c"
 GATES_OWNER = "arch/xtensa_esp32s3/hal/ll_gates.c"
+ANALOG_OWNER = "arch/xtensa_esp32s3/hal/ll_analog.c"
+RTC_INTR_OWNER = "arch/xtensa_esp32s3/hal/ll_rtc_intr.c"
+DISPLAY = "arch/riscv32/hal/hal_dsi_display.c"
 
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"](hal/\w+_ll\.h|soc/\w+_(?:struct|reg)\.h)[>"]')
 LL_HEADER_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
@@ -38,7 +40,7 @@ SHARED_TAKE = re.compile(
 # The list may only shrink. A stale entry fails too, so a conversion removes its line, and the
 # ceiling is the size on 2026-12-24: raising it is a review decision, not a side effect.
 DRIVER_INCLUDE_ALLOWED = {
-    "arch/riscv32/hal/hal_dsi_display.c",
+    "arch/riscv32/hal/hal_dsi_display_idf.c",
     "arch/xtensa_esp32s3/hal/hal_adc_idf.c",
     "arch/xtensa_esp32s3/hal/hal_encoder_idf.c",
     "arch/xtensa_esp32s3/hal/hal_gpio_idf.c",
@@ -93,7 +95,7 @@ def hal_files_including_drivers(files: dict[str, str]) -> set[str]:
 
 def takes_shared_resource_raw(files: dict[str, str]) -> set[str]:
     return {path for path, text in files.items()
-            if path not in (THIN_LAYER, DMA_OWNER)
+            if path != THIN_LAYER
             and LL_HEADER_INCLUDE.search(strip_comments(text))
             and SHARED_TAKE.search(strip_comments(text))}
 
@@ -173,7 +175,7 @@ def test_no_ll_file_takes_the_clock_lock_an_interrupt_or_dma_without_the_thin_la
 
 # --- one allocator for the general DMA -------------------------------------------------------------
 
-# What esp_driver_dma's gdma.c defines on the ESP32-S3: every public name must be answered or trapped.
+# What esp_driver_dma's gdma.c defines on the ESP32-S3: every public name is trapped.
 GDMA_PUBLIC = {
     "gdma_new_ahb_channel", "gdma_del_channel", "gdma_get_group_channel_id", "gdma_connect",
     "gdma_disconnect", "gdma_get_free_m2m_trig_id_mask", "gdma_config_transfer",
@@ -184,14 +186,14 @@ GDMA_PUBLIC = {
 }
 
 
-def test_every_gdma_name_of_esp_idf_is_wrapped_on_the_s3_and_ours_are_the_ones_defined():
+def test_every_gdma_name_of_esp_idf_is_wrapped_on_the_s3_and_nobody_answers():
     cmake = re.sub(r"#[^\n]*", "", git("show", ":arch/xtensa_esp32s3/arch.cmake").decode())
     wrapped = set()
     for args in re.findall(r"list\(APPEND DUNEOS_ARCH_LINK_WRAPS([^)]*)\)", cmake):
         wrapped |= {name for name in args.split() if name.startswith("gdma_")}
     assert wrapped == GDMA_PUBLIC
-    answered = set(re.findall(r"^esp_err_t __wrap_(gdma_\w+)\(", read_index()[DMA_OWNER], re.M))
-    assert answered and answered < GDMA_PUBLIC
+    assert "__wrap_gdma_" not in "".join(
+        text for path, text in read_index().items() if path.startswith("arch/xtensa_esp32s3/"))
 
 
 # --- one owner of the interrupt lines --------------------------------------------------------------
@@ -239,6 +241,86 @@ def test_every_gate_name_of_esp_idf_is_wrapped_and_ours_are_the_ones_defined(arc
     assert answered and answered < GATES_PUBLIC
 
 
+# What each file of ESP-IDF that has an owner here defines (6.1.1): one name left out, and that file is back
+# in the image, its tables with it. The GPIO library also holds the glitch filters, the pad bundles and the
+# event matrix.
+ANALOG_PUBLIC = {
+    *(f"regi2c_ctrl_{op}" for op in ("read_reg", "read_reg_mask", "write_reg", "write_reg_mask")),
+    "regi2c_enter_critical", "regi2c_exit_critical", "regi2c_saradc_enable", "regi2c_saradc_disable",
+    "sar_periph_ctrl_init", "sar_periph_ctrl_power_enable", "sar_periph_ctrl_power_disable",
+    *(f"sar_periph_ctrl_{who}_power_{way}" for who in ("pwdet", "adc_oneshot", "adc_continuous")
+      for way in ("acquire", "release")),
+    "sar_periph_ctrl_adc_reset", "adc_reset_lock_acquire", "adc_reset_lock_release",
+    "adc_lock_acquire", "adc_lock_release", "adc_lock_try_acquire", "adc_apb_periph_claim", "adc_apb_periph_free",
+    "adc_calc_hw_calibration_code", "adc_set_hw_calibration_code", "adc_load_hw_calibration_chan_compens",
+    "adc_get_hw_calibration_chan_compens", "temperature_sensor_power_acquire", "temperature_sensor_power_release",
+    "temp_sensor_get_raw_value",
+}
+RTC_INTR_PUBLIC = {"rtc_isr_register", "rtc_isr_deregister", "rtc_isr_noniram_disable", "rtc_isr_noniram_enable"}
+GPIO_PUBLIC = {
+    *(f"gpio_{n}" for n in """config config_as_analog deep_sleep_hold_dis deep_sleep_hold_en dump_io_configuration
+      force_hold_all force_unhold_all func_sel get_drive_capability get_io_config get_level hold_dis hold_en
+      input_enable install_isr_service intr_disable intr_enable iomux_input iomux_output isr_handler_add
+      isr_handler_remove isr_register matrix_input matrix_output od_disable od_enable output_disable
+      output_enable pulldown_dis pulldown_en pullup_dis pullup_en reset_pin set_direction set_drive_capability
+      set_intr_type set_level set_pull_mode sleep_sel_dis sleep_sel_en sleep_set_direction sleep_set_pull_mode
+      uninstall_isr_service wakeup_disable wakeup_disable_on_hp_periph_powerdown_sleep wakeup_enable
+      wakeup_enable_on_hp_periph_powerdown_sleep del_glitch_filter glitch_filter_disable glitch_filter_enable
+      new_pin_glitch_filter new_flex_glitch_filter new_etm_event new_etm_task etm_event_bind_gpio
+      etm_task_add_gpio etm_task_rm_gpio""".split()),
+    *(f"rtc_gpio_{n}" for n in """deinit force_hold_dis_all force_hold_en_all get_drive_capability get_level
+      hold_dis hold_en init iomux_func_sel iomux_input iomux_output isolate is_valid_gpio pulldown_dis pulldown_en
+      pullup_dis pullup_en set_direction set_direction_in_sleep set_drive_capability set_level wakeup_disable
+      wakeup_enable""".split()),
+    *(f"lp_gpio_{n}" for n in "connect_in_signal connect_out_signal matrix_input matrix_output".split()),
+    *(f"dedic_gpio_{n}" for n in """bundle_read_in bundle_read_out bundle_write del_bundle get_in_mask get_in_offset
+      get_out_mask get_out_offset new_bundle""".split()),
+    "rtc_io_number_get",
+}
+GPIO_OWNERS = ("arch/xtensa_esp32s3/hal/hal_gpio.c", "arch/xtensa_esp32s3/hal/hal_gpio_names.c")
+
+
+def named_lists() -> dict[str, set[str]]:
+    text = re.sub(r"#[^\n]*", "", git("show", ":arch/xtensa_esp32s3/hal/ll_names.cmake").decode())
+    return {name: set(body.split()) for name, body in re.findall(r"set\((\w+)([^)]*)\)", text)}
+
+
+def answered_in(*paths: str) -> set[str]:
+    files = read_index()
+    return {n for p in paths for n in re.findall(r"^[\w ]*\**\b__wrap_(\w+)\(", strip_comments(files[p]), re.M)}
+
+
+def test_the_lists_hold_every_name_and_ours_are_the_ones_defined():
+    lists = named_lists()
+    assert lists["LL_ANALOG_NAMES"] == ANALOG_PUBLIC
+    assert lists["LL_RTC_INTR_NAMES"] == RTC_INTR_PUBLIC == answered_in(RTC_INTR_OWNER)
+    analog = answered_in(ANALOG_OWNER)
+    assert len(analog) > 20 and analog < ANALOG_PUBLIC
+    assert lists["LL_LDO_NAMES"] == answered_in("arch/riscv32/hal/ll_ldo.c") | {"esp_ldo_dump"}
+    assert lists["LL_GPIO_NAMES"] == answered_in(*GPIO_OWNERS)
+    assert not lists["LL_GPIO_NAMES"] & lists["LL_GPIO_TRAPS"]
+    assert lists["LL_GPIO_NAMES"] | lists["LL_GPIO_TRAPS"] == GPIO_PUBLIC
+
+
+@pytest.mark.parametrize("arch", ["xtensa_esp32s3", "riscv32"])
+def test_every_chip_wraps_the_lists_and_only_a_comparison_build_leaves_the_traps_out(arch):
+    cmake = re.sub(r"#[^\n]*", "", git("show", f":arch/{arch}/arch.cmake").decode())
+    chip = cmake[cmake.index("set(_hal_chip_idf OFF)"):cmake.index('if("$ENV{DUNEOS_HAL_CHIP_PROBE}"')]
+    assert "DUNEOS_ARCH_LINK_WRAPS ${LL_ANALOG_NAMES} ${LL_RTC_INTR_NAMES})" in chip
+    gpio = cmake[cmake.index('if(_hal_gpio_idf)\n'):cmake.index("if(_hal_gpio_probe)")]
+    assert "DUNEOS_ARCH_LINK_WRAPS ${LL_GPIO_NAMES})" in gpio[gpio.index("else()"):]
+    trap = re.search(r"if\(NOT \(([^)]*)\)\)\n    list\(APPEND DUNEOS_ARCH_LINK_WRAPS \$\{LL_GPIO_TRAPS\}\)", cmake)
+    assert trap and all(re.fullmatch(r"_hal_\w+_idf|OR", word) for word in trap.group(1).split())
+
+
+def test_the_wifi_librarys_weak_names_are_replaced_by_name():
+    """The library defines both, weak and empty, in the object that calls them, so a --wrap never sees the call."""
+    text = strip_comments(read_index()[ANALOG_OWNER])
+    for name in ("adc2_wifi_acquire", "adc2_wifi_release"):
+        assert re.search(rf"^esp_err_t {name}\(void\)\n{{", text, re.M)
+        assert name not in ANALOG_PUBLIC | set().union(*named_lists().values())
+
+
 def flash_calls_of_iram_functions(text: str) -> list[str]:
     """Functions of the file marked IRAM_ATTR that call one of the file's that is not."""
     text = strip_comments(text)
@@ -255,10 +337,11 @@ def test_a_flash_call_of_an_iram_function_is_found():
     assert flash_calls_of_iram_functions(text) == ["near() calls far()"]
 
 
-@pytest.mark.parametrize("path", [INTR_OWNER, GATES_OWNER])
-def test_what_runs_while_the_flash_is_written_calls_nothing_in_the_flash(path):
+@pytest.mark.parametrize("path, marks", [(INTR_OWNER, 6), (GATES_OWNER, 6), (ANALOG_OWNER, 6), (RTC_INTR_OWNER, 5),
+                                         (DISPLAY, 2)])
+def test_what_runs_while_the_flash_is_written_calls_nothing_in_the_flash(path, marks):
     text = read_index()[path]
-    assert text.count("IRAM_ATTR") > 5
+    assert text.count("IRAM_ATTR") >= marks
     assert flash_calls_of_iram_functions(text) == []
 
 
@@ -267,6 +350,14 @@ def test_only_the_owner_and_its_comparison_backend_call_the_esp_idf_allocator():
              if path.startswith(("arch/", "kernel/", "platform/")) and not path.endswith("_idf.c")
              and path != INTR_OWNER and re.search(r"\besp_intr_(?:alloc|free)\w*\s*\(", strip_comments(text))}
     assert found == set()
+
+
+def test_the_display_of_the_p4_leaves_no_way_in_to_esp_idfs_drivers():
+    """Each name is the one every user of that driver calls first."""
+    cmake = git("show", ":arch/riscv32/arch.cmake").decode()
+    ours = cmake[cmake.index("hal_dsi_display_idf.c"):cmake.index("hal_dsi_probe.c")]
+    assert re.search(r"DUNEOS_ARCH_LINK_WRAPS esp_lcd_new_dsi_bus ppa_register_client dma2d_acquire_pool"
+                     r" dw_gdma_new_channel\)", ours)
 
 
 def test_the_ahb_dma_of_the_p4_has_no_esp_idf_owner():

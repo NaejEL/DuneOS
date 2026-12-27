@@ -41,7 +41,9 @@ def test_link_loss_and_status_ask_the_policy_unit():
 
 
 def test_the_idle_loop_goes_through_the_step_function_before_any_scan():
-    body = _functions(_index(DAEMON))["app_main"]
+    functions = _functions(_index(DAEMON))
+    assert "timed_round" in functions["app_main"] and "auto_connect(" not in functions["app_main"]
+    body = functions["timed_round"]
     assert "wp_timeout_step(" in body
     assert "wp_auto_connect_allowed(" not in body
     assert body.index("wp_timeout_step(") < body.index("auto_connect()")

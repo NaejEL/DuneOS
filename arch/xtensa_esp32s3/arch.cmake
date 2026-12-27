@@ -29,6 +29,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi HAL (the portable driver calls only hal_wifi.h)
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usj.c"  # the USB Serial/JTAG port; stubs on the plain ESP32
 )
 
 # What runs under hal_wifi.c (wifi_backend.h): DuneOS's adapter on the S3, ESP-IDF's esp_wifi wrapper on
@@ -58,10 +59,11 @@ endif()
 # duneos/hal_heap.h. A shipped image does not carry this file.
 if(NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "" AND NOT "$ENV{DUNEOS_NET_RAM_PROBE}" STREQUAL "0")
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_heap.c")
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../../lib/heap/include")  # hal/hal_heap.c:10
 endif()
 
 # Unguarded: CONFIG_* is empty in the requirements phase.
-list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_caps.h, heap_memory_layout.h (hal_heap.c:8 too)
+list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_caps.h (hal_heap.c:8 too)
 
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.
 # The kernel component is registered WHOLE_ARCHIVE, so an unguarded SRCS entry is
@@ -115,18 +117,22 @@ endif()
 # a board with none of them drops it at the link.
 list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
 
-# HAL-LL-01: ll_intr.c owns the CPUs' interrupt lines and ll_gates.c the peripherals' clock and reset gates, for
-# DuneOS's drivers and for the ESP-IDF code still in the image, whose names the link sends to them. The second
-# list of each has no caller: those names are sent to a __wrap_ nobody defines, so a new caller is a link error
+# HAL-LL-01: ll_intr.c owns the CPUs' interrupt lines, ll_gates.c the peripherals' clock and reset gates,
+# ll_analog.c the analog bus, the SAR's power and the ADC units, ll_rtc_intr.c the RTC block's interrupt, for
+# DuneOS's drivers and for the ESP-IDF code still in the image, whose names the link sends to them
+# (ll_names.cmake). A name with no caller is sent to a __wrap_ nobody defines, so a new caller is a link error
 # and not a second owner. Comparison builds, never a
-# shipped image: DUNEOS_HAL_CHIP_BACKEND=idf in the environment of the configure keeps ESP-IDF's two owners,
+# shipped image: DUNEOS_HAL_CHIP_BACKEND=idf in the environment of the configure keeps ESP-IDF's owners,
 # DUNEOS_HAL_CHIP_PROBE=1 adds hal_chip_probe.c. Recorded in the cache and warned about as the others.
+include("${CMAKE_CURRENT_LIST_DIR}/hal/ll_names.cmake")
 if("$ENV{DUNEOS_HAL_CHIP_BACKEND}" STREQUAL "idf")
     set(_hal_chip_idf ON)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_chip_idf.c")
 else()
     set(_hal_chip_idf OFF)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_intr.c" "${CMAKE_CURRENT_LIST_DIR}/hal/ll_gates.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_intr.c" "${CMAKE_CURRENT_LIST_DIR}/hal/ll_gates.c"
+         "${CMAKE_CURRENT_LIST_DIR}/hal/ll_analog.c" "${CMAKE_CURRENT_LIST_DIR}/hal/ll_rtc_intr.c")
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_ANALOG_NAMES} ${LL_RTC_INTR_NAMES})
     list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_intr_alloc esp_intr_alloc_intrstatus esp_intr_alloc_info esp_intr_free
          esp_intr_enable esp_intr_disable esp_intr_get_cpu esp_intr_noniram_disable esp_intr_noniram_enable
          esp_intr_enable_source esp_intr_disable_source esp_intr_dump)
@@ -162,16 +168,15 @@ if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_U
                                    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_dwc2.c")
 endif()
 
-# The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. The ESP-IDF code still in the image (the
-# AES of WiFi and TLS) reaches it through these names; every other gdma_*() entry point is
-# sent to a __wrap_ nobody defines, so new ESP-IDF code that wants one fails the link instead of
+# The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. Every gdma_*() entry point of ESP-IDF is
+# sent to a __wrap_ nobody defines, so ESP-IDF code that wants one fails the link instead of
 # bringing a second allocator in. The comparison build keeps ESP-IDF's.
 if(IDF_TARGET STREQUAL "esp32s3" AND NOT _hal_periph_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_gdma.c")
     list(APPEND DUNEOS_ARCH_LINK_WRAPS gdma_new_ahb_channel gdma_del_channel gdma_get_group_channel_id
          gdma_connect gdma_disconnect gdma_config_transfer gdma_get_channel_alignment_constraints
-         gdma_reset gdma_start)
-    list(APPEND DUNEOS_ARCH_LINK_WRAPS gdma_stop gdma_append gdma_apply_strategy gdma_set_priority
+         gdma_reset gdma_start
+         gdma_stop gdma_append gdma_apply_strategy gdma_set_priority
          gdma_register_tx_event_callbacks gdma_register_rx_event_callbacks gdma_request_link_switch_event
          gdma_get_buffer_alignment_constraint gdma_get_free_m2m_trig_id_mask)
 endif()
@@ -261,12 +266,7 @@ else()
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c" "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_names.c")
     # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI,
     # esp_hosted) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
-    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
-    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_config gpio_set_direction gpio_input_enable gpio_output_disable gpio_set_level gpio_get_level
-         gpio_pullup_en gpio_pullup_dis gpio_pulldown_en gpio_pulldown_dis gpio_set_intr_type gpio_intr_enable
-         gpio_intr_disable gpio_func_sel gpio_iomux_input gpio_iomux_output gpio_matrix_input gpio_matrix_output
-         gpio_reset_pin rtc_gpio_is_valid_gpio rtc_io_number_get gpio_hold_en gpio_hold_dis gpio_sleep_sel_en gpio_sleep_sel_dis
-         gpio_sleep_set_direction gpio_sleep_set_pull_mode)
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_GPIO_NAMES})
 endif()
 if(_hal_gpio_probe)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_probe.c")
@@ -304,6 +304,11 @@ endif()
 set(DUNEOS_HAL_COMPARE_BUILT "${_hal_cmp}" CACHE INTERNAL "HAL comparison options of the last configure")
 if(_hal_i2c_idf OR _hal_i2c_probe OR _hal_pwm_probe OR _hal_adc_idf)
     message(WARNING "DUNEOS_HAL: this is a comparison build, not a shipped image")
+endif()
+
+# No ESP-IDF driver of a comparison build in the image: the rest of the GPIO library's names are traps.
+if(NOT (_hal_gpio_idf OR _hal_periph_idf OR _hal_uart_idf OR _hal_i2c_idf OR _hal_adc_idf))
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_GPIO_TRAPS})
 endif()
 
 if(CONFIG_DUNEOS_DRV_I2C)
@@ -409,16 +414,18 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq; hal/hal_sleep.c — esp_sleep.h
     esp_hal_uart        # hal/hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
+    esp_driver_gpio     # hal/ll_idf.h:32 (esp_private/gpio.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_hal_usb         # hal/hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
     esp_hal_i2s         # hal/hal_i2s.c:21 (hal/i2s_ll.h, hal/i2s_periph.h)
     esp_hal_dma         # hal/ll_gdma.h:21 (hal/gdma_ll.h)
-    esp_driver_dma      # hal/ll_gdma.c:116 (the types of the names it answers for)
     esp_partition       # hal/hal_flash.c:8
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
     esp_hal_clock       # hal/ll_gates.c:65 (hal/clk_gate_ll.h)
-    esp_hal_timg        # hal/hal_chip_probe.c:18 (hal/timer_ll.h)
+    esp_hal_regi2c      # hal/ll_analog.c:18 (esp_private/regi2c_ctrl.h)
+    efuse               # hal/ll_analog.c:250 (esp_efuse_rtc_calib.h)
+    esp_hal_timg        # hal/hal_chip_probe.c:20 (hal/timer_ll.h)
     esp_hal_pcnt        # hal/hal_encoder.c:33 (hal/pcnt_periph.h, hal/pcnt_ll.h)
     esp_hal_rmt         # hal/ll_rmt.c:15 (hal/rmt_periph.h, hal/rmt_ll.h)
     esp_hal_ana_conv    # hal/hal_adc.c:13 (hal/adc_ll.h)
@@ -444,12 +451,6 @@ endif()
 # hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.
 if(_hal_uart_idf)
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_uart)  # hal/hal_uart_idf.c:10
-endif()
-
-# hal_gpio.c is written on hal/gpio_ll.h (esp_hal_gpio); the GPIO driver is only the comparison backend.
-# The measurement build's GPIO latency probe (src/diag/measure.c:38) sets its pad with the driver as well.
-if(_hal_gpio_idf OR (NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0"))
-    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_gpio)  # hal/hal_gpio_idf.c:9
 endif()
 
 # hal_i2c.c is written on hal/i2c_ll.h (esp_hal_i2c); the I2C driver is only the comparison backend.
