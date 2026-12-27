@@ -3,8 +3,10 @@
  * conformance results: the same calls of osal.h on every backend, so two kernels compare on one board.
  */
 #include <stdint.h>
+#include <stdio.h>
 
 #include "esp_cpu.h"
+#include "esp_flash.h"
 #include "esp_rom_sys.h"
 
 #include "duneos/diag_irq.h"
@@ -12,6 +14,7 @@
 #include "duneos/osal.h"
 
 #define ROUNDS   2000u
+#define FLASH_ROUNDS 300u
 #define PRIORITY 20      /* over the services: what is measured is not interrupted by them */
 #define LAST     (OSAL_NUM_CORES - 1)
 
@@ -26,8 +29,11 @@ typedef struct {
 static void result(const char *what, uint32_t cycles, unsigned count, uint32_t worst)
 {
     const uint32_t mhz = esp_rom_get_cpu_ticks_per_us();
-    klog_i("osal_time", "OSAL-TIMING %s: %u ns, worst %u ns", what,
-           (unsigned)((uint64_t)cycles * 1000u / mhz / count), (unsigned)((uint64_t)worst * 1000u / mhz));
+    char line[112];
+    snprintf(line, sizeof line, "OSAL-TIMING %s: %u ns, worst %u ns", what,
+             (unsigned)((uint64_t)cycles * 1000u / mhz / count), (unsigned)((uint64_t)worst * 1000u / mhz));
+    klog_i("osal_time", "%s", line);
+    printf("%s\n", line);              /* the emulator's console */
 }
 
 static void echo(void *arg)
@@ -121,6 +127,23 @@ static void irq_to_task(bench_t *b, int core)
         result(what, sum, ROUNDS, worst);                               \
     } while (0)
 
+/* The kernel's part of a flash operation: the other core stopped, the caches off and back. The read itself is four
+ * bytes. */
+static void flash_reads(void)
+{
+    uint32_t sum = 0, worst = 0, word;
+    for (unsigned i = 0; i < FLASH_ROUNDS; i++) {
+        const uint32_t t0 = esp_cpu_get_cycle_count();
+        if (esp_flash_read(NULL, &word, 0x1000, sizeof word) != ESP_OK) {
+            return;
+        }
+        const uint32_t t = esp_cpu_get_cycle_count() - t0;
+        sum += t;
+        worst = t > worst ? t : worst;
+    }
+    result("flash read of 4 bytes", sum, FLASH_ROUNDS, worst);
+}
+
 static void bench(void *arg)
 {
     osal_sem_t done = arg;
@@ -137,6 +160,7 @@ static void bench(void *arg)
     round_trip(&b, "round trip between the cores", 0);
 #endif
     irq_to_task(&b, LAST);
+    flash_reads();
     osal_queue_destroy(queue);
     osal_mutex_destroy(mutex);
     osal_sem_destroy(b.ping);
