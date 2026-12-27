@@ -24,7 +24,7 @@ _FILE = re.compile(r"^File: .*\((?P<member>[^()]+)\)$")
 
 
 def load_policy(path: Path = LIST_FILE) -> dict:
-    import yaml     # here: a kernel build reads this module with ESP-IDF's Python, which may lack it
+    import yaml     # here: the kernel's library build runs this module with a Python that may lack it
     data = yaml.safe_load(path.read_text())
     return {
         "libc": frozenset(data["libc"]),
