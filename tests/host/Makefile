@@ -2734,7 +2734,8 @@ test_libc_lock: test_libc_lock.c $(LIBC_DIR)/lock.c stubs_libc/sys/lock.h tasser
 test_libc_atomic: test_libc_atomic.c $(LIBC_DIR)/atomic.c stubs_libc/soc/soc.h tassert.h
 	$(CC) $(CFLAGS) $(LIBC_INC) -pthread -fno-builtin test_libc_atomic.c $(LIBC_DIR)/atomic.c -o $@
 test_libc_clock: test_libc_clock.c $(LIBC_DIR)/clock.c stubs_libc/rom/rtc.h tassert.h
-	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE -Wno-nonnull-compare -DOSAL_BACKEND_FREERTOS_ESP_IDF -Dclock_gettime=dune_gettime \
+	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE -Wno-nonnull-compare \
+	    -fno-delete-null-pointer-checks -DOSAL_BACKEND_FREERTOS_ESP_IDF -Dclock_gettime=dune_gettime \
 	    -Dclock_settime=dune_settime -Dclock_getres=dune_getres -Dgettimeofday=dune_gettimeofday \
 	    -Dsettimeofday=dune_settimeofday -Dusleep=dune_usleep -Dsleep=dune_sleep -c $(LIBC_DIR)/clock.c -o libc_clock.o
 	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE test_libc_clock.c libc_clock.o -o $@

@@ -48,13 +48,15 @@ CONFIG_HEADER = "picolibc.h"
 
 # The kernel's configuration: what ESP-IDF's toolchain chose for its own build, so that the
 # snprintf family apps take from the kernel formats as before. PicoLibc's CMake has no option
-# for the three lines below; meson writes them in the same generated header.
+# for the lines below; meson writes them in the same generated header. With __INIT_FINI_FUNCS,
+# __libc_init_array() of 1.8.10 ends its second loop at the wrong address and runs no constructor.
 KERNEL_CMAKE_OPTIONS = {"__IO_LONG_LONG": "ON", "__IO_POS_ARGS": "ON"}
 KERNEL_CONFIG_LINES = """
 /* DuneOS's kernel (tools/dbt/applibc.py) */
 #define __STDIO_LOCKING
 #define __FAST_BUFIO
 #define BUFSIZ 128
+#undef __INIT_FINI_FUNCS
 """
 PSRAM_FIX_FLAG = "-mfix-esp32-psram-cache-issue"
 OVERLAY_DIR = "include"

@@ -68,7 +68,8 @@ def test_the_kernels_build_has_a_key_and_options_of_its_own():
     app = applibc.cache_key("1.8.10", "gcc 15", ["-mlongcalls"])
     assert applibc.cache_key("1.8.10", "gcc 15", ["-mlongcalls"], kernel=True) != app
     assert applibc.KERNEL_CMAKE_OPTIONS == {"__IO_LONG_LONG": "ON", "__IO_POS_ARGS": "ON"}
-    for line in ("#define __STDIO_LOCKING", "#define __FAST_BUFIO", "#define BUFSIZ 128"):
+    for line in ("#define __STDIO_LOCKING", "#define __FAST_BUFIO", "#define BUFSIZ 128",
+                 "#undef __INIT_FINI_FUNCS"):
         assert line in applibc.KERNEL_CONFIG_LINES.splitlines()
 
 
