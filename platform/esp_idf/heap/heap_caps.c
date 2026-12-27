@@ -8,12 +8,14 @@
 #include <string.h>
 
 #include "sdkconfig.h"
-#include "esp_cpu_utils.h"
-#include "esp_debug_helpers.h"
 #include "esp_heap_caps_init.h"
 #include "esp_memory_utils.h"
 #include "esp_private/heap_align_hw.h"
 #include "esp_rom_sys.h"
+#if __XTENSA__
+#include "esp_cpu_utils.h"
+#include "esp_debug_helpers.h"
+#endif
 
 #include "duneos/dheap_regions.h"
 #include "duneos/dheap_report.h"
@@ -39,7 +41,8 @@ bool osal_in_isr(void);                /* duneos/osal.h, whose backend header br
 
 /* --- What is refused ------------------------------------------------------- */
 
-#define CALLERS 5
+#define CALLERS     5
+#define STACK_WORDS 96
 
 static void say(const char *what, const void *p, const char *why)
 {
@@ -53,7 +56,10 @@ static void say(const char *what, const void *p, const char *why)
     for (int i = 0; i < CALLERS + 1 && f.next_pc && esp_backtrace_get_next_frame(&f); i++)
         if (i > 0) esp_rom_printf(" 0x%08x", (unsigned)esp_cpu_process_stack_pc(f.pc));
 #else
-    esp_rom_printf(" %p", __builtin_return_address(0));
+    /* No frame pointers: the return addresses are among the code addresses on the stack. */
+    const uint32_t *sp = __builtin_frame_address(0);
+    for (int i = 0, n = 0; i < STACK_WORDS && n < CALLERS; i++)
+        if (esp_ptr_executable((const void *)sp[i]) && ++n) esp_rom_printf(" 0x%08x", (unsigned)sp[i]);
 #endif
     esp_rom_printf(" (%u so far)\n", (unsigned)n);
 }
