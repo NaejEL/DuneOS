@@ -4,7 +4,7 @@
  */
 #include "sdkconfig.h"
 
-#if CONFIG_DUNEOS_OSAL_CONFORMANCE
+#if CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
 
 #include "rtos_internal.h"
 

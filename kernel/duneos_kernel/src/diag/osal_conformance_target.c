@@ -415,10 +415,18 @@ extern void rtos_check_begin(void) __attribute__((weak));
 extern bool rtos_check_end(void) __attribute__((weak));
 static bool s_checking, s_requests_good = true;
 
+/* Its image without the check must not pass for one that made it. */
+static bool own_scheduler(void)
+{
+    extern void rtos_start_core0(void) __attribute__((weak));
+    return rtos_start_core0 != NULL;
+}
+
 static void requests_checked(const char *clause, const char *name)
 {
     (void)clause;
     if (rtos_check_begin == NULL) {
+        s_requests_good = !own_scheduler();
         return;
     }
     if (s_checking) {
