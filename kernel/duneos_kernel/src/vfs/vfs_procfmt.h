@@ -50,7 +50,10 @@ int procfmt_netsockets(unsigned open, unsigned peak, char *buf, size_t n);
 
 /* "<fs> <dir> <type> rw 0 0": the file system name stands in for the device, which has
  * no node here, and the FAT backend is called vfat as Linux does. */
-int procfmt_mounts(const char *dir, const char *backend, char *buf, size_t n);
+int procfmt_mounts(const char *dev, const char *dir, const char *backend, char *buf, size_t n);
+
+/* One line of /proc/mtd, as Linux: sizes in hexadecimal, the name in quotes. */
+int procfmt_mtd(unsigned idx, uint32_t size, const char *name, char *buf, size_t n);
 
 /* Linux's /proc/net/route header and rows: addresses as the little-endian hex of the
  * network-order word, so 192.168.1.1 is 0101A8C0. `ip` and `mask` are in lwIP's order

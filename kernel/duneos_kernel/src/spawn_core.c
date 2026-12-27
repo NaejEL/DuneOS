@@ -9,26 +9,13 @@
 
 int duneos_exit_signal(int code)
 {
-    switch (code) {
-    case 130: return SIGINT;
-    case 143: return SIGTERM;
-    case 137: return SIGKILL;
-    case 125: return SIGKILL;
-    case 126: return SIGSEGV;
-    case 127: return SIGSEGV;
-    default:  return SIGKILL;
-    }
+    return code > 128 && code < 160 ? code - 128 : SIGKILL;
 }
 
 int duneos_wait_status(int code, bool forced)
 {
     if (!forced) return (code & 0xff) << 8;
     return duneos_exit_signal(code) & 0x7f;
-}
-
-bool duneos_exit_is_kernel_end(int code, bool crashed)
-{
-    return crashed && code == 127;
 }
 
 static bool has_break(const char *s)

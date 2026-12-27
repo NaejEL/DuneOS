@@ -25,6 +25,9 @@ ones, use [`dmesg`](../bin/dmesg/README.md).
 In `/sd/var/log`, and nowhere else: without a card, nothing is written, because writing logs would wear out
 the board's own flash. When the card comes back, it goes on.
 
+At each start it also copies the last messages of the previous one, when the board kept them
+([`/sys/fs/pstore`](../bin/dmesg/README.md#why-the-board-restarted)), so the reason of a crash reaches the card.
+
 The files stay small: a file that reaches 128 KiB becomes `messages.0`, and three old files are kept.
 
 An app can also keep a log of its own, `/sd/var/log/APP.log`. The app looks after that one itself: at 64 KiB

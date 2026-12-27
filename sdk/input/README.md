@@ -276,7 +276,7 @@ long-capable key), so the CardPuter pays nothing.
 
 **FS_READ.** The read goes through `duneos_pref_get`, so every app that lists
 `$SDK/input/libinput_fd.c` must declare FS_READ (bit 32), or it gets `EACCES` and a
-`klog` deny line at each start.
+`dmesg` deny line at each start.
 `tools/dbt/tests/test_input_pref_readers_need_fs_read.py` enforces it.
 
 An app already running keeps the topology it opened with; the new value reaches an

@@ -7,10 +7,10 @@ steps:
   - kind: wait_prompt
     timeout: 120
   - kind: run
-    command: sd info
+    command: mount
     status: 0
     expect:
-      - 'state:\s+mounted'
+      - '^/dev/mmcblk0p1 on /sd type vfat'
   - kind: run
     command: dmesg
     status: 0

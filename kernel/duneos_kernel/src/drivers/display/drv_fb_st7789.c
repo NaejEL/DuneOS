@@ -105,8 +105,7 @@ static int fb_init(void)
         return -1;
     }
 
-    esp_err_t err = st7789_hw_init();
-    if (err != ESP_OK) {
+    if (st7789_hw_init() != 0) {
         osal_mem_free(s_fb); s_fb = NULL;
         osal_mutex_destroy(s_lock); s_lock = NULL;
         return -1;

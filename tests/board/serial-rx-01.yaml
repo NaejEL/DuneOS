@@ -18,7 +18,7 @@ steps:
     command: echo $TTY
     status: 0
     expect:
-      - '/dev/uart0'
+      - '/dev/ttyS0'
 
   - kind: run
     command: echo abc > /tmp/sum.txt

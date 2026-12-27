@@ -81,6 +81,7 @@ def test_msc_callbacks_go_through_the_helper():
     assert text.count("duneos_msc_guarded_io(") >= 1
     for name in ("read10", "write10", "inquiry", "test_unit_ready", "capacity", "scsi"):
         assert re.search(rf"^\w+ tud_msc_{name}_cb\(", text, re.M), name
+    assert "tinyusb_msc" not in (USB_DIR / "drv_usb.c").read_text()
     cmake = (REPO_ROOT / "kernel" / "duneos_kernel" / "CMakeLists.txt").read_text()
     assert "--wrap=tud_msc" not in cmake
 

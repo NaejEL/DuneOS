@@ -36,6 +36,8 @@ def without_esp_tinyusb(text):
     """The base generators' USB section as DuneOS's own device reads it: esp_tinyusb's options are
     gone with the component."""
     return _OLD_USB_KCONFIG.sub("", text.replace(_OLD_USB_TITLE, "# USB OTG (TinyUSB)\n"))
+# The partition table in board_config.h, which the base generators did not write there.
+MTD_PARTS = re.compile(rb"/\* -+ Flash partitions \(partitions\.csv\)[^\n]*\n.*?\n\n", re.S)
 
 
 def mask(data):
@@ -56,7 +58,7 @@ def masked_output(fname, data):
     and USB lines are those of DuneOS's own drivers."""
     text = without_esp_eth(data if isinstance(data, str) else data.decode())
     if fname == HEADER:
-        text = mask(text)
+        text = mask(MTD_PARTS.sub(b"", text.encode()).decode())
         return text if isinstance(data, str) else text.encode()
     text = _NO_RADIO.sub("", text.replace(_OLD_MEMPROT, _NEW_MEMPROT)).replace(_HOSTED_OWE, "")
     text = without_esp_tinyusb(_KEPT_AS_6_0.sub("", text))

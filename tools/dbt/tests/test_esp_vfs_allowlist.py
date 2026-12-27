@@ -3,9 +3,7 @@
 After S5 the file systems, /dev, /tmp and sockets are native backends of
 `duneos_vfs`. What is left of ESP-IDF's VFS is its console devices, which
 `vfs/vfs_esp.c` reaches through `--wrap`ped libc names (never an `esp_vfs*.h`
-include), and the one registration lwIP makes that `arch/` wraps to nothing.
-lwIP's replacement is `__wrap_esp_vfs_lwip_sockets_register`: the word boundary of
-the pattern does not match inside that identifier, which is why nothing needs an allow-list entry.
+include).
 This fails when a new `esp_vfs_register*` call, an `esp_vfs*.h` / `esp_littlefs.h`
 include, or an `esp_vfs_fat_*` / `esp_vfs_littlefs_*` call appears in kernel, arch,
 platform, libdune or sdk code: the slot count in `sdkconfig.defaults` was derived from
@@ -69,9 +67,6 @@ def test_the_scan_is_not_vacuous(tree):
     assert VFS_POSIX in tree
     assert any(p.startswith("arch/") for p in tree)
     assert CONSOLE_PASSTHROUGH in tree
-    glue = "arch/xtensa_esp32s3/hal/hal_lwip_glue.c"
-    assert "__wrap_esp_vfs_lwip_sockets_register" in tree[glue], \
-        "the wrap that replaces lwIP's registration moved: re-read this test's pattern"
 
 
 def test_the_pattern_catches_what_it_is_for():

@@ -15,11 +15,6 @@
 #define PW_WEXITSTATUS(w)  (((w) >> 8) & 0xff)
 #define PW_WTERMSIG(w)     ((w) & 0x7f)
 
-/* supervisor.h's DUNEOS_EXIT_*: that header does not build on the host. */
-#define DUNEOS_EXIT_CRASHED   127
-#define DUNEOS_EXIT_STACK_OVF 126
-#define DUNEOS_EXIT_WDT       125
-
 static int p1, s1;
 #define PARENT ((const void *)&p1)
 #define SLOT   ((const void *)&s1)
@@ -52,7 +47,7 @@ static int status_of(int code, bool forced, int stop)
 
 static void test_own_exit_codes(void)
 {
-    static const int codes[] = { 0, 1, 7, 42, 125, 126, 127, 130, 143, 255 };
+    static const int codes[] = { 0, 1, 7, 42, 126, 127, 130, 137, 139, 143, 255 };
     for (unsigned i = 0; i < sizeof(codes) / sizeof(codes[0]); i++) {
         int w = status_of(codes[i], false, 0);
         CHECK(PW_WIFEXITED(w));
@@ -76,43 +71,24 @@ static void test_forced_ends_are_signals(void)
     w = status_of(0, false, DUNEOS_CHILD_EXIT_KILL);
     CHECK_INT(PW_WTERMSIG(w), SIGKILL);
 
-    w = status_of(DUNEOS_EXIT_CRASHED, true, 0);
-    CHECK(PW_WIFSIGNALED(w));
-    CHECK_INT(PW_WTERMSIG(w), SIGSEGV);
-
-    w = status_of(DUNEOS_EXIT_STACK_OVF, true, 0);
-    CHECK(PW_WIFSIGNALED(w));
-    CHECK_INT(PW_WTERMSIG(w), SIGSEGV);
-
-    w = status_of(DUNEOS_EXIT_WDT, true, 0);
-    CHECK(PW_WIFSIGNALED(w));
-    CHECK_INT(PW_WTERMSIG(w), SIGKILL);
+    static const int faults[] = { SIGSEGV, SIGILL, SIGFPE, SIGABRT, SIGKILL };
+    for (unsigned i = 0; i < sizeof(faults) / sizeof(faults[0]); i++) {
+        w = status_of(128 + faults[i], true, 0);
+        CHECK(PW_WIFSIGNALED(w));
+        CHECK_INT(PW_WTERMSIG(w), faults[i]);
+    }
 }
 
 /* The same number, two ends: only the flag tells them apart. */
 static void test_value_does_not_decide(void)
 {
-    int own    = status_of(DUNEOS_EXIT_CRASHED, false, 0);
-    int forced = status_of(DUNEOS_EXIT_CRASHED, true, 0);
-    CHECK(PW_WIFEXITED(own) && PW_WEXITSTATUS(own) == DUNEOS_EXIT_CRASHED);
-    CHECK(PW_WIFSIGNALED(forced));
-    CHECK(own != forced);
-
-    own = status_of(130, false, 0);
-    CHECK(PW_WIFEXITED(own) && PW_WEXITSTATUS(own) == 130);
-}
-
-/* The exit posted after a CPU exception is the kernel's end: the board showed
- * a faulting child reported as exit 127 because the flag was never set. */
-static void test_cpu_exception_exit_is_forced(void)
-{
-    CHECK(duneos_exit_is_kernel_end(DUNEOS_EXIT_CRASHED, true));
-    CHECK(!duneos_exit_is_kernel_end(DUNEOS_EXIT_CRASHED, false));
-    CHECK(!duneos_exit_is_kernel_end(0, true));
-    int w = duneos_wait_status(DUNEOS_EXIT_CRASHED, duneos_exit_is_kernel_end(DUNEOS_EXIT_CRASHED, true));
-    CHECK(PW_WIFSIGNALED(w) && PW_WTERMSIG(w) == SIGSEGV);
-    w = duneos_wait_status(DUNEOS_EXIT_CRASHED, duneos_exit_is_kernel_end(DUNEOS_EXIT_CRASHED, false));
-    CHECK(PW_WIFEXITED(w));
+    static const int same[] = { 130, 137, 139 };
+    for (unsigned i = 0; i < sizeof(same) / sizeof(same[0]); i++) {
+        int own    = status_of(same[i], false, 0);
+        int forced = status_of(same[i], true, 0);
+        CHECK(PW_WIFEXITED(own) && PW_WEXITSTATUS(own) == same[i]);
+        CHECK(PW_WIFSIGNALED(forced) && PW_WTERMSIG(forced) == same[i] - 128);
+    }
 }
 
 /* A full /tmp while staging the args of a child is a limit, not a disk error. */
@@ -150,7 +126,10 @@ static void test_signal_numbers(void)
     CHECK_INT(duneos_exit_signal(130), SIGINT);
     CHECK_INT(duneos_exit_signal(143), SIGTERM);
     CHECK_INT(duneos_exit_signal(137), SIGKILL);
+    CHECK_INT(duneos_exit_signal(139), SIGSEGV);
     CHECK_INT(duneos_exit_signal(99), SIGKILL);
+    CHECK_INT(duneos_exit_signal(128), SIGKILL);
+    CHECK_INT(duneos_exit_signal(255), SIGKILL);
 }
 
 int main(void)
@@ -158,7 +137,6 @@ int main(void)
     test_own_exit_codes();
     test_forced_ends_are_signals();
     test_value_does_not_decide();
-    test_cpu_exception_exit_is_forced();
     test_stage_errno_is_eagain();
     test_shell_codes_unchanged();
     test_signal_numbers();

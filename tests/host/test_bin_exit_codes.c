@@ -169,6 +169,41 @@ static void test_head_tail_dash_count(void)
     }
 }
 
+/* `..` leaves the directory whatever the file system knows of it. */
+static void test_parent_paths(void)
+{
+    char words[160];
+    make_fixtures();
+    CHECK_INT(run("cat d/../a"), 0);
+    CHECK_STR(g_out, "alpha\n");
+    CHECK_INT(run("cat d/.././b"), 0);
+    CHECK_STR(g_out, "beta\n");
+    snprintf(words, sizeof(words), "cat ../%s/a", strrchr(g_dir, '/') + 1);
+    CHECK_INT(run(words), 0);
+    CHECK_STR(g_out, "alpha\n");
+}
+
+static void test_sha256sum(void)
+{
+    static const char alpha[] = "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060";
+    char in[128], want[96];
+    make_fixtures();
+    snprintf(in, sizeof(in), "%s/a", g_dir);
+    g_stdin = in;
+    snprintf(want, sizeof(want), "%s  -\n", alpha);
+    CHECK_INT(run("sha256sum"), 0);
+    CHECK_STR(g_out, want);
+    CHECK_INT(run("sha256sum -"), 0);
+    CHECK_STR(g_out, want);
+    snprintf(want, sizeof(want), "%s  a\n", alpha);
+    CHECK_INT(run("sha256sum a"), 0);
+    CHECK_STR(g_out, want);
+    g_stdin = "/dev/null";
+    CHECK_INT(run("sha256sum missing a"), 1);
+    CHECK_STR(g_out, want);
+    diag_on_stderr("sha256sum");
+}
+
 static void test_grep_statuses(void)
 {
     make_fixtures();
@@ -368,6 +403,8 @@ int main(void)
     test_unknown_option_is_a_usage_error();
     test_usage_without_operands();
     test_service();
+    test_parent_paths();
+    test_sha256sum();
     remove_all();
     rmdir(g_dir);
     return t_report("test_bin_exit_codes");

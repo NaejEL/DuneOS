@@ -42,7 +42,7 @@ def _steps(name):
 def _sample_backend_line(kind: str, backend: str) -> str:
     fmt = re.search(r'klog_i\(TAG, "(backend=%s[^"]*)"', _blob(PROBES[kind])).group(1)
     line = fmt.replace("%s", backend)
-    return "[1.234] [duneos/%s_probe] %s" % (kind, re.sub(r"%[-0-9.]*[a-z]+", "0", line))
+    return "kern  :info  : [    1.234000] duneos/%s_probe: %s" % (kind, re.sub(r"%[-0-9.]*[a-z]+", "0", line))
 
 
 @pytest.mark.parametrize("script", sorted(SCRIPTS))
@@ -60,12 +60,14 @@ def test_a_klog_with_the_backend_line_passes_and_one_without_it_fails(script, ba
     steps = _steps(script)
     line = _sample_backend_line(kind, backend)
     for step in steps:
-        with_line = "boot\n" + line + "\nI (1300) other: x\n"
-        without = "boot\n[1.3] [other] x\n"
+        with_line = "boot\n" + line + "\nkern  :info  : [    1.300000] other: x\n"
+        without = "boot\nkern  :info  : [    1.300000] other: x\n"
         found = shell.klog_missing(step, with_line)
         assert found is None or "backend=" not in found
         lost = shell.klog_missing(step, without)
         assert lost is not None and "backend=" in lost
         backend_rx = next(rx for rx in step["expect"] if "backend=" in rx.pattern)
         assert backend_rx.search(line), (kind, backend, line)
+        old = re.sub(r"^.*(duneos/\w+_probe): ", r"[1.234] [\1] ", line)     # a kernel before dmesg's Linux format
+        assert old != line and backend_rx.search(old), (kind, backend, old)
         assert not backend_rx.search(without)

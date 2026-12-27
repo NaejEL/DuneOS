@@ -1,0 +1,39 @@
+# The log of the boot before this one, on the boards that keep it: ESP32-S3 and ESP32, not the
+# Guition. Reboots the board twice.
+#   python3 tools/dbt.py shell script tests/board/linux-05c-pstore.yaml --usb 3-2 --log run.log
+description: dmesg shows this boot only; the previous one, and only it, is in /sys/fs/pstore.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: echo linux-05c-first > /dev/kmsg
+    status: 0
+  - kind: reboot
+  - kind: run
+    command: dmesg | grep linux-05c-first
+    status: 1
+  - kind: run
+    command: ls /sys/fs/pstore
+    status: 0
+    expect:
+      - 'console-ramoops-0'
+  - kind: klog
+    previous: true
+    save: linux-05c-previous.txt
+    expect:
+      - '\[ *\d+\.\d{6}\] \S+: linux-05c-first'
+  - kind: klog
+    alerts: none
+  - kind: run
+    command: echo linux-05c-second > /dev/kmsg
+    status: 0
+  - kind: reboot
+  - kind: run
+    command: cat /sys/fs/pstore/console-ramoops-0
+    status: 0
+    expect:
+      - 'linux-05c-second'
+    expect_not:
+      - 'linux-05c-first'
+  - kind: klog
+    alerts: none

@@ -18,6 +18,7 @@
 
 #define ATTRFS_DIR   0
 #define ATTRFS_FILE  1
+#define ATTRFS_SEQ   2       /* a file read through a cursor, not by line number */
 
 /* The longest line a provider may return, NUL excluded. */
 #define ATTRFS_LINE_MAX  127
@@ -26,7 +27,7 @@
 
 typedef struct {
     const char *path;       /* below the mount point, no slash at either end; "" is the root */
-    uint8_t     kind;       /* ATTRFS_DIR or ATTRFS_FILE */
+    uint8_t     kind;       /* ATTRFS_* */
     uint8_t     group;      /* 0: always there; otherwise def->visible(group) decides */
     uint8_t     id;         /* handed back to the provider */
     uint8_t     writable;
@@ -41,6 +42,9 @@ typedef struct {
     /* Line `idx` of file `id` into buf (n bytes, at most ATTRFS_LINE_MAX + 1): its length
      * (>0, the newline included), 0 past the last line, or -errno. */
     int  (*line)(uint8_t id, int pid, unsigned idx, char *buf, size_t n);
+    /* The text of an ATTRFS_SEQ file at *at, 0 to begin; it moves *at past that text. Same
+     * return as `line`. */
+    int  (*seq)(uint8_t id, uint32_t *at, char *buf, size_t n);
     /* One write of `n` bytes of text (NUL-terminated, trailing whitespace cut): 0 or -errno. */
     int  (*write)(uint8_t id, const char *text, size_t n);
     bool (*pid_exists)(int pid);
@@ -54,7 +58,7 @@ typedef struct {
     uint8_t  write;
     uint16_t line;
     uint16_t off;
-    int32_t  pid;
+    int32_t  pid;                       /* or an ATTRFS_SEQ file's cursor */
 } attrfs_handle_t;
 
 typedef struct {

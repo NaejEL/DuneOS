@@ -1,5 +1,5 @@
 /*
- * kernel/duneos_kernel/src/drivers/drv_uart.c — the write of /dev/uart0 inside a kernel
+ * kernel/duneos_kernel/src/drivers/drv_uart.c — the write of /dev/ttyS0 inside a kernel
  * section, compiled from the shipped source against a fake HAL and a fake supervisor.
  * A write of 14 KB at 9600 baud lasts about 15 s, the liveness bound: it goes out in
  * pieces, each one progress, with a look at the stop between two.

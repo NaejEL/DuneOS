@@ -36,8 +36,8 @@ steps:
     alerts: none
     save: hal-ll-i2c-probe-klog.txt
     expect:
-      - '\[duneos/i2c_probe\] backend=(ll|idf), esp-idf 6\.1\.1, port 0, \d+ Hz'
-      - '\[duneos/i2c_probe\] scl: high=\d+ low=\d+ wait_high=\d+ filter=7 tout=\d+'
-      - '\[duneos/i2c_probe\] start: setup=\d+ hold=\d+ stop: setup=\d+ hold=\d+ sda: sample=\d+ hold=\d+'
-      - '\[duneos/i2c_probe\] sda pad \d+: sig_out=(\d+) expect_sig=\1 pu=1 od=1 ie=1'
-      - '\[duneos/i2c_probe\] scl pad \d+: sig_out=(\d+) expect_sig=\1 pu=1 od=1 ie=1'
+      - 'duneos/i2c_probe[\]:] backend=(ll|idf), esp-idf 6\.1\.1, port 0, \d+ Hz'
+      - 'duneos/i2c_probe[\]:] scl: high=\d+ low=\d+ wait_high=\d+ filter=7 tout=\d+'
+      - 'duneos/i2c_probe[\]:] start: setup=\d+ hold=\d+ stop: setup=\d+ hold=\d+ sda: sample=\d+ hold=\d+'
+      - 'duneos/i2c_probe[\]:] sda pad \d+: sig_out=(\d+) expect_sig=\1 pu=1 od=1 ie=1'
+      - 'duneos/i2c_probe[\]:] scl pad \d+: sig_out=(\d+) expect_sig=\1 pu=1 od=1 ie=1'

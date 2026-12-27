@@ -26,7 +26,6 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep refused: no RISC-V board has a proven wake source (ADR 067)
     "${_DUNEOS_PORTABLE_HAL}/hal_random.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
-    "${_DUNEOS_PORTABLE_HAL}/hal_lwip_glue.c"
 )
 
 # The RISC-V relocation arithmetic the loader calls (host-tested by tests/host/test_reloc_riscv.c).
@@ -37,8 +36,6 @@ list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/../xtensa_esp32s3/hal"  # ll_idf.h, the thin layer under the LL headers (ADR 085)
     "${CMAKE_CURRENT_LIST_DIR}/../../lib/elf/include"  # duneos/elf.h, the R_RISCV_* numbers
 )
-
-list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 
 # Peripheral HALs gated on the symbol that gates their sole consumer, exactly as the Xtensa module
 # does (the kernel component is WHOLE_ARCHIVE: an unguarded entry is force-linked on every board).
@@ -69,9 +66,9 @@ if(CONFIG_DUNEOS_DRV_COMPANION AND CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
 endif()
 
 
-if(CONFIG_DUNEOS_DRV_SPI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi.c")
-endif()
+# hal_spi.c drives the DMA of the ESP32 and the ESP32-S3; the C3 and the P4 keep ESP-IDF's driver.
+# Unguarded: the SD card uses it on a board that declares no raw bus.
+list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi_idf.c")
 
 # /dev/dsp over the I2S peripheral (ADR 049), on the LL headers and ll_gdma.c, as on the S3.
 # HAL-LL-01 comparison builds, never a shipped image: DUNEOS_HAL_PERIPH_BACKEND=idf in the environment of
@@ -255,10 +252,9 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_gpio        # hal_gpio.c (hal/gpio_ll.h, hal/rtc_io_ll.h)
     esp_hal_i2c         # hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_hal_usb         # hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
-    esp_driver_spi      # hal_spi.c
+    esp_driver_spi      # hal_spi_idf.c
     esp_partition       # hal_flash.c
-    esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c (SPI SD)
-    esp_driver_sdmmc    # kernel/duneos_kernel/src/vfs.c (SDMMC SD, boards that declare it)
+    esp_driver_sdmmc    # kernel/duneos_kernel/src/drivers/storage/sd_slot_sdmmc.c (boards that declare it)
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc_idf.c
     esp_timer           # hal_time.c
