@@ -87,7 +87,7 @@ function(duneos_drop_idf_level4)
     set_property(TARGET ${_lib} PROPERTY INTERFACE_LINK_LIBRARIES "${_links}")
 endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL duneos_drop_idf_level4)
-# DUNEOS_SCHED_TRIAL_FAULT=1 or 2 in the environment of the configure: the image loses its scheduler on purpose, to see
+# DUNEOS_SCHED_TRIAL_FAULT=1, 2 or 3 in the environment of the configure: the image loses its scheduler on purpose, to see
 # the chip come back (boot_guard_s3.c). `dbt release` never builds this variant.
 if(DEFINED ENV{DUNEOS_SCHED_TRIAL_FAULT})
     message(WARNING "DUNEOS_SCHED_TRIAL_FAULT: this is a probe build")

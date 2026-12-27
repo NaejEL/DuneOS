@@ -8,6 +8,7 @@
 
 #include "esp_attr.h"
 #include "esp_bit_defs.h"
+#include "esp_flash.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
@@ -18,14 +19,31 @@ static osal_static_timer_t s_timer, s_report_timer;
 
 #ifdef DUNEOS_SCHED_TRIAL_FAULT
 /* A probe build, never a shipped image: the scheduler is lost some seconds after the start, as DUNEOS_SCHED_TRIAL_FAULT
- * says: 1, a core stops with its interrupts masked; 2, a panic. */
+ * says: 1, a core stops with its interrupts masked; 2, a panic; 3, as 1 while the other core uses the flash. */
 static osal_static_timer_t s_fault_timer;
+
+#if DUNEOS_SCHED_TRIAL_FAULT == 3
+static void flash_reader(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        uint32_t word;
+        esp_flash_read(NULL, &word, 0x1000, sizeof word);
+        osal_delay_ms(5);
+    }
+}
+#endif
 
 static void fault(void *arg)
 {
     (void)arg;
+#if DUNEOS_SCHED_TRIAL_FAULT == 3
+    const osal_task_config_t cfg = { .name = "reader", .func = flash_reader, .stack_size = 4096, .priority = 5,
+                                     .core_id = 1 - osal_core_id() };
+    osal_task_create(&cfg, NULL);
+#endif
     esp_rom_printf("sched: trial fault %d\n", DUNEOS_SCHED_TRIAL_FAULT);
-#if DUNEOS_SCHED_TRIAL_FAULT == 1
+#if DUNEOS_SCHED_TRIAL_FAULT != 2
     __asm__ volatile("rsil a2, 3" : : : "a2");
     for (;;) {
     }

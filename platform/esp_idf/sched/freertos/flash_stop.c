@@ -6,22 +6,21 @@
  */
 #include "rtos_internal.h"
 
+#include "flash_ask.h"
+
 #include "dsched_xtensa.h"
 
 #include "esp_cpu.h"
 #include "esp_intr_alloc.h"
 #include "esp_ipc.h"
 #include "esp_private/cache_utils.h"
+#include "esp_system.h"
 
 extern volatile unsigned port_xSchedulerRunning[];
 
 /* The core that writes asks; the other one, and nobody else, turns ASKED into PARKED. */
 enum { RUN, ASKED, PARKED };
 
-/* The other core parks within microseconds, unless it waits masked for this one to switch, or runs in an emulator on a
- * busy PC: the wait doubles at each refusal, so that both cases end. */
-#define ASK_US     200u
-#define ASK_MAX_US 20000u
 #define RETRY_US 200u
 
 static dsched_mutex_t s_lock;
@@ -99,15 +98,26 @@ static bool one_task(void)
  * core from the lock to the unlock. */
 static void __attribute__((noinline)) stop_others(void)
 {
-    for (uint32_t ask = ASK_US; !one_task(); ask = ask < ASK_MAX_US ? 2u * ask : ask) {
+    if (one_task()) {
+        return;
+    }
+    /* Interrupts stay on here, on both cores, whatever the wait. ESP-IDF's function returns nothing: a write with the
+     * other core still reading the flash is not an answer, so a lost core ends in a panic that says so. */
+    uint32_t spent = 0u, ask = flash_ask_next(0u, 0u);
+    for (;;) {
         dsched_xtensa_hold();
         if (dsched_mutex_lock(&s_lock, 0) == 0) {
             if (park_other(xPortGetCoreID(), ask)) {
                 break;
             }
             dsched_mutex_unlock(&s_lock);
+            spent += ask;               /* not the time another task holds the flash: that core is at work */
+            ask = flash_ask_next(ask, spent);
         }
         dsched_xtensa_release();
+        if (ask == 0u) {
+            esp_system_abort("flash: the other core does not answer");
+        }
         dsched_sleep_us(RETRY_US);
     }
 }
@@ -140,7 +150,7 @@ void IRAM_ATTR __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(void)
 esp_err_t __wrap_esp_ipc_isr_stall_other_cpu_safe(void)
 {
     dsched_xtensa_hold();
-    if (park_other(xPortGetCoreID(), ASK_US)) {
+    if (park_other(xPortGetCoreID(), FLASH_ASK_US)) {
         return ESP_OK;
     }
     dsched_xtensa_release();
@@ -149,7 +159,11 @@ esp_err_t __wrap_esp_ipc_isr_stall_other_cpu_safe(void)
 
 void __wrap_esp_ipc_isr_stall_other_cpu(void)
 {
-    while (__wrap_esp_ipc_isr_stall_other_cpu_safe() != ESP_OK) {
+    /* Interrupts are masked here: well under the interrupt watchdog's 300 ms. */
+    for (unsigned tries = 0; __wrap_esp_ipc_isr_stall_other_cpu_safe() != ESP_OK; tries++) {
+        if (tries >= 100000u / FLASH_ASK_US) {
+            esp_system_abort("sleep: the other core does not answer");
+        }
     }
 }
 

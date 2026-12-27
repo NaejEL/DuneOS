@@ -45,6 +45,9 @@ test_s3_alarm: sched/test_s3_alarm.c $(S3_SCHED)/dsched_esp32s3.c $(S3_SCHED)/es
 	$(CC) $(CFLAGS) -I. -I$(S3_SCHED) -I$(ROOT)/arch/xtensa_lx7/sched -I$(SCHED_DIR)/include -I$(DSCHED_PORT_DIR) \
 	    sched/test_s3_alarm.c -o $@
 
-RTOS_TESTS := test_boot_guard test_s3_alarm test_osal_conformance_rtos_1 test_rtos_api_dsched test_rtos_api_freertos
+test_flash_ask: sched/test_flash_ask.c $(RTOS_DIR)/flash_ask.h tassert.h
+	$(CC) $(CFLAGS) -I. -I$(RTOS_DIR) sched/test_flash_ask.c -o $@
+
+RTOS_TESTS := test_boot_guard test_flash_ask test_s3_alarm test_osal_conformance_rtos_1 test_rtos_api_dsched test_rtos_api_freertos
 TESTS += $(RTOS_TESTS)
 all: $(RTOS_TESTS)
