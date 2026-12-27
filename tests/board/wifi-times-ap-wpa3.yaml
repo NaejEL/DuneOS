@@ -8,6 +8,11 @@ description: Offer a WPA3 test network, wait for five associations, read the tim
 steps:
   - kind: wait_prompt
     timeout: 60
+  # The log's command, dmesg, is klog in an older system image. With neither, the script stops here and not on a
+  # time that would seem to be missing.
+  - kind: run
+    command: dmesg > /dev/null 2>&1 || klog > /dev/null
+    status: 0
   - kind: run
     command: service wpa_supplicant stop
     status: any
@@ -60,7 +65,7 @@ steps:
   - kind: sleep
     seconds: 240
   - kind: run
-    command: dmesg | grep wifi-times
+    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
     timeout: 30
     expect:

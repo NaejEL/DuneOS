@@ -8,6 +8,11 @@ description: Join the saved network five times from a cold radio and read the ti
 steps:
   - kind: wait_prompt
     timeout: 60
+  # The log's command, dmesg, is klog in an older system image. With neither, the script stops here and not on a
+  # time that would seem to be missing.
+  - kind: run
+    command: dmesg > /dev/null 2>&1 || klog > /dev/null
+    status: 0
   - kind: repeat
     count: 5
     steps:
@@ -25,7 +30,7 @@ steps:
       - kind: sleep
         seconds: 20
   - kind: run
-    command: dmesg | grep wifi-times
+    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
     timeout: 30
     expect:
