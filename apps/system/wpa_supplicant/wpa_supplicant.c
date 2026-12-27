@@ -50,9 +50,9 @@
 #include "wifi_policy.h"
 #include "wpa_ctrl.h"
 
-#define RECV_TIMEOUT_S  5
+#define ROUND_S         (WP_ROUND_MS / 1000)
 #define MAX_BACKOFF_S   WP_MAX_BACKOFF_S
-#define HK_WAKEUPS      6 /* 6 x 5 s recv timeouts = 30 s housekeeping */
+#define HK_WAKEUPS      6 /* 6 rounds of 5 s = 30 s housekeeping */
 #define NTP_RETRY_S     30
 #define NTP_RESYNC_S    3600
 #define MIG_TRIES       3
@@ -177,6 +177,12 @@ static uint32_t mono_seconds(void) {
   return (uint32_t)ts.tv_sec;
 }
 
+static uint32_t mono_ms(void) {
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (uint32_t)ts.tv_sec * 1000u + (uint32_t)ts.tv_nsec / 1000000u;
+}
+
 static void ntp_step(void) {
   uint32_t now = mono_seconds();
   if (D.ntp_pid > 0) {
@@ -237,7 +243,7 @@ static void forget_link(int keep) {
 
 static void schedule_retry(const char *ssid) {
   publish_ambient(AMBIENT_WIFI_CONNECTING, 0, ssid);
-  D.p.retry_wakeups = (D.p.backoff_s + RECV_TIMEOUT_S - 1) / RECV_TIMEOUT_S;
+  D.p.retry_wakeups = (D.p.backoff_s + ROUND_S - 1) / ROUND_S;
   D.p.backoff_s *= 2;
   if (D.p.backoff_s > MAX_BACKOFF_S) D.p.backoff_s = MAX_BACKOFF_S;
 }
@@ -530,6 +536,37 @@ static __attribute__((noinline)) void read_args(wpa_args_t *args) {
   }
 }
 
+static bool serve(uint32_t wait_ms) {
+  duneos_msg_t msg;
+  if (duneos_recv(&msg, wait_ms) <= 0) return false;
+  msg.data[sizeof(msg.data) - 1] = '\0';
+  handle_msg(msg.data);
+  return true;
+}
+
+static void timed_round(void) {
+  if (D.p.connected) {
+    ntp_step();
+    if (++D.hk_wakeups < HK_WAKEUPS) return;
+    D.hk_wakeups = 0;
+    duneos_net_info_t info;
+    if (duneos_wifi_get_info(&info) == 0) publish_up(&info);
+    else on_link_lost();
+    return;
+  }
+
+  if (D.mig_left && D.mig_left--) {
+    if (migrate_once() == 0) {
+      D.mig_left = 0;
+      read_conf();
+    }
+  }
+
+  wp_action_t act = wp_timeout_step(&D.p, wpa_ctrl_joinable(&D.conf), iface_is_up, NULL);
+  if (act == WP_ACT_PUBLISH_DOWN) publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
+  else if (act == WP_ACT_AUTO_CONNECT) auto_connect();
+}
+
 void app_main(void) {
   wpa_args_t args;
   read_args(&args);
@@ -561,35 +598,7 @@ void app_main(void) {
 
   duneos_service_ready();
 
-  for (;;) {
-    duneos_msg_t msg;
-    int n = duneos_recv(&msg, RECV_TIMEOUT_S * 1000);
-
-    if (n > 0) {
-      msg.data[sizeof(msg.data) - 1] = '\0';
-      handle_msg(msg.data);
-      continue;
-    }
-
-    if (D.p.connected) {
-      ntp_step();
-      if (++D.hk_wakeups < HK_WAKEUPS) continue;
-      D.hk_wakeups = 0;
-      duneos_net_info_t info;
-      if (duneos_wifi_get_info(&info) == 0) publish_up(&info);
-      else on_link_lost();
-      continue;
-    }
-
-    if (D.mig_left && D.mig_left--) {
-      if (migrate_once() == 0) {
-        D.mig_left = 0;
-        read_conf();
-      }
-    }
-
-    wp_action_t act = wp_timeout_step(&D.p, wpa_ctrl_joinable(&D.conf), iface_is_up, NULL);
-    if (act == WP_ACT_PUBLISH_DOWN) publish_ambient(AMBIENT_WIFI_DOWN, 0, NULL);
-    else if (act == WP_ACT_AUTO_CONNECT) auto_connect();
-  }
+  static const wp_loop_ops_t ops = {mono_ms, serve, timed_round};
+  uint32_t round_at = mono_ms() + WP_ROUND_MS;
+  for (;;) wp_loop_step(&round_at, &ops);
 }

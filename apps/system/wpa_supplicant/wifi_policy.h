@@ -83,6 +83,19 @@ typedef enum {
     WP_ACT_PUBLISH_DOWN, /* the interface is down: publish it, attempt nothing */
 } wp_action_t;
 
-/* One receive timeout while the station is not connected. iface_up is asked only when an
+/* The daemon's loop. The timed duties (a pending join, the rescan, ntpd, the look at the link)
+ * run WP_ROUND_MS after the last time they ended, however many requests came in between. */
+#define WP_ROUND_MS 5000u
+
+typedef struct {
+    uint32_t (*now_ms)(void);
+    bool (*serve)(uint32_t wait_ms); /* waits for one request and answers it; false when none came */
+    void (*round)(void);
+} wp_loop_ops_t;
+
+/* One turn; round_at is the time of the next round. */
+void wp_loop_step(uint32_t *round_at, const wp_loop_ops_t *ops);
+
+/* One round while the station is not connected. iface_up is asked only when an
  * auto-connect would otherwise run, so the idle wakeups cost nothing. */
 wp_action_t wp_timeout_step(wp_state_t *st, int nknown, bool (*iface_up)(void *ctx), void *ctx);

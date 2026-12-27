@@ -245,8 +245,77 @@ static void test_down_up_reconnect_and_a_daemon_restart_follow_the_user(void)
     CHECK_INT(wp_auto_connect_allowed(&fresh, 1), 0);
 }
 
+/* The daemon's loop under a clock of its own: a request every `period` ms (0: none), a saved network
+ * in reach that a round joins at once. */
+static wp_state_t s_loop_st;
+enum { MINUTE_MS = 60000 };
+static uint32_t   s_from, s_clock, s_period, s_next_request, s_joined_at;
+static int        s_answered, s_rounds;
+
+static uint32_t loop_now(void) { return s_clock; }
+
+static bool loop_serve(uint32_t wait_ms)
+{
+    if (s_period && s_next_request - s_clock <= wait_ms) {
+        s_clock = s_next_request;
+        s_next_request += s_period;
+        s_answered++;
+        wp_status_idle(&s_loop_st, true, 1);
+        return true;
+    }
+    s_clock += wait_ms;
+    return false;
+}
+
+static void loop_round(void)
+{
+    if (s_clock - s_from <= MINUTE_MS) s_rounds++;
+    if (!s_loop_st.connected && wp_timeout_step(&s_loop_st, 1, NULL, NULL) == WP_ACT_AUTO_CONNECT) {
+        s_joined_at = s_clock;
+        wp_connected(&s_loop_st, NULL);
+    }
+}
+
+static const wp_loop_ops_t s_loop_ops = { loop_now, loop_serve, loop_round };
+
+static void loop_run(uint32_t from, uint32_t period, int retry_wakeups)
+{
+    wp_init(&s_loop_st);
+    s_loop_st.retry_wakeups = (uint32_t)retry_wakeups;
+    s_from = s_clock = from;
+    s_period = period;
+    s_next_request = from + period;
+    s_joined_at = from;
+    s_answered = s_rounds = 0;
+    uint32_t round_at = from + WP_ROUND_MS;
+    while (s_clock - from <= MINUTE_MS) wp_loop_step(&round_at, &s_loop_ops);
+}
+
+static void test_a_request_every_second_delays_no_timed_duty(void)
+{
+    static const uint32_t from[] = { 0, UINT32_MAX - 7000u };     /* and across the clock's wrap */
+    for (int i = 0; i < 2; i++) {
+        loop_run(from[i], 1000, 0);
+        CHECK(s_loop_st.connected);
+        CHECK_INT(s_joined_at - from[i], WP_ROUND_MS);
+        CHECK_INT(s_rounds, MINUTE_MS / WP_ROUND_MS);             /* ntpd and the look at the link too */
+        CHECK(s_answered >= MINUTE_MS / 1000 - 1);
+
+        loop_run(from[i], 1000, 2);                               /* a retry waits its own pause, no more */
+        CHECK_INT(s_joined_at - from[i], 3 * WP_ROUND_MS);
+
+        loop_run(from[i], 1, 0);
+        CHECK_INT(s_joined_at - from[i], WP_ROUND_MS);
+
+        loop_run(from[i], 0, 0);
+        CHECK_INT(s_joined_at - from[i], WP_ROUND_MS);
+        CHECK_INT(s_rounds, MINUTE_MS / WP_ROUND_MS);
+    }
+}
+
 int main(void)
 {
+    test_a_request_every_second_delays_no_timed_duty();
     test_a_radio_release_clears_if_up_but_auto_connect_resumes();
     test_down_up_reconnect_and_a_daemon_restart_follow_the_user();
     test_a_link_lost_while_the_interface_is_down_publishes_down_and_stays_down();

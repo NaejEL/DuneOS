@@ -119,3 +119,11 @@ wp_action_t wp_timeout_step(wp_state_t *st, int nknown, bool (*iface_up)(void *c
     }
     return WP_ACT_AUTO_CONNECT;
 }
+
+void wp_loop_step(uint32_t *round_at, const wp_loop_ops_t *ops)
+{
+    int32_t left = (int32_t)(*round_at - ops->now_ms());
+    if (left > 0 && ops->serve((uint32_t)left)) return;
+    ops->round();
+    *round_at = ops->now_ms() + WP_ROUND_MS;
+}
