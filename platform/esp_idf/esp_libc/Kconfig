@@ -1,0 +1,2 @@
+# ESP-IDF's options keep their names: its other components read them.
+source "$IDF_PATH/components/esp_libc/Kconfig"

@@ -68,10 +68,7 @@ unsigned g_usb_bit_writes;
 io_mux_dev_t g_io_mux;
 static int g_phys_swapped;
 bool duneos_hal_usb_pin_shared(int g) { return g_phys_swapped && g >= 24 && g <= 27; }
-esp_err_t gpio_iomux_output(gpio_num_t gpio, int func) { (void)func; g_iomux_out++; usb_bit_model((uint32_t)gpio); return 0; }
-esp_err_t gpio_iomux_input(gpio_num_t gpio, int func, uint32_t sig) { (void)func; (void)sig; g_iomux_in++; usb_bit_model((uint32_t)gpio); return 0; }
-esp_err_t gpio_matrix_input(gpio_num_t gpio, uint32_t sig, bool inv) { (void)gpio; (void)sig; (void)inv; g_matrix_in++; return 0; }
-esp_err_t gpio_matrix_output(gpio_num_t gpio, uint32_t sig, bool inv, bool oen_inv) { (void)sig; (void)inv; (void)oen_inv; usb_bit_model((uint32_t)gpio); return 0; }
+void esp_rom_gpio_connect_out_signal(uint32_t g, uint32_t s, bool i, bool o) { (void)g; (void)s; (void)i; (void)o; }
 
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
@@ -1178,11 +1175,11 @@ static void test_the_connector_pads_write_no_usb_bit_while_the_phys_are_swapped(
 
     model_reset(2);
     g_phys_swapped = 1;
+    g_gpio_func_sel = 0;
     memset(&g_io_mux, 0, sizeof g_io_mux);
     duneos_hal_uart_t *h = open_port(2, 26, 27, false);
     CHECK(h != NULL);
-    CHECK_INT((int)g_iomux_out, 0);
-    CHECK_INT((int)g_iomux_in, 0);
+    CHECK_INT((int)g_gpio_func_sel, 0);
     CHECK_INT((int)g_io_mux.gpio[26].mcu_sel, 1);
     CHECK_INT((int)g_io_mux.gpio[27].mcu_sel, 1);
     if (h) duneos_hal_uart_deinit(h);

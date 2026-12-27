@@ -1962,6 +1962,8 @@ static void supervisor_task(void *arg)
                        name, rerr);
                 if (s_home_path[0] && strcmp(rpath, s_home_path) == 0)
                     recover_foreground(rpath, "the home app could not restart");
+            } else {
+                klog_i(TAG, "'%s' restarted", name);
             }
             sv_lock();
             s_want_restart--;
@@ -2231,7 +2233,7 @@ log_launch_mem(const app_slot_t *slot, size_t largest_before)
 {
     duneos_load_stats_t ls = { 0 };
     if (s_loader_ops.get_load_stats) s_loader_ops.get_load_stats(slot->app, &ls);
-    klog_i(TAG, "launch mem: '%s' exec %zu B (exec pool), data %zu B (%s), "
+    klog_launch(TAG, "launch mem: '%s' exec %zu B (exec pool), data %zu B (%s), "
                 "heap %lu B (%s), stack %lu B (%s), load transient %zu B, "
                 "internal largest before load %zu B, "
                 "arena after: largest %zu B free %zu B",
@@ -4359,7 +4361,10 @@ int duneos_supervisor_start_by_name(const char *name)
     sv_unlock();
 
     int err = duneos_supervisor_launch_policy(path, policy);
-    if (err == 0) return 0;
+    if (err == 0) {
+        klog_i(TAG, "'%s' started", rname);
+        return 0;
+    }
 
     /* Keep the record so a later start can retry, unless the launch that
      * failed or a concurrent one has since claimed the slot. */

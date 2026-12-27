@@ -49,16 +49,22 @@ change ([release process](docs/dev/release.md)).
 - `dbt shell` drives a board's shell from the PC.
 - `dbt flash kernel --measure` builds a kernel that measures interrupt and scheduling delays.
 - Firmware updates for companion chips: `dbt companion`.
+- `flash_read`, `flash_mhz`, `optimize` and `asserts` in `board.yaml`: how fast the flash is read and how the kernel is compiled, per board.
+- A release carries the kernel's ELF of each board.
 - App groups in profiles, `{ group: cli-core }`.
 
 ### Changed
 
+- The kernel of the ESP32 boards runs on our own build of PicoLibc, as apps do.
 - ESP-IDF 6.1.1.
 - lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
+- Small reads from a TCP socket are faster.
 - GPIO, UART, I2C, PWM, ADC, the rotary encoder, infrared, LED strips and sound no longer go through ESP-IDF's drivers.
+- USB on the ESP32-S3 and the ESP32-P4 no longer goes through Espressif's components, and an ESP32-S3 board whose USB start crashes twice in a row comes back once as USB-Serial/JTAG, for `esptool`.
 - SPI and the SD card have drivers of our own on the ESP32 and the ESP32-S3: a slow card no longer keeps a core busy, and a write cut half way is sent again.
 - Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
 - WiFi gives its memory back when the last user leaves.
+- WiFi's cryptography no longer goes through mbedTLS: about 110 KB less flash and 1 KB more free RAM.
 - WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
 - More free RAM on the ESP32-S3 boards, and smaller apps.
 - Faster file lookup, SD reads and screen drawing.
@@ -80,12 +86,15 @@ change ([release process](docs/dev/release.md)).
 - An app stopped with a directory open no longer leaks it.
 - A task waiting for a mutex held on the other core is no longer kept waiting.
 - The Guition's USB works after a cold start.
+- `dbt flash kernel --usb` and `dbt system flash --usb` reach a board that is in its ROM download mode.
 - Two tasks that read one socket at the same time take turns; they corrupted the kernel's memory.
 - A refused connection answers `ECONNREFUSED`.
+- A peer that closes its half of a connection behind many unread small segments can still be answered.
 - `wpa_cli select_network` works on a board already connected.
 - A path with `../` in it works for every command, and `sha256sum` reads its input.
 - A 64-byte command line no longer waits for the next key.
 - `ledbench` and `radar` no longer reset the board; `tetris` draws on the T-Embed.
+- A file sent over the serial line survives an answer that comes late or twice: a transfer ends complete or says that it failed.
 
 ### Removed
 

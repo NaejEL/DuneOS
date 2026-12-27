@@ -362,6 +362,40 @@ static void test_the_previous_boot_and_only_it(void)
     CHECK(!klog_ring_prev(&r, &start, &end));
 }
 
+/* The size of a CardPuter's ring, 6 s after a reboot: the end of the previous boot is still there when
+ * its file is looked up, and the launch of the command that reads it writes over it. The reader then
+ * finds nothing, never a piece of this boot, wherever it had got to. */
+static void test_a_short_boot_whose_log_goes_while_it_is_read(void)
+{
+    static struct {
+        klog_ring_hdr_t hdr;
+        char            data[7680];
+    } s;
+    klog_ring_t r = { &s.hdr, s.data, sizeof(s.data) };
+    size_t start, end;
+    char   line[160];
+
+    CHECK(!klog_ring_attach(&r));
+    for (int i = 0; i < 120; i++) {
+        snprintf(line, sizeof(line), "[I]%d[duneos/loader] of the boot before, line %03d with \xe2\x80\x94 in it\n", i, i);
+        put_str(&r, line);
+    }
+    CHECK(klog_ring_attach(&r));
+    while (klog_ring_prev(&r, &start, &end) && end - start > 300)
+        put_str(&r, "[I]5800[duneos/supervisor] launch mem: what a command writes when it starts\n");
+    CHECK(klog_ring_prev(&r, &start, &end));
+    CHECK(strstr(prev_text(&r, 128), "line 119 with") != NULL);
+
+    uint32_t at = 0;
+    char     piece[64];
+    size_t   got = klog_ring_prev_piece(&r, &at, piece, sizeof(piece));     /* a read in the middle of a line */
+    CHECK(got == sizeof(piece) && piece[0] == '[');
+    for (int i = 0; i < 6; i++) put_str(&r, "[I]6209[duneos/supervisor] launch mem: 'cat' exec 1336 B, stack 5600 B\n");
+    CHECK_INT(klog_ring_prev_piece(&r, &at, piece, sizeof(piece)), 0);
+    CHECK(!klog_ring_prev(&r, &start, &end));
+    CHECK_STR(prev_text(&r, 128), "");
+}
+
 static void test_head_parse(void)
 {
     static const struct { const char *line; int timed; unsigned ms; int tag_len; int text; } c[] = {
@@ -397,6 +431,7 @@ int main(void)
     test_read_across_wrap_is_oldest_first();
     test_reader_behind_oldest_is_clamped();
     test_the_previous_boot_and_only_it();
+    test_a_short_boot_whose_log_goes_while_it_is_read();
     test_head_parse();
     return t_report("test_klog_ring");
 }

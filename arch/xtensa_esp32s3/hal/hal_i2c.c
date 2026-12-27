@@ -95,7 +95,7 @@ static void pad_connect(const duneos_hal_i2c_t *h, bool pull)
         bool sda = i == 0;
         int pin = sda ? h->sda : h->scl;
         ll_pad_matrix_out(pin, sda ? sig->sda_out_sig : sig->scl_out_sig);
-        gpio_matrix_input((gpio_num_t)pin, sda ? sig->sda_in_sig : sig->scl_in_sig, false);
+        ll_pad_signal_in(pin, sda ? sig->sda_in_sig : sig->scl_in_sig);
     }
 }
 
@@ -110,7 +110,7 @@ static void pad_release(const duneos_hal_i2c_t *h)
         bool sda = i == 0;
         int pin = sda ? h->sda : h->scl;
         ll_pad_matrix_out(pin, SIG_GPIO_OUT_IDX);
-        gpio_matrix_input(GPIO_MATRIX_CONST_ZERO_INPUT, sda ? sig->sda_in_sig : sig->scl_in_sig, false);
+        ll_pad_matrix_in(GPIO_MATRIX_CONST_ZERO_INPUT, sda ? sig->sda_in_sig : sig->scl_in_sig);
         gpio_ll_set_level(g, pin, 1);
         gpio_ll_od_enable(g, pin);
         gpio_ll_output_disable(g, pin);

@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import board_reset, serial_ports
+from . import board_reset, ctorcheck, isacheck, serial_ports
 from .builddir import kernel_build_dir, kernel_sdkconfig, legacy_notice
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
@@ -334,6 +334,10 @@ def cmd_flash_kernel(args) -> None:
         rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
+        why = (isacheck.refusal(plugin, arch, cpu, build_dir)
+               or ctorcheck.refusal(plugin, arch, cpu, build_dir))
+        if why:
+            sys.exit(f"ERROR: {why}")
         _msg(console, "[green]✓ Build OK[/green]", "✓ Build OK")
 
     # 5. Flash

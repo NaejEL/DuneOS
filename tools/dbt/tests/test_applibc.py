@@ -64,6 +64,23 @@ def test_cache_key_covers_version_compiler_and_flags():
     assert base != applibc.cache_key("1.8.10", "gcc 15", ["-mabi=ilp32"])
 
 
+def test_the_kernels_build_has_a_key_and_options_of_its_own():
+    app = applibc.cache_key("1.8.10", "gcc 15", ["-mlongcalls"])
+    assert applibc.cache_key("1.8.10", "gcc 15", ["-mlongcalls"], kernel=True) != app
+    assert applibc.KERNEL_CMAKE_OPTIONS == {"__IO_LONG_LONG": "ON", "__IO_POS_ARGS": "ON"}
+    for line in ("#define __STDIO_LOCKING", "#define __FAST_BUFIO", "#define BUFSIZ 128",
+                 "#undef __INIT_FINI_FUNCS",
+                 "#define _XTENSA_HAVE_CONFIG_CORE_ISA_H"):
+        assert line in applibc.KERNEL_CONFIG_LINES.splitlines()
+
+
+def test_the_component_of_the_kernels_libc_names_what_the_build_command_prints():
+    cmake = git_show("platform/esp_idf/esp_libc/project_include.cmake")
+    assert "-m dbt.applibc ${CMAKE_C_COMPILER}" in cmake
+    for name in ("DUNEOS_LIBC_ARCHIVE", "DUNEOS_LIBC_INCLUDE", "DUNEOS_PICOLIBC_SOURCES"):
+        assert re.search(rf"list\(GET _out \d {name}\)", cmake), name
+
+
 def test_toolchain_file_names_compiler_archiver_and_machine_flags():
     xt = applibc.toolchain_file(
         {"cc": Path("/t/xtensa-esp32s3-elf-gcc"), "ar": Path("/t/ar")},

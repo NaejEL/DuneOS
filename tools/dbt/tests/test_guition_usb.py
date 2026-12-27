@@ -148,15 +148,6 @@ def test_the_commissioning_builds_are_reachable_through_dbt_and_match_the_overla
         assert f"--net-tune {name}" in overlay
 
 
-def test_the_s3_keeps_its_half_word_mode_mask_and_only_the_p4_driver_keeps_a_reason():
-    """AC7: the ESP32-S3 kernels stay byte for byte, so the mask they compile is the old one."""
-    header = _git("show", ":kernel/duneos_kernel/include/duneos/usb_boot_mode.h")
-    assert "#ifdef DUNEOS_USB_BOOT_REASONS\n#define DUNEOS_USB_BOOT_MODE_MASK   0x000000FFu\n" \
-           "#else\n#define DUNEOS_USB_BOOT_MODE_MASK   0x0000FFFFu\n#endif" in header
-    driver = _git("show", ":kernel/duneos_kernel/src/drivers/usb/drv_usb.c")
-    assert "#ifdef DUNEOS_USB_OTG_PHY\n#define DUNEOS_USB_BOOT_REASONS 1\n#endif" in driver
-
-
 def test_the_commissioning_watchdog_variant_needs_the_detached_option():
     kconfig = _git("show", ":kernel/duneos_kernel/Kconfig")
     block = kconfig[kconfig.index("config DUNEOS_USB_COMMISSION_NO_TIMER"):]

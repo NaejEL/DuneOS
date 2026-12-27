@@ -447,7 +447,7 @@ config DUNEOS_DRV_USB_MSC
     bool "USB Mass Storage device — expose SD card (/sd) to host"
     default n
     help
-        Enable USB MSC device using TinyUSB (espressif/esp_tinyusb).
+        Enable USB MSC device using TinyUSB (third_party/tinyusb).
         Exposes the SD card as a removable USB drive. The PC then owns the
         card's sectors and the board cannot use /sd meanwhile: prefer
         DUNEOS_DRV_USB_MTP. Exclusive with it.
@@ -461,7 +461,7 @@ config DUNEOS_DRV_USB_CDC
     bool "USB CDC-ACM virtual serial port (/dev/ttyGS0)"
     default n
     help
-        Enable USB CDC-ACM device using TinyUSB (espressif/esp_tinyusb).
+        Enable USB CDC-ACM device using TinyUSB (third_party/tinyusb).
         Registers /dev/ttyGS0 (Linux's name for a device-side serial gadget) as a
         standard character device backed by the
         USB virtual serial port. Frees the physical UART for app use.

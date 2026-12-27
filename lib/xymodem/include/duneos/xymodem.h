@@ -15,7 +15,7 @@
 #define XYM_QUIET_MS      100    /* the line must be this quiet before a NAK */
 #define XYM_HDR_MS        2000   /* wait for a block header mid-transfer */
 #define XYM_BODY_MS       1000   /* wait for the rest of a block */
-#define XYM_SILENT_MAX    5      /* headers in a row with nothing: 10 s */
+#define XYM_SILENT_MAX    10     /* headers in a row with nothing: 20 s, more than dbt waits for a late answer */
 #define XYM_ERRORS_MAX    10     /* bad blocks in a row */
 #define XYM_PURGE_READS   32     /* 64-byte reads to drain the rest of a bad block */
 #define XYM_JUNK_MAX      4096   /* bytes in a row that start no block: counted as one bad block */

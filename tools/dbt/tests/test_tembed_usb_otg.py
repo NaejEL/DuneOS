@@ -31,7 +31,7 @@ def _lines(regenerated_root, board):
 
 
 def _usb_lines(lines):
-    return {l for l in lines if "USB" in l or "TINYUSB" in l}
+    return {l for l in lines if "USB" in l}
 
 
 def test_tembed_usb_equals_the_cardputers():
@@ -76,8 +76,7 @@ def test_msc_sector_path_never_waits_forever():
 
 
 def test_msc_callbacks_go_through_the_helper():
-    """Every callback TinyUSB cannot do without is ours: one missing and the link takes
-    esp_tinyusb's storage layer, whose waits have no bound and whose writes are deferred."""
+    """TinyUSB's stubs of the callbacks are weak: one missing here links, and answers for nothing."""
     text = (USB_DIR / "drv_usb_msc_io.c").read_text()
     assert text.count("duneos_msc_guarded_io(") >= 1
     for name in ("read10", "write10", "inquiry", "test_unit_ready", "capacity", "scsi"):

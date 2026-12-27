@@ -51,29 +51,25 @@ MUTATIONS = {
         "        ll_pad_mcu_sel_only(gpio, PIN_FUNC_GPIO);\n        gpio_ll_set_output_signal_matrix_source",
         "        gpio_ll_func_sel(g, (uint8_t)gpio, PIN_FUNC_GPIO);\n        gpio_ll_set_output_signal_matrix_source", ("uart",)),
     "matrix_out_shared_enables_first": (
-        "        gpio_ll_set_output_signal_matrix_source(g, (uint32_t)gpio, signal_idx, false);\n        gpio_ll_set_output_enable_ctrl(g, (uint8_t)gpio, true, false);",
-        "        gpio_ll_set_output_enable_ctrl(g, (uint8_t)gpio, true, false);\n        gpio_ll_set_output_signal_matrix_source(g, (uint32_t)gpio, signal_idx, false);", ()),
+        "        gpio_ll_set_output_signal_matrix_source(g, (uint32_t)gpio, signal_idx, inverted);\n        gpio_ll_set_output_enable_ctrl(g, (uint8_t)gpio, true, enable_inverted);",
+        "        gpio_ll_set_output_enable_ctrl(g, (uint8_t)gpio, true, enable_inverted);\n        gpio_ll_set_output_signal_matrix_source(g, (uint32_t)gpio, signal_idx, inverted);", ()),
     "matrix_out_shared_never_enables": (
-        "        gpio_ll_set_output_enable_ctrl(g, (uint8_t)gpio, true, false);\n    } else {\n        gpio_matrix_output",
-        "    } else {\n        gpio_matrix_output", ()),
+        "        gpio_ll_set_output_enable_ctrl(g, (uint8_t)gpio, true, enable_inverted);\n", "        (void)enable_inverted;\n", ()),
     "matrix_out_shared_never_routes": (
-        "        gpio_ll_set_output_signal_matrix_source(g, (uint32_t)gpio, signal_idx, false);\n        gpio_ll_set_output_enable_ctrl(g, (uint8_t)gpio, true, false);",
-        "        gpio_ll_set_output_enable_ctrl(g, (uint8_t)gpio, true, false);", ()),
-    "iomux_out_always_the_driver": (
-        "    if (duneos_hal_usb_pin_shared(gpio))\n        ll_pad_mcu_sel_only(gpio, (uint32_t)func);\n    else\n        (void)gpio_iomux_output",
-        "    if (false)\n        ll_pad_mcu_sel_only(gpio, (uint32_t)func);\n    else\n        (void)gpio_iomux_output", ("uart",)),
-    "iomux_out_shared_leaves_the_function": (
-        "        ll_pad_mcu_sel_only(gpio, (uint32_t)func);\n    else\n        (void)gpio_iomux_output",
-        "        (void)func;\n    else\n        (void)gpio_iomux_output", ("uart",)),
-    "iomux_in_always_the_driver": (
-        "    if (duneos_hal_usb_pin_shared(gpio)) {\n        gpio_dev_t *g = GPIO_LL_GET_HW(0);\n        gpio_ll_set_input_signal_from",
-        "    if (false) {\n        gpio_dev_t *g = GPIO_LL_GET_HW(0);\n        gpio_ll_set_input_signal_from", ("uart",)),
-    "iomux_in_shared_leaves_the_input_off": (
-        "        gpio_ll_input_enable(g, (uint32_t)gpio);\n        ll_pad_mcu_sel_only(gpio, (uint32_t)func);",
-        "        ll_pad_mcu_sel_only(gpio, (uint32_t)func);", ()),
-    "iomux_in_shared_function_first": (
-        "        gpio_ll_set_input_signal_from(g, signal_idx, false);\n        gpio_ll_input_enable(g, (uint32_t)gpio);\n        ll_pad_mcu_sel_only(gpio, (uint32_t)func);",
-        "        ll_pad_mcu_sel_only(gpio, (uint32_t)func);\n        gpio_ll_set_input_signal_from(g, signal_idx, false);\n        gpio_ll_input_enable(g, (uint32_t)gpio);", ()),
+        "        gpio_ll_set_output_signal_matrix_source(g, (uint32_t)gpio, signal_idx, inverted);\n", "", ()),
+    "matrix_out_keeps_the_old_function": (
+        "        gpio_ll_func_sel(GPIO_LL_GET_HW(0), (uint8_t)gpio, PIN_FUNC_GPIO);\n", "", ("gpio",)),
+    "iomux_out_calls_the_ll_call": (
+        "    ll_pad_func_sel(GPIO_LL_GET_HW(0), (uint8_t)gpio, (uint32_t)func);\n",
+        "    gpio_ll_func_sel(GPIO_LL_GET_HW(0), (uint8_t)gpio, (uint32_t)func);\n", ("gpio", "uart")),
+    "iomux_in_leaves_the_input_off": (
+        "    gpio_ll_set_input_signal_from(g, signal_idx, false);\n    gpio_ll_input_enable(g, (uint32_t)gpio);\n",
+        "    gpio_ll_set_input_signal_from(g, signal_idx, false);\n", ("gpio",)),
+    "iomux_in_function_first": (
+        "    gpio_ll_input_enable(g, (uint32_t)gpio);\n    ll_pad_func_sel(g, (uint8_t)gpio, (uint32_t)func);\n",
+        "    ll_pad_func_sel(g, (uint8_t)gpio, (uint32_t)func);\n    gpio_ll_input_enable(g, (uint32_t)gpio);\n", ("gpio",)),
+    "signal_in_leaves_the_input_off": (
+        "    gpio_ll_input_enable(GPIO_LL_GET_HW(0), (uint32_t)gpio);\n    ll_pad_matrix_in", "    ll_pad_matrix_in", ()),
 }
 
 
@@ -97,10 +93,11 @@ def build_pad(work, src_dir):
 def build_gpio(work, src_dir):
     stage = work / "stage_gpio"
     stage.mkdir()
-    for name in ("hal_gpio.c", "hal_gpio_priv.h"):
+    for name in ("hal_gpio.c", "hal_gpio_names.c", "hal_gpio_priv.h"):
         (stage / name).write_text((HAL / name).read_text())
     exe = work / "t_gpio"
-    return _run(["gcc", *CFLAGS, "-DFAKE_ESP32P4", f'-DHAL_GPIO_SRC="{stage}/hal_gpio.c"', f"-I{src_dir}",
+    return _run(["gcc", *CFLAGS, "-DFAKE_ESP32P4", f'-DHAL_GPIO_SRC="{stage}/hal_gpio.c"',
+                 f'-DHAL_GPIO_NAMES_SRC="{stage}/hal_gpio_names.c"', f"-I{src_dir}",
                  f"-I{HOST / 'll_gpio_fake'}", f"-I{HAL}", f"-I{KINC}", str(HOST / "test_hal_ll_gpio.c"),
                  "-o", str(exe)], exe)
 
