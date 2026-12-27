@@ -277,8 +277,19 @@ endif()
 
 # A MIPI-DSI panel behind /dev/fb0. DSI, the DPI scan-out and the PPA exist only on the P4, so
 # this HAL is RISC-V code of the arch (arch/riscv32/hal/), not one of the portable files above.
+# The comparison backend of the periph switch above is ESP-IDF's esp_lcd, PPA, 2D-DMA and AXI-DMA drivers;
+# without it their first call is a link error, so none of them comes back beside ours.
 if(CONFIG_DUNEOS_DRV_FB_DSI)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_dsi_display.c")
+    if(_hal_periph_idf)
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_dsi_display_idf.c")
+    else()
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_dsi_display.c"
+                                       "${CMAKE_CURRENT_LIST_DIR}/hal/ll_ppa.c")
+        list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_lcd_new_dsi_bus ppa_register_client dma2d_acquire_pool dw_gdma_new_channel)
+    endif()
+    if(_hal_periph_probe)
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_dsi_probe.c")
+    endif()
     list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS
         "${CMAKE_CURRENT_LIST_DIR}/../../lib/fb_xform/include"   # duneos/fb_xform.h
         "${CMAKE_CURRENT_LIST_DIR}/../../lib/st7701/include"     # duneos/st7701.h
@@ -317,6 +328,9 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 # hal_i2s.c is written on hal/i2s_ll.h; the I2S driver is only the comparison backend.
 if(_hal_periph_idf)
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_i2s)  # hal_i2s_idf.c
+    if(IDF_TARGET STREQUAL "esp32p4")
+        list(APPEND DUNEOS_KERNEL_REQUIRES esp_lcd esp_driver_ppa)  # hal_dsi_display_idf.c
+    endif()
 endif()
 
 # hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.
@@ -337,9 +351,10 @@ endif()
 
 if(IDF_TARGET STREQUAL "esp32p4")
     list(APPEND DUNEOS_KERNEL_REQUIRES
-        esp_lcd         # hal_dsi_display.c: DSI bus, DBI command channel, DPI panel
-        esp_driver_ppa  # hal_dsi_display.c: the rotating copy
-        esp_mm          # hal_dsi_display.c: esp_cache_msync
+        esp_hal_lcd     # hal_dsi_display.c (hal/mipi_dsi_ll.h)
+        esp_hal_ppa     # ll_ppa.c (hal/ppa_ll.h)
+        spi_flash       # hal_dsi_display.c (esp_private/cache_utils.h)
+        esp_mm          # ll_idf.h: esp_cache_msync
         esp_driver_usb_serial_jtag  # drv_usb.c: the shell's console in mode B
     )
 endif()

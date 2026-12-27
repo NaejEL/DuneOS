@@ -578,9 +578,10 @@ being drawn while the panel reads it can tear.
 Three pieces are kept apart on purpose. `lib/fb_xform` holds the whole logical-to-panel
 transform, driven by `display.rotation` (clockwise quarter turns) and nothing else; the touch
 controller maps its coordinates back through `fbx_point_to_logical()`. `lib/st7701` is the
-panel's init table, held to its source by a test. `arch/riscv32/hal/hal_dsi_display.c` is the
-only code that touches ESP-IDF (PHY LDO, DSI bus, DBI commands, DPI scan-out, PPA) behind
-`<duneos/hal_dsi_display.h>`, with every failure an `-errno`. A bring-up that fails leaves
+panel's init table, held to its source by a test. `arch/riscv32/hal/hal_dsi_display.c` drives
+the DSI link, the panel's commands and the scan-out behind `<duneos/hal_dsi_display.h>`, with every failure
+an `-errno`; `ll_ppa.c` beside it drives the PPA, powered by the first rotation. The scan-out goes on while the
+flash is written. A bring-up that fails leaves
 `/dev/fb0` unregistered and logs the step that failed; the kernel boots on to the shell.
 The boot log prints the geometry, the lane rate, the pixel clock, which engine turns the
 image (or the vsync buffer flip), the PSRAM both buffers took, the panel's power-mode byte and the measured scan-out rate.

@@ -34,6 +34,9 @@ SUITES["analog-esp32"] = (*SUITES["analog"][:4], ["-DCONFIG_IDF_TARGET_ESP32=1",
 SUITES["analog-p4"] = (*SUITES["analog"][:4], ["-DCONFIG_IDF_TARGET_ESP32P4=1", "-pthread"])
 SUITES["rtc-intr"] = ([HAL + "ll_rtc_intr.c", HAL + "ll_intr.h"], "test_hal_ll_rtc_intr.c", [],
                       ["tests/host/fake_rtcintr", "tests/host/fake_intr", KERNEL + "include"], ["-pthread"])
+P4 = "arch/riscv32/hal/"
+SUITES["dsi"] = ([P4 + f for f in ("hal_dsi_display.c", "ll_ppa.c", "ll_ppa.h", "ll_ppa_fit.h", "ll_dma2d.h", "ll_dsi_timing.h")],
+                 "test_hal_ll_dsi.c", [], ["tests/host/fake_dsi", KERNEL + "include"], ["-fno-pie", "-no-pie"])
 SUITES["intr-p4"] = (*SUITES["intr"][:4], SUITES["intr"][4][1:])
 SUITES["intr-c3"] = (*SUITES["intr"][:4], ["-DFAKE_ONE_CORE=1", *SUITES["intr"][4][1:]])
 SUITES["rmt-esp32"] = (*SUITES["rmt"][:4], ["-DFAKE_ESP32"])
@@ -106,6 +109,16 @@ MUTATIONS = [
     ("the other core cuts the events", "rtc-intr", "ll_rtc_intr.c",
      "        return;\n    s_cut |=", "        (void)0;\n    s_cut |="),
     ("the block comes up with what was pending", "rtc-intr", "ll_rtc_intr.c", "    REG_WRITE(RTC_CNTL_INT_CLR_REG, UINT32_MAX);\n", ""),
+    ("a swap is answered by the frame before it", "dsi", "hal_dsi_display.c", "    s.asked_at = s_frames;\n", "    s.asked_at = s_frames - 1u;\n"),
+    ("a swap tears the frame being sent", "dsi", "hal_dsi_display.c", "    s_next = (uint8_t)idx;\n", "    s_next = (uint8_t)idx;\n    frame_send(idx);\n"),
+    ("the DMA's descriptor is not given back to it", "dsi", "hal_dsi_display.c", "    dw_gdma_ll_lli_set_block_markers(UNCACHED(item), false, true, true);", "    (void)0;"),
+    ("a full FIFO is waited for without end", "dsi", "hal_dsi_display.c", "us >= FIFO_WAIT_US ||", "us >= 100u * FIFO_WAIT_US ||"),
+    ("the long packet's length forgets the command", "dsi", "hal_dsi_display.c", "MIPI_DSI_DT_DCS_LONG_WRITE, (uint32_t)at)", "MIPI_DSI_DT_DCS_LONG_WRITE, (uint32_t)n)"),
+    ("the semaphore is given with the flash off", "dsi", "hal_dsi_display.c", "s.edge && spi_flash_cache_enabled()", "s.edge"),
+    ("the panel's refresh follows the divider", "dsi", "ll_dsi_timing.h", "    line->front = real + line->front - total;\n", ""),
+    ("the lanes' PLL takes an odd factor", "dsi", "ll_dsi_timing.h", "        if (m == 0 || (m & 1u))", "        if (m == 0 || !(m & 1u))"),
+    ("the erratum looks at the unturned block", "dsi", "ll_ppa_fit.h", "    const bool turned = op->quarter_turns & 1u;", "    const bool turned = false;"),
+    ("a stopped engine is not reset", "dsi", "ll_ppa.c", "                   (unsigned)s_events);\n            (void)channels_reset();\n", "                   (unsigned)s_events);\n"),
     ("mono recording takes the right slot", "i2s", "hal_i2s.c", "&from[SLOTS * i]", "&from[SLOTS * i + 1u]"),
 ]
 

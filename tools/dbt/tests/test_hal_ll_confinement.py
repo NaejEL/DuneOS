@@ -27,6 +27,7 @@ INTR_OWNER = "arch/xtensa_esp32s3/hal/ll_intr.c"
 GATES_OWNER = "arch/xtensa_esp32s3/hal/ll_gates.c"
 ANALOG_OWNER = "arch/xtensa_esp32s3/hal/ll_analog.c"
 RTC_INTR_OWNER = "arch/xtensa_esp32s3/hal/ll_rtc_intr.c"
+DISPLAY = "arch/riscv32/hal/hal_dsi_display.c"
 
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"](hal/\w+_ll\.h|soc/\w+_(?:struct|reg)\.h)[>"]')
 LL_HEADER_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
@@ -46,7 +47,7 @@ OUTSIDE_HAL_ALLOWED = {
 OUTSIDE_HAL_CEILING = 1
 
 DRIVER_INCLUDE_ALLOWED = {
-    "arch/riscv32/hal/hal_dsi_display.c",
+    "arch/riscv32/hal/hal_dsi_display_idf.c",
     "arch/xtensa_esp32s3/hal/hal_adc_idf.c",
     "arch/xtensa_esp32s3/hal/hal_encoder_idf.c",
     "arch/xtensa_esp32s3/hal/hal_gpio_idf.c",
@@ -345,10 +346,11 @@ def test_a_flash_call_of_an_iram_function_is_found():
     assert flash_calls_of_iram_functions(text) == ["near() calls far()"]
 
 
-@pytest.mark.parametrize("path", [INTR_OWNER, GATES_OWNER, ANALOG_OWNER, RTC_INTR_OWNER])
-def test_what_runs_while_the_flash_is_written_calls_nothing_in_the_flash(path):
+@pytest.mark.parametrize("path, marks", [(INTR_OWNER, 6), (GATES_OWNER, 6), (ANALOG_OWNER, 6), (RTC_INTR_OWNER, 5),
+                                         (DISPLAY, 2)])
+def test_what_runs_while_the_flash_is_written_calls_nothing_in_the_flash(path, marks):
     text = read_index()[path]
-    assert text.count("IRAM_ATTR") >= 5
+    assert text.count("IRAM_ATTR") >= marks
     assert flash_calls_of_iram_functions(text) == []
 
 
@@ -357,6 +359,14 @@ def test_only_the_owner_and_its_comparison_backend_call_the_esp_idf_allocator():
              if path.startswith(("arch/", "kernel/", "platform/")) and not path.endswith("_idf.c")
              and path != INTR_OWNER and re.search(r"\besp_intr_(?:alloc|free)\w*\s*\(", strip_comments(text))}
     assert found == set()
+
+
+def test_the_display_of_the_p4_leaves_no_way_in_to_esp_idfs_drivers():
+    """Each name is the one every user of that driver calls first."""
+    cmake = git("show", ":arch/riscv32/arch.cmake").decode()
+    ours = cmake[cmake.index("hal_dsi_display_idf.c"):cmake.index("hal_dsi_probe.c")]
+    assert re.search(r"DUNEOS_ARCH_LINK_WRAPS esp_lcd_new_dsi_bus ppa_register_client dma2d_acquire_pool"
+                     r" dw_gdma_new_channel\)", ours)
 
 
 def test_the_ahb_dma_of_the_p4_has_no_esp_idf_owner():

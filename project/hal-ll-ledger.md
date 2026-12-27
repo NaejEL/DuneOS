@@ -487,6 +487,78 @@ Nothing here is built before a board or an app asks for it. "Size" is a rough co
 | Memories of a block powered down | per block | by the drivers | by the drivers | - |
 | Clocks off by themselves in sleep | P4, partly S3 | sleep code | no | with the sleep work |
 
+### Analog bus, SAR power, ADC units (`ll_analog.c`)
+
+The border with the scheduler branch: the analog side and the RTC interrupts are this file's and `ll_rtc_intr.c`'s; the clock tree, RTC time and sleep are the scheduler branch's.
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Registers of the PLLs, the SAR, the brown-out detector | a serial bus, one user at a time | one lock, usable before the scheduler and with the flash off | the same | - |
+| Clock of that bus | gate on the P4 | counted | the same count (`ll_gates.c`) | - |
+| Power of the converter | the state machine, on, off | one count for the ADC and the PHY's power detector | the same; after a sleep it comes back on for who still holds it (ESP-IDF: state machine) | the ESP32-C3's two switches: 30, when a C3 board has a radio or an ADC; until then a link error |
+| One owner per ADC unit | - | a mutex, on the heap | one byte | a user that waits for a unit (sampling by DMA): 5 |
+| ADC2 and the radio | ESP32: none; S3, P4: an arbiter | the ESP32's WiFi keeps ADC2 | the same | - |
+| Offset codes | efuse, else measured | yes | yes; the P4's per channel for each unit (ESP-IDF keeps one table for both, the last one read wins) | - |
+| Temperature of the chip | S3, P4 (C3 with the ADC) | driver, thresholds, events | the S3, for the PHY only | a reading in `/sys/class/hwmon`: 60 |
+
+What the closed libraries import of all this, by name (6.1.1):
+
+| Library | ESP32 | ESP32-S3 |
+| --- | --- | --- |
+| libphy | `set_xpd_sar` | `phy_i2c_enter_critical`, `phy_i2c_exit_critical`, `phy_set_pwdet_power`, `phy_set_tsens_power` |
+| libnet80211 | `adc2_wifi_acquire`, `adc2_wifi_release` | the same two |
+| libpp, libcoexist, libcore, libmesh | nothing | nothing |
+
+libphy's names are ESP-IDF's `phy_override.c`, which calls the names answered here. libnet80211's two are weak and empty in the object that calls them, so a `--wrap` never sees the call: `ll_analog.c` defines them by their exact name. An ESP32 image with no ADC used to keep the empty ones.
+
+### The RTC block's interrupt (`ll_rtc_intr.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| One line for the brown-out detector, the RTC watchdog, touch, ULP, the 32 kHz crystal's watchdog | ESP32, S3, C3; the P4 has a line each | a list of handlers | the same | - |
+| A handler that leaves while it runs | - | its record is freed under it | waited for | - |
+| Events whose handlers are in the flash, during a write | mask | cut | cut | - |
+
+### MIPI-DSI display (`hal_dsi_display.c`, ESP32-P4)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Lanes, rate | 1 or 2, 80 to 1500 Mbit/s each | yes | yes | - |
+| Commands to the panel | short and long, slow or fast lanes | slow, waits with no limit | slow, every wait has a limit | fast, for a panel drawn by commands: 40 |
+| Reads from the panel | yes | yes | yes | - |
+| Video | bursts, pulses or events; 4 virtual channels | all | what this panel takes: pulses, channel 0 | a field in `duneos_hal_dsi_cfg_t`: 5 each |
+| Pixels | RGB565, 666, 888, YUV422 in; conversion on the way out | all | RGB565 in and out | the bridge converts by itself: a field, 10 |
+| Frame buffers | in PSRAM, any number | up to 3 | 1 or 2 | a third: 5 |
+| Copy of a rectangle by the 2D DMA | yes | yes | the CPU writes the buffer | with the first user of the 2D DMA's memory copy: 60 |
+| Next frame | the DMA stops at the end of a frame and is started again in the blanking | interrupt code cut during a flash write: the picture tears or jumps | in internal RAM: the flash may be written | a ring of two descriptors, no hurry at all: 40, to be tried on a board |
+| Too little memory bandwidth | an interrupt | printed each time, from the interrupt | counted, said once by the next draw | - |
+| Test pattern of the host | bars, checkers | yes | no | 10 |
+| Very low power state, tearing signal | yes | registers only; no | no | with PWR-03, 30 |
+| Vertical sync interrupt | revision 3 of the chip | yes | end of the DMA's frame, as ESP-IDF on revision 1 | 10, when a board has a revision 3 |
+| Supply of the PHY (LDO) | yes | yes | ESP-IDF's | see "What stays" |
+
+### Pixel accelerator (`ll_ppa.c`, ESP32-P4)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Rotation by quarter turns | yes | yes | yes | - |
+| Scale, 1/16 to 255 times in steps of 1/16, each axis | yes | yes | in the operation's structure and in the engine; the framebuffer asks for 1 | a caller |
+| Mirror, each axis | yes | yes | the same | a caller |
+| Formats in and out | ARGB8888, RGB888, RGB565, YUV420; from revision 3 YUV422 and gray | all, YUV444 by the 2D DMA | the structure has both fields; RGB565, RGB888, ARGB8888 | the YUV ranges and standards: 30 |
+| Swap of bytes or of red and blue, alpha replaced | yes | yes | no | three fields, 15 |
+| Blending two pictures, alpha or color key, A8 and A4 for text | a second engine, two inputs | yes | no | 150: its two inputs and its output have their 2D-DMA channels kept free, the interrupt, the wait and the cache steps are written for both engines |
+| Filling a rectangle | the blending engine, no input | yes | no | 40, after it |
+| Several operations waiting | - | a queue, a semaphore each, callbacks | one at a time, the caller waits | 60, for an app that draws while the engine works |
+| An operation that never ends (a wrong parameter) | the engine stops | waits forever | 100 ms, engine and channels reset, an error | - |
+| The erratum of small last blocks (DIG-734) | revision 1 | worked around | the same rule | - |
+
+### The two DMA of the ESP32-P4's pictures (`ll_dma2d.h`, and the channel in `hal_dsi_display.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| 2D DMA, 3 channels out and 2 in (revision 1) | rectangles, macro-blocks, color conversion on some | a pool, transactions queued | the engine that rotates has one of each; two out and one in are kept for the blending | a JPEG coder needs the ones with reordering, shared with the blending: a lock, 20 |
+| AXI DMA (DW-GDMA), 4 channels | memory, DSI, CSI; lists, priorities | all | one channel, memory to the DSI bridge | the camera's input: a second channel, 80 |
+
 ### Pulse counter (`hal_encoder.c`)
 
 | Feature | Hardware | ESP-IDF | Ours | Missing, size |

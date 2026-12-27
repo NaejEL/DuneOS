@@ -109,6 +109,18 @@ static inline bool ll_cache_forget(void *p, size_t len)
 {
     return esp_cache_msync(p, len, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_INVALIDATE) == ESP_OK;
 }
+
+/* Before a DMA reads what the CPU wrote; any address and length. */
+static inline void ll_cache_write_back(const void *p, size_t len)
+{
+    (void)esp_cache_msync((void *)(uintptr_t)p, len, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
+}
+
+/* Before the CPU reads what a DMA writes: whole lines only, and what the CPU wrote there is lost. */
+static inline bool ll_cache_drop(void *p, size_t len)
+{
+    return esp_cache_msync(p, len, ESP_CACHE_MSYNC_FLAG_DIR_M2C) == ESP_OK;
+}
 #endif
 
 #if CONFIG_DUNEOS_HAL_ADC

@@ -178,6 +178,15 @@ test_hal_ll_rtc_intr: test_hal_ll_rtc_intr.c $(ANALOG_STAGE) $(wildcard fake_rtc
 	$(CC) $(CFLAGS) -Ifake_rtcintr -Ifake_intr -Ianalog_stage -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_hal_ll_rtc_intr.c -lpthread -o $@
 
+# The ESP32-P4's display and its pixel accelerator (hal_dsi_display.c, ll_ppa.c). The DMA's addresses are 32 bits.
+TESTS += test_hal_ll_dsi
+DSI_STAGE := $(addprefix dsi_stage/,hal_dsi_display.c ll_ppa.c ll_ppa.h ll_ppa_fit.h ll_dma2d.h ll_dsi_timing.h)
+$(DSI_STAGE): dsi_stage/%: $(ROOT)/arch/riscv32/hal/%
+	mkdir -p dsi_stage
+	cp $< $@
+test_hal_ll_dsi: test_hal_ll_dsi.c $(DSI_STAGE) $(wildcard fake_dsi/*.h fake_dsi/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -no-pie -fno-pie -Ifake_dsi -Idsi_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_dsi.c -o $@
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c
