@@ -80,6 +80,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- A command no longer fails with status 126 when `/tmp` and `/run` hold about a dozen files: they take more than 16, and a running command holds none.
 - An I2C device that does not answer holds the bus for a few milliseconds, not 50.
 - `battery_daemon` asks a gauge that does not answer less and less often.
 - `tail -f` carries on when the file is truncated.

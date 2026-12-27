@@ -26,7 +26,7 @@ int duneos_exit_signal(int code);
  * `forced`, never from the value: exit(139) is not a crash. */
 int duneos_wait_status(int code, bool forced);
 
-/* The errno of staging a child's args file in /tmp: a full /tmp (16 files) or
+/* The errno of staging a child's args file in /tmp: a full /tmp or
  * fd table is a limit that lifts when something ends, which posix_spawn says
  * EAGAIN, never ENOSPC. */
 int duneos_spawn_stage_errno(int rc);

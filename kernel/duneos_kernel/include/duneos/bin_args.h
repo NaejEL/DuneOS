@@ -21,6 +21,8 @@
  * argc == 0 means the file was never received. A bin that needs arguments
  * must refuse to run on 0, not treat it as "no operands".
  *
+ * The file goes when the bin has opened it: the arguments are read once.
+ *
  * Args cannot contain newlines — true for any shell-parsed input.
  */
 
