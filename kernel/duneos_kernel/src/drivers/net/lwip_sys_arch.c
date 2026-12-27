@@ -6,6 +6,7 @@
 #include "lwip/opt.h"
 #include "lwip/err.h"
 #include "lwip/sys.h"
+#include "lwip/priv/api_msg.h"
 
 #include "duneos/osal.h"
 
@@ -102,33 +103,38 @@ void sys_init(void)
 
 /* --- mailboxes -------------------------------------------------------------------------- */
 
+/* One place more than lwIP asks for, for the message that ends a connection: lwIP posts it once and
+ * does not try again: behind a full mailbox it is lost, and the reader waits for ever. */
 err_t sys_mbox_new(sys_mbox_t *mbox, int size)
 {
-    *mbox = osal_queue_create((uint32_t)size, sizeof(void *));
-    return *mbox != NULL ? ERR_OK : ERR_MEM;
+    mbox->size = (uint32_t)size;
+    mbox->queue = osal_queue_create(mbox->size + 1, sizeof(void *));
+    return mbox->queue != NULL ? ERR_OK : ERR_MEM;
 }
 
 void sys_mbox_post(sys_mbox_t *mbox, void *msg)
 {
-    (void)osal_queue_send(*mbox, &msg, OSAL_WAIT_FOREVER);
+    (void)osal_queue_send(mbox->queue, &msg, OSAL_WAIT_FOREVER);
 }
 
 err_t sys_mbox_trypost(sys_mbox_t *mbox, void *msg)
 {
-    return osal_queue_send(*mbox, &msg, 0) == 0 ? ERR_OK : ERR_MEM;
+    err_t end;
+    if (osal_queue_count(mbox->queue) >= mbox->size && !lwip_netconn_is_err_msg(msg, &end)) return ERR_MEM;
+    return osal_queue_send(mbox->queue, &msg, 0) == 0 ? ERR_OK : ERR_MEM;
 }
 
 err_t sys_mbox_trypost_fromisr(sys_mbox_t *mbox, void *msg)
 {
     bool woken = false;
-    if (osal_queue_send_from_isr(*mbox, &msg, &woken) != 0) return ERR_MEM;
+    if (osal_queue_send_from_isr(mbox->queue, &msg, &woken) != 0) return ERR_MEM;
     return woken ? ERR_NEED_SCHED : ERR_OK;
 }
 
 static u32_t mbox_take(sys_mbox_t *mbox, void **msg, uint32_t ms)
 {
     void *got = NULL;
-    const int rc = osal_queue_receive(*mbox, &got, ms);
+    const int rc = osal_queue_receive(mbox->queue, &got, ms);
     if (msg != NULL) *msg = rc == 0 ? got : NULL;
     return rc == 0 ? 0 : SYS_ARCH_TIMEOUT;
 }
@@ -145,10 +151,10 @@ u32_t sys_arch_mbox_tryfetch(sys_mbox_t *mbox, void **msg)
 
 void sys_mbox_free(sys_mbox_t *mbox)
 {
-    if (mbox == NULL || *mbox == NULL) return;
-    LWIP_ASSERT("a mailbox is empty when it is freed", osal_queue_count(*mbox) == 0);
-    osal_queue_destroy(*mbox);
-    *mbox = NULL;
+    if (mbox == NULL || !sys_mbox_valid(mbox)) return;
+    LWIP_ASSERT("a mailbox is empty when it is freed", osal_queue_count(mbox->queue) == 0);
+    osal_queue_destroy(mbox->queue);
+    sys_mbox_set_invalid(mbox);
 }
 
 /* --- threads ---------------------------------------------------------------------------- */

@@ -34,6 +34,9 @@ if(NOT duneos_lwip_lib)
 endif()
 target_compile_definitions(${duneos_lwip_lib} PRIVATE TCP_SNDLOWAT=0)
 
+# lwIP tells drivers/net/lwip_window.c of each segment through its hook.
+target_compile_definitions(${duneos_lwip_lib} PRIVATE "ESP_IDF_LWIP_HOOK_FILENAME=\"duneos/lwip_window.h\"")
+
 # lwIP's operating system layer is DuneOS's (drivers/net/lwip_sys_arch.c over duneos/osal.h), not
 # ESP-IDF's, which calls FreeRTOS: its source leaves the library, and the directory of our
 # arch/sys_arch.h comes first for lwIP and for all that includes it.

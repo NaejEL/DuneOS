@@ -34,8 +34,8 @@ LWIP_INCLUDERS = (
     "kernel/duneos_kernel/include/duneos/vfs_socket.h",
     "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c",
     "kernel/duneos_kernel/src/symbols.c",
-    # lwIP's operating system layer over the OSAL.
-    "kernel/duneos_kernel/src/drivers/net/lwip_sys_arch.c",
+    # lwIP's operating system layer over the OSAL, and what stands between lwIP and its sockets.
+    "kernel/duneos_kernel/src/drivers/net/lwip_*.c",
     "arch/*/hal/hal_lwip*.c",
     "arch/*/hal/lwip_start*.c",
 )
@@ -162,7 +162,8 @@ def test_lwip_runs_on_the_osal_and_not_on_the_sdks_port():
                  "kernel/duneos_kernel/include/duneos/backend/lwip/arch/sys_arch.h"):
         code = _strip_c(_git("show", f":{path}"))
         includes = set(re.findall(r'#\s*include\s*[<"]([^>"]+)', code))
-        assert includes <= {"lwip/opt.h", "lwip/err.h", "lwip/sys.h", "duneos/osal.h", "stdbool.h", "string.h"}
+        assert includes <= {"lwip/opt.h", "lwip/err.h", "lwip/sys.h", "lwip/priv/api_msg.h", "duneos/osal.h",
+                            "stdbool.h", "string.h"}
         assert not S3_IDENTIFIERS.search(code)
 
 
