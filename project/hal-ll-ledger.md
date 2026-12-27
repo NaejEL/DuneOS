@@ -420,17 +420,20 @@ ESP-IDF's figure is in brackets. The bit of `tx_lim` (0x00200000, seen on the ca
 
 ## Interrupt lines, clock gates and pads
 
-### What the boards showed (2026-12-27, headless, commit 8a1f07d3)
+### What the boards showed (2026-12-27, headless, commit 8a1f07d3; ESP-IDF's owners in brackets)
 
 | Check | M5Stack Core | Guition |
 | --- | --- | --- |
-| 1000 alarms, from the alarm to the handler | 2.3 us each time, 2.55 at worst | 1.4 us, 6.4 at worst (8.6 in the first pass) |
+| 1000 alarms, from the alarm to the handler | 2.3 us, 2.55 at worst (1.95, 3.55) | 1.4 us, 6.4 at worst (8.6 in the first pass) |
 | Two handlers on one line | every alarm of both | the same |
 | Off and on from the other core | the neighbour loses nothing | the same |
-| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 | none, 404 us |
-| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 | 1171 in 117.2 ms, 108 us |
-| Internal RAM for one line | 24 B, kept for the next user of the line | the same |
+| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 (502 to 557: a task has to run there) | none, 404 us |
+| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 (118) | 1171 in 117.2 ms, 108 us |
+| Internal RAM for one line | 24 B, kept for the next user of the line (40) | the same |
+| Clock and reset registers, at the start and with the radio on | the same with both owners | the same at both moments |
 | Shipped services after it | smoke 3 of 3, SD copy, WiFi | smoke 3 of 3, the display, WiFi through the companion |
+
+The first line is what the change costs on the ESP32: 0.35 us an interrupt, 56 cycles at 160 MHz. It is one call level more between the vector and the handler, a register window each time, and the mark that says the line is running. With that mark a handler is freed from the other core with no task there, and nobody may skip it, even on a line with one handler. After this measure the mark went from six memory barriers to three and the code from 38 to 32 instructions; not measured again. The mark costs nothing once the dispatcher is DuneOS's own: the scheduler's (ADR 089) already goes through one C function for each line, which can write it.
 
 ## What leaves with the wrapped DMA names
 

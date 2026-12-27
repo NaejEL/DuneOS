@@ -75,7 +75,7 @@ static rec_t            *s_lines;
 static uint32_t          s_flash[SOC_CPU_CORES_NUM];    /* lines to turn off while the flash is written */
 static uint32_t          s_cut[SOC_CPU_CORES_NUM];      /* those that were on when it began */
 static uint8_t           s_writing[SOC_CPU_CORES_NUM];
-static volatile uint32_t s_running[SOC_CPU_CORES_NUM];  /* lines inside line_run(), written by their core only */
+static uint32_t          s_running[SOC_CPU_CORES_NUM];  /* lines inside line_run(), written by their core only */
 static osal_spinlock_t   s_lock = OSAL_SPINLOCK_INIT;
 
 /* ----- the lines of each chip ----- */
@@ -152,24 +152,31 @@ static void line_shape(int line, int level, bool edge)
 
 /* ----- the vectors' side ----- */
 
+/* The fence is what the promise of ll_intr_free() rests on: the line is seen as running before its records are
+ * read, and a record is taken out before the line is looked at. */
+#define RUNNING_FENCE() __atomic_thread_fence(__ATOMIC_SEQ_CST)
+
+static inline __attribute__((always_inline)) bool is_mine(const rec_t *r)
+{
+    const filter_t *f = (const filter_t *)r;
+    return !r->filter || !f->status || (*f->status & f->mask);
+}
+
 static void IRAM_ATTR line_run(void *arg)
 {
-    rec_t *r = arg;
-    const uint32_t bit = BIT_OF(r->line);
-    volatile uint32_t *running = &s_running[esp_cpu_get_core_id()];
+    const rec_t *r = arg;
+    uint32_t *running = &s_running[esp_cpu_get_core_id()];
     /* A handler of a higher level that cuts in here gives the word back as it found it. */
-    *running |= bit;
-    __sync_synchronize();
-    for (; r; r = r->next) {
-        if (r->off)
-            continue;
-        const filter_t *f = (const filter_t *)r;
-        if (r->filter && f->status && !(*f->status & f->mask))
-            continue;
-        r->fn(r->arg);
-    }
-    __sync_synchronize();
-    *running &= ~bit;
+    const uint32_t before = *running;
+    __atomic_store_n(running, before | BIT_OF(r->line), __ATOMIC_RELAXED);
+    RUNNING_FENCE();
+    do {
+        if (!r->off && is_mine(r))
+            r->fn(r->arg);
+        r = r->next;
+    } while (r);
+    RUNNING_FENCE();
+    __atomic_store_n(running, before, __ATOMIC_RELAXED);
 }
 
 /* ----- choosing a line ----- */
@@ -425,8 +432,8 @@ static esp_err_t intr_leave(rec_t *r)
     osal_critical_exit(&s_lock);
 
     /* On its own core a handler cannot be half way through while a task runs. */
-    __sync_synchronize();
-    while (esp_cpu_get_core_id() != core && (s_running[core] & BIT_OF(line))) {
+    RUNNING_FENCE();
+    while (esp_cpu_get_core_id() != core && (__atomic_load_n(&s_running[core], __ATOMIC_RELAXED) & BIT_OF(line))) {
     }
     if (r != first) {
         osal_mem_free(r);
