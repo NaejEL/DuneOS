@@ -43,6 +43,7 @@ change ([release process](docs/dev/release.md)).
 - `dbt shell` drives a board's shell from the PC.
 - `dbt flash kernel --measure` builds a kernel that measures interrupt and scheduling delays.
 - Firmware updates for companion chips: `dbt companion`.
+- `flash_read`, `flash_mhz`, `optimize` and `asserts` in `board.yaml`: how fast the flash is read and how the kernel is compiled, per board.
 - App groups in profiles, `{ group: cli-core }`.
 
 ### Changed

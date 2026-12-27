@@ -109,10 +109,8 @@ static void unregister_mount(const char *path)
 int duneos_vfs_list_mounts(char (*out)[32], int max)
 {
     int n = s_mount_count < max ? s_mount_count : max;
-    for (int i = 0; i < n; i++) {
-        strncpy(out[i], s_mount_paths[i], 31);
-        out[i][31] = '\0';
-    }
+    _Static_assert(sizeof(out[0]) == MOUNT_PATH_MAX, "a whole path, its end included");
+    for (int i = 0; i < n; i++) memcpy(out[i], s_mount_paths[i], MOUNT_PATH_MAX);
     return n;
 }
 

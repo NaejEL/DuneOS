@@ -18,6 +18,7 @@ import yaml
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).parent))
 from arm_boards import ARM_BOARDS  # noqa: E402
+from bspgen_stamp import without_speed_keys  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GUITION = "guition-jc4880p443c"
@@ -162,7 +163,7 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
         source = tmp_path / "boards" / name / "board.yaml"
         source.parent.mkdir(parents=True)
         source.write_bytes(re.sub(rb"^[ \t]+wake_pin:\n(?:[ \t]+(?:pin|active_low):.*\n)+", b"",
-                                  yaml_path.read_bytes(), flags=re.M))
+                                  without_speed_keys(yaml_path.read_bytes()), flags=re.M))
         for gen, dest in ((REPO_ROOT / "tools" / "duneos-bspgen.py", now), (base_bspgen, then)):
             dest.mkdir(parents=True)
             subprocess.run([sys.executable, str(gen), str(source), "--out",

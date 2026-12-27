@@ -34,6 +34,7 @@ POST_BASE_KEYS = {
         r"# [^\n]*\(board\.yaml wifi_static_rx_buffers\)\nCONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=\d+\n\n",
     "wifi_min_largest_block": r"/\* The measured largest-block floor [^\n]*\*/\n#define DUNEOS_WIFI_MIN_LARGEST_BLOCK[^\n]*\n\n",
 }
+POST_BASE_KEYS |= {key: rf"# {key}: [^\n]*\nCONFIG_[A-Z0-9_]+=y\n\n" for key in board_facts.SPEED_CHOICES}
 WAKE_PIN_BLOCK = r"/\* -+ Deep-sleep wake pin -+ \*/\n(?:#define DUNEOS_POWER_WAKE[^\n]*\n)+\n"
 YAML = Path("board.yaml")
 
