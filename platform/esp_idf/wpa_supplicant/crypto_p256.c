@@ -198,7 +198,7 @@ int crypto_bignum_to_bin(const struct crypto_bignum *a, u8 *buf, size_t buflen, 
         if (i < len) buf[len - 1 - i] = byte;
         else lost |= byte;
     }
-    return lost ? -1 : (int)len;
+    return told(lost != 0) ? -1 : (int)len;
 }
 
 int crypto_bignum_rand(struct crypto_bignum *r, const struct crypto_bignum *m)
@@ -225,12 +225,12 @@ int crypto_bignum_add(const struct crypto_bignum *a, const struct crypto_bignum 
 {
     uint32_t carry = 0;
     for (size_t i = 0; i < BN_WORDS; i++) carry = u32_addc(a->w[i], b->w[i], &c->w[i], carry);
-    return carry ? -1 : 0;
+    return -(int)carry;
 }
 
 int crypto_bignum_sub(const struct crypto_bignum *a, const struct crypto_bignum *b, struct crypto_bignum *c)
 {
-    return bn_sub_words(c->w, a->w, b->w) ? -1 : 0;  /* there are no negative numbers here */
+    return -(int)bn_sub_words(c->w, a->w, b->w);  /* there are no negative numbers here */
 }
 
 int crypto_bignum_mod(const struct crypto_bignum *a, const struct crypto_bignum *b, struct crypto_bignum *c)
@@ -264,7 +264,7 @@ int crypto_bignum_inverse(const struct crypto_bignum *a, const struct crypto_big
     load(z, a, mod);
     m256_inv(z, z, mod);
     store(c, z, mod);
-    return crypto_bignum_is_zero(c) ? -1 : 0;  /* only 0 has none */
+    return -crypto_bignum_is_zero(c);  /* only 0 has none */
 }
 
 int crypto_bignum_div(const struct crypto_bignum *a, const struct crypto_bignum *b, struct crypto_bignum *c)

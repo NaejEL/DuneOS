@@ -208,6 +208,11 @@ static int wycheproof_case(const char *l)
         CHECK(k && crypto_ec_key_group(k) == 19);
         sha256_vector(1, addr, &msg->len, digest);
         verdict(crypto_ec_key_verify_signature(k, digest, 32, sig->b, sig->len) == 1, *word(l, 4), l);
+        if (*word(l, 4) == '1' && sig->b[3] == 32) {  /* a zero in front of r that DER does not want */
+            uint8_t longer[80] = { 0x30, (uint8_t)(sig->b[1] + 1), 0x02, 33, 0 };
+            memcpy(longer + 5, sig->b + 4, sig->len - 4);
+            CHECK(crypto_ec_key_verify_signature(k, digest, 32, longer, sig->len + 1) == -1);
+        }
         uint8_t packed[59];  /* the compressed form, the one of SAE-PK */
         memcpy(packed, der->b, 26);
         packed[1] = 57;

@@ -121,7 +121,8 @@ def constant_time(idf, out):
         return 70
     (out / "ptk_sha256.h").write_text("")
     for name, mode in (("64-bit products", FAST), ("16-bit products", [])):
-        flags = ["-g", "-O1", "-std=gnu17", "-w", "-fsanitize=memory", "-fno-sanitize-memory-param-retval",
+        # -O0 keeps every branch of the source, where an optimiser may turn one into a selection.
+        flags = ["-g", "-O0", "-std=gnu17", "-w", "-fsanitize=memory", "-fno-sanitize-memory-param-retval",
                  "-ffunction-sections", "-DCT_MEMSAN", *(f"-D{d}" for d in DEFINES),
                  *includes(idf, out)]
         units = [(ROOT / OWN / "crypto_p256.c", mode), (HERE / "ct_main.c", []),

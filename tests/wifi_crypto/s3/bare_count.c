@@ -3,6 +3,7 @@
 #include "utils/includes.h"
 #include "utils/common.h"
 #include "common/defs.h"
+#include "common/sae.h"
 #include "crypto/crypto.h"
 #include "test_main.h"
 
@@ -11,14 +12,22 @@
 #define JUMP      500000u  /* ticks the emulator's clock also skips, now and then, when it lets its idle second core run */
 
 const wifi_osi_funcs_t *wifi_funcs;
-static uint8_t s_heap[32768] __attribute__((aligned(16)));
-static size_t s_used;
+static uint8_t s_heap[65536] __attribute__((aligned(16)));
+static size_t s_used;     /* free() gives nothing back; a measure starts again from the same place */
+static uint32_t s_draws;  /* and from the same random bytes */
 static int s_failed;
 
 void *malloc(size_t n) { void *p = s_heap + s_used; s_used += (n + 15) & ~(size_t)15; return p; }
-void *calloc(size_t n, size_t s) { return malloc(n * s); }  /* never reused: still zero */
+void *calloc(size_t n, size_t s) { return memset(malloc(n * s), 0, n * s); }
 void free(void *p) { (void)p; }
-int os_get_random(unsigned char *b, size_t n) { while (n--) *b++ = 0x5a; return 0; }
+int os_get_random(unsigned char *b, size_t n)
+{
+    while (n--) {
+        s_draws = s_draws * 1103515245u + 12345u;
+        *b++ = (unsigned char)(s_draws >> 16);
+    }
+    return 0;
+}
 
 static void put(const char *text)
 {
@@ -54,6 +63,9 @@ static const char *const k_secrets[] = {
     "c51e4753afdec1e6b6c6a5b992f43f8dd0c7a8933072708b6522468b2ffb06fd",
 };
 #define SECRETS ARRAY_SIZE(k_secrets)
+/* Each on a word boundary: memcpy goes another way from an odd address. */
+static const char k_passwords[SECRETS][12] __attribute__((aligned(4))) = { "aaaaaaaaaa", "password01", "zZ9!zZ9!zZ", "0000000000", "mekmitasdi", "correct ho" };
+#define PASSWORD_LEN 10
 
 static struct crypto_bignum *secret(const char *hex)
 {
@@ -87,15 +99,19 @@ static void verdict(const char *name, const uint32_t *t)
     for (size_t i = 0; i < SECRETS; i++) { \
         const struct crypto_bignum *k = secret(k_secrets[i]); \
         const struct crypto_ec_point *q = points[i]; \
-        (void)k; (void)q; \
+        const u8 *pw = (const u8 *)k_passwords[i]; \
+        const size_t mark = s_used; \
+        (void)k; (void)q; (void)pw; \
+        s_draws = 1; \
         uint32_t from = ticks(); \
         call; \
         t[i] = ticks() - from; \
+        s_used = mark; \
     } \
     verdict(name, t); \
 } while (0)
 
-int main(void)
+static void test_curve(void)
 {
     struct crypto_ec *e = crypto_ec_init(19);
     const struct crypto_bignum *p = crypto_ec_get_prime(e), *n = crypto_ec_get_order(e);
@@ -125,6 +141,38 @@ int main(void)
     SAME("curve equation", crypto_ec_point_compute_y_sqr(e, k));
     SAME("bytes", crypto_bignum_to_bin(k, out, 32, 32));
     SAME("comparison", crypto_bignum_cmp(k, n));
+}
+
+/* hostap's own SAE over it: what a passphrase goes through from the first association on. */
+static void test_sae(void)
+{
+    static const u8 a1[6] = { 0x02, 0, 0, 0, 0, 1 }, a2[6] = { 0x02, 0, 0, 0, 0, 2 }, ssid[] = "a network";
+    int groups[] = { 19, 0 };
+    static const struct crypto_ec_point *points[SECRETS];  /* these take none */
+    struct sae_pt *pt[SECRETS];
+    struct sae_data sae, peer;
+    struct wpabuf *buf = wpabuf_alloc(200);
+    for (size_t i = 0; i < SECRETS; i++) {
+        pt[i] = sae_derive_pt(groups, ssid, 9, (const u8 *)k_passwords[i], PASSWORD_LEN, NULL);
+        if (!pt[i]) s_failed = 1;
+    }
+    os_memset(&peer, 0, sizeof(peer));
+    if (sae_set_group(&peer, 19) || sae_prepare_commit(a2, a1, (const u8 *)k_passwords[3], PASSWORD_LEN, &peer) ||
+        sae_write_commit(&peer, buf, NULL, NULL)) s_failed = 1;
+#define START() os_memset(&sae, 0, sizeof(sae)); (void)sae_set_group(&sae, 19)
+    SAME("SAE, passphrase to element", s_failed |= !sae_derive_pt(groups, ssid, 9, pw, PASSWORD_LEN, NULL));
+    SAME("SAE, commit from the element", START(); s_failed |= !!sae_prepare_commit_pt(&sae, pt[i], a1, a2, NULL, NULL));
+    SAME("SAE, commit by hunting and pecking", START(); s_failed |= !!sae_prepare_commit(a1, a2, pw, PASSWORD_LEN, &sae));
+    SAME("SAE, keys from the peer's commit", START();
+         s_failed |= sae_prepare_commit_pt(&sae, pt[i], a1, a2, NULL, NULL) ||
+                     sae_parse_commit(&sae, wpabuf_head(buf), wpabuf_len(buf), NULL, NULL, groups, 0) || sae_process_commit(&sae));
+}
+
+int main(void)
+{
+    test_curve();
+    s_used = 0;
+    test_sae();
     put(s_failed ? "instruction count FAILED\n" : "instruction count PASSED\n");
     return s_failed;
 }

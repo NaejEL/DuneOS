@@ -46,16 +46,23 @@ def build(idf, out):
 
 
 def count(idf, out):
-    """The instructions of crypto_p256.c, compiled as in the kernel, for one secret and another."""
+    """The instructions of crypto_p256.c, compiled as in the kernel, and of hostap's SAE over it at each level board.yaml's
+    `optimize` may give the rest of the kernel, for one secret and another."""
     _, tc, qemu = run_qemu.tools()
     base.prepare(out, 0, False)
     esp32 = Path(tc["cc"]).with_name(Path(tc["cc"]).name.replace("esp32s3", "esp32"))
-    for name, cc, fast in (("ESP32-S3", tc["cc"], base.FAST), ("ESP32", esp32, [])):
+    src = idf / "components/wpa_supplicant/src"
+    hostap = [src / f"{f}.c" for f in ("common/sae", "common/dragonfly", "crypto/sha1", "crypto/sha1-internal", "crypto/sha256",
+                                       "crypto/sha256-prf", "crypto/sha256-kdf", "crypto/dh_groups", "utils/wpabuf", "utils/common",
+                                       "common/wpa_common", "common/ieee802_11_common")]
+    for name, cc, fast, level in [("ESP32-S3", tc["cc"], base.FAST, o) for o in ("-Og", "-Os", "-O2")] + \
+                                 [("ESP32", esp32, [], o) for o in ("-Og", "-Os", "-O2")]:
         flags = ["-std=gnu17", "-ffunction-sections", "-fdata-sections", "-mlongcalls", "-w",
                  *(f"-D{d}" for d in base.DEFINES), *base.includes(idf, out)]
         units = [(ROOT / base.OWN / "crypto_p256.c", ["-O2", *fast]), (HERE / "s3/bare_start.S", []),
-                 (HERE / "s3/bare_count.c", ["-Os", "-fno-builtin"]),
-                 (idf / "components/wpa_supplicant/src/utils/wpabuf.c", ["-Os"])]
+                 (HERE / "s3/bare_count.c", ["-Os", "-fno-builtin"]), *((f, [level]) for f in hostap),
+                 (ROOT / base.OWN / "crypto_hash.c", [level]), (ROOT / base.OWN / "sha_soft.c", [level]),
+                 (ROOT / "lib/sha256/sha256.c", [level])]
         elf = out / "count.elf"
         link = subprocess.run([str(a) for a in [cc, "-nostartfiles", "-static", "-Wl,--gc-sections",
                                                 f"-Wl,-T,{HERE / 's3/bare.ld'}", *base.compile_all(cc, flags, units, out),
@@ -63,11 +70,11 @@ def count(idf, out):
         if link.returncode:  # else newlib's notes about system calls nothing here makes
             print(link.stderr)
             return 1
-        print(f"code for the {name}:", flush=True)
+        print(f"code for the {name}, the rest of the kernel at {level}:", flush=True)
         # 32 ns of the emulator's clock for each instruction, more than one tick of the cycle counter.
         rc = subprocess.run([str(qemu), "-M", "esp32s3", "-semihosting", "-display", "none", "-monitor", "none", "-serial", "none",
                              "-icount", "shift=5,align=off,sleep=off", "-kernel", str(elf)],
-                            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600).returncode
+                            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1800).returncode
         if rc:
             print(f"exit {rc}")
             return 1

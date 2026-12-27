@@ -76,10 +76,15 @@ endforeach()
 
 # p256-m picks 32 x 32 -> 64 products and 64-bit sums only where it is told they take constant time. On the LX7 they do
 # with -O2: MULL, MULUH and SALTU, no branch; at -Os the compiler branches on the carry. The LX6 has no SALTU, so
-# there p256-m keeps to its 16-bit arithmetic, slower and constant time.
+# there p256-m keeps to its 16-bit arithmetic, slower and constant time. The option of the file comes after the board's
+# `optimize`, and check_constant_time.py looks at what came out.
 set_source_files_properties(crypto_p256.c PROPERTIES COMPILE_OPTIONS "-O2")
 if(CONFIG_IDF_TARGET_ESP32S3)
     set_source_files_properties(crypto_p256.c PROPERTIES
         COMPILE_DEFINITIONS "MUL64_IS_CONSTANT_TIME;P256M_USE_UINT64_ADDSUB=")
 endif()
+idf_build_get_property(python PYTHON)
+add_custom_command(TARGET ${COMPONENT_LIB} POST_BUILD
+    COMMAND ${python} "${CMAKE_CURRENT_LIST_DIR}/check_constant_time.py" "${CMAKE_OBJDUMP}" "$<TARGET_FILE:${COMPONENT_LIB}>"
+    VERBATIM)
 set_property(TARGET ${COMPONENT_LIB} APPEND PROPERTY LINK_INTERFACE_MULTIPLICITY 3)
