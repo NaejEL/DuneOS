@@ -22,6 +22,7 @@ bool boot_guard_begin(boot_guard_record_t *r, bool fault);
 /* After BOOT_GUARD_STEADY_MS. False: nobody can reach this kernel over USB, so the run counts as a failure. */
 bool boot_guard_settle(boot_guard_record_t *r, bool reachable);
 
-/* The ESP32-S3's side (boot_guard_s3.c). The rule runs before the scheduler, as a start-up function of ESP-IDF; this
- * starts the clock of the other half. */
+/* The ESP32-S3's side (boot_guard_s3.c): the rule, once the reset cause is known, and the clock of its other half, with
+ * the scheduler. */
+void boot_guard_start(void);
 void boot_guard_watch(void);

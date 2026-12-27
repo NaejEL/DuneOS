@@ -39,9 +39,12 @@ bool rtos_isr_level_ok(void);
 /* The scheduler's state is set up; any number of calls. */
 void rtos_ready(void);
 
-/* The end of ESP-IDF's start-up (system.c), on each core: neither returns. */
+/* The end of the start (start.c), on each core: neither returns. */
 void rtos_start_core0(void);
 void rtos_start_core1(void);
+
+/* From the main task (system.c). */
+void rtos_watchdog_start(void);
 
 /* From the idle task of a core each time it has nothing to run: feeds the task watchdog. */
 void rtos_idle_ran(unsigned core);

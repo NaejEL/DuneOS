@@ -1,28 +1,16 @@
 /*
- * system.c — the start of the application and what watches over it, in the place of what ESP-IDF builds on FreeRTOS:
- * freertos/app_startup.c, and in esp_system the inter-core interrupt, the tick and idle hooks, the task watchdog and
- * the restart. The chip's two watchdog timers are still driven by ESP-IDF's code.
+ * system.c — in the place of what ESP-IDF's esp_system builds on FreeRTOS: the tick and idle hooks, the task watchdog
+ * and the restart. The chip's two watchdog timers are still driven by ESP-IDF's code. The start is in start.c.
  */
 #include "rtos_internal.h"
 
-#include "boot_guard.h"
 #include "dsched_xtensa.h"
 
 #include "esp32s3/rom/apb_backup_dma.h"
 #include "esp_freertos_hooks.h"
-#include "esp_heap_caps_init.h"
-#include "esp_intr_alloc.h"
-#include "esp_private/esp_int_wdt.h"
 #include "esp_private/esp_task_wdt_impl.h"
 #include "esp_private/system_internal.h"
 #include "esp_system.h"
-#include "esp_task.h"
-#include "hal/crosscore_int_ll.h"
-#include "soc/interrupts.h"
-#if CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL
-#include "esp_private/esp_psram_extram.h"
-#include "esp_psram.h"
-#endif
 
 #if !CONFIG_ESP_INT_WDT || !CONFIG_ESP_TASK_WDT_INIT || !CONFIG_ESP_TASK_WDT_PANIC || !CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0 || \
     !CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1
@@ -115,7 +103,7 @@ static void twdt_irq(void *arg)
     esp_system_abort("task watchdog");
 }
 
-static void twdt_start(void)
+void rtos_watchdog_start(void)
 {
     const esp_task_wdt_config_t config = { .timeout_ms = CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000 };
     twdt_ctx_t t = NULL;
@@ -165,63 +153,4 @@ static void IRAM_ATTR apb_give(void) { osal_critical_exit(&s_apb_lock); }
 void __wrap_esp_apb_backup_dma_lock_init(void)
 {
     ets_apb_backup_init_lock_func(apb_take, apb_give);
-}
-
-/* --- Start ----------------------------------------------------------------------------------- */
-
-static void IRAM_ATTR ipi_irq(void *arg)
-{
-    (void)arg;
-    crosscore_int_ll_clear_interrupt(xPortGetCoreID());
-    __asm__ volatile("memw");
-    dsched_on_ipi();
-}
-
-/* On each core, before its first task. */
-static void core_interrupts(void)
-{
-    esp_int_wdt_cpu_init();
-    ESP_ERROR_CHECK(esp_intr_alloc(ETS_FROM_CPU_INTR0_SOURCE + xPortGetCoreID(), ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
-                                   ipi_irq, NULL, NULL));
-}
-
-extern volatile unsigned port_xSchedulerRunning[], port_uxCoreStartupDone[];
-
-static void main_task(void *arg)
-{
-    extern void app_main(void);
-    (void)arg;
-    /* The stacks the two cores started on become heap once both have left them. */
-    while (port_uxCoreStartupDone[0] == 0u || port_uxCoreStartupDone[1] == 0u) {
-        osal_delay_ms(1);
-    }
-    heap_caps_enable_nonos_stack_heaps();
-#if CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL
-    if (esp_psram_is_initialized()) {
-        ESP_ERROR_CHECK(esp_psram_extram_reserve_dma_pool(CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL));
-    }
-#endif
-    twdt_start();
-    app_main();
-    osal_task_delete(NULL);
-}
-
-/* ESP-IDF's start-up code ends here on core 0, and in the next one on core 1. */
-void esp_startup_start_app(void)
-{
-    esp_int_wdt_init();
-    core_interrupts();
-    rtos_ready();
-    const osal_task_config_t cfg = { .name = "main", .func = main_task, .stack_size = ESP_TASK_MAIN_STACK,
-                                     .priority = ESP_TASK_MAIN_PRIO, .core_id = ESP_TASK_MAIN_CORE };
-    ESP_ERROR_CHECK(osal_task_create(&cfg, NULL) == 0 ? ESP_OK : ESP_ERR_NO_MEM);
-    rtos_start_core0();
-}
-
-void esp_startup_start_app_other_cores(void)
-{
-    while (port_xSchedulerRunning[0] == 0u) {
-    }
-    core_interrupts();
-    rtos_start_core1();
 }

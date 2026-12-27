@@ -24,6 +24,7 @@ idf_component_register(
         "rtos_port_asm.S"
         "rtos_queue.c"
         "rtos_task.c"
+        "start.c"
         "system.c"
         "${ROOT}/kernel/duneos_kernel/src/osal_dsched.c"
         "${SCHED}/dsched.c"
@@ -57,7 +58,7 @@ idf_component_register(
         "${S3}"
         "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos"
     LDFRAGMENTS "linker.lf"
-    PRIV_REQUIRES esp_hal_systimer spi_flash
+    PRIV_REQUIRES esp_hal_systimer esp_psram log spi_flash
 )
 idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
 

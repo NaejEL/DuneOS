@@ -9,7 +9,6 @@
 #include "esp_attr.h"
 #include "esp_bit_defs.h"
 #include "esp_log.h"
-#include "esp_private/startup_internal.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
 #include "soc/rtc_cntl_reg.h"
@@ -46,8 +45,7 @@ static void go_to_download(void)
     esp_rom_software_reset_system();
 }
 
-/* As early as the reset cause is known: ESP-IDF reads it in a constructor. */
-ESP_SYSTEM_INIT_FN(boot_guard_start, SECONDARY, BIT(0), 1)
+void boot_guard_start(void)
 {
     const esp_reset_reason_t why = esp_reset_reason();
     const bool fault = why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT || why == ESP_RST_WDT;
@@ -58,7 +56,6 @@ ESP_SYSTEM_INIT_FN(boot_guard_start, SECONDARY, BIT(0), 1)
     if (s_record.failures != 0u) {
         ESP_EARLY_LOGW("sched", "the last %u start(s) failed, reset cause %d", (unsigned)s_record.failures, (int)why);
     }
-    return ESP_OK;
 }
 
 static void settle(void *arg)
