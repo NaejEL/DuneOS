@@ -56,8 +56,8 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 # ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
 # drv_wifi.c brings lwIP up through hal_lwip_start and wifi_netif.c registers the STA
 # struct netif itself, so esp_netif is off the WiFi path and `lwip` is a direct
-# dependency (its headers used to resolve through esp_netif). The plain-ESP32
-# Ethernet HAL still uses esp_netif: arch/xtensa_esp32s3/arch.cmake adds it there.
+# dependency (its headers used to resolve through esp_netif). Nothing
+# of DuneOS includes esp_netif.
 # arch/xtensa_esp32s3/hal/hal_wifi.c, lwip_start_idf.c, hal_raw80211.c, wifi_netif.c
 list(APPEND DUNEOS_KERNEL_REQUIRES
     nvs_flash           # arch/xtensa_esp32s3/hal/hal_wifi.c:17

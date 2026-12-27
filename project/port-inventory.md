@@ -109,13 +109,15 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/riscv32/hal/hal_dsi_display.c` | api, inc | HAL | keep | the DSI bus, DPI scan-out and its vsync buffer flip (an OSAL semaphore from the refresh ISR), PHY LDO and PPA behind `duneos/hal_dsi_display.h` (ADR 075); P4-only, every failure an -errno |
 | `arch/riscv32/hal/hal_usb.c` | api, inc | HAL | keep | the ESP32-P4's PHY selector, the two words that survive a reset, the low-power watchdog and the core reset behind `duneos/hal_usb.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
 | `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
-| `arch/xtensa_esp32/hal/hal_eth.c` | api, inc | HAL | port | RMII EMAC; P4 EMAC clock and PHY pins differ |
-| `arch/xtensa_esp32/hal/hal_phy.c` | api, inc | HAL | port | MDIO PHY bring-up; re-check against the P4 EMAC |
+| `arch/xtensa_esp32/hal/hal_eth.c` | api, inc, isa | HAL | port | the RMII MAC and its DMA on `hal/emac_ll.h`; the PHY (`duneos/eth_phy.h`) and the rings (`ll_emac_ring.h`) are portable; P4 EMAC clock and pads differ |
 | `arch/xtensa_esp32/hal/hal_exec_ram.c` | inc | HAL | port | reserves the plain ESP32's IRAM-only range from the heap for the loader's exec pool; a target with no instruction-only RAM returns -ENOTSUP |
 | `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c` |
 | `arch/xtensa_esp32s3/hal/hal_adc.c` | api, cfg, inc, isa | HAL | port | the one-shot read on `hal/adc_ll.h`, any unit and channel, for the ESP32 and the ESP32-S3; ADC unit and channel map differ; keep unit ids 1-based |
 | `arch/xtensa_esp32s3/hal/hal_adc_idf.c` | api, inc | HAL | port | the driver-based backend: `DUNEOS_HAL_ADC_BACKEND=idf` for the comparison, and the RISC-V chips |
-| `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | PCNT API unchanged; copy (its pad reads and wake levels go through `hal_gpio.h` and a private wake-level header, no `driver/gpio.h`) |
+| `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | the rotary encoder on `hal/pcnt_ll.h`; the ESP32-S3 only, the pulse counter of the P4 has the same LL names |
+| `arch/xtensa_esp32s3/hal/ll_pcnt_enc.h` | inc | HAL | port | its counting engine, no ESP-IDF include but the LL one; host-tested against a register model |
+| `arch/xtensa_esp32s3/hal/hal_encoder_idf.c` | api, cfg, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf` for the comparison; deleted by the next stage |
+| `arch/xtensa_esp32s3/hal/hal_encoder_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PERIPH_PROBE=1`): turns the counter from the GPIO matrix constants, no pad and no knob; never shipped |
 | `arch/xtensa_esp32s3/hal/hal_flash.c` | api, inc | HAL | port | `esp_partition` read/write/erase of a named data partition, the LittleFS medium (VFS-NATIVE-01 S4); the P4 has the same API, copy |
 | `arch/xtensa_esp32s3/hal/hal_gpio.c` | api, cfg, inc | HAL | port | GPIO register layer (`hal/gpio_ll.h`, `hal/rtc_io_ll.h`) through `ll_idf.h`, no `driver/gpio.h`; DuneOS is the one owner of the GPIO interrupt (own handler table, `ll_intr_alloc`); compiled for the S3, the ESP32 and, through `arch/riscv32`, the P4 (`SOC_GPIO_SUPPORT_PIN_HYS_FILTER`); pin ranges from `GPIO_IS_VALID_*` |
 | `arch/xtensa_esp32s3/hal/hal_gpio_idf.c` | api, inc | HAL | port | the previous GPIO-driver backend, built only by `DUNEOS_HAL_GPIO_BACKEND=idf` for the comparison; deleted by the next stage |
@@ -126,9 +128,17 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/ll_i2c_xfer.h` | cfg, inc, isa | HAL | port | the transfer engine, no ESP-IDF include but the LL ones; host-tested against a register fake |
 | `arch/xtensa_esp32s3/hal/hal_i2c_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_I2C_BACKEND=idf` for the comparison; deleted by the next stage |
 | `arch/xtensa_esp32s3/hal/hal_i2c_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_I2C_PROBE=1`): reads the I2C timing and pad registers back; never shipped |
-| `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, inc | HAL | port | `driver/i2s_std` unchanged; copy |
-| `arch/xtensa_esp32s3/hal/hal_ir.c` | api, inc | HAL | port | RMT API unchanged; copy |
-| `arch/xtensa_esp32s3/hal/hal_ledstrip.c` | api, inc | HAL | port | RMT TX and simple encoder, as `hal_ir.c`; `soc_caps.h` memory-block size; copy |
+| `arch/xtensa_esp32s3/hal/hal_i2s.c` | api, cfg, inc | HAL | port | the I2S on `hal/i2s_ll.h` and `ll_gdma.h`, the ESP32-S3 and the ESP32-P4; the plain ESP32 has its own DMA and no board of it plays |
+| `arch/xtensa_esp32s3/hal/hal_i2s_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf`; deleted by the next stage |
+| `arch/xtensa_esp32s3/hal/hal_i2s_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PERIPH_PROBE=1`): registers and rates of the port, silent; never shipped |
+| `arch/xtensa_esp32s3/hal/ll_gdma.h` | cfg, inc | HAL | port | the general DMA under one set of names: `hal/gdma_ll.h` on the S3, `hal/ahb_dma_ll.h` on the P4 |
+| `arch/xtensa_esp32s3/hal/ll_gdma.c` | api, cfg, inc, isa | HAL | port | the one allocator of its channels; on the S3 it also answers for ESP-IDF's `gdma_*()` names |
+| `arch/xtensa_esp32s3/hal/hal_ir.c` | cfg, inc | HAL | port | infrared and sub-GHz pulses over `ll_rmt.h`, no ESP-IDF include |
+| `arch/xtensa_esp32s3/hal/hal_ir_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf`; deleted by the next stage |
+| `arch/xtensa_esp32s3/hal/ll_rmt.c` | api, inc | HAL | port | the RMT block's owner on `hal/rmt_ll.h`: channels, clock, interrupt; the ESP32 (transmit) and the ESP32-S3 |
+| `arch/xtensa_esp32s3/hal/ll_rmt_xfer.h` | inc | HAL | port | its transmit and receive engines, no ESP-IDF include but the LL ones; host-tested against a register model |
+| `arch/xtensa_esp32s3/hal/hal_rmt_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PERIPH_PROBE=1`): RMT registers, black strip frames, a transmitter heard on its own pad; never shipped |
+| `arch/xtensa_esp32s3/hal/hal_ledstrip_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf`; `hal_ledstrip.c` itself includes no ESP-IDF header |
 | `arch/xtensa_esp32s3/hal/hal_logic.c` | api, inc | HAL | port | busy-wait on `esp_cpu_get_cycle_count` and raw `soc/gpio_reg.h`; rewrite for the RISC-V cycle counter and GPIO register map |
 | `arch/xtensa_esp32s3/hal/hal_pwm.c` | api, inc | HAL | port | LEDC register layer (`hal/ledc_ll.h`) through `ll_idf.h`, no `driver/ledc.h`; compiled for the S3, the ESP32 and, through `arch/riscv32`, the P4 (`SOC_LEDC_GAMMA_CURVE_FADE_SUPPORTED` branch), copy |
 | `arch/xtensa_esp32s3/hal/hal_pwm_probe.c` | api, cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PWM_PROBE=1`): reads the LEDC registers back and samples the pad; never shipped |
@@ -250,6 +260,9 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_adc.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_adc_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_encoder.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_pcnt_enc.h`
+- [ ] `arch/xtensa_esp32s3/hal/hal_encoder_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_encoder_probe.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_flash.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_gpio.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_gpio_idf.c`
@@ -261,8 +274,16 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2c_probe.c`
 - [ ] `arch/xtensa_esp32s3/hal/ll_i2c_xfer.h`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_i2s_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_i2s_probe.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_gdma.h`
+- [ ] `arch/xtensa_esp32s3/hal/ll_gdma.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_ir.c`
-- [ ] `arch/xtensa_esp32s3/hal/hal_ledstrip.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_ir_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_rmt.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_rmt_xfer.h`
+- [ ] `arch/xtensa_esp32s3/hal/hal_rmt_probe.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_ledstrip_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_logic.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_pwm_probe.c`
@@ -288,7 +309,6 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c`
 - [ ] `arch/xtensa_esp32/hal/hal_eth.c`
 - [ ] `arch/xtensa_esp32/hal/hal_exec_ram.c`
-- [ ] `arch/xtensa_esp32/hal/hal_phy.c`
 - [ ] `kernel/duneos_kernel/src/drivers/usb/drv_usb.c`
 
 `retarget`:
@@ -305,3 +325,53 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 
 Not in the scan because it does not exist yet: `arch/riscv32/hal/` (the P4 needs no file of its own,
 ADR 072) and `arch/riscv32/exception/` (no crash containment on RISC-V yet).
+
+## Without ESP-IDF: what is left, and where it comes from
+
+Measured on 2026-12-27 from the CardPuter's map (ESP-IDF 6.1.1, WiFi in). Kilobytes of 1000; RAM is static, RTC included. "In work" is a branch not merged yet. DuneOS's own part is 227 of 1112 KB of flash and 30 of 125 KB of RAM.
+
+| ESP-IDF part | Flash / RAM | Called by | Licence | Replaced by |
+| --- | --- | --- | --- | --- |
+| WiFi and PHY: closed libraries, thin wrappers | 248 / 23 | `hal_wifi.c` | Apache-2.0 | stays; only the wrappers can go |
+| WPA: `wpa_supplicant` | 79 / 2 | the WiFi library, `hal_wifi.c` | BSD-3 | stays, pinned with the WiFi library |
+| TF-PSA-Crypto | 110 / 1 | the supplicant | Apache-2.0 | upstream (ADR 078); in work (`crypto-osal`) |
+| lwIP | 74 / 2 | the kernel's network | BSD-3 | upstream (ADR 078); in work (`lwip-upstream`) |
+| SPI, SD, I2S, RMT, ADC, DMA, USB-Serial/JTAG drivers | 91 / 2 | the kernel's HAL | Apache-2.0 | our own on the LL headers; in work, some merged |
+| TinyUSB and its wrapper | 21 / 2 | `drv_usb*.c` | MIT, Apache-2.0 | upstream 0.20.0; in work |
+| FreeRTOS, pthread, timers, heap | 36 / 12 | the OSAL and every driver above | MIT, Apache-2.0 | our scheduler (`s3-own-sched`) and heap (`heap-own`); in work |
+| NVS, partitions, C++ | 20 / 0 | WiFi set-up, PHY calibration | Apache-2.0 | nothing (WIFI-BLOB-01, approved) |
+| FatFs | 16 / 0 | `vfs_fat.c` | its own, BSD-like | upstream FatFs; in work (`idf-console-out`) |
+| C library, log, console files | 33 / 3 | everything | BSD-3, Apache-2.0 | log and console in work (`idf-console-out`); the C library, our PicoLibc as on the RP2350: next (`libc-own`) |
+| Start-up, clocks, interrupts, sleep, eFuse | 44 / 26 | reset, then every driver | Apache-2.0, MIT | interrupts and clock gates in work (`intr-own`), eFuse too (`crypto-osal`); start-up, clocks and sleep: **nobody** |
+| Flash, cache, memory mapping | 8 / 22 | `hal_flash.c`, the loader | Apache-2.0 | our own; in work (`flash-own`) |
+
+The strings of the whole image are merged into one 105 KB block, which belongs to every row. The bootloader is a separate 20.7 KB image (Apache-2.0) and stays at first. Also needed from Espressif: 119 register and LL headers (2.2 MB) and the 12 ROM linker scripts. **What nobody works on yet: start-up, clocks and sleep, most of a row of 44 KB of flash and 26 KB of RAM.**
+
+| Build tool | What we use of it | Without ESP-IDF |
+| --- | --- | --- |
+| CMake project, `idf.py`, `ldgen` | builds the kernel, places code in RAM | `_kernel_image.py`, which builds the RP2350 kernel; our own linker script |
+| Kconfig | 1087 options set; our sources read about 60, plus our own | a header written by bspgen, as on the RP2350; the supplicant needs its options there too |
+| `gen_esp32part.py` | turns bspgen's `partitions.csv` into its binary | a small function in `dbt` |
+| esptool | makes the image, flashes, resets | stays; `dbt` already installs it alone (5.2.0; ESP-IDF's is 5.7.0) |
+| Component manager | TinyUSB; esp_hosted on the Guition | nothing on the CardPuter; the Guition's two packages need pins |
+| Monitor, QEMU for Xtensa | `dbt monitor`, `dbt qemu` | both exist alone |
+| `gdbinit`, ULP tools, OpenOCD, clang | nothing | gone |
+
+| What stays | Pinned revision | Licence | Fetched alone |
+| --- | --- | --- | --- |
+| Headers, ROM scripts, start-up, bootloader, supplicant | `esp-idf` 051e4c4e (v6.1.1) | Apache-2.0, MIT, BSD-3 | 11 MB, 57 MB on disk |
+| WiFi, S3 only | `esp32-wifi-lib` ec08f0ce | Apache-2.0 | 1.2 MB, 3.5 MB on disk |
+| PHY and coexistence, S3 only | `esp-phy-lib` 20f1db05, `esp-coex-lib` c758e7b5 | Apache-2.0 | 0.5 MB, 0.9 MB on disk |
+| Xtensa compiler | `esp-15.2.0_20251204` | GPL-3.0 with GCC exception | 181 MB, 1.1 GB on disk |
+| esptool | 5.2.0 on PyPI | GPL-2.0-or-later, run as a program | under 1 MB, plus its Python packages |
+
+The first three rows were fetched for this table: 11 s, by commit, without the history. A full ESP-IDF install takes 5.8 GB on this PC.
+
+**One point differs from the direction agreed on 2026-12-25.** It named `esp-hal-3rdparty` for the headers. Its newest release branch (cf95a27f, the one NuttX pins) says 6.1.0: of the 119 headers we read, 67 are identical to 6.1.1, 48 differ and 4 are missing, and it pins another WiFi library. ESP-IDF's own repository, fetched in part, gives the exact files our boards run today.
+
+**The form of the install, for the owner to choose:**
+1. **`dbt` fetches the parts from Espressif's repositories**, by commit, as `pins.yaml` does for the RP2350's tools. Small and exact, nothing to publish; depends on those repositories staying up.
+2. **One DuneOS archive per chip**, published by us with a checksum, about 9 MB before trimming. Does not depend on upstream; we rebuild it at each change and carry the licences.
+3. **Copies or submodules in our repository.** Works offline, but RP2350 users would download Espressif's files too, which the agreed direction rules out.
+
+Recommended: form 1, with ESP-IDF's repository as the source. Form 2 can come later as a mirror. The install can wait for start-up, clocks and sleep: until they are ours, a kernel still needs ESP-IDF's own code.

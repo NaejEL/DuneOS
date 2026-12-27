@@ -28,6 +28,17 @@ def without_speed_keys(board_yaml: bytes) -> bytes:
     return _SPEED_KEYS.sub(b"", board_yaml)
 
 
+_OLD_ETH_CLOCK = re.compile(r"^#define DUNEOS_ETH_CLK_MODE +EMAC_CLK_(OUT|EXT_IN)$", re.M)
+_OLD_ETH_KCONFIG = re.compile(r"^CONFIG_ETH_(?:ENABLED|USE_ESP32_EMAC|PHY_LAN8720|RMII_CLK_OUTPUT|RMII_CLK_OUT_GPIO)=.*\n", re.M)
+
+
+def without_esp_eth(text):
+    """The base generators' Ethernet output as DuneOS's own driver reads it: the direction of the
+    50 MHz clock is a number, and ESP-IDF's driver has no options to set."""
+    text = _OLD_ETH_CLOCK.sub(lambda m: f"#define {'DUNEOS_ETH_CLK_OUT':<40} {int(m[1] == 'OUT')}", text)
+    return _OLD_ETH_KCONFIG.sub("", text)
+
+
 def mask(data):
     raw = data.encode() if isinstance(data, str) else data
     lines = _STAMP_LINE.findall(raw)
@@ -42,10 +53,12 @@ def masked_output(fname, data):
     changes ESP-IDF 6.1 made to the fragments: a Kconfig rename (the base generators emit
     the old name) and the remote radio's symbols, which they do not know: its OWE soft AP
     on a hosted radio, all of them on an ESP32-P4 without a radio. Two lines that only say
-    what 6.0 did by default go too: FatFs in PSRAM and the octal flash driver."""
+    what 6.0 did by default go too: FatFs in PSRAM and the octal flash driver. The Ethernet
+    lines are those of DuneOS's own driver."""
+    text = without_esp_eth(data if isinstance(data, str) else data.decode())
     if fname == HEADER:
-        return mask(data)
-    text = data if isinstance(data, str) else data.decode()
+        text = mask(text)
+        return text if isinstance(data, str) else text.encode()
     text = _NO_RADIO.sub("", text.replace(_OLD_MEMPROT, _NEW_MEMPROT)).replace(_HOSTED_OWE, "")
     text = _KEPT_AS_6_0.sub("", text)
     return text if isinstance(data, str) else text.encode()
