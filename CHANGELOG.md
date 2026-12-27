@@ -69,7 +69,7 @@ change ([release process](docs/dev/release.md)).
 - A task waiting for a mutex held on the other core is no longer kept waiting.
 - The Guition's USB works after a cold start.
 - A refused connection answers `ECONNREFUSED`.
-- A slow reader no longer waits for ever for the end of a connection closed behind many small segments.
+- A peer that closes its half of a connection behind many unread small segments can still be answered.
 - `wpa_cli select_network` works on a board already connected.
 - A 64-byte command line no longer waits for the next key.
 - `ledbench` and `radar` no longer reset the board; `tetris` draws on the T-Embed.
