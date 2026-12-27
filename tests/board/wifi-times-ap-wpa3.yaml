@@ -13,11 +13,6 @@ description: Offer a WPA3 test network, wait for five associations, read the tim
 steps:
   - kind: wait_prompt
     timeout: 60
-  # The log's command, dmesg, is klog in an older system image. With neither, the script stops here and not on a
-  # time that would seem to be missing.
-  - kind: run
-    command: dmesg > /dev/null 2>&1 || klog > /dev/null
-    status: 0
   # An app that is missing would only be seen as a network that never comes.
   - kind: run
     command: service --status-all > /dev/null
@@ -85,32 +80,25 @@ steps:
     expect:
       - 'state=ENABLED'
       - 'key_mgmt=SAE'
-  # The log holds two or three associations: it is read while they come.
-  - kind: run
-    command: echo > /tmp/wifi-times.joined
-    status: 0
+  # The log holds two or three associations: it is read while they come. The station's script counts them.
   - kind: repeat
     count: 8
     steps:
       - kind: sleep
         seconds: 30
       - kind: run
-        command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+        command: dmesg | grep wifi-times
         status: any
         timeout: 30
-      - kind: run
-        command: "dmesg 2>/dev/null | grep 'station joined' >> /tmp/wifi-times.joined || klog | grep 'station joined' >> /tmp/wifi-times.joined"
-        status: any
-        timeout: 30
-  # Five different times, each with the exchange this network asks for.
+  # The last ones, each with the exchange this network asks for.
   - kind: run
-    command: cat /tmp/wifi-times.joined
+    command: dmesg | grep 'station joined'
     status: 0
+    timeout: 30
     expect:
-      - 'joined in (\d+) us, WPA3[\s\S]*joined in (?!\1 )(\d+) us, WPA3[\s\S]*joined in (?!\1 |\2 )(\d+) us, WPA3[\s\S]*joined in (?!\1 |\2 |\3 )(\d+) us, WPA3[\s\S]*joined in (?!\1 |\2 |\3 |\4 )(\d+) us, WPA3'
+      - 'station joined in [0-9]+ us, WPA3: SAE was run'
+    expect_not:
+      - 'station joined in [0-9]+ us, no SAE run'
   - kind: run
     command: killall hostapd
-    status: any
-  - kind: run
-    command: rm /tmp/wifi-times.joined
     status: any

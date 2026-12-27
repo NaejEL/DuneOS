@@ -148,7 +148,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/ll_analog.c` | api, cfg, inc, isa | HAL | keep | the analog register bus, the SAR's power, the ADC units and offset codes, the S3's temperature for the PHY; on the ESP32, the S3 and the P4 |
 | `arch/xtensa_esp32s3/hal/ll_rtc_intr.c` | api, inc | HAL | keep | the RTC block's shared interrupt (ESP32, S3) and the lock of its registers |
 | `arch/xtensa_esp32s3/hal/ll_gdma.h` | cfg, inc | HAL | port | the general DMA under one set of names: `hal/gdma_ll.h` on the S3, `hal/ahb_dma_ll.h` on the P4 |
-| `arch/xtensa_esp32s3/hal/ll_gdma.c` | api, cfg, inc, isa | HAL | port | the one allocator of its channels; on the S3 it also answers for ESP-IDF's `gdma_*()` names |
+| `arch/xtensa_esp32s3/hal/ll_gdma.c` | cfg | HAL | port | the one allocator of its channels |
 | `arch/xtensa_esp32s3/hal/hal_ir.c` | cfg, inc | HAL | port | infrared and sub-GHz pulses over `ll_rmt.h`, no ESP-IDF include |
 | `arch/xtensa_esp32s3/hal/hal_ir_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf`; deleted by the next stage |
 | `arch/xtensa_esp32s3/hal/ll_rmt.c` | api, inc | HAL | port | the RMT block's owner on `hal/rmt_ll.h`: channels, clock, interrupt; the ESP32 (transmit) and the ESP32-S3 |

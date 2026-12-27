@@ -168,16 +168,15 @@ if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_U
                                    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_dwc2.c")
 endif()
 
-# The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. The ESP-IDF code still in the image (the
-# AES of WiFi and TLS) reaches it through these names; every other gdma_*() entry point is
-# sent to a __wrap_ nobody defines, so new ESP-IDF code that wants one fails the link instead of
+# The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. Every gdma_*() entry point of ESP-IDF is
+# sent to a __wrap_ nobody defines, so ESP-IDF code that wants one fails the link instead of
 # bringing a second allocator in. The comparison build keeps ESP-IDF's.
 if(IDF_TARGET STREQUAL "esp32s3" AND NOT _hal_periph_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_gdma.c")
     list(APPEND DUNEOS_ARCH_LINK_WRAPS gdma_new_ahb_channel gdma_del_channel gdma_get_group_channel_id
          gdma_connect gdma_disconnect gdma_config_transfer gdma_get_channel_alignment_constraints
-         gdma_reset gdma_start)
-    list(APPEND DUNEOS_ARCH_LINK_WRAPS gdma_stop gdma_append gdma_apply_strategy gdma_set_priority
+         gdma_reset gdma_start
+         gdma_stop gdma_append gdma_apply_strategy gdma_set_priority
          gdma_register_tx_event_callbacks gdma_register_rx_event_callbacks gdma_request_link_switch_event
          gdma_get_buffer_alignment_constraint gdma_get_free_m2m_trig_id_mask)
 endif()
@@ -421,7 +420,6 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
     esp_hal_i2s         # hal/hal_i2s.c:21 (hal/i2s_ll.h, hal/i2s_periph.h)
     esp_hal_dma         # hal/ll_gdma.h:21 (hal/gdma_ll.h)
-    esp_driver_dma      # hal/ll_gdma.c:116 (the types of the names it answers for)
     esp_partition       # hal/hal_flash.c:8
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
     esp_hal_clock       # hal/ll_gates.c:65 (hal/clk_gate_ll.h)
