@@ -40,7 +40,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 TESTS += test_bare_image
 
 # The WiFi companion
-TESTS += test_hosted_rpc test_hosted_link test_hosted
+TESTS += test_hosted_rpc test_hosted_link test_hosted test_hosted_sdio
 # The kernel without ESP-IDF
 TESTS += test_reloc_arm test_multi_heap test_boot_record
 # MEASURE-01
@@ -1756,6 +1756,11 @@ test_wifi_hosted: test_wifi_hosted.c $(HOSTED_SRC) $(wildcard $(HOSTED_DIR)/*.h)
 	    $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
 	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
 	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+
+test_hosted_sdio: test_hosted_sdio.c $(ROOT)/arch/xtensa_esp32s3/hal/hosted_sdio.c $(wildcard $(HOSTED_DIR)/*.h) \
+                  $(wildcard stubs_sdmmc/*.h stubs_sdmmc/*/*.h) $(KINC)/duneos/vfs_errno.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -Istubs_sdmmc -I$(KINC) -I$(KSRC)/drivers -I$(HOSTED_DIR) \
+	    test_hosted_sdio.c $(ROOT)/arch/xtensa_esp32s3/hal/hosted_sdio.c $(OSAL_SRC) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@

@@ -35,14 +35,13 @@ static const char *TAG = "duneos/hosted_sdio";
 #define FIRST_TRY_MS   1500u       /* what esp_hosted leaves the firmware to start */
 #define TRY_EACH_MS    100u
 #define FN_READY_MS    200u
-#define WAIT_SLICE_MS  100u
 #define COMMAND_MS     1000
 
 static sdmmc_card_t s_card;
-static bool         s_slot, s_card_up;
+static bool         s_slot;
 static void        *s_bounce;       /* for the registers, less than a cache line */
 static osal_sem_t   s_armed;
-static osal_mutex_t s_watching;     /* held while the interrupt line is watched */
+static osal_task_t  s_watch;        /* only while a card is up */
 
 /* ---- transfers ---------------------------------------------------------------------- */
 
@@ -76,17 +75,15 @@ static int data_write(void *ctx, uint32_t addr, const void *buf, size_t n)
 
 /* ---- interrupt ------------------------------------------------------------------------ */
 
-/* ESP-IDF's wait for the card's interrupt cannot be woken by anything else, so it has a task. */
+/* ESP-IDF's wait for the card's interrupt has a task, which is deleted before the card goes: nothing else
+ * ends that wait, and a limit would be an error line of ESP-IDF's each time it is reached. The task holds
+ * nothing while it waits. */
 static void watch(void *arg)
 {
     (void)arg;
     for (;;) {
         (void)osal_sem_take(s_armed, OSAL_WAIT_FOREVER);
-        osal_mutex_lock(s_watching);
-        esp_err_t err = s_card_up ? sdmmc_io_wait_int(&s_card, osal_ms_to_ticks(WAIT_SLICE_MS)) : ESP_FAIL;
-        osal_mutex_unlock(s_watching);
-        if (err == ESP_OK)              hosted_wake();
-        else if (err == ESP_ERR_TIMEOUT) (void)osal_sem_give(s_armed);
+        if (sdmmc_io_wait_int(&s_card, osal_ms_to_ticks(OSAL_WAIT_FOREVER)) == ESP_OK) hosted_wake();
     }
 }
 
@@ -96,22 +93,20 @@ static void arm(void *ctx)
     (void)osal_sem_give(s_armed);
 }
 
-static int start_once(void)
+static int watch_start(void)
 {
-    static osal_task_t task;
-    if (!s_armed) s_armed = osal_sem_create_binary();
-    if (!s_watching) s_watching = osal_mutex_create();
-    if (!s_bounce) s_bounce = osal_mem_aligned_alloc(HOSTED_BUS_ALIGN, BLOCK, OSAL_MEM_DMA);
-    if (!s_armed || !s_watching || !s_bounce) return -ENOMEM;
-    if (!task) {
-        const osal_task_config_t t = {
-            .name = "hosted_irq", .func = watch, .stack_size = 2560,
-            .priority = (uint8_t)(osal_max_priority() - 3u), .core_id = OSAL_CORE_ANY,
-        };
-        int rc = osal_task_create(&t, &task);
-        if (rc != 0) return rc;
-    }
-    return 0;
+    const osal_task_config_t t = {
+        .name = "hosted_irq", .func = watch, .stack_size = 2560,
+        .priority = (uint8_t)(osal_max_priority() - 3u), .core_id = OSAL_CORE_ANY,
+    };
+    return osal_task_create(&t, &s_watch);
+}
+
+static void watch_stop(void)
+{
+    if (s_watch) osal_task_delete(s_watch);
+    s_watch = NULL;
+    (void)osal_sem_take(s_armed, 0);
 }
 
 /* ---- reset ------------------------------------------------------------------------------ */
@@ -173,18 +168,25 @@ static int card_up(void)
     return err != ESP_OK ? CALL(err) : function_up();
 }
 
-/* What ESP-IDF says of a card that is not there yet would read as a fault at every start. */
-static const char *const k_quiet[] = { "SD_HOST", "SD_TRANS", "sdmmc_init", "sdmmc_common", "sdmmc_io", "sdmmc_sd" };
+/* What ESP-IDF says of a slot that is released and of a card that is not there yet would read as a fault.
+ * The same two as the SD card's slot: a log that keeps its levels in a short table has room for them. */
+static const char *const k_quiet[] = { "SD_HOST", "sdmmc_common" };
 #define QUIET_N (sizeof k_quiet / sizeof k_quiet[0])
 
 static int reset(void *ctx)
 {
     (void)ctx;
-    int rc = start_once();
-    if (rc != 0) return rc;
-    osal_mutex_lock(s_watching);
-    s_card_up = false;
-    rc = slot_up();         /* the lines are driven before the companion starts */
+    if (!s_armed) s_armed = osal_sem_create_binary();
+    if (!s_bounce) s_bounce = osal_mem_aligned_alloc(HOSTED_BUS_ALIGN, BLOCK, OSAL_MEM_DMA);
+    if (!s_armed || !s_bounce) return -ENOMEM;
+    watch_stop();
+
+    esp_log_level_t level[QUIET_N];
+    for (size_t i = 0; i < QUIET_N; i++) {
+        level[i] = esp_log_level_get(k_quiet[i]);
+        esp_log_level_set(k_quiet[i], ESP_LOG_NONE);
+    }
+    int rc = slot_up();     /* the lines are driven before the companion starts */
 
     const int pin = DUNEOS_WIFI_HOSTED_RESET_PIN, on = DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH;
     (void)duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT);
@@ -195,11 +197,6 @@ static int reset(void *ctx)
     (void)duneos_hal_gpio_set_level(pin, on);
 
     /* it answers as a card once its firmware runs */
-    esp_log_level_t level[QUIET_N];
-    for (size_t i = 0; i < QUIET_N; i++) {
-        level[i] = esp_log_level_get(k_quiet[i]);
-        esp_log_level_set(k_quiet[i], ESP_LOG_NONE);
-    }
     uint32_t t0 = osal_uptime_ms();
     osal_delay_ms(FIRST_TRY_MS);
     if (rc == 0) rc = card_up();
@@ -210,8 +207,7 @@ static int reset(void *ctx)
     }
     for (size_t i = 0; i < QUIET_N; i++) esp_log_level_set(k_quiet[i], level[i]);
 
-    s_card_up = rc == 0;
-    osal_mutex_unlock(s_watching);
+    if (rc == 0) rc = watch_start();
     if (rc != 0) klog_e(TAG, "the companion does not answer as a card: %d", rc);
     else klog_i(TAG, "companion ready in %u ms, %d kHz, %d lines", (unsigned)(osal_uptime_ms() - t0),
                 s_card.real_freq_khz, 1 << s_card.log_bus_width);

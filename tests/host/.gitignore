@@ -325,3 +325,4 @@ test_lwip_sys_arch
 test_hosted_rpc
 test_hosted_link
 test_hosted
+test_hosted_sdio
