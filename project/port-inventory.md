@@ -41,7 +41,6 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h` | api, inc, rtos | OSAL | keep | the ESP-IDF flavour of what `osal.h` leaves to the backend (`portMUX_TYPE`, the inline hot-path wrappers); the kernel component puts it ahead of `include/` on its path |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h` | api, cfg, inc, rtos | OSAL | keep | what the standard-API part takes from ESP-IDF: header names, stack depth in bytes, the ISR test, the abort, the core count |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/sys_backend.h` | api, inc | none | keep | the ESP-IDF names behind the kernel's few system calls: restart, free heap, memory a reset keeps, the ROM print, an error line |
-| `kernel/duneos_kernel/include/duneos/heap_map.h` | isa | none | keep | the S3 idle-RAM policy: the chip name in the plan, nothing else; header-only so a host test runs it |
 | `kernel/duneos_kernel/include/duneos/sys_backend.h` | api | none | keep | the same calls on every other platform; it keeps the `ESP_ERR_*` values the loader uses inside |
 | `kernel/duneos_kernel/include/duneos/vfs.h` | cfg | none | keep | the SD card type is ESP-IDF's there and opaque elsewhere |
 | `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
@@ -98,6 +97,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `lib/elf/elf_parse.c` | isa | none | keep | ignores `.xtensa*` sections; check what RISC-V attribute sections do |
 | `lib/elf/include/duneos/elf.h` | isa | none | keep | Xtensa and RISC-V reloc tables both present |
 | `lib/elf/include/duneos/loader_limits.h` | isa | arch-ops | extract | `DUNEOS_LOADER_MACHINE_XTENSA` becomes the arch's machine field |
+| `lib/heap/dheap_port.h` | isa | none | keep | the heap's lock: interrupts of this core masked, one atomic word; Xtensa, RISC-V and the PC |
 | `libdune/src/libdune_sys.c` | api | abi | keep | calls `sys.esp_restart` and `esp_get_free_heap_size` through the table |
 
 ## arch/
@@ -120,8 +120,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_gpio.c` | api, cfg, inc | HAL | port | GPIO register layer (`hal/gpio_ll.h`, `hal/rtc_io_ll.h`) through `ll_idf.h`, no `driver/gpio.h`; DuneOS is the one owner of the GPIO interrupt (own handler table, `ll_intr_alloc`); compiled for the S3, the ESP32 and, through `arch/riscv32`, the P4 (`SOC_GPIO_SUPPORT_PIN_HYS_FILTER`); pin ranges from `GPIO_IS_VALID_*` |
 | `arch/xtensa_esp32s3/hal/hal_gpio_idf.c` | api, inc | HAL | port | the previous GPIO-driver backend, built only by `DUNEOS_HAL_GPIO_BACKEND=idf` for the comparison; deleted by the next stage |
 | `arch/xtensa_esp32s3/hal/hal_gpio_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_GPIO_PROBE=1`): reads every pad's configuration back after boot; drives nothing; never shipped |
-| `arch/xtensa_esp32s3/hal/hal_heap.c` | api, inc | HAL | port | calibration build only: `heap_caps_walk_all` and `soc_memory_regions` give each heap region's size, free and largest block; the P4 has the same API, copy |
-| `arch/xtensa_esp32s3/hal/hal_heap_map.c` | api, cfg, inc, isa | HAL | port | the S3's idle 32 KB bank (back to the allocator, served first) and 16 KB data-cache half (a fixed /tmp chunk pool): `SOC_RESERVE_MEMORY_REGION`, `heap_caps_add_region_with_caps`, ESP-IDF 6.1.1 region rows; empty on every other chip, so the P4 and the plain ESP32 take it unchanged |
+| `arch/xtensa_esp32s3/hal/hal_heap.c` | api, inc | HAL | port | calibration build only: each heap region's size, free and largest block, and what ESP-IDF's allocator would cost for the same blocks, from `lib/heap` |
+| `arch/xtensa_esp32s3/hal/hal_heap_map.c` | api, cfg, inc, isa | HAL | port | the S3's idle RAM: checks at boot that the 32 KB bank of the heap's table serves, and tries the 16 KB data-cache half (a fixed /tmp chunk pool); empty on every other chip, so the P4 and the plain ESP32 take it unchanged |
 | `arch/xtensa_esp32s3/hal/hal_i2c.c` | api, cfg, inc | HAL | port | the I2C master on `hal/i2c_ll.h` (ADR 085, LL-5); the same file on the ESP32-P4 |
 | `arch/xtensa_esp32s3/hal/ll_i2c_xfer.h` | cfg, inc, isa | HAL | port | the transfer engine, no ESP-IDF include but the LL ones; host-tested against a register fake |
 | `arch/xtensa_esp32s3/hal/hal_i2c_idf.c` | api, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_I2C_BACKEND=idf` for the comparison; deleted by the next stage |
@@ -170,6 +170,9 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; serves reads, select and writes of the UART console file from `hal_uart.c`'s ring and writer lock while its console port is open; routes the USB-Serial-JTAG console handles to the terminal while a shell owns the port |
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
+| `platform/esp_idf/heap/CMakeLists.txt` | cfg, isa | none | keep | the component `heap`, DuneOS's in the place of ESP-IDF's: `lib/heap` with the chip's table from `arch/` |
+| `platform/esp_idf/heap/heap_caps.c` | api, cfg, inc, isa | none | keep | `heap_caps_*` as ESP-IDF's remaining components call it, on `lib/heap`; goes with the last of them |
+| `platform/esp_idf/heap/heap_start.c` | api, cfg, inc, isa | none | keep | the reservations of the linker script and of the ROM, handed with the chip's table to `lib/heap`; a chip is one more branch |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 | `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
 | `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |

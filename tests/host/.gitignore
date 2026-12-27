@@ -314,3 +314,13 @@ test_sh_restricted
 /build_hal_ll_adc/
 test_measure
 test_iio_adc
+test_heap_map_64
+test_heap_map_psram
+test_dheap
+test_dheap_debug
+test_dheap_grain8
+test_dheap_esp32
+test_dheap_esp32s3
+test_dheap_esp32s3_psram
+test_dheap_esp32p4
+test_multi_heap_dheap

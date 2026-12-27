@@ -54,7 +54,11 @@ TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 
 # NET-RAM-02
 TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
-TESTS += test_chunk_pool test_heap_map
+TESTS += test_chunk_pool test_heap_map test_heap_map_64 test_heap_map_psram
+
+# The heap of the Espressif boards: the allocator, then the memory of each chip
+HEAP_CHIPS := esp32 esp32s3 esp32s3_psram esp32p4
+TESTS += test_dheap test_dheap_debug test_dheap_grain8 $(addprefix test_dheap_,$(HEAP_CHIPS)) test_multi_heap_dheap
 
 # IDF-611-01: the log line has a console handle of its own
 TESTS += test_console_log
@@ -858,8 +862,30 @@ test_console_log: test_console_log.c $(ROOT)/platform/esp_idf/duneos_entry/conso
 	$(CC) $(CFLAGS) -I$(ROOT)/platform/esp_idf/duneos_entry test_console_log.c \
 	      $(ROOT)/platform/esp_idf/duneos_entry/console_log.c -o $@
 
-test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
-	$(CC) $(CFLAGS) -I$(KINC) test_heap_map.c -o $@
+HEAP_DIR  := $(ROOT)/lib/heap
+HEAP_INC  := -I$(HEAP_DIR)/include -I$(HEAP_DIR) -I$(KINC) -I$(ROOT)/arch/xtensa_esp32/hal -I$(ROOT)/arch/xtensa_esp32s3/hal \
+             -I$(ROOT)/arch/riscv32/hal
+HEAP_HDR  := $(wildcard $(HEAP_DIR)/include/duneos/*.h $(HEAP_DIR)/*.h $(ROOT)/arch/*/hal/heap_*.h) $(KINC)/duneos/heap_map.h
+
+test_heap_map: test_heap_map.c $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) $(HEAP_INC) -DS3_DCACHE_KB=16 -DS3_PSRAM=0 test_heap_map.c -o $@
+test_heap_map_64: test_heap_map.c $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) $(HEAP_INC) -DS3_DCACHE_KB=64 -DS3_PSRAM=0 test_heap_map.c -o $@
+test_heap_map_psram: test_heap_map.c $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) $(HEAP_INC) -DS3_DCACHE_KB=32 -DS3_PSRAM=1 test_heap_map.c -o $@
+
+test_dheap test_dheap_debug test_dheap_grain8: test_dheap.c $(HEAP_DIR)/dheap.c $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) -DDHEAP_COUNT_STEPS $(if $(findstring debug,$@),-DDHEAP_DEBUG) $(if $(findstring grain8,$@),-DDHEAP_GRAIN=8u) \
+	    $(HEAP_INC) test_dheap.c $(HEAP_DIR)/dheap.c -o $@
+
+$(addprefix test_dheap_,$(HEAP_CHIPS)): test_dheap_%: test_dheap_regions.c $(wildcard $(HEAP_DIR)/dheap*.c) $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -DDHEAP_TESTS -DCHIP_$(shell echo $* | tr a-z A-Z) $(HEAP_INC) test_dheap_regions.c \
+	    $(HEAP_DIR)/dheap.c $(HEAP_DIR)/dheap_plan.c $(HEAP_DIR)/dheap_regions.c -o $@
+
+test_multi_heap_dheap: test_multi_heap.c $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c $(HEAP_HDR) \
+                       $(ROOT)/kernel/duneos_posix/include/multi_heap.h tassert.h
+	$(CC) $(CFLAGS) -DMULTI_HEAP_DHEAP -iquote $(ROOT)/kernel/duneos_posix/include $(HEAP_INC) test_multi_heap.c \
+	    $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c -o $@
 
 test_hal_ll_pwm: test_hal_ll_pwm.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_pwm_div.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/arch/xtensa_esp32s3/hal test_hal_ll_pwm.c -o $@

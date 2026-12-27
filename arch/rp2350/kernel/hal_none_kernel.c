@@ -14,12 +14,6 @@ int hal_heap_map_pool(void **base, size_t *size)
     return -ENOTSUP;
 }
 
-uint32_t hal_heap_map_added_caps(uintptr_t start)
-{
-    (void)start;
-    return 0;
-}
-
 int hal_heap_map_report(char *buf, size_t cap)
 {
     (void)buf;
