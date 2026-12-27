@@ -314,18 +314,18 @@ Measured on 2026-12-27 from the CardPuter's map (ESP-IDF 6.1.1, WiFi in). Kiloby
 | --- | --- | --- | --- | --- |
 | WiFi and PHY: closed libraries, thin wrappers | 248 / 23 | `hal_wifi.c` | Apache-2.0 | stays; only the wrappers can go |
 | WPA: `wpa_supplicant` | 79 / 2 | the WiFi library, `hal_wifi.c` | BSD-3 | stays, pinned with the WiFi library |
-| TF-PSA-Crypto | 110 / 1 | the supplicant | Apache-2.0 | upstream (ADR 078); branch open, still empty |
-| lwIP | 74 / 2 | the kernel's network | BSD-3 | upstream (ADR 078); its link to our OS layer is in work |
+| TF-PSA-Crypto | 110 / 1 | the supplicant | Apache-2.0 | upstream (ADR 078); in work (`crypto-osal`) |
+| lwIP | 74 / 2 | the kernel's network | BSD-3 | upstream (ADR 078); in work (`lwip-upstream`) |
 | SPI, SD, I2S, RMT, ADC, DMA, USB-Serial/JTAG drivers | 91 / 2 | the kernel's HAL | Apache-2.0 | our own on the LL headers; in work, some merged |
 | TinyUSB and its wrapper | 21 / 2 | `drv_usb*.c` | MIT, Apache-2.0 | upstream 0.20.0; in work |
-| FreeRTOS, pthread, timers, heap | 36 / 12 | the OSAL and every driver above | MIT, Apache-2.0 | our scheduler and heap; in work |
+| FreeRTOS, pthread, timers, heap | 36 / 12 | the OSAL and every driver above | MIT, Apache-2.0 | our scheduler (`s3-own-sched`) and heap (`heap-own`); in work |
 | NVS, partitions, C++ | 20 / 0 | WiFi set-up, PHY calibration | Apache-2.0 | nothing (WIFI-BLOB-01, approved) |
-| FatFs | 16 / 0 | `vfs_fat.c` | its own, BSD-like | upstream FatFs; **nobody** |
-| C library, log, console files | 33 / 3 | everything | BSD-3, Apache-2.0 | our PicoLibc, as on the RP2350; **nobody** on ESP32 |
-| Start-up, clocks, interrupts, sleep, eFuse | 44 / 26 | reset, then every driver | Apache-2.0, MIT | interrupts: branch open, still empty; the rest **nobody** |
-| Flash, cache, memory mapping | 8 / 22 | `hal_flash.c`, the loader | Apache-2.0 | **nobody** |
+| FatFs | 16 / 0 | `vfs_fat.c` | its own, BSD-like | upstream FatFs; in work (`idf-console-out`) |
+| C library, log, console files | 33 / 3 | everything | BSD-3, Apache-2.0 | log and console in work (`idf-console-out`); the C library, our PicoLibc as on the RP2350: next (`libc-own`) |
+| Start-up, clocks, interrupts, sleep, eFuse | 44 / 26 | reset, then every driver | Apache-2.0, MIT | interrupts and clock gates in work (`intr-own`), eFuse too (`crypto-osal`); start-up, clocks and sleep: **nobody** |
+| Flash, cache, memory mapping | 8 / 22 | `hal_flash.c`, the loader | Apache-2.0 | our own; in work (`flash-own`) |
 
-The strings of the whole image are merged into one 105 KB block, which belongs to every row. The bootloader is a separate 20.7 KB image (Apache-2.0) and stays at first. Also needed from Espressif: 119 register and LL headers (2.2 MB) and the 12 ROM linker scripts. **The real gap is start-up plus flash and cache: 52 KB of flash, 48 KB of RAM, and nobody on most of it.**
+The strings of the whole image are merged into one 105 KB block, which belongs to every row. The bootloader is a separate 20.7 KB image (Apache-2.0) and stays at first. Also needed from Espressif: 119 register and LL headers (2.2 MB) and the 12 ROM linker scripts. **What nobody works on yet: start-up, clocks and sleep, most of a row of 44 KB of flash and 26 KB of RAM.**
 
 | Build tool | What we use of it | Without ESP-IDF |
 | --- | --- | --- |
@@ -354,4 +354,4 @@ The first three rows were fetched for this table: 11 s, by commit, without the h
 2. **One DuneOS archive per chip**, published by us with a checksum, about 9 MB before trimming. Does not depend on upstream; we rebuild it at each change and carry the licences.
 3. **Copies or submodules in our repository.** Works offline, but RP2350 users would download Espressif's files too, which the agreed direction rules out.
 
-Recommended: form 1, with ESP-IDF's repository as the source. Form 2 can come later as a mirror. The install can wait until someone takes start-up and flash: before that, a kernel still needs ESP-IDF's own code.
+Recommended: form 1, with ESP-IDF's repository as the source. Form 2 can come later as a mirror. The install can wait for start-up, clocks and sleep: until they are ours, a kernel still needs ESP-IDF's own code.
