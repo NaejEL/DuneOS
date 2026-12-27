@@ -1,6 +1,7 @@
 #include "duneos/klog_ring.h"
 #include "duneos/klog.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static uint32_t check_word(uint32_t capacity)
@@ -27,13 +28,22 @@ void klog_ring_hdr_reset(klog_ring_hdr_t *h, uint32_t capacity)
     h->capacity  = capacity;
     h->check     = check_word(capacity);
     h->write_abs = 0;
+    h->boot_abs  = 0;
+    h->prev_abs  = 0;
 }
 
 bool klog_ring_attach(const klog_ring_t *r)
 {
-    if (klog_ring_hdr_ok(r->hdr, r->capacity)) return true;
-    klog_ring_hdr_reset(r->hdr, r->capacity);
-    return false;
+    if (!klog_ring_hdr_ok(r->hdr, r->capacity)) {
+        klog_ring_hdr_reset(r->hdr, r->capacity);
+        return false;
+    }
+    /* A reset can cut a line short: closed here, the next boot's first line is its own. */
+    size_t w = r->hdr->write_abs;
+    if (w > 0 && r->data[(w - 1) % r->capacity] != '\n') klog_ring_put(r, '\n');
+    r->hdr->prev_abs = r->hdr->boot_abs;
+    r->hdr->boot_abs = r->hdr->write_abs;
+    return true;
 }
 
 void klog_ring_put(const klog_ring_t *r, char c)
@@ -77,6 +87,110 @@ size_t klog_ring_copy(const klog_ring_t *r, size_t *abs_pos, char *buf,
     if (first < n) memcpy(buf + first, r->data, n - first);
     *abs_pos += n;
     return n;
+}
+
+void klog_head_parse(const char *line, size_t n, klog_head_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    out->level = 'I';
+    if (n < 5 || line[0] != '[' || line[2] != ']') return;
+
+    size_t   i  = 3;
+    uint64_t ms = 0;
+    while (i < n && line[i] >= '0' && line[i] <= '9') ms = ms * 10 + (uint64_t)(line[i++] - '0');
+    if (i == 3 || i >= n || line[i] != '[') return;
+    const char *close = memchr(line + i, ']', n - i);
+    if (!close || close + 1 >= line + n || close[1] != ' ') return;
+
+    out->level   = line[1];
+    out->timed   = true;
+    out->ms      = ms;
+    out->tag     = (uint16_t)(i + 1);
+    out->tag_len = (uint16_t)(close - (line + i + 1));
+    out->text    = (uint16_t)(close + 2 - line);
+}
+
+static char at(const klog_ring_t *r, size_t pos)
+{
+    return r->data[pos % r->capacity];
+}
+
+/* A head is "[L]", up to 20 digits, "[tag] ": a longer tag only loses the line's time. */
+#define HEAD_MAX 72
+
+static size_t read_head(const klog_ring_t *r, size_t pos, size_t end, char *buf, klog_head_t *h)
+{
+    size_t n = 0;
+    while (n < HEAD_MAX && pos + n < end && at(r, pos + n) != '\n') {
+        buf[n] = at(r, pos + n);
+        n++;
+    }
+    klog_head_parse(buf, n, h);
+    return n;
+}
+
+uint64_t klog_ring_line_ms(const klog_ring_t *r, size_t pos, size_t floor)
+{
+    size_t end = klog_ring_pos_write(r);
+    char   buf[HEAD_MAX];
+    for (;;) {
+        klog_head_t h;
+        read_head(r, pos, end, buf, &h);
+        if (h.timed) return h.ms;
+        if (pos <= floor) return 0;
+        pos--;                                  /* the newline of the line before */
+        while (pos > floor && at(r, pos - 1) != '\n') pos--;
+    }
+}
+
+bool klog_ring_is_line_start(const klog_ring_t *r, size_t pos)
+{
+    return pos == 0 || (pos > klog_ring_pos_oldest(r) && at(r, pos - 1) == '\n');
+}
+
+size_t klog_ring_line_start(const klog_ring_t *r, size_t pos, size_t end)
+{
+    size_t oldest = klog_ring_pos_oldest(r);
+    if (pos < oldest) pos = oldest;
+    if (klog_ring_is_line_start(r, pos)) return pos;
+    while (pos < end && at(r, pos) != '\n') pos++;
+    return pos < end ? pos + 1 : end;
+}
+
+bool klog_ring_prev(const klog_ring_t *r, size_t *start, size_t *end)
+{
+    *end   = r->hdr->boot_abs;
+    *start = klog_ring_line_start(r, r->hdr->prev_abs, *end);
+    return *start < *end;
+}
+
+size_t klog_ring_prev_piece(const klog_ring_t *r, uint32_t *cursor, char *buf, size_t n)
+{
+    size_t start, end;
+    if (!klog_ring_prev(r, &start, &end)) return 0;
+    size_t pos = *cursor;
+    if (pos < start) pos = start;               /* this boot has overwritten the rest */
+    if (pos >= end) return 0;
+
+    size_t o = 0;
+    if (pos == start || at(r, pos - 1) == '\n') {
+        char        head[HEAD_MAX];
+        klog_head_t h;
+        read_head(r, pos, end, head, &h);
+        uint64_t ms = h.timed ? h.ms : klog_ring_line_ms(r, pos, start);
+        o = (size_t)snprintf(buf, n, "[%5lu.%03u000] ", (unsigned long)(ms / 1000u),
+                             (unsigned)(ms % 1000u));
+        if (h.tag_len) o += (size_t)snprintf(buf + o, n - o, "%.*s: ", h.tag_len < 32 ? h.tag_len : 32,
+                                             head + h.tag);
+        pos += h.text;
+    }
+    while (o < n && pos < end) {
+        char c = at(r, pos++);
+        buf[o++] = c;
+        if (c == '\n') break;
+    }
+    *cursor = (uint32_t)pos;
+    return o;
 }
 
 static char level_of(int n)

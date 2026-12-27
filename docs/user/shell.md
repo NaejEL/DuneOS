@@ -75,14 +75,15 @@ Press **Ctrl-C**. The prompt comes back, with `^C` shown once and status `130` i
 
 On a serial console (`uart_shell`, `jtag_shell`) the system itself takes the key from the line, so it stops
 the running command whatever it is doing: a program waiting for input (`cat` with no file), `sleep`, a pipeline
-(`cat | wc`), a `while` loop. The command and the list, loop or script it was part of end together. A job started
+(`cat | wc`), a `while` loop. The command and the list, loop or script it was part of end together, also when the
+key comes between two commands or while a program is being loaded. A job started
 with `&` goes on, and what you type while a command runs waits for the next prompt.
 
 A command normally stops at once, and after one second at the latest. A program that catches `SIGINT` or
 `SIGTERM` runs its handler first, but if it does not stop within that second it is ended anyway.
 
 Ctrl-C does nothing in `g_shell`. In the USB and telnet shells it stops a command that is printing or waiting
-for time. A command there never waits for typed input: a program that reads its input (`cat` with no file) gets
+for time, and a loop of short commands within about a second. A command there never waits for typed input: a program that reads its input (`cat` with no file) gets
 end of file at once and ends by itself. From another shell, stop a command that Ctrl-C does not reach:
 
 ```text
@@ -182,6 +183,9 @@ $ echo $?
 | `126` | The app could not start |
 | `127` | No command has this name |
 | `130` | You pressed Ctrl-C |
+| `132`, `136`, `139` | It crashed: a bad instruction, a division by zero, a bad memory access or a full stack |
+| `134` | It gave up on an error of its own (`abort`, a failed `assert`) |
+| `137` | It was stopped with `kill -9`, or because it no longer answered |
 | `143` | It was stopped with `kill`, `killall` or `service` |
 
 `grep` also returns `1` when nothing matches. An app of your own can return any number.

@@ -164,9 +164,9 @@ steps:
     command: 'false; exit'
     timeout: 6
   - kind: klog
-    this_boot: true        # only the lines after the last previous-boot marker
+    previous: true         # the log of the boot before this one, instead of this boot's
     save: klog-after.txt   # written next to --log (or the working directory)
-    alerts: none           # fail on an alert word after the last marker
+    alerts: none           # fail on an alert word
     alerts_pattern: 'foo'  # replaces the default pattern
   - kind: sleep
     seconds: 2

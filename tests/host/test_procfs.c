@@ -107,11 +107,13 @@ static void test_netmem_keys(void)
 static void test_mounts(void)
 {
     char buf[64];
-    CHECK(procfmt_mounts("/sd", "fatfs", buf, sizeof(buf)) > 0);
-    CHECK_STR(buf, "vfat /sd vfat rw 0 0\n");
-    CHECK(procfmt_mounts("/", "littlefs", buf, sizeof(buf)) > 0);
-    CHECK_STR(buf, "littlefs / littlefs rw 0 0\n");
-    CHECK(procfmt_mounts("/tmp", "tmpfs", buf, sizeof(buf)) > 0);
+    CHECK(procfmt_mounts("/dev/mmcblk0p1", "/sd", "fatfs", buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "/dev/mmcblk0p1 /sd vfat rw 0 0\n");
+    CHECK(procfmt_mounts("/dev/mtdblock3", "/", "littlefs", buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "/dev/mtdblock3 / littlefs rw 0 0\n");
+    CHECK(procfmt_mtd(3, 0x190000, "sysbin", buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, "mtd3: 00190000 00001000 \"sysbin\"\n");
+    CHECK(procfmt_mounts(NULL, "/tmp", "tmpfs", buf, sizeof(buf)) > 0);
     CHECK_STR(buf, "tmpfs /tmp tmpfs rw 0 0\n");
 }
 

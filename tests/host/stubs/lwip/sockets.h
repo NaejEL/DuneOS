@@ -4,6 +4,10 @@
 #include <poll.h>
 #include <stdint.h>
 #include <sys/socket.h>
+
+#ifndef FIONREAD
+#define FIONREAD 0x4004667fUL
+#endif
 #include <sys/types.h>
 
 int     lwip_socket(int domain, int type, int protocol);

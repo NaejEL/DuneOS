@@ -20,10 +20,8 @@
  * usb.msc replaces it with the raw-sector exposure below and is exclusive.
  *
  * MSC lifecycle:
- *   The storage stays in MOUNT_USB mode for good: vfs.c owns the one FAT mount of
- *   /sd, and switching to MOUNT_APP would register a second one on the same
- *   path. From the host's first sector transfer until the bus is
- *   unconfigured, device-side SD commands are refused instead
+ *   vfs.c keeps its FAT mount of /sd. From the host's first sector transfer until
+ *   the bus is unconfigured, device-side SD commands are refused
  *   (duneos_vfs_sd_set_host_probe).
  */
 
@@ -40,11 +38,6 @@
 
 #include "tinyusb.h"
 #include "tinyusb_default_config.h"
-
-#ifdef CONFIG_DUNEOS_DRV_USB_MSC
-#include "tinyusb_msc.h"
-#include "sdmmc_cmd.h"
-#endif
 
 #ifdef CONFIG_DUNEOS_DRV_USB_MTP
 #include "drv_usb_mtp_priv.h"
@@ -223,23 +216,10 @@ static const uint8_t s_config_desc[] = {
 #endif /* class combinations */
 
 /* -------------------------------------------------------------------------
- * MSC storage handle
+ * MSC ownership of the medium
  * ---------------------------------------------------------------------- */
 
 #ifdef CONFIG_DUNEOS_DRV_USB_MSC
-static tinyusb_msc_storage_handle_t s_msc_hdl = NULL;
-
-static void msc_mount_changed_cb(tinyusb_msc_storage_handle_t hdl,
-                                  tinyusb_msc_event_t *event,
-                                  void *arg)
-{
-    (void)hdl; (void)arg;
-    if (event->mount_point == TINYUSB_MSC_STORAGE_MOUNT_APP)
-        klog_i(TAG, "MSC: SD remounted to /sd (host ejected)");
-    else
-        klog_i(TAG, "MSC: SD exposed to USB host — /sd unmounted");
-}
-
 static duneos_msc_host_t   s_host;
 static volatile bool       s_storage_ready;
 
@@ -471,22 +451,6 @@ void drv_usb_preinit(void)
     uint8_t mac[6];
     if (esp_efuse_mac_get_default(mac) == ESP_OK) mtp_usb_serial_from_mac(mac, s_serial);
 
-#ifdef CONFIG_DUNEOS_DRV_USB_MSC
-    /* Install MSC driver before tinyusb_driver_install.  No storage instance
-     * yet — SCSI returns "no media" until drv_usb_register() supplies the
-     * SD card handle after the SD is mounted. */
-    tinyusb_msc_driver_config_t drv_cfg = {
-        .user_flags.auto_mount_off = 1,
-        .callback     = msc_mount_changed_cb,
-        .callback_arg = NULL,
-    };
-    err = tinyusb_msc_install_driver(&drv_cfg);
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        /* klog may or may not reach the host here; logged anyway for UART mode */
-        klog_e(TAG, "MSC driver install failed: %s", esp_err_to_name(err));
-    }
-#endif
-
 #if defined(CONFIG_DUNEOS_DRV_USB_CDC) && !defined(CONFIG_ESP_CONSOLE_USB_CDC)
     /* Ring buffer + semaphore for /dev/ttyGS0 — only when DuneOS owns CDC I/O.
      * Skipped when the ESP console subsystem owns CDC (console mode). */
@@ -583,27 +547,16 @@ void drv_usb_register(void)
         return;
     }
 
-    sdmmc_card_t *card = duneos_vfs_get_sd_card();
-    if (!card) {
+    if (!duneos_vfs_get_sd_card()) {
         klog_w(TAG, "USB MSC enabled but SD card not mounted — MSC unavailable");
         return;
     }
 
-    /* MOUNT_USB: serve raw sectors to the host; vfs.c already owns /sd
-     * (vfs_fat.c) and we must not attempt to mount it a second time. */
-    tinyusb_msc_storage_config_t msc_cfg = {
-        .mount_point       = TINYUSB_MSC_STORAGE_MOUNT_USB,
-        .medium.card       = card,
-        .fat_fs.base_path  = "/sd",
-    };
-    esp_err_t err = tinyusb_msc_new_storage_sdmmc(&msc_cfg, &s_msc_hdl);
-    if (err != ESP_OK)
-        klog_e(TAG, "MSC storage init failed: %s", esp_err_to_name(err));
-    else {
-        s_storage_ready = true;
-        duneos_vfs_sd_set_host_probe(host_has_the_medium);
-        klog_i(TAG, "USB MSC: SD card storage registered (raw sector mode)");
-    }
+    /* The host reads and writes raw sectors; /sd stays mounted here (vfs.c). Until now
+     * drv_usb_msc_io.c answered "no medium". */
+    s_storage_ready = true;
+    duneos_vfs_sd_set_host_probe(host_has_the_medium);
+    klog_i(TAG, "USB MSC: SD card registered (raw sector mode)");
 #endif
 }
 
