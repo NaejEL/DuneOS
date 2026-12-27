@@ -24,7 +24,7 @@ REQUIRED = (
 )
 # In internal RAM too, but they also call code in flash, before the caches go off and after they are back.
 AROUND = ("__wrap_spi_flash_disable_interrupts_caches_and_other_cpu",
-          "__wrap_spi_flash_enable_interrupts_caches_and_other_cpu")
+          "__wrap_spi_flash_enable_interrupts_caches_and_other_cpu", "rtos_flash_stop", "rtos_flash_start")
 ROOTS = tuple(name for name in REQUIRED if name != "dsched_switch") + (
     "tick_hook",
     "vTaskGenericNotifyGiveFromISR", "xPortInIsrContext",

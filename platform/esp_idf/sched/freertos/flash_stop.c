@@ -9,6 +9,7 @@
 #include "flash_ask.h"
 
 #include "dsched_xtensa.h"
+#include "duneos/rtos_flash.h"
 
 #include "esp_cpu.h"
 #include "esp_intr_alloc.h"
@@ -96,19 +97,18 @@ static bool one_task(void)
 
 /* A task killed in the middle must not take the lock with it. A stop takes effect at a switch, and none happens on this
  * core from the lock to the unlock. */
-static void __attribute__((noinline)) stop_others(void)
+static bool __attribute__((noinline)) stop_others(void)
 {
     if (one_task()) {
-        return;
+        return true;
     }
-    /* Interrupts stay on here, on both cores, whatever the wait. ESP-IDF's function returns nothing: a write with the
-     * other core still reading the flash is not an answer, so a lost core ends in a panic that says so. */
+    /* Interrupts stay on here, on both cores, whatever the wait. */
     uint32_t spent = 0u, ask = flash_ask_next(0u, 0u);
     for (;;) {
         dsched_xtensa_hold();
         if (dsched_mutex_lock(&s_lock, 0) == 0) {
             if (park_other(xPortGetCoreID(), ask)) {
-                break;
+                return true;
             }
             dsched_mutex_unlock(&s_lock);
             spent += ask;               /* not the time another task holds the flash: that core is at work */
@@ -116,7 +116,7 @@ static void __attribute__((noinline)) stop_others(void)
         }
         dsched_xtensa_release();
         if (ask == 0u) {
-            esp_system_abort("flash: the other core does not answer");
+            return false;
         }
         dsched_sleep_us(RETRY_US);
     }
@@ -132,16 +132,32 @@ static void __attribute__((noinline)) let_others(void)
 
 /* These two are entered or left with the caches off, so they are in internal RAM; what they call beside the caches is
  * not, and runs with them on. */
+bool IRAM_ATTR rtos_flash_stop(void)
+{
+    if (!stop_others()) {
+        return false;
+    }
+    caches_off(xPortGetCoreID());
+    return true;
+}
+
+void IRAM_ATTR rtos_flash_start(void)
+{
+    caches_back(xPortGetCoreID());
+    let_others();
+}
+
+/* A write under a core that still reads the flash is not an answer. */
 void IRAM_ATTR __wrap_spi_flash_disable_interrupts_caches_and_other_cpu(void)
 {
-    stop_others();
-    caches_off(xPortGetCoreID());
+    if (!rtos_flash_stop()) {
+        esp_system_abort("flash: the other core does not answer");
+    }
 }
 
 void IRAM_ATTR __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(void)
 {
-    caches_back(xPortGetCoreID());
-    let_others();
+    rtos_flash_start();
 }
 
 /* --- The other core stopped for a sleep --------------------------------------------------------- *
