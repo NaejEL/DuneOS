@@ -1,5 +1,5 @@
 /* chip_state.c — a probe build (DUNEOS_SCHED_TRIAL_REGS): what the first C code of the chip left in its registers, to
- * compare DuneOS's with ESP-IDF's on a board. Taken as start_cpu0() begins, printed once the log can be read. */
+ * compare DuneOS's with ESP-IDF's on a board. Taken as rtos_start_core() begins, printed once the log can be read. */
 #include "rtos_internal.h"
 
 #include "duneos/klog.h"

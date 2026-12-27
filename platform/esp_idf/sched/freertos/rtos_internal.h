@@ -43,8 +43,8 @@ void rtos_ready(void);
 void rtos_vectors_start(void);
 
 /* start.c, on each core, once the chip is set up: neither returns. */
-void start_cpu0(void);
-void start_cpu_other_cores(void);
+void rtos_start_core(void);
+void rtos_start_other_core(void);
 
 /* A probe build, chip_state.c. */
 void chip_state_take(void);

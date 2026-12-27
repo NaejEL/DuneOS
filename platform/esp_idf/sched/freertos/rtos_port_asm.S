@@ -94,6 +94,12 @@ save:
     addx2   a0, a5, a0
     .endm
 
+/* What ESP-IDF's panic code writes in the place of an address that holds no code, to end a backtrace. */
+    .align  4
+    .global __wrap__invalid_pc_placeholder
+__wrap__invalid_pc_placeholder:
+    entry   a1, 16
+
 /* Never returns: panicHandler() restarts the chip. */
     .align  4
 panic:

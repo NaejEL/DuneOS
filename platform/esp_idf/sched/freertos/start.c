@@ -26,6 +26,7 @@
 #include "hal/wdt_hal.h"
 #include "soc/interrupts.h"
 #include "soc/rtc.h"
+#include "soc/rtc_cntl_reg.h"
 #if CONFIG_SPIRAM
 #include "esp_private/esp_psram_extram.h"
 #include "esp_private/esp_psram_mspi.h"
@@ -39,7 +40,6 @@ void esp_libc_init_global_stdio(const char *console);
 esp_err_t esp_vfs_null_register(void);
 esp_err_t esp_stdio_register(void);
 void esp_apb_backup_dma_lock_init(void);
-void esp_deep_sleep_wakeup_io_reset(void);
 int32_t psa_crypto_init(void) __attribute__((weak));      /* where the radio is */
 
 extern volatile unsigned port_xSchedulerRunning[], port_uxCoreStartupDone[];
@@ -72,7 +72,10 @@ static void flash_start(void)
 static void sleep_pads_start(void)
 {
     if (esp_reset_reason() == ESP_RST_DEEPSLEEP && (rtc_cntl_ll_get_wakeup_enable() & (RTC_GPIO_TRIG_EN | RTC_EXT0_TRIG_EN | RTC_EXT1_TRIG_EN)) != 0u) {
-        esp_deep_sleep_wakeup_io_reset();
+        /* Bit n is GPIO n in both. The choice goes first: the wake status is then that of the pad that woke the chip. */
+        const uint32_t pads = REG_GET_FIELD(RTC_CNTL_EXT_WAKEUP1_REG, RTC_CNTL_EXT_WAKEUP1_SEL);
+        REG_SET_FIELD(RTC_CNTL_EXT_WAKEUP1_REG, RTC_CNTL_EXT_WAKEUP1_SEL, 0);
+        REG_CLR_BIT(RTC_CNTL_PAD_HOLD_REG, pads);
     }
     esp_sleep_config_gpio_isolate();
     esp_sleep_enable_gpio_switch(true);
@@ -125,7 +128,7 @@ static void main_task(void *arg)
 static volatile bool s_core1_go;
 
 /* Core 0. The other one waits below, without reading the flash. */
-void start_cpu0(void)
+void rtos_start_core(void)
 {
 #ifdef DUNEOS_SCHED_TRIAL_REGS
     chip_state_take();
@@ -169,7 +172,7 @@ void start_cpu0(void)
 }
 
 /* Core 1. In internal RAM until core 0 has done with the flash. */
-void IRAM_ATTR start_cpu_other_cores(void)
+void IRAM_ATTR rtos_start_other_core(void)
 {
     while (!s_core1_go || port_xSchedulerRunning[0] == 0u) {
     }
@@ -179,3 +182,16 @@ void IRAM_ATTR start_cpu_other_cores(void)
     core_interrupts();
     rtos_start_core1();
 }
+
+#if !DUNEOS_OWN_CHIP_START
+/* The names cpu_start.c calls, weak in ESP-IDF. */
+void start_cpu0(void)
+{
+    rtos_start_core();
+}
+
+void IRAM_ATTR start_cpu_other_cores(void)
+{
+    rtos_start_other_core();
+}
+#endif

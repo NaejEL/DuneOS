@@ -106,6 +106,3 @@ callers:
   libwpa_supplicant.a:
     replaced_by: "vTaskDelay in eloop: the supplicant's own OS layer on DuneOS's OSAL"
     calls: [vTaskDelay]
-  libxtensa.a:
-    replaced_by: "the vectors and exception entry of arch/xtensa_lx7 alone"
-    calls: [_frxt_coproc_exc_hook, _frxt_int_enter, _frxt_int_exit, _frxt_task_coproc_state]

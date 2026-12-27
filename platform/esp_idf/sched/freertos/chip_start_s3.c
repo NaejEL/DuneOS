@@ -47,8 +47,8 @@ extern uint8_t _instruction_reserved_start, _instruction_reserved_end, _rodata_r
 void rom_config_instruction_cache_mode(uint32_t size, uint8_t ways, uint8_t line);
 void rom_config_data_cache_mode(uint32_t size, uint8_t ways, uint8_t line);
 
-/* ESP-IDF's clock keeping reads it: the RTC time of this start. */
-uint64_t g_startup_time;
+/* ESP-IDF's clock keeping reads it as g_startup_time: the RTC time of this start. */
+uint64_t __wrap_g_startup_time;
 
 static volatile bool s_core1_up;
 
@@ -104,7 +104,7 @@ static void IRAM_ATTR __attribute__((noinline)) flash_timing_start(void)
     mspi_timing_flash_tuning();
 }
 
-void IRAM_ATTR call_start_cpu1(void)
+void IRAM_ATTR rtos_chip_start1(void)
 {
     rtos_vectors_start();
     tls_start(1);
@@ -117,7 +117,7 @@ void IRAM_ATTR call_start_cpu1(void)
     sources_off();
     esp_cache_err_int_init();
     s_core1_up = true;
-    start_cpu_other_cores();
+    rtos_start_other_core();
 }
 
 static void core1_start(void)
@@ -125,11 +125,11 @@ static void core1_start(void)
     esp_cpu_unstall(1);
     cpu_utility_ll_enable_clock_and_reset_app_cpu();
     cpu_utility_ll_enable_clock_and_reset_app_cpu_int_matrix();
-    ets_set_appcpu_boot_addr((uint32_t)call_start_cpu1);
+    ets_set_appcpu_boot_addr((uint32_t)rtos_chip_start1);
 }
 
 /* The entry of the image. */
-void IRAM_ATTR call_start_cpu0(void)
+void IRAM_ATTR rtos_chip_start0(void)
 {
     memset(&_bss_start, 0, (size_t)(&_bss_end - &_bss_start));
     if (esp_rom_get_reset_reason(0) != RESET_REASON_CORE_DEEP_SLEEP) {
@@ -159,13 +159,13 @@ void IRAM_ATTR call_start_cpu0(void)
     esp_clk_tree_initialize();
     esp_clk_init();
     esp_perip_clk_init();
-    g_startup_time = esp_rtc_get_time_us();
+    __wrap_g_startup_time = esp_rtc_get_time_us();
     sources_off();
     esp_cache_err_int_init();
     while (!s_core1_up) {
         esp_rom_delay_us(100);
     }
-    start_cpu0();
+    rtos_start_core();
 }
 
 #endif

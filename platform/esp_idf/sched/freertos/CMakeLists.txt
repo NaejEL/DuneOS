@@ -70,9 +70,19 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_CHAIN)
 # DUNEOS_IDF_CHIP_START in the environment of the configure.
 if(CONFIG_SPIRAM OR DEFINED ENV{DUNEOS_IDF_CHIP_START})
     target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_OWN_CHIP_START=0)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-u rtos_start_core")
 else()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_OWN_CHIP_START=1)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,-e,rtos_chip_start0" "-Wl,--wrap=g_startup_time")
 endif()
+# ESP-IDF forces its level 4 handler into every image, and with it the vectors that call FreeRTOS.
+function(duneos_drop_idf_level4)
+    idf_component_get_property(_lib esp_system COMPONENT_LIB)
+    get_property(_links TARGET ${_lib} PROPERTY INTERFACE_LINK_LIBRARIES)
+    list(REMOVE_ITEM _links "-u ld_include_highint_hdl")
+    set_property(TARGET ${_lib} PROPERTY INTERFACE_LINK_LIBRARIES "${_links}")
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL duneos_drop_idf_level4)
 # DUNEOS_SCHED_TRIAL_FAULT=1 or 2 in the environment of the configure: the image loses its scheduler on purpose, to see
 # the chip come back (boot_guard_s3.c). `dbt release` never builds this variant.
 if(DEFINED ENV{DUNEOS_SCHED_TRIAL_FAULT})
@@ -90,7 +100,7 @@ target_compile_options(${COMPONENT_LIB} PRIVATE "-Os")
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-u app_main")
 foreach(_sym esp_intr_alloc esp_intr_alloc_bind esp_intr_alloc_intrstatus esp_intr_alloc_intrstatus_bind
              esp_intr_alloc_info
-             esp_panic_handler panic_print_registers panic_soc_fill_info
+             esp_panic_handler panic_print_registers panic_soc_fill_info _invalid_pc_placeholder
              esp_ipc_isr_stall_other_cpu esp_ipc_isr_stall_other_cpu_safe esp_ipc_isr_release_other_cpu
              esp_ipc_isr_stall_pause esp_ipc_isr_stall_resume esp_ipc_isr_stall_abort
              esp_register_freertos_tick_hook esp_register_freertos_tick_hook_for_cpu
