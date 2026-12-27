@@ -68,8 +68,24 @@ int duneos_tty_jtag_read(void *b, size_t n) { (void)b; (void)n; g_jtag_reads++; 
 int duneos_tty_jtag_ioctl(int c, void *a) { (void)c; (void)a; g_jtag_ioctls++; return g_jtag_owned ? 0 : -ENXIO; }
 int duneos_tty_jtag_wait(uint32_t ms) { (void)ms; g_jtag_waits++; return g_jtag_owned ? 1 : -ENXIO; }
 
+/* The USB Serial/JTAG port: silent for g_usj_idle looks, then one line typed on it. */
+static bool g_usj_open;
+static int  g_usj_idle, g_usj_writes;
+int  duneos_hal_usj_open(void) { return 0; }
+bool duneos_hal_usj_is_open(void) { return g_usj_open; }
+bool duneos_hal_usj_readable(void) { return g_usj_open && g_usj_idle-- <= 0; }
+int  duneos_hal_usj_take(void *b, size_t n) { (void)n; memcpy(b, "ls\r", 3); return 3; }
+int  duneos_hal_usj_write(const void *b, size_t n)
+{
+    (void)b;
+    if (!g_usj_open) return -ENODEV;
+    g_usj_writes++;
+    return (int)n;
+}
+
 static void reset(void)
 {
+    g_usj_idle = g_usj_writes = 0;
     g_jtag_reads = g_jtag_ioctls = g_jtag_waits = 0;
     g_real_reads = g_real_writes = g_real_selects = g_hal_reads = g_hal_writes = 0;
     g_wait_calls = 0;
@@ -228,11 +244,73 @@ static void test_the_jtag_port(void)
     g_jtag_owned = 0;
 }
 
+/* The kernel opened the port, no shell claimed it. */
+static void test_the_open_port_serves_its_files(const char *path)
+{
+    reset();
+    int j = s_console_backend.open(NULL, path, O_RDWR, 0);
+    char b[8];
+    CHECK_INT(s_console_backend.write(NULL, j, "x", 1), 1);
+    CHECK_INT(g_real_writes, 1);
+
+    g_usj_open = true;
+    CHECK_INT(s_console_backend.write(NULL, j, "abc", 3), 3);
+    CHECK_INT(g_usj_writes, 1);
+    g_usj_idle = 3;
+    CHECK_INT(s_console_backend.read(NULL, j, b, sizeof b), 3);
+    CHECK(memcmp(b, "ls\n", 3) == 0);
+    CHECK_INT(s_console_backend.read(NULL, j, b, 0), 0);
+    g_flags = O_NONBLOCK;
+    g_usj_idle = 1;
+    CHECK_INT(s_console_backend.read(NULL, j, b, sizeof b), -EAGAIN);
+
+    fd_set r;
+    struct timeval tv = { 0, 20000 };
+    FD_ZERO(&r);
+    FD_SET(j, &r);
+    g_usj_idle = 2;
+    CHECK_INT(s_console_backend.select(NULL, j + 1, &r, NULL, NULL, &tv), 1);
+    CHECK(FD_ISSET(j, &r));
+    g_usj_idle = 1000;
+    CHECK_INT(s_console_backend.select(NULL, j + 1, &r, NULL, NULL, &tv), 0);
+    CHECK(!FD_ISSET(j, &r));
+    CHECK_INT(g_real_reads + g_real_selects, 0);
+    CHECK_INT(g_real_writes, 1);
+
+    s_console_backend.close(NULL, j);
+    s_console_backend.write(NULL, j, "x", 1);
+    CHECK_INT(g_usj_writes, 1);
+    g_usj_open = false;
+}
+
+/* /dev/console ends on the port on a board whose console it is, and nowhere else. */
+static void test_the_console_file(void)
+{
+    reset();
+    int c = s_console_backend.open(NULL, "/dev/console", O_WRONLY, 0);
+    g_usj_open = true;
+    CHECK_INT(s_console_backend.write(NULL, c, "abc", 3), 3);
+    CHECK_INT(g_usj_writes, DUNEOS_CONSOLE_IS_USJ);
+    s_console_backend.close(NULL, c);
+    s_console_backend.write(NULL, c, "x", 1);
+    CHECK_INT(g_usj_writes, DUNEOS_CONSOLE_IS_USJ);
+    g_usj_open = false;
+}
+
 int main(void)
 {
     test_the_jtag_port();
+    test_the_open_port_serves_its_files("/dev/secondary");
+    test_the_open_port_serves_its_files("/dev/usbserjtag");
+    test_the_console_file();
+#if !DUNEOS_CONSOLE_IS_USJ
     test_the_handle_table();
     test_reads_and_writes_go_to_the_hal();
     test_select();
+#else
+    (void)test_the_handle_table;
+    (void)test_reads_and_writes_go_to_the_hal;
+    (void)test_select;
+#endif
     return t_report("test_vfs_esp_console");
 }

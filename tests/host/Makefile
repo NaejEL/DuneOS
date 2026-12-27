@@ -462,7 +462,7 @@ KSRC := $(ROOT)/kernel/duneos_kernel/src
 KINC := $(ROOT)/kernel/duneos_kernel/include
 
 # CAT-CTRLC-01: the line discipline's pure unit and the terminal session over it
-TESTS += test_n_tty test_tty_session test_tty_jtag
+TESTS += test_n_tty test_tty_session test_tty_jtag test_hal_usj test_vfs_esp_console_usj
 
 test_n_tty: test_n_tty.c $(KSRC)/tty/n_tty.c $(KINC)/duneos/n_tty.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) -DN_TTY_SRC='"$(KSRC)/tty/n_tty.c"' -DN_TTY_HDR='"$(KINC)/duneos/n_tty.h"' \
@@ -491,7 +491,7 @@ test_hal_usj: test_hal_usj.c $(USJ) $(KINC)/duneos/hal_usj.h $(KSRC)/osal_pthrea
 	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -Istubs_usj -I$(KINC) test_hal_usj.c usj_stage/hal_usj.c $(KSRC)/osal_pthread.c -o $@
 
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_n_tty test_tty_session test_tty_jtag test_hal_usj
+all: test_n_tty test_tty_session test_tty_jtag test_hal_usj test_vfs_esp_console_usj
 
 SH_DIR := $(ROOT)/apps/system/bin/sh
 
@@ -917,10 +917,10 @@ test_hal_ll_pad: test_hal_ll_pad.c $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/
 
 # The console passthrough of the ESP-IDF platform entry, #included as shipped over fakes of the
 # libc originals and of the HAL's console calls (stubs_vfs_esp/ stands in for sdkconfig.h, reent.h).
-test_vfs_esp_console: test_vfs_esp_console.c $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.c \
-                      $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.h $(KINC)/duneos/hal_uart.h \
+test_vfs_esp_console test_vfs_esp_console_usj: test_vfs_esp_console.c $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.c \
+                      $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.h $(KINC)/duneos/hal_uart.h $(KINC)/duneos/hal_usj.h \
                       $(wildcard stubs_vfs_esp/*.h) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Istubs_vfs_esp -I$(ROOT)/platform/esp_idf/duneos_entry \
+	$(CC) $(CFLAGS) $(if $(filter %_usj,$@),-DTEST_CONSOLE_IS_USJ) -D_DEFAULT_SOURCE -Istubs_vfs_esp -I$(ROOT)/platform/esp_idf/duneos_entry \
 	    -I$(KINC) test_vfs_esp_console.c -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for

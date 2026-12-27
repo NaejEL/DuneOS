@@ -317,4 +317,5 @@ test_sh_restricted
 test_measure
 test_iio_adc
 test_hal_usj
+test_vfs_esp_console_usj
 usj_stage/
