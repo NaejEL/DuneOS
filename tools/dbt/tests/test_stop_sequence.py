@@ -32,14 +32,14 @@ def app_stop_is_checked_twice_and_resumed(text):
     end = body.index("osal_task_delete(msg.task);", start)
     seg = body[start:end]
     return bool(re.search(
-        r"osal_task_suspend\(msg\.task\);\s*if \(gated && !forced_exit_commit\(slot, msg\.code\)\) \{"
+        r"osal_task_suspend\(msg\.task\);\s*if \(gated && !forced_exit_commit\(slot, msg\.end\)\) \{"
         r"\s*osal_task_resume\(msg\.task\);", seg))
 
 
 def app_has_the_early_check(text):
-    start = text.index("const bool gated = msg.forced")
+    start = text.index("const bool gated  = duneos_supervisor_force_is_gated(msg.end)")
     end = text.index("osal_task_suspend(msg.task);", start)
-    return "forced_exit_commit(slot, msg.code)" in text[start:end]
+    return "forced_exit_commit(slot, msg.end)" in text[start:end]
 
 
 def thread_stop_is_checked_and_resumed(text):
@@ -89,11 +89,11 @@ def host_backend_waits_until_off(pthread):
 def test_the_app_stop_is_checked_before_and_after_and_resumed_on_refusal():
     text = _show(SUPERVISOR)
     assert app_has_the_early_check(text) and app_stop_is_checked_twice_and_resumed(text)
-    second = ("        if (gated && !forced_exit_commit(slot, msg.code)) {\n"
+    second = ("        if (gated && !forced_exit_commit(slot, msg.end)) {\n"
               "            osal_task_resume(msg.task);\n")
     assert second in text
     assert not app_stop_is_checked_twice_and_resumed(text.replace(second, "        if (0) {\n            osal_task_resume(msg.task);\n"))
-    assert not app_stop_is_checked_twice_and_resumed(text.replace(second, "        if (gated && !forced_exit_commit(slot, msg.code)) {\n", 1))
+    assert not app_stop_is_checked_twice_and_resumed(text.replace(second, "        if (gated && !forced_exit_commit(slot, msg.end)) {\n", 1))
 
 
 def test_the_thread_stop_is_checked_and_resumed_on_refusal():

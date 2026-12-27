@@ -1,11 +1,12 @@
 #include "sdfs_cli.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
 #include <duneos/sd_ioctl.h>
 
-#include "../sd/sd_cli.h"
+#include "sd_msg.h"
 
 #define MOUNT_POINT "/sd"
 
@@ -14,7 +15,7 @@ static int fail(const sdfs_io_t *io, sd_op_t op, int err)
     sdctl_info_t info;
     char m[224];
     const sdctl_info_t *ip = io->sdctl(SDCTL_GET_INFO, &info) == 0 ? &info : NULL;
-    io->err(sd_cli_message(op, err, ip, m, sizeof m));
+    io->err(sd_message(op, err, ip, m, sizeof m));
     return 1;
 }
 

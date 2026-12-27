@@ -1,5 +1,5 @@
 /*
- * uart_echo — echoes /dev/uart0, and where a board has none, checks /dev/uart1
+ * uart_echo — echoes /dev/ttyS0, and where a board has none, checks /dev/ttyS1
  * against itself.
  *
  * The self-check is the termios acceptance test: it sets 9600, 115200 and
@@ -18,7 +18,7 @@
 extern void duneos_exit(int code);
 extern int dprintf(int fd, const char *fmt, ...);
 
-#define LOOP_DEV       "/dev/uart1"
+#define LOOP_DEV       "/dev/ttyS1"
 #define PATTERN_BYTES  16
 #define READ_ATTEMPTS  20
 
@@ -81,7 +81,7 @@ static int loopback_check(void)
 
 void app_main(void)
 {
-    int fd = open("/dev/uart0", O_RDWR);
+    int fd = open("/dev/ttyS0", O_RDWR);
     if (fd < 0) {
         int rc = loopback_check();
         if (rc >= 0) duneos_exit(rc);

@@ -19,6 +19,8 @@ $ rm -f /tmp/maybe.txt
 rm [-rf] FILE...
 ```
 
+`rm` refuses to remove `/`, and a name that ends in `.` or `..`.
+
 | Option | What it does |
 | --- | --- |
 | `-r` | Delete a folder and everything in it. Without it, a folder is refused |

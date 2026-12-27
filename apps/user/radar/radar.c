@@ -1,7 +1,7 @@
 /*
  * radar — military-style PPI scope for the HLK-LD2450 mmWave sensor.
  *
- * Reads /dev/uart1 (Grove port, 256000 8N1) through sdk/sensor/libld2450 and
+ * Reads /dev/ttyS1 (Grove port, 256000 8N1) through sdk/sensor/libld2450 and
  * renders up to 3 moving targets on a 120-degree wedge: range arcs, bearing
  * spokes, an animated sweep with afterglow, per-target trails, and an info
  * panel (distance m, signed angle deg, speed km/h — PO decision Q7).
@@ -18,7 +18,7 @@
  * the display is BANDED (no PSRAM: the CardPuter) there is no RAM for the canvas,
  * and the wedge is drawn into each band instead.
  *
- * Demo mode ('d' or VALIDATE, or automatic when /dev/uart1 is absent) synthesises wire
+ * Demo mode ('d' or VALIDATE, or automatic when /dev/ttyS1 is absent) synthesises wire
  * frames — garbage prefix included — and runs them through the same parser,
  * so the full decode/resync path stays exercised without hardware.
  */
@@ -43,7 +43,7 @@
 extern void duneos_exit(int code);
 extern int  dprintf(int fd, const char *fmt, ...);
 
-#define RADAR_DEV        "/dev/uart1"
+#define RADAR_DEV        "/dev/ttyS1"
 #define TICK_MS          40
 #define DEMO_PERIOD_MS   100
 #define RETRY_MS         1000

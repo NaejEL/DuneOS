@@ -1,11 +1,7 @@
 #pragma once
 
 #include "board_config.h"   /* DUNEOS_HAS_SD (authoritative; default below) */
-#ifdef ESP_PLATFORM
-#include "sdmmc_cmd.h"
-#else
-typedef struct sdmmc_card sdmmc_card_t;
-#endif
+#include "duneos/sd_slot.h"
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
@@ -58,10 +54,9 @@ int duneos_vfs_list_mounts(char (*out)[32], int max);
 int duneos_fs_info(const char *path, uint64_t *total, uint64_t *freeb);
 
 /*
- * Return the live sdmmc_card_t handle (or NULL if SD is not mounted).
- * Used by the USB MSC driver to hand raw sector access to TinyUSB.
+ * The mounted card, or NULL. The USB MSC driver reads and writes its raw sectors.
  */
-sdmmc_card_t *duneos_vfs_get_sd_card(void);
+duneos_sd_medium_t *duneos_vfs_get_sd_card(void);
 
 #if DUNEOS_HAS_SD
 /*
@@ -71,6 +66,15 @@ sdmmc_card_t *duneos_vfs_get_sd_card(void);
  */
 int  duneos_vfs_sd_bus_lock(uint32_t timeout_ms);
 void duneos_vfs_sd_bus_unlock(void);
+
+/* The same lock around the commands of the slot's driver (sd_slot.h): a token for
+ * leave, or -EBUSY while the USB host owns the medium, -ETIMEDOUT. The task that holds
+ * duneos_vfs_sd_bus_lock passes. */
+int  duneos_vfs_sd_enter(void);
+void duneos_vfs_sd_leave(int entered);
+
+/* A write the card refused: named in klog once per mount, and in `sd info`. */
+void duneos_vfs_sd_write_failed(unsigned cmd, int err, uint16_t status, uint32_t arg);
 
 /* SD-WAKE-01: before a restart, wait (300 ms at most) for the SD command in flight to
  * end and keep the lock, so the reset never cuts a transfer. Idempotent; does nothing

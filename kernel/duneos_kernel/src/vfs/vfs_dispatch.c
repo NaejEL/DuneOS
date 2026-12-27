@@ -480,9 +480,10 @@ static int native_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set
 
             uint32_t left = OSAL_WAIT_FOREVER;
             if (total != OSAL_WAIT_FOREVER) {
+                /* Both ends are truncated: `total` counted milliseconds may be nearly one short. */
                 uint32_t spent = osal_uptime_ms() - start;
-                if (spent >= total) break;
-                left = total - spent;
+                if (spent > total) break;
+                left = spent < total ? total - spent : 1u;
             }
             int rc = duneos_vfs_wait_block(&v->waits, idx, left, &unused);
             if (rc < 0) {

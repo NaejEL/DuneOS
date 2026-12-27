@@ -210,7 +210,8 @@ static uint32_t left_ms(wait_t *w)
     }
     if (w->limit_ms == 0) return UINT32_MAX;
     uint32_t used = osal_uptime_ms() - w->start;
-    return used >= w->limit_ms ? 0 : w->limit_ms - used;
+    /* Both ends are truncated: the counted milliseconds may be nearly one short. */
+    return used > w->limit_ms ? 0 : used < w->limit_ms ? w->limit_ms - used : 1u;
 }
 
 /* One slice of waiting for the fd to become readable or writable. 0: look
