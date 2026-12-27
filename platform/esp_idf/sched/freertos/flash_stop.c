@@ -140,7 +140,7 @@ void IRAM_ATTR __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(void)
 esp_err_t __wrap_esp_ipc_isr_stall_other_cpu_safe(void)
 {
     dsched_xtensa_hold();
-    if (park_other(xPortGetCoreID())) {
+    if (park_other(xPortGetCoreID(), ASK_US)) {
         return ESP_OK;
     }
     dsched_xtensa_release();
