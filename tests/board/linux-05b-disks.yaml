@@ -68,6 +68,13 @@ steps:
     status: 0
     expect_not:
       - '(^|\s)sd(\s|$)'
+  # The disk itself stays, as on Linux.
+  - kind: run
+    command: lsblk -n /dev/mmcblk0
+    status: 0
+    expect:
+      - '^mmcblk0 +179:0 +0 +[0-9.]+[MG] +0 disk'
+      - '^`-mmcblk0p1 179:1 +0 +[0-9.]+[MG] +0 part *$'
   - kind: run
     command: mount /sd
     status: 0

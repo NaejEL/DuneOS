@@ -35,22 +35,14 @@ endif()
 
 # ── Phase 27 (OSAL): replace with duneos_osal.h + freertos_osal.c ──────────
 # supervisor.c, task.c, symbols.c, klog.c, api.c, drv_input.c, input backends,
-# drv_fb_st7789.c, drv_usb_cdc.c
+# drv_fb_st7789.c
 # esp_ringbuf was here for a klog ring buffer that no longer exists: the tree
-# has no Ringbuffer call left (drv_usb_cdc.c uses xStreamBuffer).
+# has no Ringbuffer call left.
 set(DUNEOS_KERNEL_REQUIRES
     freertos            # src/klog.c:23
     pthread             # src/api.c:22
     esp_system          # src/api.c:29 — esp_restart, esp_get_free_heap_size → hal_sys.h (Phase 27)
     esp_libc            # src/klog.c:79 (vsnprintf)
-)
-
-# ── Phase 26 (VFS natif): replace esp_vfs with duneos_vfs ──────────────────
-# LittleFS is third_party/littlefs, compiled in place (S4); FatFS is the IDF
-# component's core with no vfs_fat.c. `vfs` stays for the console passthrough.
-list(APPEND DUNEOS_KERNEL_REQUIRES
-    fatfs                # src/vfs/vfs_fat.c:21
-    vfs                  # platform/esp_idf/duneos_entry/vfs_esp.c:13 — the console devices
 )
 
 # ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
@@ -77,17 +69,6 @@ if(_duneos_hosted_line)
 endif()
 unset(_duneos_hosted_line)
 
-# ── TinyUSB: ESP32-S2/S3/P4 only (no USB OTG on plain ESP32/C3/H2) ─────────
-# The one REQUIRES append in this tree that is allowed to sit under a
-# CONFIG_DUNEOS_* guard, and the test that forbids the pattern names it
-# explicitly: idf_component.yml gates espressif/esp_tinyusb on the target, so
-# on esp32/esp32c3 the component does not exist and an unconditional REQUIRES
-# is a hard configure error. Its headers are only reached from sources guarded
-# by the same two symbols.
-if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
-    list(APPEND DUNEOS_KERNEL_REQUIRES espressif__esp_tinyusb) # src/drivers/usb/drv_usb.c:28
-endif()
-
 # ── MEASURE-01 measurement build only (specs/SPEC-measure-01.md) ───────────
 # The environment is visible in the requirements phase, a
 # CONFIG_* symbol is not. Absent, the default build does not even see these components.
@@ -109,6 +90,26 @@ if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/cdc_tx.c")
 endif()
 
+# TinyUSB's device stack, from the submodule, on DuneOS's OS layer (src/drivers/usb/tusb). Its
+# controller driver is compiled by arch/xtensa_esp32s3/hal/hal_usb_dwc2.c.
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
+    set(_tinyusb "${DUNEOS_ROOT}/third_party/tinyusb/src")
+    if(NOT EXISTS "${_tinyusb}/tusb.h")
+        message(FATAL_ERROR "third_party/tinyusb is not checked out (git submodule update --init).")
+    endif()
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/tusb/tusb_osal.c"
+                                   "${_tinyusb}/tusb.c"
+                                   "${_tinyusb}/common/tusb_fifo.c"
+                                   "${_tinyusb}/device/usbd.c"
+                                   "${_tinyusb}/device/usbd_control.c")
+    if(CONFIG_DUNEOS_DRV_USB_CDC)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_tinyusb}/class/cdc/cdc_device.c")
+    endif()
+    if(CONFIG_DUNEOS_DRV_USB_MSC)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_tinyusb}/class/msc/msc_device.c")
+    endif()
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "src/drivers/usb/tusb" "${_tinyusb}")
+endif()
 # What the SD card and the panel's bus deliver, in klog at boot, never a shipped image:
 # DUNEOS_IO_BENCH=1 in the environment of the configure (src/diag/io_bench.c).
 if(DEFINED ENV{DUNEOS_IO_BENCH} AND NOT "$ENV{DUNEOS_IO_BENCH}" STREQUAL "0")
@@ -167,6 +168,8 @@ idf_component_register(
         "src/drivers/usb"
         "${DUNEOS_ROOT}/lib/st7789/include"
         "${DUNEOS_ROOT}/third_party/littlefs"
+        "${DUNEOS_ROOT}/third_party/fatfs"
+        "src/vfs/fat"
         # Include directories an arch module needs (arch/*/arch.cmake appends to it).
         ${DUNEOS_ARCH_PRIV_INCLUDE_DIRS}
     REQUIRES
@@ -229,13 +232,10 @@ if(DUNEOS_NET_BRINGUP_PROBE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE NETMEM_BRINGUP_PROBE=1)
 endif()
 
-# VFS-NATIVE-01 S1 (ADR 062): every libc file call reaches duneos_vfs. The vfs
-# component defines _open_r and the rest strongly (vfs_calls.c), so a second
-# strong definition would not link; --wrap sends each reference to
-# vfs/vfs_posix.c and keeps the original as __real_ for the console passthrough
-# (platform/esp_idf/duneos_entry/vfs_esp.c), the only user of esp_vfs left
-# (VFS-NATIVE-01 S5). INTERFACE: the references that need redirecting sit in
-# esp_libc and the other components, which only the final link sees.
+# Every libc file call reaches duneos_vfs (ADR 062): vfs/vfs_posix.c. The C library's own
+# answers are weak ones that refuse, and lwIP's are for a system without files. INTERFACE:
+# the references that need redirecting sit in esp_libc and the other components, which only
+# the final link sees.
 foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_r
              _unlink_r _rename_r mkdir rmdir opendir readdir closedir ioctl fsync
              select poll)
@@ -249,6 +249,14 @@ foreach(_sym ${DUNEOS_ARCH_LINK_WRAPS})
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
 endforeach()
 unset(_sym)
+
+# lwIP's report of the bytes read goes through drivers/net/lwip_window.c, which saves most of them.
+if(CONFIG_DUNEOS_NET)
+    foreach(_sym netconn_tcp_recvd netconn_shutdown netconn_prepare_delete)
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+    unset(_sym)
+endif()
 
 # C10 (ADR 050): ESP-IDF's two-core xTaskPriorityInherit() donates a waiter's priority to a
 # mutex holder without asking the holder's core to switch; osal_freertos_esp.c wraps it to ask.

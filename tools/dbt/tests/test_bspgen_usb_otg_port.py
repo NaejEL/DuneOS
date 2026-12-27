@@ -19,7 +19,7 @@ import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).parent))
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[2]))
 from arm_boards import ARM_BOARDS  # noqa: E402
-from dbt.tests.bspgen_stamp import MTD_PARTS, without_esp_eth  # noqa: E402
+from dbt.tests.bspgen_stamp import MTD_PARTS, without_esp_eth, without_speed_keys  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GUITION = "guition-jc4880p443c"
@@ -54,8 +54,7 @@ def test_the_guition_gets_the_tinyusb_files_and_the_phy_define(regenerated_root)
     dest = regenerated_root / "boards" / GUITION
     lines = (dest / "sdkconfig.board").read_text(encoding="utf-8").splitlines()
     for line in ("CONFIG_ESP_CONSOLE_NONE=y", "CONFIG_DUNEOS_DRV_USB_MTP=y",
-                 "CONFIG_DUNEOS_DRV_USB_CDC=y", "CONFIG_TINYUSB_CDC_ENABLED=y",
-                 "CONFIG_TINYUSB_CDC_EP_BUFSIZE=64"):
+                 "CONFIG_DUNEOS_DRV_USB_CDC=y"):
         assert line in lines, line
     assert "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y" not in lines
     header = (dest / "board_config.h").read_text(encoding="utf-8")
@@ -150,6 +149,21 @@ def _as_the_base(lines: list[bytes]) -> list[bytes]:
     return text.replace(b"CONFIG_DUNEOS_DRV_IIO_ADC=y\n\n", b"").split(b"\n")
 
 
+def _without_esp_tinyusb(lines: list[bytes]) -> list[bytes]:
+    """The base generator also configured esp_tinyusb and ESP-IDF's FatFs, components no kernel
+    builds any more."""
+    lines = [line for line in lines
+             if not line.startswith((b"CONFIG_FATFS_", b"# Keeps FatFs buffers in PSRAM"))]
+    return [line.replace(b"TinyUSB \xe2\x80\x94 esp_tinyusb managed component", b"TinyUSB") for line in lines
+            if not line.startswith(b"CONFIG_TINYUSB_")]
+
+
+def _without_enterprise(lines: list[bytes]) -> list[bytes]:
+    """The kernel's WiFi supplicant has no WPA-Enterprise since the base generator: sdkconfig.defaults says it for a
+    chip with a radio, this line for the remote radio of an ESP32-P4 (test_idf_611_toolchain.py tests it)."""
+    return [line for line in lines if line != b"# CONFIG_WIFI_RMT_ENTERPRISE_SUPPORT is not set"]
+
+
 def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_path):
     base_bspgen = _base_tools(tmp_path / "base")
     checked = 0
@@ -165,7 +179,7 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
         source = tmp_path / "boards" / name / "board.yaml"
         source.parent.mkdir(parents=True)
         source.write_bytes(re.sub(rb"^[ \t]+wake_pin:\n(?:[ \t]+(?:pin|active_low):.*\n)+", b"",
-                                  yaml_path.read_bytes(), flags=re.M))
+                                  without_speed_keys(yaml_path.read_bytes()), flags=re.M))
         for gen, dest in ((REPO_ROOT / "tools" / "duneos-bspgen.py", now), (base_bspgen, then)):
             dest.mkdir(parents=True)
             subprocess.run([sys.executable, str(gen), str(source), "--out",
@@ -174,6 +188,6 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
             a, b = now / fname, then / fname
             assert a.exists() == b.exists(), (name, fname)
             if a.exists():
-                assert _as_the_base(_undated(a)) == _undated(b), (name, fname)
+                assert _without_enterprise(_as_the_base(_undated(a))) == _without_esp_tinyusb(_undated(b)), (name, fname)
         checked += 1
     assert checked >= 8

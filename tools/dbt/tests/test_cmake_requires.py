@@ -3,8 +3,7 @@
 CONFIG_* is empty during ESP-IDF's requirements phase, so a REQUIRES entry
 under a CONFIG_DUNEOS_* guard is absent exactly when the board that needs it is
 being configured, and the failure is a missing header rather than a missing
-component. The rule is therefore structural, and the one entry that cannot obey
-it is named below rather than admitted by a loose pattern.
+component. The rule is therefore structural.
 """
 
 import re
@@ -17,10 +16,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 KERNEL_CMAKE = REPO_ROOT / "kernel" / "duneos_kernel" / "CMakeLists.txt"
 MAIN_CMAKE = REPO_ROOT / "platform" / "esp_idf" / "duneos_entry" / "CMakeLists.txt"
 ARCH_CMAKES = sorted((REPO_ROOT / "arch").glob("*/arch.cmake"))
-
-# The single guarded entry. Why it is allowed is argued once, at the guard
-# itself — kernel/duneos_kernel/CMakeLists.txt, the TinyUSB block.
-GUARDED_EXCEPTIONS = {("kernel/duneos_kernel/CMakeLists.txt", "espressif__esp_tinyusb")}
 
 _CONFIG_GUARD = re.compile(r"\bCONFIG_DUNEOS_\w+")
 _CONSUMER = re.compile(r"#\s*([\w./\-]+\.(?:c|h)):(\d+)")
@@ -102,19 +97,10 @@ ALL_FILES = [KERNEL_CMAKE, *ARCH_CMAKES]
 def test_no_requires_entry_sits_under_a_config_guard(path):
     offenders = [(component, sorted(gate))
                  for component, gate, _ in _requires_entries(path)
-                 if gate and (_rel(path), component) not in GUARDED_EXCEPTIONS]
+                 if gate]
     assert offenders == [], (
         f"{_rel(path)} guards REQUIRES on CONFIG_DUNEOS_*, which is empty during "
         f"the requirements phase: {offenders}")
-
-
-def test_the_named_exception_is_still_the_one_it_claims_to_be():
-    """A stale exception is an allow-list entry nobody rereads. It has to keep
-    matching something, and match only that."""
-    guarded = {(_rel(path), component)
-               for path in ALL_FILES
-               for component, gate, _ in _requires_entries(path) if gate}
-    assert guarded == GUARDED_EXCEPTIONS
 
 
 def test_no_component_is_declared_both_unconditionally_and_per_arch():

@@ -12,9 +12,10 @@ include("${DUNEOS_ROOT}/kernel/duneos_kernel/sources.cmake")
 include("${DUNEOS_ROOT}/kernel/duneos_loader/sources.cmake")
 include("${DUNEOS_ROOT}/kernel/duneos_posix/sources.cmake")
 
-# FreeRTOS's side of the OSAL, and what comes with ESP-IDF: FatFS, esp_tinyusb.
-list(REMOVE_ITEM DUNEOS_KERNEL_SRCS "src/osal_freertos.c" "src/osal_freertos_esp.c" "src/vfs/vfs_fat.c"
-     "src/vfs/vfs_fat_map.c" "src/drivers/usb/drv_usb.c" "src/drivers/usb/drv_usb_cdc.c")
+# FreeRTOS's side of the OSAL, the USB driver of the DWC2 chips, and FAT while no such board has a card driver.
+list(FILTER DUNEOS_KERNEL_SRCS EXCLUDE REGEX "src/vfs/vfs_fat|src/vfs/fat/|third_party/fatfs/")
+list(REMOVE_ITEM DUNEOS_KERNEL_SRCS "src/osal_freertos.c" "src/osal_freertos_esp.c" "src/drivers/usb/drv_usb.c" "src/drivers/usb/usb_desc.c"
+     "src/drivers/usb/drv_usb_cdc.c")
 list(APPEND DUNEOS_KERNEL_SRCS "src/osal_dsched.c")
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/cdc_tx.c")

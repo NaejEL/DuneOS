@@ -501,6 +501,30 @@ WAIVERS = (
         "which the lexicon carries for the UART pins.",
     ),
     Waiver(
+        "arch/xtensa_esp32s3/hal/hal_usj.c",
+        "RX_RING", "256",
+        "False positive: the receive ring of the USB-Serial/JTAG port, a RAM capacity "
+        "matched through the RX segment; no generator emits a ring length.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_usj.c",
+        "HOST_GONE_MS", "50",
+        "False positive: how long a write waits for the PC to read. HOST is the USB "
+        "host here, not an SPI controller, and the time is the driver's policy.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
+        "CFG_TUD_CDC_RX_BUFSIZE", "64",
+        "False positive: TinyUSB's name for the CDC class's receive FIFO, one full-speed "
+        "bulk packet of the USB specification; no generator emits a USB buffer length.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
+        "CFG_TUD_CDC_TX_BUFSIZE", "512",
+        "False positive: TinyUSB's name for the CDC class's transmit FIFO, a RAM "
+        "capacity matched through the TX segment.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",
         "IR_TX_MAX_WORDS", "1024",
         "False positive (IR-02): the word-aligned staging buffer's length (= the "
@@ -562,9 +586,44 @@ WAIVERS = (
         "by the ABI a ported program is built against. It reaches the lexicon only "
         "through the NUM segment, which counts attributes here, not a board quantity.",
     ),
+    Waiver(
+        "arch/riscv32/hal/hal_dsi_display.c",
+        "TIMEOUT_CLOCK_HZ", "10000000",
+        "False positive: the clock the MIPI-DSI host counts its own time limits with, as "
+        "ESP-IDF sets it, for any panel. Matched through the HZ unit segment.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/hal_dsi_display.c",
+        "ESCAPE_CLOCK_HZ", "18000000",
+        "False positive: the slow mode of a MIPI D-PHY lane, at most 20 MHz by its standard, "
+        "for any panel. Matched through the HZ unit segment.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/hal_dsi_display.c",
+        "LP_RX_TIMEOUT", "0x7FFF",
+        "False positive: the longest answer the MIPI-DSI host's register can wait for. RX is a "
+        "direction of the link here, not a pin.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_dsi_timing.h",
+        "LL_DSI_REF_MIN_HZ", "5000000",
+        "False positive: the ESP32-P4's D-PHY PLL, lower bound of its divided reference. A chip "
+        "fact, matched through the HZ unit segment.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_dsi_timing.h",
+        "LL_DSI_REF_MAX_HZ", "40000000",
+        "False positive: the upper bound of the same reference.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_dsi_timing.h",
+        "LL_DSI_PLL_NEAR_HZ", "10000",
+        "False positive: how near the search for the PLL's factors has to come before it stops, "
+        "an algorithm's bound.",
+    ),
 )
 
-WAIVER_COUNT = 42
+WAIVER_COUNT = 52
 
 
 @dataclass(frozen=True)

@@ -12,6 +12,7 @@ ARCH     = ["xtensa-esp32s3", "xtensa-esp32s2", "xtensa-esp32", "riscv32"]
 TOOLCHAIN_MARKER = ".duneos_idf"   # the user-saved toolchain root, gitignored (ADR 065)
 
 import atexit
+import json
 import os
 import platform
 import shutil
@@ -370,15 +371,42 @@ def flash_args(build_dir: Path, port: str, sdkconfig: Path | None = None) -> lis
             + ["-p", port, "flash", "--all"])
 
 
+# What the root CMakeLists.txt leaves in a build directory: the board it was configured for.
+BOARD_STAMP = "duneos_last_board.stamp"
+
+
+def built_image_problem(build_dir: Path, board: str) -> str:
+    """Why --flash-only has nothing to flash for `board`, or ""."""
+    build = "build it first: `dbt flash kernel --build-only`"
+    args = build_dir / "flash_args"
+    files = [ln.split()[1] for ln in args.read_text().splitlines() if ln.startswith("0x")] if args.exists() else []
+    missing = [f for f in files or ["flash_args"] if not (build_dir / f).exists()]
+    if missing:
+        return f"no built kernel in {build_dir} ({missing[0]} is missing); {build}."
+    stamp = build_dir / BOARD_STAMP
+    built_for = stamp.read_text().strip() if stamp.exists() else ""
+    if built_for != board:
+        return (f"the kernel in {build_dir} was built for {built_for or 'a board it does not name'}, "
+                f"not for {board}; {build}.")
+    return ""
+
+
+def built_image_resets(build_dir: Path) -> list[str]:
+    """The resets idf.py would give esptool for this build, where the port asks for none."""
+    path = build_dir / "flasher_args.json"
+    extra = json.loads(path.read_text()).get("extra_esptool_args", {}) if path.exists() else {}
+    return ["--before", extra.get("before", "default-reset"), "--after", extra.get("after", "hard-reset")]
+
+
 def _flash_kernel_esptool(build_dir: Path, port: str, baud: int,
                           reset: list[str], stream=None) -> int:
     """esptool on the build's own `flash_args`, with `reset` as its reset flags.
 
     idf.py takes its reset flags from the sdkconfig and puts any extra argument
     after the `write-flash` subcommand, where esptool no longer accepts global
-    options — so a port that needs other reset flags bypasses it.
+    options — so a port that needs other reset flags bypasses it, and so does
+    `--flash-only`, because idf.py builds before it flashes.
     """
-    import json
     esptool = _find_esptool()
     if not esptool:
         sys.exit("ERROR: esptool not found — `pip install esptool` or set DUNEOS_ESPTOOL.")

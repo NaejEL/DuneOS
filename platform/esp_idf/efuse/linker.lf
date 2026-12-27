@@ -1,0 +1,10 @@
+# The field tables are arrays of pointers that ESP-IDF does not declare const, so they would sit in RAM; nothing
+# writes them.
+[scheme:efuse_tables]
+entries:
+    data -> flash_rodata
+
+[mapping:efuse]
+archive: libefuse.a
+entries:
+    esp_efuse_table (efuse_tables)

@@ -8,9 +8,10 @@ import functools
 import hashlib
 import os
 import sys
+import time
 from pathlib import Path
 
-from . import board_reset, serial_ports
+from . import board_reset, cachecheck, ctorcheck, isacheck, serial_ports
 from .builddir import kernel_build_dir, kernel_sdkconfig, legacy_notice
 from .constants import DUNEOS_ROOT
 from .sdkconfig_check import enforce as enforce_sdkconfig
@@ -185,6 +186,12 @@ def _load_sram_image(args, plugin, board: str, console) -> None:
         sys.exit(f"ERROR: image load failed (exit {rc})")
 
 
+def _describe_image(plugin, build_dir: Path) -> str:
+    image = build_dir / "duneos.bin"
+    built = time.strftime("%Y-%m-%d %H:%M", time.localtime(image.stat().st_mtime))
+    return f"{plugin.image_kernel_version(image) or 'no version'}, {image.stat().st_size} bytes, built {built}"
+
+
 @_overlay_env
 def cmd_flash_kernel(args) -> None:
     """Build and/or flash the DuneOS kernel."""
@@ -323,6 +330,10 @@ def cmd_flash_kernel(args) -> None:
         enforce_sdkconfig(board, sdkconfig)
 
     # 4. Build
+    if flash_only and uses_sdkconfig:
+        problem = getattr(plugin, "built_image_problem", lambda *a: "")(build_dir, board)
+        if problem:
+            sys.exit(f"ERROR: {problem}")
     if not flash_only:
         _msg(console, "\n[bold]Building kernel…[/bold]", "\nBuilding kernel…")
         build_kwargs = ({"conformance": conformance}
@@ -334,6 +345,11 @@ def cmd_flash_kernel(args) -> None:
         rc = plugin.build_kernel(board_dir, build_dir, None, sdkconfig=sdkconfig, **build_kwargs)
         if rc != 0:
             sys.exit(f"ERROR: kernel build failed (exit {rc})")
+        why = (isacheck.refusal(plugin, arch, cpu, build_dir)
+               or ctorcheck.refusal(plugin, arch, cpu, build_dir)
+               or cachecheck.refusal(plugin, arch, cpu, build_dir))
+        if why:
+            sys.exit(f"ERROR: {why}")
         _msg(console, "[green]✓ Build OK[/green]", "✓ Build OK")
 
     # 5. Flash
@@ -350,8 +366,12 @@ def cmd_flash_kernel(args) -> None:
             print(f"  {note}")
         _msg(console, f"\n[bold]Flashing kernel to [cyan]{port}[/cyan]…[/bold]",
                       f"\nFlashing kernel to {port}…")
-        rc = plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args(),
-                                 sdkconfig=sdkconfig)
+        reset = resolved.reset_args()
+        if flash_only:
+            print(f"  Image: {_describe_image(plugin, build_dir)}")
+            # With resets the plugin writes the files itself, and never builds.
+            reset = reset or getattr(plugin, "built_image_resets", lambda *a: [])(build_dir)
+        rc = plugin.flash_kernel(build_dir, port, 460800, reset, sdkconfig=sdkconfig)
         if rc != 0:
             sys.exit(f"ERROR: kernel flash failed (exit {rc})")
         _msg(console, "[bold green]✓ Kernel flashed![/bold green]",

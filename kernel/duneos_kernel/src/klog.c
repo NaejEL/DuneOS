@@ -2,7 +2,7 @@
  * Kernel ring-buffer logger.
  *
  * Messages are formatted as "[L]<ms>[tag] message\n" (<ms> since boot) and written into
- * a circular buffer (RTC SLOW memory on the ESP32 and ESP32-S3, DRAM elsewhere). The buffer is
+ * a circular buffer (memory a warm reset keeps on the ESP32, ESP32-S3 and ESP32-P4, DRAM elsewhere). The buffer is
  * exposed through /dev/kmsg so that a shell can dump it with
  * `dmesg` without polluting app stdout.
  *
@@ -29,7 +29,10 @@
 #include <string.h>
 #include <stddef.h>
 
-#ifdef CONFIG_DUNEOS_KLOG_RING_RTC
+#if defined(CONFIG_DUNEOS_KLOG_RING_RTC) && defined(DUNEOS_NOINIT_LARGE)
+#define KLOG_RING_CAP  16384
+#define KLOG_RING_ATTR DUNEOS_NOINIT
+#elif defined(CONFIG_DUNEOS_KLOG_RING_RTC)
 /* RTC SLOW is 8 KiB shared with the liveness and TWDT records; 7680 B plus the
  * header leaves 276 B of rtc_slow_seg free on the m5stack-core link map. */
 #define KLOG_RING_CAP  7680
@@ -89,7 +92,35 @@ void klog_capture_rom_output(void)
     duneos_sys_capture_panic_output(rom_putc);
 }
 
+void klog_put_raw(char c)
+{
+    rom_putc(c);
+}
+
 /* ----- public API -------------------------------------------------------- */
+
+/* Lines, in two pieces that nothing comes between; the second without its newline. */
+static void ring_add(const char *a, size_t na, const char *b, size_t nb)
+{
+    osal_critical_enter(&s_mux);
+    ring_ensure();
+    klog_ring_append(&s_ring, a, na);
+    klog_ring_append(&s_ring, b, nb);
+    if (nb) klog_ring_put(&s_ring, '\n');
+    osal_critical_exit(&s_mux);
+    if (s_listener && !osal_in_isr()) s_listener();
+}
+
+void klog_foreign(char level, const char *tag, const char *text)
+{
+    char head[64];
+    int n = snprintf(head, sizeof(head), "[%c]%llu[%.32s] ", level,
+                     (unsigned long long)(duneos_hal_monotonic_us() / 1000u), tag);
+    size_t len = strcspn(text, "\n");
+    ring_add(head, (size_t)n, text, len);
+}
+
+bool klog_launches;
 
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
@@ -118,13 +149,7 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
      * relocation section (~180 per app load), which otherwise floods the
      * ring and evicts the boot sequence before it can be read back.
      * DEBUG still reaches the live console below when explicitly enabled. */
-    if (level != 'D') {
-        osal_critical_enter(&s_mux);
-        ring_ensure();
-        klog_ring_append(&s_ring, line, total);
-        osal_critical_exit(&s_mux);
-        if (s_listener && !osal_in_isr()) s_listener();
-    }
+    if (level != 'D') ring_add(line, total, "", 0);
 
     /* Forward only errors to ESP_LOG — I/W stay in the ring buffer only. */
     if (level == 'E') duneos_sys_console_error(tag, line + prefix_len);

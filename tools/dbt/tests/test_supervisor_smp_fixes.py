@@ -77,18 +77,18 @@ def test_the_arena_is_only_reached_through_its_lock():
 
 def a_dying_slot_is_kept(text: str) -> bool:
     body = _function(text, "static void supervisor_task(void *arg)\n{")
-    marks = ["slot->reaping            = true;\n        slot->active             = false;",
+    marks = ["duneos_slot_end(&slot->life);",
              "slot_heap_free(slot);", "duneos_supervisor_arena_free(slot->stack_mem);",
-             "slot->stack_mem  = NULL;", "slot->reaping = false;", "launch_policy_keeping(rpath"]
+             "slot->stack_mem  = NULL;", "slot_give_back(slot);", "launch_policy_keeping(rpath"]
     at = [body.find(m) for m in marks]
     return (-1 not in at and at == sorted(at)
-            and "!s->reaping" in _function(text, "static app_slot_t *slot_alloc(void)\n{"))
+            and "duneos_slot_take(&s->life)" in _function(text, "static app_slot_t *slot_alloc(void)\n{"))
 
 
 def test_no_launch_takes_a_slot_that_still_owns_a_stack():
     text = _show(SUPERVISOR)
     assert a_dying_slot_is_kept(text)
-    broken = text.replace(" && !s->reaping", "")
-    assert broken != text and not a_dying_slot_is_kept(broken)
-    early = text.replace("        slot->reaping            = true;\n", "")
-    assert early != text and not a_dying_slot_is_kept(early)
+    give = "        slot_give_back(slot);\n\n        /* Only now"
+    early = text.replace(give, "\n        /* Only now").replace(
+        "        duneos_slot_end(&slot->life);\n", "        duneos_slot_end(&slot->life);\n        slot_give_back(slot);\n")
+    assert give in text and not a_dying_slot_is_kept(early)

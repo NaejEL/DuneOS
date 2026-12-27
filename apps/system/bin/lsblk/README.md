@@ -17,7 +17,8 @@ mmcblk0     179:0    0  29.7G  0 disk
 ```
 
 An `mtdblock` is a part of the flash; `cat /proc/mtd` gives their names. `mmcblk0` is the SD card and
-`mmcblk0p1` what is stored on it. It is not listed when no card answers, or after `umount /sd`.
+`mmcblk0p1` what is stored on it. After `umount /sd` it stays listed, without a mount
+point, until a `mount /sd` finds no card.
 
 ## Usage
 

@@ -16,8 +16,6 @@ import re
 import subprocess
 from pathlib import Path
 
-import yaml
-
 LIST_FILE = Path(__file__).with_name("libc_pure.yaml")
 
 _MEMBER = re.compile(r"^(?P<member>\S[^\n]*?):$")
@@ -26,6 +24,7 @@ _FILE = re.compile(r"^File: .*\((?P<member>[^()]+)\)$")
 
 
 def load_policy(path: Path = LIST_FILE) -> dict:
+    import yaml     # here: the kernel's library build runs this module with a Python that may lack it
     data = yaml.safe_load(path.read_text())
     return {
         "libc": frozenset(data["libc"]),

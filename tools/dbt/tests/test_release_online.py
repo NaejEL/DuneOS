@@ -95,12 +95,13 @@ def test_release_asset_names_follow_the_documented_pattern():
         "manifest_update": "duneos-b-v1.2.3-manifest-update.json",
         "sd": "duneos-b-v1.2.3-sd.zip",
         "sums": "duneos-b-v1.2.3-SHA256SUMS",
+        "elf": "duneos-b-v1.2.3.elf",
     }
 
 
 def test_the_asset_names_of_the_two_release_boards_never_collide():
     names = [n for b in BOARDS for n in release.release_asset_names(b, VERSION).values()]
-    assert len(names) == len(set(names)) == 10
+    assert len(names) == len(set(names)) == 12
 
 
 def test_a_version_below_one_is_a_prerelease():
@@ -114,7 +115,7 @@ def test_stage_assets_renames_each_board_to_the_flat_names(tmp_path):
         src = tmp_path / "art" / f"release-{board}"
         src.mkdir(parents=True)
         for f in (f"duneos-{board}-v{VERSION}.bin", "manifest.json", "manifest-update.json",
-                  f"duneos-{board}-v{VERSION}-sd.zip", "SHA256SUMS"):
+                  f"duneos-{board}-v{VERSION}-sd.zip", "SHA256SUMS", f"duneos-{board}-v{VERSION}.elf"):
             (src / f).write_text(f"{board}/{f}")
     staged = release.stage_assets(tmp_path / "art", tmp_path / "dist", BOARDS, VERSION)
     expected = {n for b in BOARDS for n in release.release_asset_names(b, VERSION).values()}
@@ -271,6 +272,7 @@ def test_the_layout_maps_every_asset_to_its_page_path():
         assert layout[n["manifest_update"]] == f"flash/{VERSION}/{b}/manifest-update.json"
         assert layout[n["sd"]] == f"flash/{VERSION}/{b}/sd.zip"
         assert layout[n["sums"]] == f"flash/{VERSION}/{b}/SHA256SUMS"
+        assert n["elf"] not in layout
     assert len(layout) == 10
 
 

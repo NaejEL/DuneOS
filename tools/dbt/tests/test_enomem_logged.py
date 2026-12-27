@@ -9,7 +9,7 @@ comments, and asks that:
 - every `return -ENOMEM;` / `return ESP_ERR_NO_MEM;` of the load path and of
   `launch_policy_keeping` has an `alloc failed` log earlier in its own block;
 - a failed section-table allocation in `duneos_loader_load` is logged;
-- a successful launch logs `launch mem:`;
+- a successful launch logs `launch mem:` when /sys/module/supervisor/parameters/log_launches is on;
 - `apply_relocations` allocates nothing from a RELA section's size and has no
   local array above 64 B (LEG-37: it runs on main_task's 3584 B stack).
 """
@@ -105,7 +105,7 @@ def test_section_table_failure_is_logged():
 
 def test_a_launch_logs_its_memory():
     src = strip_comments(blob(SUPERVISOR_C))
-    assert re.search(r'klog_i\(TAG,\s*"launch mem:', src)
+    assert re.search(r'klog_launch\(TAG,\s*"launch mem:', src)
 
 
 def test_manifest_oom_is_refused_not_booted_with_defaults():

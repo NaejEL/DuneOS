@@ -141,3 +141,20 @@ Clause 3 above describes the 6.0 numbering. In ESP-IDF 6.1 the console is opened
 ## Addendum 2026-12-25: Ctrl-C and the terminal
 
 fd 0 of a foreground child is routed to the owner's terminal inside the existing bodies of `duneos_read`, `api_read`, `duneos_fcntl`, `duneos_ioctl` and `select` (hook pointers, no new export); `O_NONBLOCK` on fd 0 is kept per child record. A `/dev/uart0` open by name goes through the terminal only while it is owned and a byte is queued or `ISIG`/`ICRNL` is set ([ADR 087](087-terminal-line-discipline.md)).
+
+## Addendum: `esp_vfs` is out of the image, with ESP-IDF's FatFs and log (2026-12)
+
+Decision 9 left three things of ESP-IDF's behind the native VFS: its console files, FatFs with its locks, and, beside them, the log. Each called FreeRTOS, so none could stay in an image that runs on the kernel's own scheduler.
+
+1. **`CONFIG_VFS_SUPPORT_IO=n`.** It is ESP-IDF's own switch, so nothing is patched or wrapped to get rid of `vfs.c`, `nullfs.c`, `stdio_vfs.c`, `uart_vfs.c` and the USB Serial/JTAG file. The `--wrap` list of S1 stays: with the switch off, lwIP and the C library define refusing versions of the same names.
+2. **The console is a backend on the ports.** `console_dev.c` replaces the passthrough. A file is a kind and its flags; the bytes are `hal_uart.h`'s and `hal_usj.h`'s. Before a port is open, text goes out through the ROM (UART) or the port's FIFO (USB), and a read answers `EAGAIN`. `whole_path` and `select` keep their meaning. fds 0, 1 and 2 are opened once, by the start of DuneOS's C library (`esp_libc/system.c`, ADR 063). `/dev/uart/<n>` exists for the console's UART only, and `/dev/cdcacm` is gone with ESP-IDF's file for it.
+3. **FatFs is upstream's.** ESP-IDF 6.1.1 carries R0.16 with changes of its own. The volumes and names a card has are unchanged: long names, code page 437, no exFAT, 16 KiB clusters. Dropped, unused here: sector buffers allocated apart, 4096-byte sectors, several volumes by partition number, trim. Its fixes for three published holes (CVE-2026-6682, -6683, -6687) are upstream's own patch 2 here. Buffers stay in PSRAM where there is some, now on a cache line.
+4. **The log is a component with ESP-IDF's name**, so its libraries find their headers and options. Two writers no longer wait for each other: the second formats a short line on its own stack.
+
+Refused: UTF-8 names in FatFs (`FF_LFN_UNICODE 2`). It is what a Linux program expects, but it changes the names of files already on the cards, so it is a decision of its own.
+
+## Addendum 2026-12-27: one reader of a socket at a time
+
+lwIP keeps what a read left over beside the socket and allows one reader. Two tasks in it at once, two threads of an app or a parent and a child that share the socket, free it under each other: lost data, and reads of freed memory on the kernel's heap. `vfs_socket.c` therefore gives a turn, one bit per socket, for `recv`, `recvfrom`, `recvmsg`, `read`, `MSG_PEEK`, `FIONREAD` and the look `select()` takes. The turn lives inside the kernel section of the call and never across a wait, so a stop cannot end a task that holds it. A reader that finds it taken waits as it does for data: `SO_RCVTIMEO` and a stop apply, and a non-blocking one gets `EAGAIN`. `accept()` has had its own turn before, and writes need none: lwIP's thread takes each one whole.
+
+Left open: an app that crashes inside lwIP's read, by a fault of the kernel or an overflow of its stack, keeps the turn. lwIP then keeps the socket too, and never gives its number to another. The addresses an app hands over are checked before the call, so a bad one does not lead there.

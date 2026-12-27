@@ -13,12 +13,11 @@
 #include <sys/stat.h>
 
 #include "tassert.h"
-#include "duneos/sd_ioctl.h"
 #include "duneos/vfs.h"
 #include "vfs_sysfs.h"
 
-static sdctl_info_t g_card;
-void duneos_vfs_sd_info(struct sdctl_info *out) { *out = g_card; }
+static duneos_sd_seen_t g_card;
+bool duneos_vfs_sd_card(duneos_sd_seen_t *out) { *out = g_card; return g_card.bytes != 0; }
 
 static duneos_power_supply_t g_ps = { .present = 1, .status = DUNEOS_PS_CHARGING,
                                       .capacity = 87, .voltage_uv = 3912000 };
@@ -36,6 +35,7 @@ static const duneos_backlight_ops_t    g_bl_ops = { .max = 100, .get = bl_get, .
 /* The previous boot's log: two pieces, each rendered whatever the size of the reads. */
 static bool g_prev;
 bool klog_prev_boot(void) { return g_prev; }
+bool klog_launches;
 size_t klog_prev_boot_piece(uint32_t *at, char *buf, size_t n)
 {
     static const char *const piece[] = { "[    1.000000] a: ", "text\n" };
@@ -202,11 +202,12 @@ static void test_directories(void)
     CHECK_INT(list("/class/power_supply/battery", names, 8), 5);
     CHECK_STR(names[0], "type");
     CHECK_INT(list("/class/backlight/backlight0", names, 8), 3);
-    CHECK_INT(list("/", names, 8), 3);
+    CHECK_INT(list("/", names, 8), 4);
     CHECK_STR(names[0], "class");
     CHECK_STR(names[1], "block");
     CHECK_STR(names[2], "fs");
-    CHECK_INT(list("", names, 8), 3);
+    CHECK_STR(names[3], "module");
+    CHECK_INT(list("", names, 8), 4);
 
     int err = 0;
     CHECK(BE.opendir(CTX, "/class/net", &err) == NULL);
@@ -231,6 +232,25 @@ static void expect(const char *path, const char *want)
     CHECK_STR(buf, want);
 }
 
+static void test_the_switch_of_the_launch_lines(void)
+{
+    static const char *const p = "/module/supervisor/parameters/log_launches";
+    static const struct { const char *text; int rc; const char *shown; } k[] = {
+        { "1\n", 0, "Y\n" }, { "2", -EINVAL, "Y\n" }, { "", -EINVAL, "Y\n" }, { "yes", -EINVAL, "Y\n" },
+        { "N", 0, "N\n" }, { "y\n", 0, "Y\n" }, { "0", 0, "N\n" },
+    };
+    expect(p, "N\n");
+    for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); i++) {
+        int fd = BE.open(CTX, p, O_WRONLY, 0);
+        CHECK(fd >= 0);
+        ssize_t n = BE.write(CTX, fd, k[i].text, strlen(k[i].text));
+        CHECK_INT((int)n, k[i].rc ? k[i].rc : (int)strlen(k[i].text));
+        BE.close(CTX, fd);
+        expect(p, k[i].shown);
+        CHECK(klog_launches == (k[i].shown[0] == 'Y'));
+    }
+}
+
 static void test_disks(void)
 {
     char names[8][32], buf[32];
@@ -244,8 +264,7 @@ static void test_disks(void)
     expect("/block/mtdblock1/ro", "0\n");
     CHECK_INT(cat("/block/mmcblk0/size", buf, sizeof(buf)), -ENOENT);
 
-    g_card.card_bytes = 31914983424ull;
-    snprintf(g_card.card_name, sizeof(g_card.card_name), "SD32G");
+    g_card = (duneos_sd_seen_t){ .bytes = 31914983424ull, .part_bytes = 31910789120ull, .name = "SD32G" };
     CHECK_INT(list("/block", names, 8), 3);
     CHECK_STR(names[2], "mmcblk0");
     CHECK_INT(list("/block/mmcblk0", names, 8), 6);
@@ -256,12 +275,8 @@ static void test_disks(void)
     expect("/block/mmcblk0/device/name", "SD32G\n");
     expect("/block/mmcblk0/ro", "0\n");
     expect("/block/mmcblk0/mmcblk0p1/dev", "179:1\n");
-    expect("/block/mmcblk0/mmcblk0p1/size", "62333952\n");
-    g_card.fs_total = 512000;
-    g_card.health = SDCTL_HEALTH_WP_GROUP;
-    expect("/block/mmcblk0/mmcblk0p1/size", "1000\n");
-    expect("/block/mmcblk0/ro", "0\n");
-    g_card.health = SDCTL_HEALTH_WP_TEMP;
+    expect("/block/mmcblk0/mmcblk0p1/size", "62325760\n");
+    g_card.ro = true;
     expect("/block/mmcblk0/ro", "1\n");
     CHECK_INT(BE.open(CTX, "/block/mmcblk0/ro", O_WRONLY, 0), -EACCES);
     memset(&g_card, 0, sizeof(g_card));
@@ -366,6 +381,7 @@ int main(void)
     test_backlight();
     test_directories();
     test_disks();
+    test_the_switch_of_the_launch_lines();
     test_the_previous_boots_log();
     test_unknown_paths_are_enoent();
     test_handle_table_is_bounded();

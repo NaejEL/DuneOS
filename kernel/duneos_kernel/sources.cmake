@@ -28,6 +28,9 @@ set(DUNEOS_KERNEL_SRCS
     "src/vfs/vfs_lfs.c"
     "src/vfs/vfs_fat.c"
     "src/vfs/vfs_fat_map.c"
+    "src/vfs/fat/fat_port.c"
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/fatfs/ff.c"
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/fatfs/ffunicode.c"
     "src/vfs/vfs_abi_freeze.c"
     "src/vfs/vfs_attrfs.c"
     "src/vfs/vfs_sysfs.c"
@@ -39,6 +42,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/symbols.c"
     "src/supervisor.c"
     "src/supervisor_policy.c"
+    "src/slot_life.c"
     "src/recv_wait.c"
     "src/abort_report.c"
     "src/init.c"
@@ -307,6 +311,7 @@ if(CONFIG_DUNEOS_NET)
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
     # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/lwip_sys_arch.c"
+                                   "src/drivers/net/lwip_window.c"
                                    "src/vfs/vfs_socket.c"
                                    "src/drivers/net/socket_abi_freeze.c")
 else()
@@ -337,10 +342,9 @@ if(CONFIG_DUNEOS_DRV_RAW80211)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_raw80211.c")
 endif()
 
-# drv_usb.c is always compiled when either USB class is enabled (it owns the
-# TinyUSB driver install and descriptor tables).
+# drv_usb.c is always compiled when any USB class is enabled: it starts the device.
 if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb.c" "src/drivers/usb/usb_desc.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_USB_MTP)
@@ -351,7 +355,7 @@ if(CONFIG_DUNEOS_DRV_USB_MTP)
 endif()
 
 if(CONFIG_DUNEOS_DRV_USB_MSC)
-    # USB-04: the sector callbacks esp_tinyusb ships, replaced (see the --wrap below).
+    # USB-04: the SCSI side of the card.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb_msc_io.c")
 endif()
 

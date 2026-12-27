@@ -2,7 +2,8 @@
 
 /*
  * Heap region seam of the calibration build (DUNEOS_NET_RAM_PROBE): the regions the
- * allocator manages, each with its size, free bytes, largest free block and capability mask.
+ * allocator manages, each with its size, free bytes, largest free block and capability mask,
+ * and what ESP-IDF's allocator would have cost for the same blocks.
  * Compiled only in that build; a shipped image has neither this seam nor its caller.
  */
 
@@ -19,6 +20,9 @@ typedef struct {
     size_t    free;
     size_t    largest;
     uint32_t  caps;
+    size_t    table;         /* what the region's heap keeps for itself */
+    size_t    idf_table;     /* the same under ESP-IDF's allocator, */
+    size_t    idf_rounding;  /* and what it would have added to the blocks in use */
 } hal_heap_region_t;
 
 /* Fill out[0..max) and return how many regions were written (0 when unsupported), or max + 1

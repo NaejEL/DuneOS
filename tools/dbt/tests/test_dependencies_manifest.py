@@ -17,10 +17,10 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import deps  # noqa: E402
 
 EXPECTED = {
-    "cjson", "littlefs", "tlsf", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
+    "cjson", "littlefs", "fatfs", "p256-m", "tlsf", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
     "esp-idf-freertos", "freertos-kernel", "esp32-wifi-lib", "esp-phy-lib", "esp-coex-lib", "wpa_supplicant",
-    "tinyusb", "esp_tinyusb", "esp_hosted", "esp_wifi_remote", "wifi_remote_over_eppp",
-    "eppp_link", "esp_serial_slave_link", "pico-sdk", "tinyusb-hathach",
+    "esp_hosted", "esp_wifi_remote", "wifi_remote_over_eppp",
+    "eppp_link", "esp_serial_slave_link", "pico-sdk", "tinyusb",
 }
 
 
@@ -108,10 +108,10 @@ def test_submodule_without_entry_fails(entries, inputs, tmp_path):
 def test_component_pin_mismatch_fails(entries, inputs, tmp_path):
     changed = [dict(e) for e in entries]
     for e in changed:
-        if e["name"] == "tinyusb":
+        if e["name"] == "esp_hosted":
             e["version"] = "0.77.0"
     problems = deps.check_component_pins(constructed(tmp_path, changed), inputs["yml_texts"])
-    assert any("tinyusb" in p for p in problems)
+    assert any("espressif/esp_hosted" in p for p in problems)
 
 
 def test_unrecorded_pin_fails(entries, inputs, tmp_path):
@@ -124,6 +124,15 @@ def test_tracked_file_under_pristine_path_fails(entries, tmp_path):
     problems = deps.check_no_tracked_files(
         constructed(tmp_path, entries), ["third_party/cjson", "third_party/cjson/cJSON.c"])
     assert any("cjson" in p for p in problems)
+
+
+def test_a_copy_that_is_not_the_recorded_file_fails(entries, inputs, tmp_path):
+    fat = constructed(tmp_path, [entry(entries, "fatfs")])
+    assert deps.check_copies(fat, inputs["tracked"], blob) == []
+    changed = deps.check_copies(fat, inputs["tracked"],
+                                lambda p: blob(p) + ("x" if p.endswith("ff.c") else ""))
+    assert [p for p in changed if "ff.c" in p] and len(changed) == 1
+    assert deps.check_copies(fat, [], blob) != []
 
 
 def test_owned_entry_needs_readme_commit_and_altered(entries, tmp_path):

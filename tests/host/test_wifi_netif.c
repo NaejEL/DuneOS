@@ -377,6 +377,7 @@ static void test_connect_handshake(void)
 
     /* Our own disconnect from the previous network, reported once the next attempt has begun,
      * does not fail it; leaving after it associated does. */
+    g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
     wifi_netif_connect_begin();
     g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
     g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
@@ -405,6 +406,52 @@ static void test_connect_handshake(void)
     wifi_netif_connect_begin();
     CHECK_INT(wifi_netif_connect_wait(30), WIFI_CONNECT_NONE);
     wifi_netif_down();
+}
+
+/* An access point that stops in the middle of a join gives the reason of our own disconnect. */
+static void test_an_access_point_that_leaves_ends_the_attempt(void)
+{
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);         /* the tests before left nothing to report */
+
+    wifi_netif_connect_begin();
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+    CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_FAIL);
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);         /* what the caller's disconnect reports */
+
+    /* The same while we change networks: the first report is ours, the second is not. */
+    g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
+    wifi_netif_connect_begin();
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+    CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_FAIL);
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+}
+
+/* A given-up attempt is followed by our disconnect, whose report may come during the next one. */
+static void test_the_report_of_a_given_up_attempt_does_not_end_the_next(void)
+{
+    enum { TIMED_OUT, REFUSED, ABORTED, CASES };
+    for (int how = 0; how < CASES; how++) {
+        wifi_netif_connect_begin();
+        if (how == REFUSED) g.ev_cb(HAL_WIFI_EVENT_STA_DISCONNECTED, NULL);
+        if (how == ABORTED) wifi_netif_connect_abort();
+        else CHECK_INT(wifi_netif_connect_wait(30), how == REFUSED ? WIFI_CONNECT_FAIL : WIFI_CONNECT_NONE);
+        wifi_netif_connect_begin();
+        g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+        g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
+        bind_default();
+        CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_OK);
+        g.ev_cb(HAL_WIFI_EVENT_STA_DISCONNECTED, NULL);
+    }
+
+    /* A report that never came is not waited for once the next attempt has associated. */
+    wifi_netif_connect_begin();
+    CHECK_INT(wifi_netif_connect_wait(30), WIFI_CONNECT_NONE);
+    wifi_netif_connect_begin();
+    g.ev_cb(HAL_WIFI_EVENT_STA_CONNECTED, NULL);
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
+    CHECK_INT(wifi_netif_connect_wait(1000), WIFI_CONNECT_FAIL);
+    g.ev_cb(HAL_WIFI_EVENT_STA_LEFT, NULL);
 }
 
 static void *stop_later(void *arg)
@@ -518,6 +565,8 @@ int main(void)
     test_link_and_rx();
     test_ip_state();
     test_connect_handshake();
+    test_an_access_point_that_leaves_ends_the_attempt();
+    test_the_report_of_a_given_up_attempt_does_not_end_the_next();
     test_a_stop_ends_the_association_wait();
     test_the_association_wait_ends_when_the_grace_of_a_delivered_stop_is_over();
     test_wait_ip_wakes_every_waiter();

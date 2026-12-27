@@ -28,6 +28,7 @@ typedef struct {
     uint32_t held, held_last;
     uint8_t  seq;            /* the block number of the last block taken */
     uint8_t  blk_seq;
+    uint32_t hdr_id;         /* the header the open file came with */
     int      blk_len;
     uint8_t  pad[64];        /* SUB fill, off the stack */
     uint8_t  buf[XYM_BLOCK_MAX + 5];
@@ -83,10 +84,23 @@ static void cancel(rx_t *s)
     for (int i = 0; i < 5; i++) put(s, CAN);
 }
 
-static void purge(rx_t *s)
+/* Drains the line until it is quiet. Whether anything but more EOTs was dropped. */
+static int purge(rx_t *s)
 {
-    for (int i = 0; i < XYM_PURGE_READS; i++)
-        if (s->line->read(s->line->ctx, s->buf, 64, XYM_QUIET_MS) <= 0) return;
+    int other = 0;
+    for (int i = 0; i < XYM_PURGE_READS; i++) {
+        int n = s->line->read(s->line->ctx, s->buf, 64, XYM_QUIET_MS);
+        if (n <= 0) break;
+        while (n-- > 0) other |= s->buf[n] != EOT;
+    }
+    return other;
+}
+
+static uint32_t block_id(const rx_t *s)
+{
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < s->blk_len; i++) h = (h ^ s->buf[2 + i]) * 16777619u;
+    return h;
 }
 
 static int read_exact(rx_t *s, uint8_t *p, int n)
@@ -271,7 +285,8 @@ static xym_status_t run(rx_t *s, int *files)
             continue;
         }
 
-        if (ev == EV_BAD) {
+        /* An EOT comes alone: one with bytes behind it is a piece of a block whose start was lost. */
+        if (ev == EV_BAD || (ev == EV_EOT && purge(s))) {
             purge(s);
             if (++errors >= XYM_ERRORS_MAX) return fail(s, XYM_ERR_ERRORS, 1);
             if (started && put(s, NAK) != 0) return fail(s, XYM_ERR_LINE, 0);
@@ -279,7 +294,6 @@ static xym_status_t run(rx_t *s, int *files)
         }
 
         if (ev == EV_EOT) {
-            purge(s);
             if (want_header) {
                 if (put(s, ACK) != 0 || put(s, 'C') != 0) return fail(s, XYM_ERR_LINE, 0);
                 continue;
@@ -322,13 +336,19 @@ static xym_status_t run(rx_t *s, int *files)
             if (parse_header(s, &name, &size) != 0 || xym_name_refused(name))
                 return fail(s, XYM_ERR_FILE, 1);
             if (begin_file(s, name, size) != 0) return fail(s, XYM_ERR_FILE, 1);
+            s->hdr_id = block_id(s);
             want_header = 0;
             errors = 0;
             if (put(s, ACK) != 0 || put(s, 'C') != 0) return fail(s, XYM_ERR_LINE, 0);
             continue;
         }
 
+        /* A sender one step ahead has passed on to its next file: what follows is not this one's. */
         uint8_t next = (uint8_t)(s->seq + 1);
+        int past_end = s->blk_seq == next && s->size >= 0 && s->written >= s->size;
+        int other_header = s->ymodem && s->blk_seq == 0 && s->seq == 0 && block_id(s) != s->hdr_id;
+        if (past_end || other_header) return fail(s, XYM_ERR_SIZE, 1);
+
         if (s->blk_seq == next) {
             if (deliver(s, s->buf + 2, s->blk_len) != 0) return fail(s, XYM_ERR_FILE, 1);
             s->seq = next;

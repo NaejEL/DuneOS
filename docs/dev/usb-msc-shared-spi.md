@@ -14,9 +14,7 @@ reboot, never in a wait without a bound.
 ## (a) Who runs the MSC callbacks
 
 TinyUSB's task, at priority 5, on core 1 of a dual-core chip. Every callback TinyUSB asks
-for is in `drivers/usb/drv_usb_msc_io.c`, so esp_tinyusb's own storage layer is not linked:
-it waits on its mutex without a limit, and it tells the host a write succeeded before it
-writes. Here `tud_msc_write10_cb` returns once the sectors are on the card, and a failure
+for is in `drivers/usb/drv_usb_msc_io.c`. `tud_msc_write10_cb` returns once the sectors are on the card, and a failure
 is a CHECK CONDITION on that very command (MEDIUM ERROR), not a silent loss.
 
 ## (b) Every wait on the sector path
@@ -64,7 +62,7 @@ A tenant that cannot have the bus within 5 s gets an error.
 ## (d) Device-side `/sd` while the host has the medium
 
 `/sd` stays mounted. From the host's first sector transfer until the bus is unconfigured
-(`TINYUSB_EVENT_DETACHED`, or `tud_mounted()` false), `duneos_vfs_sd_enter` refuses every
+(`tud_umount_cb`, or `tud_mounted()` false), `duneos_vfs_sd_enter` refuses every
 device-side SD command: two FAT caches over the same sectors would undo each other. The
 state is the pure `duneos_msc_host_t` machine in `msc_guard.c` (`tests/host/test_msc_guard.c`).
 A cable into a PC that has not read the card yet does not take the medium, so

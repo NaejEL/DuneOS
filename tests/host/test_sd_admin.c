@@ -558,9 +558,12 @@ static void test_mbr_first_partition(void)
     s[446 + 8] = 0x00; s[446 + 9] = 0x20; s[446 + 10] = 0x00; s[446 + 11] = 0x00;
     s[510] = 0x55; s[511] = 0xAA;
     CHECK_INT(sd_admin_mbr_first_lba(s), 0x2000);
+    s[446 + 12] = 0x00; s[446 + 13] = 0x00; s[446 + 14] = 0xB7; s[446 + 15] = 0x03;
+    CHECK_INT(sd_admin_mbr_first_sectors(s), 0x03B70000);
 
     s[446 + 4] = 0;
     CHECK_INT(sd_admin_mbr_first_lba(s), 0);
+    CHECK_INT(sd_admin_mbr_first_sectors(s), 0);
 
     s[446 + 4] = 0x0C;
     s[511] = 0;
@@ -568,6 +571,7 @@ static void test_mbr_first_partition(void)
 
     make_fat32(s, "X");
     CHECK_INT(sd_admin_mbr_first_lba(s), 0);
+    CHECK_INT(sd_admin_mbr_first_sectors(s), 0);     /* a card formatted with no partition table */
 
     char out[12];
     memset(s, 0, sizeof s);
