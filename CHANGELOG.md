@@ -58,6 +58,7 @@ change ([release process](docs/dev/release.md)).
 - Logs go to the SD card, never to the internal flash.
 - Stopping an app never cuts a kernel call that holds a lock.
 - Ctrl-C stops any command, a pipeline or a loop on every serial console.
+- Ctrl-C between two commands, two stages of a pipeline or two passes of a loop is no longer lost: the line ends and `$?` is 130.
 - The clock sits in the middle of the status bar.
 
 ### Fixed
