@@ -1,5 +1,5 @@
 /*
- * The shipped ll_intr.c against a model of two cores: an interrupt matrix, enable bits, a table of
+ * The shipped ll_intr.c against a model of two cores, or of one: an interrupt matrix, enable bits, a table of
  * handlers. fake_intr/ stands for ESP-IDF's headers. One thread is one core; an interrupt is a call.
  */
 #include <pthread.h>
@@ -22,9 +22,16 @@ static atomic_int   g_blocks;
 static int          g_no_memory;
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 const char *const esp_isr_names[ETS_MAX_INTR_SOURCE] = { [40] = "FORTY", [41] = "FORTY_ONE" };
-#ifndef __XTENSA__
+#if SOC_INT_CLIC_SUPPORTED
 intptr_t _interrupt_handler;
 intptr_t _mtvt_table[16 + LINES];
+#elif !defined(__XTENSA__)
+#define JUMPS_ELSEWHERE (BIT_OF(0) | BIT_OF(1) | BIT_OF(24) | BIT_OF(25) | BIT_OF(26) | BIT_OF(27))
+void esp_cpu_intr_get_desc(int core, int line, esp_cpu_intr_desc_t *out)
+{
+    CHECK_INT(core, 0);
+    *out = (esp_cpu_intr_desc_t){ .flags = JUMPS_ELSEWHERE & BIT_OF(line) ? ESP_CPU_INTR_DESC_FLAG_RESVD : 0 };
+}
 #endif
 
 /* ---- the stand-ins ---- */
@@ -329,10 +336,14 @@ static void test_every_line_a_handler_may_have(void)
     t_core = 1;
     CHECK_INT(take_all(ESP_INTR_FLAG_LEVEL1, 1), (one | BIT_OF(0) | BIT_OF(4)) & ~radio_on_1);
 #else
+#if SOC_INT_CLIC_SUPPORTED
     _mtvt_table[16 + 24] = _mtvt_table[16 + 25] = 1;        /* handlers in assembler */
     for (int i = 0; i < LINES; i++)
         if (i != 24 && i != 25) _mtvt_table[16 + i] = (intptr_t)&_interrupt_handler;
     const uint32_t all = ~(BIT_OF(OFF_LINE) | BIT_OF(24) | BIT_OF(25));
+#else
+    const uint32_t all = ~(BIT_OF(OFF_LINE) | JUMPS_ELSEWHERE);
+#endif
     CHECK_INT(take_all(ESP_INTR_FLAG_LEVEL1, 1), all);
     CHECK_INT(take_all(ESP_INTR_FLAG_LEVEL3, 3), all);
     intr_handle_t h;
@@ -351,9 +362,11 @@ static void test_every_line_a_handler_may_have(void)
 static void test_a_line_taken_by_number(void)
 {
     power_on();
-    esp_cpu_intr_set_handler(1, count, NULL);
-    CHECK(!(take_all(ESP_INTR_FLAG_LEVEL1, 1) & BIT_OF(1)));
-    CHECK(g_line[0][1].fn == count);
+    CHECK(take_all(ESP_INTR_FLAG_LEVEL1, 1) & BIT_OF(3));
+    power_on();
+    esp_cpu_intr_set_handler(3, count, NULL);
+    CHECK(!(take_all(ESP_INTR_FLAG_LEVEL1, 1) & BIT_OF(3)));
+    CHECK(g_line[0][3].fn == count);
 }
 
 /* ---- status bits and groups, as the display's DMA uses them ---- */
@@ -424,9 +437,11 @@ static void test_groups(void)
     CHECK_INT(ll_intr_free(g), ESP_OK);
     CHECK_INT(ll_intr_free(f), ESP_OK);
     CHECK_INT(ll_intr_free(e), ESP_OK);
+#if SOC_CPU_CORES_NUM > 1
     t_core = 1;
     CHECK_INT(take_in_group(45, flags, "display", &e), ESP_ERR_INVALID_STATE);
     t_core = 0;
+#endif
     CHECK_INT(take_in_group(45, 0, "display", &e), ESP_ERR_INVALID_ARG);
     CHECK_INT(ll_intr_free(a), ESP_OK);
     CHECK_INT(take_in_group(45, flags, "display", &a), ESP_OK);
@@ -474,6 +489,8 @@ static void test_only_the_handlers_in_internal_ram_run_during_a_write(void)
 }
 
 /* ---- the other core ---- */
+
+#if SOC_CPU_CORES_NUM > 1
 
 typedef struct { intr_handle_t h; int source; } far_t;
 
@@ -575,6 +592,29 @@ static void test_leaving_while_the_line_fires(void)
     storm(ESP_INTR_FLAG_SHARED, true);
 }
 
+#endif
+
+/* On one core a handler leaves between two of its runs, and its neighbours stay. */
+static void test_leaving_a_line_that_goes_on(void)
+{
+    power_on();
+    memset(g_ran, 0, sizeof g_ran);
+    intr_handle_t a, b, c;
+    CHECK_INT(take(40, ESP_INTR_FLAG_SHARED, 1, &a), ESP_OK);
+    CHECK_INT(take(41, ESP_INTR_FLAG_SHARED, 2, &b), ESP_OK);
+    CHECK_INT(take(42, ESP_INTR_FLAG_SHARED, 3, &c), ESP_OK);
+    int blocks = g_blocks;
+    CHECK(raise_source(40));
+    CHECK_INT(ll_intr_free(b), ESP_OK);
+    CHECK_INT(g_blocks, blocks - 1);
+    CHECK(raise_source(40) && !raise_source(41));
+    CHECK_INT(ll_intr_free(a), ESP_OK);
+    CHECK(!raise_source(40) && raise_source(42));
+    CHECK(g_ran[1] == 2 && g_ran[2] == 1 && g_ran[3] == 3);
+    CHECK_INT(ll_intr_free(c), ESP_OK);
+    CHECK_INT(s_running[0], 0);
+}
+
 static void test_the_list(void)
 {
     power_on();
@@ -585,15 +625,15 @@ static void test_the_list(void)
     FILE *f = fmemopen(text, sizeof text, "w");
     CHECK_INT(__wrap_esp_intr_dump(f), ESP_OK);
     fclose(f);
-    CHECK(strstr(text, "CPU 0 interrupt status:\n") && strstr(text, "Used: FORTY FORTY_ONE \n") &&
-          strstr(text, "CPU 1 interrupt status:\n"));
+    CHECK(strstr(text, "CPU 0 interrupt status:\n") && strstr(text, "Used: FORTY FORTY_ONE \n"));
+    CHECK((strstr(text, "CPU 1 interrupt status:\n") != NULL) == (SOC_CPU_CORES_NUM > 1));
     CHECK_INT(ll_intr_free(a), ESP_OK);
     CHECK_INT(ll_intr_free(b), ESP_OK);
 }
 
 int main(void)
 {
-#ifndef __XTENSA__
+#if SOC_INT_CLIC_SUPPORTED
     for (int i = 0; i < 16 + LINES; i++) _mtvt_table[i] = (intptr_t)&_interrupt_handler;
 #endif
     test_a_handler_runs_until_it_leaves();
@@ -608,8 +648,11 @@ int main(void)
     test_status_bits();
     test_groups();
     test_only_the_handlers_in_internal_ram_run_during_a_write();
+#if SOC_CPU_CORES_NUM > 1
     test_calls_from_the_other_core();
     test_leaving_while_the_line_fires();
+#endif
+    test_leaving_a_line_that_goes_on();
     test_the_list();
     return t_report("test_hal_ll_intr");
 }

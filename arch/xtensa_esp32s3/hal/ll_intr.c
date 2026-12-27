@@ -120,6 +120,7 @@ static void line_shape(int line, int level, bool edge)
 #else
 
 /* The vector table names the lines whose handlers are in assembler: watchdog, caches, inter-core stop. */
+#if SOC_INT_CLIC_SUPPORTED
 static uint32_t reserved(int core)
 {
     (void)core;
@@ -132,6 +133,20 @@ static uint32_t reserved(int core)
             lines |= BIT_OF(n);
     return lines;
 }
+#else
+/* There the table is made of jumps, which ESP-IDF's description of a line reads; it adds the radio's line. */
+static uint32_t reserved(int core)
+{
+    uint32_t lines = BIT_OF(OFF_LINE);
+    for (int n = 0; n < LINES; n++) {
+        esp_cpu_intr_desc_t d;
+        esp_cpu_intr_get_desc(core, n, &d);
+        if (d.flags & (ESP_CPU_INTR_DESC_FLAG_RESVD | ESP_CPU_INTR_DESC_FLAG_SPECIAL))
+            lines |= BIT_OF(n);
+    }
+    return lines;
+}
+#endif
 
 static uint32_t lines_of(int level, bool edge)
 {
@@ -431,10 +446,12 @@ static esp_err_t intr_leave(rec_t *r)
         s_flash[core] &= ~BIT_OF(line);
     osal_critical_exit(&s_lock);
 
+#if SOC_CPU_CORES_NUM > 1
     /* On its own core a handler cannot be half way through while a task runs. */
     RUNNING_FENCE();
     while (esp_cpu_get_core_id() != core && (__atomic_load_n(&s_running[core], __ATOMIC_RELAXED) & BIT_OF(line))) {
     }
+#endif
     if (r != first) {
         osal_mem_free(r);
         return ESP_OK;

@@ -35,6 +35,7 @@ SUITES["analog-p4"] = (*SUITES["analog"][:4], ["-DCONFIG_IDF_TARGET_ESP32P4=1", 
 SUITES["rtc-intr"] = ([HAL + "ll_rtc_intr.c", HAL + "ll_intr.h"], "test_hal_ll_rtc_intr.c", [],
                       ["tests/host/fake_rtcintr", "tests/host/fake_intr", KERNEL + "include"], ["-pthread"])
 SUITES["intr-p4"] = (*SUITES["intr"][:4], SUITES["intr"][4][1:])
+SUITES["intr-c3"] = (*SUITES["intr"][:4], ["-DFAKE_ONE_CORE=1", *SUITES["intr"][4][1:]])
 SUITES["rmt-esp32"] = (*SUITES["rmt"][:4], ["-DFAKE_ESP32"])
 
 # (name, suite, file, old, new)
@@ -63,6 +64,9 @@ MUTATIONS = [
     ("a new start plays what a stop dropped", "i2s", "hal_i2s.c", "            memset(buf_at(i), 0, buf_bytes(s.channels));\n    s.pos = 0;", "            (void)i;\n    s.pos = 0;"),
     ("a refused format is not rolled back", "i2s", "hal_i2s.c", "            if (ring_alloc() != 0)\n", "            if (true)\n"),
     ("the ring is freed under the DMA", "i2s", "hal_i2s.c", "    if (channels < 1 || channels > SLOTS) return -EINVAL;\n    halt();\n", "    if (channels < 1 || channels > SLOTS) return -EINVAL;\n"),
+    ("a line of the watchdog is given away on one core", "intr-c3", "ll_intr.c",
+     "ESP_CPU_INTR_DESC_FLAG_RESVD | ESP_CPU_INTR_DESC_FLAG_SPECIAL", "ESP_CPU_INTR_DESC_FLAG_SPECIAL"),
+    ("a handler that leaves stays on the line of one core", "intr-c3", "ll_intr.c", "        before->next = r->next;\n", ""),
     ("nobody waits for a handler that is leaving", "intr", "ll_intr.c",
      "    while (esp_cpu_get_core_id() != core && (__atomic_load_n(&s_running[core], __ATOMIC_RELAXED) & BIT_OF(line))) {",
      "    while (0) {"),
@@ -78,7 +82,7 @@ MUTATIONS = [
     ("a record without room gets status bits", "intr", "ll_intr.c", "(first->filter || !filter)", "1"),
     ("a group runs on two cores", "intr", "ll_intr.c", "l->core != w.core && group &&", "0 && group &&"),
     ("a line used again keeps its old level", "intr-p4", "ll_intr.c", "        first->level = (uint16_t)level;\n", ""),
-    ("a line of the vector table is given away", "intr-p4", "ll_intr.c", "            lines |= BIT_OF(n);\n", "            (void)0;\n"),
+    ("a line of the vector table is given away", "intr-p4", "ll_intr.c", "&_interrupt_handler)\n            lines |= BIT_OF(n);\n", "&_interrupt_handler)\n            (void)0;\n"),
     ("the last user leaves the clock on", "gates", "ll_gates.c", "return --s_users[block] == 0;", "return --s_users[block] > 200;"),
     ("a calibration closes the WiFi's clock", "gates", "ll_gates.c",
      "    if (first_in(PERIPH_WIFI_MODULE))\n        periph_ll_wifi_module_enable_clk_clear_rst();\n    if (first_in(PERIPH_BT", "    periph_ll_wifi_module_enable_clk_clear_rst();\n    if (first_in(PERIPH_BT"),

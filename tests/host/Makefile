@@ -141,13 +141,14 @@ $(I2SLL_STAGE): i2s_stage/%: $(GPIO_HAL)/%
 test_hal_ll_i2s: test_hal_ll_i2s.c $(I2SLL_STAGE) $(wildcard fake_i2s/*.h fake_i2s/*/*.h) tassert.h
 	$(CC) $(CFLAGS) -Ifake_i2s -Ii2s_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_i2s.c -o $@
 
-# The interrupt lines (ll_intr.c) over a model of two cores, for each chip
-TESTS += test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4
+# The interrupt lines (ll_intr.c) over a model of the cores, for each chip
+TESTS += test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4 test_hal_ll_intr_c3
 INTRLL_CC = $(CC) $(CFLAGS) $(INTRLL_CHIP) -no-pie -fno-pie -Ifake_intr -I$(GPIO_HAL) -I$(ROOT)/kernel/duneos_kernel/include \
             test_hal_ll_intr.c -lpthread -o $@
 test_hal_ll_intr_s3: INTRLL_CHIP := -D__XTENSA__=1
 test_hal_ll_intr_esp32: INTRLL_CHIP := -D__XTENSA__=1 -DCONFIG_IDF_TARGET_ESP32=1
-test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4: test_hal_ll_intr.c $(GPIO_HAL)/ll_intr.c $(GPIO_HAL)/ll_intr.h \
+test_hal_ll_intr_c3: INTRLL_CHIP := -DFAKE_ONE_CORE=1
+test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4 test_hal_ll_intr_c3: test_hal_ll_intr.c $(GPIO_HAL)/ll_intr.c $(GPIO_HAL)/ll_intr.h \
                     $(wildcard fake_intr/*.h fake_intr/*/*.h) tassert.h
 	$(INTRLL_CC)
 
