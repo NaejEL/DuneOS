@@ -149,7 +149,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/wifi_blob_osi.c` | api, cfg, inc, isa | HAL | port | the blob's OS adapter table: interrupts, clocks, PHY, NVS, random; one per SoC |
 | `arch/xtensa_esp32s3/hal/wifi_blob_osal.c` | api, inc | HAL | port | the adapter members the OSAL answers |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
-| `arch/xtensa_esp32s3/hal/wifi_times.c` | api, inc, rtos | HAL | keep | measurement build only (`DUNEOS_WIFI_TIMES`): association and SAE times in the log |
+| `arch/xtensa_esp32s3/hal/wifi_times.c` | api, inc | HAL | keep | measurement build only (`DUNEOS_WIFI_TIMES`): association and SAE times in the log |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
 | `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
 | `arch/xtensa_esp32s3/hal/hal_crypto.c` | inc | HAL | port | SHA and AES engines on `hal/sha_ll.h` and `hal/aes_ll.h`; the P4 names the same functions, and has no user of them |

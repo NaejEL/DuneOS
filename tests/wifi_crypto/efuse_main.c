@@ -1,5 +1,5 @@
-/* hal_efuse.c on the PC, over a read-only page where the chip has its eFuse registers: the values are right, and a
- * write of any register would end the program. */
+/* hal_efuse.c on the PC, over a read-only page where the chip has its eFuse registers (run.py gives their addresses):
+ * the values are right, and a write of any register would end the program. */
 #include <stdio.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -7,7 +7,6 @@
 #include "esp_efuse.h"
 #include "esp_efuse_table.h"
 #include "sdkconfig.h"
-#include "soc/efuse_reg.h"
 
 #define PAGE_LEN 4096u
 #if CONFIG_IDF_TARGET_ESP32

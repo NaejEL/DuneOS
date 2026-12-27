@@ -41,8 +41,8 @@ esp_err_t __wrap_esp_wifi_connect(void)
     return __real_esp_wifi_connect();
 }
 
-esp_err_t __real_esp_event_post(esp_event_base_t base, int32_t id, const void *data, size_t size, TickType_t ticks);
-esp_err_t __wrap_esp_event_post(esp_event_base_t base, int32_t id, const void *data, size_t size, TickType_t ticks)
+esp_err_t __real_esp_event_post(esp_event_base_t base, int32_t id, const void *data, size_t size, uint32_t ticks);
+esp_err_t __wrap_esp_event_post(esp_event_base_t base, int32_t id, const void *data, size_t size, uint32_t ticks)
 {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_CONNECTED && s_connect_at) {
         const wifi_event_sta_connected_t *c = data;

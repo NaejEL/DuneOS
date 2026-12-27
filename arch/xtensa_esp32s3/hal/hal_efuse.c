@@ -12,7 +12,6 @@
 #include "esp_efuse.h"
 #include "esp_efuse_table.h"
 #include "hal/efuse_hal.h"
-#include "hal/efuse_ll.h"
 #include "sdkconfig.h"
 #include "soc/efuse_reg.h"
 
@@ -103,7 +102,7 @@ bool IRAM_ATTR esp_efuse_is_flash_encryption_enabled(void)
 esp_err_t esp_efuse_check_errors(void)
 {
 #if CONFIG_IDF_TARGET_ESP32C3
-    if (!efuse_ll_get_err_rst_enable()) return ESP_OK;
+    if (!(REG_READ(EFUSE_RD_REPEAT_DATA3_REG) & EFUSE_ERR_RST_ENABLE)) return ESP_OK;
     for (uint32_t i = 0; i <= (EFUSE_RD_REPEAT_ERR4_REG - EFUSE_RD_REPEAT_ERR0_REG) / sizeof(uint32_t); i++) {
         uint32_t wrong = REG_READ(EFUSE_RD_REPEAT_ERR0_REG + i * sizeof(uint32_t));
         if (wrong & REG_READ(EFUSE_RD_REPEAT_DATA0_REG + i * sizeof(uint32_t))) {

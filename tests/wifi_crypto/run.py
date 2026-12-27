@@ -162,7 +162,7 @@ def efuse(idf, out):
         dirs += [c / f"soc/{chip}/register/hw_ver3"] if chip == "esp32p4" else []
         flags = ["-g", "-O1", "-std=gnu17", "-w", "-fno-pie", f"-DCONFIG_IDF_TARGET_{chip.upper()}=1", *(f"-I{d}" for d in dirs)]
         exe = out / "efuse"
-        units = [(ROOT / "arch/xtensa_esp32s3/hal/hal_efuse.c", []), (HERE / "efuse_main.c", []),
+        units = [(ROOT / "arch/xtensa_esp32s3/hal/hal_efuse.c", []), (HERE / "efuse_main.c", ["-include", "soc/efuse_reg.h"]),
                  (c / f"efuse/{chip}/esp_efuse_table.c", [])]
         base = re.search(r"\bEFUSE\s*=\s*(0x[0-9A-Fa-f]+)", (c / f"soc/{chip}/ld/{chip}.peripherals.ld").read_text())
         subprocess.run([str(a) for a in ["gcc", "-no-pie", *([f"-Wl,--defsym,EFUSE={base[1]}"] if base else []),

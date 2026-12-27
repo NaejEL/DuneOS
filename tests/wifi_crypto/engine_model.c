@@ -6,9 +6,8 @@
 
 #include "duneos/sha256.h"
 #include "engine_model.h"
-#include "hal/aes_ll.h"
+#include "engine_ll.h"
 #include "hal/aes_types.h"
-#include "hal/sha_ll.h"
 #include "ref.h"
 
 int model_faults;
