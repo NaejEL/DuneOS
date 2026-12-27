@@ -60,9 +60,8 @@ idf_component_register(
         "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos"
         "$ENV{IDF_PATH}/components/esp_system/port/include"
         "$ENV{IDF_PATH}/components/esp_system/port/include/private"
-        "$ENV{IDF_PATH}/components/bootloader_support/bootloader_flash/include"
     LDFRAGMENTS "linker.lf"
-    PRIV_REQUIRES bootloader_support esp_hal_systimer esp_mm esp_psram log spi_flash
+    PRIV_REQUIRES bootloader_support esp_hal_systimer esp_hal_wdt esp_mm esp_psram esp_timer log spi_flash
 )
 idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
 
