@@ -23,7 +23,7 @@ block-beta
   block:mid
     columns 2
     loader["ELF loader"]
-    vfs["Native VFS — / (LittleFS sysbin) · /sd · /tmp · /dev/* (klog, gpiochip0, i2c-0, spidev1.0, fb0, input/event0, dsp, ledstrip0, …), sockets as fds — one native VFS over devices, files and sockets"]
+    vfs["Native VFS — / (LittleFS sysbin) · /sd · /tmp · /dev/* (kmsg, gpiochip0, i2c-0, spidev1.0, fb0, input/event0, dsp, ledstrip0, …), sockets as fds — one native VFS over devices, files and sockets"]
   end
   block:run
     columns 2
