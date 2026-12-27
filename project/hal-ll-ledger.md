@@ -437,6 +437,19 @@ CardPuter, shipped image, against the same tree before it (e08f7847): IRAM -944 
 
 The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 cycles at 160 MHz, and 0.15 us on the ESP32-P4. It is one call level more between the vector and the handler, on Xtensa a register window with it, and the mark that says the line is running. With that mark a handler is freed from the other core with no task there, and nobody may skip it, even on a line with one handler. After this measure the mark went from six memory barriers to three and the code from 38 to 32 instructions; not measured again. The mark costs nothing once the dispatcher is DuneOS's own: the scheduler's (ADR 089) already goes through one C function for each line, which can write it.
 
+### The ESP32-P4's display, both backends (2026-12-27, Guition, headless, commit db270f6a, ESP-IDF's supply driver in both)
+
+| Check | Ours | ESP-IDF |
+| --- | --- | --- |
+| Registers of the DSI host and of the bridge | the same but two status words | - |
+| Picture rate, at rest | 60.05 Hz | 60.07 Hz |
+| The same over the ten seconds of a file written to the flash | 60.50 Hz | 56.50 Hz: about 40 frames lost |
+| Errors on the link, by the host and by the panel (RDNUMED) | 0 | 0 |
+| 60 swaps of buffers | 60 frames, 17.0 ms at most | 60 frames, 16.6 ms |
+| 48 rotations, six sizes, against the CPU's | 0 wrong pixels, 2.76 ms for 256x256 | 0, 2.78 ms |
+| Clocks of the accelerator and of the 2D DMA, picture not rotated | off | on |
+| A read of the analog bus | 20.1 us, 27.3 with the other core on it, none wrong | 20.0, 27.1 |
+
 ## What leaves with the wrapped DMA names
 
 On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s3/hal/ll_gdma.c`. It is scaffolding: each name goes with its last caller, and the list in `arch.cmake` only shrinks.
