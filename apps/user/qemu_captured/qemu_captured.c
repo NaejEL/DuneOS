@@ -229,8 +229,9 @@ static void host_main(void)
             "runs (leaked %u B per run)\n", (unsigned)before, (unsigned)after,
             LEAK_RUNS, (unsigned)(LEAK_BLOCKS * LEAK_BLOCK));
     if (before == 0 || after == 0) fail("duneos_meminfo failed");
-    if (drift > (long)HEAP_DRIFT || drift < -(long)HEAP_DRIFT)
-        fail("repeated leaking captured runs changed the kernel heap");
+    static char moved[80];
+    snprintf(moved, sizeof(moved), "the kernel heap moved by %ld B over leaking captured runs", drift);
+    if (drift > (long)HEAP_DRIFT || drift < -(long)HEAP_DRIFT) fail(moved);
 
     /* A shell allocation outside any run is the kernel heap's own and stays so. */
     void *mine = malloc(64);
@@ -239,7 +240,8 @@ static void host_main(void)
 
     if (s_failure) {
         dprintf(STDOUT_FILENO, "<<<DUNEOS-QEMU-CAPTURED FAILED: %s>>>\r\n", s_failure);
-        emit_uart("<<<DUNEOS-QEMU-CAPTURED FAILED>>>\r\n");
+        emit_uart(s_failure);
+        emit_uart("\r\n<<<DUNEOS-QEMU-CAPTURED FAILED>>>\r\n");
         duneos_exit(1);
         return;
     }
