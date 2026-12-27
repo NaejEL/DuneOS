@@ -17,6 +17,7 @@
 #include "soc/usb_wrap_struct.h"
 
 #include "duneos/hal_usb.h"
+#include "usb_out_start.h"
 
 #define TUSB_DWC2_ESP32_H_
 
@@ -48,7 +49,9 @@ static void otg_isr(void)
 
 #if CFG_TUD_MEM_DCACHE_ENABLE
 #define dwc2_dcache_clean(_buf, _n)       duneos_hal_usb_cache_sync((_buf), (_n), true)
-#define dwc2_dcache_invalidate(_buf, _n)  duneos_hal_usb_cache_sync((_buf), (_n), false)
+#define dwc2_dcache_invalidate(_buf, _n) \
+    duneos_hal_usb_cache_sync(usb_out_start((_buf), XFER_CTL_BASE(0, TUSB_DIR_OUT)->buffer, \
+                                            CONFIG_CACHE_L1_CACHE_LINE_SIZE), (_n), false)
 #define dwc2_dcache_clean_invalidate(_buf, _n) \
     (duneos_hal_usb_cache_sync((_buf), (_n), true) && duneos_hal_usb_cache_sync((_buf), (_n), false))
 #endif
