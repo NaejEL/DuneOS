@@ -417,21 +417,21 @@ The shipped kernels of the M5Stack Core and the CardPuter build with no warning,
 
 | Board | IRAM before / after | DRAM before / after | Heap start | Flash sections before / after | Image before / after |
 | --- | --- | --- | --- | --- | --- |
-| CardPuter | 57856 / 56832 | 61643 / 61355 | 1312 B lower | 1120318 / 1071086 | 1200256 / 1149808 |
-| T-Embed | 66048 / 64768 | 69423 / 69067 | 1632 B lower | 1146834 / 1097838 | 1236064 / 1185648 |
-| M5Stack Core | 57720 / 56020 | 55599 / 55231 | 368 B lower | 1029366 / 979598 | 1106208 / 1054496 |
+| CardPuter | 57856 / 56832 | 61643 / 61355 | 1312 B lower | 1120318 / 1071830 | 1200256 / 1150544 |
+| T-Embed | 66048 / 64768 | 69423 / 69067 | 1632 B lower | 1146834 / 1098214 | 1236064 / 1186032 |
+| M5Stack Core | 57720 / 56020 | 55599 / 55231 | 368 B lower | 1029366 / 980206 | 1106208 / 1055104 |
 
 | Name | flash | DRAM | IRAM | source | date | commit |
 | --- | --- | --- | --- | --- | --- | --- |
 | `libesp_driver_spi.a, CardPuter, before` | 14409 | 159 | 0 | map | 2026-12-26 | 3f659dc6 |
 | `libesp_driver_sdspi.a, CardPuter, before` | 4752 | 17 | 0 | map | 2026-12-26 | 3f659dc6 |
 | `libesp_hal_gpspi.a, CardPuter, before` | 3897 | 0 | 0 | map | 2026-12-26 | 3f659dc6 |
-| `libesp_hal_gpspi.a, CardPuter, after` | 132 | 0 | 0 | map | 2026-12-26 | 0fe78d7a |
-| `hal_spi, CardPuter, after` | 6245 | 12 | 0 | map | 2026-12-26 | 0fe78d7a |
+| `libesp_hal_gpspi.a, CardPuter, after` | 132 | 0 | 0 | map | 2026-12-27 | ffc0e0f9 |
+| `hal_spi, CardPuter, after` | 6288 | 12 | 0 | map | 2026-12-27 | ffc0e0f9 |
 | `libesp_driver_spi.a, T-Embed, before` | 14630 | 224 | 0 | map | 2026-12-26 | 3f659dc6 |
-| `hal_spi, T-Embed, after` | 6249 | 12 | 0 | map | 2026-12-26 | 0fe78d7a |
+| `hal_spi, T-Embed, after` | 6292 | 12 | 0 | map | 2026-12-27 | ffc0e0f9 |
 | `libesp_driver_spi.a, Core, before` | 13125 | 196 | 0 | map | 2026-12-26 | 3f659dc6 |
-| `hal_spi, Core, after` | 5453 | 13 | 0 | map | 2026-12-26 | 0fe78d7a |
+| `hal_spi, Core, after` | 5746 | 13 | 0 | map | 2026-12-27 | ffc0e0f9 |
 
 On the Core the IRAM is not heap: its 1700 B are free IRAM. Heap, from the structures: a bus 108 B, a device 20 B, an open card 168 B, beside a mutex, a semaphore and an interrupt per bus, and on the S3 ESP-IDF's records of two GDMA channels. The bounce buffer, 512 B, only once a buffer the DMA does not reach has been used.
 
@@ -459,7 +459,7 @@ The same on the M5Stack Core (59.6 GB card and 320x240 panel on one bus, commit 
 | the same, 32 B at a time | 198054 us, 0 % | 111636 us, 0 % |
 | `cp` of big.bin on the card, `cat` of it to `/dev/null` | 14.1 s, 9.1 s | 9.07 s, 6.77 s |
 
-And on the T-Embed (1.8 GB card, a panel of 320x170 and the CC1101 on one bus, commit ffc0e0f9); ESP-IDF's driver was not benched there, only timed: `cp` of 720000 B 22.3 s, `cat` 8.4 to 8.7 s:
+And on the T-Embed (1.8 GB card, a panel of 320x170 and the CC1101 on one bus, commit ffc0e0f9); ESP-IDF's driver was not benched there, only timed: `cp` of big.bin 22.3 s, now 16.7 to 18.1; `cat` of it 8.4 to 8.7 s, now 4.7 to 5.0:
 
 | Bench | ours |
 | --- | --- |
