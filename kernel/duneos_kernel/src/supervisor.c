@@ -3909,7 +3909,8 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
 
     for (;;) {
         /* A wait that may block is where the owner's terminal is looked at (ADR 087): a
-         * Ctrl-C has stopped the foreground by now and this wait reports it, once. */
+         * Ctrl-C has stopped the foreground by now and this wait reports it, once. Before the
+         * child is looked up: a shell with none asks with pid 0 and gets -ECHILD at once. */
         if (timeout_ms != 0 && duneos_tty_owner_wait(duneos_console_tty()) == -EINTR) return -EINTR;
         sv_lock();
         duneos_child_t *c = duneos_child_of(&s_children, self, pid);

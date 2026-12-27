@@ -2630,7 +2630,9 @@ test_kb_config: test_kb_config.c $(KB_SRC)/kb_config.c $(KB_SRC)/kb_config.h tas
 XYM_DIR  := $(ROOT)/lib/xymodem
 XYM_SRC  := $(XYM_DIR)/xymodem.c $(XYM_DIR)/xym_posix.c
 XYM_HDR  := $(wildcard $(XYM_DIR)/include/duneos/*.h)
-SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty test_shell_tty_thin
+CTRLC_TESTS := test_shell_ctrlc test_shell_ctrlc_thin test_shell_ctrlc_poll test_shell_ctrlc_sh
+SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty test_shell_tty_thin \
+                  $(CTRLC_TESTS)
 TESTS += $(SERIALRX_TESTS)
 all: $(SERIALRX_TESTS)
 
@@ -2652,6 +2654,15 @@ test_shell_tty_thin: test_shell_tty.c $(SHELL_STUB_SRC) \
                      $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DTTY_THIN -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
 	    test_shell_tty.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+# A Ctrl-C at every point of a line, in the four builds of the shell.
+test_shell_ctrlc_thin: CTRLC_DEF := -DCTRLC_THIN
+test_shell_ctrlc_poll: CTRLC_DEF := -DCTRLC_POLL
+test_shell_ctrlc_sh:   CTRLC_DEF := -DSHELL_SH
+$(CTRLC_TESTS): test_shell_ctrlc.c $(SHELL_STUB_SRC) \
+                $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(CTRLC_DEF) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_ctrlc.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
 
 # The receiver as a host process on a pseudo-terminal (tools/dbt/tests/test_xymodem_pty.py): the
 # shipped rb.c and the shipped console code, the terminal being the pty slave named by $TTY.

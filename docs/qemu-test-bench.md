@@ -265,6 +265,8 @@ over the emulated serial line, the way the M5Stack Core is driven from a PC (`to
   digests;
 - Ctrl-C over `cat` with no file, twenty times in a row, each ending at a prompt with `$?` at 130;
 - Ctrl-C over `sleep 100` while 4000 bytes arrive, over `cat | wc`, over a `while` loop and over `tail -f`;
+- Ctrl-C right after Enter and up to 0.4 s later over a pipeline and two loops: the line ends with `$?` at 130
+  whatever had started by then;
 - a job started with `&` still listed after a Ctrl-C on a foreground command;
 - `echo ahead` typed during `sleep 3` runs after it.
 

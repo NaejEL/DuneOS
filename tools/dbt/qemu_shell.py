@@ -6,7 +6,8 @@ M5Stack Core is driven: the prompt, `stty`, an XMODEM/YMODEM `rb` of 5000 and 70
 and at 115200 baud with the digests compared, 4000 bytes of input nobody asked for, and Ctrl-C
 over `tail -f`. Since the kernel owns the console as a terminal (ADR 087) a command that reads it
 (`cat` with no file) is driven too: Ctrl-C ends `cat` twenty times in a row with status 130, ends
-`sleep 100` under 4000 bytes of input, a pipeline and a loop, leaves a job running, and what is typed
+`sleep 100` under 4000 bytes of input, a pipeline and a loop, also when it is typed while their programs
+are being loaded, leaves a job running, and what is typed
 during `sleep 3` runs after it. Losing a byte or the prompt on that line is the regression it exists for.
 
 It needs the board's main task stack to hold a service start (boards/esp32s3-qemu*/board.yaml
@@ -31,6 +32,7 @@ from .constants import DUNEOS_ROOT
 
 APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail", "sleep", "wc")
 PSRAM_APPS = ("sh",)   # a board with PSRAM runs `while` and `for` through /bin/sh
+EARLY_S = (0.0, 0.05, 0.15, 0.4)   # after Enter: while the programs of the line are being loaded, wherever that falls
 PROMPT_S = 3.0         # every Ctrl-C step ends at a prompt within this
 BOOT_S = 90.0
 CMD_START_S = 8.0
@@ -72,17 +74,16 @@ def _until(port: _Port, pattern: bytes, seconds: float) -> bytes:
     return got
 
 
-def _command(port: _Port, text: str, seconds: float = 15.0) -> bytes:
+def _command(port: _Port, text: str, seconds: float = 30.0) -> bytes:
+    """Type `text` and read up to the prompt that follows it: a slow emulator is waited for."""
     port.write(text.encode() + b"\r")
-    start = last = time.time()
+    end = time.time() + seconds
     out = b""
-    while time.time() - start < seconds:
+    while time.time() < end:
         port.timeout = 0.3
         data = port.read(4096)
-        if data:
-            out += data
-            last = time.time()
-        elif out and time.time() - last > 1.5:
+        out += data
+        if not data and out.partition(b"\r\n")[2].endswith(b"]$ "):
             break
     return out
 
@@ -117,7 +118,7 @@ def _stage_image(board: str, build_dir: Path, plugin, arch, cpu, board_cfg, psra
 
 
 def _status(port: _Port) -> bytes:
-    return _command(port, "echo $?", 5)
+    return _command(port, "echo $?")
 
 
 def _interrupt(port: _Port, failures: list[str], label: str, started: str, typed: bytes = b"",
@@ -128,6 +129,19 @@ def _interrupt(port: _Port, failures: list[str], label: str, started: str, typed
     if typed:
         port.write(typed)
     time.sleep(wait)
+    _press(port, failures, label)
+
+
+def _interrupt_early(port: _Port, failures: list[str], label: str, started: str) -> None:
+    """Ctrl-C at once and a little later: the line ends the same way whatever had started by then."""
+    for delay in EARLY_S:
+        port.write(started.encode() + b"\r")
+        _until(port, b"\r\n", 10)      # the shell has left its line editor, where the key is not a signal
+        time.sleep(delay)
+        _press(port, failures, f"{label} after {delay:g} s")
+
+
+def _press(port: _Port, failures: list[str], label: str) -> None:
     port.write(b"\x03")
     seen = _until(port, b"^C", PROMPT_S)          # the redraw of the typed line holds a prompt already
     if b"^C" not in seen or b"]$ " not in seen.split(b"^C", 1)[1] + _until(port, b"]$ ", PROMPT_S):
@@ -144,6 +158,9 @@ def _ctrl_c_scenarios(port: _Port, failures: list[str]) -> None:
     _interrupt(port, failures, "sleep 100 under input", "sleep 100", b"x" * 4000)
     _interrupt(port, failures, "cat | wc", "cat | wc", b"line")
     _interrupt(port, failures, "while loop", "while true; do sleep 1; done")
+    _interrupt_early(port, failures, "cat | sleep 100", "cat | sleep 100")
+    _interrupt_early(port, failures, "a loop of short programs", "while true; do sleep 0 | wc; done")
+    _interrupt_early(port, failures, "a loop of built-ins", "while true; do true; done")
     _command(port, "sleep 60 &")
     _interrupt(port, failures, "cat beside a job", "cat")
     if b"sleep" not in _command(port, "jobs"):
