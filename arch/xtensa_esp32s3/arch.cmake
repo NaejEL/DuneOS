@@ -363,6 +363,24 @@ if(CONFIG_DUNEOS_DRV_WIFI)
     endif()
 endif()
 
+# Measurement build, no shipped profile: DUNEOS_WIFI_TIMES=1 in the environment of the configure logs how long an
+# association and its cryptography take (wifi_times.c). Recorded in the cache as the ones above.
+if(NOT "$ENV{DUNEOS_WIFI_TIMES}" STREQUAL "" AND NOT "$ENV{DUNEOS_WIFI_TIMES}" STREQUAL "0")
+    set(_wifi_times ON)
+else()
+    set(_wifi_times OFF)
+endif()
+if(NOT "${_wifi_times}" STREQUAL "${DUNEOS_WIFI_TIMES_BUILT}")
+    message(STATUS "DUNEOS_WIFI_TIMES: ${DUNEOS_WIFI_TIMES_BUILT} -> ${_wifi_times}")
+endif()
+set(DUNEOS_WIFI_TIMES_BUILT "${_wifi_times}" CACHE INTERNAL "WiFi timing of the last configure")
+if(CONFIG_DUNEOS_DRV_WIFI AND _wifi_times)
+    message(WARNING "DUNEOS_WIFI_TIMES: this is a measurement build, not a shipped image")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_times.c")
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_wifi_connect esp_event_post pbkdf2_sha1 sae_derive_pt sae_prepare_commit
+         sae_prepare_commit_pt sae_process_commit sae_check_confirm wpa_auth_sta_associated)
+endif()
+
 if(CONFIG_DUNEOS_DRV_RAW80211)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_raw80211.c")
 endif()

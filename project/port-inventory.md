@@ -170,8 +170,11 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/wifi_blob_osi.c` | api, cfg, inc, isa | HAL | port | the blob's OS adapter table: interrupts, clocks, PHY, NVS, random; one per SoC |
 | `arch/xtensa_esp32s3/hal/wifi_blob_osal.c` | api, inc | HAL | port | the adapter members the OSAL answers |
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
+| `arch/xtensa_esp32s3/hal/wifi_times.c` | api, inc | HAL | keep | measurement build only (`DUNEOS_WIFI_TIMES`): association and SAE times in the log |
 | `arch/xtensa_esp32s3/hal/hal_wifi_hosted.c` | api, inc | HAL | keep | the backend of a board whose radio is an ESP32-C6 companion on SDIO slot 1: esp_hosted for the transport, esp_wifi_remote for `esp_wifi_*` and the frame hooks; `hal_wifi.h` is unchanged |
 | `arch/xtensa_esp32s3/hal/hal_companion_hosted.c` | api, inc | HAL | keep | the esp_hosted OTA backend of `hal_companion.h` (begin, write, end, activate over the SDIO link the WiFi HAL brings up); a non-esp_hosted companion is another `hal_companion_*.c` |
+| `arch/xtensa_esp32s3/hal/hal_crypto.c` | inc | HAL | port | SHA and AES engines on `hal/sha_ll.h` and `hal/aes_ll.h`; the P4 names the same functions, and has no user of them |
+| `arch/xtensa_esp32s3/hal/hal_efuse.c` | api, cfg, inc | HAL | keep | the reading half of `esp_efuse.h`, for ESP-IDF's own callers; built for every chip |
 | `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c` | inc | HAL | port | the DHCP server seam over ESP-IDF's `dhcpserver` (lwIP `dhcps_*`), run on the TCP/IP thread; the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`), skipped when a TCP/IP thread already runs (`sys_thread_tcpip`); the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/sched/dsched_esp32s3.c` | isa | HAL | keep | the scheduler's clock, alarms, directed interrupt and second core on the ESP32-S3 (ADR 089); another chip brings its own |
@@ -199,7 +202,15 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/esp_libc/esp_libc_start.h` | api | none | keep | the three start functions |
 | `platform/esp_idf/esp_libc/project_include.cmake` | cfg | none | keep | builds PicoLibc with the image's flags and puts it first in the compiler's specs |
 | `platform/esp_idf/esp_libc/system.c` | api, cfg, inc | none | keep | errno, allocator names, file calls, console streams, the ROM's table of system calls |
+| `platform/esp_idf/efuse/CMakeLists.txt` | cfg, isa | none | keep | component `efuse`: ESP-IDF's headers and tables, `hal_efuse.c` |
+| `platform/esp_idf/efuse/Kconfig` | cfg | none | keep | ESP-IDF's options of the component |
+| `platform/esp_idf/mbedtls/CMakeLists.txt` | cfg | none | keep | component `mbedtls`: headers only |
+| `platform/esp_idf/mbedtls/Kconfig` | cfg | none | keep | ESP-IDF's options of the component |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
+| `platform/esp_idf/wpa_supplicant/CMakeLists.txt` | cfg, isa | none | keep | component `wpa_supplicant`: hostap from ESP-IDF, DuneOS's cryptography and event loop |
+| `platform/esp_idf/wpa_supplicant/absent.c` | inc | none | keep | what Espressif's glue asks of WPS |
+| `platform/esp_idf/wpa_supplicant/crypto_md5_rom.c` | api, inc | none | keep | MD5 of the chip's ROM |
+| `platform/esp_idf/wpa_supplicant/eloop.c` | api, inc | OSAL | keep | hostap's timeouts; the handlers run in the radio library's task |
 | `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
 | `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |
 | `platform/pico_sdk/kernel/usb_cdc.c` | inc | none | keep | the RP2350 kernel's `/dev/ttyGS0`, against TinyUSB's `tusb.h`; not ESP-IDF |
@@ -294,6 +305,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2c_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2c_probe.c`
 - [ ] `arch/xtensa_esp32s3/hal/ll_i2c_xfer.h`
+- [ ] `arch/xtensa_esp32s3/hal/hal_crypto.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_i2s_probe.c`

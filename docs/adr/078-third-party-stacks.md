@@ -66,6 +66,11 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 | `sockets_ext`, NAPT (off), lwIP SNTP (userspace since ADR 053) | nothing | dropped |
 
 - **mbedTLS.** Espressif's fork adds hardware drivers, dynamic buffers and a certificate bundle. DuneOS uses none of them directly. Hardware crypto comes back as PSA drivers under `arch/` only when DuneOS ships TLS.
+- **The WiFi supplicant's cryptography (2026-12-27).** The supplicant was mbedTLS's only user in the kernel, for SHA, AES and one curve. It now has its own back end (`platform/esp_idf/wpa_supplicant`), chosen on the CardPuter's map file: mbedTLS and its accelerator port took 106 KB of flash and 0.7 KB of static RAM.
+  - SHA-1 and SHA-256, and AES, go block by block through `duneos/hal_crypto.h` to the chip's engines, without DMA, interrupt or mutex: the messages are at most a frame. The plain ESP32's SHA engine cannot load a state, so its SHA is software.
+  - P-256 is `third_party/p256-m`, class A, compiled at -O2 whatever the board asks: below that the compiler branches on carries that hold secrets, and the build refuses it (`check_constant_time.py`). The plain ESP32 has no carry instruction, so p256-m uses 16-bit products there and a point multiplication takes 45 M instructions instead of 13 M. Twelve instructions of assembly in p256-m's multiply-and-add would bring it to about 18 M; measured, not applied: p256-m stays unmodified, and it has no way to take that function from outside. The big number accelerator is not used: on 256 bits its register traffic costs what it saves, and Espressif's own supplicant does without it.
+  - ESP-IDF's component `mbedtls` is reduced to its headers and its component `efuse` to reads (`hal_efuse.c`), so a live call to mbedTLS or an eFuse write does not link.
+  - WPA-Enterprise needs hostap's `eap_peer` files and a TLS library behind hostap's `tls.h`; it comes back with the TLS work above. An access point with a P-384 or P-521 SAE-PK key is refused.
 
 ### Class B: blobs run on DuneOS's own adapter
 

@@ -43,6 +43,8 @@ CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=n
 # 6.1 defaults the OWE-only soft AP on. DuneOS's access point is WPA2/WPA3-PSK or open
 # and never offers OWE; the option links its handshake and crypto glue into the image.
 CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n
+# WPA-Enterprise needs a TLS library, and none is in the kernel (platform/esp_idf/wpa_supplicant).
+CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=n
 
 # Phase 20: FreeRTOS stack canary — fills bottom of each task stack with 0xa5a5a5a5
 # and checks it at every context switch. vApplicationStackOverflowHook fires on

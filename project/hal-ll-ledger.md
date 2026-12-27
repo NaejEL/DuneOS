@@ -914,3 +914,66 @@ Sizes are estimates in lines of C, tests apart. Nothing here is planned before a
 | ESP32-P4: same MAC, 10 and 100 | yes | no | pads, clock from the MPLL, and in `ll_emac_ring.h` descriptors of 64 bytes and cache write-back: it has no room for these today, about 60 lines |
 | ESP32-S31: 1000 Mbit/s over RGMII | yes | no | as the P4, plus registers 9 and 10 in `eth_phy.c` (30 lines); `eth_phy_link_t` can already say 1000 |
 | Ethernet over SPI, several ports | yes | one port, `duneos/hal_eth.h` | a second backend implements the same header; two ports in one image would need an instance argument in it |
+
+## Cryptography and eFuse: figures of the build (2026-12-27)
+
+"Before" is main at 7de3918d with ESP-IDF's `mbedtls`, `wpa_supplicant` and `efuse`; "after" has their replacements (`hal_crypto.c`, `hal_efuse.c`, `platform/esp_idf/wpa_supplicant`): 3814049c, and da882707 on the Core. Both sides carry the same WiFi time probe.
+
+| Board | Kernel image before / after | Flash | Data and bss | IRAM |
+| --- | --- | --- | --- | --- |
+| M5Stack Core | 1107408 / 995472 | -110931 | -400 | 0 |
+| T-Embed | 1237552 / 1123280 | -112738 | -853 | -144 |
+| CardPuter | 1201808 / 1087568 | -112537 | -989 | -144 |
+
+| Name | flash | DRAM | IRAM | source | date | commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libtfpsacrypto.a, CardPuter, before` | 105793 | 572 | 80 | map | 2026-12-27 | 7de3918d |
+| `libwpa_supplicant.a, CardPuter, before` | 79557 | 1715 | 0 | map | 2026-12-27 | 7de3918d |
+| `libefuse.a, CardPuter, before` | 2668 | 416 | 10 | map | 2026-12-27 | 7de3918d |
+| `libwpa_supplicant.a with its cryptography, CardPuter, after` | 80335 | 1731 | 0 | map | 2026-12-27 | 3814049c |
+| `crypto_p256.c, in the line above` | 8545 | 0 | 0 | map | 2026-12-27 | 3814049c |
+| `hal_crypto.c, CardPuter, after` | 1157 | 24 | 0 | map | 2026-12-27 | 3814049c |
+| `hal_efuse.c, CardPuter, after` | 347 | 0 | 10 | map | 2026-12-27 | 3814049c |
+| `libefuse.a, CardPuter, after: the field tables` | 1796 | 0 | 10 | map | 2026-12-27 | 3814049c |
+
+Joining a WPA2 network with the M5Stack Core: 945.5 to 949.3 ms before (four rounds, a fifth took 1099.4), 953.5 and 955.2 ms after (two rounds). The key made from the passphrase takes 265.7 ms, then 283.6. Free heap at rest: 90828 B, then 93848.
+
+With the CardPuter: 40.6 to 42.0 ms before, 31.2 to 32.9 after, five rounds each, with neither a search for the network nor a key to make in either image. Free heap at rest: 154084 B, then 157060. WPA3 has not been timed on a board.
+
+### Cryptography: what the hardware can do, what ESP-IDF offered, what ours does
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| SHA-1, SHA-256 | all; the ESP32's engine cannot take a state back | yes, with DMA, software beside it on the ESP32 | the engine, block by block, without DMA; software on the ESP32 | long files by DMA: 80 lines, behind `duneos_hal_sha_blocks` |
+| SHA-384, SHA-512 | ESP32, S3, P4 | yes | no | 30 lines, and a wider state in `hal_crypto.h`; TLS and SSH |
+| AES, keys of 128 and 256 bits | all | yes | one block at a time | none for WiFi, whose data frames the radio encrypts itself |
+| AES, 192 bits | ESP32 | yes | no | not wanted: no other chip has it |
+| AES modes: CBC, CTR, GCM, CCM, XTS | DMA on S3, C3, P4; GCM on the P4 | yes | hostap's software over our block (CBC, CTR, CMAC, CCM, GCM, SIV, key wrap), for the WiFi supplicant only; no XTS | by DMA: 200 lines, for TLS and SSH. Room: a call with a length and a mode |
+| P-256: multiplication, addition | P4 | the P4's engine, else software helped by the big number engine | `p256-m` in constant time, on the CPU | the P4's engine: 150 lines, behind `crypto_p256.c` |
+| Other curves: P-384, P-521, 25519, Brainpool | P-384 on the P4 | yes, software | no | a second library: SAE-PK below, TLS, SSH |
+| Big numbers, RSA to 4096 bits (3072 on the C3) | all | yes | no | 200 lines for the engine; TLS certificates |
+| HMAC and RSA signature with a key sealed in the eFuse | S3, C3, P4 | yes | no | needs a key burnt in the chip, which DuneOS never does |
+| ECDSA engine, sealed keys | P4 | yes | no | same |
+
+**Better:** no lock, interrupt or DMA channel, so two cores work side by side and a task killed in the middle leaves nothing taken; the keys are erased from the engine and from memory after use; the build refuses P-256 code with a branch on a secret.
+
+### WiFi security: what the supplicant did, what it does
+
+| Function | Before | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- |
+| WPA, WPA2 and WPA3 personal, station and access point; protected management frames | yes | yes | none |
+| Open network with encryption (OWE), station | yes | yes, never run against a real access point | such an access point |
+| SAE-PK, access point key on P-256 | yes | yes, never run against a real access point | such an access point |
+| **SAE-PK, key on P-384 or P-521** | yes | **no: the access point is refused. The one loss** | the second curve library above |
+| WPA-Enterprise (EAP), for schools and companies | configured, but no caller, so not in the image | no, **planned with TLS** | hostap's `eap_peer`, 41 to 57 KB of object code, and a TLS library behind hostap's `tls.h`: about 100 KB of flash and 40 KB of heap a session (estimates). The files are named in `platform/esp_idf/wpa_supplicant/CMakeLists.txt` |
+| WPS | no caller, not in the image | no | about 27 KB of object code and the arithmetic of DH group 5 |
+| Fast roaming (802.11r) | off | no | 5 KB and 224 B of RAM: `wpa_ft.c` |
+| OWE as an access point, WPA3 192 bits, DPP, 802.11k and v | off | no; the build refuses the options | nobody asked |
+
+### eFuse
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Read a field, the chip's package, whether the flash is encrypted, the error flags | all | yes | yes | none |
+| Read a whole block, a key's purpose, the secure version | all | yes | no | 40 lines; nobody asks |
+| Write a field, a key, a protection | all | yes | **never**: the function does not exist, and a caller of it does not link | not wanted: a write cannot be undone |

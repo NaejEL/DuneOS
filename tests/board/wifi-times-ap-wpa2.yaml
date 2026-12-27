@@ -1,0 +1,113 @@
+# profile: m5stack-core-default (and hostapd.dap in /sd/bin)
+# How long an association takes, seen from the access point (WPA2).
+# Needs a kernel built with DUNEOS_WIFI_TIMES=1 in the environment.
+#   python3 tools/dbt.py shell script tests/board/wifi-times-ap-wpa2.yaml --usb <port> --fail-fast --no-reset
+# The station is left stopped: reboot the board afterwards.
+# First: PYTHONPATH=tools tools/.dbt-venv/bin/python tests/board/wifi_times_key.py --ap <port> --station <port>
+# gives both boards the same random passphrase, in /tmp: hence --no-reset here, and that command again after a reboot.
+# The other board runs tests/board/wifi-times-station.yaml in the four minutes this one waits.
+# A second run without a reboot in between may count an association of the first: the station's script counts its own.
+# Only the lines "wifi-times:" are read from the kernel log: the rest of it holds the network's name. They hold no name,
+# no address and no key. "WPA3: SAE was run" is said after the peer's SAE confirm was accepted, not from what is offered.
+description: Offer a WPA2 test network, wait for five associations, read the times.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  # The log's command, dmesg, is klog in an older system image. With neither, the script stops here and not on a
+  # time that would seem to be missing.
+  - kind: run
+    command: dmesg > /dev/null 2>&1 || klog > /dev/null
+    status: 0
+  # An app that is missing would only be seen as a network that never comes.
+  - kind: run
+    command: service --status-all > /dev/null
+    status: 0
+    timeout: 20
+  - kind: run
+    command: hostapd -h
+    status: any
+    timeout: 20
+    expect:
+      - 'usage: hostapd'
+  - kind: run
+    command: service wpa_supplicant stop
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: run
+    command: killall hostapd
+    status: any
+  - kind: sleep
+    seconds: 8
+  # One that still runs would answer below with the network of the script before.
+  - kind: run
+    command: ps
+    status: 0
+    expect_not:
+      - 'hostapd'
+  - kind: run
+    command: "echo interface=ap0 > /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo ssid=wifi-times >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo channel=1 >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo hw_mode=g >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo wpa=2 >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo wpa_key_mgmt=WPA-PSK >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo rsn_pairwise=CCMP >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: cat /tmp/wifi-times.key >> /tmp/wifi-times-ap.conf
+    status: 0
+  - kind: run
+    command: "hostapd /tmp/wifi-times-ap.conf > /dev/null 2>&1 &"
+    status: any
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: hostapd_cli status
+    status: 0
+    timeout: 20
+    expect:
+      - 'state=ENABLED'
+      - 'key_mgmt=WPA-PSK'
+  # The log holds two or three associations: it is read while they come.
+  - kind: run
+    command: echo > /tmp/wifi-times.joined
+    status: 0
+  - kind: repeat
+    count: 8
+    steps:
+      - kind: sleep
+        seconds: 30
+      - kind: run
+        command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+        status: any
+        timeout: 30
+      - kind: run
+        command: "dmesg 2>/dev/null | grep 'station joined' >> /tmp/wifi-times.joined || klog | grep 'station joined' >> /tmp/wifi-times.joined"
+        status: any
+        timeout: 30
+  # Five different times, each with the exchange this network asks for.
+  - kind: run
+    command: cat /tmp/wifi-times.joined
+    status: 0
+    expect:
+      - 'joined in (\d+) us, no SAE[\s\S]*joined in (?!\1 )(\d+) us, no SAE[\s\S]*joined in (?!\1 |\2 )(\d+) us, no SAE[\s\S]*joined in (?!\1 |\2 |\3 )(\d+) us, no SAE[\s\S]*joined in (?!\1 |\2 |\3 |\4 )(\d+) us, no SAE'
+  - kind: run
+    command: killall hostapd
+    status: any
+  - kind: run
+    command: rm /tmp/wifi-times.joined
+    status: any
