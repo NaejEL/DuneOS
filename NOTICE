@@ -41,6 +41,16 @@ third_party/littlefs   littlefs     BSD-3-Clause
                        Copyright (c) 2022, The littlefs authors.
                        Copyright (c) 2017, Arm Limited. Git submodule.
 
+third_party/p256-m     p256-m       Apache-2.0
+                       Copyright (c) Manuel Pegourie-Gonnard. Git submodule,
+                       unpatched, dual Apache-2.0 / GPL-2.0-or-later, taken
+                       under Apache-2.0; the WiFi supplicant's elliptic curve
+                       (platform/esp_idf/wpa_supplicant).
+
+tests/wifi_crypto/wycheproof.txt  Project Wycheproof  Apache-2.0
+                       Copyright Google LLC and the C2SP contributors. An
+                       extract of its test vectors; never in an image.
+
 third_party/picolibc   PicoLibc     BSD-3-Clause
                        Copyright (c) Keith Packard and the PicoLibc and Newlib
                        authors (licenses per file: third_party/picolibc/
@@ -71,9 +81,8 @@ third_party/nanosvg    NanoSVG      zlib
 
 third_party/tinyusb    TinyUSB      MIT
                        Copyright (c) 2018, hathach (tinyusb.org). Git submodule,
-                       unpatched (0.18.0); compiled into the images of the
-                       RP2350 only (platform/pico_sdk), never into an ESP-IDF
-                       kernel, which uses esp_tinyusb.
+                       unpatched (0.20.0); compiled into the kernels of the
+                       boards with a USB device: ESP32-S3, ESP32-P4, RP2350.
 
 pico-sdk 2.3.1         Raspberry Pi Pico SDK  BSD-3-Clause
                        Copyright (c) 2020 Raspberry Pi (Trading) Ltd. Not in the

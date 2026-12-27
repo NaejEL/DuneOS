@@ -4,7 +4,7 @@
  * 127.0.0.1, through the standard headers alone: TCP listen, connect and accept,
  * getsockname and getpeername, a non-blocking connect finished by poll() and
  * SO_ERROR, FIONREAD, a UDP sendmsg/recvmsg round trip, a recv into an invalid
- * pointer, and getaddrinfo with gai_strerror. With a WiFi association one more
+ * pointer, two threads that read one socket, and getaddrinfo with gai_strerror. With a WiFi association one more
  * line resolves a public name. The last line is `test_posix_sock: <N> checks,
  * <M> failed`. Blocking calls are stop safe points: `sock_smoke &` then
  * `killall sock_smoke` checks that on the board.
@@ -13,6 +13,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -35,6 +36,9 @@ extern int ioctl(int fd, unsigned long request, ...);
 #define PAYLOAD_LEN     5
 #define BUF_LEN         16
 #define BAD_POINTER     ((void *)1)
+#define READERS         2
+#define READ_BYTES      64      /* small: the readers change places often */
+#define SHARED_BYTES    (32 * 1024)
 
 static int s_checks;
 static int s_failed;
@@ -157,6 +161,53 @@ static void tcp_checks(void)
     close(lfd);
 }
 
+typedef struct { int fd; long sum; int bytes; } reader_t;
+
+static void *read_to_the_end(void *arg)
+{
+    reader_t *r = arg;
+    unsigned char b[READ_BYTES];
+    ssize_t n;
+    while ((n = recv(r->fd, b, sizeof(b), 0)) > 0) {
+        r->bytes += (int)n;
+        for (ssize_t i = 0; i < n; i++) r->sum += b[i];
+    }
+    return NULL;
+}
+
+static void two_reader_checks(void)
+{
+    uint16_t port = 0;
+    int lfd = listener(&port);
+    struct sockaddr_in sa;
+    loopback(&sa, port);
+    int out = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    int in = connect(out, (struct sockaddr *)&sa, sizeof(sa)) == 0 ? accept(lfd, NULL, NULL) : -1;
+
+    reader_t r[READERS] = { { .fd = in }, { .fd = in } };
+    pthread_t t[READERS];
+    int started = 0;
+    while (in >= 0 && started < READERS && pthread_create(&t[started], NULL, read_to_the_end, &r[started]) == 0) started++;
+    check("two threads read one socket", started == READERS);
+
+    long sum = 0;
+    int sent = 0;
+    unsigned char b[READ_BYTES * 4];
+    while (started && sent < SHARED_BYTES) {
+        for (unsigned i = 0; i < sizeof(b); i++) sum += b[i] = (unsigned char)(sent / 251 + (int)i);
+        if (send(out, b, sizeof(b), 0) != (ssize_t)sizeof(b)) break;
+        sent += (int)sizeof(b);
+    }
+    close(out);
+    for (int i = 0; i < started; i++) pthread_join(t[i], NULL);
+    check("every byte is read, once", sent == SHARED_BYTES && r[0].bytes + r[1].bytes == sent &&
+                                      r[0].sum + r[1].sum == sum);
+    note("bytes read by the first", r[0].bytes);
+    note("bytes read by the second", r[1].bytes);
+    if (in >= 0) close(in);
+    if (lfd >= 0) close(lfd);
+}
+
 static void udp_checks(void)
 {
     struct sockaddr_in sa;
@@ -240,6 +291,7 @@ void app_main(void)
         check("the network stack starts", 0);
     } else {
         tcp_checks();
+        two_reader_checks();
         udp_checks();
         resolver_checks();
     }

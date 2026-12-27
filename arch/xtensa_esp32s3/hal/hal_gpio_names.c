@@ -1,7 +1,7 @@
 /*
  * ESP-IDF's names for its GPIO driver, answered by hal_gpio.c (ADR 085). What is left of ESP-IDF in the
  * image still configures its own pads: the SD host, the SPI bus, the sleep code, the PHY's antennas, the
- * host side of a companion chip, TinyUSB's cable detection. The link sends their calls here
+ * host side of a companion chip. The link sends their calls here
  * (arch.cmake), so one lock covers a pad's registers for the whole image, and a pad of the USB connector
  * is protected from them as it is from DuneOS's drivers (ll_pad.h).
  *

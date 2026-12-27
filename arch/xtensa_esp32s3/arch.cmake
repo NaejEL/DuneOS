@@ -159,6 +159,13 @@ if(_hal_chip_idf OR _hal_chip_probe)
     message(WARNING "DUNEOS_HAL_CHIP: this is a comparison build, not a shipped image")
 endif()
 
+# The OTG controller and the connector it shares with USB-Serial-JTAG (hal_usb.h).
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_otg.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usb_dwc2.c")
+endif()
+
 # The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. The ESP-IDF code still in the image (the
 # AES of WiFi and TLS) reaches it through these names; every other gdma_*() entry point is
 # sent to a __wrap_ nobody defines, so new ESP-IDF code that wants one fails the link instead of
@@ -256,8 +263,8 @@ if(_hal_gpio_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_idf.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c" "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_names.c")
-    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
-    # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
+    # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI,
+    # esp_hosted) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
     list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_GPIO_NAMES})
 endif()
 if(_hal_gpio_probe)
@@ -360,6 +367,24 @@ if(CONFIG_DUNEOS_DRV_WIFI)
     endif()
 endif()
 
+# Measurement build, no shipped profile: DUNEOS_WIFI_TIMES=1 in the environment of the configure logs how long an
+# association and its cryptography take (wifi_times.c). Recorded in the cache as the ones above.
+if(NOT "$ENV{DUNEOS_WIFI_TIMES}" STREQUAL "" AND NOT "$ENV{DUNEOS_WIFI_TIMES}" STREQUAL "0")
+    set(_wifi_times ON)
+else()
+    set(_wifi_times OFF)
+endif()
+if(NOT "${_wifi_times}" STREQUAL "${DUNEOS_WIFI_TIMES_BUILT}")
+    message(STATUS "DUNEOS_WIFI_TIMES: ${DUNEOS_WIFI_TIMES_BUILT} -> ${_wifi_times}")
+endif()
+set(DUNEOS_WIFI_TIMES_BUILT "${_wifi_times}" CACHE INTERNAL "WiFi timing of the last configure")
+if(CONFIG_DUNEOS_DRV_WIFI AND _wifi_times)
+    message(WARNING "DUNEOS_WIFI_TIMES: this is a measurement build, not a shipped image")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/wifi_times.c")
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_wifi_connect esp_event_post pbkdf2_sha1 sae_derive_pt sae_prepare_commit
+         sae_prepare_commit_pt sae_process_commit sae_check_confirm wpa_auth_sta_associated)
+endif()
+
 if(CONFIG_DUNEOS_DRV_RAW80211)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_raw80211.c")
 endif()
@@ -389,6 +414,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_uart        # hal/hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
+    esp_hal_usb         # hal/hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
     esp_hal_i2s         # hal/hal_i2s.c:21 (hal/i2s_ll.h, hal/i2s_periph.h)
     esp_hal_dma         # hal/ll_gdma.h:21 (hal/gdma_ll.h)
@@ -397,8 +423,8 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
     esp_hal_clock       # hal/ll_gates.c:65 (hal/clk_gate_ll.h)
     esp_hal_regi2c      # hal/ll_analog.c:18 (esp_private/regi2c_ctrl.h)
-    efuse               # hal/ll_analog.c (esp_efuse_rtc_calib.h)
-    esp_hal_timg        # hal/hal_chip_probe.c:18 (hal/timer_ll.h)
+    efuse               # hal/ll_analog.c:250 (esp_efuse_rtc_calib.h)
+    esp_hal_timg        # hal/hal_chip_probe.c:20 (hal/timer_ll.h)
     esp_hal_pcnt        # hal/hal_encoder.c:33 (hal/pcnt_periph.h, hal/pcnt_ll.h)
     esp_hal_rmt         # hal/ll_rmt.c:15 (hal/rmt_periph.h, hal/rmt_ll.h)
     esp_hal_ana_conv    # hal/hal_adc.c:13 (hal/adc_ll.h)

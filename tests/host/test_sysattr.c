@@ -36,6 +36,7 @@ static const duneos_backlight_ops_t    g_bl_ops = { .max = 100, .get = bl_get, .
 /* The previous boot's log: two pieces, each rendered whatever the size of the reads. */
 static bool g_prev;
 bool klog_prev_boot(void) { return g_prev; }
+bool klog_launches;
 size_t klog_prev_boot_piece(uint32_t *at, char *buf, size_t n)
 {
     static const char *const piece[] = { "[    1.000000] a: ", "text\n" };
@@ -202,11 +203,12 @@ static void test_directories(void)
     CHECK_INT(list("/class/power_supply/battery", names, 8), 5);
     CHECK_STR(names[0], "type");
     CHECK_INT(list("/class/backlight/backlight0", names, 8), 3);
-    CHECK_INT(list("/", names, 8), 3);
+    CHECK_INT(list("/", names, 8), 4);
     CHECK_STR(names[0], "class");
     CHECK_STR(names[1], "block");
     CHECK_STR(names[2], "fs");
-    CHECK_INT(list("", names, 8), 3);
+    CHECK_STR(names[3], "module");
+    CHECK_INT(list("", names, 8), 4);
 
     int err = 0;
     CHECK(BE.opendir(CTX, "/class/net", &err) == NULL);
@@ -229,6 +231,25 @@ static void expect(const char *path, const char *want)
     char buf[64];
     CHECK(cat(path, buf, sizeof(buf)) > 0);
     CHECK_STR(buf, want);
+}
+
+static void test_the_switch_of_the_launch_lines(void)
+{
+    static const char *const p = "/module/supervisor/parameters/log_launches";
+    static const struct { const char *text; int rc; const char *shown; } k[] = {
+        { "1\n", 0, "Y\n" }, { "2", -EINVAL, "Y\n" }, { "", -EINVAL, "Y\n" }, { "yes", -EINVAL, "Y\n" },
+        { "N", 0, "N\n" }, { "y\n", 0, "Y\n" }, { "0", 0, "N\n" },
+    };
+    expect(p, "N\n");
+    for (unsigned i = 0; i < sizeof(k) / sizeof(k[0]); i++) {
+        int fd = BE.open(CTX, p, O_WRONLY, 0);
+        CHECK(fd >= 0);
+        ssize_t n = BE.write(CTX, fd, k[i].text, strlen(k[i].text));
+        CHECK_INT((int)n, k[i].rc ? k[i].rc : (int)strlen(k[i].text));
+        BE.close(CTX, fd);
+        expect(p, k[i].shown);
+        CHECK(klog_launches == (k[i].shown[0] == 'Y'));
+    }
 }
 
 static void test_disks(void)
@@ -366,6 +387,7 @@ int main(void)
     test_backlight();
     test_directories();
     test_disks();
+    test_the_switch_of_the_launch_lines();
     test_the_previous_boots_log();
     test_unknown_paths_are_enoent();
     test_handle_table_is_bounded();

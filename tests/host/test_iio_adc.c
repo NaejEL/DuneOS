@@ -22,6 +22,7 @@
 void duneos_vfs_sd_info(struct sdctl_info *out) { memset(out, 0, sizeof(*out)); }
 
 bool   klog_prev_boot(void) { return false; }
+bool   klog_launches;
 size_t klog_prev_boot_piece(uint32_t *at, char *buf, size_t n) { (void)at; (void)buf; (void)n; return 0; }
 
 #define BE  duneos_sysfs_backend
@@ -100,16 +101,16 @@ static void test_nothing_is_there_before_the_driver(void)
     char buf[256];
     CHECK_INT(list("/bus/iio/devices", buf, sizeof(buf)), -ENOENT);
     CHECK_INT(cat(D0 "name", buf, sizeof(buf)), -ENOENT);
-    CHECK_INT(list("/", buf, sizeof(buf)), 3);
-    CHECK_STR(buf, "class block fs ");
+    CHECK_INT(list("/", buf, sizeof(buf)), 4);
+    CHECK_STR(buf, "class block fs module ");
 }
 
 static void test_only_the_board_s_channels_are_listed(void)
 {
     char buf[256];
     struct stat st;
-    CHECK_INT(list("/", buf, sizeof(buf)), 4);
-    CHECK_STR(buf, "class block fs bus ");
+    CHECK_INT(list("/", buf, sizeof(buf)), 5);
+    CHECK_STR(buf, "class block fs bus module ");
     CHECK_INT(list("/bus/iio/devices", buf, sizeof(buf)), 2);
     CHECK_STR(buf, "iio:device0 iio:device1 ");
     CHECK_INT(list("/bus/iio/devices/iio:device0", buf, sizeof(buf)), 7);

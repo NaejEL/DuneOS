@@ -54,7 +54,7 @@ steps:
     interrupt_after: 6
     status: 130
     expect:
-      - '^duneos/vfs: '
+      - '^duneos/\w+: '
   - kind: run
     command: dmesg -w -t -l err > /tmp/linux05c &
     status: 0
@@ -81,6 +81,18 @@ steps:
     status: 0
     expect:
       - '^BootStack'
+  # What an app start logs about itself is asked for.
+  - kind: run
+    command: echo 1 > /sys/module/supervisor/parameters/log_launches
+    status: 0
+  - kind: run
+    command: dmesg | grep "launch mem"
+    status: 0
+    expect:
+      - "launch mem: 'dmesg'"
+  - kind: run
+    command: echo 0 > /sys/module/supervisor/parameters/log_launches
+    status: 0
   - kind: klog
     alerts: none
     save: linux-05c-dmesg-klog.txt

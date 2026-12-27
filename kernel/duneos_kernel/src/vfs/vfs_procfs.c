@@ -137,15 +137,8 @@ static const char *mount_dev(const char *dir)
 
 static int mounts_line(unsigned idx, char *buf, size_t n)
 {
-    const duneos_vfs_mounts_t *t = &duneos_vfs_get()->mounts;
-    unsigned seen = 0;
-    for (int i = 0; i < t->count; i++) {
-        /* ESP-IDF's console devices are mounts under /dev, not file systems. */
-        if (strncmp(t->m[i].path, "/dev/", 5) == 0) continue;
-        if (seen++ == idx)
-            return procfmt_mounts(mount_dev(t->m[i].path), t->m[i].path, t->m[i].backend->name, buf, n);
-    }
-    return 0;
+    const duneos_vfs_mount_t *m = duneos_vfs_mounts_nth(&duneos_vfs_get()->mounts, idx);
+    return m ? procfmt_mounts(mount_dev(m->path), m->path, m->backend->name, buf, n) : 0;
 }
 
 #ifdef CONFIG_DUNEOS_NET

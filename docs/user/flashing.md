@@ -134,6 +134,10 @@ boot only, and a cold power-cycle (unplug and replug) always returns the board
 to its normal USB mode. You cannot brick the board with them. They exist only on
 native-USB boards; on others the command tells you it is not supported.
 
+A native-USB board also switches to the USB-Serial-JTAG mode by itself, for one boot, when its USB
+does not start, or when it crashed twice in a row within ten seconds of starting: `esptool` can then
+reflash it. The reset button never counts as a crash, however often you press it.
+
 So the quick reflash loop is: run `python tools/dbt.py flash kernel` on your PC —
 no buttons. `dbt` sends `reboot download` to the board's shell itself (and, if the
 shell does not answer, the [recovery touch](#if-the-board-seems-frozen)), then

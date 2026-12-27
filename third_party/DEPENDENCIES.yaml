@@ -50,9 +50,22 @@ dependencies:
     notice: third_party/picolibc/COPYING.picolibc
     patches: none
     path: third_party/picolibc
-    consumers: ["tools/dbt/applibc.py", "libdune/**"]
-    port_layer: ["tools/dbt/applibc.py", "tools/dbt/libc_pure.yaml"]
-    switch: apps already use the vendored copy; the kernel takes it at the first non-ESP-IDF target (ADR 063)
+    consumers: ["tools/dbt/applibc.py", "libdune/**", "platform/esp_idf/esp_libc/**", "kernel/duneos_posix/**"]
+    port_layer: ["tools/dbt/applibc.py", "tools/dbt/libc_pure.yaml", "platform/esp_idf/esp_libc/**"]
+    switch: vendored everywhere already
+
+  - name: p256-m
+    class: A
+    upstream: https://github.com/mpg/p256-m
+    version: master
+    commit: 01dc850f1dacecfcf2ee462600f2a414857b35ac
+    license: Apache-2.0
+    notice: third_party/p256-m/apache-2.0.txt
+    patches: none
+    path: third_party/p256-m
+    consumers: ["platform/esp_idf/wpa_supplicant/crypto_p256.c"]
+    port_layer: ["platform/esp_idf/wpa_supplicant/crypto_p256.c", "platform/esp_idf/wpa_supplicant/CMakeLists.txt"]
+    switch: vendored everywhere already; not the copy inside TF-PSA-Crypto, which ESP-IDF 6.1.1 has without the side channel fixes of October 2026
 
   - name: nanosvg
     class: A'
@@ -101,9 +114,9 @@ dependencies:
     license: Apache-2.0
     notice: LICENSES/Apache-2.0.txt
     patches: none
-    consumers: ["sdkconfig.defaults"]
-    port_layer: ["sdkconfig.defaults"]
-    switch: upstream 4.x with TF-PSA-Crypto vendored with the TLS work (ADR 078)
+    consumers: ["platform/esp_idf/mbedtls/CMakeLists.txt"]
+    port_layer: ["platform/esp_idf/mbedtls/CMakeLists.txt"]
+    switch: headers only, no code in an image; upstream 4.x with TF-PSA-Crypto vendored with the TLS work (ADR 078)
 
   - name: esp-idf-freertos
     class: C
@@ -180,35 +193,9 @@ dependencies:
     license: BSD-3-Clause
     notice: LICENSES/BSD-3-Clause.txt
     patches: none
-    consumers: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
-    port_layer: ["arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
+    consumers: ["platform/esp_idf/wpa_supplicant/**", "arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
+    port_layer: ["platform/esp_idf/wpa_supplicant/**", "arch/xtensa_esp32s3/hal/hal_wifi.c", "arch/xtensa_esp32s3/hal/hal_wifi_idf.c", "arch/xtensa_esp32s3/hal/wifi_blob*.c"]
     switch: consumed unmodified, pinned with the blob
-
-  - name: tinyusb
-    class: E
-    upstream: https://github.com/espressif/idf-extra-components
-    component: espressif/tinyusb
-    version: 0.19.0~3
-    commit: null
-    license: MIT
-    notice: LICENSES/MIT.txt
-    patches: none
-    consumers: ["kernel/duneos_kernel/src/drivers/usb/**"]
-    port_layer: ["kernel/duneos_kernel/idf_component.yml", "dependencies.lock"]
-    switch: none; an SDK-managed component
-
-  - name: esp_tinyusb
-    class: E
-    upstream: https://github.com/espressif/idf-extra-components
-    component: espressif/esp_tinyusb
-    version: 2.2.0
-    commit: null
-    license: Apache-2.0
-    notice: LICENSES/Apache-2.0.txt
-    patches: none
-    consumers: ["kernel/duneos_kernel/src/drivers/usb/**"]
-    port_layer: ["kernel/duneos_kernel/idf_component.yml", "dependencies.lock"]
-    switch: none; an SDK-managed component
 
   - name: esp_hosted
     class: E
@@ -287,18 +274,18 @@ dependencies:
     port_layer: ["tools/dbt/toolchain/pico_sdk.py", "tools/dbt/toolchain/pins.yaml", "platform/pico_sdk/**", "arch/rp2350/**"]
     switch: fetched and pinned by dbt (release asset, sha256 in pins.yaml); only its register headers and clock set-up are used, never its spinlocks, mutexes, alarms, multicore, stdio, runtime or crt0
 
-  - name: tinyusb-hathach
+  - name: tinyusb
     class: A
     upstream: https://github.com/hathach/tinyusb
-    version: "0.18.0"
-    commit: 86ad6e56c1700e85f1c5678607a762cfe3aa2f47
+    version: "0.20.0"
+    commit: 3af1bec1a9161ee8dec29487831f7ac7ade9e189
     license: MIT
     notice: third_party/tinyusb/LICENSE
     patches: none
     path: third_party/tinyusb
-    consumers: ["platform/pico_sdk/**"]
-    port_layer: ["platform/pico_sdk/**"]
-    switch: vendored everywhere already (the commit pico-sdk 2.3.1 pins; the ESP-IDF boards use esp_tinyusb instead)
+    consumers: ["platform/pico_sdk/**", "kernel/duneos_kernel/src/drivers/usb/**", "arch/xtensa_esp32s3/hal/hal_usb_dwc2.c"]
+    port_layer: ["platform/pico_sdk/**", "kernel/duneos_kernel/src/drivers/usb/tusb/**", "arch/xtensa_esp32s3/hal/hal_usb_dwc2.c"]
+    switch: vendored everywhere already; newer than the commit pico-sdk 2.3.1 pins (0.18.0). 0.21.0 is out while its RP2040 driver takes pico-sdk's critical_section
 
   - name: tlsf
     class: A

@@ -450,18 +450,23 @@ The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 c
 | Clocks of the accelerator and of the 2D DMA, picture not rotated | off | on |
 | A read of the analog bus | 20.1 us, 27.3 with the other core on it, none wrong | 20.0, 27.1 |
 
-### The analog bus and the RTC interrupt (2026-12-27, M5Stack Core, headless, commit db270f6a)
+### The analog bus and the RTC interrupt (2026-12-27, headless, commit 3dee0de1; ESP-IDF's owners in brackets)
 
-| Check | Ours | ESP-IDF |
+| Check | M5Stack Core | CardPuter |
 | --- | --- | --- |
-| One read of the bus, alone; with the other core on it | 4534; 7115 ns, 0 wrong | 4330; 6875 ns, 0 wrong |
-| Alarm to handler, mean | 2200 ns | 1950 ns |
-| Flash read with interrupts, longest gap | 107 us | 110 us |
-| Clock gates and SAR power, at the start and 6 s later | the same | - |
-| Internal RAM kept after two rounds | 0 | 0 |
-| RTC alarm, calls for 20 alarms | 2681 | 2703 and 2706 |
+| One read of the bus, ns | 4534 (4329), 0 wrong | 6074 (5921), 0 wrong |
+| The same with the other core on it, ns | 7117 (6869), 0 wrong | 10039 (9949), 0 wrong |
+| Alarm to handler, mean, ns | 2200 (1950) | 2000 (1800) |
+| Free from the other core, longest, us | 399 (477) | 403 (504) |
+| Flash read with interrupts, longest gap in internal RAM; in flash, us | 112; 843 (111; 831) | 108; 622 (107; 644) |
+| Clock gates, SAR power, bus words, at the start and 6 s later | the same | the same |
+| Chip temperature | none | 24 C (23) |
+| Internal RAM kept after the first round; the second, B | 48; 0 (48; 0) | 1076; 0 (1076; 0) |
+| RTC alarm | 20 of 20, no call more (the same) | 20 of 20, no call more (the same) |
 
-The last line is the ESP32's alarm, not a driver: its enable bit stays set (R/W in the reference manual, WO in the ESP32-S3's) and the time stays past the alarm, so the event is raised again after each clear, one call every 12.4 us, about two clocks of the 150 kHz the timer runs on. A user of this alarm turns it off in its handler; the probe does since. No shipped image has one: the brown-out handler, the one user, resets the chip and never returns. A future user whose event is a level (this alarm; the touch and coprocessor events were not looked at) has the same duty.
+Of the CardPuter's 1076 B, 48 are the two lines the probe opens, as on the Core. The other 1028 come once, with either owner but not in the same step, so from something that runs beside the probe and not from the interrupt code; what it is was not looked for.
+
+The ESP32's RTC alarm must be turned off by its handler: its enable bit stays set (R/W in the reference manual, WO in the ESP32-S3's) and the time stays past the alarm, so the event is raised again after each clear. Measured with either owner of the interrupt: about 2700 calls for 20 alarms with the bit left on, one every 12.4 us; 20 with the bit cleared. No shipped image has a user of this alarm: the brown-out handler, the one user of the interrupt, resets the chip and never returns.
 
 ## What leaves with the wrapped DMA names
 
@@ -577,6 +582,15 @@ As the Guition's boot loader leaves them (read on 2026-12-27; control and analog
 So "leave the memories' outputs alone" is not the safe form: the PSRAM would have no supply, and the flash would keep words this board has never run on with DuneOS. The safe form is what runs today, write for write.
 
 Compared on the PC, ESP-IDF's own source and ours over the same registers, every write logged in its order: 800 requests for outputs 1 and 2 from any registers and calibration, 1024 for output 2 (every value of its calibration), 105696 for outputs 3 and 4 (every voltage, six sets of registers and calibrations), 44040 changes and releases of output 4, no difference. From the words found on the Guition, with its calibration, both end at the four pairs the board showed. Requests that must write nothing: none did. Every calibration the eFuses can hold for outputs 3 and 4 (2^20 each) at every voltage, 4.6 thousand million requests: the final words are the same.
+
+The Guition's flash, what is known (2026-12-27):
+
+- The part answers 68 40 18: a Boya of 128 Mbit. The data sheets of the BY25Q128AS (rev. 2.1) and of the BY25Q128ES (rev. 2.11) both give this answer and a supply of 2.7 to 3.6 V. Boya's 1.8 V parts of this size answer 68 60 18, and the BY25Q128FS, 2.7 to 3.6 V, 68 41 18 (flashrom's list; the 1.8 V data sheets were not found). So 3.3 V is its level and 1.8 V is not.
+- The four eFuse fields that choose the rail bit read 0. For revision 3 of the chip that is a constant 1, the 3.3 V input; this chip is revision 1.3, for which the field is not described. The board agrees with it: the boot ROM and the boot loader read this flash with words that would mean 1.8 V, below what the part accepts, and that works at every start.
+
+What is not known: the level at the flash's pin, never measured (it is inside the module), and whether the module feeds the flash from output 1 at all. In each of these cases the flash has 3.3 V before our code runs, and the words written to output 1 are ESP-IDF's.
+
+Before a first run of `ll_ldo.c`: the owner's word; the comparison above repeated on the very commit that is flashed; the supply probe in the image, whose `after` words must be the four pairs of the table; the flash and PSRAM read back by the display and chip probes. Both drivers wait 200 us after they turn the PSRAM's output on; the time between two writes is the one thing no PC test covers.
 
 ### MIPI-DSI display (`hal_dsi_display.c`, ESP32-P4)
 
@@ -941,6 +955,58 @@ Read on 2026-12-27, from the code of the branch that put SPI and the SD card on 
 3. **New `board.yaml` fields:** `uart:` `rts_pin`, `cts_pin`, `de_pin`, `rx_buffer`; `pwm:` a list of outputs; free ADC pins.
 4. **New Linux ioctls:** `TIOCSRS485`, `TIOCGICOUNT`, `FIONREAD` on a UART, `I2C_TIMEOUT`.
 
+## USB: figures after (2026-12-26, against commit 3f659dc6)
+
+`esp_tinyusb`, `espressif/tinyusb`, `usb_phy` and `esp_hal_usb`'s compiled files give no section to the CardPuter, T-Embed and Guition images. The heap is not in the table: the event queue and the mutexes moved from static memory to it, about 400 B, computed.
+
+| Board | Static RAM (`.data`, `.bss`) | Flash sections | Image before / after | Commit |
+| --- | --- | --- | --- | --- |
+| CardPuter | -1088 B | -13900 B | 1200256 / 1186016 | b21be5c2 |
+| T-Embed | -1072 B | -14036 B | 1236064 / 1221696 | b21be5c2 |
+| Guition | -1408 B | -19032 B | 1069584 / 1049760 | 93323b1d |
+
+MTP on the CardPuter, a 5 MB file at b21be5c2: 207 KB/s written, 121 KB/s read; on the Guition at 93323b1d about 380 KB/s both ways. Neither was measured before the change.
+
+### USB: what the controllers can do, what ESP-IDF's components offered, what ours does
+
+Offered means `esp_tinyusb` 2.2.0 and `usb_phy`. "TinyUSB" in the last column means the class is in `third_party/tinyusb` and only needs its descriptor, a switch in `tusb_config.h` and a DuneOS front. Sizes are estimates in lines of C, tests apart.
+
+The full-speed controller has 5 IN endpoints, the control one included, on both chips. The shell (2) and MTP (2) use them all: **any other class with an IN endpoint replaces MTP, it does not come beside it**. The ESP32-P4's high-speed controller has 8.
+
+| Function | Offered | Ours | Missing, and room for it |
+| --- | --- | --- | --- |
+| Serial port (CDC-ACM) | 1 or 2 ports | 1, `/dev/ttyGS0` | a second port replaces MTP: 80 lines, the state of `drv_usb_cdc.c` becomes one per port |
+| Back-pressure on what the PC sends | no | no: past 512 bytes unread, bytes are dropped | leave the packet in the endpoint until there is room: 30 lines. Worth doing first |
+| Break, modem lines, serial state to the PC | callbacks | the rate and DTR, for the reset touch | 40 lines, through termios |
+| USB drive (MSC) | SD and flash, two at once, formatting | SD, one, with finite waits; off on every board | flash: not wanted, it is LittleFS |
+| MTP | no | yes | a task of its own, so that a slow card does not silence the shell: 150 lines |
+| Keyboard, mouse, gamepad (HID) | yes | no | TinyUSB; 150 lines with `/dev/hidg0`, as Linux |
+| MIDI | yes | no | TinyUSB; 100 lines |
+| Network (NCM; ECM, RNDIS) | yes | no | TinyUSB; 250 lines for a `usb0` interface, and about 10 KB of RAM |
+| Vendor class, WebUSB | vendor class | no | TinyUSB; 120 lines, and a BOS descriptor in `usb_desc.c` |
+| DFU, DFU runtime | yes | no; the 1200-baud touch and `reboot download` do its work | runtime: 40 lines, no endpoint |
+| Bluetooth controller (BTH) | yes | no | needs a Bluetooth stack first |
+| Audio, video | no | no | TinyUSB; 400 lines each. The isochronous endpoint takes most of the 1024-byte FIFO |
+| Isochronous transfers, double buffers | no class used them | no | the TinyUSB driver has them; nothing to add before audio |
+| Classes chosen at run time | descriptors given at start | fixed by the build | `usb_desc.c` is a constant table: 100 lines to build it at start; it is what choosing HID or MTP at boot needs |
+| Suspend and resume | callbacks | seen by TinyUSB: output is dropped while suspended; nothing sleeps | 40 lines, and a link with the wake locks |
+| Remote wake-up | `tinyusb_remote_wakeup()` | announced to the PC, as before, never used | one call to `tud_remote_wakeup()`, 15 lines |
+| VBUS detection | on a GPIO, for a self-powered device | no: the session is always valid | 30 lines, and a pin in `board.yaml` |
+| Stop and restart without a reboot | uninstall | no | `duneos_hal_usb_otg_stop()` exists; 60 lines to end the task and the classes |
+| External PHY, OTG pins, low speed | yes | no | 50 lines; no board has one |
+| ESP32-P4 high-speed port, 480 Mbit/s | yes | no | its PHY and its clock, 512-byte packets, a second set of descriptors: 250 lines. No bench board uses it |
+| Two controllers at once (P4) | yes | no | see below |
+| Host mode | not here: ESP-IDF's separate `usb` component | no | TinyUSB has a host for this controller: 300 lines for the port, then each class (keyboard, drive, serial) 100 to 200. Needs 5 V on the connector |
+| A start that fails or crashes | no | mode B, crash guard | none |
+
+What does not leave room today:
+
+- `duneos/hal_usb.h` knows one controller, and only as a device. A second port or host mode needs a port number and a role in `duneos_hal_usb_otg_start()`, `_intr()` and `_stop()`: three signatures, one caller each.
+- `usb_desc.c` places one function after the serial port, and `tusb_config.h` counts 5 endpoints and 4 interfaces.
+- `usbd_app_driver_get_cb()` hands TinyUSB the MTP class alone; a second class of our own makes it an array.
+
+TinyUSB's own classes, the OS layer (`tusb_osal.h`) and the P4's cache handling need no change.
+
 ## Ethernet: figures of the build (2026-12-26, KinCony A16)
 
 | Build | image, bytes | `.flash.text` + `.rodata` | `.dram0.data` + `.bss` | `.iram0.text` |
@@ -992,3 +1058,66 @@ Sizes are estimates in lines of C, tests apart. Nothing here is planned before a
 | ESP32-P4: same MAC, 10 and 100 | yes | no | pads, clock from the MPLL, and in `ll_emac_ring.h` descriptors of 64 bytes and cache write-back: it has no room for these today, about 60 lines |
 | ESP32-S31: 1000 Mbit/s over RGMII | yes | no | as the P4, plus registers 9 and 10 in `eth_phy.c` (30 lines); `eth_phy_link_t` can already say 1000 |
 | Ethernet over SPI, several ports | yes | one port, `duneos/hal_eth.h` | a second backend implements the same header; two ports in one image would need an instance argument in it |
+
+## Cryptography and eFuse: figures of the build (2026-12-27)
+
+"Before" is main at 7de3918d with ESP-IDF's `mbedtls`, `wpa_supplicant` and `efuse`; "after" has their replacements (`hal_crypto.c`, `hal_efuse.c`, `platform/esp_idf/wpa_supplicant`): 3814049c, and da882707 on the Core. Both sides carry the same WiFi time probe.
+
+| Board | Kernel image before / after | Flash | Data and bss | IRAM |
+| --- | --- | --- | --- | --- |
+| M5Stack Core | 1107408 / 995472 | -110931 | -400 | 0 |
+| T-Embed | 1237552 / 1123280 | -112738 | -853 | -144 |
+| CardPuter | 1201808 / 1087568 | -112537 | -989 | -144 |
+
+| Name | flash | DRAM | IRAM | source | date | commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `libtfpsacrypto.a, CardPuter, before` | 105793 | 572 | 80 | map | 2026-12-27 | 7de3918d |
+| `libwpa_supplicant.a, CardPuter, before` | 79557 | 1715 | 0 | map | 2026-12-27 | 7de3918d |
+| `libefuse.a, CardPuter, before` | 2668 | 416 | 10 | map | 2026-12-27 | 7de3918d |
+| `libwpa_supplicant.a with its cryptography, CardPuter, after` | 80335 | 1731 | 0 | map | 2026-12-27 | 3814049c |
+| `crypto_p256.c, in the line above` | 8545 | 0 | 0 | map | 2026-12-27 | 3814049c |
+| `hal_crypto.c, CardPuter, after` | 1157 | 24 | 0 | map | 2026-12-27 | 3814049c |
+| `hal_efuse.c, CardPuter, after` | 347 | 0 | 10 | map | 2026-12-27 | 3814049c |
+| `libefuse.a, CardPuter, after: the field tables` | 1796 | 0 | 10 | map | 2026-12-27 | 3814049c |
+
+Joining a WPA2 network with the M5Stack Core: 945.5 to 949.3 ms before (four rounds, a fifth took 1099.4), 953.5 and 955.2 ms after (two rounds). The key made from the passphrase takes 265.7 ms, then 283.6. Free heap at rest: 90828 B, then 93848.
+
+With the CardPuter: 40.6 to 42.0 ms before, 31.2 to 32.9 after, five rounds each, with neither a search for the network nor a key to make in either image. Free heap at rest: 154084 B, then 157060. WPA3 has not been timed on a board.
+
+### Cryptography: what the hardware can do, what ESP-IDF offered, what ours does
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| SHA-1, SHA-256 | all; the ESP32's engine cannot take a state back | yes, with DMA, software beside it on the ESP32 | the engine, block by block, without DMA; software on the ESP32 | long files by DMA: 80 lines, behind `duneos_hal_sha_blocks` |
+| SHA-384, SHA-512 | ESP32, S3, P4 | yes | no | 30 lines, and a wider state in `hal_crypto.h`; TLS and SSH |
+| AES, keys of 128 and 256 bits | all | yes | one block at a time | none for WiFi, whose data frames the radio encrypts itself |
+| AES, 192 bits | ESP32 | yes | no | not wanted: no other chip has it |
+| AES modes: CBC, CTR, GCM, CCM, XTS | DMA on S3, C3, P4; GCM on the P4 | yes | hostap's software over our block (CBC, CTR, CMAC, CCM, GCM, SIV, key wrap), for the WiFi supplicant only; no XTS | by DMA: 200 lines, for TLS and SSH. Room: a call with a length and a mode |
+| P-256: multiplication, addition | P4 | the P4's engine, else software helped by the big number engine | `p256-m` in constant time, on the CPU | the P4's engine: 150 lines, behind `crypto_p256.c` |
+| Other curves: P-384, P-521, 25519, Brainpool | P-384 on the P4 | yes, software | no | a second library: SAE-PK below, TLS, SSH |
+| Big numbers, RSA to 4096 bits (3072 on the C3) | all | yes | no | 200 lines for the engine; TLS certificates |
+| HMAC and RSA signature with a key sealed in the eFuse | S3, C3, P4 | yes | no | needs a key burnt in the chip, which DuneOS never does |
+| ECDSA engine, sealed keys | P4 | yes | no | same |
+
+**Better:** no lock, interrupt or DMA channel, so two cores work side by side and a task killed in the middle leaves nothing taken; the keys are erased from the engine and from memory after use; the build refuses P-256 code with a branch on a secret.
+
+### WiFi security: what the supplicant did, what it does
+
+| Function | Before | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- |
+| WPA, WPA2 and WPA3 personal, station and access point; protected management frames | yes | yes | none |
+| Open network with encryption (OWE), station | yes | yes, never run against a real access point | such an access point |
+| SAE-PK, access point key on P-256 | yes | yes, never run against a real access point | such an access point |
+| **SAE-PK, key on P-384 or P-521** | yes | **no: the access point is refused. The one loss** | the second curve library above |
+| WPA-Enterprise (EAP), for schools and companies | configured, but no caller, so not in the image | no, **planned with TLS** | hostap's `eap_peer`, 41 to 57 KB of object code, and a TLS library behind hostap's `tls.h`: about 100 KB of flash and 40 KB of heap a session (estimates). The files are named in `platform/esp_idf/wpa_supplicant/CMakeLists.txt` |
+| WPS | no caller, not in the image | no | about 27 KB of object code and the arithmetic of DH group 5 |
+| Fast roaming (802.11r) | off | no | 5 KB and 224 B of RAM: `wpa_ft.c` |
+| OWE as an access point, WPA3 192 bits, DPP, 802.11k and v | off | no; the build refuses the options | nobody asked |
+
+### eFuse
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Read a field, the chip's package, whether the flash is encrypted, the error flags | all | yes | yes | none |
+| Read a whole block, a key's purpose, the secure version | all | yes | no | 40 lines; nobody asks |
+| Write a field, a key, a protection | all | yes | **never**: the function does not exist, and a caller of it does not link | not wanted: a write cannot be undone |

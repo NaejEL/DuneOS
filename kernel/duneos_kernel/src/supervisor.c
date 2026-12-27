@@ -336,6 +336,9 @@ typedef struct app_slot {
     /* SVC-01: set by stop_by_name. Once the slot is inactive it is the stopped
      * record start_by_name relaunches from, and slot_alloc must not reuse it. */
     bool                    stopped;
+    /* The app is gone but its stack, pool and mailbox are still this slot's: a launch that
+     * took the slot now would have its own freed under it. */
+    bool                    reaping;
     uint32_t                perms;      /* manifest permissions, for PERM-01 */
     /* Fds of this instance that are open on the display node (the bit of the fd),
      * and the open that has passed fs_permit and not yet been bound to an fd. A shell
@@ -773,7 +776,7 @@ static app_slot_t *slot_by_name(const char *name)
 static app_slot_t *slot_alloc(void)
 {
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-        if (!s->active && !s->stopped) return s;
+        if (!s->active && !s->stopped && !s->reaping) return s;
 
     app_slot_t *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
@@ -1748,6 +1751,7 @@ static void supervisor_task(void *arg)
         slot->app                = NULL;
         slot->mailbox            = NULL;
         slot->task               = NULL;
+        slot->reaping            = true;
         slot->active             = false;
         slot->wdt_timeout_ms     = 0;   /* prevent stale WDT fire during reload */
         osal_critical_enter(&s_gen_mux);
@@ -1912,6 +1916,9 @@ static void supervisor_task(void *arg)
             slot->stack_size = 0;
         }
         if (mailbox) osal_queue_destroy(mailbox);
+        sv_lock();
+        slot->reaping = false;
+        sv_unlock();
 
         /* Only now is the child fully gone: its neighbours in a pipeline see the
          * end of its stream or the loss of its reader, then its code reaches
@@ -1955,6 +1962,8 @@ static void supervisor_task(void *arg)
                        name, rerr);
                 if (s_home_path[0] && strcmp(rpath, s_home_path) == 0)
                     recover_foreground(rpath, "the home app could not restart");
+            } else {
+                klog_i(TAG, "'%s' restarted", name);
             }
             sv_lock();
             s_want_restart--;
@@ -2224,7 +2233,7 @@ log_launch_mem(const app_slot_t *slot, size_t largest_before)
 {
     duneos_load_stats_t ls = { 0 };
     if (s_loader_ops.get_load_stats) s_loader_ops.get_load_stats(slot->app, &ls);
-    klog_i(TAG, "launch mem: '%s' exec %zu B (exec pool), data %zu B (%s), "
+    klog_launch(TAG, "launch mem: '%s' exec %zu B (exec pool), data %zu B (%s), "
                 "heap %lu B (%s), stack %lu B (%s), load transient %zu B, "
                 "internal largest before load %zu B, "
                 "arena after: largest %zu B free %zu B",
@@ -4352,7 +4361,10 @@ int duneos_supervisor_start_by_name(const char *name)
     sv_unlock();
 
     int err = duneos_supervisor_launch_policy(path, policy);
-    if (err == 0) return 0;
+    if (err == 0) {
+        klog_i(TAG, "'%s' started", rname);
+        return 0;
+    }
 
     /* Keep the record so a later start can retry, unless the launch that
      * failed or a concurrent one has since claimed the slot. */

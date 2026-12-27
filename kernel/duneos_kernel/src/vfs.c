@@ -101,10 +101,8 @@ static void unregister_mount(const char *path)
 int duneos_vfs_list_mounts(char (*out)[32], int max)
 {
     int n = s_mount_count < max ? s_mount_count : max;
-    for (int i = 0; i < n; i++) {
-        strncpy(out[i], s_mount_paths[i], 31);
-        out[i][31] = '\0';
-    }
+    _Static_assert(sizeof(out[0]) == MOUNT_PATH_MAX, "a whole path, its end included");
+    for (int i = 0; i < n; i++) memcpy(out[i], s_mount_paths[i], MOUNT_PATH_MAX);
     return n;
 }
 
@@ -930,10 +928,8 @@ extern void drv_usb_preinit(void);
 /* SPEC-usb-01: reads and consumes the one-shot RTC USB-mode flag. True = bring
  * up TinyUSB (mode A); false = leave the internal PHY on USB-Serial-JTAG. */
 extern bool drv_usb_boot_wants_tinyusb(void);
-#ifdef DUNEOS_USB_OTG_PHY
-/* Mode B on a chip whose connector is shared with USB-Serial-JTAG: the shell's console. */
+/* Mode B: says why, and brings up the shell's console on a board that has one there. */
 extern void drv_usb_mode_b_console(void);
-#endif
 #endif
 
 #ifdef SDPROBE_FAIL_CMD25
@@ -973,10 +969,8 @@ int duneos_vfs_init(void)
      * on power-on reset, so a cold power cycle always returns to mode A. */
     if (drv_usb_boot_wants_tinyusb())
         drv_usb_preinit();
-#ifdef DUNEOS_USB_OTG_PHY
     else
         drv_usb_mode_b_console();
-#endif
 #else
     drv_usb_preinit();
 #endif

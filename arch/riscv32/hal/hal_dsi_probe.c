@@ -26,7 +26,7 @@ static const char *TAG = "duneos/dsi_probe";
 #define START_MS  9000u         /* the services are up and the launcher has drawn */
 #define STACK     4096u
 #define FLIPS     60
-#define TURNS     8
+#define ROTATIONS 8
 #define LATER     6
 #define LATER_MS  10000u
 #define ALIGN     128u
@@ -57,7 +57,7 @@ static void registers(const char *name, const volatile void *base, size_t words)
 #define PANEL_POWER      0x0A
 #define PANEL_PIXELS     0x0C
 #define PANEL_SELF_CHECK 0x0F
-#define HOST_STARVED     (1u << 19) /* dpi_buff_pld_under */
+#define FIFO_STARVED     (1u << 19) /* dpi_buff_pld_under */
 
 /* One byte from the panel. The host has to leave the video for it: the picture is lost for a few frames. */
 static int panel_ask(uint8_t what)
@@ -86,7 +86,7 @@ static void errors(const char *when, uint32_t ms)
     uint32_t link = MIPI_DSI_HOST.int_st0.val, packets = MIPI_DSI_HOST.int_st1.val;
     klog_i(TAG, "errors %s, %u ms: link %08x packets %08x phy %08x bridge %08x %s", when, (unsigned)ms, (unsigned)link,
            (unsigned)packets, (unsigned)MIPI_DSI_HOST.phy_status.val, (unsigned)MIPI_DSI_BRIDGE.int_raw.val,
-           link == 0 && !(packets & HOST_STARVED) ? "ok" : "FAIL");
+           link == 0 && !(packets & FIFO_STARVED) ? "ok" : "FAIL");
 }
 
 static void panel(const char *when)
@@ -160,7 +160,7 @@ static void turns(uint16_t row)
         src[i] = (uint16_t)(i * 40503u >> 3);
     int wrong = 0, bad = 0;
     uint32_t us = 0;
-    for (int pass = 0; pass < TURNS; pass++) {
+    for (int pass = 0; pass < ROTATIONS; pass++) {
         for (unsigned b = 0; b < sizeof(blocks) / sizeof(blocks[0]); b++) {
             unsigned turn = (unsigned)pass & 3u;
             uint64_t t0 = duneos_hal_monotonic_us();
@@ -174,8 +174,8 @@ static void turns(uint16_t row)
             bad += rc != 0;
         }
     }
-    klog_i(TAG, "turns: %d of 6 sizes, %u us for 256x256, %d pixels wrong, %d refused %s", TURNS,
-           (unsigned)(us / TURNS), wrong, bad, !wrong && !bad ? "ok" : "FAIL");
+    klog_i(TAG, "turns: %d of 6 sizes, %u us for 256x256, %d pixels wrong, %d refused %s", ROTATIONS,
+           (unsigned)(us / ROTATIONS), wrong, bad, !wrong && !bad ? "ok" : "FAIL");
     osal_mem_free(src);
 }
 

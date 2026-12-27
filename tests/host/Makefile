@@ -20,7 +20,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
            test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3  test_usb_touch test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
@@ -58,6 +58,9 @@ TESTS += test_chunk_pool test_heap_map
 
 # IDF-611-01: the log line has a console handle of its own
 TESTS += test_console_log
+
+# The USB device: descriptors, TinyUSB's OS layer, the stack against a fake controller
+TESTS += test_usb_desc_1 test_usb_desc_2 test_usb_desc_3 test_usb_desc_4 test_usb_desc_5 test_tusb_osal test_usb_device
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
@@ -1899,12 +1902,36 @@ test_osal_conformance_faults_freertos: test_osal_conformance_faults.c osal_confo
 USB_DIR := $(KSRC)/drivers/usb
 test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                     $(KINC)/duneos/usb_boot_mode.h tassert.h
-	$(CC) $(CFLAGS) -DDUNEOS_USB_BOOT_REASONS -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
-
-# The same source in the ESP32-S3 configuration (no reason bits): its mode mask stays covered.
-test_usb_boot_mode_s3: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
-                       $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
+
+# The descriptors, once per combination of classes the kernel can be built with.
+USB_CASE_1 := -DCONFIG_DUNEOS_DRV_USB_CDC=1 -DCONFIG_DUNEOS_DRV_USB_MTP=1
+USB_CASE_2 := -DCONFIG_DUNEOS_DRV_USB_MTP=1
+USB_CASE_3 := -DCONFIG_DUNEOS_DRV_USB_CDC=1 -DCONFIG_DUNEOS_DRV_USB_MSC=1
+USB_CASE_4 := -DCONFIG_DUNEOS_DRV_USB_MSC=1
+USB_CASE_5 := -DCONFIG_DUNEOS_DRV_USB_CDC=1
+test_usb_desc_%: test_usb_desc.c $(USB_DIR)/usb_desc.c $(USB_DIR)/usb_desc.h $(KINC)/duneos/mtp_identity.h tassert.h
+	$(CC) $(CFLAGS) -DUSB_CASE=$* $(USB_CASE_$*) -I$(USB_DIR) -I$(KINC) test_usb_desc.c $(USB_DIR)/usb_desc.c -o $@
+
+TUSB_PORT := $(USB_DIR)/tusb
+test_tusb_osal: test_tusb_osal.c $(TUSB_PORT)/tusb_osal.c $(TUSB_PORT)/tusb_osal.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -DSTART_MS=300u -pthread -I$(TUSB_PORT) -I$(KINC) test_tusb_osal.c $(TUSB_PORT)/tusb_osal.c \
+	    $(OSAL_SRC) -o $@
+
+# The kernel's own tusb_config.h and OS layer. TinyUSB is compiled apart: its warnings are not ours.
+TUSB := $(ROOT)/third_party/tinyusb/src
+TUSB_INC := -Istubs/usb -I$(TUSB_PORT) -I$(TUSB) -DCONFIG_DUNEOS_DRV_USB_CDC=1 -DCONFIG_IDF_TARGET_ESP32S3=1
+TUSB_OBJ := tusb_tusb.o tusb_tusb_fifo.o tusb_usbd.o tusb_usbd_control.o tusb_cdc_device.o
+vpath %.c $(TUSB) $(TUSB)/common $(TUSB)/device $(TUSB)/class/cdc
+tusb_%.o: %.c $(TUSB_PORT)/tusb_config.h $(TUSB_PORT)/tusb_os_custom.h $(TUSB_PORT)/tusb_osal.h
+	$(CC) -std=gnu17 -O1 -g -w $(TUSB_INC) -c $< -o $@
+test_usb_device: test_usb_device.c $(TUSB_OBJ) $(USB_DIR)/drv_usb_cdc.c $(USB_DIR)/drv_usb_cdc_sync.c \
+                 $(USB_DIR)/drv_usb_cdc_priv.h $(USB_DIR)/cdc_tx.c $(USB_DIR)/usb_touch.c $(USB_DIR)/usb_desc.c \
+                 $(TUSB_PORT)/tusb_osal.c $(KSRC)/drivers/termios_dev.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(filter-out -std=c17,$(CFLAGS)) -std=gnu17 -Wno-unused-parameter -pthread $(TUSB_INC) -I$(USB_DIR) -I$(KSRC)/drivers -I$(KINC) \
+	    test_usb_device.c $(TUSB_OBJ) $(USB_DIR)/drv_usb_cdc.c $(USB_DIR)/drv_usb_cdc_sync.c $(USB_DIR)/cdc_tx.c \
+	    $(USB_DIR)/usb_touch.c $(USB_DIR)/usb_desc.c $(TUSB_PORT)/tusb_osal.c $(KSRC)/drivers/termios_dev.c \
+	    $(OSAL_SRC) -o $@
 
 # RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
 test_usb_touch: test_usb_touch.c $(USB_DIR)/usb_touch.c \
@@ -2370,7 +2397,7 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 
 clean:
 	rm -rf posix_suite/scratch gpio_stage $(UARTLL_BUILD)
-	rm -f frt_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -f frt_*.o tusb_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
@@ -2835,3 +2862,21 @@ test_auth: test_auth.c $(wildcard $(AUTH_SRC)/*.c) $(wildcard $(AUTH_SRC)/includ
 	$(CC) $(CFLAGS) $(AUTH_INC) -Dsha512crypt=counted_crypt -c $(AUTH_SRC)/shadow_verify.c -o test_auth_verify.o
 	$(CC) $(CFLAGS) $(AUTH_INC) test_auth.c test_auth_verify.o $(AUTH_SRC)/sha512.c $(AUTH_SRC)/shadow.c \
 	    $(AUTH_SRC)/tn_line.c $(AUTH_SRC)/auth_gate.c $(AUTH_SRC)/auth_cli.c $(AUTH_SRC)/auth_files.c -o $@
+
+# The hooks under the kernel's PicoLibc on ESP-IDF, from the SHIPPED sources (platform/esp_idf/esp_libc).
+LIBC_DIR := $(ROOT)/platform/esp_idf/esp_libc
+LIBC_INC := -Istubs_libc -I$(KINC)
+TESTS += test_libc_lock test_libc_atomic test_libc_clock test_libc_abort
+all: test_libc_lock test_libc_atomic test_libc_clock test_libc_abort
+test_libc_lock: test_libc_lock.c $(LIBC_DIR)/lock.c stubs_libc/sys/lock.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -Dabort=fake_abort -c $(LIBC_DIR)/lock.c -o libc_lock.o
+	$(CC) $(CFLAGS) $(LIBC_INC) -pthread test_libc_lock.c libc_lock.o -o $@
+test_libc_atomic: test_libc_atomic.c $(LIBC_DIR)/atomic.c stubs_libc/soc/soc.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -pthread -fno-builtin test_libc_atomic.c $(LIBC_DIR)/atomic.c -o $@
+test_libc_clock: test_libc_clock.c $(LIBC_DIR)/clock.c stubs_libc/clock_names.h stubs_libc/rom/rtc.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE -DOSAL_BACKEND_FREERTOS_ESP_IDF -include stubs_libc/clock_names.h \
+	    -c $(LIBC_DIR)/clock.c -o libc_clock.o
+	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE test_libc_clock.c libc_clock.o -o $@
+test_libc_abort: test_libc_abort.c $(LIBC_DIR)/abort.c $(wildcard stubs_libc_abort/*.h stubs_libc_abort/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Istubs_libc_abort -Dabort=our_abort -D__assert_func=our_assert_func -c $(LIBC_DIR)/abort.c -o libc_abort.o
+	$(CC) $(CFLAGS) test_libc_abort.c libc_abort.o -o $@

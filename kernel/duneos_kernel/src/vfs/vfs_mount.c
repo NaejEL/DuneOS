@@ -99,3 +99,19 @@ int duneos_vfs_mounts_list(const duneos_vfs_mounts_t *t, duneos_vfs_mount_t *out
     for (int i = 0; i < t->count && i < max; i++) out[i] = t->m[i];
     return t->count;
 }
+
+bool duneos_vfs_mount_live(const duneos_vfs_mount_t *m)
+{
+    return !m->backend->mounted || m->backend->mounted(m->ctx);
+}
+
+const duneos_vfs_mount_t *duneos_vfs_mounts_nth(const duneos_vfs_mounts_t *t, unsigned idx)
+{
+    const int count = __atomic_load_n(&t->count, __ATOMIC_ACQUIRE);
+    for (int i = 0; i < count; i++) {
+        const duneos_vfs_mount_t *m = &t->m[i];
+        if (strncmp(m->path, "/dev/", 5) == 0 || !duneos_vfs_mount_live(m)) continue;
+        if (idx-- == 0) return m;
+    }
+    return NULL;
+}

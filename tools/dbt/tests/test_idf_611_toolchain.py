@@ -211,7 +211,7 @@ def _tracked(rel):
 
 
 def test_dsi_display_registers_on_vsync_only():
-    src = _tracked("arch/riscv32/hal/hal_dsi_display.c")
+    src = _tracked("arch/riscv32/hal/hal_dsi_display_idf.c")
     assert ".on_vsync = on_vsync" in src
     assert "on_refresh_done" not in src and "on_frame_buf_complete" not in src
 
