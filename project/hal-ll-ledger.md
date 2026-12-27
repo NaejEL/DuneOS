@@ -563,7 +563,7 @@ As the Guition's boot loader leaves them (read on 2026-12-27; control and analog
 
 So "leave the memories' outputs alone" is not the safe form: the PSRAM would have no supply, and the flash would keep words this board has never run on with DuneOS. The safe form is what runs today, write for write.
 
-Compared on the PC, ESP-IDF's own source and ours over the same registers, every write logged in its order: 800 requests for outputs 1 and 2 from any registers and calibration, 1024 for output 2 (every value of its calibration), 105696 for outputs 3 and 4 (every voltage, six sets of registers and calibrations), 44040 changes and releases of output 4, no difference. From the words found on the Guition, with its calibration, both end at the four pairs the board showed. Requests that must write nothing: none did.
+Compared on the PC, ESP-IDF's own source and ours over the same registers, every write logged in its order: 800 requests for outputs 1 and 2 from any registers and calibration, 1024 for output 2 (every value of its calibration), 105696 for outputs 3 and 4 (every voltage, six sets of registers and calibrations), 44040 changes and releases of output 4, no difference. From the words found on the Guition, with its calibration, both end at the four pairs the board showed. Requests that must write nothing: none did. Every calibration the eFuses can hold for outputs 3 and 4 (2^20 each) at every voltage, 4.6 thousand million requests: the final words are the same.
 
 ### MIPI-DSI display (`hal_dsi_display.c`, ESP32-P4)
 
