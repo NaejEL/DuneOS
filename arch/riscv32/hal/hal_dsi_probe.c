@@ -1,7 +1,8 @@
 /*
  * Comparison probe of the MIPI-DSI display and of the pixel accelerator (chosen at configure time, see
- * arch.cmake): never in a shipped image. It works through duneos/hal_dsi_display.h only, so the same file
- * measures hal_dsi_display.c with ll_ppa.c, and ESP-IDF's drivers. The panel shows a few test pictures.
+ * arch.cmake): never in a shipped image. It works through duneos/hal_dsi_display.h, so the same file measures
+ * hal_dsi_display.c with ll_ppa.c, and ESP-IDF's drivers; it also asks the host, the bridge and the panel for
+ * the errors they saw. The panel shows a few test pictures and blinks when it is asked.
  */
 #include "duneos/driver_init.h"
 #include "duneos/hal_dsi_display.h"
@@ -11,6 +12,7 @@
 
 #include "board_config.h"
 #include "esp_cache.h"
+#include "hal/mipi_dsi_host_ll.h"
 #include "soc/mipi_dsi_bridge_struct.h"
 #include "soc/mipi_dsi_host_struct.h"
 
@@ -44,6 +46,54 @@ static void registers(const char *name, const volatile void *base, size_t words)
             n += (size_t)snprintf(line + n, sizeof(line) - n, " %08x", (unsigned)r[i]);
         klog_i(TAG, "%s %03x:%s", name, (unsigned)(at * 4), line);
     }
+}
+
+/* ----- the errors, as each end of the link counts them ----- */
+
+#define ANSWER_MS        20
+#define PANEL_ERRORS     0x05       /* RDNUMED: what the panel found wrong on the link since the last time */
+#define PANEL_POWER      0x0A
+#define PANEL_PIXELS     0x0C
+#define PANEL_SELF_CHECK 0x0F
+#define HOST_STARVED     (1u << 19) /* dpi_buff_pld_under */
+
+/* One byte from the panel. The host has to leave the video for it: the picture is lost for a few frames. */
+static int panel_ask(uint8_t what)
+{
+    dsi_host_dev_t *host = MIPI_DSI_LL_GET_HOST(0);
+    int answer = -1;
+    mipi_dsi_host_ll_enable_video_mode(host, false);
+    osal_delay_ms(ANSWER_MS);
+    mipi_dsi_host_ll_enable_bta(host, true);
+    mipi_dsi_host_ll_gen_set_rx_vcid(host, 0);
+    mipi_dsi_host_ll_gen_set_packet_header(host, 0, MIPI_DSI_DT_SET_MAXIMUM_RETURN_PKT, 0, 1);
+    mipi_dsi_host_ll_gen_set_packet_header(host, 0, MIPI_DSI_DT_DCS_READ_0, 0, what);
+    osal_delay_ms(ANSWER_MS);
+    while (!mipi_dsi_host_ll_gen_is_read_fifo_empty(host))
+        answer = (int)(mipi_dsi_host_ll_gen_read_payload_fifo(host) & 0xFFu);
+    mipi_dsi_host_ll_enable_video_mode(host, true);
+    return answer;
+}
+
+/* The host's words clear when they are read, so the second read is for the time in between. */
+static void errors(const char *when, uint32_t ms)
+{
+    (void)MIPI_DSI_HOST.int_st0.val;
+    (void)MIPI_DSI_HOST.int_st1.val;
+    osal_delay_ms(ms);
+    uint32_t link = MIPI_DSI_HOST.int_st0.val, packets = MIPI_DSI_HOST.int_st1.val;
+    klog_i(TAG, "errors %s, %u ms: link %08x packets %08x phy %08x bridge %08x %s", when, (unsigned)ms, (unsigned)link,
+           (unsigned)packets, (unsigned)MIPI_DSI_HOST.phy_status.val, (unsigned)MIPI_DSI_BRIDGE.int_raw.val,
+           link == 0 && !(packets & HOST_STARVED) ? "ok" : "FAIL");
+}
+
+static void panel(const char *when)
+{
+    int bad = panel_ask(PANEL_ERRORS), power = panel_ask(PANEL_POWER), pixels = panel_ask(PANEL_PIXELS);
+    int check = panel_ask(PANEL_SELF_CHECK);
+    osal_delay_ms(100);
+    klog_i(TAG, "panel %s: %d errors on the link, power 0x%02x, pixels 0x%02x, self check 0x%02x", when, bad,
+           (unsigned)power, (unsigned)pixels, (unsigned)check);
 }
 
 static uint32_t hertz_x100(uint32_t ms)
@@ -141,6 +191,8 @@ static void dsi_probe_task(void *arg)
     registers("bridge", &MIPI_DSI_BRIDGE, sizeof(MIPI_DSI_BRIDGE) / 4u);
     uint32_t hz = hertz_x100(1000);
     klog_i(TAG, "scan-out %u.%02u Hz", (unsigned)(hz / 100u), (unsigned)(hz % 100u));
+    errors("at rest", 1000);
+    panel("at the start");
     flips(w, h);
     size_t before = mem().total_free;
     turns(w);
@@ -150,6 +202,8 @@ static void dsi_probe_task(void *arg)
         hz = hertz_x100(LATER_MS);
         klog_i(TAG, "later %d: %u.%02u Hz", i + 1, (unsigned)(hz / 100u), (unsigned)(hz % 100u));
     }
+    errors("at the end", 1000);
+    panel("at the end");
     osal_task_delete(NULL);
 }
 

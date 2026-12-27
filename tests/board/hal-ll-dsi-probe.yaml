@@ -1,6 +1,8 @@
 # Profiles: guition-jc4880p443c-default
 # HAL-LL-01, the MIPI-DSI display, its DMA and the pixel accelerator of the ESP32-P4, with both backends. No
-# hand. The I2S probe is in the same image: DUNEOS_AUDIO_PA_HOLD_OFF keeps the amplifier's switch off for the whole boot.
+# hand: whether the picture is right is for eyes, and one look or one photo of the launcher after it is enough. The board
+# says the rest: `errors` is what the host saw on the link and the memory that came late, `panel` what the
+# panel itself counted on both lanes between the two questions (0 is right; -1 is no answer). It blinks when asked. The I2S probe is in the same image: DUNEOS_AUDIO_PA_HOLD_OFF keeps the amplifier's switch off for the whole boot.
 # Never a shipped image. Build twice (the environment is read again at every configure, so one build directory
 # serves both; build the shipped image last):
 #   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_AUDIO_PA_HOLD_OFF=1 python3 tools/dbt.py flash kernel --build-only                                (LL)
@@ -22,6 +24,8 @@ steps:
     expect:
       - 'duneos/dsi_probe[\]:] host 000: '
       - 'duneos/dsi_probe[\]:] scan-out (59|60|61)\.'
+      - 'duneos/dsi_probe[\]:] errors at rest, .* ok'
+      - 'duneos/dsi_probe[\]:] panel at the start: \d+ errors on the link, power 0x9c, '
       - 'duneos/dsi_probe[\]:] flips: 60 of .* 0 refused ok'
       - 'duneos/dsi_probe[\]:] turns: 8 of 6 sizes, .* 0 pixels wrong, 0 refused ok'
   - kind: run
@@ -31,10 +35,12 @@ steps:
     command: rm /data/dsi-probe.tmp
     timeout: 20
   - kind: sleep
-    seconds: 60
+    seconds: 64
   - kind: klog
     this_boot: true
     alerts: none
     save: hal-ll-dsi-probe-write-klog.txt
     expect:
       - 'duneos/dsi_probe[\]:] later 6: (59|60|61)\.'
+      - 'duneos/dsi_probe[\]:] errors at the end, .* ok'
+      - 'duneos/dsi_probe[\]:] panel at the end: 0 errors on the link, power 0x9c, '
