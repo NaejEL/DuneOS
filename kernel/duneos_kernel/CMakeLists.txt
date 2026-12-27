@@ -106,6 +106,15 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
 list(APPEND DUNEOS_KERNEL_SRCS "src/osal_esp_idf.c")
 
+# The conformance image times a wake between two cores (src/diag/osal_wake.c), on either scheduler.
+set(_wake OFF)
+if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE AND CONFIG_IDF_TARGET_ARCH_XTENSA AND NOT CONFIG_FREERTOS_UNICORE)
+    set(_wake ON)
+    if(NOT "$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+        list(APPEND DUNEOS_KERNEL_SRCS "src/diag/osal_wake_freertos.S")
+    endif()
+endif()
+
 # DuneOS's own scheduler (dbt flash kernel --sched dsched): the `freertos` component of
 # platform/esp_idf/sched compiles osal_dsched.c with the scheduler core.
 set(_osal_backend "esp_idf")
@@ -183,6 +192,18 @@ idf_component_register(
 # The LittleFS core logs through printf unless told not to; vfs_lfs.c reports the
 # error a mount returns, which is what the old component's ESP_LOG lines gave.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
+
+if(_wake)
+    if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+        set_property(SOURCE src/diag/osal_wake.c APPEND PROPERTY COMPILE_DEFINITIONS DUNEOS_OSAL_WAKE_DSCHED)
+        set(_points dsched_port_ipi dsched_on_ipi dsched_switch)
+    else()
+        set(_points esp_crosscore_int_send_yield _frxt_setup_switch _frxt_int_enter vTaskSwitchContext)
+    endif()
+    foreach(_sym ${_points})
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+endif()
 
 # SD lost-write probe, never a shipped image: DUNEOS_SD_PROBE=1 in the environment of the configure
 # makes the first CMD25 after boot fail before it reaches the card (tests/board/sd-lost-write.yaml).

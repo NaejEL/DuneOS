@@ -333,7 +333,7 @@ endif()
 # The OSAL conformance suite on the target (kconfig/sdkconfig.osal-conformance): the suite and its runner
 # are the host's files, compiled in place.
 if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/osal_conformance_target.c" "src/diag/osal_timing.c"
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/osal_conformance_target.c" "src/diag/osal_timing.c" "src/diag/osal_wake.c"
                                    "${DUNEOS_ROOT}/tests/host/osal_conformance_suite.c"
                                    "${DUNEOS_ROOT}/tests/host/osal_conformance_runner.c")
     list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "${DUNEOS_ROOT}/tests/host")

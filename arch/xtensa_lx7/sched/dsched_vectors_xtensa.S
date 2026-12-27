@@ -260,6 +260,10 @@ interrupt:
     rsr.misc0 a0
     s32i    a2, a0, DSCHED_XT_C_A2
     s32i    a3, a0, DSCHED_XT_C_A3
+#ifdef DSCHED_XTENSA_STAMP
+    rsr.ccount a2
+    s32i    a2, a0, DSCHED_XT_C_STAMP
+#endif
     l32i    a2, a0, DSCHED_XT_C_LIMIT
     addi    a3, a1, -80
     addi    a3, a3, -80

@@ -17,6 +17,7 @@ _Static_assert(offsetof(dsched_xtensa_cpu_t, limit) == DSCHED_XT_C_LIMIT, "cpu l
 _Static_assert(offsetof(dsched_xtensa_cpu_t, irq_sp) == DSCHED_XT_C_IRQ_SP, "cpu layout");
 _Static_assert(offsetof(dsched_xtensa_cpu_t, irq_top) == DSCHED_XT_C_IRQ_TOP, "cpu layout");
 _Static_assert(offsetof(dsched_xtensa_cpu_t, fatal_sp) == DSCHED_XT_C_FATAL_SP, "cpu layout");
+_Static_assert(offsetof(dsched_xtensa_cpu_t, stamp) == DSCHED_XT_C_STAMP, "cpu layout");
 #ifndef DSCHED_XTENSA_CHAIN
 _Static_assert(offsetof(dsched_xtensa_cpu_t, fault) == DSCHED_XT_C_FAULT, "cpu layout");
 _Static_assert(offsetof(dsched_xtensa_fault_t, a0) == DSCHED_XT_X_A0, "fault layout");

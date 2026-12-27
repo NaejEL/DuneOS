@@ -15,6 +15,8 @@
 #define PRIORITY 20      /* over the services: what is measured is not interrupted by them */
 #define LAST     (OSAL_NUM_CORES - 1)
 
+void osal_wake_run(void);
+
 typedef struct {
     osal_sem_t   ping, pong, ready;
     volatile uint32_t stamp, sum, worst;
@@ -153,4 +155,5 @@ void osal_timing_run(void)
         osal_sem_take(done, OSAL_WAIT_FOREVER);
     }
     osal_sem_destroy(done);
+    osal_wake_run();
 }

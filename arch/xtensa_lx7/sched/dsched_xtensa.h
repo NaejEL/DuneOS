@@ -37,6 +37,7 @@
 #define DSCHED_XT_C_IRQ_SP    12
 #define DSCHED_XT_C_IRQ_TOP   16
 #define DSCHED_XT_C_FATAL_SP  20
+#define DSCHED_XT_C_STAMP     28
 #define DSCHED_XT_C_FAULT     32
 
 /* dsched_xtensa_fault_t */
@@ -85,7 +86,7 @@ typedef struct {
     uint32_t irq_top;
     uint32_t fatal_sp;
     uint32_t first;           /* no task has run on this core yet */
-    uint32_t reserved;
+    uint32_t stamp;           /* cycles at the last interrupt's entry, in a build with DSCHED_XTENSA_STAMP */
 #ifdef DSCHED_XTENSA_CHAIN
     uint32_t held;            /* the running task keeps the core: vTaskSuspendAll */
     uint32_t held_switch;     /* a switch was asked for meanwhile */

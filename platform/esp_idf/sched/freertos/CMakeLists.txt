@@ -67,6 +67,9 @@ idf_component_register(
 idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
 
 target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_CHAIN)
+if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_STAMP)      # for osal_wake.c
+endif()
 # The first C code of the chip: DuneOS's, or ESP-IDF's with external RAM, and to compare the two on a board, with
 # DUNEOS_IDF_CHIP_START in the environment of the configure.
 if(CONFIG_SPIRAM OR DEFINED ENV{DUNEOS_IDF_CHIP_START})

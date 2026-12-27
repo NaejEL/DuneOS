@@ -4,3 +4,6 @@
 # --conformance` does in its own build directory, build-<board>.conformance/.
 
 CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE=y
+
+# The figures compare two schedulers: the same optimisation for both, the one DuneOS's always has.
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
