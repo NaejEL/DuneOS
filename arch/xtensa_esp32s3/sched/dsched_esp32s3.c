@@ -39,11 +39,7 @@
 /* A target counts as passed when it is up to 2^51 ticks behind the counter, so "never" is the furthest one ahead. */
 #define TICKS_NEVER ((1ull << 51) - 1u)
 
-/* Two microseconds: more than a target takes to reach the comparator. */
-#define NEAR_TICKS 32u
-
 static uint64_t g_deadline[DSCHED_NUM_CORES];
-static uint32_t g_missed[DSCHED_NUM_CORES];     /* alarms the chip did not raise by itself */
 
 #ifdef DSCHED_XTENSA_CHAIN
 /* ESP-IDF's interrupt watchdog wants a sign of life of each core, which was FreeRTOS's tick: the alarm comes at least
@@ -58,7 +54,7 @@ static uint32_t g_late[DSCHED_NUM_CORES];
 
 /* The value is latched for both cores in the same registers: the low half is read again to see that the other core did
  * not latch another one in between. */
-IRAM static uint64_t ticks_now(void)
+IRAM uint64_t dsched_port_now_us(void)
 {
     R(SYSTIMER_UNIT0_OP_REG) = SYSTIMER_TIMER_UNIT0_UPDATE;
     while ((R(SYSTIMER_UNIT0_OP_REG) & SYSTIMER_TIMER_UNIT0_VALUE_VALID) == 0u) {
@@ -68,15 +64,10 @@ IRAM static uint64_t ticks_now(void)
         uint32_t hi = R(SYSTIMER_UNIT0_VALUE_HI_REG);
         uint32_t again = R(SYSTIMER_UNIT0_VALUE_LO_REG);
         if (again == lo) {
-            return ((uint64_t)hi << 32) | lo;
+            return (((uint64_t)hi << 32) | lo) >> 4;
         }
         lo = again;
     }
-}
-
-IRAM uint64_t dsched_port_now_us(void)
-{
-    return ticks_now() >> 4;
 }
 
 static uint32_t g_conf_lock;
@@ -92,10 +83,11 @@ IRAM static void conf_unlock(void)
     __atomic_store_n(&g_conf_lock, 0u, __ATOMIC_RELEASE);
 }
 
-/* The comparator is off while its target changes, as in every use ESP-IDF makes of it: with it on, a CardPuter at rest
- * had a target pass without an interrupt every few minutes. */
-IRAM static void target_load(unsigned core, uint64_t ticks)
+/* A comparator that has fired ignores a target already past, and one a microsecond ahead is past by the time it is
+ * loaded. Switched off and on, it fires at once: nothing else would wake an idle core. Interrupts are masked. */
+IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
 {
+    uint64_t ticks = deadline_us > (TICKS_NEVER >> 4) ? TICKS_NEVER : deadline_us << 4;
     conf_lock();
     R(SYSTIMER_CONF_REG) &= ~SYSTIMER_CONF_TARGET(core);
     R(TARGET_HI(core)) = (uint32_t)(ticks >> 32);
@@ -103,28 +95,6 @@ IRAM static void target_load(unsigned core, uint64_t ticks)
     R(COMP_LOAD(core)) = 1u;
     R(SYSTIMER_CONF_REG) |= SYSTIMER_CONF_TARGET(core);
     conf_unlock();
-}
-
-/* Called with interrupts masked. Nothing else would wake an idle core, so an alarm for now, or nearly, is seen to be
- * raised, and is asked for again if it was not, each time twice as far ahead: an emulator takes long over a register. */
-IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
-{
-    uint64_t ticks = deadline_us > (TICKS_NEVER >> 4) ? TICKS_NEVER : deadline_us << 4;
-    for (uint32_t ahead = 2u * NEAR_TICKS;; ahead *= 2u) {
-        target_load(core, ticks);
-        uint64_t loaded = ticks_now();
-        if (ticks > loaded + NEAR_TICKS) {
-            return;
-        }
-        uint64_t end = (ticks > loaded ? ticks : loaded) + NEAR_TICKS;
-        do {
-            if (R(SYSTIMER_INT_ST_REG) & (1u << core)) {
-                return;
-            }
-        } while (ticks_now() <= end);
-        g_missed[core]++;
-        ticks = ticks_now() + ahead;
-    }
 }
 
 #ifdef DSCHED_XTENSA_CHAIN
@@ -209,7 +179,6 @@ void dsched_esp32s3_alarm(unsigned c, dsched_esp32s3_alarm_t *out)
         .loaded_in = from_now(loaded >> 4, now),
         .raised = (R(SYSTIMER_INT_ST_REG) >> c) & 1u,
         .late_us = g_late[c],
-        .missed = g_missed[c],
     };
 }
 

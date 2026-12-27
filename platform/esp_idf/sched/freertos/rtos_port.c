@@ -88,13 +88,12 @@ void rtos_report_stacks(void)
     dsched_esp32s3_alarm_t alarm[portNUM_PROCESSORS];
     dsched_esp32s3_alarm(0, &alarm[0]);
     dsched_esp32s3_alarm(1, &alarm[1]);
-    klog_i("sched", "free stack: idle %u and %u of %u, interrupts %u and %u of %u, timers %u of %u; pulse late at most %u and %u us, "
-           "%u and %u alarms missed",
+    klog_i("sched", "free stack: idle %u and %u of %u, interrupts %u and %u of %u, timers %u of %u; pulse late at most %u and %u us",
            (unsigned)dsched_task_stack_free(&dsched_g.core[0].idle),
            (unsigned)dsched_task_stack_free(&dsched_g.core[1].idle), IDLE_STACK, (unsigned)irq_stack_free(0),
            (unsigned)irq_stack_free(1), (unsigned)configISR_STACK_SIZE,
            (unsigned)dsched_task_stack_free(dsched_g.service), OSAL_DSCHED_SERVICE_STACK, (unsigned)alarm[0].late_us,
-           (unsigned)alarm[1].late_us, (unsigned)alarm[0].missed, (unsigned)alarm[1].missed);
+           (unsigned)alarm[1].late_us);
 }
 
 /* PS.UM is how the port tells a task from a handler; the start-up code runs with whatever it was given. */

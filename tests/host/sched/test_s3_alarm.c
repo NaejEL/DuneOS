@@ -1,8 +1,7 @@
 /*
- * The ESP32-S3's alarm code (arch/xtensa_esp32s3/sched/dsched_esp32s3.c) on made-up registers. A CardPuter was seen
- * with a target it had taken, long past, and no interrupt. Three ways a comparator can come to that: replaced while it
- * runs, a target is taken but not waited for; one that comes right after another that had passed too is no news; one
- * that passes while it is being loaded goes unseen.
+ * The ESP32-S3's alarm code (arch/xtensa_esp32s3/sched/dsched_esp32s3.c) on made-up registers. As measured on a
+ * CardPuter, a comparator that has fired says nothing of a new target that is past when it arrives, unless it was
+ * switched off and on.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -14,15 +13,13 @@
 #define BASE 0x60023000u
 #define CORES 2u
 
-enum { UNARMED, SILENT, UNSEEN };
-
 static uint32_t reg[64], other;     /* `other`: the registers of the rest of the chip */
-static struct { uint64_t target; uint32_t conf; int on, met, armed; } cmp[CORES];
+static struct { uint64_t target; uint32_t conf; int on, met; } cmp[CORES];
 static uint32_t conf_before;
 static uint64_t ticks = 16000;
-static unsigned core_now, model, raw;
+static unsigned core_now, raw;
 static int conf_unlocked, started;
-static unsigned access_ticks = 1u;      /* what one register access costs */
+static const unsigned access_ticks = 4u;      /* what an access and the code around it take: a quarter microsecond */
 
 static volatile uint32_t *at(uint32_t addr);
 #define R(addr) (*at((uint32_t)(addr)))
@@ -35,7 +32,7 @@ static volatile uint32_t *at(uint32_t addr);
 static void compare(void)
 {
     for (unsigned c = 0; c < CORES; c++) {
-        int met = cmp[c].on && cmp[c].armed && ((ticks - cmp[c].target) & ((1ull << 52) - 1u)) < (1ull << 51);
+        int met = cmp[c].on && ((ticks - cmp[c].target) & ((1ull << 52) - 1u)) < (1ull << 51);
         if (met && !cmp[c].met) {
             raw |= 1u << c;
         }
@@ -49,11 +46,7 @@ static void settle(void)
     if (REG(SYSTIMER_CONF_REG) != conf_before) {
         conf_before = REG(SYSTIMER_CONF_REG);
         for (unsigned c = 0; c < CORES; c++) {
-            int on = (conf_before & SYSTIMER_CONF_TARGET(c)) != 0u;
-            if (on && !cmp[c].on) {
-                cmp[c].armed = model != UNSEEN || cmp[c].target > ticks;
-            }
-            cmp[c].on = on;
+            cmp[c].on = (conf_before & SYSTIMER_CONF_TARGET(c)) != 0u;
         }
         compare();
     }
@@ -61,9 +54,6 @@ static void settle(void)
         if (REG(COMP_LOAD(c)) != 0u) {
             REG(COMP_LOAD(c)) = 0u;
             cmp[c].target = ((uint64_t)REG(TARGET_HI(c)) << 32) | REG(TARGET_LO(c));
-            if (model == UNARMED && cmp[c].on) {
-                cmp[c].armed = 0;
-            }
         }
     }
     raw &= ~REG(SYSTIMER_INT_CLR_REG);
@@ -114,17 +104,15 @@ void dsched_on_timer(void)
     }
 }
 
-static void run(unsigned how)
+static void run(void)
 {
     memset(reg, 0, sizeof reg);
     memset(cmp, 0, sizeof cmp);
     memset(g_pulse, 0, sizeof g_pulse);
     memset(g_late, 0, sizeof g_late);
-    memset(g_missed, 0, sizeof g_missed);
     raw = 0;
     conf_before = 0;
     started = 0;
-    model = how;
     memset(fired, 0, sizeof fired);
     memset(pulses, 0, sizeof pulses);
     for (core_now = 0; core_now < CORES; core_now++) {
@@ -168,13 +156,6 @@ static void run(unsigned how)
 int main(void)
 {
     srand(1);
-    run(UNARMED);
-    CHECK(g_missed[0] + g_missed[1] == 0u);
-    run(SILENT);
-    CHECK(g_missed[0] + g_missed[1] == 0u);
-    run(UNSEEN);
-    CHECK(g_missed[0] + g_missed[1] > 100u);
-    access_ticks = 100u;     /* an emulator: the target asked for again has passed too */
-    run(UNSEEN);
+    run();
     return t_report("test_s3_alarm");
 }

@@ -94,8 +94,8 @@ void fault_record_report(void)
                (unsigned)pc[2], (unsigned)pc[3], (unsigned)pc[4], (unsigned)pc[5]);
         /* Microseconds from the moment of the fault; the alarm in the chip's own ticks. */
         klog_w("sched", "core %u: pulse due in %d, asked for %d, target written %d loaded %d, raised %u,"
-               " worst delay %u, missed %u",
+               " worst delay %u",
                c,
-               (int)a->pulse_in, (int)a->deadline_in, (int)a->written_in, (int)a->loaded_in, (unsigned)a->raised, (unsigned)a->late_us, (unsigned)a->missed);
+               (int)a->pulse_in, (int)a->deadline_in, (int)a->written_in, (int)a->loaded_in, (unsigned)a->raised, (unsigned)a->late_us);
     }
 }
