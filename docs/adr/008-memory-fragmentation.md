@@ -280,3 +280,27 @@ Load order of a stage: the boot services, the launcher when it is resident, the 
 For the 64 KB pool with the overflow the cell is the placement of Settings in the pool's extents, not the heap. The heap rows of the same stages have more room: internal free after the overflow and the radio-up floor 28136 B (station, launcher stopped), 5984 B (station, launcher resident), 28180 B and 6028 B (access point), and the overflow block of 28936 B against the largest block the mode leaves: 31744 B for the station (headroom 2808 B), 79872 B for the access point (headroom 50936 B).
 
 Reading it: the 64 KB pool with the overflow passes every case, launcher stopped or resident, at a tightest margin of 280 B, which is a placement figure and is the same with or without the overflow; its tightest heap figure is 2808 B for the station's largest block. It costs nothing at idle or with WiFi up. The 80 KB pool fails whenever the launcher is resident beside a daemon (Settings does not fit the pool then); the 96 KB pool passes every case with more room but takes 32768 B of every boot. Recommendation: keep the 64 KB pool and the overflow. The sizes are not changed here.
+
+## Addendum — the heap of the Espressif boards is DuneOS's own (2026-12-27)
+
+ESP-IDF's `heap` component is no longer built for any board. `lib/heap` takes its place: one allocator, the pieces of memory of each chip with what they can do, a lock of its own, and an ESP-IDF component of the same name that answers the 20 `heap_caps_*` functions the images link. The arena, the app pools and the captured pool run on the same allocator.
+
+**Why not TLSF.** Three allocators ran the same calls, compiled for 32 bits. The figure is the smallest region, tables included, in which a trace runs without one refusal.
+
+| Trace (mean of 6 to 8) | ESP-IDF 6.1.1 | TLSF 3.2 unmodified | `lib/heap` |
+| --- | --- | --- | --- |
+| kernel, apps, radio on and off | 278.9 KB | 281.9 KB | 270.3 KB |
+| random, main region of the CardPuter | 222.4 | 222.2 | 216.1 |
+| random, DRAM of the M5Stack Core | 135.5 | 140.1 | 130.5 |
+| random, 16 KB app pool | 15.9 | 18.4 | 14.9 |
+| table of a 300 KB region, of a 16 KB one | 1772, 416 B | 3200, 3200 B | 272, 208 B |
+
+- ESP-IDF's copy of TLSF hands out the size rounded up to its class: 7 to 35 bytes lost per block at the peak against 6.5 for the other two. Unmodified TLSF does not, but its table is 3.2 KB whatever the region, and no option shrinks it.
+- `lib/heap` keeps four classes per doubling, looks at 14 free blocks at most and keeps the one that fits best, cuts blocks up to 1 KB from the high end of the free block and larger ones from the low end, and cuts at the size asked.
+- Time, counted in Xtensa instructions for a `malloc` and a `free`: 372 on average, 412 for TLSF, 362 for ESP-IDF's; the worst `malloc` seen is 594, against 442 and 409. Interrupts are masked meanwhile, as before. Reading how much is free no longer walks the heap with interrupts masked, and a `realloc` that moves copies with interrupts on.
+
+**What the chips give.** The memory of the two start-up stacks becomes one piece with the main heap instead of a heap of its own. Two parts of the ROM's variables that no image uses are given to the heap: the ROM's USB driver (764 B) and the Bluetooth controller's interface (1620 B) on the ESP32-S3, the USB driver on the ESP32-P4, the SDIO loader (1088 B) on the ESP32. A build with Bluetooth or with the ROM's USB console keeps its own.
+
+**Not from an interrupt.** The heap refuses there and names the caller. The radio's interrupt handler, read in the closed libraries of the ESP32 and the ESP32-S3, reaches no allocation: it posts to a queue.
+
+**Not offered**, because nothing calls it: allocation tracing, a list of blocks per task, block counts, regions with several levels of poisoning. `CONFIG_DUNEOS_HEAP_DEBUG` finds a write past a block and a write after free.
