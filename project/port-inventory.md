@@ -150,7 +150,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_uart_idf.c` | api, inc | HAL | port | the previous UART-driver backend, built only for the comparison; deleted by a later stage |
 | `arch/xtensa_esp32s3/hal/hal_uart_probe.c` | api, cfg, inc | HAL | port | comparison probe: reads the UART registers back and times a line; never shipped |
 | `arch/xtensa_esp32s3/hal/ll_pad.h` | cfg, inc | HAL | port | the pad calls of the HAL files: ESP-IDF's, except on the ESP32-P4's connector pads (GPIO24-27) while the PHYs are swapped, where only the IO MUX field is written (a USB controller's pad bit is never touched); `CONFIG_IDF_TARGET_ESP32P4` branch |
-| `arch/xtensa_esp32s3/hal/ll_idf.h` | api, cfg, inc, isa | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation, interrupt lines, the claim of a GDMA channel, ADC lock, power and calibration; another SDK writes its own |
+| `arch/xtensa_esp32s3/hal/ll_idf.h` | api, cfg, inc | HAL | port | the thin layer under every HAL file on `hal/<x>_ll.h` (ADR 085): ESP-IDF 6.1.1 version guard, clock and reset gate lock, clock tree, pad reservation, interrupt lines, the claim of a GDMA channel, ADC lock, power and calibration; another SDK writes its own |
 | `arch/xtensa_esp32s3/hal/hal_wifi.c` | api, cfg, inc | HAL | port | the WiFi HAL over `esp_wifi_*` and `esp_wifi_internal_*`; how the driver comes up is `wifi_backend.h`; no on-chip radio on the P4, so an esp_hosted/companion backend replaces it |
 | `arch/xtensa_esp32s3/hal/hal_wifi_idf.c` | api, inc | HAL | port | the driver through ESP-IDF's `esp_wifi` wrapper and event loop: the plain ESP32, the C3 and the comparison build |
 | `arch/xtensa_esp32s3/hal/wifi_backend.h` | api, inc | HAL | port | what `hal_wifi.c` asks of the two ways to bring the driver up |
@@ -326,3 +326,53 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 
 Not in the scan because it does not exist yet: `arch/riscv32/hal/` (the P4 needs no file of its own,
 ADR 072) and `arch/riscv32/exception/` (no crash containment on RISC-V yet).
+
+## Without ESP-IDF: what is left, and where it comes from
+
+Measured on 2026-12-27 from the CardPuter's map (ESP-IDF 6.1.1, WiFi in). Kilobytes of 1000; RAM is static, RTC included. "In work" is a branch not merged yet. DuneOS's own part is 227 of 1112 KB of flash and 30 of 125 KB of RAM.
+
+| ESP-IDF part | Flash / RAM | Called by | Licence | Replaced by |
+| --- | --- | --- | --- | --- |
+| WiFi and PHY: closed libraries, thin wrappers | 248 / 23 | `hal_wifi.c` | Apache-2.0 | stays; only the wrappers can go |
+| WPA: `wpa_supplicant` | 79 / 2 | the WiFi library, `hal_wifi.c` | BSD-3 | stays, pinned with the WiFi library |
+| TF-PSA-Crypto | 110 / 1 | the supplicant | Apache-2.0 | upstream (ADR 078); in work (`crypto-osal`) |
+| lwIP | 74 / 2 | the kernel's network | BSD-3 | upstream (ADR 078); in work (`lwip-upstream`) |
+| SPI, SD, I2S, RMT, ADC, DMA, USB-Serial/JTAG drivers | 91 / 2 | the kernel's HAL | Apache-2.0 | our own on the LL headers; in work, some merged |
+| TinyUSB and its wrapper | 21 / 2 | `drv_usb*.c` | MIT, Apache-2.0 | upstream 0.20.0; in work |
+| FreeRTOS, pthread, timers, heap | 36 / 12 | the OSAL and every driver above | MIT, Apache-2.0 | our scheduler (`s3-own-sched`) and heap (`heap-own`); in work |
+| NVS, partitions, C++ | 20 / 0 | WiFi set-up, PHY calibration | Apache-2.0 | nothing (WIFI-BLOB-01, approved) |
+| FatFs | 16 / 0 | `vfs_fat.c` | its own, BSD-like | upstream FatFs; in work (`idf-console-out`) |
+| C library, log, console files | 33 / 3 | everything | BSD-3, Apache-2.0 | log and console in work (`idf-console-out`); the C library, our PicoLibc as on the RP2350: next (`libc-own`) |
+| Start-up, clocks, interrupts, sleep, eFuse | 44 / 26 | reset, then every driver | Apache-2.0, MIT | interrupts and clock gates in work (`intr-own`), eFuse too (`crypto-osal`); start-up, clocks and sleep: **nobody** |
+| Flash, cache, memory mapping | 8 / 22 | `hal_flash.c`, the loader | Apache-2.0 | our own; in work (`flash-own`) |
+
+The strings of the whole image are merged into one 105 KB block, which belongs to every row. The bootloader is a separate 20.7 KB image (Apache-2.0) and stays at first. Also needed from Espressif: 119 register and LL headers (2.2 MB) and the 12 ROM linker scripts. **What nobody works on yet: start-up, clocks and sleep, most of a row of 44 KB of flash and 26 KB of RAM.**
+
+| Build tool | What we use of it | Without ESP-IDF |
+| --- | --- | --- |
+| CMake project, `idf.py`, `ldgen` | builds the kernel, places code in RAM | `_kernel_image.py`, which builds the RP2350 kernel; our own linker script |
+| Kconfig | 1087 options set; our sources read about 60, plus our own | a header written by bspgen, as on the RP2350; the supplicant needs its options there too |
+| `gen_esp32part.py` | turns bspgen's `partitions.csv` into its binary | a small function in `dbt` |
+| esptool | makes the image, flashes, resets | stays; `dbt` already installs it alone (5.2.0; ESP-IDF's is 5.7.0) |
+| Component manager | TinyUSB; esp_hosted on the Guition | nothing on the CardPuter; the Guition's two packages need pins |
+| Monitor, QEMU for Xtensa | `dbt monitor`, `dbt qemu` | both exist alone |
+| `gdbinit`, ULP tools, OpenOCD, clang | nothing | gone |
+
+| What stays | Pinned revision | Licence | Fetched alone |
+| --- | --- | --- | --- |
+| Headers, ROM scripts, start-up, bootloader, supplicant | `esp-idf` 051e4c4e (v6.1.1) | Apache-2.0, MIT, BSD-3 | 11 MB, 57 MB on disk |
+| WiFi, S3 only | `esp32-wifi-lib` ec08f0ce | Apache-2.0 | 1.2 MB, 3.5 MB on disk |
+| PHY and coexistence, S3 only | `esp-phy-lib` 20f1db05, `esp-coex-lib` c758e7b5 | Apache-2.0 | 0.5 MB, 0.9 MB on disk |
+| Xtensa compiler | `esp-15.2.0_20251204` | GPL-3.0 with GCC exception | 181 MB, 1.1 GB on disk |
+| esptool | 5.2.0 on PyPI | GPL-2.0-or-later, run as a program | under 1 MB, plus its Python packages |
+
+The first three rows were fetched for this table: 11 s, by commit, without the history. A full ESP-IDF install takes 5.8 GB on this PC.
+
+**One point differs from the direction agreed on 2026-12-25.** It named `esp-hal-3rdparty` for the headers. Its newest release branch (cf95a27f, the one NuttX pins) says 6.1.0: of the 119 headers we read, 67 are identical to 6.1.1, 48 differ and 4 are missing, and it pins another WiFi library. ESP-IDF's own repository, fetched in part, gives the exact files our boards run today.
+
+**The form of the install, for the owner to choose:**
+1. **`dbt` fetches the parts from Espressif's repositories**, by commit, as `pins.yaml` does for the RP2350's tools. Small and exact, nothing to publish; depends on those repositories staying up.
+2. **One DuneOS archive per chip**, published by us with a checksum, about 9 MB before trimming. Does not depend on upstream; we rebuild it at each change and carry the licences.
+3. **Copies or submodules in our repository.** Works offline, but RP2350 users would download Espressif's files too, which the agreed direction rules out.
+
+Recommended: form 1, with ESP-IDF's repository as the source. Form 2 can come later as a mirror. The install can wait for start-up, clocks and sleep: until they are ours, a kernel still needs ESP-IDF's own code.
