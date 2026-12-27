@@ -170,7 +170,7 @@ def test_the_exit_codes_the_status_maps_are_the_kernel_ones():
 
 def test_the_supervisor_hands_the_forced_flag_to_the_record():
     sup = blob("kernel/duneos_kernel/src/supervisor.c")
-    assert "duneos_child_finish_ex(&s_children, slot, slot_gen, code, msg.forced," in sup
+    assert "duneos_child_finish_ex(&s_children, slot, slot_gen, code, forced," in sup
 
 
 # The launch path ----------------------------------------------------------------
