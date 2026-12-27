@@ -22,6 +22,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import isacheck
 from .constants import APP_ERRNO_FUNCTION, DUNEOS_ROOT
 
 PICOLIBC_DIR = DUNEOS_ROOT / "third_party" / "picolibc"
@@ -161,9 +162,11 @@ def toolchain_file(tc: dict, flags: list) -> str:
 
 
 def _compiler_id(cc: Path) -> str:
+    """The version line alone is the same for every Xtensa chip."""
     out = subprocess.run([str(cc), "--version"], capture_output=True,
                          text=True, check=True).stdout
-    return out.splitlines()[0].strip()
+    core = hashlib.sha256(isacheck.macros(cc).encode()).hexdigest()
+    return f"{out.splitlines()[0].strip()} {core}"
 
 
 def _run(cmd: list, log: Path):
@@ -203,6 +206,8 @@ def _build(tc: dict, flags: list, out: Path, kernel: bool = False):
     if float_only_math(flags):
         select_float_only_math(out / "b")
     _run([cmake, "--build", str(out / "b"), "--parallel"], log)
+    if why := isacheck.foreign(tc, out / "b" / ARCHIVE, flags):
+        raise AppLibcError(f"{out / 'b' / ARCHIVE} is another core's: {why}")
     (out / STAMP).write_text("ok\n")
 
 
