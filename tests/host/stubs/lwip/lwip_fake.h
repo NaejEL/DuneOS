@@ -7,6 +7,7 @@
  * runs it (lwip_sim.defer).
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
 
@@ -26,7 +27,7 @@ extern const ip4_addr_t lwip_fake_any;
 char *ip4addr_ntoa_r(const ip4_addr_t *addr, char *buf, int buflen);
 
 enum { PBUF_RAW = 0 };
-enum { PBUF_RAM = 0, PBUF_POOL = 1 };
+typedef enum { PBUF_RAM = 0, PBUF_POOL = 1 } pbuf_type;
 
 struct pbuf {
     struct pbuf *next;
@@ -38,6 +39,7 @@ struct pbuf {
 struct pbuf *pbuf_alloc(int layer, u16_t length, int type);
 struct pbuf *pbuf_clone(int layer, int type, struct pbuf *p);
 err_t        pbuf_take(struct pbuf *p, const void *data, u16_t len);
+err_t        pbuf_take_at(struct pbuf *p, const void *data, u16_t len, u16_t offset);
 void         pbuf_free(struct pbuf *p);
 
 #define NETIF_FLAG_BROADCAST 0x02U
@@ -57,6 +59,7 @@ struct netif {
     uint8_t flags;
     char name[2];
     int up, link_up;
+    bool dhcp;               /* the client's state exists: dhcp_start makes it, dhcp_cleanup frees it */
     void *state;
 };
 
@@ -103,6 +106,7 @@ void netif_set_addr(struct netif *n, const ip4_addr_t *ip, const ip4_addr_t *mas
 void netif_set_gw(struct netif *n, const ip4_addr_t *gw);
 err_t dhcp_start(struct netif *n);
 void  dhcp_release_and_stop(struct netif *n);
+void  dhcp_cleanup(struct netif *n);
 
 typedef void (*tcpip_callback_fn)(void *ctx);
 err_t tcpip_callback(tcpip_callback_fn fn, void *ctx);

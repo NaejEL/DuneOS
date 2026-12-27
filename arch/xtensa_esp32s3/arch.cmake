@@ -75,24 +75,91 @@ list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 # busy-waits forever under qemu-xtensa on a board that has no ADC at all.
 # Guard SRCS only: CONFIG_* is empty during the ESP-IDF requirements phase, so the
 # same guard on DUNEOS_KERNEL_REQUIRES would hide headers from boards that need them.
+# HAL-LL-01 comparison builds of the encoder, the RMT users and the I2S, never a shipped image: DUNEOS_HAL_PERIPH_BACKEND=idf in
+# the environment of the configure builds the previous ESP-IDF driver backends (hal_encoder_idf.c, hal_ir_idf.c, hal_ledstrip_idf.c, hal_i2s_idf.c),
+# DUNEOS_HAL_PERIPH_PROBE=1 adds the probes, =enc, =rmt or =i2s one of them with its registers (the
+# log does not hold the lines of all three and those of a boot). Recorded in the cache and warned about as the UART ones below.
+if("$ENV{DUNEOS_HAL_PERIPH_BACKEND}" STREQUAL "idf")
+    set(_hal_periph_idf ON)
+    set(_hal_periph "_idf")
+else()
+    set(_hal_periph_idf OFF)
+    set(_hal_periph "")
+endif()
+if(DEFINED ENV{DUNEOS_HAL_PERIPH_PROBE} AND NOT "$ENV{DUNEOS_HAL_PERIPH_PROBE}" STREQUAL "0")
+    set(_hal_periph_probe "$ENV{DUNEOS_HAL_PERIPH_PROBE}")
+else()
+    set(_hal_periph_probe OFF)
+endif()
+if(NOT "${_hal_periph_idf}/${_hal_periph_probe}" STREQUAL "${DUNEOS_HAL_PERIPH_BUILT}")
+    message(STATUS "DUNEOS_HAL_PERIPH idf/probe: ${DUNEOS_HAL_PERIPH_BUILT} -> ${_hal_periph_idf}/${_hal_periph_probe}")
+endif()
+set(DUNEOS_HAL_PERIPH_BUILT "${_hal_periph_idf}/${_hal_periph_probe}" CACHE INTERNAL "Encoder, RMT and I2S backend and probes of the last configure")
+if(_hal_periph_idf OR NOT _hal_periph_probe STREQUAL "OFF")
+    message(WARNING "DUNEOS_HAL_PERIPH: this is a comparison build, not a shipped image")
+endif()
+
+set(_hal_periph_dir ${CMAKE_CURRENT_LIST_DIR}/hal)
+if(_hal_periph_probe MATCHES "^(enc|rmt|i2s)$")
+    set(_hal_probe_names enc encoder rmt rmt i2s i2s)
+    list(FIND _hal_probe_names ${_hal_periph_probe} _at)
+    math(EXPR _at "${_at} + 1")
+    list(GET _hal_probe_names ${_at} _hal_probe_file)
+    set_property(SOURCE ${_hal_periph_dir}/hal_${_hal_probe_file}_probe.c APPEND PROPERTY COMPILE_DEFINITIONS HAL_PROBE_ALONE=1)
+endif()
+
 if(CONFIG_DUNEOS_DRV_LOGIC)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_logic.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ir.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ir${_hal_periph}.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
 endif()
 
+# The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. The ESP-IDF code still in the image (the
+# SPI driver, the AES of WiFi and TLS) reaches it through these names; every other gdma_*() entry point is
+# sent to a __wrap_ nobody defines, so new ESP-IDF code that wants one fails the link instead of
+# bringing a second allocator in. The comparison build keeps ESP-IDF's.
+if(IDF_TARGET STREQUAL "esp32s3" AND NOT _hal_periph_idf)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_gdma.c")
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS gdma_new_ahb_channel gdma_del_channel gdma_get_group_channel_id
+         gdma_connect gdma_disconnect gdma_config_transfer gdma_get_channel_alignment_constraints
+         gdma_reset gdma_start)
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS gdma_stop gdma_append gdma_apply_strategy gdma_set_priority
+         gdma_register_tx_event_callbacks gdma_register_rx_event_callbacks gdma_request_link_switch_event
+         gdma_get_buffer_alignment_constraint gdma_get_free_m2m_trig_id_mask)
+endif()
+
 if(CONFIG_DUNEOS_DRV_I2S)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s${_hal_periph}.c")
+    if(NOT _hal_periph_probe STREQUAL "OFF")
+        # The amplifiers of these boards have no switch: a probe build connects no pad, so it is silent.
+        if(_hal_periph_probe MATCHES "^(1|i2s)$")
+            list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_i2s_probe.c")
+        endif()
+        set_property(SOURCE ${_hal_periph_dir}/hal_i2s${_hal_periph}.c ${_hal_periph_dir}/hal_i2s_probe.c APPEND PROPERTY COMPILE_DEFINITIONS HAL_I2S_NO_PADS=1)
+    endif()
 endif()
 
 if(CONFIG_DUNEOS_DRV_LEDSTRIP)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ledstrip.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ledstrip${_hal_periph}.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_IR OR CONFIG_DUNEOS_DRV_SUBGHZ_RX OR CONFIG_DUNEOS_DRV_LEDSTRIP)
+    if(NOT _hal_periph_idf)
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_rmt.c")
+    endif()
+    if(_hal_periph_probe MATCHES "^(1|rmt)$")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_rmt_probe.c")
+        if(NOT CONFIG_DUNEOS_DRV_IR_RX)  # the probe listens to its own transmitter on every board that has one
+            set_source_files_properties(${_hal_periph_dir}/hal_ir${_hal_periph}.c
+                PROPERTIES COMPILE_DEFINITIONS CONFIG_DUNEOS_DRV_IR_RX=1)
+        endif()
+    endif()
 endif()
 
 # HAL-LL-01 LL-6 comparison builds, never a shipped image: DUNEOS_HAL_UART_BACKEND=idf in the
@@ -262,7 +329,10 @@ if(CONFIG_DUNEOS_HAL_ADC)
 endif()
 
 if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder${_hal_periph}.c")
+    if(_hal_periph_probe MATCHES "^(1|enc)$")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_encoder_probe.c")
+    endif()
 endif()
 
 # ESP-IDF component deps required by the HAL implementations above.
@@ -278,18 +348,33 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_driver_spi      # hal/hal_spi.c:9
-    esp_driver_i2s      # hal/hal_i2s.c:8
+    esp_hal_i2s         # hal/hal_i2s.c:21 (hal/i2s_ll.h, hal/i2s_periph.h)
+    esp_hal_dma         # hal/ll_gdma.h:21 (hal/gdma_ll.h)
+    esp_driver_dma      # hal/ll_gdma.c:116 (the types of the names it answers for)
     esp_partition       # hal/hal_flash.c:8
     esp_driver_sdspi    # kernel/duneos_kernel/src/vfs.c:263
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
-    esp_driver_pcnt     # hal/hal_encoder.c:22
-    esp_driver_rmt      # hal/hal_ir.c:12
+    esp_hal_pcnt        # hal/hal_encoder.c:33 (hal/pcnt_periph.h, hal/pcnt_ll.h)
+    esp_hal_rmt         # hal/ll_rmt.c:15 (hal/rmt_periph.h, hal/rmt_ll.h)
     esp_hal_ana_conv    # hal/hal_adc.c:13 (hal/adc_ll.h)
     esp_adc             # hal/ll_idf.h:124 (esp_adc/adc_cali.h)
     esp_timer           # hal/hal_time.c:10
     wpa_supplicant      # hal/wifi_blob.c:16 (esp_wpa.h)
-    esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
-)                       # targets; the RMII impl is plain-ESP32 only
+)
+
+# The plain ESP32's own MAC (IDF_TARGET is set in the requirements phase, CONFIG_* is not).
+if(IDF_TARGET STREQUAL "esp32")
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_hal_emac)  # ../xtensa_esp32/hal/hal_eth.c:27
+endif()
+
+# The encoder, the infrared, the strips and the I2S are written on the LL headers; the drivers are only
+# the comparison backends.
+if(_hal_periph_idf)
+    list(APPEND DUNEOS_KERNEL_REQUIRES
+        esp_driver_pcnt  # hal/hal_encoder_idf.c:44
+        esp_driver_rmt   # hal/hal_ir_idf.c:22
+        esp_driver_i2s)  # hal/hal_i2s_idf.c:9
+endif()
 
 # hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.
 if(_hal_uart_idf)
@@ -307,9 +392,3 @@ if(_hal_i2c_idf)
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_i2c)  # hal/hal_i2c_idf.c:9
 endif()
 
-# esp_netif is off the WiFi path (Phase 27 N3); only the plain-ESP32 Ethernet HAL
-# still uses it, so the ESP32-S3 WiFi boards no longer pull it. IDF_TARGET is
-# available in the requirements phase, unlike CONFIG_*.
-if(IDF_TARGET STREQUAL "esp32")
-    list(APPEND DUNEOS_KERNEL_REQUIRES esp_netif) # ../xtensa_esp32/hal/hal_eth.c:23
-endif()

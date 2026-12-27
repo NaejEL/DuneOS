@@ -20,6 +20,7 @@ bool gpio_ll_input_is_enabled(gpio_dev_t *hw, int g);
 void gpio_ll_od_disable(gpio_dev_t *hw, int g);
 void gpio_ll_output_enable(gpio_dev_t *hw, int g);
 void gpio_ll_output_disable(gpio_dev_t *hw, int g);
+static inline void gpio_ll_set_input_signal_matrix_source(gpio_dev_t *hw, uint32_t s, uint32_t n, bool i) { (void)hw; (void)s; (void)n; (void)i; }
 void gpio_ll_set_output_signal_matrix_source(gpio_dev_t *hw, int g, uint32_t sig, bool inv);
 void gpio_ll_set_output_enable_ctrl(gpio_dev_t *hw, int g, bool by_periph, bool inv);
 void gpio_ll_func_sel(gpio_dev_t *hw, int g, int fun);

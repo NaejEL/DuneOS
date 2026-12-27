@@ -59,10 +59,10 @@ def test_no_iram_function_calls_code_that_moved_to_flash():
     assert found == []
 
 
-def test_the_encoder_callback_reaches_none_of_it():
-    bodies = function_bodies(strip_comments(blob(ENCODER)))
-    assert "pcnt_event_cb" in bodies
-    assert MOVED_CALL.search(bodies["pcnt_event_cb"]) is None
+def test_the_encoder_handler_is_a_flash_one():
+    src = strip_comments(blob(ENCODER))
+    assert "enc_isr" in function_bodies(src)
+    assert "IRAM_ATTR" not in src and "ESP_INTR_FLAG_IRAM" not in src
 
 
 def test_the_input_push_called_from_the_encoder_isr_reaches_none_of_it():
