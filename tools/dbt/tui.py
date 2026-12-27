@@ -1600,6 +1600,12 @@ class DbtApp(App):
                 self.call_from_thread(
                     self._err, "Build failed", f"{plugin.SDK} build exited {rc}")
                 return
+            from .ctorcheck import refusal
+            from .toolchain import get_board_plugin
+            why = refusal(*get_board_plugin()[:3], build_dir)
+            if why:
+                self.call_from_thread(self._err, "Build refused", why)
+                return
             self.call_from_thread(self._log, "[#3fb950]✓[/#3fb950]  Build OK")
 
             self.call_from_thread(self._log, f"  {plugin.SDK} flash → {port} …")

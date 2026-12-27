@@ -30,7 +30,7 @@ from pathlib import Path
 from . import xymodem
 from .constants import DUNEOS_ROOT
 
-APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail", "sleep", "wc")
+APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail", "sleep", "wc", "test_posix_libc")
 PSRAM_APPS = ("sh",)   # a board with PSRAM runs `while` and `for` through /bin/sh
 EARLY_S = (0.0, 0.05, 0.15, 0.4)   # after Enter: while the programs of the line are being loaded, wherever that falls
 PROMPT_S = 3.0         # every Ctrl-C step ends at a prompt within this
@@ -98,6 +98,8 @@ def _stage_image(board: str, build_dir: Path, plugin, arch, cpu, board_cfg, psra
     for app in apps:
         base = DUNEOS_ROOT / "apps" / "system"
         path = base / app if app == "uart_shell" else base / "bin" / app
+        if app.startswith("test_"):
+            path = DUNEOS_ROOT / "apps" / "user" / app
         if not build_single(path, plugin, arch, cpu, board_cfg, tc).built:
             raise RuntimeError(f"{app} did not build")
 
@@ -226,6 +228,10 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         expect("stty", _command(port, "stty"), b"speed 115200 baud")
         expect("tty", _command(port, "echo $TTY"), b"/dev/ttyS0")
         expect("ls", _command(port, "ls /bin"), b"uart_shell")
+        libc = _command(port, "test_posix_libc", 30)
+        failures += [f"test_posix_libc: {line.decode(errors='replace').strip()}"
+                     for line in libc.splitlines() if line.startswith(b"FAIL")]
+        expect("test_posix_libc", libc, b"checks, 0 failed")
         meminfo = _command(port, "cat /proc/meminfo")
         peak = re.search(rb"BootStackPeak: +(\d+)", meminfo)
         print(f"  boot stack peak: {peak.group(1).decode() if peak else 'not reported'} B")

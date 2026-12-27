@@ -55,6 +55,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- The kernel of the ESP32 boards runs on our own build of PicoLibc, as apps do.
 - ESP-IDF 6.1.1.
 - lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
 - Small reads from a TCP socket are faster.

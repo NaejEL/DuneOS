@@ -172,6 +172,10 @@ CONFIG_SPI_SLAVE_ISR_IN_IRAM=n
 CONFIG_GDMA_ISR_HANDLER_IN_IRAM=n
 CONFIG_LIBC_LOCKS_PLACE_IN_IRAM=n
 
+# The C library is DuneOS's build of third_party/picolibc (platform/esp_idf/esp_libc). No library in
+# the image was compiled with newlib's headers, so a task keeps its errno and not three streams more.
+CONFIG_LIBC_PICOLIBC_NEWLIB_COMPATIBILITY=n
+
 # PWR-03: the boards only ever deep-sleep (esp_deep_sleep_start); light sleep and
 # tickless idle are never started (no power-management config, no light-sleep caller).
 # CPU power-down in light sleep is the one sleep option that keeps code in IRAM for

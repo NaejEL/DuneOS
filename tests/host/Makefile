@@ -2828,3 +2828,18 @@ test_auth: test_auth.c $(wildcard $(AUTH_SRC)/*.c) $(wildcard $(AUTH_SRC)/includ
 	$(CC) $(CFLAGS) $(AUTH_INC) -Dsha512crypt=counted_crypt -c $(AUTH_SRC)/shadow_verify.c -o test_auth_verify.o
 	$(CC) $(CFLAGS) $(AUTH_INC) test_auth.c test_auth_verify.o $(AUTH_SRC)/sha512.c $(AUTH_SRC)/shadow.c \
 	    $(AUTH_SRC)/tn_line.c $(AUTH_SRC)/auth_gate.c $(AUTH_SRC)/auth_cli.c $(AUTH_SRC)/auth_files.c -o $@
+
+# The hooks under the kernel's PicoLibc on ESP-IDF, from the SHIPPED sources (platform/esp_idf/esp_libc).
+LIBC_DIR := $(ROOT)/platform/esp_idf/esp_libc
+LIBC_INC := -Istubs_libc -I$(KINC)
+TESTS += test_libc_lock test_libc_atomic test_libc_clock
+all: test_libc_lock test_libc_atomic test_libc_clock
+test_libc_lock: test_libc_lock.c $(LIBC_DIR)/lock.c stubs_libc/sys/lock.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -Dabort=fake_abort -c $(LIBC_DIR)/lock.c -o libc_lock.o
+	$(CC) $(CFLAGS) $(LIBC_INC) -pthread test_libc_lock.c libc_lock.o -o $@
+test_libc_atomic: test_libc_atomic.c $(LIBC_DIR)/atomic.c stubs_libc/soc/soc.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -pthread -fno-builtin test_libc_atomic.c $(LIBC_DIR)/atomic.c -o $@
+test_libc_clock: test_libc_clock.c $(LIBC_DIR)/clock.c stubs_libc/clock_names.h stubs_libc/rom/rtc.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE -DOSAL_BACKEND_FREERTOS_ESP_IDF -include stubs_libc/clock_names.h \
+	    -c $(LIBC_DIR)/clock.c -o libc_clock.o
+	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE test_libc_clock.c libc_clock.o -o $@

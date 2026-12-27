@@ -191,6 +191,14 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; serves reads, select and writes of the UART console file from `hal_uart.c`'s ring and writer lock while its console port is open; routes the USB-Serial-JTAG console handles to the terminal while a shell owns the port |
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
+| `platform/esp_idf/esp_libc/CMakeLists.txt` | cfg | none | keep | the component that takes the place of ESP-IDF's `esp_libc`: our hooks under our PicoLibc (ADR 063); reads ESP-IDF's `platform_include` headers |
+| `platform/esp_idf/esp_libc/Kconfig` | cfg | none | keep | ESP-IDF's options under their names, because its other components read them |
+| `platform/esp_idf/esp_libc/abort.c` | api, inc, isa | none | keep | `abort` and `__assert_func`, ending in `esp_system_abort`; the ISA only for the length of a call |
+| `platform/esp_idf/esp_libc/atomic.c` | cfg, inc | OSAL | keep | the atomics the processor lacks, or must not do on PSRAM |
+| `platform/esp_idf/esp_libc/clock.c` | api, inc | none | keep | the date in two registers deep sleep keeps, through the ROM's names for them |
+| `platform/esp_idf/esp_libc/esp_libc_start.h` | api | none | keep | the three start functions |
+| `platform/esp_idf/esp_libc/project_include.cmake` | cfg | none | keep | builds PicoLibc with the image's flags and puts it first in the compiler's specs |
+| `platform/esp_idf/esp_libc/system.c` | api, cfg, inc | none | keep | errno, allocator names, file calls, console streams, the ROM's table of system calls |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 | `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
 | `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |
@@ -214,6 +222,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/companion.py` | cfg, isa, tool | none | keep | `dbt companion build` runs the repository's ESP-IDF over the esp_hosted slave project and checks the ESP32-C6 chip id; a companion that is not an ESP chip needs another recipe |
 | `tools/dbt/deps.py` | cfg, isa, tool | none | keep | `dbt deps`: reads `third_party/DEPENDENCIES.yaml`, the ESP-IDF tree and the blob archives of a build to check pins and report static sizes |
 | `tools/dbt/constants.py` | isa | none | keep | `XTENSA_CPUS`, `CFLAGS_XTENSA`; `RISCV_CPUS` (with `esp32p4`) and `CFLAGS_RISCV` already exist |
+| `tools/dbt/ctorcheck.py` | tool | none | keep | reads the linked kernel of any chip: its constructors are in the array and are run |
 | `tools/dbt/flashimg.py` | isa | none | keep | flashes through `plugin.flash_partition`; the sysbin layout is board data |
 | `tools/dbt/kernel.py` | cfg | none | keep | |
 | `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` (`ESP32P4` is already in the subsystem table) |

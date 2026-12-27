@@ -4,18 +4,21 @@
 PicoLibc's own CMake project for the app's compiler and ISA flags, with no
 thread-local storage and `errno` reached through `__errno()`. The result is the
 archive `purelibc` takes members from and the header tree apps compile against.
-The kernel keeps ESP-IDF's PicoLibc: the two never link together, because an
-app is `ld -r`.
+The ESP-IDF kernels link the same PicoLibc in a second configuration (`KERNEL_*`
+below), built through this file by platform/esp_idf/esp_libc. The two never link
+together, because an app is `ld -r`.
 
 The build is cached under `build/applibc/<key>/`; the key covers the PicoLibc
 commit, the compiler and the machine flags, so a toolchain or board change
 builds its own copy.
 """
 
+import argparse
 import hashlib
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,6 +45,25 @@ CMAKE_OPTIONS = {
 # `picolibc.h`, the build configuration (no TLS, errno through a function), is
 # never taken from the toolchain.
 CONFIG_HEADER = "picolibc.h"
+
+# The kernel's configuration: what ESP-IDF's toolchain chose for its own build, so that the
+# snprintf family apps take from the kernel formats as before. PicoLibc's CMake has no option
+# for the lines below; meson writes them in the same generated header. With __INIT_FINI_FUNCS,
+# __libc_init_array() of 1.8.10 ends its second loop at the wrong address and runs no constructor.
+# Without the core's own description (the last one) the Xtensa assembly, setjmp and memcpy among it,
+# is that of a core with no register windows.
+KERNEL_CMAKE_OPTIONS = {"__IO_LONG_LONG": "ON", "__IO_POS_ARGS": "ON"}
+KERNEL_CONFIG_LINES = """
+/* DuneOS's kernel (tools/dbt/applibc.py) */
+#define __STDIO_LOCKING
+#define __FAST_BUFIO
+#define BUFSIZ 128
+#undef __INIT_FINI_FUNCS
+#ifdef __XTENSA__
+#define _XTENSA_HAVE_CONFIG_CORE_ISA_H
+#endif
+"""
+PSRAM_FIX_FLAG = "-mfix-esp32-psram-cache-issue"
 OVERLAY_DIR = "include"
 # A neutral toolchain has no such layer: the kernel's own (ADR 090) goes in front of the vendored tree.
 POSIX_LAYER = DUNEOS_ROOT / "kernel" / "duneos_posix" / "include"
@@ -100,8 +122,10 @@ def float_only_math(flags: list) -> bool:
     return "-mabi=ilp32f" in flags or any(re.match(r"-mfpu=.*-sp-", f) for f in flags)
 
 
-def cache_key(version: str, compiler_id: str, flags: list) -> str:
+def cache_key(version: str, compiler_id: str, flags: list, kernel: bool = False) -> str:
     extra = [FLOAT_ONLY_MATH_KEY] if float_only_math(flags) else []
+    if kernel:
+        extra += [f"{k}={v}" for k, v in sorted(KERNEL_CMAKE_OPTIONS.items())] + [KERNEL_CONFIG_LINES]
     blob = "\n".join([version, compiler_id, *sorted(flags), *extra,
                       *(f"{k}={v}" for k, v in sorted(CMAKE_OPTIONS.items()))])
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
@@ -152,23 +176,30 @@ def _run(cmd: list, log: Path):
                                        .splitlines()[-12:]))
 
 
-def _build(tc: dict, flags: list, out: Path):
+def _build(tc: dict, flags: list, out: Path, kernel: bool = False):
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    (out / "toolchain.cmake").write_text(toolchain_file(tc, flags))
+    # The assembly string functions carry the ESP32's PSRAM fix, behind a macro of their own.
+    defines = ["-DXTENSA_ESP32_PSRAM_CACHE_FIX=1"] if kernel and PSRAM_FIX_FLAG in flags else []
+    (out / "toolchain.cmake").write_text(toolchain_file(tc, flags + defines))
     log = out / "build.log"
     cmake = find_tool("cmake")
     configure = [cmake, "-S", str(PICOLIBC_DIR), "-B", str(out / "b"),
                  f"-DCMAKE_TOOLCHAIN_FILE={out / 'toolchain.cmake'}"]
-    configure += [f"-D{k}={v}" for k, v in CMAKE_OPTIONS.items()]
+    options = {**CMAKE_OPTIONS, **(KERNEL_CMAKE_OPTIONS if kernel else {})}
+    configure += [f"-D{k}={v}" for k, v in options.items()]
     try:
         configure += ["-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={find_tool('ninja')}"]
     except AppLibcError:
         pass
     print(f"  [applibc] building PicoLibc {pinned_version()} for "
-          f"{' '.join(flags) or 'defaults'} (cached in {out})", flush=True)
+          f"{'the kernel, ' if kernel else ''}{' '.join(flags) or 'defaults'} (cached in {out})",
+          file=sys.stderr if kernel else sys.stdout, flush=True)
     _run(configure, log)
+    if kernel:
+        header = out / "b" / INCLUDE_SUBDIR / CONFIG_HEADER
+        header.write_text(header.read_text() + KERNEL_CONFIG_LINES)
     if float_only_math(flags):
         select_float_only_math(out / "b")
     _run([cmake, "--build", str(out / "b"), "--parallel"], log)
@@ -194,16 +225,16 @@ def select_float_only_math(build: Path):
                            "changed its compile options, update tools/dbt/applibc.py")
 
 
-def ensure(tc: dict, cflags: list) -> Built:
-    """The app libc for these compiler flags: cached, built on first use."""
+def ensure(tc: dict, cflags: list, kernel: bool = False) -> Built:
+    """The app libc, or the kernel's, for these compiler flags: cached, built on first use."""
     flags = machine_flags(cflags)
     cc = Path(str(tc["cc"]))
-    key = cache_key(pinned_version(), _compiler_id(cc), flags)
+    key = cache_key(pinned_version(), _compiler_id(cc), flags, kernel)
     if key in _memo:
         return _memo[key]
     out = CACHE_DIR / key
     if not (out / STAMP).is_file():
-        _build(tc, flags, out)
+        _build(tc, flags, out, kernel)
     archive, upstream = out / "b" / ARCHIVE, out / "b" / INCLUDE_SUBDIR
     if not archive.is_file() or not upstream.is_dir():
         raise AppLibcError(f"{out} has no {ARCHIVE} / {INCLUDE_SUBDIR}")
@@ -272,3 +303,27 @@ def errno_through_function(nm_text: str) -> bool:
     defined = {line.split()[-1] for line in nm_text.splitlines()
                if re.match(r"^[0-9a-fA-F]{8}\s+[A-Za-z]\s+errno$", line.strip())}
     return APP_ERRNO_FUNCTION in refs and "errno" not in refs and not defined
+
+
+def main(argv=None) -> int:
+    """`python -m dbt.applibc CC FLAG...`: the kernel's libc for the CMake build of an ESP-IDF
+    image. Prints the archive, the include directory and PicoLibc's sources, a line each."""
+    ap = argparse.ArgumentParser(prog="dbt.applibc")
+    ap.add_argument("cc", type=Path)
+    ap.add_argument("flags", nargs=argparse.REMAINDER)
+    args = ap.parse_args(argv)
+    if not args.cc.name.removesuffix(".exe").endswith("gcc"):
+        ap.error(f"{args.cc} is not a gcc")
+    tool = lambda name: args.cc.with_name(re.sub(r"gcc(?=(\.exe)?$)", name, args.cc.name))  # noqa: E731
+    tc = {"cc": args.cc, **{name: tool(name) for name in ("ar", "nm", "readelf")}}
+    try:
+        built = ensure(tc, args.flags, kernel=True)
+    except AppLibcError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+    print(built.archive.as_posix(), built.include.as_posix(), PICOLIBC_DIR.as_posix(), sep="\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

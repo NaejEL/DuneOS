@@ -45,7 +45,7 @@ Abstract FreeRTOS behind a clean interface, so the scheduler can be swapped. Fre
 
 **Libc prerequisite — PicoLibc in `third_party/`** ([ADR 063](../../docs/adr/063-app-libc-vendored-picolibc.md), OSAL-03):
 
-The kernel's libc stays `esp_libc`'s PicoLibc on ESP-IDF targets. Bundling PicoLibc for the kernel is the trigger point for the first target with no SDK libc (the Linux simulator, Phase 29); the apps' libc does not wait for it.
+The kernel's libc stayed `esp_libc`'s PicoLibc on ESP-IDF targets until 2026-12-27; it is the vendored one now ([ADR 063](../../docs/adr/063-app-libc-vendored-picolibc.md), addendum). Bundling PicoLibc for the kernel is the trigger point for the first target with no SDK libc (the Linux simulator, Phase 29); the apps' libc does not wait for it.
 
 - [x] **`third_party/picolibc`**: git submodule at the tag `1.8.10`, unpatched upstream (the same strategy as cJSON/LittleFS). [detail](../roadmap-archive.md#r-028)
 - [x] **`tools/dbt/toolchain/esp_idf.py`**: the app include path is the vendored tree, not the toolchain's.
