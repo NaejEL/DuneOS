@@ -24,6 +24,7 @@ typedef enum { OSAL_CONF_portable, OSAL_CONF_scheduler } osal_conf_tag_t;
 
 void osal_conf_register(const char *clause, const char *name, osal_conf_tag_t tag, void (*fn)(void));
 void osal_conf_check(bool ok, const char *file, int line, const char *expr);
+void osal_conf_check_int(long got, long want, const char *file, int line, const char *expr);
 void osal_conf_skip(const char *why);
 
 #define OSAL_TEST(clause, tag, name)                                                         \
@@ -36,7 +37,7 @@ void osal_conf_skip(const char *why);
 
 #define OSAL_CHECK(cond) osal_conf_check((cond), __FILE__, __LINE__, #cond)
 #define OSAL_CHECK_INT(got, want) \
-    osal_conf_check((long)(got) == (long)(want), __FILE__, __LINE__, #got " == " #want)
+    osal_conf_check_int((long)(got), (long)(want), __FILE__, __LINE__, #got " == " #want)
 
 /* Backend probes the runner supplies, since no portable API shows them:
  * osal_conf_task_sem_released() counts the per-task semaphores (osal_task_sem)

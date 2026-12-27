@@ -67,6 +67,14 @@ void osal_conf_check(bool ok, const char *file, int line, const char *expr)
     }
 }
 
+void osal_conf_check_int(long got, long want, const char *file, int line, const char *expr)
+{
+    if (got != want) {
+        s_cur_failed++;
+        emit(stderr, "  FAIL %s:%d  %s (got %ld)\n", file, line, expr, got);
+    }
+}
+
 void osal_conf_skip(const char *why)
 {
     s_cur_skipped = 1;

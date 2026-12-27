@@ -60,13 +60,21 @@ void rtos_ready(void)
     }
 }
 
-/* From here on this core's interrupts and faults come to DuneOS's vectors. Until its first task, a handler runs on the
- * stack it cuts into. */
+/* PS.UM is how the port tells a task from a handler, and the bootloader leaves it at 0: osal_in_isr() would answer
+ * "interrupt" during the whole start. Interrupts stay masked until the first task, which puts its own PS. */
+static void as_a_task(void)
+{
+    uint32_t ps = PS_INTLEVEL(XCHAL_EXCM_LEVEL) | PS_UM | PS_WOE;
+    __asm__ volatile("wsr.ps %0\n\trsync" : : "a"(ps) : "memory");
+}
+
+/* From here on this core's interrupts and faults come to DuneOS's vectors. */
 void rtos_vectors_start(void)
 {
     const unsigned c = xPortGetCoreID();
     memset(s_irq_stack[c], 0xA5, configISR_STACK_SIZE);
     dsched_xtensa_core_init(c, (uint32_t)s_irq_stack[c], (uint32_t)(s_irq_stack[c] + configISR_STACK_SIZE), 0);
+    as_a_task();
 }
 
 static void start_this_core(void)
@@ -102,16 +110,8 @@ void rtos_report_stacks(void)
            (unsigned)alarm[1].late_us);
 }
 
-/* PS.UM is how the port tells a task from a handler; the start-up code runs with whatever it was given. */
-static void as_a_task(void)
-{
-    uint32_t ps = PS_INTLEVEL(XCHAL_EXCM_LEVEL) | PS_UM | PS_WOE;
-    __asm__ volatile("wsr.ps %0\n\trsync" : : "a"(ps) : "memory");
-}
-
 void rtos_start_core0(void)
 {
-    as_a_task();
     rtos_ready();
     ESP_ERROR_CHECK(osal_dsched_start() == 0 ? ESP_OK : ESP_FAIL);
     boot_guard_watch();
@@ -124,7 +124,6 @@ void rtos_start_core0(void)
 
 void rtos_start_core1(void)
 {
-    as_a_task();
     start_this_core();
 }
 

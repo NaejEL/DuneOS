@@ -771,8 +771,20 @@ static void sem_waiter(void *raw)
 {
     waiter_t *w = raw;
     osal_sem_take(w->sem, OSAL_WAIT_FOREVER);
-    w->woke++;
+    __atomic_add_fetch(&w->woke, 1, __ATOMIC_SEQ_CST);
     osal_task_suspend(NULL);
+}
+
+/* Long enough for a loaded PC: at the end of it a wake is lost, not late. */
+#define WAKE_LIMIT_MS 10000
+
+static int woken(const waiter_t *w, int want)
+{
+    const uint32_t t0 = osal_uptime_ms();
+    while (w->woke < want && osal_uptime_ms() - t0 < WAKE_LIMIT_MS) {
+        osal_delay_ms(1);
+    }
+    return w->woke;
 }
 
 OSAL_TEST(C11, portable, binary_starts_empty_and_counting_saturates)
@@ -801,11 +813,12 @@ OSAL_TEST(C11, portable, a_give_wakes_at_most_one_waiter)
     osal_task_t b = spawn_any("c11b", sem_waiter, &w);
     osal_delay_ms(40);
     OSAL_CHECK_INT(osal_sem_give(w.sem), 0);
+    OSAL_CHECK_INT(woken(&w, 1), 1);
     osal_delay_ms(80);
     OSAL_CHECK_INT(w.woke, 1);
     OSAL_CHECK_INT(osal_sem_give(w.sem), 0);
-    osal_delay_ms(80);
-    OSAL_CHECK_INT(w.woke, 2);
+    OSAL_CHECK_INT(woken(&w, 2), 2);
+    OSAL_CHECK_INT(osal_sem_take(w.sem, 0), -ETIMEDOUT);     /* a task woken without a token would leave one */
     osal_task_delete(a);
     osal_task_delete(b);
     osal_sem_destroy(w.sem);
@@ -1421,6 +1434,58 @@ OSAL_TEST(C11, portable, a_give_wakes_a_waiter_on_the_other_core_every_time)
     osal_task_delete(h);
     osal_sem_destroy(p.ping);
     osal_sem_destroy(p.pong);
+}
+
+static volatile int s_wakes_stop;
+
+static void wakes_task(void *raw)
+{
+    waiter_t *w = raw;
+    while (osal_sem_take(w->sem, OSAL_WAIT_FOREVER) == 0 && !s_wakes_stop) {
+        __atomic_add_fetch(&w->woke, 1, __ATOMIC_SEQ_CST);
+    }
+    osal_task_suspend(NULL);
+}
+
+#define WAKES_STEPS 300
+#define WAKES_BURST 3000
+
+/* One waiter on each core. First a give at a time, both waiters asleep; then without a pause, so that a give meets a
+ * task on its way to sleep. Tokens given and tasks woken are the same number, or a wake was lost or made up. */
+OSAL_TEST(C11, portable, gives_and_wakes_are_the_same_number)
+{
+    s_wakes_stop = 0;
+    waiter_t w = { .sem = osal_sem_create_counting(WAKES_BURST, 0) };
+    osal_task_t a = spawn_small("c11near", wakes_task, &w, 0);
+    osal_task_t b = spawn_small("c11far", wakes_task, &w, FAR_CORE);
+    osal_delay_ms(40);
+
+    int n = 0;
+    while (n < WAKES_STEPS) {
+        n++;
+        OSAL_CHECK_INT(osal_sem_give(w.sem), 0);
+        if (woken(&w, n) != n) {
+            break;
+        }
+    }
+    OSAL_CHECK_INT(n, WAKES_STEPS);
+    OSAL_CHECK_INT(w.woke, n);
+
+    for (int i = 0; i < WAKES_BURST; i++, n++) {
+        OSAL_CHECK_INT(osal_sem_give(w.sem), 0);
+    }
+    OSAL_CHECK_INT(woken(&w, n), n);
+    osal_delay_ms(80);
+    OSAL_CHECK_INT(w.woke, n);
+    OSAL_CHECK_INT(osal_sem_take(w.sem, 0), -ETIMEDOUT);
+
+    s_wakes_stop = 1;
+    osal_sem_give(w.sem);
+    osal_sem_give(w.sem);
+    osal_delay_ms(20);
+    osal_task_delete(a);
+    osal_task_delete(b);
+    osal_sem_destroy(w.sem);
 }
 
 typedef struct {
