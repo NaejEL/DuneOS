@@ -43,6 +43,8 @@ static _Alignas(64) uint8_t g_arena[4u << 20];
 static size_t g_arena_at;
 
 static bool refused(void) { return ++g_step == g_fail_at; }
+#define ESP_REFUSED 0x101                   /* what ESP-IDF answers: positive, so a caller that lets it through is seen */
+static bool is_an_errno(int rc) { return rc == -EIO || rc == -ENOMEM; }
 void klog_write(char level, const char *tag, const char *fmt, ...) { (void)level; (void)tag; (void)fmt; CHECK(!g_locked); }
 void fake_gate(const char *what, bool on)
 {
@@ -62,7 +64,7 @@ void ll_cache_write_back(const void *p, size_t n) { g_written = (uintptr_t)p; g_
 esp_err_t ll_intr_alloc(int source, int flags, intr_handler_t fn, void *arg, intr_handle_t *h)
 {
     CHECK(!arg);
-    if (refused()) return -1;
+    if (refused()) return ESP_REFUSED;
     g_isr[source] = fn; g_isr_flags[source] = flags; g_intrs++;
     *h = (intr_handle_t)&g_isr[source];
     return ESP_OK;
@@ -71,7 +73,7 @@ esp_err_t ll_intr_free(intr_handle_t h) { *(intr_handler_t *)h = NULL; g_intrs--
 esp_err_t esp_ldo_acquire_channel(const esp_ldo_channel_config_t *c, esp_ldo_channel_handle_t *h)
 {
     CHECK(c->chan_id == 3 && c->voltage_mv == 2500);
-    if (refused()) return -1;
+    if (refused()) return ESP_REFUSED;
     g_ldos++; *h = (esp_ldo_channel_handle_t)&g_ldos; return ESP_OK;
 }
 esp_err_t esp_ldo_release_channel(esp_ldo_channel_handle_t h) { CHECK(h != NULL); g_ldos--; return ESP_OK; }
@@ -212,7 +214,7 @@ static void test_whatever_fails_nothing_is_kept(void)
     for (int n = 1; n < steps; n++) {
         fresh();
         g_fail_at = n;
-        CHECK(duneos_hal_dsi_open(&GUITION) < 0);
+        CHECK(is_an_errno(duneos_hal_dsi_open(&GUITION)));
         nothing_held();
     }
     fresh();
@@ -291,6 +293,8 @@ static void test_a_swap_is_at_a_frames_edge(void)
     uint16_t *a = duneos_hal_dsi_scanout(&bytes), *b = duneos_hal_dsi_framebuffer(1, NULL);
     CHECK(a && b && bytes == 768000 && !duneos_hal_dsi_framebuffer(2, NULL));
     CHECK_INT(duneos_hal_dsi_flip_begin(1, 0, 800), -ENODEV);
+    a[0] = 0xAAAA;
+    b[0] = 0xBBBB;
     CHECK_INT(duneos_hal_dsi_start(), 0);
     CHECK(g_on_screen == a && g_video_mode && g_brg_intr);
     frame_ends();
@@ -316,6 +320,7 @@ static void test_a_swap_is_at_a_frames_edge(void)
     CHECK_INT(duneos_hal_dsi_flip_begin(1, 800, 1), -EINVAL);
     CHECK_INT(duneos_hal_dsi_flip_begin(1, 790, 100), 0);
     CHECK_INT(g_written_len, 10 * 480 * 2);
+    CHECK(a[0] == 0xAAAA && b[0] == 0xBBBB);            /* every swap showed the other buffer, none copied it */
     /* Starved: one interrupt for each frame. */
     g_isr[ETS_DSI_BRIDGE_INTR_SOURCE](NULL);
     CHECK(s_starved == 1 && !g_brg_intr);
@@ -437,7 +442,7 @@ static void test_a_rotation(void)
         CHECK_INT(duneos_hal_dsi_open(&GUITION), 0);
         g_step = 0;
         g_fail_at = n;
-        CHECK(duneos_hal_dsi_rotate(shadow, 800, 480, 0, 0, 800, 480, 0, 0, 90) < 0);
+        CHECK(is_an_errno(duneos_hal_dsi_rotate(shadow, 800, 480, 0, 0, 800, 480, 0, 0, 90)));
         g_fail_at = 0;
         CHECK_INT(duneos_hal_dsi_rotate(shadow, 800, 480, 0, 0, 800, 480, 0, 0, 90), 0);
         duneos_hal_dsi_close();
