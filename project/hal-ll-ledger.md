@@ -538,7 +538,7 @@ libphy's names are ESP-IDF's `phy_override.c`, which calls the names answered he
 | Pixels | RGB565, 666, 888, YUV422 in; conversion on the way out | all | RGB565 in and out | the bridge converts by itself: a field, 10 |
 | Frame buffers | in PSRAM, any number | up to 3 | 1 or 2 | a third: 5 |
 | Copy of a rectangle by the 2D DMA | yes | yes | the CPU writes the buffer | with the first user of the 2D DMA's memory copy: 60 |
-| Next frame | the DMA stops at the end of a frame and is started again in the blanking | interrupt code cut during a flash write: the picture tears or jumps | in internal RAM: the flash may be written | a ring of two descriptors, no hurry at all: 40, to be tried on a board |
+| Next frame | the DMA stops at the end of a frame and is started again in the blanking | interrupt code cut during a flash write: the picture tears or jumps | in internal RAM: the flash may be written. A task that waits for a swap looks every millisecond | a ring of two descriptors, no hurry at all: 40, to be tried on a board |
 | Too little memory bandwidth | an interrupt | printed each time, from the interrupt | counted, said once by the next draw | - |
 | Test pattern of the host | bars, checkers | yes | no | 10 |
 | Very low power state, tearing signal | yes | registers only; no | no | with PWR-03, 30 |

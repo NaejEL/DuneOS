@@ -115,7 +115,7 @@ MUTATIONS = [
     ("the DMA's descriptor is not given back to it", "dsi", "hal_dsi_display.c", "    dw_gdma_ll_lli_set_block_markers(UNCACHED(item), false, true, true);", "    (void)0;"),
     ("a full FIFO is waited for without end", "dsi", "hal_dsi_display.c", "us >= FIFO_WAIT_US ||", "us >= 100u * FIFO_WAIT_US ||"),
     ("the long packet's length forgets the command", "dsi", "hal_dsi_display.c", "MIPI_DSI_DT_DCS_LONG_WRITE, (uint32_t)at)", "MIPI_DSI_DT_DCS_LONG_WRITE, (uint32_t)n)"),
-    ("the semaphore is given with the flash off", "dsi", "hal_dsi_display.c", "s.edge && spi_flash_cache_enabled()", "s.edge"),
+    ("a stopped panel is waited for without end", "dsi", "hal_dsi_display.c", "ms == FLIP_WAIT_MS", "ms == 100 * FLIP_WAIT_MS"),
     ("the panel's refresh follows the divider", "dsi", "ll_dsi_timing.h", "    line->front = real + line->front - total;\n", ""),
     ("the lanes' PLL takes an odd factor", "dsi", "ll_dsi_timing.h", "        if (m == 0 || (m & 1u))", "        if (m == 0 || !(m & 1u))"),
     ("the erratum looks at the unturned block", "dsi", "ll_ppa_fit.h", "    const bool turned = op->quarter_turns & 1u;", "    const bool turned = false;"),

@@ -1,5 +1,5 @@
 #pragma once
-#include "hal/mipi_dsi_host_ll.h"
+#include "mipi_dsi_host_ll.h"
 #define MIPI_DSI_LL_MIN_PHY_MBPS 80
 #define MIPI_DSI_LL_MAX_PHY_MBPS 1500
 extern bool g_pll_locks, g_phy_on;

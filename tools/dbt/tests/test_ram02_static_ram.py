@@ -187,9 +187,11 @@ def test_no_iram_function_touches_the_heap():
     assert found == []
 
 
-# The owner of the interrupt lines reads the flag, and its probe registers a handler that takes no memory:
-# test_no_iram_function_touches_the_heap covers both.
-IRAM_FLAG_ALLOWED = {"arch/xtensa_esp32s3/hal/ll_intr.c", "arch/xtensa_esp32s3/hal/hal_chip_probe.c"}
+# The owner of the interrupt lines reads the flag. The others register a handler that takes no memory, and
+# test_no_iram_function_touches_the_heap covers them: the probe, the brown-out detector's line (ESP-IDF's had
+# the flag too) and the next frame of the ESP32-P4's scan-out, which a flash write must not hold up.
+IRAM_FLAG_ALLOWED = {"arch/xtensa_esp32s3/hal/ll_intr.c", "arch/xtensa_esp32s3/hal/hal_chip_probe.c",
+                     "arch/xtensa_esp32s3/hal/ll_rtc_intr.c", "arch/riscv32/hal/hal_dsi_display.c"}
 
 
 def test_no_source_registers_an_iram_interrupt():

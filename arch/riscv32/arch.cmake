@@ -358,7 +358,6 @@ if(IDF_TARGET STREQUAL "esp32p4")
     list(APPEND DUNEOS_KERNEL_REQUIRES
         esp_hal_lcd     # hal_dsi_display.c (hal/mipi_dsi_ll.h)
         esp_hal_ppa     # ll_ppa.c (hal/ppa_ll.h)
-        spi_flash       # hal_dsi_display.c (esp_private/cache_utils.h)
         esp_mm          # ll_idf.h: esp_cache_msync
         esp_driver_usb_serial_jtag  # drv_usb.c: the shell's console in mode B
     )

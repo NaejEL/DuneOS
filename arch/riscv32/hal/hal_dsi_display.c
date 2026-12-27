@@ -18,7 +18,6 @@
 
 #include "esp_attr.h"
 #include "esp_ldo_regulator.h"
-#include "esp_private/cache_utils.h"
 #include "hal/cache_ll.h"
 #include "hal/dw_gdma_ll.h"
 #include "hal/mipi_dsi_brg_ll.h"
@@ -84,7 +83,6 @@ static struct {
     size_t                    bytes;
     uint16_t                 *fb[2];
     dw_gdma_link_list_item_t *item[2];          /* one descriptor for each buffer, by the DMA's address */
-    osal_sem_t                edge;
     uint32_t                  asked_at;         /* the frame count when the swap was asked for */
     bool                      told;
     bool                      rotator;
@@ -320,12 +318,6 @@ static void IRAM_ATTR on_frame(void *arg)
     s_frames++;
     osal_critical_exit_isr(&s_lock);
     mipi_dsi_brg_ll_enable_interrupt(BRIDGE, MIPI_DSI_BRG_LL_EVENT_UNDERRUN, true);
-    /* The semaphore's code is in the flash. A waiter that misses this edge is woken by the next. */
-    if (s.edge && spi_flash_cache_enabled()) {
-        bool woken = false;
-        osal_sem_give_from_isr(s.edge, &woken);
-        osal_yield_from_isr(woken);
-    }
 }
 
 static void item_setup(dw_gdma_link_list_item_t *item, const uint16_t *fb)
@@ -502,8 +494,6 @@ void duneos_hal_dsi_close(void)
     link_close();
     for (unsigned i = 0; i < 2; i++)
         osal_mem_free(s.fb[i]);
-    if (s.edge)
-        osal_sem_destroy(s.edge);
     if (s.ldo)
         esp_ldo_release_channel(s.ldo);
     memset(&s, 0, sizeof(s));
@@ -532,7 +522,6 @@ int duneos_hal_dsi_open(const duneos_hal_dsi_cfg_t *cfg)
         memset(s.fb[i], 0, s.bytes);
         ll_cache_write_back(s.fb[i], s.bytes);
     }
-    if (rc == 0 && cfg->num_fbs == 2 && !(s.edge = osal_sem_create_binary())) rc = -ENOMEM;
     if (rc == 0) rc = dma_open();
     if (rc == 0) rc = video_open(cfg);
     if (rc) {
@@ -594,7 +583,7 @@ void duneos_hal_dsi_scanout_commit(uint16_t y, uint16_t h)
 
 int duneos_hal_dsi_flip_begin(unsigned idx, uint16_t y, uint16_t h)
 {
-    if (idx > 1 || !s.fb[idx] || !s.edge || !s.scanning)
+    if (idx > 1 || !s.fb[idx] || !s.fb[1] || !s.scanning)
         return -ENODEV;
     if (y >= s.h || !h)
         return -EINVAL;
@@ -606,13 +595,17 @@ int duneos_hal_dsi_flip_begin(unsigned idx, uint16_t y, uint16_t h)
     return 0;
 }
 
+/* It looks once a millisecond: the interrupt that would wake it runs while the flash is off, and waking a task
+ * is code in the flash. */
 int duneos_hal_dsi_flip_wait(void)
 {
-    if (!s.edge)
+    if (!s.fb[1])
         return -ENODEV;
-    while (s_frames == s.asked_at)
-        if (osal_sem_take(s.edge, FLIP_WAIT_MS) != 0)
-            return s_frames == s.asked_at ? -ETIMEDOUT : 0;
+    for (int ms = 0; s_frames == s.asked_at; ms++) {
+        if (ms == FLIP_WAIT_MS)
+            return -ETIMEDOUT;
+        osal_delay_ms(1);
+    }
     return 0;
 }
 

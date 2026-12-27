@@ -35,7 +35,6 @@ const size_t num_of_soc_mipi_dsi_phy_pll_ranges = 3;
 static struct { const char *what; int on; } g_gate[8];
 static int   g_clocks[4], g_intrs, g_ldos, g_sems, g_mutexes, g_blocks, g_locked;
 static int   g_fail_at, g_step;            /* the n-th thing asked for is refused */
-static bool  g_cache_on = true;
 static intr_handler_t g_isr[4];
 static int   g_isr_flags[4];
 static int   g_sem_count[2];
@@ -89,7 +88,7 @@ void *osal_mem_aligned_alloc(size_t align, size_t n, uint32_t f)
 void osal_mem_free(void *p) { if (p) g_blocks--; }
 osal_sem_t osal_sem_create_binary(void) { if (refused()) return NULL; return (osal_sem_t)&g_sem_count[g_sems++]; }
 void osal_sem_destroy(osal_sem_t x) { *(int *)x = 0; g_sems--; }
-int osal_sem_give_from_isr(osal_sem_t x, bool *w) { CHECK(g_cache_on && !g_locked); *(int *)x = 1; *w = true; return 0; }
+int osal_sem_give_from_isr(osal_sem_t x, bool *w) { CHECK(!g_locked); *(int *)x = 1; *w = true; return 0; }
 void osal_yield_from_isr(bool w) { (void)w; }
 osal_mutex_t osal_mutex_create(void) { if (refused()) return NULL; g_mutexes++; return (osal_mutex_t)&g_mutexes; }
 void osal_mutex_destroy(osal_mutex_t m) { (void)m; g_mutexes--; }
@@ -99,9 +98,7 @@ void osal_critical_enter(osal_spinlock_t *l) { CHECK(l == &s_lock && !g_locked);
 void osal_critical_exit(osal_spinlock_t *l)  { CHECK(l == &s_lock && g_locked); g_locked = 0; }
 void osal_critical_enter_isr(osal_spinlock_t *l) { osal_critical_enter(l); }
 void osal_critical_exit_isr(osal_spinlock_t *l)  { osal_critical_exit(l); }
-void osal_delay_ms(uint32_t ms) { g_now += ms * 1000u; }
 void duneos_hal_delay_us(uint32_t us) { g_now += us; }
-bool spi_flash_cache_enabled(void) { return g_cache_on; }
 
 /* the scan-out: the DMA takes a descriptor's mark, sends the buffer, and tells */
 static const uint16_t *g_on_screen;
@@ -132,10 +129,13 @@ void fake_srm_start(void)
     g_2d_started = 0;
     if (g_srm_ends) { g_2d_events = g_srm_event; g_isr[ETS_DMA2D_IN_CH1_INTR_SOURCE](NULL); }
 }
+void osal_delay_ms(uint32_t ms)
+{
+    g_now += ms * 1000u;
+    if (g_frames_at_wait > 0) { g_frames_at_wait--; frame_ends(); }
+}
 int osal_sem_take(osal_sem_t x, uint32_t ms)
 {
-    if (*(int *)x == 0 && ms && x == s.edge)
-        while (g_frames_at_wait > 0 && *(int *)x == 0) { g_frames_at_wait--; frame_ends(); }
     if (*(int *)x == 0) { g_now += ms * 1000u; return -ETIMEDOUT; }
     *(int *)x = 0;
     return 0;
@@ -304,11 +304,9 @@ static void test_a_swap_is_at_a_frames_edge(void)
     CHECK_INT(duneos_hal_dsi_flip_wait(), 0);
     CHECK(g_on_screen == b && duneos_hal_dsi_frames() == 3);
     CHECK_INT(duneos_hal_dsi_flip_wait(), 0);           /* already there */
-    /* The edge fell in a flash write: no semaphore, the count says it. */
+    /* The edge fell before the wait began. */
     CHECK_INT(duneos_hal_dsi_flip_begin(0, 0, 800), 0);
-    g_cache_on = false;
     frame_ends();
-    g_cache_on = true;
     CHECK(g_on_screen == a);
     CHECK_INT(duneos_hal_dsi_flip_wait(), 0);
     CHECK_INT(duneos_hal_dsi_flip_begin(1, 0, 800), 0);
