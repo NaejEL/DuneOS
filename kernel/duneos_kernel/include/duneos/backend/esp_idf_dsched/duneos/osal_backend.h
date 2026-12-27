@@ -1,7 +1,7 @@
 /*
  * duneos/osal_backend.h — osal.h's backend header for osal_dsched.c in an ESP-IDF image: the scheduler core, with
- * ESP-IDF's own spinlock for the critical sections, because the kernel, the drivers and ESP-IDF nest theirs in each
- * other and the interrupt level is saved once per core (platform/esp_idf/sched/freertos).
+ * ESP-IDF's type of spinlock and one nesting count per core for all the critical sections, because the kernel, the
+ * drivers and ESP-IDF nest theirs in each other (platform/esp_idf/sched/freertos/rtos_port.c).
  */
 #pragma once
 
@@ -9,8 +9,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "freertos/FreeRTOS.h"
+#include "esp_cpu.h"
 #include "esp_rom_sys.h"
+#include "spinlock.h"
 
 #include "duneos/dsched.h"
 #include "duneos/rtos_local.h"
@@ -24,8 +25,10 @@
 
 #define OSAL_NUM_CORES DSCHED_NUM_CORES
 
-typedef portMUX_TYPE osal_spinlock_t;
-#define OSAL_SPINLOCK_INIT portMUX_INITIALIZER_UNLOCKED
+typedef spinlock_t osal_spinlock_t;
+#define OSAL_SPINLOCK_INIT SPINLOCK_INITIALIZER
+void osal_dsched_critical_enter(osal_spinlock_t *lock);
+void osal_dsched_critical_exit(osal_spinlock_t *lock);
 
 typedef struct {
     dsched_task_t     t;
@@ -93,7 +96,7 @@ static inline uintptr_t osal_task_stack_start(osal_task_t handle)
 }
 #define OSAL_STACK_GROWTH (-1)
 
-static inline int osal_core_id(void) { return (int)xPortGetCoreID(); }
+static inline int osal_core_id(void) { return (int)esp_cpu_get_core_id(); }
 
 /* A wake made in an interrupt already asked its core to switch when the handler returns. */
 static inline void osal_yield_from_isr(bool woken) { (void)woken; }
@@ -109,11 +112,11 @@ static inline void osal_delay_ms(uint32_t ms)
 
 static inline uint32_t osal_uptime_ms(void) { return (uint32_t)(dsched_now_us() / 1000u); }
 
-static inline void osal_critical_enter(osal_spinlock_t *lock)      { portENTER_CRITICAL(lock); }
-static inline void osal_critical_exit(osal_spinlock_t *lock)       { portEXIT_CRITICAL(lock); }
-static inline void osal_critical_enter_isr(osal_spinlock_t *lock)  { portENTER_CRITICAL(lock); }
-static inline void osal_critical_exit_isr(osal_spinlock_t *lock)   { portEXIT_CRITICAL(lock); }
-static inline void osal_critical_enter_safe(osal_spinlock_t *lock) { portENTER_CRITICAL(lock); }
-static inline void osal_critical_exit_safe(osal_spinlock_t *lock)  { portEXIT_CRITICAL(lock); }
+static inline void osal_critical_enter(osal_spinlock_t *lock)      { osal_dsched_critical_enter(lock); }
+static inline void osal_critical_exit(osal_spinlock_t *lock)       { osal_dsched_critical_exit(lock); }
+static inline void osal_critical_enter_isr(osal_spinlock_t *lock)  { osal_dsched_critical_enter(lock); }
+static inline void osal_critical_exit_isr(osal_spinlock_t *lock)   { osal_dsched_critical_exit(lock); }
+static inline void osal_critical_enter_safe(osal_spinlock_t *lock) { osal_dsched_critical_enter(lock); }
+static inline void osal_critical_exit_safe(osal_spinlock_t *lock)  { osal_dsched_critical_exit(lock); }
 
 #define osal_panic_print(...) esp_rom_printf(__VA_ARGS__)

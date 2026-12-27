@@ -10,6 +10,7 @@
 #include "dsched_esp32s3.h"
 #include "dsched_xtensa.h"
 #include "duneos/klog.h"
+#include "duneos/twdt_report.h"
 
 #include "esp_cpu.h"
 #include "freertos/freertos_debug.h"
@@ -321,6 +322,17 @@ void IRAM_ATTR __attribute__((optimize("-O2"))) vPortExitCritical(portMUX_TYPE *
     }
 }
 
+/* The kernel's, through the OSAL. */
+void IRAM_ATTR osal_dsched_critical_enter(osal_spinlock_t *lock)
+{
+    (void)xPortEnterCriticalTimeout(lock, portMUX_NO_TIMEOUT);
+}
+
+void IRAM_ATTR osal_dsched_critical_exit(osal_spinlock_t *lock)
+{
+    vPortExitCritical(lock);
+}
+
 /* --- Yield, hold, state ---------------------------------------------------------------------- */
 
 void vPortYield(void)
@@ -362,6 +374,17 @@ void dsched_port_idle_wait(void)
 void dsched_port_panic(const char *why)
 {
     esp_system_abort(why);
+}
+
+/* For the record of the task watchdog, in its interrupt. */
+const char *twdt_running_task(int cpu, uint8_t *prio)
+{
+    const dsched_task_t *t = dsched_g.core[cpu].cur;
+    if (t == NULL) {
+        return NULL;
+    }
+    *prio = t->base <= DSCHED_LEVEL_ORDINARY ? 0u : (uint8_t)(t->base - 1u);
+    return t->name;
 }
 
 BaseType_t vTaskGetSnapshot(TaskHandle_t task, TaskSnapshot_t *out)

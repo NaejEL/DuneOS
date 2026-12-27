@@ -14,6 +14,9 @@
 #include "esp_attr.h"
 #include "esp_timer.h"
 #include "esp_freertos_hooks.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "duneos/twdt_report.h"
 
 /* --- Microsecond timer ----------------------------------------------------- */
 
@@ -194,4 +197,16 @@ int osal_idle_hook_register(void (*hook)(void))
         return -ENOSPC;
     }
     return 0;
+}
+
+/* --- Task-watchdog record ---------------------------------------------------- */
+
+const char *twdt_running_task(int cpu, uint8_t *prio)
+{
+    TaskHandle_t t = xTaskGetCurrentTaskHandleForCore(cpu);
+    if (!t) {
+        return NULL;
+    }
+    *prio = (uint8_t)uxTaskPriorityGetFromISR(t);
+    return pcTaskGetName(t);
 }

@@ -91,8 +91,9 @@ def test_rtc_slow_has_the_same_users_on_every_plain_esp32_board():
     assert files == ["arch/riscv32/hal/hal_usb.c", "kernel/duneos_kernel/src/drivers/usb/drv_usb.c",
                      "kernel/duneos_kernel/src/klog.c", "kernel/duneos_kernel/src/liveness_guard.c",
                      "kernel/duneos_kernel/src/osal_esp_idf.c",
-                     # ESP32-S3 only: the scheduler variant's record of failed starts.
-                     "platform/esp_idf/sched/freertos/boot_guard_s3.c"]
+                     # ESP32-S3 only: the scheduler variant's record of failed starts, and of a fault.
+                     "platform/esp_idf/sched/freertos/boot_guard_s3.c",
+                     "platform/esp_idf/sched/freertos/fault_record.c"]
     for path in ("kernel/duneos_kernel/src/drivers/usb/drv_usb.c", "arch/riscv32/hal/hal_usb.c"):
         usb = _show(path)
         guard = usb[:usb.index("RTC_NOINIT_ATTR")]

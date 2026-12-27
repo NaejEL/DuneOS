@@ -1,13 +1,11 @@
 /*
  * osal_esp_idf.c — what the OSAL takes from ESP-IDF whatever the scheduler: the capability heap and the record of the
- * task watchdog. The FreeRTOS calls of the record are answered by either `freertos` component.
+ * task watchdog.
  */
 #include "duneos/osal.h"
 
 #include <string.h>
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_task_wdt.h"
@@ -116,11 +114,10 @@ void esp_task_wdt_isr_user_handler(void)
     int cpus = 0;
     esp_task_wdt_print_triggered_tasks(twdt_collect_fragment, &c, &cpus);
 
-    for (int cpu = 0; cpu < TWDT_CPUS && cpu < CONFIG_FREERTOS_NUMBER_OF_CORES; cpu++) {
-        TaskHandle_t t = xTaskGetCurrentTaskHandleForCore(cpu);
-        if (!t) continue;
-        twdt_record_set_cpu(r, cpu, pcTaskGetName(t),
-                            (uint8_t)uxTaskPriorityGetFromISR(t), TWDT_NO_PRIO);
+    for (int cpu = 0; cpu < TWDT_CPUS && cpu < OSAL_NUM_CORES; cpu++) {
+        uint8_t prio = 0;
+        const char *name = twdt_running_task(cpu, &prio);
+        if (name) twdt_record_set_cpu(r, cpu, name, prio, TWDT_NO_PRIO);
     }
     twdt_record_seal(r);
 }

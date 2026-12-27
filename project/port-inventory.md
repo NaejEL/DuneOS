@@ -41,7 +41,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h` | api, inc, rtos | OSAL | keep | the ESP-IDF flavour of what `osal.h` leaves to the backend (`portMUX_TYPE`, the inline hot-path wrappers); the kernel component puts it ahead of `include/` on its path |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h` | api, cfg, inc, rtos | OSAL | keep | what the standard-API part takes from ESP-IDF: header names, stack depth in bytes, the ISR test, the abort, the core count |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/sys_backend.h` | api, inc | none | keep | the ESP-IDF names behind the kernel's few system calls: restart, free heap, memory a reset keeps, the ROM print, an error line |
-| `kernel/duneos_kernel/include/duneos/backend/esp_idf_dsched/duneos/osal_backend.h` | api, inc, rtos | OSAL | keep | the same header for DuneOS's own scheduler in an ESP-IDF image: its spinlock is ESP-IDF's, because the critical sections nest |
+| `kernel/duneos_kernel/include/duneos/backend/esp_idf_dsched/duneos/osal_backend.h` | api, inc | OSAL | keep | the same header for DuneOS's own scheduler in an ESP-IDF image: its spinlock is ESP-IDF's, because the critical sections nest |
 | `kernel/duneos_kernel/include/duneos/heap_map.h` | isa | none | keep | the S3 idle-RAM policy: the chip name in the plan, nothing else; header-only so a host test runs it |
 | `kernel/duneos_kernel/include/duneos/sys_backend.h` | api | none | keep | the same calls on every other platform; it keeps the `ESP_ERR_*` values the loader uses inside |
 | `kernel/duneos_kernel/include/duneos/vfs.h` | cfg | none | keep | the SD card type is ESP-IDF's there and opaque elsewhere |
@@ -69,7 +69,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c` | api, inc | none | keep | SD sector callbacks |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp.c` | api, inc | none | keep | |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h` | inc | none | keep | |
-| `kernel/duneos_kernel/src/osal_esp_idf.c` | api, cfg, inc, rtos | OSAL | keep | what the OSAL takes from ESP-IDF whatever the scheduler: `heap_caps` and the task-watchdog record |
+| `kernel/duneos_kernel/src/osal_esp_idf.c` | api, cfg, inc | OSAL | keep | what the OSAL takes from ESP-IDF whatever the scheduler: `heap_caps` and the task-watchdog record |
 | `kernel/duneos_kernel/src/osal_freertos.c` | rtos | OSAL | keep | the FreeRTOS backend, standard-API part: upstream FreeRTOS-Kernel's calls only (the host conformance run builds it on the GCC/Posix port); a port supplies `duneos/osal_backend.h`, `duneos/osal_freertos_port.h` and the allocator; 16-byte stack alignment holds on RISC-V |
 | `kernel/duneos_kernel/src/osal_freertos_esp.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend, Espressif part: core pinning, `esp_timer`, the idle-hook table, pthread keys |
 | `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-29 | `#ifndef ESP_PLATFORM` host backend |
