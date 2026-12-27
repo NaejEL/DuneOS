@@ -49,3 +49,20 @@ void ll_lp_io_clock_force_off(int gpio)
     io_mux_force_disable_lp_io_clock((gpio_num_t)gpio);
 }
 #endif
+
+#if CONFIG_ESP_WIFI_ENABLED && SOC_WIFI_SUPPORTED
+void ll_wifi_clock_on(void)
+{
+    wifi_module_enable();
+}
+
+void ll_wifi_clock_off(void)
+{
+    wifi_module_disable();
+}
+
+void ll_wifi_reset(void)
+{
+    periph_module_reset(PERIPH_WIFI_MODULE);
+}
+#endif

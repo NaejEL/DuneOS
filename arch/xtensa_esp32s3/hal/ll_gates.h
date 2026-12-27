@@ -18,6 +18,12 @@ void ll_gates_exit(void);
     for (int ll_once_ = 1, __DECLARE_RCC_ATOMIC_ENV __attribute__((unused));   \
          ll_once_ ? (ll_gates_enter(), 1) : 0; ll_gates_exit(), ll_once_ = 0)
 
+/* The WiFi's gate, for the adapter of its blob: a count of users with the PHY, and the reset of its MAC. On
+ * the chips that have the radio. */
+void ll_wifi_clock_on(void);
+void ll_wifi_clock_off(void);
+void ll_wifi_reset(void);
+
 /* The clock of the RTC pads' own registers, one for all of them: on while a pad has a user. A pad with none
  * belongs to the GPIO block, and its RTC registers are not to be touched. The plain ESP32 has no such clock
  * and answers that every pad is in use. */

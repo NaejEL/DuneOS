@@ -106,7 +106,7 @@ void IRAM_ATTR __wrap_wifi_bt_common_module_disable(void)
     ll_gates_exit();
 }
 
-void __wrap_wifi_module_enable(void)
+void ll_wifi_clock_on(void)
 {
     ll_gates_enter();
     if (first_in(PERIPH_WIFI_MODULE))
@@ -114,13 +114,21 @@ void __wrap_wifi_module_enable(void)
     ll_gates_exit();
 }
 
-void __wrap_wifi_module_disable(void)
+void ll_wifi_clock_off(void)
 {
     ll_gates_enter();
     if (last_out(PERIPH_WIFI_MODULE))
         periph_ll_wifi_module_disable_clk_set_rst();
     ll_gates_exit();
 }
+
+void ll_wifi_reset(void)
+{
+    __wrap_periph_module_reset(PERIPH_WIFI_MODULE);
+}
+
+void __wrap_wifi_module_enable(void) __attribute__((alias("ll_wifi_clock_on")));
+void __wrap_wifi_module_disable(void) __attribute__((alias("ll_wifi_clock_off")));
 
 /* Around a calibration of the PHY: its own clock and the random generator's stay on after it, the WiFi's
  * and the Bluetooth's go back to their users. */
