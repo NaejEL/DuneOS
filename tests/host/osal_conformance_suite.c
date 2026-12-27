@@ -1789,6 +1789,12 @@ typedef struct {
     volatile int      done;
 } xcrit_t;
 
+#ifdef FAULT_BACKEND_PTHREAD
+void osal_conf_inside_section(int round);   /* test_osal_conformance_faults.c */
+#else
+#define osal_conf_inside_section(round) ((void)0)
+#endif
+
 #define XCRIT_ROUNDS 20000
 #define XCRIT_TASKS  4
 
@@ -1802,6 +1808,7 @@ static void xcrit_task(void *raw)
         }
         c->inside = 1;
         uint32_t v = c->shared;
+        osal_conf_inside_section(i);
         for (volatile int k = 0; k < 40; k++) {
         }
         c->shared = v + 1;

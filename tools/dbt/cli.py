@@ -847,7 +847,7 @@ def main(argv=None) -> None:
     _add_board_selection(p_swait)
     p_swait.set_defaults(func=shell_cmds.cmd_wait)
 
-    p_sklog = shell_sub.add_parser("klog", help="Print the board's klog dump")
+    p_sklog = shell_sub.add_parser("klog", help="Print the board's kernel log (its `dmesg`)")
     p_sklog.add_argument("--this-boot", action="store_true",
                          help="Only the lines after the last 'ring kept from "
                               "previous boot' marker")

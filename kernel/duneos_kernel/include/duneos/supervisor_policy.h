@@ -96,7 +96,7 @@ typedef struct {
 /*
  * Records an exit that leads to a restart against the breaker (SUP-03).
  * It counts when `code` is non-zero, or when it is 0, not requested by the
- * user (`user_restart`: `restart <name>`), and the instance ran less than
+ * user (`user_restart`: `service <name> restart`), and the instance ran less than
  * `clean_min_uptime_ms`: a loop, not a person typing `exit`. A counted exit
  * opens a new window when none is open or the last one is older than
  * `window_ms`; an exit that does not count leaves `w` untouched. Trips once

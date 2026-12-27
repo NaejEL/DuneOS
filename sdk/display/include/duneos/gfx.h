@@ -216,7 +216,7 @@ void gfx_flush(gfx_ctx_t *ctx);
  * repaint: one FB_FLUSH_RECT on /dev/fb0 (never the whole 108,800 B), nothing on
  * libdisp where STREAM draws already went out. A BUFFERED context on /dev/fb0
  * sends only the rows of the rectangle from its back-buffer, then the one flush; on
- * libdisp it is a full gfx_flush(). The caller repaints that rectangle and nothing else.
+ * libdisp the whole rows it covers. The caller repaints that rectangle and nothing else.
  */
 void gfx_region(gfx_ctx_t *ctx, int x, int y, int w, int h);
 

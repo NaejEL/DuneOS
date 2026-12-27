@@ -60,7 +60,7 @@ steps:
     expect_not:
       - '192\.168\.4\.1'
   - kind: run
-    command: stop hostapd
+    command: service hostapd stop
   - kind: run
     command: rm /data/network/interfaces
     status: 0

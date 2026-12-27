@@ -21,6 +21,9 @@
 /* One-time hardware init: GPIO config, SPI bus + device, display init sequence. */
 esp_err_t st7789_hw_init(void);
 
+/* The panel's register sequence alone, for a panel whose supply was cut. */
+esp_err_t st7789_hw_configure(void);
+
 /* Send a command byte (DC pin = 0). */
 void st7789_hw_cmd(uint8_t c);
 

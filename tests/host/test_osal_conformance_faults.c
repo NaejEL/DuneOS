@@ -11,6 +11,7 @@
 #include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <unistd.h>
 
 #ifdef FAULT_BACKEND_FREERTOS
@@ -129,6 +130,14 @@ void __wrap_osal_critical_enter(osal_spinlock_t *lock)
         return;
     }
     __real_osal_critical_enter(lock);
+}
+
+/* Gives the CPU away inside the section that excludes nobody: on a loaded PC each task could
+ * otherwise run all its rounds in one time slice and never meet another. */
+void osal_conf_inside_section(int round)
+{
+    if (g_fault == FAULT_SECTION_NOT_EXCLUSIVE && round < 20)
+        nanosleep(&(struct timespec){ .tv_nsec = 1000000 }, NULL);
 }
 
 void __real_osal_critical_exit(osal_spinlock_t *lock);

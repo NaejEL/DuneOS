@@ -134,6 +134,12 @@ static int run_message(spidev_node_t *n, const struct spi_ioc_transfer *x, unsig
     osal_mutex_lock(n->lock);
     rc = ensure_dev(n);
     for (unsigned i = 0; i < count && rc == 0; i++) {
+#ifdef CONFIG_DUNEOS_SPI_WORDS
+        if (x[i].bits_per_word == 16 && x[i].len != 0) {
+            rc = duneos_hal_spi_write_words(n->dev, (const uint16_t *)(uintptr_t)x[i].tx_buf, x[i].len / 2) == 0 ? 0 : -EIO;
+            continue;
+        }
+#endif
         if (x[i].len != 0 &&
             duneos_hal_spi_transfer(n->dev, (const void *)(uintptr_t)x[i].tx_buf,
                                     (void *)(uintptr_t)x[i].rx_buf, x[i].len) != 0)
