@@ -37,14 +37,16 @@
 #endif
 
 #define P4_MAIN  P4_ANY | DHEAP_DMA | P4_CODE
-#define P4_KEPT  { { DHEAP_RETENTION | DHEAP_SIMD, P4_MAIN, 0 } }
+#define P4_KEPT  { { P4_MAIN | DHEAP_SIMD | DHEAP_RETENTION, 0, 0 } }
 
+/* The low half is used up first, so that the 384 KB above it stay in one piece. ESP-IDF keeps the low half for last, for
+ * the sleep that turns the cache off and saves registers there: a kernel that uses that sleep has to take its memory at boot. */
 static const dheap_span_t HEAP_SPANS[] = {
+    { P4_LOW, P4_BOOT_STACKS, P4_KEPT, false },
+    { P4_BOOT_STACKS, P4_ROM_END, P4_KEPT, true },
 #if !P4_REV3
     { P4_ROM_END, P4_SRAM_END - P4_L2_CACHE, { { P4_MAIN | DHEAP_SIMD, 0, 0 } }, true },
 #endif
-    { P4_LOW, P4_BOOT_STACKS, P4_KEPT, false },
-    { P4_BOOT_STACKS, P4_ROM_END, P4_KEPT, true },
     { P4_LP_RAM, P4_LP_END, { { DHEAP_RTCRAM, 0, P4_ANY | P4_CODE } }, false },
     { P4_SPM, P4_SPM_END, { { DHEAP_SPM, 0, P4_ANY } }, false },
 };
