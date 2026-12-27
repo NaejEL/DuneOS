@@ -26,7 +26,8 @@
 
 static osal_spinlock_t       s_mux            = OSAL_SPINLOCK_INIT;
 static bool                  s_connecting     = false;
-static bool                  s_connect_assoc;   /* the pending attempt has associated */
+static bool                  s_linked;          /* associated, and the end not reported yet */
+static bool                  s_own_leave;       /* a disconnect of ours is still to be reported */
 static wifi_connect_result_t s_connect_result = WIFI_CONNECT_NONE;
 static bool                  s_have_ip        = false;   /* level-triggered IP flag */
 static osal_sem_t            s_connect_sem    = NULL;    /* per-connect-attempt signal */
@@ -149,7 +150,8 @@ static void on_wifi_event(int event, void *ctx)
         hal_wifi_set_rx_cb(wlan_rx_cb, NULL);
         tx_set_closed(false);
         osal_critical_enter(&s_mux);
-        s_connect_assoc = true;
+        s_linked    = true;
+        s_own_leave = false;
         osal_critical_exit(&s_mux);
         netdev_set_carrier(s_h, true);
         return;
@@ -163,10 +165,12 @@ static void on_wifi_event(int event, void *ctx)
     bool signal_fail = false;
     osal_critical_enter(&s_mux);
     s_have_ip = false;
-    /* Our own leaving of the previous network says nothing about an attempt that has not
-     * associated yet. */
-    if (s_connecting && s_connect_result == WIFI_CONNECT_NONE &&
-        (event != HAL_WIFI_EVENT_STA_LEFT || s_connect_assoc)) {
+    /* The late report of our own leaving says nothing about the attempt that began after it. An
+     * access point gives the same reason when it stops: only one we wait for is ours. */
+    bool ours = event == HAL_WIFI_EVENT_STA_LEFT && s_own_leave;
+    s_linked    = false;
+    s_own_leave = false;
+    if (s_connecting && s_connect_result == WIFI_CONNECT_NONE && !ours) {
         s_connect_result = WIFI_CONNECT_FAIL;
         signal_fail = true;
     }
@@ -244,7 +248,7 @@ void wifi_netif_connect_begin(void)
 {
     osal_critical_enter(&s_mux);
     s_connecting     = true;
-    s_connect_assoc  = false;
+    s_own_leave     |= s_linked;
     s_connect_result = WIFI_CONNECT_NONE;
     osal_critical_exit(&s_mux);
     osal_sem_take(s_connect_sem, 0);
@@ -254,6 +258,7 @@ void wifi_netif_connect_abort(void)
 {
     osal_critical_enter(&s_mux);
     s_connecting = false;
+    s_own_leave  = true;       /* the caller disconnects now */
     osal_critical_exit(&s_mux);
 }
 
@@ -277,6 +282,7 @@ wifi_connect_result_t wifi_netif_connect_wait(uint32_t timeout_ms)
     osal_critical_enter(&s_mux);
     s_connecting = false;
     wifi_connect_result_t result = s_connect_result;
+    if (taken == -EINTR || result != WIFI_CONNECT_OK) s_own_leave = true;   /* as above */
     osal_critical_exit(&s_mux);
     return taken == -EINTR ? WIFI_CONNECT_STOPPED : result;
 }

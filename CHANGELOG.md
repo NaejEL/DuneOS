@@ -76,6 +76,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- Joining a WiFi network ends at once when the access point stops in the middle of it, not after 30 seconds.
 - An I2C device that does not answer holds the bus for a few milliseconds, not 50.
 - `battery_daemon` asks a gauge that does not answer less and less often.
 - `tail -f` carries on when the file is truncated.
