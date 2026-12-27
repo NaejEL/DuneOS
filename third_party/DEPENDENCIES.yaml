@@ -50,9 +50,9 @@ dependencies:
     notice: third_party/picolibc/COPYING.picolibc
     patches: none
     path: third_party/picolibc
-    consumers: ["tools/dbt/applibc.py", "libdune/**"]
-    port_layer: ["tools/dbt/applibc.py", "tools/dbt/libc_pure.yaml"]
-    switch: apps already use the vendored copy; the kernel takes it at the first non-ESP-IDF target (ADR 063)
+    consumers: ["tools/dbt/applibc.py", "libdune/**", "platform/esp_idf/esp_libc/**", "kernel/duneos_posix/**"]
+    port_layer: ["tools/dbt/applibc.py", "tools/dbt/libc_pure.yaml", "platform/esp_idf/esp_libc/**"]
+    switch: vendored everywhere already
 
   - name: nanosvg
     class: A'

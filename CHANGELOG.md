@@ -47,6 +47,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Changed
 
+- The kernel of the ESP32 boards runs on our own build of PicoLibc, as apps do.
 - ESP-IDF 6.1.1.
 - GPIO, UART, I2C, PWM, ADC, the rotary encoder, infrared, LED strips and sound no longer go through ESP-IDF's drivers.
 - Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
