@@ -23,6 +23,9 @@
 #include "hal/gpio_ll.h"
 #include "soc/soc_caps.h"
 #include "soc/spi_periph.h"
+#if SOC_GDMA_SUPPORTED
+#include "ll_gdma.h"
+#endif
 
 #if CONFIG_IDF_TARGET_ESP32
 #include "soc/dport_reg.h"
@@ -47,8 +50,6 @@ struct duneos_hal_spi {
     intr_handle_t         intr;
     duneos_hal_spi_dev_t *holder;      /* the device whose owner took the bus for several transfers */
     uint8_t              *bounce;
-    void                 *gdma_tx;
-    void                 *gdma_rx;
     uint32_t              src_hz;
     int8_t                host;
     int8_t                mosi, miso, clk;
@@ -143,38 +144,23 @@ static void spi_isr(void *arg)
 #if SOC_GDMA_SUPPORTED
 static int dma_claim(duneos_hal_spi_t *h)
 {
-    h->x.dma_tx = (int8_t)ll_gdma_claim(true, &h->gdma_tx);
-    h->x.dma_rx = (int8_t)ll_gdma_claim(false, &h->gdma_rx);
+    h->x.dma_tx = (int8_t)ll_gdma_take(true);
+    h->x.dma_rx = (int8_t)ll_gdma_take(false);
     if (h->x.dma_tx < 0 || h->x.dma_rx < 0)
         return -EBUSY;
     int periph = h->host == SPI2_HOST ? SOC_GDMA_TRIG_PERIPH_SPI2 : SOC_GDMA_TRIG_PERIPH_SPI3;
-    gdma_dev_t *g = GDMA_LL_GET_HW(0);
-    uint32_t tx = (uint32_t)h->x.dma_tx, rx = (uint32_t)h->x.dma_rx;
-    gdma_ll_tx_reset_channel(g, tx);
-    gdma_ll_tx_connect_to_periph(g, tx, periph);
-    gdma_ll_tx_enable_data_burst(g, tx, true);
-    gdma_ll_tx_enable_descriptor_burst(g, tx, true);
-    gdma_ll_rx_reset_channel(g, rx);
-    gdma_ll_rx_connect_to_periph(g, rx, periph);
-    gdma_ll_rx_enable_data_burst(g, rx, true);
-    gdma_ll_rx_enable_descriptor_burst(g, rx, true);
+    ll_gdma_connect(true, h->x.dma_tx, periph);
+    ll_gdma_bursts(true, h->x.dma_tx, true, true);
+    ll_gdma_connect(false, h->x.dma_rx, periph);
+    ll_gdma_bursts(false, h->x.dma_rx, true, true);
     return 0;
 }
 
 static void dma_free(duneos_hal_spi_t *h)
 {
-    gdma_dev_t *g = GDMA_LL_GET_HW(0);
-    if (h->gdma_tx) {
-        gdma_ll_tx_stop(g, (uint32_t)h->x.dma_tx);
-        gdma_ll_tx_disconnect_all(g, (uint32_t)h->x.dma_tx);
-        ll_gdma_free(h->gdma_tx);
-    }
-    if (h->gdma_rx) {
-        gdma_ll_rx_stop(g, (uint32_t)h->x.dma_rx);
-        gdma_ll_rx_disconnect_all(g, (uint32_t)h->x.dma_rx);
-        ll_gdma_free(h->gdma_rx);
-    }
-    h->gdma_tx = h->gdma_rx = NULL;
+    ll_gdma_give(true, h->x.dma_tx);
+    ll_gdma_give(false, h->x.dma_rx);
+    h->x.dma_tx = h->x.dma_rx = -1;
 }
 #else
 static int dma_claim(duneos_hal_spi_t *h)

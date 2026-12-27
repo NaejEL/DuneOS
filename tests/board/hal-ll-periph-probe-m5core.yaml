@@ -1,0 +1,24 @@
+# Profiles: m5stack-core-default
+# HAL-LL-01, the RMT on the plain ESP32, with both backends: black frames to the LED bars, the registers and
+# the time of a frame. GPIO25 and /dev/dsp are not touched.
+# Never a shipped image. Build twice, once per backend (the environment is read again at every configure, so
+# one build directory serves both; build the shipped image last):
+#   DUNEOS_HAL_PERIPH_PROBE=1 python3 tools/dbt.py flash kernel --build-only                                (LL)
+#   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_HAL_PERIPH_BACKEND=idf python3 tools/dbt.py flash kernel --build-only  (ESP-IDF)
+# Run it first after the boot, before any other command: the log is near its 7680 B, and each command started
+# pushes the first lines out. It is saved beside the --log file whatever the results. Then, for each kernel flashed:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe-m5core.yaml --usb <port> --log probe-<backend>.log
+description: The probe of the LED strip on the plain ESP32, saved to a file for the comparison.
+steps:
+  - kind: wait_prompt
+    timeout: 90
+  - kind: sleep
+    seconds: 8
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-periph-probe-m5core-klog.txt
+    expect:
+      - 'duneos/(enc|rmt|i2s)_probe[\]:] backend=(ll|idf), esp-idf 6\.1\.1'
+      - 'duneos/rmt_probe[\]:] strip: 50 black frames rc=0, .* ok'
+      - 'duneos/rmt_probe[\]:] strip: a frame not waited for: -\d+, the next: 0 ok'

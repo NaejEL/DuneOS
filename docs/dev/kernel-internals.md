@@ -483,12 +483,13 @@ The GPIO buttons a board declares under `buttons:` are kernel-side
 (`btn_debounce.c`, pure), a one-shot timer confirms it, and the press or release
 enters `/dev/input/event0` stamped with the edge's own time. They are armed from
 `duneos_init_load()`, after the recovery-pin read, because a button can share that
-pin. The encoder is a PCNT interrupt backend.
+pin. The encoder is counted by the pulse counter: one unit interrupts on each detent, a second one
+holds the position, so an interrupt that comes late reports every detent and loses none.
 
 When the screen goes off every source enters a sleep-ready state
 (`input_sources.c`, decided by the pure `input_sleep.c`): it holds no power-management
 lock and its lines are armed as level wake sources through the GPIO HAL
-(`duneos_hal_gpio_wake_arm`). The encoder parks its PCNT unit
+(`duneos_hal_gpio_wake_arm`). The encoder parks its counter
 (`duneos_hal_encoder_park`) and re-seats the decoder from the A/B levels when it
 resumes (`enc_reconcile.c`). The `duneos_pwr` tick re-reads the wake lines while a
 source sleeps, so a key held down lights the screen even when no interrupt
