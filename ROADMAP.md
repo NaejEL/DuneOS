@@ -46,16 +46,16 @@ One rule: finish before starting. The first unticked line is the one to take; a 
 
 **1. Written, to be merged**
 
-- [ ] An app the kernel refuses ends with status 126, as on Linux.
 - [ ] `dbt flash kernel --flash-only` writes the image already built and links nothing again.
+- [ ] An app the kernel refuses ends with status 126, as on Linux, and commands start however many files `/tmp` holds.
 - [ ] RP2350: DuneOS's own heap, and a flash operation that gives up on a core that does not answer. Then TLSF leaves the repository.
 - [ ] Guition: the WiFi companion's link on our own code, without ESP-IDF's `esp_hosted`.
 - [ ] Our own flash driver on the ESP32-S3 and the ESP32.
 
 **2. Written, not proven**
 
-- [ ] lwIP from its authors instead of ESP-IDF's copy: one alternated download measure on the Core, four downloads at once, Ethernet beside WiFi on the `kincony-A16`.
 - [ ] DuneOS's scheduler on the ESP32-S3, today an option (`--sched dsched`): the session on the CardPuter with the owner, then the shell step `cat | wc`.
+- [ ] lwIP from its authors instead of ESP-IDF's copy: one alternated download measure on the Core, four downloads at once, Ethernet beside WiFi on the `kincony-A16`.
 - [ ] Guition: our own SD controller driver, reading first, then writing on a spare card.
 
 **3. Known faults**
