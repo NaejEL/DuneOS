@@ -414,9 +414,16 @@ static int rk_closedir(void *ctx, void *dir)
     return 0;
 }
 
+static bool medium_out(void *ctx)
+{
+    (void)ctx;
+    return false;
+}
+
 static void test_root_listing_names_every_mount_point(void)
 {
     reset();
+    duneos_vfs_backend_t out = { .name = "out", .mounted = medium_out };
     duneos_vfs_backend_t root = { .name = "root", .opendir = rk_opendir, .readdir = rk_readdir,
                                   .closedir = rk_closedir };
     duneos_vfs_core_init(&v);
@@ -425,6 +432,7 @@ static void test_root_listing_names_every_mount_point(void)
     CHECK_INT(duneos_vfs_mount(&v.mounts, "/proc", &full, &a_ctx), 0);
     CHECK_INT(duneos_vfs_mount(&v.mounts, "/sys", &full, &a_ctx), 0);
     CHECK_INT(duneos_vfs_mount(&v.mounts, "/dev/console", &full, &a_ctx), 0);
+    CHECK_INT(duneos_vfs_mount(&v.mounts, "/usb", &out, NULL), 0);     /* its medium is out: not named */
 
     void *d = NULL;
     CHECK_INT(duneos_vfs_opendir(&v, "/", &d), 0);
