@@ -310,7 +310,9 @@ static void test_a_swap_is_at_a_frames_edge(void)
     CHECK(g_on_screen == a);
     CHECK_INT(duneos_hal_dsi_flip_wait(), 0);
     CHECK_INT(duneos_hal_dsi_flip_begin(1, 0, 800), 0);
+    uint64_t t0 = g_now;
     CHECK_INT(duneos_hal_dsi_flip_wait(), -ETIMEDOUT);  /* the panel's clock stopped */
+    CHECK(g_now - t0 <= 101000);
     CHECK_INT(duneos_hal_dsi_flip_begin(1, 800, 1), -EINVAL);
     CHECK_INT(duneos_hal_dsi_flip_begin(1, 790, 100), 0);
     CHECK_INT(g_written_len, 10 * 480 * 2);

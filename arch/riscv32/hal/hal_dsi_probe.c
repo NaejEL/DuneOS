@@ -10,6 +10,8 @@
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 
+#include "ll_idf.h"
+
 #include "board_config.h"
 #include "esp_cache.h"
 #include "hal/mipi_dsi_host_ll.h"
