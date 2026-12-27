@@ -23,11 +23,11 @@ typedef osal_task_t       sys_thread_t;
 
 #define LWIP_COMPAT_MUTEX 0
 
-/* An all-zero semaphore is one that was not made. */
+/* An all-zero semaphore is one that was not made; NULL is a task that had no memory for its own. */
 static inline bool sys_sem_valid(const sys_sem_t *sem)
 {
     static const sys_sem_t none;
-    return memcmp(sem, &none, sizeof(none)) != 0;
+    return sem != NULL && memcmp(sem, &none, sizeof(none)) != 0;
 }
 #define sys_sem_valid(sem)           sys_sem_valid(sem)
 #define sys_sem_set_invalid(sem)     memset((sem), 0, sizeof(sys_sem_t))

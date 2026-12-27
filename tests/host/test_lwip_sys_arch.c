@@ -15,7 +15,7 @@ static void test_semaphores(void)
 {
     struct { char before; sys_sem_t sem; } embedded = { 0 };
     sys_sem_t *sem = &embedded.sem;
-    CHECK(!sys_sem_valid(sem));
+    CHECK(!sys_sem_valid(sem) && !sys_sem_valid((sys_sem_t *)NULL));
     CHECK(sys_sem_new(sem, 0) == ERR_OK && sys_sem_valid(sem));
     CHECK(sys_arch_sem_wait(sem, SOON_MS) == SYS_ARCH_TIMEOUT);
     sys_sem_signal(sem);
