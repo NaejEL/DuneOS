@@ -8,9 +8,9 @@ idf_component_register(
     SRCS ${DUNEOS_LWIP_SRCS}
     INCLUDE_DIRS
         ${DUNEOS_LWIP_INCLUDE_DIRS}
-        # <sys/socket.h> and its relatives, for the parts of ESP-IDF that include them.
-        "${DUNEOS_ROOT}/third_party/lwip/src/include/compat/posix"
+        # <sys/socket.h> and its relatives, for the parts of ESP-IDF that include them; ours first.
         "include"
+        "${DUNEOS_ROOT}/third_party/lwip/src/include/compat/posix"
 )
 
 # The OSAL's headers, for arch/sys_arch.h: the kernel requires lwip, so its include directories are

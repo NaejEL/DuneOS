@@ -39,7 +39,7 @@ LWIP_INCLUDERS = (
     "kernel/duneos_kernel/src/drivers/net/dhcp_server.c",
     "kernel/duneos_kernel/include/duneos/lwip_hooks.h",
     # The POSIX names ESP-IDF's components include.
-    "platform/esp_idf/lwip/include/netinet/*.h",
+    "platform/esp_idf/lwip/include/*/*.h",
 )
 
 # `\bdhcps_` and not `dhcps_`: the seam's own names (`hal_lwip_dhcps_start`) are the

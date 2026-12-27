@@ -190,6 +190,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
 | `platform/esp_idf/lwip/CMakeLists.txt` | cfg | none | keep | `third_party/lwip` and the kernel's configuration as a component with the name of ESP-IDF's, which it replaces |
+| `platform/esp_idf/lwip/include/arpa/inet.h` | inc | none | keep | the POSIX name for ESP-IDF's own components, with the two calls of Mbed TLS |
 | `platform/esp_idf/lwip/include/netinet/in.h` | inc | none | keep | the POSIX name for ESP-IDF's own components |
 | `platform/esp_idf/lwip/include/netinet/tcp.h` | inc | none | keep | the same |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
