@@ -356,3 +356,4 @@ dsi_stage/
 test_hal_ll_ldo
 ldo_stage/
 test_lwip_sys_arch
+test_rp2350_park
