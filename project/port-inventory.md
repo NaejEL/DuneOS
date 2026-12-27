@@ -55,6 +55,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/input/enc_quadrature.c` | cfg, inc | none | keep | picks PCNT or GPIO fallback by Kconfig; PCNT exists on the P4 |
 | `kernel/duneos_kernel/src/drivers/led/ledtrig_input.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_LEDTRIG_INPUT` |
 | `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | link driver: registers `wlan0` with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
+| `kernel/duneos_kernel/src/drivers/net/lwip_sys_arch.c` | inc | none | keep | lwIP's operating system layer over `osal.h`: no SDK type, one file for every scheduler; host-tested |
 | `kernel/duneos_kernel/src/drivers/net/netdev.c` | inc | none | keep | netdev registry: owns each lwIP `struct netif`, reconciled on the TCP/IP thread through `tcpip_callback`; host-tested |
 | `kernel/duneos_kernel/src/drivers/net/wifi_ap_netif.c` | inc | none | keep | link driver: registers the soft-AP `ap0` (192.168.4.1/24) with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb.c` | api, cfg, inc | none | port | `RTC_CNTL_OPTION1/STORE6` writes for download-boot flag on the S3; the P4 branch (`DUNEOS_USB_OTG_PHY`) goes through `hal_usb.h` instead |
@@ -230,8 +231,8 @@ ESP-IDF targets, behind a seam; upstream lwIP vendored at the first non-ESP-IDF 
 touchpoint above is `keep` for the P4: `wifi_netif.c`, the socket bridge `vfs/vfs_socket.c`, the socket
 export block of `symbols.c`, the compile-time freeze `socket_abi_freeze.c`, and the stack start
 (`arch/xtensa_esp32s3/hal/lwip_start_idf.c`). Vendoring `third_party/lwip` is `defer-29`: only a
-target with no SDK lwIP needs it. `arch/xtensa_esp32s3/hal/hal_lwip_glue.c` (the empty replacement of
-lwIP's `esp_vfs` registration) is ESP-IDF-specific and moves with any ESP-IDF target's arch. The
+target with no SDK lwIP needs it. lwIP's operating system layer is `drivers/net/lwip_sys_arch.c`, on
+`osal.h` alone: it serves every target and every scheduler. The
 include list is enforced by `tools/dbt/tests/test_lwip_confinement.py`; the open question for the P4 is
 whether its WiFi backend exposes the raw-frame hooks `hal_wifi.c` needs (ADR 013 addendum).
 

@@ -682,6 +682,14 @@ test_netdev_stack_start: test_netdev_stack_start.c $(NETDEV_SRC) $(OSAL_SRC) $(O
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) test_netdev_stack_start.c $(NETDEV_SRC) $(LWIP_SIM) \
 	    $(OSAL_SRC) -o $@
 
+# lwIP's operating system layer from the shipped source, over the OSAL's pthread backend; lwip_port/
+# holds the few lines of lwIP's headers it needs.
+TESTS += test_lwip_sys_arch
+test_lwip_sys_arch: test_lwip_sys_arch.c $(KSRC)/drivers/net/lwip_sys_arch.c $(OSAL_SRC) $(OSAL_HDR) \
+                    $(KINC)/duneos/backend/lwip/arch/sys_arch.h $(wildcard lwip_port/lwip/*.h) tassert.h
+	$(CC) $(CFLAGS) -pthread -Ilwip_port -I$(KINC)/duneos/backend/lwip -I$(KINC) test_lwip_sys_arch.c \
+	    $(KSRC)/drivers/net/lwip_sys_arch.c $(OSAL_SRC) -o $@
+
 # NET-CORE-02a: the Ethernet driver from the shipped source over a fake HAL (stubs/hal_eth_fake.c).
 HAL_ETH_FAKE := stubs/hal_eth_fake.c stubs/hal_eth_fake.h $(KINC)/duneos/hal_eth.h
 TESTS += test_drv_eth
@@ -699,7 +707,7 @@ test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.
 	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register,--wrap=pbuf_alloc,--wrap=tcpip_input -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
 	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_netdev_stack_start test_drv_eth test_eth_netif
+all: test_netdev_stack_start test_lwip_sys_arch test_drv_eth test_eth_netif
 
 # The wired link's two pure halves: the clause 22 PHY against a fake one behind MDIO, and the
 # EMAC's descriptor rings against a model of its DMA.

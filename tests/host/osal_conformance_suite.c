@@ -1307,7 +1307,7 @@ OSAL_TEST(C11, portable, a_static_binary_semaphore_starts_empty_and_gives_once)
     static osal_static_sem_t storage;
     OSAL_CHECK(osal_sem_create_binary_static(NULL) == NULL);
     osal_sem_t s = osal_sem_create_binary_static(&storage);
-    OSAL_CHECK(s != NULL);
+    OSAL_CHECK(s == (osal_sem_t)&storage);
     OSAL_CHECK_INT(osal_sem_take(s, 0), -ETIMEDOUT);
     OSAL_CHECK_INT(osal_sem_give(s), 0);
     OSAL_CHECK_INT(osal_sem_give(s), -EOVERFLOW);

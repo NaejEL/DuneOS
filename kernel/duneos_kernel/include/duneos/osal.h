@@ -180,7 +180,9 @@ int  osal_sem_give_from_isr(osal_sem_t sem, bool *higher_prio_task_woken);
 void osal_sem_destroy(osal_sem_t sem);
 /* A binary semaphore in caller-owned storage (osal_static_sem_t, from the backend), for
  * what must exist at a fixed address and cost no heap: same rules as
- * osal_sem_create_binary [C11]. NULL when storage is NULL. It is never destroyed. */
+ * osal_sem_create_binary [C11]. NULL when storage is NULL. It is never destroyed. The handle is
+ * the storage's address, and the handle osal_task_sem gives may be used as such storage too: lwIP
+ * passes the address of a semaphore, wherever it lives. */
 osal_sem_t osal_sem_create_binary_static(osal_static_sem_t *storage);
 
 /* --- Queues / mailboxes (IPC): FIFO, copying, -ETIMEDOUT when full or empty [C12];

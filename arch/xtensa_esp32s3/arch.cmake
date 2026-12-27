@@ -28,7 +28,6 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep (ADR 067); the neutral power code reaches ESP-IDF's sleep API only here
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
-    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_lwip_glue.c"  # VFS-NATIVE-01 S3 — lwIP's esp_vfs registration made empty (the --wrap below)
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi HAL (the portable driver calls only hal_wifi.h)
 )
 
@@ -63,9 +62,6 @@ endif()
 
 # Unguarded: CONFIG_* is empty in the requirements phase.
 list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_caps.h, heap_memory_layout.h (hal_heap.c:8 too)
-
-# References the kernel's link must send to this arch's __wrap_<name> (hal_lwip_glue.c).
-list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_vfs_lwip_sockets_register)
 
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.
 # The kernel component is registered WHOLE_ARCHIVE, so an unguarded SRCS entry is
@@ -387,4 +383,3 @@ endif()
 if(_hal_i2c_idf)
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_i2c)  # hal/hal_i2c_idf.c:9
 endif()
-
