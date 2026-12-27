@@ -17,9 +17,9 @@
  * State machine:
  *   0  heap pool   — malloc/free from per-app heap (exits 0)
  *   1  bad ptr     — write(NULL) returns EFAULT, kernel alive (exits 0)
- *   2  div by zero — integer ÷ 0 → CPU exception → killed code 127
- *   3  null store  — write to address 0 → CPU exception → killed code 127
- *   4  wdt         — spin without duneos_wdt_reset → killed code 125
+ *   2  div by zero — integer ÷ 0 → CPU exception → status 136
+ *   3  null store  — write to address 0 → CPU exception → status 139
+ *   4  wdt         — spin without duneos_wdt_reset → status 137
  *   5  done        — all tests complete, resets counter (exits 0)
  *
  * NOTE — stack overflow is NOT tested via infinite recursion.

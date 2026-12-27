@@ -37,20 +37,13 @@ static const char *TAG = "duneos/hal_i2c";
 extern void duneos_hal_i2c_probe_note(int port);
 #endif
 
-/* With no bound a transfer on a bus a slave holds low never returns: the task is blocked in a
- * wait that is no safe point, so a stop of the app is forced and nothing reports it. The bound is
- * twice the wire time of the frame (nine clocks a byte, address and stops counted as four bytes)
- * plus 50 ms for a stretching slave. */
-#define HAL_I2C_SLACK_MS      50u
+/* What a transfer may take beyond twice its wire time (ll_i2c_xfer.h). Another task, a control loop, waits
+ * for the bus meanwhile; a slave may stretch the clock for 2 ms (LL_I2C_STRETCH_TOUT_US), so this is above. */
+#define HAL_I2C_SLACK_MS      3u
+/* An address probe allows a 20 ms stretch: only the scan tools send one. */
 #define HAL_I2C_PROBE_MS      50u
 #define HAL_I2C_CLEAR_HALF_US   5u
 #define HAL_I2C_CLEAR_PULSES  9
-
-static uint32_t xfer_timeout_ms(uint32_t freq_hz, size_t bytes)
-{
-    uint64_t wire_ms = ((uint64_t)(bytes + 4u) * 9u * 1000u) / (freq_hz ? freq_hz : 100000u);
-    return (uint32_t)(2u * wire_ms + HAL_I2C_SLACK_MS);
-}
 
 struct duneos_hal_i2c {
     ll_i2c_t       x;
@@ -318,8 +311,7 @@ int duneos_hal_i2c_write_read(duneos_hal_i2c_t *h,
     if (addr > 0x7Fu || (tx_len && !tx_buf) || (rx_len && !rx_buf)) { errno = EIO; return -1; }
 
     osal_mutex_lock(h->lock);
-    int rc = ll_i2c_xfer(&h->x, (uint8_t)addr, tx_buf, tx_len, rx_buf, rx_len,
-                         xfer_timeout_ms(h->x.freq_hz, (size_t)tx_len + rx_len));
+    int rc = ll_i2c_xfer(&h->x, (uint8_t)addr, tx_buf, tx_len, rx_buf, rx_len, HAL_I2C_SLACK_MS);
     osal_mutex_unlock(h->lock);
 #ifdef HAL_I2C_PROBE_BUILD
     duneos_hal_i2c_probe_note(h->port);

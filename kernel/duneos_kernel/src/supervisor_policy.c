@@ -66,13 +66,13 @@ duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_
 
 duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code,
                                                    bool followed_by_restart,
-                                                   bool kernel_ended)
+                                                   duneos_end_t end)
 {
     if (!foreground_child)
         return (code == 0 && !followed_by_restart) ? DUNEOS_EXIT_LOG_INFO
                                                    : DUNEOS_EXIT_LOG_ERROR;
-    if (code == 125 || code == 126 || code == 127)
-        return kernel_ended ? DUNEOS_EXIT_LOG_ERROR : DUNEOS_EXIT_LOG_WARN;
+    if (duneos_end_is_fault(end)) return DUNEOS_EXIT_LOG_ERROR;
+    if (code == 126 || code == 127) return DUNEOS_EXIT_LOG_WARN;
     return DUNEOS_EXIT_LOG_DEBUG;
 }
 
@@ -104,9 +104,9 @@ bool duneos_supervisor_stop_force_allowed(bool in_io_section, uint32_t pending_m
     return !in_io_section;
 }
 
-bool duneos_supervisor_force_is_gated(int code)
+bool duneos_supervisor_force_is_gated(duneos_end_t end)
 {
-    return code == 0 || code == 125;
+    return end == DUNEOS_END_STOP || end == DUNEOS_END_WDT;
 }
 
 duneos_force_tick_t duneos_stop_state_tick(duneos_stop_state_t *st, uint32_t now_ms)
@@ -173,11 +173,6 @@ duneos_force_verdict_t duneos_supervisor_wdt_verdict(bool fires, bool in_section
 void duneos_stop_state_progress(duneos_stop_state_t *st, uint32_t now_ms)
 {
     st->progress_ms = now_ms;
-}
-
-bool duneos_supervisor_exit_is_immediate(int code)
-{
-    return code == 125 || code == 126 || code == 127;
 }
 
 int duneos_supervisor_stop_code(bool ctrl_c)

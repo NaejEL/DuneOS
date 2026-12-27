@@ -31,6 +31,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#include "duneos/path_norm.h"
+
 extern void duneos_exit(int code) __attribute__((noreturn));
 
 #ifndef DUNEOS_EXEC_ARGS_PATH
@@ -190,6 +192,7 @@ static inline void duneos_bin_resolve(const char *arg, const char *cwd,
     } else {
         snprintf(out, outsz, "%s/%s", cwd, arg);
     }
+    duneos_path_normalize(out);
 }
 
 /* -------------------------------------------------------------------------

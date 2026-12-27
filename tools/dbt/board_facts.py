@@ -223,7 +223,7 @@ def pin_groups(board: dict) -> list[dict]:
         pull = props.get("idle_pull", "none") if isinstance(props, dict) else "none"
         members = []
         for section, node_fmt, pin_keys in (
-                ("uart", "uart{id}", ("tx_pin", "rx_pin")),
+                ("uart", "ttyS{id}", ("tx_pin", "rx_pin")),
                 ("i2c", "i2c-{id}", ("sda_pin", "scl_pin"))):
             for entry in board.get(section) or []:
                 if isinstance(entry, dict) and entry.get("pin_group") == name:

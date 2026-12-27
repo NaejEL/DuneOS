@@ -28,7 +28,6 @@ ARGV_READERS = (
     "duneos_bin_args(",
     "duneos_bin_args_raw(",
     "duneos_bin_getopts(",
-    "sd_cli_parse(",
     "kill_cli_run(",
     "ifc_parse(",
     "iw_join_parse(",

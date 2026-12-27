@@ -165,7 +165,7 @@ static int uart_dev_init(uart_dev_t *d)
 static int uart0_init(void);
 static uart_dev_t s_uart0 = {
     .drv = {
-        .name  = "uart0",
+        .name  = "ttyS0",
         .init  = uart0_init,
         .read  = uart_read_cb,
         .write = uart_write_cb,
@@ -195,7 +195,7 @@ static const pinmux_fn_t s_uart1_pm;
 #endif
 static uart_dev_t s_uart1 = {
     .drv = {
-        .name  = "uart1",
+        .name  = "ttyS1",
 #ifdef DUNEOS_UART1_SHARED_ID
         .open  = uart1_open,
         .close = uart1_close,
@@ -229,7 +229,7 @@ static void uart1_deinit(void)
 
 static const int8_t k_uart1_pins[] = { DUNEOS_UART1_TX_PIN, DUNEOS_UART1_RX_PIN };
 static const pinmux_fn_t s_uart1_pm = {
-    .node       = "uart1",
+    .node       = "ttyS1",
     .group      = DUNEOS_UART1_SHARED_ID,
     .observable = false,
     .npins      = sizeof(k_uart1_pins),

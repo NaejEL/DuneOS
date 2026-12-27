@@ -504,7 +504,7 @@ static void shell_run(int fd_r, int fd_w)
         int cancel;
         int n = read_line(line, sizeof(line), prompt, &cancel);
         if (n < 0) { free(blk); break; }   /* connection closed (SHELL_EOF_ON_ZERO backends) */
-        if (cancel) { free(blk); blk = NULL; continue; }   /* Ctrl-C drops the block */
+        if (cancel) { free(blk); blk = NULL; s_status = DUNEOS_CHILD_EXIT_INTR; continue; }   /* Ctrl-C drops the block */
         if (n == 0) continue;   /* empty line / idle reprint — read_line already redrew */
         history_push(line);
         shell_feed(&blk, &blen, line);

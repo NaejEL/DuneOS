@@ -5,7 +5,17 @@
 
 #include <errno.h>
 
+/* The IP5306 is the Core's power chip, on the base's bus. The three values are recalled, not confirmed by a document. */
+/* source: m5stack/M5Stack src/utility/Power.cpp, recalled not fetched: the IP5306 I2C address */
+#define IP5306_ADDR           0x75
+/* source: m5stack/M5Stack src/utility/Power.cpp, recalled not fetched: SYS_CTL0 */
+#define IP5306_REG_SYS_CTL0   0x00
+/* source: m5stack/M5Stack src/utility/Power.cpp, recalled not fetched: SYS_CTL0 bit 1, boost keep-on */
+#define IP5306_BOOST_KEEP_ON  0x02
+
+/* source: bench measurement recorded in <duneos/m5bala.h>; no M5Stack document was reachable */
 #define REG_MOTORS  0x00
+/* source: bench measurement recorded in <duneos/m5bala.h>, as REG_MOTORS */
 #define REG_COUNTS  0x04
 
 static int clamp_pwm(int v)
@@ -67,4 +77,18 @@ int m5bala_stop(int fd)
         if (rc == 0) return 0;
     }
     return rc;
+}
+
+int m5bala_boost_keep_on(int fd, bool on)
+{
+    int r = smbus_read_byte_data(fd, IP5306_ADDR, IP5306_REG_SYS_CTL0);
+    if (r < 0) return r;
+    int was = (r & IP5306_BOOST_KEEP_ON) != 0;
+    if (was == on) return was;
+    uint8_t v = (uint8_t)(on ? r | IP5306_BOOST_KEEP_ON : r & ~IP5306_BOOST_KEEP_ON);
+    int rc = smbus_write_byte_data(fd, IP5306_ADDR, IP5306_REG_SYS_CTL0, v);
+    if (rc < 0) return rc;
+    r = smbus_read_byte_data(fd, IP5306_ADDR, IP5306_REG_SYS_CTL0);
+    if (r < 0) return r;
+    return r == v ? was : -EIO;
 }

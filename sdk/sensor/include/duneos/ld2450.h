@@ -73,7 +73,7 @@ struct termios;
 /* Set `t` to the sensor's line: 256000 baud, 8N1, raw, no flow control. */
 void ld2450_line_config(struct termios *t);
 
-/* Open the radar's serial device (e.g. "/dev/uart1") and set its line to
+/* Open the radar's serial device (e.g. "/dev/ttyS1") and set its line to
  * 256000 8N1 raw through termios, so the link no longer depends on the board's
  * default_baud. Returns fd >= 0, or -errno. */
 int ld2450_open(const char *dev_path);

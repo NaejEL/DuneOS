@@ -95,10 +95,15 @@ int procfmt_netsockets(unsigned open, unsigned peak, char *buf, size_t n)
     return done(snprintf(buf, n, "NetSockets: open %u peak %u\n", open, peak), n);
 }
 
-int procfmt_mounts(const char *dir, const char *backend, char *buf, size_t n)
+int procfmt_mounts(const char *dev, const char *dir, const char *backend, char *buf, size_t n)
 {
     const char *type = strcmp(backend, "fatfs") == 0 ? "vfat" : backend;
-    return done(snprintf(buf, n, "%s %s %s rw 0 0\n", type, dir, type), n);
+    return done(snprintf(buf, n, "%s %s %s rw 0 0\n", dev ? dev : type, dir, type), n);
+}
+
+int procfmt_mtd(unsigned idx, uint32_t size, const char *name, char *buf, size_t n)
+{
+    return done(snprintf(buf, n, "mtd%u: %08lx %08lx \"%s\"\n", idx, (unsigned long)size, 4096ul, name), n);
 }
 
 int procfmt_route_header(char *buf, size_t n)

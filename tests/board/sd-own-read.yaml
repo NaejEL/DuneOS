@@ -1,0 +1,78 @@
+# Step 2 of 3 for the SD card driver of our own: it reads, and writes nothing. For the kernel built with
+# DUNEOS_SD_READ_ONLY=1 DUNEOS_IO_BENCH=1, after sd-own-prepare.yaml ran on the previous kernel:
+#   DUNEOS_SD_READ_ONLY=1 DUNEOS_IO_BENCH=1 python3 tools/dbt.py flash kernel --port <port>
+#   python3 tools/dbt.py shell script tests/board/sd-own-read.yaml --usb <port> --log sd-own-read.log
+# This kernel refuses every write before it reaches the card, as a write-protected volume: an app gets
+# EACCES. syslogd then logs nothing and looks again every few seconds, and iconcache runs once, reports
+# its icons as failed and is not started again before the next boot: neither exits in a loop.
+description: Mount, a large file read twice with the right checksum, a refused write, an eject and a remount.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: klog
+    alerts: any
+    save: sd-own-read-klog.txt
+    expect:
+      - 'SD mounted at /sd'
+      - 'card, 4096 B reads in a row: \d+ KB/s'
+  - kind: run
+    command: mount
+    status: 0
+    expect:
+      - '^/dev/mmcblk0p1 on /sd type vfat'
+  - kind: run
+    command: cd /sd/duneos-test
+    status: 0
+  - kind: run
+    command: test "$(sha256sum big.bin)" = "$(cat /sd/duneos-test/sum.txt)"
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cat big.bin > /dev/null
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cd /sd/duneos-test/n
+    status: 0
+  - kind: run
+    command: test "$(sha256sum big.bin)" = "$(cat /sd/duneos-test/sum.txt)"
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cd /
+    status: 0
+  - kind: run
+    command: touch /sd/duneos-test/never
+    status: nonzero
+  - kind: run
+    command: service syslogd stop
+    status: any
+  - kind: sleep
+    seconds: 2
+  - kind: run
+    command: service syslogd stop
+    status: any
+  - kind: run
+    command: umount /sd
+    status: 0
+    timeout: 20
+  - kind: run
+    command: cat /sd/duneos-test/sum.txt
+    status: nonzero
+  - kind: run
+    command: mount /sd
+    status: 0
+    timeout: 20
+  - kind: run
+    command: cd /sd/duneos-test
+    status: 0
+  - kind: run
+    command: test "$(sha256sum big.bin)" = "$(cat /sd/duneos-test/sum.txt)"
+    status: 0
+    timeout: 120
+  - kind: run
+    command: free
+    status: 0
+  - kind: klog
+    alerts: any
+    save: sd-own-read-klog-end.txt

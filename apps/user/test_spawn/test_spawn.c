@@ -7,6 +7,7 @@
  *   test_spawn child long     print, sleep until killed
  *   test_spawn child flood    write 1500 bytes to fd 1, exit(0)
  *   test_spawn child crash    print, then fault
+ *   test_spawn child ill      an illegal instruction (Xtensa, Arm); `div` divides by zero (Xtensa)
  *   test_spawn child stdin    read fd 0, print what it got
  *   test_spawn child env      print two environment variables
  *   test_spawn child io       write to fd 1 and read fd 0 (closed by its parent)
@@ -98,9 +99,26 @@ static int child_main(const char *mode)
             write(STDOUT_FILENO, line, sizeof(line));
         exit(0);
     }
+#if defined(__XTENSA__) || defined(__arm__)
+    if (strcmp(mode, "ill") == 0) {
+#ifdef __arm__
+        __asm__ volatile("udf #0");
+#else
+        __asm__ volatile("ill");
+#endif
+        exit(0);
+    }
+#endif
+    if (strcmp(mode, "div") == 0) {
+        volatile int zero = 0;
+        volatile int q = 1 / zero;
+        exit(q);
+    }
     if (strcmp(mode, "crash") == 0) {
         child_line();
-        *(volatile int *)0 = 1;
+        /* No board has memory there. Not address 0: it is ROM on an Arm chip, and the compiler
+         * puts an illegal instruction in the place of that store. */
+        (void)*(volatile int *)0xF0000000u;
         exit(0);
     }
     if (strcmp(mode, "stdin") == 0) {
@@ -311,9 +329,20 @@ static void check_ends(void)
     waitpid(pid, &st, 0);
     check("a fault is WIFSIGNALED with SIGSEGV", WIFSIGNALED(st) && WTERMSIG(st) == SIGSEGV);
 
-    spawn_out("127", &pid, NULL, NULL);
+#if defined(__XTENSA__) || defined(__arm__)
+    spawn_out("ill", &pid, NULL, NULL);
     waitpid(pid, &st, 0);
-    check("exit(127) is WIFEXITED 127, not a crash", WIFEXITED(st) && WEXITSTATUS(st) == 127);
+    check("an illegal instruction is SIGILL", WIFSIGNALED(st) && WTERMSIG(st) == SIGILL);
+#endif
+#ifdef __XTENSA__
+    spawn_out("div", &pid, NULL, NULL);
+    waitpid(pid, &st, 0);
+    check("a division by zero is SIGFPE", WIFSIGNALED(st) && WTERMSIG(st) == SIGFPE);
+#endif
+
+    spawn_out("139", &pid, NULL, NULL);
+    waitpid(pid, &st, 0);
+    check("exit(139) is WIFEXITED 139, not a crash", WIFEXITED(st) && WEXITSTATUS(st) == 139);
 
     spawn_out("long", &pid, NULL, NULL);
     usleep(SETTLE_US);

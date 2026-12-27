@@ -93,6 +93,7 @@ typedef struct {
     char out[4096];
     char err[256];     /* what the child wrote to fd 2 */
     int  errlen;
+    int  bg;           /* a job: Ctrl-C is not for it */
 } ch_t;
 
 extern ch_t g_ch[MAX_CH];
@@ -137,6 +138,22 @@ int t_select(int n, fd_set *r, fd_set *w, fd_set *e, struct timeval *tv);
  * with sh_out lands in the child's output. NULL when there is none. */
 extern int (*g_sh_hook)(int argc, char **argv);
 extern int  g_sh_hang;            /* 1: the stub child "sh" never ends by itself (a Ctrl-C test) */
+
+/* A Ctrl-C typed on purpose at one point (test_shell_ctrlc). An event is a call of the shell to
+ * the kernel: the start and the end of a spawn, a look at a child, an open, a read. The key is typed at event
+ * g_key_at and then waits on the line until something looks: g_key_hook, or with none the
+ * terminal's owner in a wait that may block (ADR 087), as the kernel does it. */
+extern int  g_key_at;             /* N > 0: typed at the Nth event from now */
+extern int  g_key;                /* typed, and nobody has looked yet */
+extern int  g_key_typed;          /* 1 once typed */
+extern int  g_key_reader;         /* 1: a foreground child reads the terminal, and takes the key at once */
+extern int  g_key_spawns;         /* g_spawns when it was typed */
+extern int  g_key_out;            /* what the operator had seen by then: *g_key_outlen */
+extern const int *g_key_outlen;
+extern int  g_stuck;              /* the shell waited for ever: every child was ended to let it go */
+extern void (*g_key_hook)(void);
+void key_event(void);
+void key_stop_foreground(void);   /* what the kernel does with the key: the running children, no job */
 
 ch_t *ch_find(int pid);
 int   ch_live(void);

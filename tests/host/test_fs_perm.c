@@ -100,7 +100,7 @@ static void test_dev_exemption(void)
         { "/dev/kmsg",         0 },
         { "/dev/fb0",          DUNEOS_PERM_FB },
         { "/dev/input/event0", DUNEOS_PERM_INPUT },
-        { "/dev/./uart0",      DUNEOS_PERM_UART },
+        { "/dev/./ttyS0",      DUNEOS_PERM_UART },
         { "/dev/null",         0 },
     };
     for (size_t i = 0; i < sizeof(exempt) / sizeof(exempt[0]); i++) {
@@ -188,8 +188,8 @@ static void test_dev_nodes(void)
         { "zero",         0 },
         { "kmsg",         0 },
         { "shellpipe",    0 },
-        { "uart0",        DUNEOS_PERM_UART },
-        { "uart1",        DUNEOS_PERM_UART },
+        { "ttyS0",        DUNEOS_PERM_UART },
+        { "ttyS1",        DUNEOS_PERM_UART },
         { "ttyGS0",       DUNEOS_PERM_UART },
         { "usbserjtag",   DUNEOS_PERM_UART },
         { "gpiochip0",    DUNEOS_PERM_GPIO },
@@ -268,7 +268,7 @@ static void test_dev_nodes(void)
     static const char *unmatched[] = {
         "/dev/gpiochip", "/dev/gpiochipx", "/dev/spi1", "/dev/spidev", "/dev/spidev1", "/dev/spidev.0",
         "/dev/spidev1.0x", "/dev/spidev1.", "/dev/spidev1.0.0", "/dev/fbx", "/dev/eth",
-        "/dev/inputs", "/dev/raw80211x", "/dev/uart0x",
+        "/dev/inputs", "/dev/raw80211x", "/dev/uart0", "/dev/uart1", "/dev/ttyS", "/dev/ttySx", "/dev/ttyS0x",
         "/dev/net/tap", "/dev/disp0", "/dev/consolex", "/dev/uartx",
         "/dev/logic1", "/dev/nullx", "/dev/", "/dev/.", "/dev/dsp0",
         "/dev/dspx", "/dev/pcm", "/dev/audio",
@@ -357,6 +357,13 @@ static void test_sys_and_proc(void)
     check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/class/power_supply", 0, 0, "opendir power_supply");
     check_case(0, DUNEOS_FS_OP_OPENDIR, "/sys/class/power_supply", 0, -EACCES, "opendir, no bit");
     check_case(R, DUNEOS_FS_OP_STAT, "/sys/class/backlight/backlight0", 0, 0, "stat backlight0");
+    check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/block", 0, 0, "opendir /sys/block");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/sys/block/mmcblk0/size", O_RDONLY, 0, "read a disk's size");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/proc/mtd", O_RDONLY, 0, "read /proc/mtd");
+    check_case(R, DUNEOS_FS_OP_OPENDIR, "/sys/fs", 0, 0, "opendir /sys/fs");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/sys/fs/pstore/console-ramoops-0", O_RDONLY, 0, "read the previous boot's log");
+    check_case(0, DUNEOS_FS_OP_OPEN, "/sys/fs/pstore/console-ramoops-0", O_RDONLY, -EACCES, "the same, no FS_READ");
+    check_case(R, DUNEOS_FS_OP_OPEN, "/sys/fs/cgroup", O_RDONLY, -EACCES, "/sys/fs holds pstore only");
 
     /* Spellings the VFS may resolve to the same node get the same decision. */
     check_case(R, DUNEOS_FS_OP_OPEN, "/sys//./class/power_supply/battery/status", O_RDONLY, 0,

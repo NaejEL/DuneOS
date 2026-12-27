@@ -3,15 +3,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "sdmmc_cmd.h"
-
+#include "duneos/sd_slot.h"
 #include "duneos/vfs_backend.h"
 
 /*
- * The native FAT backend (ADR 062, S4): FatFS's own core (ff.c) over the SD card's
- * diskio, with no vfs_fat.c. The card is the one vfs.c brings up, so every sector
- * FatFS reads or writes is one command through sd_transaction_guarded (the bus
- * lock, the host-owns-the-medium refusal, the sd/xfer liveness section).
+ * The native FAT backend (ADR 062, S4): FatFS's own core (ff.c) over the medium
+ * vfs.c brings up (sd_slot.h), with no vfs_fat.c.
  *
  * One volume, one instance. The instance is created once and the mount table keeps
  * pointing at it: an eject leaves it with no volume and every call answers
@@ -33,7 +30,7 @@ duneos_fat_t *duneos_fat_create(void);
 
 /* 0, -ENODEV when no FAT volume mounts (a blank card, a foreign filesystem, a read
  * error), -ENOMEM when no drive or memory is free, -EBUSY when mounted already. */
-int  duneos_fat_mount(duneos_fat_t *fat, sdmmc_card_t *card);
+int  duneos_fat_mount(duneos_fat_t *fat, duneos_sd_medium_t *card);
 
 /* Forgets the volume. The caller has refused the operation while a handle is open. */
 void duneos_fat_unmount(duneos_fat_t *fat);
@@ -44,7 +41,7 @@ bool duneos_fat_mounted(const duneos_fat_t *fat);
 int  duneos_fat_format(duneos_fat_t *fat);
 
 /* Formats a card nothing has mounted. */
-int  duneos_fat_mkfs_card(sdmmc_card_t *card);
+int  duneos_fat_mkfs_card(duneos_sd_medium_t *card);
 
 int  duneos_fat_info(duneos_fat_t *fat, duneos_fat_info_t *out);
 
