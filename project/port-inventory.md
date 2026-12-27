@@ -183,8 +183,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/wifi_blob_trace.c` | api, inc, rtos | HAL | keep | tracing build only (a configure-time switch, no shipped profile): link-time wrappers that log the NVS calls and `esp_event_post` ids the WiFi stack makes; leaves with the adapter |
 | `arch/riscv32/hal/hal_sdmmc.c` | api, inc | HAL | port | the SDMMC controller of the ESP32-P4 behind `duneos/hal_sdmmc.h`: gate, clock, pads, interrupt, cache, the turns of the two slots; the transfer itself is `ll_sdmmc_xfer.h`, host-tested |
 | `arch/riscv32/hal/ll_sdmmc_xfer.h` | inc | HAL | port | one command and its data by DMA on `hal/sdmmc_ll.h`; host-tested on a simulated controller |
-| `arch/riscv32/hal/hal_sdmmc_probe.c` | inc | HAL | keep | comparison probe of `hal_sdmmc.c`: waits and transfers in the log; never shipped |
-| `arch/riscv32/hal/sd_power_idf.c` | api, inc | HAL | port | the memory card's supply through ESP-IDF's LDO driver |
+| `arch/riscv32/hal/sd_power_idf.c` | api | HAL | port | the memory card's supply through ESP-IDF's LDO driver |
 | `arch/xtensa_esp32s3/hal/hosted_sdio.c` | api, inc | HAL | port | the SDIO transport of an ESP32-C6 companion on an SDMMC slot, through ESP-IDF's controller driver and `sdmmc_io_*`; everything above it (`src/drivers/net/hosted`) names no SDK |
 | `arch/xtensa_esp32s3/hal/wifi_times.c` | api, inc | HAL | keep | measurement build only (`DUNEOS_WIFI_TIMES`): association and SAE times in the log |
 | `arch/xtensa_esp32s3/hal/hal_crypto.c` | inc | HAL | port | SHA and AES engines on `hal/sha_ll.h` and `hal/aes_ll.h`; the P4 names the same functions, and has no user of them |
@@ -366,7 +365,6 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/wifi_blob_osal.c`
 - [ ] `arch/riscv32/hal/hal_sdmmc.c`
 - [ ] `arch/riscv32/hal/ll_sdmmc_xfer.h`
-- [ ] `arch/riscv32/hal/hal_sdmmc_probe.c`
 - [ ] `arch/riscv32/hal/sd_power_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hosted_sdio.c`
 - [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`
