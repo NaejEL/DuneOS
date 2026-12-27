@@ -116,6 +116,17 @@ set(DUNEOS_HAL_LDO_BUILT "${_hal_ldo_ll}" CACHE INTERNAL "Supply driver of the l
 if("$ENV{DUNEOS_HAL_CHIP_PROBE}" STREQUAL "1")
     set(_hal_chip_probe ON)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_chip_probe.c")
+    # The read-out of the supplies stands in front of their driver, whichever it is.
+    if(IDF_TARGET STREQUAL "esp32p4")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_ldo_probe.c")
+        if(_hal_ldo_ll)
+            set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/hal/hal_ldo_probe.c" PROPERTIES COMPILE_DEFINITIONS HAL_LDO_PROBE_LL=1)
+            set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/hal/ll_ldo.c" PROPERTIES COMPILE_DEFINITIONS
+                "__wrap_esp_ldo_acquire_channel=ll_probed_acquire_channel;__wrap_esp_ldo_release_channel=ll_probed_release_channel;__wrap_esp_ldo_channel_adjust_voltage=ll_probed_channel_adjust_voltage")
+        else()
+            list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_ldo_acquire_channel esp_ldo_release_channel esp_ldo_channel_adjust_voltage)
+        endif()
+    endif()
 else()
     set(_hal_chip_probe OFF)
 endif()

@@ -121,6 +121,11 @@ MUTATIONS = [
     ("the erratum looks at the unturned block", "dsi", "ll_ppa_fit.h", "    const bool turned = op->quarter_turns & 1u;", "    const bool turned = false;"),
     ("a stopped engine is not reset", "dsi", "ll_ppa.c", "                   (unsigned)s_events);\n            (void)channels_reset();\n", "                   (unsigned)s_events);\n"),
     ("the first user that leaves cuts the supply", "ldo", "ll_ldo.c", "held && --s->users == 0", "held && --s->users < 200"),
+    ("the flash's supply is written", "ldo", "ll_ldo.c", "c->chan_id != FLASH_ID && ", ""),
+    ("the PSRAM's supply is written though it is on", "ldo", "ll_ldo.c", "!(c->chan_id == PSRAM_ID && is_on(unit))", "true"),
+    ("a memory's supply is cut by a release", "ldo", "ll_ldo.c", " && !is_a_memorys(unit + 1)", ""),
+    ("the PSRAM's supply takes any voltage", "ldo", "ll_ldo.c", "return mv == PSRAM_MV && !adjustable;", "return !adjustable;"),
+    ("a change of voltage is not checked", "ldo", "ll_ldo.c", "if (!may_have(unit + 1, mv, true)) {", "if (false) {"),
     ("two users of a supply that changes", "ldo", "ll_ldo.c", "!c->flags.adjustable && !s->adjustable && ", ""),
     ("mono recording takes the right slot", "i2s", "hal_i2s.c", "&from[SLOTS * i]", "&from[SLOTS * i + 1u]"),
 ]

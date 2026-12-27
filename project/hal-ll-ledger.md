@@ -519,13 +519,27 @@ libphy's names are ESP-IDF's `phy_override.c`, which calls the names answered he
 | A handler that leaves while it runs | - | its record is freed under it | waited for | - |
 | Events whose handlers are in the flash, during a write | mask | cut | cut | - |
 
-### Supply outputs of the ESP32-P4 (`ll_ldo.c`)
+### Supply outputs of the ESP32-P4 (`ll_ldo.c`, not in the shipped image)
+
+ESP-IDF's driver keeps the outputs: a wrong level on the flash's or the PSRAM's destroys the board. `DUNEOS_HAL_LDO_BACKEND=ll` builds ours; it becomes the default only after its run.
+
+Who asks, in this order at a start of the Guition (ESP-IDF 6.1.1), and what is written:
+
+| Output | Who, when | Request | ESP-IDF writes | Ours writes |
+| --- | --- | --- | --- | --- |
+| 2, the PSRAM and its PLL | `esp_clk_tree_mpll_acquire()`, from the PSRAM's start in `cpu_start.c`, before the heap | 1800 mV, fixed | 9 register writes, on or not | the same 9 if it is off; nothing if it is on; never changed, never turned off |
+| 1, the flash | `esp_flash_app_init()`, `init_flash`, before the scheduler | 3300 mV, owned by the hardware | 10, the last one to the supply of the active mode | nothing, ever |
+| 3, the display's link | `duneos_hal_dsi_open()` | 2500 mV | 9 | the same 9 |
+| 4, the SD card | `sd_pwr_ctrl_new_on_chip_ldo()`, then the card's speed | 3300 mV, adjustable, then 3300 or 1800 | 9, then 3 a change | the same |
 
 | Feature | Hardware | ESP-IDF | Ours | Missing, size |
 | --- | --- | --- | --- | --- |
-| 4 outputs, 500 to 2700 mV or the input | yes | yes | yes | - |
+| 4 outputs, 500 to 2700 mV or the input | yes | yes; outside this range a warning, and it is written | refused outside it | - |
 | Several users of one output at one voltage, or one that changes it | - | yes | the same rule | - |
+| The flash's and the PSRAM's | - | like the others | above | - |
 | Delays at power-on and off, bypass | yes | registers only | no | 5 each |
+
+Compared on the PC, ESP-IDF's own source and ours over the same registers, every write logged in its order: 105696 requests for outputs 3 and 4 (every voltage, six sets of registers and calibrations), 1024 for output 2 (every value of its calibration), 44040 changes and releases of output 4, no difference. Requests that must write nothing: none did.
 
 ### MIPI-DSI display (`hal_dsi_display.c`, ESP32-P4)
 

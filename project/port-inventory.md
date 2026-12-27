@@ -107,7 +107,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/riscv32/hal/hal_dsi_display.c` | api, cfg, inc | HAL | keep | the DSI link, the panel's commands, the scan-out by the AXI DMA and its buffer flip behind `duneos/hal_dsi_display.h` (ADR 075, ADR 085), on the LL headers; ESP-IDF's PHY LDO; P4-only, every failure an -errno |
 | `arch/riscv32/hal/hal_dsi_display_idf.c` | api, inc | HAL | keep | the comparison backend on `esp_lcd` and the PPA driver, never in a shipped image |
 | `arch/riscv32/hal/hal_dsi_probe.c` | api, inc | HAL | keep | comparison probe of the two, never in a shipped image |
-| `arch/riscv32/hal/ll_ldo.c` | api, inc | HAL | keep | the ESP32-P4's supply outputs, for the display, the SD card and ESP-IDF's flash and clock code |
+| `arch/riscv32/hal/hal_ldo_probe.c` | api, inc | HAL | keep | notes every request to the ESP32-P4's supply outputs and their registers, never in a shipped image |
+| `arch/riscv32/hal/ll_ldo.c` | api, cfg, inc | HAL | keep | the ESP32-P4's supply outputs; built only when `DUNEOS_HAL_LDO_BACKEND=ll` asks, ESP-IDF's driver has them otherwise |
 | `arch/riscv32/hal/ll_ppa.c` | api, cfg, inc | HAL | keep | the pixel accelerator (scale, rotate, mirror) with its two 2D-DMA channels |
 | `arch/riscv32/hal/ll_ppa.h` | inc | HAL | keep | its operations; room for the blending engine |
 | `arch/riscv32/hal/ll_dma2d.h` | inc | HAL | keep | who has which channel of the 2D DMA, and their set-up |
