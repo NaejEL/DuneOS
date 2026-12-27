@@ -1,6 +1,10 @@
+# profile: m5stack-core-default (and hostapd.dap in /sd/bin)
 # How long an association takes, seen from the access point (WPA2).
 # Needs a kernel built with DUNEOS_WIFI_TIMES=1 in the environment.
-#   python3 tools/dbt.py shell script tests/board/wifi-times-ap-wpa2.yaml --usb <port>
+#   python3 tools/dbt.py shell script tests/board/wifi-times-ap-wpa2.yaml --usb <port> --fail-fast --no-reset
+# The station is left stopped: reboot the board afterwards.
+# First: PYTHONPATH=tools tools/.dbt-venv/bin/python tests/board/wifi_times_key.py --ap <port> --station <port>
+# gives both boards the same random passphrase, in /tmp: hence --no-reset here, and that command again after a reboot.
 # The other board runs tests/board/wifi-times-station.yaml in the four minutes this one waits.
 # A second run without a reboot in between may count an association of the first: the station's script counts its own.
 # Only the lines "wifi-times:" are read from the kernel log: the rest of it holds the network's name. They hold no name,
@@ -66,7 +70,7 @@ steps:
     command: "echo rsn_pairwise=CCMP >> /tmp/wifi-times-ap.conf"
     status: 0
   - kind: run
-    command: "echo wpa_passphrase=only-for-this-test >> /tmp/wifi-times-ap.conf"
+    command: cat /tmp/wifi-times.key >> /tmp/wifi-times-ap.conf
     status: 0
   - kind: run
     command: "hostapd /tmp/wifi-times-ap.conf > /dev/null 2>&1 &"
@@ -108,7 +112,4 @@ steps:
     status: any
   - kind: run
     command: rm /tmp/wifi-times.joined
-    status: any
-  - kind: run
-    command: service wpa_supplicant start
     status: any

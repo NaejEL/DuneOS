@@ -1,6 +1,10 @@
+# profile: kincony-a16-default
 # How long an association takes, five times, on a second board's test network.
 # Needs a kernel built with DUNEOS_WIFI_TIMES=1 in the environment.
-#   python3 tools/dbt.py shell script tests/board/wifi-times-station.yaml --usb <port>
+#   python3 tools/dbt.py shell script tests/board/wifi-times-station.yaml --usb <port> --fail-fast --no-reset
+# The station is left stopped: reboot the board afterwards.
+# First: PYTHONPATH=tools tools/.dbt-venv/bin/python tests/board/wifi_times_key.py --ap <port> --station <port>
+# gives both boards the same random passphrase, in /tmp: hence --no-reset here, and that command again after a reboot.
 # Start tests/board/wifi-times-ap-wpa2.yaml or -wpa3.yaml on the other board first, and this one when it says ENABLED.
 # Only the lines "wifi-times:" are read from the kernel log: the rest of it holds the network's name. They hold no name,
 # no address and no key. "WPA3: SAE was run" is said after the peer's SAE confirm was accepted, not from what is offered.
@@ -33,7 +37,7 @@ steps:
     command: "echo 'ssid=\"wifi-times\"' >> /tmp/wifi-times.conf"
     status: 0
   - kind: run
-    command: "echo 'psk=\"only-for-this-test\"' >> /tmp/wifi-times.conf"
+    command: cat /tmp/wifi-times.key >> /tmp/wifi-times.conf
     status: 0
   - kind: run
     command: "echo '}' >> /tmp/wifi-times.conf"
@@ -61,7 +65,7 @@ steps:
     status: any
     timeout: 20
     expect:
-      - '(?m)^1\s*$'
+      - '^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -90,7 +94,7 @@ steps:
     status: any
     timeout: 20
     expect:
-      - '(?m)^1\s*$'
+      - '^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -119,7 +123,7 @@ steps:
     status: any
     timeout: 20
     expect:
-      - '(?m)^1\s*$'
+      - '^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -148,7 +152,7 @@ steps:
     status: any
     timeout: 20
     expect:
-      - '(?m)^1\s*$'
+      - '^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -177,7 +181,7 @@ steps:
     status: any
     timeout: 20
     expect:
-      - '(?m)^1\s*$'
+      - '^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -186,7 +190,4 @@ steps:
       - 'wifi-times: round 5\b[\s\S]*wifi-times: connected in [0-9]+ us'
   - kind: run
     command: killall wpa_supplicant
-    status: any
-  - kind: run
-    command: service wpa_supplicant start
     status: any

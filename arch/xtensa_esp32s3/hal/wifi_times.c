@@ -1,6 +1,6 @@
 /*
- * Measurement build only (DUNEOS_WIFI_TIMES in the environment of the CMake configure, see arch.cmake; no shipped image
- * has it). How long an association takes and what the supplicant computes for it, in the kernel log, one line for each
+ * Measurement build only (the WiFi times switch in the environment of the CMake configure, see arch.cmake; no shipped
+ * image has it). How long an association takes and what the supplicant computes for it, in the kernel log, one line for each
  * step that begins with "wifi-times:". Neither the network's name, nor an address, nor a key is ever printed.
  * Each function is a link-time wrapper (--wrap); esp_rom_printf because the WiFi task may not take the log's lock.
  */

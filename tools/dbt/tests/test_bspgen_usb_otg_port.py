@@ -147,6 +147,12 @@ def _without_iio(lines: list[bytes]) -> list[bytes]:
     return text.replace(b"CONFIG_DUNEOS_DRV_IIO_ADC=y\n\n", b"").split(b"\n")
 
 
+def _without_enterprise(lines: list[bytes]) -> list[bytes]:
+    """The kernel's WiFi supplicant has no WPA-Enterprise since the base generator: sdkconfig.defaults says it for a
+    chip with a radio, this line for the remote radio of an ESP32-P4 (test_idf_611_toolchain.py tests it)."""
+    return [line for line in lines if line != b"# CONFIG_WIFI_RMT_ENTERPRISE_SUPPORT is not set"]
+
+
 def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_path):
     base_bspgen = _base_tools(tmp_path / "base")
     checked = 0
@@ -171,6 +177,6 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
             a, b = now / fname, then / fname
             assert a.exists() == b.exists(), (name, fname)
             if a.exists():
-                assert _without_iio(_undated(a)) == _undated(b), (name, fname)
+                assert _without_enterprise(_without_iio(_undated(a))) == _undated(b), (name, fname)
         checked += 1
     assert checked >= 8

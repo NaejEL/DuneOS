@@ -1,6 +1,8 @@
+# profile: m5stack-core-default
 # How long an association takes, five times, on the network the board already knows.
 # Needs a kernel built with DUNEOS_WIFI_TIMES=1 in the environment.
-#   python3 tools/dbt.py shell script tests/board/wifi-times-home.yaml --usb <port>
+#   python3 tools/dbt.py shell script tests/board/wifi-times-home.yaml --usb <port> --fail-fast
+# The station is left stopped: reboot the board afterwards.
 # The radio is given back between two rounds, so each one is a first association: the key is computed again.
 # Only the lines "wifi-times:" are read from the kernel log: the rest of it holds the network's name. They hold no name,
 # no address and no key. "WPA3: SAE was run" is said after the peer's SAE confirm was accepted, not from what is offered.
@@ -139,7 +141,4 @@ steps:
       - 'wifi-times: round 5\b[\s\S]*wifi-times: connected in [0-9]+ us'
   - kind: run
     command: killall wpa_supplicant
-    status: any
-  - kind: run
-    command: service wpa_supplicant start
     status: any
