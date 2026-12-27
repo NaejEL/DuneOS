@@ -424,18 +424,49 @@ CardPuter, shipped image, against the same tree before it (e08f7847): IRAM -944 
 
 ### What the boards showed (2026-12-27, headless, commit 8a1f07d3; ESP-IDF's owners in brackets)
 
-| Check | M5Stack Core | Guition |
-| --- | --- | --- |
-| 1000 alarms, from the alarm to the handler | 2.3 us, 2.55 at worst (1.95, 3.55) | 1.4 us, 6.4 at worst (1.25, 6.8) |
-| Two handlers on one line | every alarm of both | the same |
-| Off and on from the other core | the neighbour loses nothing | the same |
-| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 (502 to 557: a task has to run there) | none, 404 us (442) |
-| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 (118) | 1171 in 117.2 ms, 108 us (107) |
-| Internal RAM for one line | 24 B, kept for the next user of the line (40) | the same |
-| Clock and reset registers, at the start and with the radio on | the same with both owners | the same at both moments |
-| Shipped services after it | smoke 3 of 3, SD copy, WiFi | smoke 3 of 3, the display, WiFi through the companion |
+| Check | M5Stack Core | Guition | CardPuter (commit d387eb704, ours only) |
+| --- | --- | --- | --- |
+| 1000 alarms, from the alarm to the handler | 2.3 us, 2.55 at worst (1.95, 3.55) | 1.4 us, 6.4 at worst (1.25, 6.8) | 2.0 us, 2.25 at worst |
+| Two handlers on one line | every alarm of both | the same | the same |
+| Off and on from the other core | the neighbour loses nothing | the same | the same |
+| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 (502 to 557: a task has to run there) | none, 404 us (442) | none, 407 us |
+| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 (118) | 1171 in 117.2 ms, 108 us (107) | 1177 in 117.8 ms, 110 us |
+| Internal RAM for one line | 24 B, kept for the next user of the line (40) | the same | the same; the first pass kept 1076 B in all where the others kept 48, the second none: not explained, the probe now counts each step |
+| Clock and reset registers, at the start and with the radio on | the same with both owners | the same at both moments | the same at both moments; not compared with ESP-IDF's |
+| Shipped services after it | smoke 3 of 3, SD copy, WiFi | smoke 3 of 3, the display, WiFi through the companion | pending |
 
 The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 cycles at 160 MHz, and 0.15 us on the ESP32-P4. It is one call level more between the vector and the handler, on Xtensa a register window with it, and the mark that says the line is running. With that mark a handler is freed from the other core with no task there, and nobody may skip it, even on a line with one handler. After this measure the mark went from six memory barriers to three and the code from 38 to 32 instructions; not measured again. The mark costs nothing once the dispatcher is DuneOS's own: the scheduler's (ADR 089) already goes through one C function for each line, which can write it.
+
+### The ESP32-P4's display, both backends (2026-12-27, Guition, headless, commit db270f6a, ESP-IDF's supply driver in both)
+
+| Check | Ours | ESP-IDF |
+| --- | --- | --- |
+| Registers of the DSI host and of the bridge | the same but two status words | - |
+| Picture rate, at rest | 60.05 Hz | 60.07 Hz |
+| The same over the ten seconds of a file written to the flash | 60.50 Hz | 56.50 Hz: about 40 frames lost |
+| Errors on the link, by the host and by the panel (RDNUMED) | 0 | 0 |
+| 60 swaps of buffers | 60 frames, 17.0 ms at most | 60 frames, 16.6 ms |
+| 48 rotations, six sizes, against the CPU's | 0 wrong pixels, 2.76 ms for 256x256 | 0, 2.78 ms |
+| Clocks of the accelerator and of the 2D DMA, picture not rotated | off | on |
+| A read of the analog bus | 20.1 us, 27.3 with the other core on it, none wrong | 20.0, 27.1 |
+
+### The analog bus and the RTC interrupt (2026-12-27, headless, commit 3dee0de1; ESP-IDF's owners in brackets)
+
+| Check | M5Stack Core | CardPuter |
+| --- | --- | --- |
+| One read of the bus, ns | 4534 (4329), 0 wrong | 6074 (5921), 0 wrong |
+| The same with the other core on it, ns | 7117 (6869), 0 wrong | 10039 (9949), 0 wrong |
+| Alarm to handler, mean, ns | 2200 (1950) | 2000 (1800) |
+| Free from the other core, longest, us | 399 (477) | 403 (504) |
+| Flash read with interrupts, longest gap in internal RAM; in flash, us | 112; 843 (111; 831) | 108; 622 (107; 644) |
+| Clock gates, SAR power, bus words, at the start and 6 s later | the same | the same |
+| Chip temperature | none | 24 C (23) |
+| Internal RAM kept after the first round; the second, B | 48; 0 (48; 0) | 1076; 0 (1076; 0) |
+| RTC alarm | 20 of 20, no call more (the same) | 20 of 20, no call more (the same) |
+
+Of the CardPuter's 1076 B, 48 are the two lines the probe opens, as on the Core. The other 1028 come once, with either owner but not in the same step, so from something that runs beside the probe and not from the interrupt code; what it is was not looked for.
+
+The ESP32's RTC alarm must be turned off by its handler: its enable bit stays set (R/W in the reference manual, WO in the ESP32-S3's) and the time stays past the alarm, so the event is raised again after each clear. Measured with either owner of the interrupt: about 2700 calls for 20 alarms with the bit left on, one every 12.4 us; 20 with the bit cleared. No shipped image has a user of this alarm: the brown-out handler, the one user of the interrupt, resets the chip and never returns.
 
 ## What leaves with the wrapped DMA names
 
@@ -486,6 +517,119 @@ Nothing here is built before a board or an app asks for it. "Size" is a rough co
 | Radio gates | ESP32, S3 | yes | yes | the coexistence ones: nobody calls them |
 | Memories of a block powered down | per block | by the drivers | by the drivers | - |
 | Clocks off by themselves in sleep | P4, partly S3 | sleep code | no | with the sleep work |
+
+### Analog bus, SAR power, ADC units (`ll_analog.c`)
+
+The border with the scheduler branch: the analog side and the RTC interrupts are this file's and `ll_rtc_intr.c`'s; the clock tree, RTC time and sleep are the scheduler branch's.
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Registers of the PLLs, the SAR, the brown-out detector | a serial bus, one user at a time | one lock, usable before the scheduler and with the flash off | the same | - |
+| Clock of that bus | gate on the P4 | counted | the same count (`ll_gates.c`) | - |
+| Power of the converter | the state machine, on, off | one count for the ADC and the PHY's power detector | the same; after a sleep it comes back on for who still holds it (ESP-IDF: state machine) | the ESP32-C3's two switches: 30, when a C3 board has a radio or an ADC; until then a link error |
+| One owner per ADC unit | - | a mutex, on the heap | one byte | a user that waits for a unit (sampling by DMA): 5 |
+| ADC2 and the radio | ESP32: none; S3, P4: an arbiter | the ESP32's WiFi keeps ADC2 | the same | - |
+| Offset codes | efuse, else measured | yes | yes; the P4's per channel for each unit (ESP-IDF keeps one table for both, the last one read wins) | - |
+| Temperature of the chip | S3, P4 (C3 with the ADC) | driver, thresholds, events | the S3, for the PHY only | a reading in `/sys/class/hwmon`: 60 |
+
+What the closed libraries import of all this, by name (6.1.1):
+
+| Library | ESP32 | ESP32-S3 |
+| --- | --- | --- |
+| libphy | `set_xpd_sar` | `phy_i2c_enter_critical`, `phy_i2c_exit_critical`, `phy_set_pwdet_power`, `phy_set_tsens_power` |
+| libnet80211 | `adc2_wifi_acquire`, `adc2_wifi_release` | the same two |
+| libpp, libcoexist, libcore, libmesh | nothing | nothing |
+
+libphy's names are ESP-IDF's `phy_override.c`, which calls the names answered here. libnet80211's two are weak and empty in the object that calls them, so a `--wrap` never sees the call: `ll_analog.c` defines them by their exact name. An ESP32 image with no ADC used to keep the empty ones.
+
+### The RTC block's interrupt (`ll_rtc_intr.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| One line for the brown-out detector, the RTC watchdog, touch, ULP, the 32 kHz crystal's watchdog | ESP32, S3, C3; the P4 has a line each | a list of handlers | the same | - |
+| A handler that leaves while it runs | - | its record is freed under it | waited for | - |
+| Events whose handlers are in the flash, during a write | mask | cut | cut | - |
+
+### Supply outputs of the ESP32-P4 (`ll_ldo.c`, not in the shipped image)
+
+ESP-IDF's driver keeps the outputs: a wrong level on the flash's or the PSRAM's destroys the board. `DUNEOS_HAL_LDO_BACKEND=ll` builds ours; it becomes the default only after its run.
+
+Who asks, in this order at a start of the Guition (ESP-IDF 6.1.1), and what is written:
+
+| Output | Who, when | Request | ESP-IDF writes | Ours writes |
+| --- | --- | --- | --- | --- |
+| 2, the PSRAM and its PLL | `esp_clk_tree_mpll_acquire()`, from the PSRAM's start in `cpu_start.c`, before the heap | 1800 mV, fixed | 9 register writes | the same 9, once; never changed, never turned off |
+| 1, the flash | `esp_flash_app_init()`, `init_flash`, before the scheduler | 3300 mV, owned by the hardware | 10, one of them to the supply of the active mode | the same 10, once; never changed, never turned off |
+| 3, the display's link | `duneos_hal_dsi_open()` | 2500 mV | 9 | the same 9 |
+| 4, the SD card | `sd_pwr_ctrl_new_on_chip_ldo()`, then the card's speed | 3300 mV, adjustable, then 3300 or 1800 | 9, then 3 a change | the same |
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| 4 outputs, 500 to 2700 mV or the input | yes | yes; outside this range a warning, and it is written | refused outside it | - |
+| Several users of one output at one voltage, or one that changes it | - | yes | the same rule | - |
+| The flash's and the PSRAM's | - | like the others | above | - |
+| Delays at power-on and off, bypass | yes | registers only | no | 5 each |
+
+As the Guition's boot loader leaves them (read on 2026-12-27; control and analog word of each):
+
+| Output | Found | Set by ESP-IDF | Meaning of the words |
+| --- | --- | --- | --- |
+| 1, flash | 40200100 b1000000, the chip's reset values | 40204100 b7800000 | found: on, target 1.2 V by a gain of 1.5 = 1.8 V, rail bit clear. Set: rail bit, the 3.3 V input. In both the owner bit is clear, so the rail bit comes from an eFuse and not from this word; its reset value, 0, is described (for revision 3 of the chip) as a constant 1, the 3.3 V input. If the board has it, the flash runs at 3.3 V before and after, and the words do nothing |
+| 2, PSRAM | 40200000 a0000000, off | 40200180 47800000 | 1.8 V, from the chip's own calibration |
+| 3, display | 40200000 a0000000, off | 40200180 97000000 | 2.5 V |
+| 4, SD | 40200000 a0000000, off | 40204180 e6800000 | rail, 3.3 V |
+
+So "leave the memories' outputs alone" is not the safe form: the PSRAM would have no supply, and the flash would keep words this board has never run on with DuneOS. The safe form is what runs today, write for write.
+
+Compared on the PC, ESP-IDF's own source and ours over the same registers, every write logged in its order: 800 requests for outputs 1 and 2 from any registers and calibration, 1024 for output 2 (every value of its calibration), 105696 for outputs 3 and 4 (every voltage, six sets of registers and calibrations), 44040 changes and releases of output 4, no difference. From the words found on the Guition, with its calibration, both end at the four pairs the board showed. Requests that must write nothing: none did. Every calibration the eFuses can hold for outputs 3 and 4 (2^20 each) at every voltage, 4.6 thousand million requests: the final words are the same.
+
+The Guition's flash, what is known (2026-12-27):
+
+- The part answers 68 40 18: a Boya of 128 Mbit. The data sheets of the BY25Q128AS (rev. 2.1) and of the BY25Q128ES (rev. 2.11) both give this answer and a supply of 2.7 to 3.6 V. Boya's 1.8 V parts of this size answer 68 60 18, and the BY25Q128FS, 2.7 to 3.6 V, 68 41 18 (flashrom's list; the 1.8 V data sheets were not found). So 3.3 V is its level and 1.8 V is not.
+- The four eFuse fields that choose the rail bit read 0. For revision 3 of the chip that is a constant 1, the 3.3 V input; this chip is revision 1.3, for which the field is not described. The board agrees with it: the boot ROM and the boot loader read this flash with words that would mean 1.8 V, below what the part accepts, and that works at every start.
+
+What is not known: the level at the flash's pin, never measured (it is inside the module), and whether the module feeds the flash from output 1 at all. In each of these cases the flash has 3.3 V before our code runs, and the words written to output 1 are ESP-IDF's.
+
+Before a first run of `ll_ldo.c`: the owner's word; the comparison above repeated on the very commit that is flashed; the supply probe in the image, whose `after` words must be the four pairs of the table; the flash and PSRAM read back by the display and chip probes. Both drivers wait 200 us after they turn the PSRAM's output on; the time between two writes is the one thing no PC test covers.
+
+### MIPI-DSI display (`hal_dsi_display.c`, ESP32-P4)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Lanes, rate | 1 or 2, 80 to 1500 Mbit/s each | yes | yes | - |
+| Commands to the panel | short and long, slow or fast lanes | slow, waits with no limit | slow, every wait has a limit | fast, for a panel drawn by commands: 40 |
+| Reads from the panel | yes | yes | yes | - |
+| Video | bursts, pulses or events; 4 virtual channels | all | what this panel takes: pulses, channel 0 | a field in `duneos_hal_dsi_cfg_t`: 5 each |
+| Pixels | RGB565, 666, 888, YUV422 in; conversion on the way out | all | RGB565 in and out | the bridge converts by itself: a field, 10 |
+| Frame buffers | in PSRAM, any number | up to 3 | 1 or 2 | a third: 5 |
+| Copy of a rectangle by the 2D DMA | yes | yes | the CPU writes the buffer | with the first user of the 2D DMA's memory copy: 60 |
+| Next frame | the DMA stops at the end of a frame and is started again in the blanking | interrupt code cut during a flash write: the picture tears or jumps | in internal RAM: the flash may be written. A task that waits for a swap looks every millisecond | a ring of two descriptors, no hurry at all: 40, to be tried on a board |
+| Too little memory bandwidth | an interrupt | printed each time, from the interrupt | counted, said once by the next draw | - |
+| Test pattern of the host | bars, checkers | yes | no | 10 |
+| Very low power state, tearing signal | yes | registers only; no | no | with PWR-03, 30 |
+| Vertical sync interrupt | revision 3 of the chip | yes | end of the DMA's frame, as ESP-IDF on revision 1 | 10, when a board has a revision 3 |
+
+### Pixel accelerator (`ll_ppa.c`, ESP32-P4)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Rotation by quarter turns | yes | yes | yes | - |
+| Scale, 1/16 to 255 times in steps of 1/16, each axis | yes | yes | in the operation's structure and in the engine; the framebuffer asks for 1 | a caller |
+| Mirror, each axis | yes | yes | the same | a caller |
+| Formats in and out | ARGB8888, RGB888, RGB565, YUV420; from revision 3 YUV422 and gray | all, YUV444 by the 2D DMA | the structure has both fields; RGB565, RGB888, ARGB8888 | the YUV ranges and standards: 30 |
+| Swap of bytes or of red and blue, alpha replaced | yes | yes | no | three fields, 15 |
+| Blending two pictures, alpha or color key, A8 and A4 for text | a second engine, two inputs | yes | no | 150: its two inputs and its output have their 2D-DMA channels kept free, the interrupt, the wait and the cache steps are written for both engines |
+| Filling a rectangle | the blending engine, no input | yes | no | 40, after it |
+| Several operations waiting | - | a queue, a semaphore each, callbacks | one at a time, the caller waits | 60, for an app that draws while the engine works |
+| An operation that never ends (a wrong parameter) | the engine stops | waits forever | 100 ms, engine and channels reset, an error | - |
+| The erratum of small last blocks (DIG-734) | revision 1 | worked around | the same rule | - |
+
+### The two DMA of the ESP32-P4's pictures (`ll_dma2d.h`, and the channel in `hal_dsi_display.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| 2D DMA, 3 channels out and 2 in (revision 1) | rectangles, macro-blocks, color conversion on some | a pool, transactions queued | the engine that rotates has one of each; two out and one in are kept for the blending | a JPEG coder needs the ones with reordering, shared with the blending: a lock, 20 |
+| AXI DMA (DW-GDMA), 4 channels | memory, DSI, CSI; lists, priorities | all | one channel, memory to the DSI bridge | the camera's input: a second channel, 80 |
 
 ### Pulse counter (`hal_encoder.c`)
 

@@ -106,7 +106,14 @@ port needs it (Phase 29, the first target on another SDK).
 | --- | --- | --- | --- | --- |
 | `arch/riscv32/arch.cmake` | cfg, isa | arch.cmake | keep | the RISC-V module (ADR 072): compiles the portable HAL files of `arch/xtensa_esp32s3/hal/` plus `reloc/loader_reloc_riscv.c`; `hal_wifi.c` only when a board enables the native WiFi driver |
 | `arch/riscv32/uart_idf_guard.cmake` | tool | arch.cmake | keep | refuses the comparison UART backend (`DUNEOS_HAL_UART_BACKEND=idf`) on a board whose OTG PHY shares pads with a UART on GPIO24-27: that driver would cut the board's own USB |
-| `arch/riscv32/hal/hal_dsi_display.c` | api, inc | HAL | keep | the DSI bus, DPI scan-out and its vsync buffer flip (an OSAL semaphore from the refresh ISR), PHY LDO and PPA behind `duneos/hal_dsi_display.h` (ADR 075); P4-only, every failure an -errno |
+| `arch/riscv32/hal/hal_dsi_display.c` | api, cfg, inc | HAL | keep | the DSI link, the panel's commands, the scan-out by the AXI DMA and its buffer flip behind `duneos/hal_dsi_display.h` (ADR 075, ADR 085), on the LL headers; ESP-IDF's PHY LDO; P4-only, every failure an -errno |
+| `arch/riscv32/hal/hal_dsi_display_idf.c` | api, inc | HAL | keep | the comparison backend on `esp_lcd` and the PPA driver, never in a shipped image |
+| `arch/riscv32/hal/hal_dsi_probe.c` | api, inc | HAL | keep | comparison probe of the two, never in a shipped image |
+| `arch/riscv32/hal/hal_ldo_probe.c` | api, inc | HAL | keep | notes every request to the ESP32-P4's supply outputs and their registers, never in a shipped image |
+| `arch/riscv32/hal/ll_ldo.c` | api, cfg, inc | HAL | keep | the ESP32-P4's supply outputs; built only when `DUNEOS_HAL_LDO_BACKEND=ll` asks, ESP-IDF's driver has them otherwise |
+| `arch/riscv32/hal/ll_ppa.c` | api, cfg, inc | HAL | keep | the pixel accelerator (scale, rotate, mirror) with its two 2D-DMA channels |
+| `arch/riscv32/hal/ll_ppa.h` | inc | HAL | keep | its operations; room for the blending engine |
+| `arch/riscv32/hal/ll_dma2d.h` | inc | HAL | keep | who has which channel of the 2D DMA, and their set-up |
 | `arch/riscv32/hal/hal_usb.c` | api, inc | HAL | keep | the ESP32-P4's PHY selector, the two words that survive a reset, the low-power watchdog and the core reset behind `duneos/hal_usb.h` (ADR 072 addendum); empty unless the board declares `usb.otg_port` |
 | `arch/riscv32/hal/panic_keep.c` | api, inc | HAL | keep | the cause, address and calls of an ESP32-P4 panic into the dmesg ring, in front of ESP-IDF's panic handler; goes with that handler |
 | `arch/xtensa_esp32/arch.cmake` | cfg, isa | arch.cmake | keep | plain ESP32 guard |
@@ -138,6 +145,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/ll_chip_idf.c` | api, cfg, inc | HAL | port | comparison backend of `ll_intr.h` and `ll_gates.h` (`DUNEOS_HAL_CHIP_BACKEND=idf`), never shipped |
 | `arch/xtensa_esp32s3/hal/hal_chip_probe.c` | api, cfg, inc, isa | HAL | port | comparison probe (`DUNEOS_HAL_CHIP_PROBE=1`): two general timers as sources, the gate registers read back, no pad; never shipped |
 | `arch/xtensa_esp32s3/hal/ll_gates.c` | api, cfg, inc | HAL | port | the one owner of the gates and of their users' counts; it also answers for ESP-IDF's `periph_*()`, `wifi_module_*()` and `phy_module_*()` names |
+| `arch/xtensa_esp32s3/hal/ll_analog.c` | api, cfg, inc, isa | HAL | keep | the analog register bus, the SAR's power, the ADC units and offset codes, the S3's temperature for the PHY; on the ESP32, the S3 and the P4 |
+| `arch/xtensa_esp32s3/hal/ll_rtc_intr.c` | api, inc | HAL | keep | the RTC block's shared interrupt (ESP32, S3) and the lock of its registers |
 | `arch/xtensa_esp32s3/hal/ll_gdma.h` | cfg, inc | HAL | port | the general DMA under one set of names: `hal/gdma_ll.h` on the S3, `hal/ahb_dma_ll.h` on the P4 |
 | `arch/xtensa_esp32s3/hal/ll_gdma.c` | api, cfg, inc, isa | HAL | port | the one allocator of its channels; on the S3 it also answers for ESP-IDF's `gdma_*()` names |
 | `arch/xtensa_esp32s3/hal/hal_ir.c` | cfg, inc | HAL | port | infrared and sub-GHz pulses over `ll_rmt.h`, no ESP-IDF include |

@@ -180,3 +180,13 @@ The serial half of USB-Serial/JTAG is `hal_usj.c`, on `hal/usb_serial_jtag_ll.h`
 **The radio's gates are in flash**, but for its common clock and the lock. ESP-IDF marks them all for internal RAM; the functions they call were in flash, and so were their callers.
 
 **The GPIO driver leaves with its last callers served.** The SD host, the SPI bus, the sleep code, the PHY's antennas, the companion's host and TinyUSB call `gpio_*()`; those names end in `hal_gpio.c` (`hal_gpio_names.c`), with the same register writes. One lock now covers the pads for the whole image, which was the one race the GPIO stage had left open, and the pads of a swapped USB connector are kept from ESP-IDF's code too. The clock of the RTC pads moves to `ll_gates.c`, with one order of locks: ESP-IDF took the two in both orders, which two cores could have turned into a deadlock.
+
+## Addendum: the analog side, the RTC interrupt and the ESP32-P4's display
+
+`ll_analog.c` owns the bus to the analog registers, the SAR's power, the ADC units with their offset codes and the S3's temperature sensor; `ll_rtc_intr.c` the interrupt the RTC block's events share. They take the place of five files of ESP-IDF, by the same means as the two owners above. The names are in one list for every chip, `ll_names.cmake`, and it now holds every public name of ESP-IDF's GPIO library: one that nobody answers is a link error, so that driver cannot come back in silence.
+
+**Two names are not wrapped.** The WiFi library calls `adc2_wifi_acquire()` and `adc2_wifi_release()` from the object where it defines them itself, weak and empty. A `--wrap` changes undefined references only, so `ll_analog.c` defines both by their exact name.
+
+**The display.** `hal_dsi_display.c` leaves `esp_lcd` and the AXI-DMA driver, `ll_ppa.c` the PPA and 2D-DMA drivers. The registers get what ESP-IDF's drivers write. What changes: the interrupt that starts the next frame is in internal RAM, so a flash write does not starve the panel; a swap of buffers is asked for and answered under one lock, where an edge between the two questions was taken for the answer; every wait has a limit, and an accelerator that stops is reset; a board that never rotates its picture does not power the accelerator. The 2D DMA has its channels shared out by a list (`ll_dma2d.h`) instead of a pool: an engine for each, and two left for the blending.
+
+**The supplies are not ours yet.** `ll_ldo.c` can drive the ESP32-P4's outputs, two of which feed the flash and the PSRAM. It is built only when asked for, refuses what is not in its table, and sets the flash's and the PSRAM's outputs once, with ESP-IDF's own writes; ESP-IDF's driver has them in every shipped image until a board has run it.

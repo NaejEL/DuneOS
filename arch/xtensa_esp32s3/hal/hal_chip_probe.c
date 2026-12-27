@@ -1,7 +1,8 @@
 /*
- * Comparison probe of the interrupt lines and of the clock gates (chosen at configure time, see arch.cmake):
- * never in a shipped image. The two general timers of timer group 0, which nothing else uses, are the sources; no pad is
- * touched. The same file measures ll_intr.c with ll_gates.c, and ESP-IDF's two owners.
+ * Comparison probe of the interrupt lines, the clock gates, the analog bus and the RTC block's interrupt
+ * (chosen at configure time, see arch.cmake): never in a shipped image. The two general timers of timer group
+ * 0 and the RTC's alarm, which nothing else uses, are the sources; no pad is touched. The same file measures
+ * ll_intr.c, ll_gates.c, ll_analog.c and ll_rtc_intr.c, and ESP-IDF's owners.
  */
 #include "sdkconfig.h"
 
@@ -15,20 +16,39 @@
 
 #include "esp_attr.h"
 #include "esp_cpu.h"
+#include "esp_private/regi2c_ctrl.h"
 #include "hal/timer_ll.h"
 #include "hal/timer_periph.h"
 #if CONFIG_IDF_TARGET_ESP32
 #include "soc/dport_access.h"
 #include "soc/dport_reg.h"
+#include "soc/sens_reg.h"
 #elif CONFIG_IDF_TARGET_ESP32S3
+#include "esp_private/sar_periph_ctrl.h"
+#include "soc/regi2c_defs.h"
+#include "soc/sens_reg.h"
 #include "soc/syscon_reg.h"
 #include "soc/system_reg.h"
 #else
 #include "soc/hp_sys_clkrst_reg.h"
+#include "soc/lp_adc_reg.h"
+#endif
+#if SOC_LP_PERIPH_SHARE_INTERRUPT
+#include "esp_private/rtc_ctrl.h"
+#include "soc/rtc.h"
+#include "soc/rtc_cntl_reg.h"
+#endif
+#if CONFIG_IDF_TARGET_ESP32P4
+#include "soc/regi2c_cpll.h"
+#define PLL_DIVIDER() REGI2C_READ(I2C_CPLL, I2C_CPLL_OC_DIV_7_0)
+#else
+#include "soc/regi2c_bbpll.h"
+#define PLL_DIVIDER() REGI2C_READ(I2C_BBPLL, I2C_BBPLL_OC_DIV_7_0)
 #endif
 
 #include <inttypes.h>
 #include <stdint.h>
+#include <stdio.h>
 
 static const char *TAG = "duneos/chip_probe";
 
@@ -42,10 +62,12 @@ extern const char duneos_hal_chip_idf_marker __attribute__((weak));
 #define LATENCY_ALARMS 1000u
 #define SPIN_US        400u         /* a handler long enough to be caught half way */
 #define LEAVES         20
+#define PASSES         2            /* the first one holds what is made once */
 #define READS          200
 #define READ_BYTES     4096u
 #define GAP_SLACK_US   10u
 #define STACK          4096u
+#define SETTLE_MS      5u           /* the idle task frees what a task that ended had */
 #define LATER_MS       6000u        /* the services are up, the radio too where there is one */
 
 typedef struct {
@@ -152,10 +174,21 @@ static uint32_t internal_free(void)
     return (uint32_t)m.total_free;
 }
 
-static const char *verdict(bool ok)
+/* The log is a ring that the services fill in seconds: the first pass prints only what fails, and every
+ * failure is counted for the line that ends the last one. */
+static bool s_last_pass;
+static int  s_failed;
+
+static bool to_print(bool ok)
 {
-    return ok ? "ok" : "FAIL";
+    s_failed += !ok;
+    return s_last_pass || !ok;
 }
+
+#define REPORT(good, fmt, ...) do {                                                   \
+        const bool ok_ = (good);                                                      \
+        if (to_print(ok_)) klog_i(TAG, fmt " %s", __VA_ARGS__, ok_ ? "ok" : "FAIL");  \
+    } while (0)
 
 /* ----- one line, one handler ----- */
 
@@ -167,7 +200,7 @@ static void probe_latency(void)
     int rc = src_take(t, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM, &h);
     uint32_t held = free0 - internal_free();
     if (rc) {
-        klog_i(TAG, "one line: rc=%d FAIL", rc);
+        REPORT(false, "one line: rc=%d", rc);
         return;
     }
     src_run(t, FAST_US, true);
@@ -176,9 +209,9 @@ static void probe_latency(void)
     src_run(t, 0, false);
     (void)ll_intr_free(h);
     bool ok = n + 2u >= LATENCY_ALARMS && n <= LATENCY_ALARMS + 1u;
-    klog_i(TAG, "one line: %u alarms of %u, handler after %u..%u ns, mean %u, %u B %s", (unsigned)n, LATENCY_ALARMS,
+    REPORT(ok, "one line: %u alarms of %u, handler after %u..%u ns, mean %u, %u B", (unsigned)n, LATENCY_ALARMS,
            (unsigned)TICKS_TO_NS(low), (unsigned)TICKS_TO_NS(high), (unsigned)TICKS_TO_NS(mean),
-           (unsigned)held, verdict(ok));
+           (unsigned)held);
 }
 
 /* ----- one line, two handlers; and the calls from the other core ----- */
@@ -227,7 +260,7 @@ static void probe_shared(void)
     int rc = src_take(a, flags, &ha);
     if (!rc) rc = src_take(b, flags, &hb);
     if (rc) {
-        klog_i(TAG, "shared: rc=%d FAIL", rc);
+        REPORT(false, "shared: rc=%d", rc);
         return;
     }
     src_run(a, FAST_US, true);
@@ -236,8 +269,8 @@ static void probe_shared(void)
     uint32_t na = counted(a, window);
     uint32_t nb = b->count;
     bool ok = na + 2u >= window / FAST_US && nb + 2u >= window / SLOW_US && a->foreign + b->foreign > 0;
-    klog_i(TAG, "shared: %u and %u alarms, not its own %u and %u times %s", (unsigned)na, (unsigned)nb,
-           (unsigned)a->foreign, (unsigned)b->foreign, verdict(ok));
+    REPORT(ok, "shared: %u and %u alarms, not its own %u and %u times", (unsigned)na, (unsigned)nb,
+           (unsigned)a->foreign, (unsigned)b->foreign);
 
     ok = on_other_core(off, hb);
     duneos_hal_delay_us(SLOW_US);
@@ -248,8 +281,8 @@ static void probe_shared(void)
     bool back = on_other_core(on, hb);
     nb = counted(b, window);
     ok = ok && back && nb + 2u >= window / SLOW_US;
-    klog_i(TAG, "off and on from the other core: the other handler %u alarms, this one %u then %u %s",
-           (unsigned)na, (unsigned)other, (unsigned)nb, verdict(ok));
+    REPORT(ok, "off and on from the other core: the other handler %u alarms, this one %u then %u",
+           (unsigned)na, (unsigned)other, (unsigned)nb);
     src_run(a, 0, false);
     src_run(b, 0, false);
     (void)ll_intr_free(hb);
@@ -298,8 +331,9 @@ static void probe_leave(void)
         t->spin_us = 0;
         src_run(t, 0, false);
     }
-    klog_i(TAG, "free from the other core: %d times, %d inside the handler, %u us at most, %d wrong, %d refused %s",
-           LEAVES, l.caught, (unsigned)l.longest, l.bad, refused, verdict(l.bad == 0 && refused == 0));
+    REPORT(l.bad == 0 && refused == 0,
+           "free from the other core: %d times, %d inside the handler, %u us at most, %d wrong, %d refused",
+           LEAVES, l.caught, (unsigned)l.longest, l.bad, refused);
 }
 
 /* ----- the flash cache off ----- */
@@ -314,7 +348,7 @@ static void probe_flash(void)
     if (!rc) rc = src_take(a, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM, &ha);
     if (!rc) rc = src_take(b, ESP_INTR_FLAG_LEVEL1, &hb);
     if (rc || !buf) {
-        klog_i(TAG, "flash: rc=%d FAIL", rc);
+        REPORT(false, "flash: rc=%d", rc);
         goto out;
     }
     src_run(a, FAST_US, true);
@@ -326,8 +360,8 @@ static void probe_flash(void)
     uint32_t na = a->count, nb = b->count;
     uint32_t ga = a->gap_us / CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ, gb = b->gap_us / CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
     bool ok = rc == 0 && na + 3u >= us / FAST_US;
-    klog_i(TAG, "flash read %u us: in internal RAM %u alarms, longest gap %u us; in flash %u, %u us %s",
-           (unsigned)us, (unsigned)na, (unsigned)ga, (unsigned)nb, (unsigned)gb, verdict(ok));
+    REPORT(ok, "flash read %u us: in internal RAM %u alarms, longest gap %u us; in flash %u, %u us",
+           (unsigned)us, (unsigned)na, (unsigned)ga, (unsigned)nb, (unsigned)gb);
 out:
     src_run(a, 0, false);
     src_run(b, 0, false);
@@ -344,8 +378,170 @@ static void probe_refusals(void)
     int same = src_take(a, ESP_INTR_FLAG_LEVEL1, &hb);
     int edge = src_take(b, ESP_INTR_FLAG_SHARED | ESP_INTR_FLAG_EDGE, &hb);
     int left = ll_intr_free(ha);
-    klog_i(TAG, "refusals: %d, the same source again 0x%x, shared on an edge 0x%x, free %d %s", first, (unsigned)same,
-           (unsigned)edge, left, verdict(!first && same && edge && !left));
+    REPORT(!first && same && edge && !left,
+           "refusals: %d, the same source again 0x%x, shared on an edge 0x%x, free %d", first, (unsigned)same,
+           (unsigned)edge, left);
+}
+
+/* ----- the bus to the analog registers: the divider of the PLL the CPU runs on, read from both cores ----- */
+
+#define BUS_READS 2000
+
+typedef struct {
+    uint8_t  expect;
+    int      wrong;
+    uint32_t us;
+} bus_t;
+
+static void bus_read(void *arg)
+{
+    bus_t *b = arg;
+    int64_t t0 = duneos_hal_monotonic_us();
+    for (int i = 0; i < BUS_READS; i++)
+        b->wrong += PLL_DIVIDER() != b->expect;
+    b->us = (uint32_t)(duneos_hal_monotonic_us() - t0);
+}
+
+static volatile bool s_bus_stop;
+
+static void bus_meanwhile(void *arg)
+{
+    bus_t *b = arg;
+    while (!s_bus_stop)
+        b->wrong += PLL_DIVIDER() != b->expect;
+    b->us = 1;
+    osal_task_delete(NULL);
+}
+
+static void probe_bus(void)
+{
+    bus_t alone = { .expect = PLL_DIVIDER() }, both = alone;
+    static bus_t far;
+    far = alone;
+    bus_read(&alone);
+    s_bus_stop = false;
+    const osal_task_config_t cfg = {
+        .name = "bus_probe", .func = bus_meanwhile, .arg = &far, .stack_size = STACK, .priority = 5,
+        .core_id = 1 - osal_core_id(),
+    };
+    bool two = osal_task_create(&cfg, NULL) == 0;
+    bus_read(&both);
+    s_bus_stop = true;
+    while (two && !*(volatile uint32_t *)&far.us)
+        osal_delay_ms(1);
+    int wrong = alone.wrong + both.wrong + far.wrong;
+    REPORT(two && !wrong, "analog bus: %d reads of 0x%02x, %u ns each, %u with the other core on it, %d wrong", BUS_READS,
+           alone.expect, (unsigned)(alone.us * 1000u / BUS_READS), (unsigned)(both.us * 1000u / BUS_READS),
+           wrong);
+}
+
+/* ----- the RTC block's interrupt ----- */
+
+#if SOC_LP_PERIPH_SHARE_INTERRUPT
+
+#define RTC_ALARMS     20
+#define RTC_TICKS      50u          /* a third of a millisecond of the slow clock */
+#define RTC_WAIT_US    2000u
+
+static volatile bool     s_rtc_armed;
+static volatile uint32_t s_rtc_seen, s_rtc_again;
+
+static void IRAM_ATTR rtc_disarm(void)
+{
+    REG_CLR_BIT(RTC_CNTL_SLP_TIMER1_REG, RTC_CNTL_MAIN_TIMER_ALARM_EN);
+}
+
+/* The ESP32's enable bit stays set (R/W in its reference manual, WO in the ESP32-S3's), and the time stays past
+ * the alarm: the event comes back about two slow clocks after each clear until the alarm is off. The bit may
+ * take one of them to act, hence one more call allowed per alarm. */
+static void IRAM_ATTR on_rtc_alarm(void *arg)
+{
+    (void)arg;
+    if (!s_rtc_armed) {
+        s_rtc_again++;
+        return;
+    }
+    s_rtc_armed = false;
+    rtc_disarm();
+    s_rtc_seen++;
+}
+
+static uint32_t rtc_alarms(void)
+{
+    s_rtc_seen = s_rtc_again = 0;
+    for (int i = 0; i < RTC_ALARMS; i++) {
+        uint64_t at = rtc_time_get() + RTC_TICKS;
+        REG_WRITE(RTC_CNTL_SLP_TIMER0_REG, (uint32_t)at);
+        REG_WRITE(RTC_CNTL_SLP_TIMER1_REG, (uint32_t)(at >> 32));
+        REG_WRITE(RTC_CNTL_INT_CLR_REG, RTC_CNTL_MAIN_TIMER_INT_ENA);
+        s_rtc_armed = true;
+        REG_SET_BIT(RTC_CNTL_SLP_TIMER1_REG, RTC_CNTL_MAIN_TIMER_ALARM_EN);
+        duneos_hal_delay_us(RTC_WAIT_US);
+        rtc_disarm();
+    }
+    return s_rtc_seen;
+}
+
+static void rtc_enable(bool on)
+{
+    LL_RTC_ENTER();
+    if (on)
+        REG_SET_BIT(RTC_CNTL_INT_ENA_REG, RTC_CNTL_MAIN_TIMER_INT_ENA);
+    else
+        REG_CLR_BIT(RTC_CNTL_INT_ENA_REG, RTC_CNTL_MAIN_TIMER_INT_ENA);
+    LL_RTC_EXIT();
+}
+
+static void probe_rtc(void)
+{
+    uint32_t before = REG_READ(RTC_CNTL_INT_ENA_REG);
+    int rc = rtc_isr_register(on_rtc_alarm, NULL, RTC_CNTL_MAIN_TIMER_INT_ENA, RTC_INTR_FLAG_IRAM);
+    rtc_enable(true);
+    uint32_t seen = rtc_alarms(), more = s_rtc_again;
+    int left = rtc_isr_deregister(on_rtc_alarm, NULL);
+    uint32_t after = rtc_alarms();
+    rtc_enable(false);
+    int again = rtc_isr_deregister(on_rtc_alarm, NULL);
+    bool ok = !rc && seen == RTC_ALARMS && more <= RTC_ALARMS && !left && after == 0 && again &&
+              REG_READ(RTC_CNTL_INT_ENA_REG) == before;
+    REPORT(ok, "rtc interrupt: %u alarms of %d, %u calls more, %u once its handler left, enabled %08x before and after",
+           (unsigned)seen, RTC_ALARMS, (unsigned)more, (unsigned)after, (unsigned)before);
+}
+
+#else
+
+static void probe_rtc(void)
+{
+    REPORT(true, "rtc interrupt: %s", "none on this chip");
+}
+
+#endif
+
+/* ----- the chip's temperature, as the PHY reads it ----- */
+
+#if CONFIG_IDF_TARGET_ESP32S3
+static void probe_temperature(void)
+{
+    temperature_sensor_power_acquire();
+    int first = temp_sensor_get_raw_value(NULL);
+    int second = temp_sensor_get_raw_value(NULL);
+    temperature_sensor_power_release();
+    REPORT(first > 0 && first < 90 && second - first < 4 && first - second < 4,
+           "temperature: %d then %d C", first, second);
+}
+#endif
+
+static void analog(const char *when)
+{
+#if CONFIG_IDF_TARGET_ESP32
+    klog_i(TAG, "analog %s: sar power %08x", when, (unsigned)REG_READ(SENS_SAR_MEAS_WAIT2_REG));
+#elif CONFIG_IDF_TARGET_ESP32S3
+    klog_i(TAG, "analog %s: sar power %08x clock %08x bus %08x %08x", when,
+           (unsigned)REG_READ(SENS_SAR_POWER_XPD_SAR_REG), (unsigned)REG_READ(SENS_SAR_PERI_CLK_GATE_CONF_REG),
+           (unsigned)REG_READ(ANA_CONFIG_REG), (unsigned)REG_READ(ANA_CONFIG2_REG));
+#else
+    klog_i(TAG, "analog %s: sar power %08x", when, (unsigned)REG_READ(RTCADC_FORCE_WPD_SAR_REG));
+#endif
 }
 
 /* ----- the gates: the same drivers must have opened the same clocks with either owner ----- */
@@ -375,29 +571,44 @@ static void gates_later(void *arg)
     (void)arg;
     osal_delay_ms(LATER_MS);
     gates("later");
+    analog("later");
     osal_task_delete(NULL);
 }
 
 static void chip_probe_run(void)
 {
-    klog_i(TAG, "backend=%s, esp-idf 6.1.1, core %d", &duneos_hal_chip_idf_marker ? "idf" : "ll", osal_core_id());
     src_open(&s_src[0], 0);
     src_open(&s_src[1], 1);
-    uint32_t free0 = internal_free();
-    for (int i = 0; i < 2; i++) {
-        probe_latency();
-        probe_shared();
-        probe_leave();
-        probe_flash();
-        probe_refusals();
-        uint32_t now = internal_free();
-        klog_i(TAG, "pass %d: %d B of internal RAM not returned%s", i + 1, (int)(free0 - now),
-               i == 0 ? "" : free0 == now ? " ok" : " FAIL");
-        free0 = now;
+    static void (*const steps[])(void) = {
+        probe_latency, probe_shared, probe_leave, probe_flash, probe_refusals, probe_bus, probe_rtc,
+#if CONFIG_IDF_TARGET_ESP32S3
+        probe_temperature,
+#endif
+    };
+    enum { STEPS = sizeof(steps) / sizeof(steps[0]) };
+    for (int i = 0; i < PASSES; i++) {
+        s_last_pass = i == PASSES - 1;
+        if (s_last_pass)
+            klog_i(TAG, "backend=%s, esp-idf 6.1.1, core %d", &duneos_hal_chip_idf_marker ? "idf" : "ll",
+                   osal_core_id());
+        char kept[STEPS * 8 + 1];
+        size_t at = 0;
+        int all = 0;
+        for (int n = 0; n < STEPS; n++) {
+            uint32_t before = internal_free();
+            steps[n]();
+            osal_delay_ms(SETTLE_MS);
+            int held = (int)(before - internal_free());
+            all += held;
+            at += (size_t)snprintf(kept + at, sizeof(kept) - at, " %d", held);
+        }
+        klog_i(TAG, "pass %d: %d wrong so far, %d B of internal RAM not returned%s, by step:%s", i + 1, s_failed, all,
+               !s_last_pass ? "" : all == 0 && s_failed == 0 ? " ok" : " FAIL", kept);
     }
     src_close(&s_src[0]);
     src_close(&s_src[1]);
     gates("at the start");
+    analog("at the start");
     const osal_task_config_t cfg = {
         .name = "chip_probe", .func = gates_later, .stack_size = STACK, .priority = 1, .core_id = OSAL_CORE_ANY,
     };

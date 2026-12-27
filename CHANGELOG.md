@@ -60,6 +60,7 @@ change ([release process](docs/dev/release.md)).
 - lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
 - Small reads from a TCP socket are faster.
 - GPIO, UART, I2C, PWM, ADC, the rotary encoder, infrared, LED strips and sound no longer go through ESP-IDF's drivers.
+- Interrupt lines, clock gates, the analog side and the ESP32-P4's display no longer go through ESP-IDF's code.
 - SPI and the SD card have drivers of our own on the ESP32 and the ESP32-S3: a slow card no longer keeps a core busy, and a write cut half way is sent again.
 - USB on the ESP32-S3 and the ESP32-P4 no longer goes through Espressif's components, and an ESP32-S3 board whose USB start crashes twice in a row comes back once as USB-Serial/JTAG, for `esptool`.
 - Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.

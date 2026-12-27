@@ -54,6 +54,12 @@ esp_err_t __wrap_gpio_config(const pads_config_t *c)
     return ESP_OK;
 }
 
+/* ESP-IDF's one-shot ADC driver, for the pads of the ESP32-P4. */
+esp_err_t __wrap_gpio_config_as_analog(gpio_num_t g)
+{
+    return hal_gpio_analog(g) == 0 ? ESP_OK : ESP_ERR_INVALID_ARG;
+}
+
 esp_err_t __wrap_gpio_set_direction(gpio_num_t g, gpio_mode_t mode)
 {
     ON_PAD(GPIO_IS_VALID_GPIO(g) && (!(mode & GPIO_MODE_DEF_OUTPUT) || GPIO_IS_VALID_OUTPUT_GPIO(g)),

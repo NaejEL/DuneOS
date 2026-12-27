@@ -169,6 +169,40 @@ $(GATES_STAGE): gates_stage/%: $(GPIO_HAL)/%
 test_hal_ll_gates: test_hal_ll_gates.c $(GATES_STAGE) $(wildcard fake_gates/*.h fake_gates/*/*.h) tassert.h
 	$(CC) $(CFLAGS) -Ifake_gates -Igates_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_gates.c -o $@
 
+# The analog side (ll_analog.c) for each chip, and the RTC block's interrupt (ll_rtc_intr.c)
+TESTS += test_hal_ll_analog_s3 test_hal_ll_analog_esp32 test_hal_ll_analog_p4 test_hal_ll_rtc_intr
+ANALOG_STAGE := $(addprefix analog_stage/,ll_analog.c ll_rtc_intr.c ll_intr.h)
+$(ANALOG_STAGE): analog_stage/%: $(GPIO_HAL)/%
+	mkdir -p analog_stage
+	cp $< $@
+test_hal_ll_analog_s3: ANALOG_CHIP := ESP32S3
+test_hal_ll_analog_esp32: ANALOG_CHIP := ESP32
+test_hal_ll_analog_p4: ANALOG_CHIP := ESP32P4
+test_hal_ll_analog_s3 test_hal_ll_analog_esp32 test_hal_ll_analog_p4: test_hal_ll_analog.c $(ANALOG_STAGE) \
+                    $(wildcard fake_analog/*.h fake_analog/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_IDF_TARGET_$(ANALOG_CHIP)=1 -Ifake_analog -Ianalog_stage \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_analog.c -lpthread -o $@
+test_hal_ll_rtc_intr: test_hal_ll_rtc_intr.c $(ANALOG_STAGE) $(wildcard fake_rtcintr/*.h fake_rtcintr/*/*.h fake_intr/*.h fake_intr/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_rtcintr -Ifake_intr -Ianalog_stage -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_hal_ll_rtc_intr.c -lpthread -o $@
+
+# The ESP32-P4's display and its pixel accelerator (hal_dsi_display.c, ll_ppa.c). The DMA's addresses are 32 bits.
+TESTS += test_hal_ll_dsi
+DSI_STAGE := $(addprefix dsi_stage/,hal_dsi_display.c ll_ppa.c ll_ppa.h ll_ppa_fit.h ll_dma2d.h ll_dsi_timing.h)
+$(DSI_STAGE): dsi_stage/%: $(ROOT)/arch/riscv32/hal/%
+	mkdir -p dsi_stage
+	cp $< $@
+test_hal_ll_dsi: test_hal_ll_dsi.c $(DSI_STAGE) $(wildcard fake_dsi/*.h fake_dsi/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -no-pie -fno-pie -Ifake_dsi -Idsi_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_dsi.c -o $@
+
+# The ESP32-P4's own supply outputs (ll_ldo.c)
+TESTS += test_hal_ll_ldo
+ldo_stage/ll_ldo.c: $(ROOT)/arch/riscv32/hal/ll_ldo.c
+	mkdir -p ldo_stage
+	cp $< $@
+test_hal_ll_ldo: test_hal_ll_ldo.c ldo_stage/ll_ldo.c $(wildcard fake_ldo/*.h fake_ldo/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_ldo -Ildo_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_ldo.c -o $@
+
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
 LEDSTRIP_SRC := $(ROOT)/lib/ledstrip/ledstrip_core.c

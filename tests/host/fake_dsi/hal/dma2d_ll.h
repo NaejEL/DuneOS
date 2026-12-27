@@ -1,0 +1,57 @@
+#pragma once
+#include "hal/dma2d_types.h"
+#define DMA2D_LL_GET_HW(i) 0
+#define DMA2D_LL_DESC_ALIGNMENT 8
+#define DMA2D_LL_MEM_LP_MODE_SHUT_DOWN 0
+#define DMA2D_LL_RX_CHANNEL_SUPPORT_CSC_MASK 1
+#define DMA2D_LL_EVENT_RX_DESC_ERROR (1 << 3)
+#define DMA2D_LL_EVENT_RX_ERR_EOF    (1 << 2)
+#define DMA2D_LL_EVENT_RX_SUC_EOF    (1 << 1)
+extern uintptr_t g_from_desc, g_to_desc;
+extern uint32_t g_2d_events, g_2d_intr;
+extern bool g_2d_stuck;
+extern int g_2d_resets, g_2d_started;
+#define dma2d_ll_enable_bus_clock(i, on)          fake_gate("2d dma", on)
+#define dma2d_ll_tx_set_desc_addr(d, c, a)        (g_to_desc = (a))
+#define dma2d_ll_rx_set_desc_addr(d, c, a)        (g_from_desc = (a))
+#define dma2d_ll_rx_get_interrupt_status(d, c)    (g_2d_events)
+#define dma2d_ll_rx_clear_interrupt_status(d, c, m) (g_2d_events &= ~(m))
+#define dma2d_ll_rx_enable_interrupt(d, c, m, on) (g_2d_intr = (on) ? (g_2d_intr | (m)) : (g_2d_intr & ~(m)))
+#define dma2d_ll_tx_is_reset_avail(d, c)          (!g_2d_stuck)
+#define dma2d_ll_rx_is_reset_avail(d, c)          (!g_2d_stuck)
+#define dma2d_ll_rx_reset_channel(d, c)           (g_2d_resets++)
+#define dma2d_ll_tx_start(d, c)                   (g_2d_started |= 1)
+#define dma2d_ll_rx_start(d, c)                   (g_2d_started |= 2)
+#define dma2d_ll_tx_set_dscr_port_block_size(d, c, w, h) ((void)(w), (void)(h))
+#define dma2d_ll_reset_register(i)                ((void)0)
+#define dma2d_ll_mem_power_by_pmu(d)              ((void)0)
+#define dma2d_ll_mem_set_low_power_mode(d, m)     ((void)0)
+#define dma2d_ll_hw_enable(d, on)                 ((void)0)
+#define dma2d_ll_tx_stop(d, c)                    ((void)(c))
+#define dma2d_ll_tx_abort(d, c, on)               ((void)0)
+#define dma2d_ll_tx_reset_channel(d, c)           ((void)0)
+#define dma2d_ll_rx_stop(d, c)                    ((void)(c))
+#define dma2d_ll_rx_abort(d, c, on)               ((void)0)
+#define dma2d_ll_tx_connect_to_periph(d, c, e, p) ((void)(c), (void)(e), (void)(p))
+#define dma2d_ll_rx_connect_to_periph(d, c, e, p) ((void)(c), (void)(e), (void)(p))
+#define dma2d_ll_tx_enable_dscr_port(d, c, on)    ((void)(on))
+#define dma2d_ll_rx_enable_dscr_port(d, c, on)    ((void)(on))
+#define dma2d_ll_tx_enable_reorder(...)           ((void)0)
+#define dma2d_ll_tx_enable_owner_check(...)       ((void)0)
+#define dma2d_ll_tx_enable_auto_write_back(...)   ((void)0)
+#define dma2d_ll_tx_enable_eof_mode(...)          ((void)0)
+#define dma2d_ll_tx_enable_page_bound_wrap(...)   ((void)0)
+#define dma2d_ll_tx_configure_color_space_conv(...) ((void)0)
+#define dma2d_ll_tx_enable_descriptor_burst(...)  ((void)0)
+#define dma2d_ll_tx_set_data_burst_length(...)    ((void)0)
+#define dma2d_ll_tx_set_macro_block_size(...)     ((void)0)
+#define dma2d_ll_tx_enable_interrupt(...)         ((void)0)
+#define dma2d_ll_tx_clear_interrupt_status(...)   ((void)0)
+#define dma2d_ll_rx_enable_reorder(...)           ((void)0)
+#define dma2d_ll_rx_enable_owner_check(...)       ((void)0)
+#define dma2d_ll_rx_set_auto_return_owner(...)    ((void)0)
+#define dma2d_ll_rx_enable_page_bound_wrap(...)   ((void)0)
+#define dma2d_ll_rx_configure_color_space_conv(...) ((void)0)
+#define dma2d_ll_rx_enable_descriptor_burst(...)  ((void)0)
+#define dma2d_ll_rx_set_data_burst_length(...)    ((void)0)
+#define dma2d_ll_rx_set_macro_block_size(...)     ((void)0)
