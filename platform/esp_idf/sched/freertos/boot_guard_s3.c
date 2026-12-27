@@ -53,6 +53,9 @@ void boot_guard_first_lines(void)
 {
     const uint32_t tried = (s_first_lines & 0xFFFF0000u) == FIRST_LINES ? s_first_lines & 0xFFFFu : 0u;
     s_first_lines = FIRST_LINES | (tried + 1u);
+    /* The transceiver goes back to the USB serial/JTAG port, which answers the PC without any code. A warm reset leaves
+     * it with the OTG port, where nothing would answer until the kernel's USB driver starts. */
+    REG_CLR_BIT(RTC_CNTL_USB_CONF_REG, RTC_CNTL_SW_HW_USB_PHY_SEL | RTC_CNTL_SW_USB_PHY_SEL);
     if (tried >= BOOT_GUARD_MAX) {
         s_first_lines = 0u;
         go_to_download();

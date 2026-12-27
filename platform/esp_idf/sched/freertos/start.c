@@ -1,5 +1,5 @@
 /*
- * start.c — from chip_start_s3.c, which leaves with .bss, the caches and the clocks ready, to the first task.
+ * start.c — from chip_start_s3.c, or ESP-IDF's cpu_start.c in its place, which leaves with .bss, the caches and the clocks ready, to the first task.
  * ESP-IDF collects its start functions with the linker, 45 in all, and runs those of the image by number. Here are the
  * ones this image needs, by name and in order.
  */
@@ -127,7 +127,8 @@ static volatile bool s_core1_go;
 /* Core 0. The other one waits below, without reading the flash. */
 void start_cpu0(void)
 {
-#if CONFIG_SPIRAM
+#if !DUNEOS_OWN_CHIP_START
+    boot_guard_first_lines();
     rtos_vectors_start();
 #endif
     heap_caps_init();
@@ -145,7 +146,7 @@ void start_cpu0(void)
     extern void __libc_init_array(void);
     __libc_init_array();         /* reads the reset cause, for the next line */
     boot_guard_start();
-#if CONFIG_SPIRAM
+#if !DUNEOS_OWN_CHIP_START
     startup_resume_other_cores();      /* ESP-IDF's cpu_start.c holds core 1 until then */
 #endif
 
@@ -169,7 +170,7 @@ void IRAM_ATTR start_cpu_other_cores(void)
 {
     while (!s_core1_go || port_xSchedulerRunning[0] == 0u) {
     }
-#if CONFIG_SPIRAM
+#if !DUNEOS_OWN_CHIP_START
     rtos_vectors_start();
 #endif
     core_interrupts();

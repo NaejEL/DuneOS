@@ -67,6 +67,13 @@ idf_component_register(
 idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
 
 target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_CHAIN)
+# The first C code of the chip: DuneOS's, or ESP-IDF's with external RAM, and to compare the two on a board, with
+# DUNEOS_IDF_CHIP_START in the environment of the configure.
+if(CONFIG_SPIRAM OR DEFINED ENV{DUNEOS_IDF_CHIP_START})
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_OWN_CHIP_START=0)
+else()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_OWN_CHIP_START=1)
+endif()
 # DUNEOS_SCHED_TRIAL_FAULT=1 or 2 in the environment of the configure: the image loses its scheduler on purpose, to see
 # the chip come back (boot_guard_s3.c). `dbt release` never builds this variant.
 if(DEFINED ENV{DUNEOS_SCHED_TRIAL_FAULT})

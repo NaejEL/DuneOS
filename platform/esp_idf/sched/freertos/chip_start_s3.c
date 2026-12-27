@@ -4,11 +4,11 @@
  * the bootloader's speed and the RTC watchdog running. The two caches are set up as Kconfig says; the clocks, the
  * flash's timing and the memory map are still ESP-IDF's functions, in the order it calls them.
  *
- * With external RAM the image keeps ESP-IDF's file, which tunes that memory's timing first.
+ * With external RAM the image keeps ESP-IDF's file, which tunes that memory's timing first (CMakeLists.txt).
  */
 #include "sdkconfig.h"
 
-#if !CONFIG_SPIRAM
+#if DUNEOS_OWN_CHIP_START
 
 #include "rtos_internal.h"
 
