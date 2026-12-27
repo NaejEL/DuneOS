@@ -1,6 +1,6 @@
 # The log of the boot before this one, on the boards that keep it: ESP32-S3 and ESP32, not the
-# Guition. Reboots the board twice. That log is read first after each reboot: this boot's lines, about 500
-# bytes for each command, take its place in the same 7680-byte ring.
+# Guition. Reboots the board twice. This boot's lines take the place of that log in the same 7680-byte ring: it is
+# read first after the first reboot, and after eight commands after the second.
 #   python3 tools/dbt.py shell script tests/board/linux-05c-pstore.yaml --usb 3-2 --log run.log
 description: dmesg shows this boot only; the previous one, and only it, is in /sys/fs/pstore.
 steps:
@@ -29,6 +29,30 @@ steps:
     command: echo linux-05c-second > /dev/kmsg
     status: 0
   - kind: reboot
+  - kind: run
+    command: ls /
+    status: 0
+  - kind: run
+    command: ls /
+    status: 0
+  - kind: run
+    command: ls /
+    status: 0
+  - kind: run
+    command: ls /
+    status: 0
+  - kind: run
+    command: ls /
+    status: 0
+  - kind: run
+    command: ls /
+    status: 0
+  - kind: run
+    command: ls /
+    status: 0
+  - kind: run
+    command: ls /
+    status: 0
   - kind: run
     command: cat /sys/fs/pstore/console-ramoops-0
     status: 0

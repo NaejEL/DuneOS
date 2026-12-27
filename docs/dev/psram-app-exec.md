@@ -73,8 +73,8 @@ With `CONFIG_DUNEOS_PSRAM_APP_EXEC=y` (`loader.c`, `exec_psram_place()`):
 - `exec_pool_stats` reports size 0 and used = bytes of app code currently live in PSRAM, so
   `/proc/meminfo` reports `ExecPoolSize: 0 kB`. `duneos_meminfo_t` and the ABI are unchanged.
 
-Every successful load logs one line, in either placement, the single source for
-placement and duration:
+After `echo 1 > /sys/module/supervisor/parameters/log_launches`, every successful load logs one
+line, in either placement, the single source for placement and duration:
 
 ```text
 exec: '<name>' <n> B at 0x<hex> (<iram|psram>) load <n> us
@@ -186,7 +186,7 @@ PSRAM placement is selectable but untested.
 ## Crash diagnostics
 
 A backtrace PC in `0x42xxxxxx` is ambiguous: the kernel's own flash code is on IBUS too. Tell
-them apart with the loader's log: each launch prints `exec: '<name>' … at 0x42xxxxxx (psram)`,
+them apart with the loader's log: switch it on as above and start the app again; each launch prints `exec: '<name>' … at 0x42xxxxxx (psram)`,
 and the app's range is `[at, at + n B)`. A PC inside that range is app code (the app's ELF
 symbols apply, relative to `at`); outside it the address is the kernel's, resolved against
 `build/duneos.elf` as usual. An `InstrFetchProhibited` with the PC in an app's range right
