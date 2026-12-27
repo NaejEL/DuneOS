@@ -73,14 +73,14 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 **lwIP** — decided 2026-12-17 (owner, option A of `specs/SPEC-net-lwip-01-stack-decision.md`, ADR 013 addendum): ESP-IDF's lwIP on ESP-IDF targets behind a narrow seam; upstream lwIP vendored when the first non-ESP-IDF target arrives.
 
 - [x] **The decision and the seam it needs under every option** (P1-P5), delivered on host and build gates with S3: the ADR 013 addendum (options, the retained one, the trigger, the options record) [detail](../roadmap-archive.md#r-029)
-- [ ] NET-ETH-01 (P6): plain-ESP32 Ethernet off `esp_netif` onto a kernel-owned `struct netif`. A separate slice, with its own board run on the kincony-A16.
+- [x] NET-ETH-01 (P6): plain-ESP32 Ethernet off `esp_netif` onto a kernel-owned `struct netif`: done by NET-CORE-02b (Phase 34).
 - [ ] **Moved to the first non-ESP-IDF phase (Phase 29 or the host simulator)**: the `third_party/lwip` git submodule (the 2.2.x line matching ESP-IDF's base, DuneOS's `sys_arch` on the OSAL (already in use on the ESP-IDF targets), the options record as its configuration), and `tools/dbt/toolchain/esp_idf.py` linking it explicitly instead of the `lwip` component.
 
 **Network HAL (split per medium, ADR 013)**:
 
 - [x] **`kernel/duneos_kernel/include/duneos/hal_wifi.h`**: pure C interface — `hal_wifi_init/scan/connect_sta/disconnect/start_ap/get_rssi/set_event_cb` + `hal_wifi_tx_packet` + an RX callback. _(detail: the spec's "Roadmap record")_
 - [x] **`kernel/duneos_kernel/include/duneos/hal_eth.h`**: MAC control — `hal_eth_init/tx/set_rx_cb/get_stats`. **Exists**, implemented in `arch/xtensa_esp32/hal/hal_eth.c` by the kincony-A16 board work — see the RMII bullet below, which already said so. Its backend is still `esp_netif` + esp_eth; **what remains in this phase is the rewrite onto vendored lwIP + `struct netif`, not the header.**
-- [x] **`kernel/duneos_kernel/include/duneos/hal_phy.h`**: MDIO abstraction — `hal_phy_read/write/get_link`. [detail](../roadmap-archive.md#r-030)
+- [x] **`kernel/duneos_kernel/include/duneos/eth_phy.h`** (was `hal_phy.h`): the PHY behind MDIO, portable. [detail](../roadmap-archive.md#r-030)
 - [x] **`arch/xtensa_esp32s3/hal/hal_wifi.c`**: wraps esp_wifi + esp_event as the ESP-IDF backend. **N1 (2026-12): landed with the header above, dead-but-compiled.**
 
 **Link-layer drivers**:
@@ -108,7 +108,7 @@ Prepare the network stack before facing the WiFi decoupling. **API frozen by ADR
 **RMII Ethernet** (optional, depends on the availability of a target board):
 
 - [x] **ESP32 MAC (not the S3)**: the **kincony-A16** reference board delivered (`feature/kincony-a16`). [detail](../roadmap-archive.md#r-034)
-- [ ] **Gap: `duneos_netif_wait_ip()` does not cover Ethernet.** The current implementation (`drv_wifi.c`) only listens to the WiFi event group; an `IP_EVENT_ETH_GOT_IP` does not wake the waiters. An app blocking on "network up" through that API therefore does not see the eth (workaround: query `/dev/eth0` / `duneos_eth_get_info`). The clean fix is the `wait_ip` reimplementation on top of the `struct netif` flags above; in the interim, have `hal_eth.c`'s `IP_EVENT` handler signal the same event group.
+- [x] **`duneos_netif_wait_ip()` covers Ethernet**: the registry answers it for every link.
 
 ---
 
@@ -234,7 +234,7 @@ Specified, in order:
 - [~] **NET-SVC-01** — the access point, interface addressing and DHCP as Linux services over the netdev layer: `hostapd` (`/etc/hostapd/hostapd.conf`), `ifup`/`ifdown`/`networking` (`/etc/network/interfaces`), `dnsmasq`, `hostapd_cli`, `wget`, the AP security request (ABI 21), `httpd_listen_on`, the Settings AP row; STA, AP, STA+AP are configuration. Host and build gates delivered, board runs open (§6) (spec).
 - [ ] **Per-path / group permission model for `/data` secrets** — `/data/hostapd/hostapd.conf` and `/data/wifi/known.yaml` are readable by every app with `FS_READ` (ADR 046/047, `fs_perm.c` decides per bit, not per path); a per-path or group rule would close it. Follow-up of NET-SVC-01.
 - [~] **NET-CORE-02a** — one TCP/IP start for every link, `CONFIG_DUNEOS_NET` (the network layer and sockets on any link), the `eth0` link unit on the host, `SIOCETHTOOL`, `ifconfig` on the Linux faces, `/dev/eth0` deprecated (**ABI 17**, [ADR 079](../../docs/adr/079-network-interfaces-netdev-layer.md) addendum of 2026-12-22, spec); board runs open (§6 "Pending board runs").
-- [ ] **NET-CORE-02b** — `hal_eth` on the registry through 02a's seam, `eth_netif.c` linked into the kincony image, the `ifconfig` fallback removed; needs the kincony-A16 on the bench ([spec](../../specs/SPEC-net-core-02-ethernet-on-netdev.md)).
+- [~] **NET-CORE-02b** — `eth0` on the registry, then DuneOS's own driver under it: `hal_eth.c` on `emac_ll.h`, the portable `eth_phy.c`, no `esp_eth` ([ADR 085](../../docs/adr/085-hardware-layer-on-ll-headers.md), addendum of 2026-12-26); runs on the board since 2026-12-26, cable and WiFi-beside runs open.
 - [ ] **ETH-DEV-REMOVAL** — `/dev/eth0`, `ETH_GET_*` and `duneos_eth_get_info` go in the first release after NET-CORE-02b, with an ABI bump.
 
 To specify, roughly in this order:

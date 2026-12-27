@@ -15,7 +15,7 @@
 
 typedef struct {
     int      init_rc, start_rc;
-    int      init_calls, start_calls;
+    int      init_calls, start_calls, stop_calls;
     int      tx_calls, tx_rc;
     size_t   tx_bytes;
     uint8_t  tx_last[64];
@@ -23,7 +23,6 @@ typedef struct {
     bool     up;
     uint32_t speed;
     bool     full;
-    uint32_t ip, gw, mask;
     duneos_hal_eth_link_cb_t link_cb;
     duneos_hal_eth_rx_cb_t   rx_cb;
     /* A test sets this hook to observe the moment duneos_hal_eth_init() runs. */
@@ -35,3 +34,4 @@ extern hal_eth_fake_t hal_eth_fake;
 void hal_eth_fake_reset(void);
 void hal_eth_fake_link(bool up, uint32_t speed, bool full);
 void hal_eth_fake_rx(const uint8_t *frame, size_t len);
+void hal_eth_fake_rx_split(const uint8_t *head, size_t head_len, const uint8_t *tail, size_t tail_len);

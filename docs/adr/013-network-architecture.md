@@ -325,4 +325,4 @@ lwIP's operating system layer is DuneOS's own: `drivers/net/lwip_sys_arch.c` and
 - A mailbox is an osal queue of pointers, a mutex an osal mutex, the TCP/IP thread an osal task with the stack and the priority lwIP's options give and no core of its own, as before.
 - lwIP embeds a semaphore in its structures and passes its address. The type is therefore the OSAL's caller-owned semaphore, and `osal.h` now says that its handle is its address.
 - The semaphore each task waits on in a socket call is `osal_task_sem()`, freed with the task. The WiFi driver uses the same one: a task is in one call or the other, and both wait without a limit for exactly one signal, so none is left behind.
-- The short protected sections stay a mutex: lwIP signals a semaphore inside one of them.
+- The short protected sections are a critical section, where ESP-IDF's port takes a mutex: each socket call has several, and none of those that run waits or signals (the one that would wakes lwIP's own `select()`, which nothing calls).
