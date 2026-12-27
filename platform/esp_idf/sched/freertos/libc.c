@@ -1,11 +1,14 @@
 /*
- * libc_locks.c — the locks of the C library and of the ESP-IDF code that borrows them (sys/lock.h), on the scheduler's
- * mutexes. A lock is made at its first use when nobody initialised it. Before the first task they do nothing.
+ * libc.c — what the C library asks of a system: its locks, which ESP-IDF code borrows too (sys/lock.h), on the scheduler's
+ * mutexes, and its sleep. A lock is made at its first use when nobody initialised it; before the first task, none is taken.
  */
 #include "rtos_internal.h"
 
 #include <stdlib.h>
 #include <sys/lock.h>
+#include <unistd.h>
+
+#include "esp_rom_sys.h"
 
 /* The one static lock PicoLibc wants; its storage is esp_libc's. */
 extern struct __lock __lock___libc_recursive_mutex;
@@ -97,4 +100,14 @@ void __wrap___retarget_lock_release_recursive(_LOCK_T l)     { give(&l); }
 void __wrap_esp_libc_locks_init(void)
 {
     dsched_mutex_init((dsched_mutex_t *)&__lock___libc_recursive_mutex, true);
+}
+
+int __wrap_usleep(useconds_t us)
+{
+    if (rtos_before_tasks() || !xPortCanYield()) {
+        esp_rom_delay_us(us);
+    } else {
+        dsched_sleep_us(us);
+    }
+    return 0;
 }
