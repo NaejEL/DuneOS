@@ -321,3 +321,8 @@ test_hal_ll_intr_s3
 test_hal_ll_intr_esp32
 test_hal_ll_intr_p4
 test_hal_ll_gates
+test_hal_ll_analog_s3
+test_hal_ll_analog_esp32
+test_hal_ll_analog_p4
+test_hal_ll_rtc_intr
+analog_stage/

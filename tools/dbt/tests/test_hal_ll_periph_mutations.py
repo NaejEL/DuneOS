@@ -28,6 +28,12 @@ SUITES = {
 }
 SUITES["gates"] = ([HAL + "ll_gates.c", HAL + "ll_gates.h"], "test_hal_ll_gates.c", [],
                    ["tests/host/fake_gates", KERNEL + "include"], [])
+SUITES["analog"] = ([HAL + "ll_analog.c"], "test_hal_ll_analog.c", [],
+                    ["tests/host/fake_analog", KERNEL + "include"], ["-DCONFIG_IDF_TARGET_ESP32S3=1", "-pthread"])
+SUITES["analog-esp32"] = (*SUITES["analog"][:4], ["-DCONFIG_IDF_TARGET_ESP32=1", "-pthread"])
+SUITES["analog-p4"] = (*SUITES["analog"][:4], ["-DCONFIG_IDF_TARGET_ESP32P4=1", "-pthread"])
+SUITES["rtc-intr"] = ([HAL + "ll_rtc_intr.c", HAL + "ll_intr.h"], "test_hal_ll_rtc_intr.c", [],
+                      ["tests/host/fake_rtcintr", "tests/host/fake_intr", KERNEL + "include"], ["-pthread"])
 SUITES["intr-p4"] = (*SUITES["intr"][:4], SUITES["intr"][4][1:])
 SUITES["rmt-esp32"] = (*SUITES["rmt"][:4], ["-DFAKE_ESP32"])
 
@@ -77,6 +83,25 @@ MUTATIONS = [
     ("a calibration closes the WiFi's clock", "gates", "ll_gates.c",
      "    if (first_in(PERIPH_WIFI_MODULE))\n        periph_ll_wifi_module_enable_clk_clear_rst();\n    if (first_in(PERIPH_BT", "    periph_ll_wifi_module_enable_clk_clear_rst();\n    if (first_in(PERIPH_BT"),
     ("the lock is given back too early", "gates", "ll_gates.c", "    ll_gates_enter();\n    return s_users[block];", "    ll_gates_enter();\n    ll_gates_exit();\n    return s_users[block];"),
+    ("a transfer on the bus with its clock off", "analog-p4", "ll_analog.c", "    ANALOG_CLOCK_ENABLE();\n", ""),
+    ("the bus is given back before the transfer", "analog", "ll_analog.c",
+     "    bus_take();\n    uint8_t value = _regi2c_impl_read(block, host, reg);", "    bus_take();\n    bus_give();\n    uint8_t value = _regi2c_impl_read(block, host, reg);"),
+    ("the last user leaves the SAR on", "analog", "ll_analog.c", "if (--s_sar_users == 0)", "if (--s_sar_users > 200)"),
+    ("a wake-up forgets who had the SAR", "analog", "ll_analog.c", "s_sar_users ? SAR_CTRL_LL_POWER_ON : SAR_POWER_START", "SAR_POWER_START"),
+    ("the ESP32's SAR starts off", "analog-esp32", "ll_analog.c", "#define SAR_POWER_START SAR_CTRL_LL_POWER_ON", "#define SAR_POWER_START SAR_CTRL_LL_POWER_FSM"),
+    ("the ESP32's radio does not wait for ADC2", "analog-esp32", "ll_analog.c",
+     "    while (__wrap_adc_lock_try_acquire(ADC_UNIT_2) != ESP_OK)\n        osal_delay_ms(UNIT_WAIT_MS);\n", "    (void)UNIT_WAIT_MS;\n"),
+    ("one lock for the two ADC units", "analog", "ll_analog.c", "__atomic_test_and_set(&s_unit_taken[unit]", "__atomic_test_and_set(&s_unit_taken[0 * unit]"),
+    ("the offset codes are measured at each open", "analog", "ll_analog.c", "    if (s_offset[unit][atten])\n        return;\n", ""),
+    ("both units share a channel's offset", "analog-p4", "ll_analog.c", "        s_channel_offset[unit][channel][atten] =\n", "        s_channel_offset[0][channel][atten] =\n"),
+    ("the temperature is read before it settles", "analog", "ll_analog.c", "    if (on_us < TSENS_SETTLE_US)\n", "    if (on_us > UINT32_MAX)\n"),
+    ("a handler is freed while it runs", "rtc-intr", "ll_rtc_intr.c", "bool busy = u && u == s_running;", "bool busy = false;"),
+    ("an event is cleared before its handler", "rtc-intr", "ll_rtc_intr.c",
+     "    uint32_t status = REG_READ(RTC_CNTL_INT_ST_REG);\n", "    uint32_t status = REG_READ(RTC_CNTL_INT_ST_REG);\n    REG_WRITE(RTC_CNTL_INT_CLR_REG, status);\n"),
+    ("a flash write cuts every event", "rtc-intr", "ll_rtc_intr.c", "REG_READ(RTC_CNTL_INT_ENA_REG) & s_keep", "0"),
+    ("the other core cuts the events", "rtc-intr", "ll_rtc_intr.c",
+     "        return;\n    s_cut |=", "        (void)0;\n    s_cut |="),
+    ("the block comes up with what was pending", "rtc-intr", "ll_rtc_intr.c", "    REG_WRITE(RTC_CNTL_INT_CLR_REG, UINT32_MAX);\n", ""),
     ("mono recording takes the right slot", "i2s", "hal_i2s.c", "&from[SLOTS * i]", "&from[SLOTS * i + 1u]"),
 ]
 

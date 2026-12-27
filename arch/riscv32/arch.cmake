@@ -73,18 +73,22 @@ if(CONFIG_DUNEOS_DRV_SPI)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_spi.c")
 endif()
 
-# HAL-LL-01: ll_intr.c owns the CPUs' interrupt lines and ll_gates.c the peripherals' clock and reset gates, for
-# DuneOS's drivers and for the ESP-IDF code still in the image, whose names the link sends to them. The second
-# list of each has no caller: those names are sent to a __wrap_ nobody defines, so a new caller is a link error
+# HAL-LL-01: ll_intr.c owns the CPUs' interrupt lines, ll_gates.c the peripherals' clock and reset gates,
+# ll_analog.c the analog bus, the SAR's power and the ADC units, ll_rtc_intr.c the RTC block's interrupt, for
+# DuneOS's drivers and for the ESP-IDF code still in the image, whose names the link sends to them
+# (ll_names.cmake). A name with no caller is sent to a __wrap_ nobody defines, so a new caller is a link error
 # and not a second owner. Comparison builds, never a
-# shipped image: DUNEOS_HAL_CHIP_BACKEND=idf in the environment of the configure keeps ESP-IDF's two owners,
+# shipped image: DUNEOS_HAL_CHIP_BACKEND=idf in the environment of the configure keeps ESP-IDF's owners,
 # DUNEOS_HAL_CHIP_PROBE=1 adds hal_chip_probe.c. Recorded in the cache and warned about as the others.
+include("${_DUNEOS_PORTABLE_HAL}/ll_names.cmake")
 if("$ENV{DUNEOS_HAL_CHIP_BACKEND}" STREQUAL "idf")
     set(_hal_chip_idf ON)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/ll_chip_idf.c")
 else()
     set(_hal_chip_idf OFF)
-    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/ll_intr.c" "${_DUNEOS_PORTABLE_HAL}/ll_gates.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/ll_intr.c" "${_DUNEOS_PORTABLE_HAL}/ll_gates.c"
+         "${_DUNEOS_PORTABLE_HAL}/ll_analog.c" "${_DUNEOS_PORTABLE_HAL}/ll_rtc_intr.c")
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_ANALOG_NAMES} ${LL_RTC_INTR_NAMES})
     list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_intr_alloc esp_intr_alloc_intrstatus esp_intr_alloc_info esp_intr_free
          esp_intr_enable esp_intr_disable esp_intr_get_cpu esp_intr_noniram_disable esp_intr_noniram_enable
          esp_intr_enable_source esp_intr_disable_source esp_intr_dump)
@@ -211,12 +215,7 @@ else()
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_gpio.c" "${_DUNEOS_PORTABLE_HAL}/hal_gpio_names.c")
     # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
     # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
-    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
-    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_config gpio_set_direction gpio_input_enable gpio_output_disable gpio_set_level gpio_get_level
-         gpio_pullup_en gpio_pullup_dis gpio_pulldown_en gpio_pulldown_dis gpio_set_intr_type gpio_intr_enable
-         gpio_intr_disable gpio_func_sel gpio_iomux_input gpio_iomux_output gpio_matrix_input gpio_matrix_output
-         gpio_reset_pin rtc_gpio_is_valid_gpio rtc_io_number_get gpio_hold_en gpio_hold_dis gpio_sleep_sel_en gpio_sleep_sel_dis
-         gpio_sleep_set_direction gpio_sleep_set_pull_mode gpio_set_drive_capability)
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_GPIO_NAMES})
 endif()
 if(_hal_gpio_probe)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/hal_gpio_probe.c")
@@ -249,6 +248,11 @@ endif()
 set(DUNEOS_HAL_COMPARE_BUILT "${_hal_cmp}" CACHE INTERNAL "HAL comparison options of the last configure")
 if(_hal_i2c_idf OR _hal_i2c_probe OR _hal_pwm_probe)
     message(WARNING "DUNEOS_HAL: this is a comparison build, not a shipped image")
+endif()
+
+# No ESP-IDF driver of a comparison build in the image: the rest of the GPIO library's names are traps.
+if(NOT (_hal_gpio_idf OR _hal_periph_idf OR _hal_uart_idf OR _hal_i2c_idf))
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS ${LL_GPIO_TRAPS})
 endif()
 
 if(CONFIG_DUNEOS_DRV_I2C)
@@ -301,6 +305,8 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc_idf.c
     esp_timer           # hal_time.c
+    esp_hal_regi2c      # ll_analog.c:18 (esp_private/regi2c_ctrl.h)
+    efuse               # ll_analog.c (esp_efuse_rtc_calib.h)
     esp_hal_timg        # hal_chip_probe.c:18 (hal/timer_ll.h)
     esp_hal_ledc        # hal_pwm.c:15 (hal/ledc_ll.h)
     esp_hal_i2s         # hal_i2s.c (hal/i2s_ll.h, hal/i2s_periph.h)

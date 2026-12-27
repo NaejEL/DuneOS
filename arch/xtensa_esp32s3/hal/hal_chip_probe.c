@@ -1,7 +1,8 @@
 /*
- * Comparison probe of the interrupt lines and of the clock gates (chosen at configure time, see arch.cmake):
- * never in a shipped image. The two general timers of timer group 0, which nothing else uses, are the sources; no pad is
- * touched. The same file measures ll_intr.c with ll_gates.c, and ESP-IDF's two owners.
+ * Comparison probe of the interrupt lines, the clock gates, the analog bus and the RTC block's interrupt
+ * (chosen at configure time, see arch.cmake): never in a shipped image. The two general timers of timer group
+ * 0 and the RTC's alarm, which nothing else uses, are the sources; no pad is touched. The same file measures
+ * ll_intr.c, ll_gates.c, ll_analog.c and ll_rtc_intr.c, and ESP-IDF's owners.
  */
 #include "sdkconfig.h"
 
@@ -15,16 +16,34 @@
 
 #include "esp_attr.h"
 #include "esp_cpu.h"
+#include "esp_private/regi2c_ctrl.h"
 #include "hal/timer_ll.h"
 #include "hal/timer_periph.h"
 #if CONFIG_IDF_TARGET_ESP32
 #include "soc/dport_access.h"
 #include "soc/dport_reg.h"
+#include "soc/sens_reg.h"
 #elif CONFIG_IDF_TARGET_ESP32S3
+#include "esp_private/sar_periph_ctrl.h"
+#include "soc/regi2c_defs.h"
+#include "soc/sens_reg.h"
 #include "soc/syscon_reg.h"
 #include "soc/system_reg.h"
 #else
 #include "soc/hp_sys_clkrst_reg.h"
+#include "soc/lp_adc_reg.h"
+#endif
+#if SOC_LP_PERIPH_SHARE_INTERRUPT
+#include "esp_private/rtc_ctrl.h"
+#include "soc/rtc.h"
+#include "soc/rtc_cntl_reg.h"
+#endif
+#if CONFIG_IDF_TARGET_ESP32P4
+#include "soc/regi2c_cpll.h"
+#define PLL_DIVIDER() REGI2C_READ(I2C_CPLL, I2C_CPLL_OC_DIV_7_0)
+#else
+#include "soc/regi2c_bbpll.h"
+#define PLL_DIVIDER() REGI2C_READ(I2C_BBPLL, I2C_BBPLL_OC_DIV_7_0)
 #endif
 
 #include <inttypes.h>
@@ -348,6 +367,148 @@ static void probe_refusals(void)
            (unsigned)edge, left, verdict(!first && same && edge && !left));
 }
 
+/* ----- the bus to the analog registers: the divider of the PLL the CPU runs on, read from both cores ----- */
+
+#define BUS_READS 2000
+
+typedef struct {
+    uint8_t  expect;
+    int      wrong;
+    uint32_t us;
+} bus_t;
+
+static void bus_read(void *arg)
+{
+    bus_t *b = arg;
+    int64_t t0 = duneos_hal_monotonic_us();
+    for (int i = 0; i < BUS_READS; i++)
+        b->wrong += PLL_DIVIDER() != b->expect;
+    b->us = (uint32_t)(duneos_hal_monotonic_us() - t0);
+}
+
+static volatile bool s_bus_stop;
+
+static void bus_meanwhile(void *arg)
+{
+    bus_t *b = arg;
+    while (!s_bus_stop)
+        b->wrong += PLL_DIVIDER() != b->expect;
+    b->us = 1;
+    osal_task_delete(NULL);
+}
+
+static void probe_bus(void)
+{
+    bus_t alone = { .expect = PLL_DIVIDER() }, both = alone;
+    static bus_t far;
+    far = alone;
+    bus_read(&alone);
+    s_bus_stop = false;
+    const osal_task_config_t cfg = {
+        .name = "bus_probe", .func = bus_meanwhile, .arg = &far, .stack_size = STACK, .priority = 5,
+        .core_id = 1 - osal_core_id(),
+    };
+    bool two = osal_task_create(&cfg, NULL) == 0;
+    bus_read(&both);
+    s_bus_stop = true;
+    while (two && !*(volatile uint32_t *)&far.us)
+        osal_delay_ms(1);
+    klog_i(TAG, "analog bus: %d reads of 0x%02x, %u ns each, %u with the other core on it, %d wrong %s", BUS_READS,
+           alone.expect, (unsigned)(alone.us * 1000u / BUS_READS), (unsigned)(both.us * 1000u / BUS_READS),
+           alone.wrong + both.wrong + far.wrong, verdict(two && !(alone.wrong + both.wrong + far.wrong)));
+}
+
+/* ----- the RTC block's interrupt ----- */
+
+#if SOC_LP_PERIPH_SHARE_INTERRUPT
+
+#define RTC_ALARMS     20
+#define RTC_TICKS      50u          /* a third of a millisecond of the slow clock */
+#define RTC_WAIT_US    2000u
+
+static volatile uint32_t s_rtc_seen;
+
+static void IRAM_ATTR on_rtc_alarm(void *arg)
+{
+    (void)arg;
+    s_rtc_seen++;
+}
+
+static uint32_t rtc_alarms(void)
+{
+    s_rtc_seen = 0;
+    for (int i = 0; i < RTC_ALARMS; i++) {
+        uint64_t at = rtc_time_get() + RTC_TICKS;
+        REG_WRITE(RTC_CNTL_SLP_TIMER0_REG, (uint32_t)at);
+        REG_WRITE(RTC_CNTL_SLP_TIMER1_REG, (uint32_t)(at >> 32));
+        REG_WRITE(RTC_CNTL_INT_CLR_REG, RTC_CNTL_MAIN_TIMER_INT_ENA);
+        REG_SET_BIT(RTC_CNTL_SLP_TIMER1_REG, RTC_CNTL_MAIN_TIMER_ALARM_EN);
+        duneos_hal_delay_us(RTC_WAIT_US);
+    }
+    return s_rtc_seen;
+}
+
+static void rtc_enable(bool on)
+{
+    LL_RTC_ENTER();
+    if (on)
+        REG_SET_BIT(RTC_CNTL_INT_ENA_REG, RTC_CNTL_MAIN_TIMER_INT_ENA);
+    else
+        REG_CLR_BIT(RTC_CNTL_INT_ENA_REG, RTC_CNTL_MAIN_TIMER_INT_ENA);
+    LL_RTC_EXIT();
+}
+
+static void probe_rtc(void)
+{
+    uint32_t before = REG_READ(RTC_CNTL_INT_ENA_REG);
+    int rc = rtc_isr_register(on_rtc_alarm, NULL, RTC_CNTL_MAIN_TIMER_INT_ENA, RTC_INTR_FLAG_IRAM);
+    rtc_enable(true);
+    uint32_t seen = rtc_alarms();
+    int left = rtc_isr_deregister(on_rtc_alarm, NULL);
+    uint32_t after = rtc_alarms();
+    rtc_enable(false);
+    int again = rtc_isr_deregister(on_rtc_alarm, NULL);
+    bool ok = !rc && seen == RTC_ALARMS && !left && after == 0 && again && REG_READ(RTC_CNTL_INT_ENA_REG) == before;
+    klog_i(TAG, "rtc interrupt: %u alarms of %d, %u once its handler left, enabled %08x before and after %s",
+           (unsigned)seen, RTC_ALARMS, (unsigned)after, (unsigned)before, verdict(ok));
+}
+
+#else
+
+static void probe_rtc(void)
+{
+    klog_i(TAG, "rtc interrupt: none on this chip ok");
+}
+
+#endif
+
+/* ----- the chip's temperature, as the PHY reads it ----- */
+
+#if CONFIG_IDF_TARGET_ESP32S3
+static void probe_temperature(void)
+{
+    temperature_sensor_power_acquire();
+    int first = temp_sensor_get_raw_value(NULL);
+    int second = temp_sensor_get_raw_value(NULL);
+    temperature_sensor_power_release();
+    klog_i(TAG, "temperature: %d then %d C %s", first, second,
+           verdict(first > 0 && first < 90 && second - first < 4 && first - second < 4));
+}
+#endif
+
+static void analog(const char *when)
+{
+#if CONFIG_IDF_TARGET_ESP32
+    klog_i(TAG, "analog %s: sar power %08x", when, (unsigned)REG_READ(SENS_SAR_MEAS_WAIT2_REG));
+#elif CONFIG_IDF_TARGET_ESP32S3
+    klog_i(TAG, "analog %s: sar power %08x clock %08x bus %08x %08x", when,
+           (unsigned)REG_READ(SENS_SAR_POWER_XPD_SAR_REG), (unsigned)REG_READ(SENS_SAR_PERI_CLK_GATE_CONF_REG),
+           (unsigned)REG_READ(ANA_CONFIG_REG), (unsigned)REG_READ(ANA_CONFIG2_REG));
+#else
+    klog_i(TAG, "analog %s: sar power %08x", when, (unsigned)REG_READ(RTCADC_FORCE_WPD_SAR_REG));
+#endif
+}
+
 /* ----- the gates: the same drivers must have opened the same clocks with either owner ----- */
 
 static void gates(const char *when)
@@ -375,6 +536,7 @@ static void gates_later(void *arg)
     (void)arg;
     osal_delay_ms(LATER_MS);
     gates("later");
+    analog("later");
     osal_task_delete(NULL);
 }
 
@@ -390,6 +552,11 @@ static void chip_probe_run(void)
         probe_leave();
         probe_flash();
         probe_refusals();
+        probe_bus();
+        probe_rtc();
+#if CONFIG_IDF_TARGET_ESP32S3
+        probe_temperature();
+#endif
         uint32_t now = internal_free();
         klog_i(TAG, "pass %d: %d B of internal RAM not returned%s", i + 1, (int)(free0 - now),
                i == 0 ? "" : free0 == now ? " ok" : " FAIL");
@@ -398,6 +565,7 @@ static void chip_probe_run(void)
     src_close(&s_src[0]);
     src_close(&s_src[1]);
     gates("at the start");
+    analog("at the start");
     const osal_task_config_t cfg = {
         .name = "chip_probe", .func = gates_later, .stack_size = STACK, .priority = 1, .core_id = OSAL_CORE_ANY,
     };
