@@ -420,6 +420,8 @@ ESP-IDF's figure is in brackets. The bit of `tx_lim` (0x00200000, seen on the ca
 
 ## Interrupt lines, clock gates and pads
 
+CardPuter, shipped image, against the same tree before it (e08f7847): IRAM -944 B, static RAM -48 B, flash -7956 B, the heap starts 1072 B lower; an interrupt holds 24 B of heap for 40. ESP-IDF's `intr_alloc.c`, `periph_ctrl.c` and `io_mux.c` and its whole GPIO driver are out of the image.
+
 ### What the boards showed (2026-12-27, headless, commit 8a1f07d3; ESP-IDF's owners in brackets)
 
 | Check | M5Stack Core | Guition |
