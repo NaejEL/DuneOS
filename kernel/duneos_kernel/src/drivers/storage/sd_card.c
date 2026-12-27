@@ -9,6 +9,8 @@
 #define IF_COND            0x1AAu        /* 2.7-3.6 V and the check pattern of CMD8 */
 #define OCR_CCS            0x40000000u
 #define OCR_READY          0x80000000u
+#define OCR_3V3            0x00FF8000u  /* 2.7 to 3.6 V */
+#define SCR_4_LINES        0x04u
 #define R1_IDLE            0x01u
 #define ST_LOCKED          0x0100u
 #define ST_WP_VIOLATION    0x2000u
@@ -44,7 +46,7 @@ static int simple(duneos_sd_card_t *c, uint8_t index, uint32_t arg, duneos_sd_rs
 
 static int app_command(duneos_sd_card_t *c, uint8_t index, uint32_t arg, uint8_t *r1)
 {
-    int rc = simple(c, 55, 0, DUNEOS_SD_R1, NULL, r1);
+    int rc = simple(c, 55, c->rca, DUNEOS_SD_R1, NULL, r1);
     return rc ? rc : simple(c, index, arg, DUNEOS_SD_R1, NULL, r1);
 }
 
@@ -66,7 +68,7 @@ static int status_locked(duneos_sd_card_t *c, uint16_t *status)
 {
     uint8_t r1;
     uint32_t second;
-    int rc = simple(c, 13, 0, DUNEOS_SD_R2, &second, &r1);
+    int rc = simple(c, 13, c->rca, DUNEOS_SD_R2, &second, &r1);
     *status = 0;
     if (rc == -ENODEV || rc == -ETIMEDOUT) return rc;
     *status = (uint16_t)(r1 | (second & 0xFFu) << 8);
@@ -129,6 +131,89 @@ static bool switch_high_speed(duneos_sd_card_t *c)
     return (st[16] & 0x0Fu) == 1;
 }
 
+/* CMD8: whether the card is of version 2. One of version 1 refuses it, or does not answer. */
+static int interface_condition(duneos_sd_card_t *c, bool *v2)
+{
+    uint32_t word;
+    int rc = simple(c, 8, IF_COND, DUNEOS_SD_R3, &word, NULL);
+    *v2 = rc == 0;
+    if (rc == 0) return (word & 0xFFFu) == IF_COND ? 0 : -EIO;
+    return rc == -EOPNOTSUPP || rc == -ENODEV ? 0 : rc;
+}
+
+static int take_csd(duneos_sd_card_t *c, uint32_t arg)
+{
+    int rc = read_register(c, 9, arg, c->csd, sizeof c->csd);
+    if (rc == 0) rc = duneos_sd_csd_sectors(c->csd, &c->sectors);
+    c->erase_unit = c->csd[10] & 0x40u ? 1u : ((c->csd[10] & 0x3Fu) << 1 | c->csd[11] >> 7) + 1u;
+    return rc;
+}
+
+/* ACMD51: the SCR, whose second byte says which widths the card has. */
+static int read_scr(duneos_sd_card_t *c, uint8_t scr[8])
+{
+    int rc = 0;
+    for (unsigned i = 0; i < TRIES; i++) {
+        duneos_sd_cmd_t cmd = { .index = 51, .data = scr, .blklen = 8, .blocks = 1 };
+        rc = simple(c, 55, c->rca, DUNEOS_SD_R1, NULL, NULL);
+        if (rc == 0) rc = command(c, &cmd);
+        if (rc == 0 || rc == -ENODEV) break;
+    }
+    return rc;
+}
+
+static int identify_native(duneos_sd_card_t *c, uint32_t max_khz)
+{
+    const duneos_sd_host_t *h = c->host;
+    int rc = h->set_lines(h->ctx, 1);
+    if (rc == 0) rc = h->set_khz(h->ctx, ID_KHZ);
+    if (rc < 0) return rc;
+    if ((rc = simple(c, 0, 0, DUNEOS_SD_R0, NULL, NULL)) != 0) return rc;
+    h->sleep_ms(h->ctx, 2);
+
+    bool v2;
+    if ((rc = interface_condition(c, &v2)) != 0) return rc;
+    uint32_t ocr, t0 = h->now_ms(h->ctx);
+    for (;;) {
+        rc = simple(c, 55, 0, DUNEOS_SD_R1, NULL, NULL);
+        if (rc == 0) rc = simple(c, 41, OCR_3V3 | (v2 ? OCR_CCS : 0), DUNEOS_SD_R3, &ocr, NULL);
+        if (rc != 0) return rc;
+        if (ocr & OCR_READY) break;
+        if (h->now_ms(h->ctx) - t0 >= READY_MS) return -ETIMEDOUT;
+        h->sleep_ms(h->ctx, READY_POLL_MS);
+    }
+    c->high_capacity = v2 && (ocr & OCR_CCS);
+
+    uint8_t cid[16];
+    if ((rc = read_register(c, 2, 0, cid, sizeof cid)) != 0) return rc;
+    memcpy(c->name, cid + 3, 5);
+    c->name[5] = '\0';
+    uint32_t rca;
+    if ((rc = simple(c, 3, 0, DUNEOS_SD_R6, &rca, NULL)) != 0) return rc;
+    c->rca = rca & 0xFFFF0000u;
+    if (c->rca == 0) return -EIO;
+    if ((rc = take_csd(c, c->rca)) != 0) return rc;
+    if ((rc = simple(c, 7, c->rca, DUNEOS_SD_R1B, NULL, NULL)) != 0) return rc;
+    if (!c->high_capacity && (rc = simple(c, 16, DUNEOS_SD_SECTOR, DUNEOS_SD_R1, NULL, NULL)) != 0) return rc;
+
+    uint8_t scr[8], again[8];
+    if ((rc = read_scr(c, scr)) != 0) return rc;
+    c->lines = 1;
+    if (h->lines == 4 && (scr[1] & SCR_4_LINES)) {
+        if ((rc = app_command(c, 6, 2, NULL)) != 0 || (rc = h->set_lines(h->ctx, 4)) != 0) return rc;
+        c->lines = 4;
+    }
+    uint32_t khz = DEFAULT_SPEED_KHZ;
+    if (max_khz > DEFAULT_SPEED_KHZ && switch_high_speed(c)) khz = HIGH_SPEED_KHZ;
+    rc = h->set_khz(h->ctx, khz < max_khz ? khz : max_khz);
+    if (rc < 0) return rc;
+    c->khz = (uint32_t)rc;
+
+    /* The same register at full speed, on all lines. */
+    if ((rc = read_scr(c, again)) != 0) return rc;
+    return memcmp(scr, again, sizeof scr) == 0 ? 0 : -EIO;
+}
+
 static int identify(duneos_sd_card_t *c, uint32_t max_khz)
 {
     const duneos_sd_host_t *h = c->host;
@@ -136,16 +221,9 @@ static int identify(duneos_sd_card_t *c, uint32_t max_khz)
     if (rc < 0) return rc;
     if ((rc = go_idle(c)) != 0) return rc;
 
-    /* A card of version 1 refuses CMD8, or does not answer it. */
     uint32_t word;
-    bool v2 = false;
-    rc = simple(c, 8, IF_COND, DUNEOS_SD_R3, &word, NULL);
-    if (rc == 0) {
-        if ((word & 0xFFFu) != IF_COND) return -EIO;
-        v2 = true;
-    } else if (rc != -EOPNOTSUPP && rc != -ENODEV) {
-        return rc;
-    }
+    bool v2;
+    if ((rc = interface_condition(c, &v2)) != 0) return rc;
 
     /* CRC on: what makes a half-received block harmless (see sd_card.h). */
     if ((rc = simple(c, 59, 1, DUNEOS_SD_R1, NULL, NULL)) != 0) return rc;
@@ -157,9 +235,8 @@ static int identify(duneos_sd_card_t *c, uint32_t max_khz)
     if ((rc = read_register(c, 10, 0, cid, sizeof cid)) != 0) return rc;
     memcpy(c->name, cid + 3, 5);
     c->name[5] = '\0';
-    if ((rc = read_register(c, 9, 0, c->csd, sizeof c->csd)) != 0) return rc;
-    if ((rc = duneos_sd_csd_sectors(c->csd, &c->sectors)) != 0) return rc;
-    c->erase_unit = c->csd[10] & 0x40u ? 1u : ((c->csd[10] & 0x3Fu) << 1 | c->csd[11] >> 7) + 1u;
+    if ((rc = take_csd(c, 0)) != 0) return rc;
+    c->lines = 1;
     if (!c->high_capacity && (rc = simple(c, 16, DUNEOS_SD_SECTOR, DUNEOS_SD_R1, NULL, NULL)) != 0) return rc;
 
     uint32_t khz = DEFAULT_SPEED_KHZ;
@@ -180,7 +257,7 @@ int duneos_sd_card_init(duneos_sd_card_t *c, const duneos_sd_host_t *host, uint3
     c->host = host;
     int rc = host->begin(host->ctx);
     if (rc != 0) return rc;
-    rc = identify(c, max_khz);
+    rc = host->set_lines ? identify_native(c, max_khz) : identify(c, max_khz);
     host->end(host->ctx);
     return rc;
 }

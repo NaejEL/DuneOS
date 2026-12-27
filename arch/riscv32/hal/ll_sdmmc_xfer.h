@@ -55,6 +55,7 @@ typedef struct {
     const ll_sdmmc_env_t *env;
     volatile uint32_t    events, dma;                   /* since the command, collected by the interrupt */
     uint32_t             khz[2];                        /* 0: the slot has no clock */
+    uint64_t             allowed[2];                    /* bit n: CMDn may leave on that slot */
 } ll_sdmmc_t;
 
 /* ---- registers that answer in their own time ------------------------------------------- */
@@ -245,11 +246,22 @@ static inline int ll_sdmmc_verdict(const ll_sdmmc_t *x, const duneos_sdmmc_xfer_
     return ev & SDMMC_LL_EVENT_DATA_OVER && x->dma & LL_SDMMC_DMA_DONE ? 0 : 1;
 }
 
-/* The caller has the turn, and `t` was checked. After a failure the controller is ready for the next
+/* What may not leave is refused here, the last place before the wire. */
+static inline int ll_sdmmc_check(const ll_sdmmc_t *x, unsigned slot, const duneos_sdmmc_xfer_t *t)
+{
+    if (t->index > 63 || t->ms == 0) return -EINVAL;
+    if (t->data && (t->blocks == 0 || t->blklen == 0 || t->blklen % 4 || t->blklen > DUNEOS_SDMMC_BLOCK_MAX ||
+                    t->blocks > DUNEOS_SDMMC_BYTES_MAX / t->blklen)) return -EINVAL;
+    return x->allowed[slot] >> t->index & 1u ? 0 : -EPERM;
+}
+
+/* The caller has the turn. After a failure the controller is ready for the next
  * command; the card may still be sending: CMD12 is the caller's. */
 static inline int ll_sdmmc_do(ll_sdmmc_t *x, unsigned slot, duneos_sdmmc_xfer_t *t)
 {
     const ll_sdmmc_env_t *e = x->env;
+    int rc = ll_sdmmc_check(x, slot, t);
+    if (rc != 0) return rc;
     size_t n = t->data ? (size_t)t->blocks * t->blklen : 0;
     if (n) {
         e->sync(e->ctx, t->data, n, true);
@@ -265,7 +277,7 @@ static inline int ll_sdmmc_do(ll_sdmmc_t *x, unsigned slot, duneos_sdmmc_xfer_t 
     x->dma = 0;
     sdmmc_ll_clear_interrupt(x->hw, SDMMC_LL_EVENT_ACD);
 
-    int rc = ll_sdmmc_start(x, ll_sdmmc_word(slot, t), t->arg) ? 1 : -ETIMEDOUT;
+    rc = ll_sdmmc_start(x, ll_sdmmc_word(slot, t), t->arg) ? 1 : -ETIMEDOUT;
     for (uint64_t t0 = e->now_us(e->ctx); rc == 1;) {
         rc = ll_sdmmc_verdict(x, t);
         if (rc != 1) break;
@@ -277,7 +289,8 @@ static inline int ll_sdmmc_do(ll_sdmmc_t *x, unsigned slot, duneos_sdmmc_xfer_t 
     for (uint64_t t0 = e->now_us(e->ctx); rc == 0 && t->stop && !(sdmmc_ll_get_interrupt_raw(x->hw) & SDMMC_LL_EVENT_ACD) &&
                                           e->now_us(e->ctx) - t0 < LL_SDMMC_STOP_US;)
         e->relax(e->ctx);
-    for (int i = 0; i < 4; i++) t->reply[i] = x->hw->resp[i];
+    bool heard = x->events & SDMMC_LL_EVENT_CMD_DONE && !(x->events & LL_SDMMC_CMD_ERRORS);
+    for (int i = 0; i < 4; i++) t->reply[i] = heard ? x->hw->resp[i] : 0;
     if (rc != 0 && (n || rc == -ETIMEDOUT || rc == -EIO) && !ll_sdmmc_recover(x)) rc = -EIO;
     if (n && !t->write) e->sync(e->ctx, t->data, n, false);
     return rc;

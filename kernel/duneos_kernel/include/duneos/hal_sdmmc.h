@@ -20,6 +20,8 @@
 
 #define DUNEOS_SDMMC_BYTES_MAX  32768u      /* of one transfer */
 #define DUNEOS_SDMMC_BLOCK_MAX  512u
+#define DUNEOS_SDMMC_BOUNCE     4096u       /* of one transfer from or to a buffer that is not direct */
+
 /* What a turn lasts at most, the bound of the other slot's wait: 64 sectors at 20 MHz on 4 lines, 4 KB at
  * 40 MHz, with the gaps a card leaves between blocks. A memory card adds what it takes to find the first
  * sector, and to store blocks in the middle of a write: 100 and 250 ms are the specification's worst. */
@@ -43,7 +45,7 @@ typedef struct {
     uint32_t  blocks;
     uint32_t  blklen;
     uint32_t  ms;               /* at most, once it is this transfer's turn */
-    uint32_t  reply[4];         /* out */
+    uint32_t  reply[4];         /* out; 0 without a good answer. With `stop`, reply[1] is the one to CMD12 */
 } duneos_sdmmc_xfer_t;
 
 typedef struct {

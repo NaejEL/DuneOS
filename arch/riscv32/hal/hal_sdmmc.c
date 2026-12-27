@@ -14,6 +14,7 @@
 #include "duneos/osal.h"
 
 #include "ll_idf.h"
+#include "ll_sdmmc_turn.h"
 #include "ll_sdmmc_xfer.h"
 
 #include "esp_cache.h"
@@ -40,16 +41,14 @@ static struct {
     osal_spinlock_t lock;           /* the interrupt mask, and the turns */
     intr_handle_t   intr;
     osal_sem_t      done;
-    int8_t          owner;          /* the slot whose turn it is, -1 */
-    bool            waits[SLOTS];
-    osal_sem_t      go[SLOTS];
+    ll_sdmmc_turn_t turn;
     osal_mutex_t    one[SLOTS];     /* one caller per slot at a time */
     bool            open[SLOTS];
     duneos_sdmmc_slot_t cfg[SLOTS];
     void          (*on_io[SLOTS])(void *ctx);
     void           *io_ctx[SLOTS];
     uint32_t        wait_us[SLOTS], transfer_us[SLOTS];
-} s = { .lock = OSAL_SPINLOCK_INIT, .owner = -1 };
+} s = { .lock = OSAL_SPINLOCK_INIT };
 
 /* ---- the engine's surroundings --------------------------------------------------------- */
 
@@ -95,42 +94,12 @@ static void isr(void *arg)
 
 /* ---- turns ------------------------------------------------------------------------------- */
 
-/* One caller per slot, so at most one waits, and who gives the turn back hands it over. */
-static int turn_take(unsigned slot)
-{
-    osal_critical_enter(&s.lock);
-    bool mine = s.owner < 0;
-    if (mine) s.owner = (int8_t)slot;
-    else      s.waits[slot] = true;
-    osal_critical_exit(&s.lock);
-    if (mine || osal_sem_take(s.go[slot], TURN_MS) == 0) return 0;
-
-    osal_critical_enter(&s.lock);
-    mine = s.owner == (int8_t)slot;         /* it came just now */
-    s.waits[slot] = false;
-    osal_critical_exit(&s.lock);
-    if (!mine) return -ETIMEDOUT;
-    (void)osal_sem_take(s.go[slot], 0);
-    return 0;
-}
-
-static void turn_give(unsigned slot)
-{
-    unsigned other = slot ^ 1u;
-    osal_critical_enter(&s.lock);
-    bool hand = s.waits[other];
-    s.waits[other] = false;
-    s.owner = hand ? (int8_t)other : -1;
-    osal_critical_exit(&s.lock);
-    if (hand) (void)osal_sem_give(s.go[other]);
-}
-
 static int enter(unsigned slot)
 {
     if (slot >= SLOTS || !s.one[slot]) return -EINVAL;
     osal_mutex_lock(s.one[slot]);
     uint64_t t0 = duneos_hal_monotonic_us();
-    int rc = s.open[slot] ? turn_take(slot) : -ENODEV;
+    int rc = s.open[slot] ? ll_sdmmc_turn_take(&s.turn, slot, TURN_MS) : -ENODEV;
     if (rc != 0) {
         osal_mutex_unlock(s.one[slot]);
         return rc;
@@ -142,7 +111,7 @@ static int enter(unsigned slot)
 
 static void leave(unsigned slot)
 {
-    turn_give(slot);
+    ll_sdmmc_turn_give(&s.turn, slot);
     osal_mutex_unlock(s.one[slot]);
 }
 
@@ -152,11 +121,9 @@ static int controller_up(void)
 {
     if (s.intr) return 0;
     if (!s.done) s.done = osal_sem_create_binary();
-    for (unsigned i = 0; i < SLOTS; i++) {
-        if (!s.go[i])  s.go[i] = osal_sem_create_binary();
-        if (!s.one[i]) s.one[i] = osal_mutex_create();
-        if (!s.done || !s.go[i] || !s.one[i]) return -ENOMEM;
-    }
+    if (!s.done || ll_sdmmc_turn_init(&s.turn, &s.lock) != 0) return -ENOMEM;
+    for (unsigned i = 0; i < SLOTS; i++)
+        if (!s.one[i] && !(s.one[i] = osal_mutex_create())) return -ENOMEM;
     if (!ll_clk_src_enable(SDMMC_CLK_SRC_PLL160M) ||
         ll_clk_src_hz(SDMMC_CLK_SRC_PLL160M, false) != LL_SDMMC_SRC_KHZ * 1000u) {
         klog_e(TAG, "the 160 MHz clock is not there");
@@ -222,7 +189,7 @@ int duneos_hal_sdmmc_open(unsigned slot, const duneos_sdmmc_slot_t *cfg)
     if (rc != 0) return rc;
     osal_mutex_lock(s.one[slot]);
     if (s.open[slot]) rc = -EBUSY;
-    else              rc = turn_take(slot);
+    else              rc = ll_sdmmc_turn_take(&s.turn, slot, TURN_MS);
     if (rc == 0) {
         const sdmmc_slot_info_t    *info = &sdmmc_slot_info[slot];
         const sdmmc_slot_io_info_t *sig  = &sdmmc_slot_gpio_sig[slot];
@@ -238,11 +205,12 @@ int duneos_hal_sdmmc_open(unsigned slot, const duneos_sdmmc_slot_t *cfg)
             pad_high(cfg->d[3]);
         }
         s.cfg[slot] = *cfg;
+        s_x.allowed[slot] = cfg->allowed;
         sdmmc_ll_enable_ddr_mode(s_x.hw, slot, false);
         ll_sdmmc_set_lines(&s_x, slot, 1);
         rc = ll_sdmmc_set_clock(&s_x, slot, ID_KHZ) ? 0 : -EIO;
         s.open[slot] = rc == 0;
-        turn_give(slot);
+        ll_sdmmc_turn_give(&s.turn, slot);
     }
     osal_mutex_unlock(s.one[slot]);
     return rc;
@@ -305,17 +273,15 @@ bool duneos_hal_sdmmc_direct(const void *p, size_t n)
 int duneos_hal_sdmmc_transfer(unsigned slot, duneos_sdmmc_xfer_t *t)
 {
     size_t n = t->data ? (size_t)t->blocks * t->blklen : 0;
-    if (t->index > 63 || t->ms == 0) return -EINVAL;
-    if (t->data && (n == 0 || n % 4 || n > DUNEOS_SDMMC_BYTES_MAX || t->blklen > DUNEOS_SDMMC_BLOCK_MAX)) return -EINVAL;
     uint8_t *data = t->data;
     bool     bounced = data && !duneos_hal_sdmmc_direct(data, n);
     if (bounced && n > BOUNCE) return -EINVAL;
 
     int rc = enter(slot);
     if (rc != 0) return rc;
-    if (!(s.cfg[slot].allowed >> t->index & 1u)) {
+    if ((rc = ll_sdmmc_check(&s_x, slot, t)) != 0) {
         leave(slot);
-        return -EPERM;
+        return rc;
     }
     if (bounced) {
         if (t->write) memcpy(s_bounce, data, n);

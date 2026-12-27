@@ -335,3 +335,5 @@ test_hosted_link
 test_hosted
 test_hosted_sdio
 test_hal_ll_sdmmc
+test_sdmmc_turn
+test_sd_native

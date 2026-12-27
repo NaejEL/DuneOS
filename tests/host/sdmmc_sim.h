@@ -202,6 +202,7 @@ static void sim_data(sdmmc_dev_t *hw, unsigned slot, uint64_t t)
     if (!w.over) sim_viol("the chain is longer than the data");
     if (c.send_auto_stop) {
         sim.card[slot].command(sim.card[slot].ctx, 12, 0, r);
+        hw->resp[1] = r[0];
         uint64_t stop = t + sim_clocks(slot, 120);
         if (sim.path_free_ns < stop) sim.path_free_ns = stop;
         sim.stop_ns = stop;

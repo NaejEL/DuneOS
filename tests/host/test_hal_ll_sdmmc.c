@@ -72,6 +72,7 @@ static void begin(void)
     memset(x, 0, sizeof *x);
     x->hw = &sim.hw;
     x->env = &env;
+    x->allowed[0] = x->allowed[1] = ~0ull;
     io_said = 0;
     CHECK(ll_sdmmc_init(x));
     CHECK(ll_sdmmc_set_clock(x, 0, 20000));
@@ -131,6 +132,26 @@ static void test_commands(void)
     CHECK_INT(plain(0, 13, 0, DUNEOS_SDMMC_SHORT, NULL), -EILSEQ);
     sim.fault.reply_crc = true;
     CHECK_INT(plain(0, 41, 0, DUNEOS_SDMMC_SHORT_PLAIN, NULL), 0);
+    CHECK_INT(sim.viol, 0);
+}
+
+static void test_what_a_slot_may_not_send(void)
+{
+    begin();
+    x->allowed[0] = 1ull << 13 | 1ull << 17;
+    unsigned sent = sim.commands;
+    CHECK_INT(move(0, true, 3, buf, 1), -EPERM);
+    CHECK_INT(move(0, true, 3, buf, 4), -EPERM);
+    CHECK_INT(move(0, false, 3, buf, 4), -EPERM);
+    CHECK_INT(plain(0, 38, 0, DUNEOS_SDMMC_SHORT, NULL), -EPERM);
+    CHECK_INT(plain(0, 64 + 13, 0, DUNEOS_SDMMC_SHORT, NULL), -EINVAL);
+    CHECK_INT(sim.commands, sent);
+    CHECK_INT(move(0, false, 3, buf, 1), 0);
+    CHECK_INT(move(1, true, 3, buf, 4), 0);
+    duneos_sdmmc_xfer_t t = { .index = 17, .answer = DUNEOS_SDMMC_SHORT, .data = buf, .blocks = 65, .blklen = 512, .ms = 10 };
+    CHECK_INT(ll_sdmmc_do(x, 0, &t), -EINVAL);
+    t.blocks = 1u << 31; t.blklen = 512;
+    CHECK_INT(ll_sdmmc_do(x, 0, &t), -EINVAL);
     CHECK_INT(sim.viol, 0);
 }
 
@@ -289,6 +310,7 @@ int main(void)
 {
     test_clock();
     test_commands();
+    test_what_a_slot_may_not_send();
     test_data();
     test_the_simulation_sees_a_forgotten_cache();
     test_the_slots_do_not_disturb_each_other();
