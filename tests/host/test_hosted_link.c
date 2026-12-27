@@ -167,6 +167,21 @@ static void test_a_packet_during_the_acknowledgement(void)
     CHECK(!s_wrong);
 }
 
+static void test_an_interrupt_that_stays(void)
+{
+    for (int i = 0; i < 2; i++) {
+        begin();
+        c6.fault.stuck = i ? C6_NEW_PACKET : 1u << 17;      /* ours, or one we do not know */
+        int looks = 0;
+        while (hosted_link_read(&l, rx, on_frame, NULL) > 0 && looks < 100) looks++;
+        CHECK(looks < 10);
+        sends(80);
+        for (looks = 0; hosted_link_read(&l, rx, on_frame, NULL) > 0 && looks < 100;) looks++;
+        CHECK(looks < 10);
+        CHECK_INT(s_frames, 1);
+    }
+}
+
 static void test_a_failed_transfer(void)
 {
     begin();
@@ -247,6 +262,7 @@ int main(void)
     test_credits();
     test_flow_control();
     test_a_packet_during_the_acknowledgement();
+    test_an_interrupt_that_stays();
     test_a_failed_transfer();
     test_a_companion_that_restarted();
     test_the_data_path();

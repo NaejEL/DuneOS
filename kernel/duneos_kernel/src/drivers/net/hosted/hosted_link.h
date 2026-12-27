@@ -37,6 +37,7 @@ typedef struct {
     uint8_t  rx_buffers;            /* how many it has: hosted_hello_t */
     bool     held;                  /* it asked us to stop sending WiFi frames */
     uint8_t  failures;              /* data transfers that failed, in a row */
+    uint8_t  empty_looks;           /* that found an interrupt and nothing to read, in a row */
     /* Counted, for who looks. */
     uint32_t bad_reads, no_credit;
 } hosted_link_t;

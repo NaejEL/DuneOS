@@ -10,8 +10,10 @@
 #define REG_TELL        0x8cu
 #define REG_INT_CLEAR   0xd4u
 
+#define INT_PACKET      (1u << 23)
 #define INT_STOP        (1u << 7)
 #define INT_GO          (1u << 6)
+#define INT_OURS        (INT_PACKET | INT_STOP | INT_GO)
 
 /* A transfer of n bytes begins at DATA_END - n: the companion knows it is over at DATA_END. */
 #define DATA_END        0x1f800u
@@ -40,7 +42,8 @@ int hosted_link_tell(hosted_link_t *l, hosted_tell_t what)
 
 /* ---- receive --------------------------------------------------------------------- */
 
-#define FAILURES_MAX 3
+#define FAILURES_MAX    3
+#define EMPTY_LOOKS_MAX 4
 
 typedef struct {
     uint8_t          *chunk;        /* what precedes it is ours too, HOSTED_FRAME_MAX bytes */
@@ -106,7 +109,13 @@ int hosted_link_read(hosted_link_t *l, uint8_t buf[HOSTED_RX_BUF], hosted_on_fra
         l->bad_reads++;
         return -EPIPE;
     }
-    if (len == 0) return raised != 0;
+    /* An interrupt that never goes away must not keep us here: the caller comes back by the clock. */
+    if (len == 0) {
+        bool again = (raised & INT_OURS) && l->empty_looks < EMPTY_LOOKS_MAX;
+        l->empty_looks = again ? (uint8_t)(l->empty_looks + 1) : 0;
+        return again;
+    }
+    l->empty_looks = 0;
 
     rx_t rx = { .chunk = buf + HOSTED_FRAME_MAX, .on_frame = on_frame, .ctx = ctx };
     rc = read_all(l, &rx, len);

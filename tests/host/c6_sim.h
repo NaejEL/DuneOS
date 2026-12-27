@@ -41,6 +41,7 @@ typedef struct {
         int      fail_regs;
         bool     garble;                    /* the next read brings something else */
         bool     hoard;                     /* gives no receive buffer back */
+        uint32_t stuck;                     /* interrupts that no acknowledgement takes down */
     } fault;
 } c6_sim_t;
 
@@ -134,7 +135,7 @@ static int c6_reg_read(void *ctx, uint32_t reg, void *buf, size_t n)
     bool ok = c6.alive && reg + n <= sizeof all && c6.fault.fail_regs == 0;
     if (c6.fault.fail_regs) c6.fault.fail_regs--;
     le32(all + 0x44, c6.loaded << 16);
-    le32(all + 0x50, c6.raised);
+    le32(all + 0x50, c6.raised | c6.fault.stuck);
     le32(all + 0x60, c6.length | 0xabc00000u);      /* the bits above the length mean nothing */
     if (ok) memcpy(buf, all + reg, n);
     c6_unlock();
