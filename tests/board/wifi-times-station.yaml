@@ -1,4 +1,4 @@
-# profile: kincony-a16-default
+# profile: cardputer-full
 # How long an association takes, five times, on a second board's test network.
 # Needs a kernel built with DUNEOS_WIFI_TIMES=1 in the environment.
 #   python3 tools/dbt.py shell script tests/board/wifi-times-station.yaml --usb <port> --fail-fast --no-reset
