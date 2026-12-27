@@ -136,6 +136,29 @@ def test_flash_only_without_a_build_names_the_directory(root, monkeypatch):
     assert "dbt flash kernel --build-only" in str(exc.value)
 
 
+@pytest.mark.parametrize("flag, rebuilt, told", [("--flash-only", True, True), ("--flash-only", False, False),
+                                                 (None, True, False)])
+def test_flash_only_says_when_the_image_was_built_again(root, idf, monkeypatch, capsys, flag, rebuilt, told):
+    """A measurement switch left out of the flash command took its probe out of the image, silently."""
+    _use(root, A)
+    image = kernel_build_dir(A) / "duneos.bin"
+    image.parent.mkdir()
+    image.write_bytes(b"with the probe")
+    port = argparse.Namespace(device="/dev/ttyUSB0", notes=[], reset_args=lambda: [])
+    monkeypatch.setattr(kernel, "_resolve_flash_port", lambda args, console: port)
+    monkeypatch.setattr(kernel.isacheck, "refusal", lambda *a: "")
+    monkeypatch.setattr(kernel.ctorcheck, "refusal", lambda *a: "")
+
+    def run_idf(_root, args, **_kw):
+        if rebuilt and "flash" in args:
+            image.write_bytes(b"without")
+        return 0
+
+    monkeypatch.setattr(ESP_IDF, "_run_idf", run_idf)
+    cli.main(["flash", "kernel"] + ([flag] if flag else []))
+    assert ("built again" in " ".join(capsys.readouterr().out.split())) == told
+
+
 def test_the_legacy_layout_is_announced_once_and_left_alone(root, idf, capsys):
     legacy = {root / "sdkconfig": b"CONFIG_OLD=y\n",
               root / "sdkconfig.old": b"CONFIG_OLDER=y\n",

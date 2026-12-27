@@ -186,6 +186,11 @@ def _load_sram_image(args, plugin, board: str, console) -> None:
 
 
 @_overlay_env
+def _image_digest(build_dir: Path) -> str | None:
+    image = build_dir / "duneos.bin"
+    return hashlib.sha256(image.read_bytes()).hexdigest() if image.exists() else None
+
+
 def cmd_flash_kernel(args) -> None:
     """Build and/or flash the DuneOS kernel."""
     try:
@@ -355,10 +360,17 @@ def cmd_flash_kernel(args) -> None:
             print(f"  {note}")
         _msg(console, f"\n[bold]Flashing kernel to [cyan]{port}[/cyan]…[/bold]",
                       f"\nFlashing kernel to {port}…")
+        before = _image_digest(build_dir)
         rc = plugin.flash_kernel(build_dir, port, 460800, resolved.reset_args(),
                                  sdkconfig=sdkconfig)
         if rc != 0:
             sys.exit(f"ERROR: kernel flash failed (exit {rc})")
+        # idf.py configures and builds before it flashes, --flash-only or not.
+        if flash_only and _image_digest(build_dir) != before:
+            _msg(console, "[bold yellow]WARNING: the image was built again before the flash: a source, or a "
+                          "DUNEOS_* variable of the environment, is not what it was at the last build.[/bold yellow]",
+                 "WARNING: the image was built again before the flash: a source, or a DUNEOS_* variable of the "
+                 "environment, is not what it was at the last build.")
         _msg(console, "[bold green]✓ Kernel flashed![/bold green]",
                       "✓ Kernel flashed!")
 

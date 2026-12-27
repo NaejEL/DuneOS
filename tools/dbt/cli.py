@@ -757,7 +757,7 @@ def main(argv=None) -> None:
         help="Build only, do not flash")
     p_flash_kernel.add_argument(
         "--flash-only", dest="flash_only", action="store_true",
-        help="Flash only, skip rebuild")
+        help="Flash the last build; says so when idf.py had to build again")
     p_flash_kernel.add_argument(
         "--monitor", action="store_true",
         help="Open serial monitor after flashing")
