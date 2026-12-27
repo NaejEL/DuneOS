@@ -33,12 +33,12 @@ def boot(tmp_path, monkeypatch):
     (build / "sysbin.bin").write_bytes(SYSBIN)
     monkeypatch.setenv("TMPDIR", str(tmp_path))
 
-    def run(serial, *args):
+    def run(serial, *args, image=("--sysbin", str(build / "sysbin.bin"))):
         emulator = tmp_path / "qemu"
         emulator.write_text(f"#!{sys.executable}\nimport sys, time\nsys.stdout.write('{serial}')\nsys.stdout.flush()\ntime.sleep(30)\n")
         emulator.chmod(0o755)
         monkeypatch.setattr(run_image.esp_idf, "find_qemu", lambda: emulator)
-        return run_image.main([str(build), "--sysbin", str(build / "sysbin.bin"), "--seconds", "3", *args])
+        return run_image.main([str(build), *image, "--seconds", "3", *args])
 
     run.build = build
     run.flash = lambda: next(tmp_path.glob("esp32-*/flash.bin")).read_bytes()
@@ -63,6 +63,20 @@ def test_silence_is_a_failure(boot, capsys):
 
 def test_without_until_prompt_it_only_shows(boot):
     assert boot(BOOT + CRASH) == 0
+
+
+def test_the_system_image_of_a_profile_is_packed_as_for_a_board(boot, monkeypatch):
+    asked = []
+
+    def pack(args):
+        asked.append((args.profile["name"], args.board, args.image_only, args.no_init))
+        (Path(args.out_dir) / "sysbin.bin").write_bytes(b"packed")
+
+    monkeypatch.setattr(run_image.flashimg, "cmd_flashimg", pack)
+    monkeypatch.setattr(run_image.system, "load_profile", lambda name: {"name": name, "board": "a-board"})
+    assert boot(BOOT + "[/]$ ", "--until-prompt", image=("--profile", "a-profile")) == 0
+    assert asked == [("a-profile", "a-board", True, False)]
+    assert boot.flash()[SYSBIN_AT:].startswith(b"packed")
 
 
 def test_an_image_that_reads_the_flash_on_four_lines_is_refused_by_name(boot, capsys):

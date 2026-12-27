@@ -226,7 +226,7 @@ jobs:
           sed -i 's/^\( *flash_read:\) .*/\1 dio/' "boards/$board/board.yaml"
           python tools/dbt.py flash kernel --build-only
           python tools/dbt.py system build --profile "$PROFILE"
-          python tests/qemu/esp32/run_image.py "build-$board" --sysbin "build-$board/sysbin.bin" --until-prompt
+          python tests/qemu/esp32/run_image.py "build-$board" --profile "$PROFILE" --until-prompt
 
   qemu-smoke:
     needs: discover
