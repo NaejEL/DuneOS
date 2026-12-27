@@ -16,6 +16,8 @@
 #include "duneos/hal_sdmmc.h"
 #ifndef LL_SDMMC_HOST_TEST
 #include "ll_idf.h"
+#else
+#define LL_PLAIN_REG(write) do { write; } while (0)
 #endif
 #include "hal/sdmmc_ll.h"
 
@@ -78,7 +80,7 @@ static inline bool ll_sdmmc_start(ll_sdmmc_t *x, sdmmc_hw_cmd_t cmd, uint32_t ar
     cmd.use_hold_reg = 1;
     cmd.start_command = 1;
     sdmmc_ll_set_command_arg(x->hw, arg);
-    sdmmc_ll_set_command(x->hw, cmd);
+    LL_PLAIN_REG(sdmmc_ll_set_command(x->hw, cmd));     /* after the argument: written past the start bit, it is refused */
     return ll_sdmmc_taken(x);
 }
 

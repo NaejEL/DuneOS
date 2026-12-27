@@ -58,7 +58,11 @@ void sim_command(sdmmc_dev_t *hw);          /* the start bit was written */
 bool sim_taken(sdmmc_dev_t *hw);
 void sim_reset_controller(sdmmc_dev_t *hw);
 
-static inline void sdmmc_ll_set_command_arg(sdmmc_dev_t *hw, uint32_t arg) { hw->arg = arg; }
+static inline void sdmmc_ll_set_command_arg(sdmmc_dev_t *hw, uint32_t arg)
+{
+    if (sim_taken(hw)) hw->arg = arg;
+    else hw->rintsts |= SDMMC_LL_EVENT_HLE;     /* locked while a command starts */
+}
 static inline void sdmmc_ll_set_command(sdmmc_dev_t *hw, sdmmc_hw_cmd_t c) { hw->cmd = c; if (c.start_command) sim_command(hw); }
 static inline bool sdmmc_ll_is_command_taken(sdmmc_dev_t *hw) { return sim_taken(hw); }
 static inline void sdmmc_ll_set_data_transfer_len(sdmmc_dev_t *hw, uint32_t n) { hw->bytes = n; }
