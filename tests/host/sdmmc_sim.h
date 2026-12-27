@@ -208,11 +208,11 @@ static void sim_data(sdmmc_dev_t *hw, unsigned slot, uint64_t t)
         sim.stop_ns = stop;
         sim_later(stop, SDMMC_LL_EVENT_ACD, 0);
     }
-    /* the data line is done before the DMA has emptied the FIFO, and before the stop command */
+    /* the data line is done with the DMA, or before the DMA has emptied the FIFO, and before the stop command */
     sim_later(t, SDMMC_LL_EVENT_DATA_OVER, c.rw ? SDMMC_LL_EVENT_DMA_TI | SDMMC_LL_EVENT_DMA_NI : 0);
     if (!c.rw) {
         memset(sim.tail.to, 0xDD, sim.tail.n);
-        sim_later(t + 2000, 0, SDMMC_LL_EVENT_DMA_RI | SDMMC_LL_EVENT_DMA_NI);
+        sim_later(t + (sim.commands & 1u ? 2000u : 0), 0, SDMMC_LL_EVENT_DMA_RI | SDMMC_LL_EVENT_DMA_NI);
     }
     if (sim.path_free_ns < t) sim.path_free_ns = t;
     sim.last_ns = t;
@@ -252,7 +252,8 @@ void sim_command(sdmmc_dev_t *hw)
     if (c.response_expect) {
         if (kind == 0) {
             t += sim_clocks(slot, hw->resp_timeout);
-            ev |= SDMMC_LL_EVENT_RTO;
+            sim_later(t, SDMMC_LL_EVENT_RTO, 0);        /* on the board the end of the command comes 21 us later */
+            t += 21000;
         } else {
             if ((kind == 2) != c.response_long) sim_viol("the wrong length of answer");
             t += sim_clocks(slot, kind == 2 ? 140 : 54);
@@ -263,7 +264,7 @@ void sim_command(sdmmc_dev_t *hw)
     }
     sim_later(t, ev, 0);
     sim.last_ns = t;
-    if (c.data_expected && !(ev & (SDMMC_LL_EVENT_RTO | SDMMC_LL_EVENT_RCRC))) sim_data(hw, slot, t + sim_clocks(slot, 8));
+    if (c.data_expected && !(c.response_expect && kind == 0) && !(ev & SDMMC_LL_EVENT_RCRC)) sim_data(hw, slot, t + sim_clocks(slot, 8));
 }
 
 static void sim_happen(unsigned i)
