@@ -13,6 +13,19 @@ steps:
   - kind: run
     command: dmesg > /dev/null 2>&1 || klog > /dev/null
     status: 0
+  # An app that is missing would only be seen as a network that never comes.
+  - kind: run
+    command: service -h
+    status: any
+    timeout: 20
+    expect:
+      - 'usage: service'
+  - kind: run
+    command: wpa_supplicant -h
+    status: any
+    timeout: 20
+    expect:
+      - 'usage: wpa_supplicant'
   - kind: run
     command: "echo 'network={' > /tmp/wifi-times.conf"
     status: 0
@@ -42,6 +55,13 @@ steps:
     status: any
   - kind: sleep
     seconds: 20
+  # Our test network and no other: the board compares, and says so without the name.
+  - kind: run
+    command: "wpa_cli status | grep -c '^ssid=wifi-times$'"
+    status: any
+    timeout: 20
+    expect:
+      - '(?m)^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -64,6 +84,13 @@ steps:
     status: any
   - kind: sleep
     seconds: 20
+  # Our test network and no other: the board compares, and says so without the name.
+  - kind: run
+    command: "wpa_cli status | grep -c '^ssid=wifi-times$'"
+    status: any
+    timeout: 20
+    expect:
+      - '(?m)^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -86,6 +113,13 @@ steps:
     status: any
   - kind: sleep
     seconds: 20
+  # Our test network and no other: the board compares, and says so without the name.
+  - kind: run
+    command: "wpa_cli status | grep -c '^ssid=wifi-times$'"
+    status: any
+    timeout: 20
+    expect:
+      - '(?m)^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -108,6 +142,13 @@ steps:
     status: any
   - kind: sleep
     seconds: 20
+  # Our test network and no other: the board compares, and says so without the name.
+  - kind: run
+    command: "wpa_cli status | grep -c '^ssid=wifi-times$'"
+    status: any
+    timeout: 20
+    expect:
+      - '(?m)^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
@@ -130,6 +171,13 @@ steps:
     status: any
   - kind: sleep
     seconds: 20
+  # Our test network and no other: the board compares, and says so without the name.
+  - kind: run
+    command: "wpa_cli status | grep -c '^ssid=wifi-times$'"
+    status: any
+    timeout: 20
+    expect:
+      - '(?m)^1\s*$'
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0

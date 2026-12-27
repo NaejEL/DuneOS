@@ -14,6 +14,19 @@ steps:
   - kind: run
     command: dmesg > /dev/null 2>&1 || klog > /dev/null
     status: 0
+  # An app that is missing would only be seen as a network that never comes.
+  - kind: run
+    command: service -h
+    status: any
+    timeout: 20
+    expect:
+      - 'usage: service'
+  - kind: run
+    command: hostapd -h
+    status: any
+    timeout: 20
+    expect:
+      - 'usage: hostapd'
   - kind: run
     command: service wpa_supplicant stop
     status: any
