@@ -3,6 +3,7 @@
  */
 #define SHELL_STUBS_IMPL
 #include "shell_stubs.h"
+#include "duneos/child_table.h"
 
 out_buf_t  g_console;
 out_buf_t *g_cur_out = &g_console;
@@ -100,6 +101,7 @@ const char *real(const char *path, char *buf, size_t n)
 
 int t_open(const char *path, int flags, ...)
 {
+    key_event();
     char b[512];
     mode_t mode = 0;
     if (flags & O_CREAT) {
@@ -154,6 +156,7 @@ DIR *t_opendir(const char *path)
  * (a malloc of an app with no heap pool) is refused with EFAULT. */
 ssize_t t_read(int fd, void *buf, size_t n)
 {
+    key_event();
     if (in_heap(buf)) { g_efault++; errno = EFAULT; return -1; }
     return read(fd, buf, n);
 }
@@ -235,6 +238,34 @@ char g_spawn_paths[32][128];
 int (*g_sh_hook)(int argc, char **argv);
 int  g_sh_hang;
 
+int  g_key_at, g_key, g_key_typed, g_key_reader, g_key_spawns, g_key_out, g_stuck;
+const int *g_key_outlen;
+void (*g_key_hook)(void);
+static int s_key_latch;           /* the owner's wait has not been told yet */
+
+/* An instant child has ended by the time anybody looks: the key comes too late for it. */
+void key_stop_foreground(void)
+{
+    for (int i = 0; i < MAX_CH; i++) {
+        ch_t *c = &g_ch[i];
+        if (c->used && !c->ended && !c->instant && !c->bg) { c->ended = 1; c->code = 130; }
+    }
+    s_key_latch = 1;
+    g_key = 0;
+}
+
+void key_event(void)
+{
+    if (g_key_at <= 0 || --g_key_at) return;
+    g_key = g_key_typed = 1;
+    g_key_spawns = g_spawns;
+    g_key_out = g_key_outlen ? *g_key_outlen : 0;
+    if (g_key_hook) g_key_hook();
+    else if (g_key_reader)
+        for (int i = 0; i < MAX_CH; i++)
+            if (g_ch[i].used && !g_ch[i].ended && !g_ch[i].instant && !g_ch[i].bg) { key_stop_foreground(); break; }
+}
+
 ch_t *ch_find(int pid)
 {
     for (int i = 0; i < MAX_CH; i++) if (g_ch[i].used && g_ch[i].pid == pid) return &g_ch[i];
@@ -275,11 +306,13 @@ void ch_reset(void)
     g_last_upstream = 0;
     g_nkills = 0;
     g_select_after = g_select_fail = 0;
+    g_key_at = g_key = g_key_typed = g_key_reader = g_stuck = s_key_latch = 0;
 }
 
 int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_out)
 {
     (void)pipe_out;
+    key_event();
     g_last_upstream = upstream;
     const char *base = strrchr(path, '/');
     snprintf(g_child, sizeof(g_child), "%.60s", base ? base + 1 : path);
@@ -320,8 +353,11 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
     ch_t *c = NULL;
     for (int i = 0; i < MAX_CH && !c; i++) if (!g_ch[i].used) c = &g_ch[i];
     if (!c || ch_live() >= 6) return -EBUSY;
+    const ch_t *up = upstream > 0 ? ch_find(upstream) : NULL;
+    int         bg = upstream == DUNEOS_CHILD_BACKGROUND || (up && up->bg);
     memset(c, 0, sizeof(*c));
     c->used = 1;
+    c->bg = bg;
     c->pid = g_next_pid++;
     snprintf(c->name, sizeof(c->name), "%.31s", g_child);
     c->argc = g_argc;
@@ -339,6 +375,7 @@ int duneos_child_spawn_piped(const char *path, int *pid, int upstream, int pipe_
     }
     if (g_nlog < 32) g_spawn_log[g_nlog++] = c->pid;
     *pid = c->pid;
+    key_event();
     return 0;
 }
 
@@ -398,8 +435,16 @@ static void instant_output(ch_t *c)
 int duneos_child_wait_err(int pid, int *code, void (*sink)(const char *, int, void *), void *ctx,
                           void (*esink)(const char *, int, void *), void *ectx, uint32_t timeout_ms)
 {
-    (void)timeout_ms;
     g_wait_calls++;
+    key_event();
+    if (timeout_ms != 0 && !g_key_hook) {
+        if (g_key) key_stop_foreground();
+        if (s_key_latch) { s_key_latch = 0; return -EINTR; }
+    }
+    if (g_key_typed && g_wait_calls > 5000) {
+        g_stuck = 1;
+        for (int i = 0; i < MAX_CH; i++) g_ch[i].ended = 1;
+    }
     if (g_wait_hook) { void (*h)(void) = g_wait_hook; g_wait_hook = NULL; h(); }
     ch_t *c = ch_find(pid);
     if (!c) return -ECHILD;
@@ -424,6 +469,7 @@ int duneos_child_wait_err(int pid, int *code, void (*sink)(const char *, int, vo
     if (c->ended && c->outpos >= c->outlen) {
         *code = c->code;
         c->used = 0;
+        key_event();
         return 0;
     }
     return -ETIMEDOUT;

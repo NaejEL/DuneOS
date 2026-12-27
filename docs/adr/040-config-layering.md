@@ -85,3 +85,7 @@ Both are per-board measurements in the sense of this ADR: whether the ESP32-S3 R
 ## Addendum: `flash_mode`, a third key of that kind (2026-12)
 
 Whether an ESP32-S3 board's flash is octal is a fact of that board, so ESP-IDF's octal flash driver (`CONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP`, on by default) is decided by a typed key, `flash_mode: quad | octal`, and not by `sdkconfig.defaults`: a project-wide "off" would reach an octal board that forgot to say so, and that board would abort at every start. For the same reason bspgen infers nothing. Only a declared `quad` drops the driver; `octal`, a raw `CONFIG_ESPTOOLPY_OCT_FLASH` or no key at all keep it. bspgen refuses `quad` beside an octal kconfig entry, and a raw entry for the driver's own symbol. The CardPuter, the T-Embed and the two QEMU boards declare `quad`. `esp32s3-devkitc` declares nothing, because that kit is sold with both kinds of module.
+
+## Addendum: `flash_read`, `flash_mhz`, `optimize`, `asserts` (2026-12)
+
+How a board's flash can be read is a fact of its chip and wiring, and what a smaller kernel is worth depends on its RAM and its boot stack, so these four are typed keys of `board.yaml` too, each one ESP-IDF choice. `sdkconfig.defaults` sets none of them: a board without a key keeps ESP-IDF's default. Taking a key away takes the board back to that default: `dbt` refuses a build directory that still carries the choice.

@@ -1,0 +1,4 @@
+#pragma once
+#define SOC_WIFI_SUPPORTED 1
+#define SOC_LP_IO_CLOCK_IS_INDEPENDENT 1
+#define SOC_RTCIO_PIN_COUNT 4

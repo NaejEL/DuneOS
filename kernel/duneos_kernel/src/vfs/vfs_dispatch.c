@@ -203,7 +203,7 @@ static void rootdir_snapshot(rootdir_t *r, const duneos_vfs_mounts_t *mounts)
     if (count > DUNEOS_VFS_MOUNT_MAX) count = DUNEOS_VFS_MOUNT_MAX;
     for (int i = 0; i < count; i++) {
         const char *name = root_child(&mounts->m[i]);
-        if (!name) continue;
+        if (!name || !duneos_vfs_mount_live(&mounts->m[i])) continue;
         bool dup = false;
         for (int j = 0; j < r->count; j++)
             if (strcmp(r->names[j], name) == 0) dup = true;
@@ -480,9 +480,10 @@ static int native_select(duneos_vfs_t *v, int nfds, fd_set *r, fd_set *w, fd_set
 
             uint32_t left = OSAL_WAIT_FOREVER;
             if (total != OSAL_WAIT_FOREVER) {
+                /* Both ends are truncated: `total` counted milliseconds may be nearly one short. */
                 uint32_t spent = osal_uptime_ms() - start;
-                if (spent >= total) break;
-                left = total - spent;
+                if (spent > total) break;
+                left = spent < total ? total - spent : 1u;
             }
             int rc = duneos_vfs_wait_block(&v->waits, idx, left, &unused);
             if (rc < 0) {

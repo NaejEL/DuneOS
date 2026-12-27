@@ -11,7 +11,7 @@ static inline void bala_led_in_from_snap(bala_led_in_t *in, const bala_run_snap_
     in->fault = s->s.fault;
     in->failed = s->failed;
     in->gains_failed = s->gains_failed;
-    in->wheel_busy = s->wheel_busy;
+    in->wheel_busy = false;
     in->motors_on = s->s.motors_on;
     in->lean_deg = s->s.tilt_deg;
     in->trim_deg = s->s.trim_deg;

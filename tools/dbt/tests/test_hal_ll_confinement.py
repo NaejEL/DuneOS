@@ -3,17 +3,18 @@
 Reads the git index, never the working tree (LEG-38). Each rule is a function over
 {path: text}, proved on a tree built in tmp_path and then run on the tracked tree.
 
-(a) hal/*_ll.h, soc/*_struct.h and soc/*_reg.h belong to arch/*/hal/; the one exception outside
-    it is a list that may only shrink.
+(a) hal/*_ll.h, soc/*_struct.h and soc/*_reg.h belong to arch/*/hal/.
 (b) A HAL file includes no driver/, esp_adc/ or esp_lcd header unless it is in a second list that
     may only shrink: each stage that converts a file removes its entry.
-(c) A file written on an LL header takes the clock gate lock or an interrupt only through ll_idf.h, and
-    a DMA channel only from ll_gdma.c, which alone knows ESP-IDF's names for them.
+(c) A file written on an LL header takes the clock gate lock only from ll_gates.c, an interrupt only from
+    ll_intr.c and a DMA channel only from ll_gdma.c, which alone know ESP-IDF's names for them.
 """
 
 import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -21,6 +22,8 @@ SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".cc")
 HAL_DIR = re.compile(r"^arch/[^/]+/hal/")
 THIN_LAYER = "arch/xtensa_esp32s3/hal/ll_idf.h"
 DMA_OWNER = "arch/xtensa_esp32s3/hal/ll_gdma.c"
+INTR_OWNER = "arch/xtensa_esp32s3/hal/ll_intr.c"
+GATES_OWNER = "arch/xtensa_esp32s3/hal/ll_gates.c"
 
 LL_INCLUDE = re.compile(r'#\s*include\s*[<"](hal/\w+_ll\.h|soc/\w+_(?:struct|reg)\.h)[>"]')
 LL_HEADER_INCLUDE = re.compile(r'#\s*include\s*[<"]hal/\w+_ll\.h[>"]')
@@ -32,13 +35,8 @@ SHARED_TAKE = re.compile(
     r"|periph_module_(?:enable|disable|reset)|esp_intr_alloc\w*|gdma_new_\w+)\b"
     r'|#\s*include\s*[<"](?:esp_private/(?:periph_ctrl|gdma)\.h|esp_intr_alloc\.h)[>"]')
 
-# Both lists may only shrink. A stale entry fails too, so a conversion removes its line, and the
+# The list may only shrink. A stale entry fails too, so a conversion removes its line, and the
 # ceiling is the size on 2026-12-24: raising it is a review decision, not a side effect.
-OUTSIDE_HAL_ALLOWED = {
-    "kernel/duneos_kernel/src/drivers/usb/drv_usb.c",
-}
-OUTSIDE_HAL_CEILING = 1
-
 DRIVER_INCLUDE_ALLOWED = {
     "arch/riscv32/hal/hal_dsi_display.c",
     "arch/xtensa_esp32s3/hal/hal_adc_idf.c",
@@ -48,7 +46,7 @@ DRIVER_INCLUDE_ALLOWED = {
     "arch/xtensa_esp32s3/hal/hal_i2s_idf.c",
     "arch/xtensa_esp32s3/hal/hal_ir_idf.c",
     "arch/xtensa_esp32s3/hal/hal_ledstrip_idf.c",
-    "arch/xtensa_esp32s3/hal/hal_spi.c",
+    "arch/xtensa_esp32s3/hal/hal_spi_idf.c",
     "arch/xtensa_esp32s3/hal/hal_uart_idf.c",
     "arch/xtensa_esp32s3/hal/hal_wifi_hosted.c",
 }
@@ -153,13 +151,10 @@ def test_rule_c_names_an_ll_file_that_takes_a_shared_resource_without_the_thin_l
 # --- the tracked tree ----------------------------------------------------------------------------
 
 
-def test_a_file_outside_the_hal_directory_includes_no_ll_header_but_the_listed_one():
+def test_a_file_outside_the_hal_directory_includes_no_ll_header():
     found = includes_ll_outside_hal(read_index())
-    assert found == OUTSIDE_HAL_ALLOWED, (
-        "hal/*_ll.h, soc/*_struct.h and soc/*_reg.h are for arch/*/hal/ files; "
-        f"outside it found {sorted(found - OUTSIDE_HAL_ALLOWED)}, and the list names "
-        f"{sorted(OUTSIDE_HAL_ALLOWED - found)} which no longer does (remove the entry)")
-    assert len(OUTSIDE_HAL_ALLOWED) <= OUTSIDE_HAL_CEILING
+    assert not found, ("hal/*_ll.h, soc/*_struct.h and soc/*_reg.h are for arch/*/hal/ files; "
+                       f"outside it found {sorted(found)}")
 
 
 def test_a_hal_file_includes_no_driver_header_but_the_listed_ones():
@@ -173,7 +168,7 @@ def test_a_hal_file_includes_no_driver_header_but_the_listed_ones():
 
 def test_no_ll_file_takes_the_clock_lock_an_interrupt_or_dma_without_the_thin_layer():
     found = takes_shared_resource_raw(read_index())
-    assert not found, f"take it through arch/xtensa_esp32s3/hal/ll_idf.h: {sorted(found)}"
+    assert not found, f"take it through ll_gates.h, ll_intr.h or ll_gdma.h: {sorted(found)}"
 
 
 # --- one allocator for the general DMA -------------------------------------------------------------
@@ -197,6 +192,81 @@ def test_every_gdma_name_of_esp_idf_is_wrapped_on_the_s3_and_ours_are_the_ones_d
     assert wrapped == GDMA_PUBLIC
     answered = set(re.findall(r"^esp_err_t __wrap_(gdma_\w+)\(", read_index()[DMA_OWNER], re.M))
     assert answered and answered < GDMA_PUBLIC
+
+
+# --- one owner of the interrupt lines --------------------------------------------------------------
+
+# What esp_hw_support's intr_alloc.c defines: one name left out, and its file and its table are back.
+INTR_PUBLIC = {
+    "esp_intr_alloc", "esp_intr_alloc_bind", "esp_intr_alloc_intrstatus", "esp_intr_alloc_intrstatus_bind",
+    "esp_intr_alloc_info", "esp_intr_free", "esp_intr_enable", "esp_intr_disable", "esp_intr_get_cpu",
+    "esp_intr_get_intno", "esp_intr_set_in_iram", "esp_intr_mark_shared", "esp_intr_reserve",
+    "esp_intr_noniram_disable", "esp_intr_noniram_enable", "esp_intr_enable_source",
+    "esp_intr_disable_source", "esp_intr_ptr_in_isr_region", "esp_intr_dump", "ets_isr_mask", "ets_isr_unmask",
+}
+
+
+@pytest.mark.parametrize("arch", ["xtensa_esp32s3", "riscv32"])
+def test_every_interrupt_name_of_esp_idf_is_wrapped_and_ours_are_the_ones_defined(arch):
+    cmake = re.sub(r"#[^\n]*", "", git("show", f":arch/{arch}/arch.cmake").decode())
+    wrapped = set()
+    for args in re.findall(r"list\(APPEND DUNEOS_ARCH_LINK_WRAPS([^)]*)\)", cmake):
+        wrapped |= {name for name in args.split() if name.startswith(("esp_intr_", "ets_isr_"))}
+    assert wrapped == INTR_PUBLIC
+    answered = set(re.findall(r"__wrap_(esp_intr_\w+|ets_isr_\w+)\(", read_index()[INTR_OWNER]))
+    assert answered and answered < INTR_PUBLIC
+
+
+# What esp_hw_support's periph_ctrl.c defines, and what its io_mux.c does for the RTC pads' clock.
+GATES_PUBLIC = {
+    "periph_rcc_enter", "periph_rcc_exit", "periph_rcc_acquire_enter", "periph_rcc_acquire_exit",
+    "periph_rcc_release_enter", "periph_rcc_release_exit", "periph_module_enable", "periph_module_disable",
+    "periph_module_reset", "wifi_bt_common_module_enable", "wifi_bt_common_module_disable",
+    "wifi_module_enable", "wifi_module_disable", "phy_module_enable", "phy_module_disable",
+    "phy_module_has_clock_bits", "coex_module_enable", "coex_module_disable",
+    "io_mux_enable_lp_io_clock", "io_mux_force_disable_lp_io_clock", "io_mux_is_lp_io_in_use",
+}
+
+
+@pytest.mark.parametrize("arch", ["xtensa_esp32s3", "riscv32"])
+def test_every_gate_name_of_esp_idf_is_wrapped_and_ours_are_the_ones_defined(arch):
+    cmake = re.sub(r"#[^\n]*", "", git("show", f":arch/{arch}/arch.cmake").decode())
+    wrapped = set()
+    for args in re.findall(r"list\(APPEND DUNEOS_ARCH_LINK_WRAPS([^)]*)\)", cmake):
+        wrapped |= {name for name in args.split() if name.startswith(("periph_", "io_mux_")) or "_module_" in name}
+    assert wrapped == GATES_PUBLIC
+    answered = set(re.findall(r"__wrap_(\w+)\(", read_index()[GATES_OWNER]))
+    assert answered and answered < GATES_PUBLIC
+
+
+def flash_calls_of_iram_functions(text: str) -> list[str]:
+    """Functions of the file marked IRAM_ATTR that call one of the file's that is not."""
+    text = strip_comments(text)
+    bodies = {m.group(2): (m.group(1), m.group(3)) for m in re.finditer(
+        r"^((?:[\w*]+[ \t]+\**)*(?:__attribute__\(\([^\n]*\)\)[ \t]+)?\**)(\w+)\([^;{]*\)\n\{\n(.*?)^\}", text, re.S | re.M)}
+    safe = {n for n, (head, _) in bodies.items() if "IRAM_ATTR" in head or "always_inline" in head}
+    return sorted(f"{n}() calls {c}()" for n in safe for c in set(re.findall(r"\b(\w+)\(", bodies[n][1]))
+                  if c in bodies and c not in safe)
+
+
+def test_a_flash_call_of_an_iram_function_is_found():
+    text = ("static void far(int x)\n{\n    y();\n}\n\nstatic void IRAM_ATTR near(int x)\n{\n    far(x);\n}\n\n"
+            "void IRAM_ATTR top(void)\n{\n    near(1);\n}\n")
+    assert flash_calls_of_iram_functions(text) == ["near() calls far()"]
+
+
+@pytest.mark.parametrize("path", [INTR_OWNER, GATES_OWNER])
+def test_what_runs_while_the_flash_is_written_calls_nothing_in_the_flash(path):
+    text = read_index()[path]
+    assert text.count("IRAM_ATTR") > 5
+    assert flash_calls_of_iram_functions(text) == []
+
+
+def test_only_the_owner_and_its_comparison_backend_call_the_esp_idf_allocator():
+    found = {path for path, text in read_index().items()
+             if path.startswith(("arch/", "kernel/", "platform/")) and not path.endswith("_idf.c")
+             and path != INTR_OWNER and re.search(r"\besp_intr_(?:alloc|free)\w*\s*\(", strip_comments(text))}
+    assert found == set()
 
 
 def test_the_ahb_dma_of_the_p4_has_no_esp_idf_owner():
@@ -268,8 +338,7 @@ def test_only_ll_pad_h_calls_the_pad_functions_that_write_a_usb_bit():
 
 def test_the_pad_header_asks_the_connector_predicate_before_every_raw_call():
     text = strip_comments(read_index()["arch/xtensa_esp32s3/hal/ll_pad.h"])
-    for fn in ("ll_pad_func_sel", "ll_pad_pullup_dis", "ll_pad_matrix_out", "ll_pad_iomux_out",
-               "ll_pad_iomux_in"):
+    for fn in ("ll_pad_func_sel", "ll_pad_pullup_dis", "ll_pad_matrix_out_inv"):
         body = re.search(rf"static inline __attribute__\(\(always_inline\)\) \w+ {fn}\(.*?\n}}\n", text, re.S).group(0)
         assert "duneos_hal_usb_pin_shared(gpio)" in body, fn
 

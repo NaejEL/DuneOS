@@ -1,0 +1,10 @@
+#pragma once
+typedef enum {
+    PERIPH_TIMG0_MODULE,
+    PERIPH_SARADC_MODULE,
+    PERIPH_RNG_MODULE,
+    PERIPH_WIFI_MODULE,
+    PERIPH_BT_MODULE,
+    PERIPH_WIFI_BT_COMMON_MODULE,
+    PERIPH_MODULE_MAX
+} shared_periph_module_t;

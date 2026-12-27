@@ -292,14 +292,16 @@ def read_port_file() -> str | None:
     return None
 
 
-def resolve_usb(records, usb_path: str) -> Resolution:
+def resolve_usb(records, usb_path: str, rom: bool = False) -> Resolution:
     """The running DuneOS board (CDC or USB-Serial-JTAG console) on the USB port
-    `usb_path` ("3-2"). Every DuneOS board reports the same USB serial number, so
-    the physical port is the one stable selector between two attached boards."""
+    `usb_path` ("3-2"): the physical port is the one stable selector between two
+    attached boards. With `rom`, for a command that flashes, a board in ROM
+    download mode as well: it answers no shell, but it is what a flash needs."""
     records = list(records)
+    wanted = (CLASS_CDC, CLASS_JTAG, CLASS_ROM) if rom else (CLASS_CDC, CLASS_JTAG)
     here = [r for r in records
             if usb_port_path(r.location) == usb_path
-            and r.cls in (CLASS_CDC, CLASS_JTAG)]
+            and r.cls in wanted]
     if len(here) == 1:
         r = here[0]
         if r.cls == CLASS_CDC:
@@ -308,14 +310,15 @@ def resolve_usb(records, usb_path: str) -> Resolution:
     attached = [r for r in records if r.cls != CLASS_OTHER]
     listing = "\n".join(_describe(r) for r in attached) or "    (none)"
     return Resolution(refusal=(
-        f"ERROR: no running DuneOS board is on USB port {usb_path}; "
+        f"ERROR: no {'' if rom else 'running '}DuneOS board is on USB port {usb_path}; "
         f"Espressif devices attached:\n{listing}"))
 
 
 def resolve(cli_port: str | None = None, usb_path: str | None = None) -> Resolution:
     """`resolve_port` over the attached ports, `.duneos_port` and DUNEOS_PORT;
-    `usb_path` selects a running board by its USB port instead."""
+    `usb_path` selects a board by its USB port instead, in its ROM too: the callers
+    flash or reboot."""
     if usb_path:
-        return resolve_usb(list_records(), usb_path)
+        return resolve_usb(list_records(), usb_path, rom=True)
     return resolve_port(list_records(), cli_port, read_port_file(),
                         os.environ.get("DUNEOS_PORT"))

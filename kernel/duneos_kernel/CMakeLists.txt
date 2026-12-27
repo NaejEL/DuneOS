@@ -35,9 +35,9 @@ endif()
 
 # ── Phase 27 (OSAL): replace with duneos_osal.h + freertos_osal.c ──────────
 # supervisor.c, task.c, symbols.c, klog.c, api.c, drv_input.c, input backends,
-# drv_fb_st7789.c, drv_usb_cdc.c
+# drv_fb_st7789.c
 # esp_ringbuf was here for a klog ring buffer that no longer exists: the tree
-# has no Ringbuffer call left (drv_usb_cdc.c uses xStreamBuffer).
+# has no Ringbuffer call left.
 set(DUNEOS_KERNEL_REQUIRES
     freertos            # src/klog.c:23
     pthread             # src/api.c:22
@@ -77,17 +77,6 @@ if(_duneos_hosted_line)
 endif()
 unset(_duneos_hosted_line)
 
-# ── TinyUSB: ESP32-S2/S3/P4 only (no USB OTG on plain ESP32/C3/H2) ─────────
-# The one REQUIRES append in this tree that is allowed to sit under a
-# CONFIG_DUNEOS_* guard, and the test that forbids the pattern names it
-# explicitly: idf_component.yml gates espressif/esp_tinyusb on the target, so
-# on esp32/esp32c3 the component does not exist and an unconditional REQUIRES
-# is a hard configure error. Its headers are only reached from sources guarded
-# by the same two symbols.
-if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
-    list(APPEND DUNEOS_KERNEL_REQUIRES espressif__esp_tinyusb) # src/drivers/usb/drv_usb.c:28
-endif()
-
 # ── MEASURE-01 measurement build only (specs/SPEC-measure-01.md) ───────────
 # The environment is visible in the requirements phase, a
 # CONFIG_* symbol is not. Absent, the default build does not even see these components.
@@ -108,6 +97,37 @@ if(CONFIG_DUNEOS_DRV_USB_CDC)
     # MAIN-FIX-02: the pure CDC TX policy (host-testable), beside drv_usb_cdc.c.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/cdc_tx.c")
 endif()
+
+# TinyUSB's device stack, from the submodule, on DuneOS's OS layer (src/drivers/usb/tusb). Its
+# controller driver is compiled by arch/xtensa_esp32s3/hal/hal_usb_dwc2.c.
+if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
+    set(_tinyusb "${DUNEOS_ROOT}/third_party/tinyusb/src")
+    if(NOT EXISTS "${_tinyusb}/tusb.h")
+        message(FATAL_ERROR "third_party/tinyusb is not checked out (git submodule update --init).")
+    endif()
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/tusb/tusb_osal.c"
+                                   "${_tinyusb}/tusb.c"
+                                   "${_tinyusb}/common/tusb_fifo.c"
+                                   "${_tinyusb}/device/usbd.c"
+                                   "${_tinyusb}/device/usbd_control.c")
+    if(CONFIG_DUNEOS_DRV_USB_CDC)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_tinyusb}/class/cdc/cdc_device.c")
+    endif()
+    if(CONFIG_DUNEOS_DRV_USB_MSC)
+        list(APPEND DUNEOS_KERNEL_SRCS "${_tinyusb}/class/msc/msc_device.c")
+    endif()
+    list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "src/drivers/usb/tusb" "${_tinyusb}")
+endif()
+
+# What the SD card and the panel's bus deliver, in klog at boot, never a shipped image:
+# DUNEOS_IO_BENCH=1 in the environment of the configure (src/diag/io_bench.c).
+if(DEFINED ENV{DUNEOS_IO_BENCH} AND NOT "$ENV{DUNEOS_IO_BENCH}" STREQUAL "0")
+    set(_io_bench ON)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/io_bench.c")
+else()
+    set(_io_bench OFF)
+endif()
+set(DUNEOS_IO_BENCH_BUILT "${_io_bench}" CACHE INTERNAL "I/O bench of the last configure")
 
 # ---------------------------------------------------------------------------
 # First-boot provisioning blobs (optional).
@@ -190,6 +210,27 @@ if(_sd_probe)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SDPROBE_FAIL_CMD25=1)
 endif()
 
+# A kernel that never writes to the card, never a shipped image: DUNEOS_SD_READ_ONLY=1 in the
+# environment of the configure. For the first run of a new card driver on a card that matters.
+if(DEFINED ENV{DUNEOS_SD_READ_ONLY} AND NOT "$ENV{DUNEOS_SD_READ_ONLY}" STREQUAL "0")
+    set(_sd_read_only ON)
+else()
+    set(_sd_read_only OFF)
+endif()
+if(NOT "${_sd_read_only}" STREQUAL "${DUNEOS_SD_READ_ONLY_BUILT}")
+    message(STATUS "DUNEOS_SD_READ_ONLY: ${DUNEOS_SD_READ_ONLY_BUILT} -> ${_sd_read_only}")
+endif()
+set(DUNEOS_SD_READ_ONLY_BUILT "${_sd_read_only}" CACHE INTERNAL "Read-only SD card of the last configure")
+if(_sd_read_only)
+    message(WARNING "DUNEOS_SD_READ_ONLY: this kernel never writes to the SD card, not a shipped image")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_READ_ONLY=1)
+endif()
+
+if(_io_bench)
+    message(WARNING "DUNEOS_IO_BENCH: this is a bench build, not a shipped image")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE IO_BENCH=1)
+endif()
+
 if(DUNEOS_NET_COUNTERS)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE NETMEM_LWIPSTATS=1)
 endif()
@@ -219,19 +260,18 @@ foreach(_sym ${DUNEOS_ARCH_LINK_WRAPS})
 endforeach()
 unset(_sym)
 
+# lwIP's report of the bytes read goes through drivers/net/lwip_window.c, which saves most of them.
+if(CONFIG_DUNEOS_NET)
+    foreach(_sym netconn_tcp_recvd netconn_shutdown netconn_prepare_delete)
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+    unset(_sym)
+endif()
+
 # C10 (ADR 050): ESP-IDF's two-core xTaskPriorityInherit() donates a waiter's priority to a
 # mutex holder without asking the holder's core to switch; osal_freertos_esp.c wraps it to ask.
 if(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=xTaskPriorityInherit")
-endif()
-
-# USB-04: esp_tinyusb defines tud_msc_read10_cb/write10_cb strongly, takes its
-# storage lock with portMAX_DELAY and defers every write so a failure never
-# reaches the host. --wrap sends TinyUSB's references to drv_usb_msc_io.c.
-if(CONFIG_DUNEOS_DRV_USB_MSC)
-    target_link_libraries(${COMPONENT_LIB} INTERFACE
-        "-Wl,--wrap=tud_msc_read10_cb"
-        "-Wl,--wrap=tud_msc_write10_cb")
 endif()
 
 # ieee80211_raw_frame_sanity_check in hal_raw80211.c shadows the symbol from

@@ -58,6 +58,7 @@ under `<out>/<board>/`:
 | File | Contents |
 | --- | --- |
 | `duneos-<board>-v<version>.bin` | bootloader, partition table, kernel and `sysbin`, merged from offset 0 up to the end of `sysbin` |
+| `duneos-<board>-v<version>.elf` | the kernel with its symbols: what turns an address of a crash log into a line, `xtensa-esp32s3-elf-addr2line -pfie <elf> <address>` (`riscv32-esp-elf-addr2line` on an ESP32-P4) |
 | `manifest.json` | the [ESP Web Tools](https://esphome.github.io/esp-web-tools/) manifest for a **full install**: one build, the image at offset 0, `new_install_prompt_erase: false` |
 | `manifest-update.json` | the same build for an **update**: `new_install_prompt_erase: true` |
 | `apps/<name>.dap` | every user app built for this board that is not in the profile's flash image (no `test_*`, no `qemu_*`) |
@@ -141,6 +142,7 @@ Per board, flat names (`release_asset_names`):
 | Asset | What it is |
 | --- | --- |
 | `duneos-<board>-v<version>.bin` | the merged image |
+| `duneos-<board>-v<version>.elf` | the kernel with its symbols, not copied to the web page |
 | `duneos-<board>-v<version>-manifest.json` | full-install manifest |
 | `duneos-<board>-v<version>-manifest-update.json` | update manifest |
 | `duneos-<board>-v<version>-sd.zip` | the SD tree: apps, icons, splash logo |

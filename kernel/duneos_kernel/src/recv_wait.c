@@ -33,7 +33,8 @@ int duneos_recv_wait(const duneos_recv_ops_t *ops, void *ctx, duneos_msg_t *out,
         }
         if (timeout_ms == DUNEOS_RECV_FOREVER) continue;
         uint32_t elapsed = (uint32_t)(ops->now_ms(ctx) - start);
-        if (elapsed >= timeout_ms) return -1;
-        left = timeout_ms - elapsed;
+        /* Both ends are truncated: the counted milliseconds may be nearly one short. */
+        if (elapsed > timeout_ms || timeout_ms == 0) return -1;
+        left = elapsed < timeout_ms ? timeout_ms - elapsed : 1u;
     }
 }

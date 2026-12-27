@@ -106,11 +106,32 @@ exception is `wifi`, which is opt-in by value).
 | `flash_mode` | string | `quad` or `octal` (ESP32-S3 only): how the flash chip is wired. `quad` leaves the octal flash driver out of the kernel and returns about 2.8 KB of internal RAM; `octal` selects octal flash. Leave it out when unsure: the driver stays. See [Internal RAM](internal-ram.md). |
 | `flash_driver` | string | `rom` or `idf` (ESP32-S3 only, quad or dual flash). `rom` runs the SPI flash driver from the chip ROM; omitted keeps ESP-IDF's. See [Internal RAM](internal-ram.md). |
 | `dcache_kb` | int | `16`, `32` or `64` (ESP32-S3 only): the data cache size. Omitted keeps ESP-IDF's default. See [Internal RAM](internal-ram.md). |
+| `flash_read`, `flash_mhz` | string, int | How fast the flash is read. See [Speed and size](#speed-and-size). |
+| `optimize`, `asserts` | string | How the kernel is compiled. See [Speed and size](#speed-and-size). |
 | `wifi_min_free_internal` | int | Internal RAM, in bytes, below which the WiFi driver refuses to start. A **per-board measurement** (the board's first driver init and lwIP start plus a margin); omit it and the driver keeps 56320 B. Needs `wifi`. |
 | `console` | string | `none`, `uart`, or `usb_jtag`. `none` disables the ESP-IDF early console (logs still go to USB CDC at runtime). |
 | `pwr_enable_pin` | int | GPIO enabling a switched peripheral 3V3 rail, raised at boot (T-Embed: CC1101, WS2812, IR, speaker amp). |
 | `recovery_pin` | mapping | `pin:` + `active_low:` — hold at power-on to boot `/init.yaml.safe`. |
 | `hold_low_pins` | list of int | GPIOs the kernel drives low, as outputs, right after the early console and before the file systems or any bus comes up. For a pin that feeds an amplifier: undriven, it picks up bus noise as clicks and beeps (the M5Stack Core's GPIO25). Accepted on `cpu: esp32` only. Refused: an empty list, a duplicate, a pin another section claims, a pin outside 0..33, a flash pin (6..11) and a strapping pin (0, 2, 5, 12, 15). A later `gpioget -c gpiochip0 <pin>` makes the pin an input again and releases the hold. |
+
+### Speed and size
+
+Most of the kernel runs from flash, through a cache: how fast the flash is read decides how fast a system call is. Four optional keys, for the boards built with ESP-IDF; without a key the board keeps ESP-IDF's default.
+
+| Key | Values | What it does | Price |
+| --- | --- | --- | --- |
+| `flash_read` | `dio` (default), `qio` | reads the flash on two or four data lines | no RAM; the chip and the board must have the four lines wired |
+| `flash_mhz` | `40` (default of the ESP32), `80` (default of the others) | the flash clock | no RAM; the wiring must follow |
+| `optimize` | `debug` (default), `size`, `speed` | compiles the kernel with `-Og`, `-Os` or `-O2` | `size` and `speed` take larger stack frames: measure `main_task_stack` again |
+| `asserts` | `full` (default), `short`, `off` | what a failed check of the kernel does | see below |
+
+On an ESP32 at 160 MHz, `qio` at 80 MHz makes a socket `recv` 2.2 times faster than `dio` at 40. `size` with `short` makes the image about 15 % smaller, gives back IRAM and heap, and is a little faster again.
+
+A flash chip that refuses four lines is read on two by the bootloader. Nothing catches a clock the wiring cannot follow: the board does not start, and a corrected kernel is flashed from the ROM's download mode. Know how to enter that mode on the board before trying.
+
+With `short`, a failed check still stops and restarts the board, and the log gives an address where `full` gives the file, the line and the condition. The kernel's ELF (`build-<board>/duneos.elf`) turns the address into a line, so keep the one of each image you give away; a [release](release.md) carries it. `off` removes the checks: the kernel runs on after a fault and may write anywhere, so no board of the tree uses it.
+
+`duneos-bspgen.py` refuses a value the chip cannot take, and a raw `kconfig:` entry for the same options.
 
 ### Buses
 
@@ -119,7 +140,7 @@ single-bus and names `/dev/i2c-0` literally).
 
 | Section | Key fields |
 | --- | --- |
-| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`, `pin_group`. Exposed as `/dev/uartN`. `default_baud` is the rate the port boots at; a program changes it at run time with `tcsetattr` and the change lasts until reboot, except on a port in a pin group, which returns to `default_baud` at each fresh open. |
+| `uart` | `id`, `tx_pin`, `rx_pin`, `default_baud`, `pin_group`. Exposed as `/dev/ttySN`. `default_baud` is the rate the port boots at; a program changes it at run time with `tcsetattr` and the change lasts until reboot, except on a port in a pin group, which returns to `default_baud` at each fresh open. |
 | `i2c` | `id`, `sda_pin`, `scl_pin`, `freq_hz`, `pin_group`. Enables `CONFIG_DUNEOS_DRV_I2C`. |
 | `spi` | `id` (2=SPI2_HOST, 3=SPI3_HOST), `mosi_pin`, `miso_pin`, `clk_pin`, `cs_pin`, `max_freq_hz`, `role`. `role: raw` makes the bus available to userspace drivers: each device the board declares on it with a chip-select (`lora:` with `spi_id` and `cs_pin`, and a `display:` the kernel does not drive) becomes one node, `/dev/spidev<B>.<C>`, where `B` counts the raw buses from 1 in declaration order and `C` ranks the devices on that bus by ascending chip-select. Two devices on one chip-select are refused. A raw bus with no declared device gets no node. `role: master` is kernel-internal (e.g. the SD card). |
 
@@ -138,7 +159,7 @@ i2c:
   - { id: 0, sda_pin: 2, scl_pin: 1, freq_hz: 400000, pin_group: grove }
 ```
 
-Both nodes, `/dev/uart1` and `/dev/i2c-0`, exist from boot, and neither takes the pins until an app opens it. The first open sets the pins up with the baud rate or frequency from the board file; the last close hands them back, as inputs with `idle_pull`. While one function is open, an open of the other fails with `EBUSY` and one line in `klog` names the group, the node asked for and the node that holds it. Several opens of the same node, from one app or several, share it. Killing an app closes what it opened, so a kill frees the port. A UART opened again starts with the board file's settings, not the ones the last user set with `tcsetattr`.
+Both nodes, `/dev/ttyS1` and `/dev/i2c-0`, exist from boot, and neither takes the pins until an app opens it. The first open sets the pins up with the baud rate or frequency from the board file; the last close hands them back, as inputs with `idle_pull`. While one function is open, an open of the other fails with `EBUSY` and one line in `klog` names the group, the node asked for and the node that holds it. Several opens of the same node, from one app or several, share it. Killing an app closes what it opened, so a kill frees the port. A UART opened again starts with the board file's settings, not the ones the last user set with `tcsetattr`.
 
 `/dev/logic0`, the bus sniffer, may look at a group beside its I2C function: the pull-up it puts on a channel matches an idle I2C line. Beside the UART it is refused, both ways, because the pull-up would cut the UART's TX.
 

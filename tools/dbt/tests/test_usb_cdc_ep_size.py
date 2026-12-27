@@ -1,52 +1,36 @@
-"""The CDC OUT transfer is one full-speed packet on a full-speed-only chip.
+"""The CDC OUT transfer is one full-speed packet.
 
-esp_tinyusb defaults CONFIG_TINYUSB_CDC_EP_BUFSIZE to 512. TinyUSB arms the CDC
-OUT endpoint for that many bytes, and a full-speed transfer ends only on a short
-packet or a full buffer: a host write of exactly 64 bytes (a whole packet) sat
-in the controller until the next byte arrived. `dbt shell run` frames each line
+A full-speed transfer ends on a short packet or a full buffer: with a larger buffer a host write of
+exactly 64 bytes sat in the controller until the next byte arrived. `dbt shell run` frames each line
 with a nonce, so every command of a given length (38 characters) hung.
-
-Fragments are generated in memory or into tmp_path (`regenerated_root`), never
-read from the gitignored boards/*/sdkconfig.board.
 """
 
-import importlib.util
+import re
+import subprocess
 from pathlib import Path
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parents[3]
-EP = "CONFIG_TINYUSB_CDC_EP_BUFSIZE=64"
+USB = "kernel/duneos_kernel/src/drivers/usb/"
 
 
-def _bspgen():
-    spec = importlib.util.spec_from_file_location(
-        "duneos_bspgen_cdc_ep", REPO_ROOT / "tools" / "duneos-bspgen.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+def _show(path: str) -> str:
+    return subprocess.run(["git", "-C", str(REPO_ROOT), "show", f":{path}"],
+                          capture_output=True, text=True, check=True).stdout
 
 
-def _frag(cpu, otg_port=None):
-    usb = {"mode": "otg", "mtp": {"backend": "sd"}, "cdc": {"enabled": True}}
-    if otg_port:
-        usb["otg_port"] = otg_port
-    board = {"name": "t", "cpu": cpu, "console": "none", "usb": usb}
-    return _bspgen().generate_sdkconfig_board(board).splitlines()
+def _value(name: str) -> str:
+    return re.search(rf"^#define {name}\s+(\S+)", _show(USB + "tusb/tusb_config.h"), re.M).group(1)
 
 
-@pytest.mark.parametrize("name", ("lilygo-t-embed-cc1101", "m5stack-cardputer"))
-def test_bench_boards_get_a_one_packet_cdc_transfer(regenerated_root, name):
-    lines = (regenerated_root / "boards" / name / "sdkconfig.board").read_text().splitlines()
-    assert EP in lines
+def test_the_kernel_is_a_full_speed_device_with_a_one_packet_transfer():
+    assert _value("CFG_TUD_MAX_SPEED") == "OPT_MODE_FULL_SPEED"
+    assert _value("CFG_TUD_CDC_EP_BUFSIZE") == "64"
 
 
-def test_full_speed_chip_gets_64():
-    assert EP in _frag("esp32s3")
+def test_the_receive_fifo_holds_a_packet_and_the_callback_empties_it():
+    assert int(_value("CFG_TUD_CDC_RX_BUFSIZE")) >= int(_value("CFG_TUD_CDC_EP_BUFSIZE"))
+    assert "uint8_t buf[CFG_TUD_CDC_RX_BUFSIZE];" in _show(USB + "drv_usb_cdc.c")
 
 
-def test_high_speed_chip_keeps_the_default():
-    """The rule is per port, not per chip: a P4 on its high-speed port keeps the default, a P4
-    whose connector is its full-speed port (usb.otg_port) gets 64."""
-    assert not any(l.startswith("CONFIG_TINYUSB_CDC_EP_BUFSIZE") for l in _frag("esp32p4"))
-    assert EP in _frag("esp32p4", {"speed": "full", "phy": 0})
+def test_the_rp2350_has_the_same_transfer():
+    assert "#define CFG_TUD_CDC_EP_BUFSIZE     64" in _show("platform/pico_sdk/include/tusb_config.h")

@@ -1,0 +1,98 @@
+# dmesg prints Linux's lines. Every board; changes nothing on it.
+#   python3 tools/dbt.py shell script tests/board/linux-05c-dmesg.yaml --usb 3-2 --log run.log
+description: The lines and the options of dmesg, and the ones it refuses.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: dmesg
+    status: 0
+    expect:
+      - '^\[ {4}\d\.\d{3}000\] duneos'
+    expect_not:
+      - '^\[[IWED]\]'
+      - 'previous boot ---'
+  # The oldest lines have a time too.
+  - kind: run
+    command: dmesg | head -n 5
+    status: 0
+    expect_not:
+      - '\[ {4}0\.000000\]'
+  - kind: run
+    command: dmesg -t | tail -n 1
+    status: 0
+    expect_not:
+      - '^\['
+  - kind: run
+    command: dmesg -x -l info | tail -n 2
+    status: 0
+    expect:
+      - '^kern  :info  : \[ *\d+\.\d{6}\] '
+  - kind: run
+    command: dmesg -r | tail -n 2
+    status: 0
+    expect:
+      - '^<[3-6]>\[ *\d+\.\d{6}\] '
+  - kind: run
+    command: dmesg -x -l err,warn
+    status: 0
+    expect_not:
+      - ':info '
+  - kind: run
+    command: dmesg -c
+    status: 1
+    expect:
+      - 'dmesg: -c is not supported'
+  - kind: run
+    command: dmesg -T
+    status: 1
+    expect:
+      - 'dmesg: -T is not supported'
+  # -w waits for the next line, and Ctrl-C ends it.
+  - kind: run
+    command: dmesg -w -t
+    interrupt_after: 6
+    status: 130
+    expect:
+      - '^duneos/\w+: '
+  - kind: run
+    command: dmesg -w -t -l err > /tmp/linux05c &
+    status: 0
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: echo '<3>linux-05c-follow' > /dev/kmsg
+    status: 0
+  - kind: sleep
+    seconds: 1
+  - kind: run
+    command: killall dmesg
+    status: 0
+  - kind: run
+    command: cat /tmp/linux05c
+    status: 0
+    expect:
+      - 'linux-05c-follow$'
+  - kind: run
+    command: rm /tmp/linux05c
+    status: 0
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^BootStack'
+  # What an app start logs about itself is asked for.
+  - kind: run
+    command: echo 1 > /sys/module/supervisor/parameters/log_launches
+    status: 0
+  - kind: run
+    command: dmesg | grep "launch mem"
+    status: 0
+    expect:
+      - "launch mem: 'dmesg'"
+  - kind: run
+    command: echo 0 > /sys/module/supervisor/parameters/log_launches
+    status: 0
+  - kind: klog
+    alerts: none
+    save: linux-05c-dmesg-klog.txt

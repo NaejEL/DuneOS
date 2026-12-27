@@ -51,5 +51,12 @@ int duneos_vfs_unmount(duneos_vfs_mounts_t *t, const char *path);
 int duneos_vfs_resolve(const duneos_vfs_mounts_t *t, const char *path,
                        duneos_vfs_match_t *out);
 
-/* Copies up to `max` live mounts in mount order; returns how many exist. */
+/* The idx-th mounted file system, in mount order, or NULL past the last: what `mount` lists. Left
+ * out: the console devices, which are mounts under /dev, and one whose medium is out. */
+const duneos_vfs_mount_t *duneos_vfs_mounts_nth(const duneos_vfs_mounts_t *t, unsigned idx);
+
+/* Whether the medium behind the mount is there now. */
+bool duneos_vfs_mount_live(const duneos_vfs_mount_t *m);
+
+/* Copies up to `max` entries of the table in mount order; returns how many exist. */
 int duneos_vfs_mounts_list(const duneos_vfs_mounts_t *t, duneos_vfs_mount_t *out, int max);

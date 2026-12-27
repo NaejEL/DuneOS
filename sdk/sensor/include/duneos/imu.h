@@ -61,6 +61,11 @@ int  imu_open(imu_t *d, const imu_config_t *cfg);
  * backend knows (d->who holds what was read), -EINVAL for a config value the chip
  * has no setting for. */
 int  imu_init_fd(imu_t *d, int fd, uint8_t addr, const imu_config_t *cfg);
+
+/* imu_init_fd at DUNEOS_IMU_ADDR on a bus the caller already holds open (the IMU shares it with
+ * another device): it makes no file call, so it may run where a file call may not, and the fd stays
+ * the caller's: do not imu_close this imu. */
+int  imu_init_bus(imu_t *d, int fd, const imu_config_t *cfg);
 void imu_close(imu_t *d);
 
 int  imu_read(imu_t *d, imu_sample_t *out);

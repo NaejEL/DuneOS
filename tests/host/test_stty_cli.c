@@ -40,8 +40,8 @@ int main(void)
     CHECK_INT(parse(&c, err, 1, "460800"), 0);
     CHECK_INT(c.op, STTY_SPEED);
     CHECK_INT(c.speed, 460800);
-    CHECK_INT(parse(&c, err, 3, "-F", "/dev/uart0", "115200"), 0);
-    CHECK_STR(c.device, "/dev/uart0");
+    CHECK_INT(parse(&c, err, 3, "-F", "/dev/ttyS0", "115200"), 0);
+    CHECK_STR(c.device, "/dev/ttyS0");
     CHECK_INT(c.speed, 115200);
 
     CHECK_INT(parse(&c, err, 1, "-x"), -1);

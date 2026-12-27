@@ -93,7 +93,7 @@ date and commit.
 | m5stack-cardputer | mdns | 8192 | - | estimate | 2026-12-20 | ESP-IDF mdns component: a 4 KiB task stack plus its tables; unmeasured, the mDNS spec measures it |
 | m5stack-cardputer | net_svc_daemons | 10240 | - | estimate | 2026-12-20 | 8-12 KiB per daemon, kernel side, from specs/SPEC-net-svc-01; NET-SVC-01 measures it |
 | m5stack-cardputer | httpd_connection | 0 | - | estimate | 2026-12-20 | the kernel side of one httpd connection is the tcp_connection per-unit figure; the buffers are in the app's own pool |
-| m5stack-core | wifi_blob | 18146 | 11490 | map | 2026-12-24 | 4760078f |
+| m5stack-core | wifi_blob | 20001 | 11490 | map | 2026-12-27 | e2e9b368 |
 | m5stack-core | esp_wifi | 494 | 311 | map | 2026-12-24 | 4760078f |
 | m5stack-core | lwip | 2084 | 0 | map | 2026-12-24 | 4760078f |
 | m5stack-core | dhcps_glue | 136 | 0 | map | 2026-12-24 | 4760078f |

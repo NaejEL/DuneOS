@@ -37,6 +37,16 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
 
 #endif /* CONFIG_DUNEOS_KERNEL_SILENT */
 
+/* What each app start logs about itself: its manifest, where its code went, what its memory cost.
+ * About 500 B for one command, so off by default: the log ring also holds the end of the boot before,
+ * which these lines would push out in a few commands. On and off at run time:
+ * /sys/module/supervisor/parameters/log_launches. */
+extern bool klog_launches;
+#define klog_launch(tag, fmt, ...)                             \
+    do {                                                       \
+        if (klog_launches) klog_i(tag, fmt, ##__VA_ARGS__);    \
+    } while (0)
+
 /*
  * Ring buffer access — used internally by drv_klog.c to serve /dev/kmsg.
  * Not part of the kernel ABI exposed to apps.
@@ -46,23 +56,29 @@ void klog_write(char level, const char *tag, const char *fmt, ...)
  *   Returns number of bytes copied (0 = no new data / caught up).
  *
  * klog_ring_write_pos: current absolute write head (exclusive end of valid data).
- * klog_ring_oldest:    oldest absolute position still in the ring.
+ * klog_ring_oldest:    oldest absolute position of this boot still in the ring.
  */
 size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len);
 size_t klog_ring_write_pos(void);
 size_t klog_ring_oldest(void);
 
 /*
- * klog_line_time_us: the duneos_hal_monotonic_us() at which the line starting at
- *   absolute ring position `pos` was written. The last KLOG_STAMPS klog_write()
- *   lines of this boot are stamped; false for any other line (older, a previous
- *   boot's, a ROM panic line), whose /dev/kmsg timestamp then reads 0.
+ * klog_ring_at_line_start: false for a position inside a line, or at the oldest byte of a
+ *   ring that has wrapped, which may be one.
+ *
+ * klog_line_ms: when the line starting at `pos` was written, in ms since boot. A ROM panic
+ *   line carries no time and takes that of the line before it.
+ *
+ * klog_prev_boot, klog_prev_boot_piece: the lines the boot before this one left in the ring,
+ *   as console text (klog_ring.h), for /sys/fs/pstore/console-ramoops-0.
  *
  * klog_set_listener: `fn` runs, in the writer's task and outside the ring lock, after
  *   each line enters the ring; /dev/kmsg uses it to wake a blocked reader.
  */
-#define KLOG_STAMPS 64
-bool klog_line_time_us(size_t pos, uint64_t *us);
+bool     klog_ring_at_line_start(size_t pos);
+uint64_t klog_line_ms(size_t pos);
+bool     klog_prev_boot(void);
+size_t   klog_prev_boot_piece(uint32_t *at, char *buf, size_t n);
 void klog_set_listener(void (*fn)(void));
 
 /* Route esp_rom_printf (panic/assert/abort output, normally lost on boards

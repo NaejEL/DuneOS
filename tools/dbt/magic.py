@@ -156,6 +156,8 @@ EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
     "SYSBIN": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "USERDATA": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
+    "MTD": _SUBSYSTEM + "; the flash partitions as Linux numbers them",
+    "PARTS": _STRUCTURAL + "; the list of the flash partitions, copied from partitions.csv",
     "RP2350": "the chip's name, which prefixes the constants of arch/rp2350: chip facts, waived by name where the sweep finds one",
     "BOOT": _SUBSYSTEM + "; the BOOT key of an RP2350", "KEY": _SUBSYSTEM, "SHORT": _STRUCTURAL + "; a kind of press",
     "LONG": _STRUCTURAL + "; a kind of press", "DOUBLE": _STRUCTURAL + "; a kind of press",
@@ -296,6 +298,36 @@ class Waiver:
 # entry that no longer matches a finding — the list can only shrink by fixing
 # the code, and it cannot carry dead weight.
 WAIVERS = (
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_spi.c",
+        "ESP32_MATRIX_DELAY_NS", "26",
+        "False positive: a fact of the ESP32 chip, not of a board: the input delay of its GPIO matrix, "
+        "with the margin ESP-IDF's spi_hal_cal_timing adds.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "ID_KHZ", "400",
+        "False positive: a constant of the SD specification, not of a board: the identification clock every card must accept. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "DEFAULT_SPEED_KHZ", "25000",
+        "False positive: a constant of the SD specification, not of a board: the default speed of every card. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "HIGH_SPEED_KHZ", "50000",
+        "False positive: a constant of the SD specification, not of a board: the high-speed function a card switches to. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_slot_spi.c",
+        "WAKE_HZ", "400000",
+        "False positive: the identification clock of the SD specification, at which a card is woken; "
+        "the board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
     Waiver(
         "kernel/duneos_kernel/src/drivers/input/touch_cst3530.c",
         "CST_I2C_ADDR", "0x58",
@@ -469,6 +501,18 @@ WAIVERS = (
         "which the lexicon carries for the UART pins.",
     ),
     Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
+        "CFG_TUD_CDC_RX_BUFSIZE", "64",
+        "False positive: TinyUSB's name for the CDC class's receive FIFO, one full-speed "
+        "bulk packet of the USB specification; no generator emits a USB buffer length.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
+        "CFG_TUD_CDC_TX_BUFSIZE", "512",
+        "False positive: TinyUSB's name for the CDC class's transmit FIFO, a RAM "
+        "capacity matched through the TX segment.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",
         "IR_TX_MAX_WORDS", "1024",
         "False positive (IR-02): the word-aligned staging buffer's length (= the "
@@ -532,7 +576,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 37
+WAIVER_COUNT = 44
 
 
 @dataclass(frozen=True)

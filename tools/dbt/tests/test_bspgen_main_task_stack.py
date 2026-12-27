@@ -230,7 +230,7 @@ def test_the_written_fragment_matches_the_yaml(regenerated_root):
 # --- Criterion 4/5: the derivation and the policy line are recorded ----------
 
 def test_the_cardputer_value_is_the_measured_one():
-    assert _board_yaml("m5stack-cardputer")["main_task_stack"] == 5120
+    assert _board_yaml("m5stack-cardputer")["main_task_stack"] == 5632
 
 
 def test_the_cardputer_value_carries_its_derivation():

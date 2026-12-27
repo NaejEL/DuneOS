@@ -17,10 +17,10 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from dbt import deps  # noqa: E402
 
 EXPECTED = {
-    "cjson", "littlefs", "tlsf", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
+    "cjson", "littlefs", "p256-m", "tlsf", "picolibc", "nanosvg", "esp-idf", "esp-lwip", "espressif-mbedtls",
     "esp-idf-freertos", "freertos-kernel", "esp32-wifi-lib", "esp-phy-lib", "esp-coex-lib", "wpa_supplicant",
-    "tinyusb", "esp_tinyusb", "esp_hosted", "esp_wifi_remote", "wifi_remote_over_eppp",
-    "eppp_link", "esp_serial_slave_link", "pico-sdk", "tinyusb-hathach",
+    "esp_hosted", "esp_wifi_remote", "wifi_remote_over_eppp",
+    "eppp_link", "esp_serial_slave_link", "pico-sdk", "tinyusb",
 }
 
 
@@ -108,10 +108,10 @@ def test_submodule_without_entry_fails(entries, inputs, tmp_path):
 def test_component_pin_mismatch_fails(entries, inputs, tmp_path):
     changed = [dict(e) for e in entries]
     for e in changed:
-        if e["name"] == "tinyusb":
+        if e["name"] == "esp_hosted":
             e["version"] = "0.77.0"
     problems = deps.check_component_pins(constructed(tmp_path, changed), inputs["yml_texts"])
-    assert any("tinyusb" in p for p in problems)
+    assert any("espressif/esp_hosted" in p for p in problems)
 
 
 def test_unrecorded_pin_fails(entries, inputs, tmp_path):

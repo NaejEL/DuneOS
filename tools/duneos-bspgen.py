@@ -41,6 +41,12 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
                          flash driver from the chip ROM; omit to keep ESP-IDF's.
   dcache_kb     int      16 | 32 | 64  (ESP32-S3 only): data cache size; omit to keep
                          ESP-IDF's default.
+  flash_read    string   dio | qio: two or four data lines when the flash is read.
+  flash_mhz     int      40 | 80: the flash clock.
+  optimize      string   debug | size | speed: the kernel's -Og, -Os or -O2.
+  asserts       string   full | short | off: what a failed check of the kernel prints
+                         (file and line, or an address), or no check at all.
+                         These four: ESP-IDF boards only; omit to keep ESP-IDF's default.
   power:
     screen_off_s int     Seconds of input inactivity before the screen turns off
                          (0 disables). Needs a display and an input source.
@@ -307,7 +313,7 @@ KNOWN_BOARD_KEYS = {
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
     "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_bytes",
-    "flash_mode", "flash_driver", "dcache_kb",
+    "flash_mode", "flash_driver", "dcache_kb", *board_facts.SPEED_CHOICES,
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -974,6 +980,7 @@ REMOTE_RADIO_LINES = (
     "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
     "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
     "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set",
+    "# CONFIG_WIFI_RMT_ENTERPRISE_SUPPORT is not set",
 )
 
 OCTAL_FLASH_SYMBOLS = ("CONFIG_ESPTOOLPY_OCT_FLASH", "CONFIG_ESPTOOLPY_FLASHMODE_OPI",
@@ -1023,6 +1030,51 @@ def validate_flash_and_dcache(board: dict, yaml_path: Path) -> None:
         if cpu != "esp32s3":
             die(f"'{yaml_path}' sets dcache_kb but cpu is {cpu!r}: the data cache size "
                 "is an ESP32-S3 option.")
+
+
+# The chips whose flash clock ESP-IDF divides to 40 and 80 MHz; the others have 60 or 64.
+FLASH_MHZ_CPUS = VALID_CPUS - {"esp32c2", "esp32h2"}
+# Same choices as the typed keys, other values included (QOUT, 26 MHz, -O0...).
+SPEED_RAW = {
+    "flash_read": re.compile(r"CONFIG_ESPTOOLPY_FLASHMODE(_(?:QIO|QOUT|DIO|DOUT))?"),
+    "flash_mhz": re.compile(r"CONFIG_ESPTOOLPY_FLASHFREQ(_\w+)?"),
+    "optimize": re.compile(r"CONFIG_COMPILER_OPTIMIZATION_(DEBUG|SIZE|PERF|NONE)"),
+    "asserts": re.compile(r"CONFIG_COMPILER_OPTIMIZATION_ASSERTION(S_\w+|_LEVEL)"),
+}
+ESP32_PSRAM_80M = "CONFIG_SPIRAM_SPEED_80M"
+
+
+def validate_speed_keys(board: dict, yaml_path: Path) -> None:
+    cpu = board.get("cpu")
+    raw = [kconfig_symbol(kv) for kv in board.get("kconfig", [])]
+    for sym in raw:
+        for key, pattern in SPEED_RAW.items():
+            if pattern.fullmatch(sym):
+                die(f"'{yaml_path}' sets {sym} through a raw kconfig entry: use the typed key {key}, "
+                    "which is validated against the target.")
+    for key, values in board_facts.SPEED_CHOICES.items():
+        if key not in board:
+            continue
+        value = board[key]
+        if not any(type(value) is type(v) and value == v for v in values):
+            die(f"'{yaml_path}' {key} must be {' or '.join(str(v) for v in values)}, got {value!r}.")
+        if cpu in ARM_CPUS:
+            die(f"'{yaml_path}' sets {key} but cpu is {cpu!r}: that chip runs DuneOS's own flash driver, "
+                "which finds the read mode itself, and one set of compiler flags.")
+    if board.get("flash_read") == "qio" and (
+            board.get("flash_mode") == "octal" or any(sym in OCTAL_FLASH_SYMBOLS for sym in raw)):
+        die(f"'{yaml_path}' sets flash_read: qio on an octal flash (flash_mode: octal), which is read "
+            "eight lines wide.")
+    if "flash_mhz" in board:
+        mhz = board["flash_mhz"]
+        if cpu not in FLASH_MHZ_CPUS:
+            die(f"'{yaml_path}' sets flash_mhz but cpu is {cpu!r}, whose flash clock is neither 40 nor 80 MHz.")
+        if mhz == 80 and board.get("chip_rev_min") == "0.0":
+            die(f"'{yaml_path}' sets flash_mhz: 80 with chip_rev_min \"0.0\": that ESP32-P4 revision reads "
+                "its flash at 40 MHz at most.")
+        if mhz == 40 and cpu == "esp32" and ESP32_PSRAM_80M in raw:
+            die(f"'{yaml_path}' sets flash_mhz: 40 and {ESP32_PSRAM_80M}: on the ESP32 the PSRAM shares the "
+                "flash clock, and runs at 80 MHz only with the flash at 80.")
 
 
 def validate_exec_keep(board: dict, yaml_path: Path) -> None:
@@ -1543,6 +1595,7 @@ def validate(board: dict, yaml_path: Path) -> None:
                 f"1..12000 ns (PCNT hardware window at 80 MHz APB), got {g!r}.")
 
     validate_flash_and_dcache(board, yaml_path)
+    validate_speed_keys(board, yaml_path)
 
     if "psram_type" in board:
         ptype = str(board["psram_type"]).lower()
@@ -1730,6 +1783,16 @@ def generate(board: dict) -> str:
                 lines += [_define(f"DUNEOS_FLASH_{zone.upper()}_OFFSET", f"0x{offset:x}"),
                           _define(f"DUNEOS_FLASH_{zone.upper()}_SIZE", f"0x{size:x}")]
         lines.append("")
+
+    # ----- flash partitions, for /sys/block and /proc/mtd -----
+    lines += ["/* ---------- Flash partitions (partitions.csv): index, name, offset, size ---------- */",
+              "#define DUNEOS_MTD_PARTS(X) \\"]
+    parts = flash_partitions(board)
+    lines += [f'    X({i}, "{part}", 0x{offset:x}, 0x{size:x})' + (" \\" if i < len(parts) - 1 else "")
+              for i, (part, offset, size) in enumerate(parts)]
+    lines += [_define(f"DUNEOS_MTD_{part.upper()}", i) for i, (part, _o, _s) in enumerate(parts)
+              if part in ("sysbin", "userdata")]
+    lines.append("")
 
     # ----- UART -----
     uarts = board.get("uart", [])
@@ -2543,6 +2606,13 @@ def generate_arm_config(board: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def flash_partitions(board: dict) -> list[tuple[str, int, int]]:
+    """(name, offset, size) of each row of the board's partitions.csv, in its order."""
+    text = generate_arm_partitions(board) if board["cpu"] in ARM_CPUS else generate_partitions(board)
+    rows = [[c.strip() for c in ln.split(",")] for ln in text.splitlines() if ln and not ln.startswith("#")]
+    return [(r[0], int(r[3], 0), int(r[4], 0)) for r in rows]
+
+
 def generate_partitions(board: dict) -> str:
     """Return the content of the board-specific partitions.csv."""
     name          = board["name"]
@@ -2593,10 +2663,6 @@ def generate_partitions(board: dict) -> str:
 
 # Maps CPU to IDF_TARGET string.
 CPU_IDF_TARGET = {cpu: cpu for cpu in VALID_CPUS}  # esp32s3 → "esp32s3", etc.
-
-# Chips whose USB OTG controller is full-speed only: bulk packets are 64 B.
-USB_FULL_SPEED_CPUS = frozenset({"esp32s2", "esp32s3"})
-USB_FS_MAX_PACKET = 64
 
 
 # board.chip_rev_min -> (needs the "< v3" option set, REV_MIN symbol suffix), ESP32-P4 only.
@@ -2658,6 +2724,9 @@ def generate_sdkconfig_board(board: dict) -> str:
         lines += ["# Flash driver in ROM", "CONFIG_SPI_FLASH_ROM_IMPL=y", ""]
     if "dcache_kb" in board:
         lines += ["# Data cache", f"CONFIG_ESP32S3_DATA_CACHE_{board['dcache_kb']}KB=y", ""]
+    for key, values in board_facts.SPEED_CHOICES.items():
+        if key in board:
+            lines += [f"# {key}: {board[key]}", f"{values[board[key]]}=y", ""]
 
     # ---- PSRAM ----
     psram_mb   = board.get("psram_size_mb", 0)
@@ -2943,20 +3012,13 @@ def generate_sdkconfig_board(board: dict) -> str:
 
     # usb_mode already computed above for console selection
     if usb_mode in ("otg", "device"):  # "device" is the legacy name for "otg"
-        lines += ["# USB OTG (TinyUSB — esp_tinyusb managed component)"]
+        lines += ["# USB OTG (TinyUSB)"]
         if usb.get("mtp"):
             lines.append("CONFIG_DUNEOS_DRV_USB_MTP=y")
         if usb.get("msc"):
             lines.append("CONFIG_DUNEOS_DRV_USB_MSC=y")
-            lines.append("CONFIG_TINYUSB_MSC_ENABLED=y")
         if usb.get("cdc", {}).get("enabled"):
             lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
-            lines.append("CONFIG_TINYUSB_CDC_ENABLED=y")
-            if board.get("cpu") in USB_FULL_SPEED_CPUS or usb.get("otg_port"):
-                # One OUT transfer per max-size packet. With esp_tinyusb's 512 B
-                # default a host write of exactly 64 B is a full packet that does
-                # not end the transfer, so the line waits for the next keystroke.
-                lines.append(f"CONFIG_TINYUSB_CDC_EP_BUFSIZE={USB_FS_MAX_PACKET}")
         lines.append("")
     elif usb_mode == "jtag":
         lines += ["# USB JTAG/Serial (built-in — no TinyUSB)", ""]

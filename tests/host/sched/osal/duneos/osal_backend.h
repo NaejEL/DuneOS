@@ -29,6 +29,8 @@ typedef struct {
     int   err;
     void *keys;
     void *thread;
+    uint8_t place_prio;    /* osal_thread_place_next: 0 for the default */
+    uint8_t place_core;    /* the core + 1, 0 for any */
 } osal_task_local_t;
 
 typedef struct {
@@ -58,6 +60,12 @@ bool     osal_dsched_stack_overflow_dispatch(osal_task_t task, const char *name)
 static inline void osal_task_yield(void) { dsched_yield(); }
 
 static inline osal_task_t osal_task_current(void) { return dsched_current(); }
+
+static inline osal_task_local_t *osal_task_local(osal_task_t handle)
+{
+    dsched_task_t *t = handle;
+    return t != NULL && t->base != DSCHED_LEVEL_IDLE ? &((osal_static_tcb_t *)t)->local : NULL;
+}
 
 static inline const dsched_task_t *osal_dsched_task_or_self(osal_task_t handle)
 {

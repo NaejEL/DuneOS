@@ -282,7 +282,7 @@ static void test_ranges_are_released_when_their_last_block_is_freed(void)
  * 69344 B from the end of the kernel's IRAM text, less the loader's 512 B guard. */
 #define IRAM_ONLY 68832u
 #define BOUND     12288u
-#define KEEP      47216u
+#define KEEP      47504u
 
 #define SHELL     19496u
 #define BTN       432u
@@ -290,7 +290,7 @@ static void test_ranges_are_released_when_their_last_block_is_freed(void)
 #define LAUNCHER  19972u
 #define WIFI      5948u
 #define IW        3620u
-#define BALA      47212u
+#define BALA      47492u
 
 /* The loader's take: the pure placement, an overflow range opened (sized to the load) when it says so. */
 static int place(duneos_exec_pool_t *p, size_t len, size_t keep, size_t *off)

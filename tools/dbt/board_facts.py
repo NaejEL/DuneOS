@@ -15,6 +15,18 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 
+# board.yaml key -> its values -> the ESP-IDF choice each selects. bspgen writes the choice, and
+# sdkconfig_check finds in a build directory one whose key has left the board.
+SPEED_CHOICES = {
+    "flash_read": {"dio": "CONFIG_ESPTOOLPY_FLASHMODE_DIO", "qio": "CONFIG_ESPTOOLPY_FLASHMODE_QIO"},
+    "flash_mhz": {40: "CONFIG_ESPTOOLPY_FLASHFREQ_40M", 80: "CONFIG_ESPTOOLPY_FLASHFREQ_80M"},
+    "optimize": {"debug": "CONFIG_COMPILER_OPTIMIZATION_DEBUG", "size": "CONFIG_COMPILER_OPTIMIZATION_SIZE",
+                 "speed": "CONFIG_COMPILER_OPTIMIZATION_PERF"},
+    "asserts": {"full": "CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_ENABLE",
+                "short": "CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT",
+                "off": "CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_DISABLE"},
+}
+
 SPI_HOST_IDS = {"SPI2_HOST": 2, "SPI3_HOST": 3, "SPI1_HOST": 1}
 
 DEFAULT_DISPLAY_FREQ_HZ = 20_000_000
@@ -211,7 +223,7 @@ def pin_groups(board: dict) -> list[dict]:
         pull = props.get("idle_pull", "none") if isinstance(props, dict) else "none"
         members = []
         for section, node_fmt, pin_keys in (
-                ("uart", "uart{id}", ("tx_pin", "rx_pin")),
+                ("uart", "ttyS{id}", ("tx_pin", "rx_pin")),
                 ("i2c", "i2c-{id}", ("sda_pin", "scl_pin"))):
             for entry in board.get(section) or []:
                 if isinstance(entry, dict) and entry.get("pin_group") == name:

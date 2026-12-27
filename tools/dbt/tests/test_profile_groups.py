@@ -469,10 +469,10 @@ def test_a_group_that_withholds_a_process_tool_fails_the_process_tool_rule(tmp_p
 
 
 def test_a_group_that_withholds_sd_fails_the_sd_bin_rule(tmp_path):
-    from dbt.tests.test_sd_bin_in_profiles import _missing_sd
+    from dbt.tests.test_sd_bin_in_profiles import SD_COMMANDS, _missing_sd
     doc = {"name": "p", "board": "m5stack-cardputer", "apps_flash": ["usb_shell"]}
-    assert _missing_sd({"p": _expanded(tmp_path, doc, ["sd", "ls"], [])}) == []
-    assert _missing_sd({"p": _expanded(tmp_path, doc, ["sd", "ls"], ["sd"])}) == ["p"]
+    assert _missing_sd({"p": _expanded(tmp_path, doc, [*SD_COMMANDS, "ls"], [])}) == []
+    assert _missing_sd({"p": _expanded(tmp_path, doc, [*SD_COMMANDS, "ls"], ["mount"])}) == ["p"]
 
 
 def test_a_group_that_withholds_a_bin_fails_the_full_profile_rule(tmp_path):

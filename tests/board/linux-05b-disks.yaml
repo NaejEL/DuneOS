@@ -1,0 +1,81 @@
+# The disks as Linux shows them. For a board with an SD slot and a card in it (CardPuter, T-Embed, M5Stack Core,
+# Guition); the KinCony A16 and the T-Watch have no slot. Nothing is written to the card. The unmount needs no file
+# open on it and no PC reading it over MTP: syslogd is stopped, and the reboot at the end brings it back.
+#   python3 tools/dbt.py shell script tests/board/linux-05b-disks.yaml --usb 3-2 --log run.log
+description: lsblk, /sys/block, /proc/mtd, the device names in mount and df, and a card taken out and back.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: lsblk
+    status: 0
+    expect:
+      - '^NAME +MAJ:MIN RM +SIZE RO TYPE MOUNTPOINTS$'
+      - '^mtdblock\d +31:\d +0 +[0-9.]+[KM] +0 disk /$'
+      - '^mtdblock\d +31:\d +0 +[0-9.]+[KM] +0 disk /data$'
+      - '^mmcblk0 +179:0 +0 +[0-9.]+[MG] +0 disk'
+      - '^`-mmcblk0p1 179:1 +0 +[0-9.]+[MG] +0 part /sd$'
+  - kind: run
+    command: lsblk -f
+    status: 0
+    expect:
+      - '^`-mmcblk0p1 vfat +FAT(16|32) .*% /sd$'
+      - '^mtdblock\d +littlefs .*% /$'
+  - kind: run
+    command: lsblk -o NAME,MODEL,SIZE /dev/mmcblk0
+    status: 0
+  - kind: run
+    command: lsblk /dev/nope
+    status: 32
+  - kind: run
+    command: cat /proc/mtd
+    status: 0
+    expect:
+      - '^mtd\d: [0-9a-f]{8} 00001000 "sysbin"$'
+  - kind: run
+    command: mount
+    status: 0
+    expect:
+      - '^/dev/mtdblock\d on / type littlefs \(rw\)$'
+      - '^/dev/mmcblk0p1 on /sd type vfat \(rw\)$'
+      - '^tmpfs on /tmp type tmpfs'
+  - kind: run
+    command: df
+    status: 0
+    expect:
+      - '^/dev/mmcblk0p1 .* /sd$'
+  - kind: run
+    command: ls /bin/sd.dap
+    status: nonzero
+  - kind: run
+    command: service syslogd stop
+    status: any
+  - kind: run
+    command: umount /sd
+    status: 0
+  - kind: run
+    command: mount
+    status: 0
+    expect_not:
+      - ' on /sd '
+  - kind: run
+    command: df
+    status: 0
+    expect_not:
+      - '/sd$'
+  - kind: run
+    command: ls /
+    status: 0
+    expect_not:
+      - '(^|\s)sd(\s|$)'
+  - kind: run
+    command: mount /sd
+    status: 0
+  - kind: run
+    command: lsblk -no MOUNTPOINTS /dev/mmcblk0p1
+    status: 0
+    expect:
+      - '^/sd$'
+  - kind: klog
+    alerts: none
+  - kind: reboot

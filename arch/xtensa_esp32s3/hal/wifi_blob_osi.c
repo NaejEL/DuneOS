@@ -91,7 +91,7 @@ static void phy_off(void)
 
 static void reset_mac(void)
 {
-    periph_module_reset(PERIPH_WIFI_MODULE);
+    ll_wifi_reset();
 }
 
 /* The period of the low-power clock in µs, with the 12 fraction bits the radio wants. */
@@ -213,8 +213,8 @@ wifi_osi_funcs_t g_wifi_osi_funcs = {
     ._timer_setfn                           = wb_timer_setfn,
     ._timer_arm_us                          = wb_timer_arm_us,
     ._wifi_reset_mac                        = reset_mac,
-    ._wifi_clock_enable                     = wifi_module_enable,
-    ._wifi_clock_disable                    = wifi_module_disable,
+    ._wifi_clock_enable                     = ll_wifi_clock_on,
+    ._wifi_clock_disable                    = ll_wifi_clock_off,
     ._wifi_rtc_enable_iso                   = nothing,
     ._wifi_rtc_disable_iso                  = nothing,
     ._esp_timer_get_time                    = esp_timer_get_time,

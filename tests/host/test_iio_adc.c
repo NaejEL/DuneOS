@@ -15,7 +15,15 @@
 #include "duneos/driver_init.h"
 #include "duneos/hal_gpio.h"
 #include "pinmux.h"
+#include "duneos/sd_ioctl.h"
+#include "duneos/vfs.h"
 #include "vfs_sysfs.h"
+
+void duneos_vfs_sd_info(struct sdctl_info *out) { memset(out, 0, sizeof(*out)); }
+
+bool   klog_prev_boot(void) { return false; }
+bool   klog_launches;
+size_t klog_prev_boot_piece(uint32_t *at, char *buf, size_t n) { (void)at; (void)buf; (void)n; return 0; }
 
 #define BE  duneos_sysfs_backend
 #define CTX duneos_sysfs_fs()
@@ -60,7 +68,7 @@ void _duneos_driver_record(int prio, duneos_driver_init_fn init, const char *nam
 static int  nothing(void) { return 0; }
 static void gone(void) { }
 static const int8_t k_pins[] = { 2, 1 };
-static const pinmux_fn_t k_uart = { .node = "uart1", .group = 0, .npins = 2, .pins = k_pins,
+static const pinmux_fn_t k_uart = { .node = "ttyS1", .group = 0, .npins = 2, .pins = k_pins,
                                     .hw_init = nothing, .hw_deinit = gone };
 
 static int cat(const char *path, char *buf, size_t n)
@@ -93,16 +101,16 @@ static void test_nothing_is_there_before_the_driver(void)
     char buf[256];
     CHECK_INT(list("/bus/iio/devices", buf, sizeof(buf)), -ENOENT);
     CHECK_INT(cat(D0 "name", buf, sizeof(buf)), -ENOENT);
-    CHECK_INT(list("/", buf, sizeof(buf)), 1);
-    CHECK_STR(buf, "class ");
+    CHECK_INT(list("/", buf, sizeof(buf)), 4);
+    CHECK_STR(buf, "class block fs module ");
 }
 
 static void test_only_the_board_s_channels_are_listed(void)
 {
     char buf[256];
     struct stat st;
-    CHECK_INT(list("/", buf, sizeof(buf)), 2);
-    CHECK_STR(buf, "class bus ");
+    CHECK_INT(list("/", buf, sizeof(buf)), 5);
+    CHECK_STR(buf, "class block fs bus module ");
     CHECK_INT(list("/bus/iio/devices", buf, sizeof(buf)), 2);
     CHECK_STR(buf, "iio:device0 iio:device1 ");
     CHECK_INT(list("/bus/iio/devices/iio:device0", buf, sizeof(buf)), 7);
