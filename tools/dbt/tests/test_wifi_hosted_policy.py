@@ -66,7 +66,8 @@ def test_the_requests_that_write_firmware_are_named_in_one_place():
     writes = re.compile(r"\bHOSTED_UPDATE_(?:BEGIN|WRITE|END|SWITCH)\b")
     named = {p for p in git("ls-files", "--", "kernel/", "arch/", "platform/").split()
              if p.endswith((".c", ".h")) and writes.search(strip_comments(blob(p)))}
-    assert named == {UPDATE, HOSTED + "hosted.c", HOSTED + "hosted_rpc.h"}
+    # the backend; the link that refuses them; their numbers, and which have no body
+    assert named == {UPDATE, HOSTED + "hosted.c", HOSTED + "hosted_rpc.h", HOSTED + "hosted_rpc.c"}
     core = strip_comments(blob(HOSTED + "hosted.c"))
     assert re.search(r"if \(writes_firmware\(rq->call\) && !s\.updating\) return -EPERM;", core)
     begins = [p for p in sources() if re.search(r"\bhosted_update\(true\)", strip_comments(blob(p)))]
@@ -110,7 +111,9 @@ def test_no_wait_is_unbounded_but_a_tasks_own():
         code = strip_comments(blob(path))
         for forbidden in ("portMAX_DELAY", "UINT32_MAX", "while (1)"):
             assert forbidden not in code, (path, forbidden)
-        assert len(re.findall(r"OSAL_WAIT_FOREVER", code)) == (1 if path in (HOSTED + "hosted.c", TRANSPORT) else 0), path
+        # hosted.c: a link that is down. The transport: its interrupt task, not armed, and armed.
+        allowed = {HOSTED + "hosted.c": 1, TRANSPORT: 2}.get(path, 0)
+        assert len(re.findall(r"OSAL_WAIT_FOREVER", code)) == allowed, path
 
 
 def test_the_raw_frame_calls_say_not_supported_on_the_companion():

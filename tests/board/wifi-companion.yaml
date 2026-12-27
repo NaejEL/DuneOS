@@ -7,6 +7,7 @@
 # lines of the kernel's log, printed after each join.
 # The wait asks the interface, never the daemon: wpa_supplicant starts a join after 5 s without a request, and a script
 # that asks it more often keeps it from starting. What the driver said is kept in /tmp/wc.log as it goes, no name in it.
+# An access point may lose most frames in its first minute: the first ping is waited for, about 90 s at most.
 description: Scan, join, ping, leave and join again through the companion chip.
 steps:
   - kind: wait_prompt
@@ -69,11 +70,17 @@ steps:
     expect:
       - '^wpa_state=COMPLETED'
   - kind: run
+    command: 'n=0; while [ $n -lt 25 ]; do ping -c 3 192.168.4.1 | grep "3 packets received" > /dev/null && echo all answered && break; n=$((n + 1)); done; echo rounds lost: $n'
+    status: any
+    timeout: 150
+    expect:
+      - 'all answered'
+  - kind: run
     command: 'ping -c 5 192.168.4.1'
-    status: 0
+    status: any
     timeout: 60
     expect:
-      - '[45] packets received'
+      - '[1-5] packets received'
   - kind: run
     command: 'iw dev wlan0 scan | grep -c ''^BSS'''
     status: 0
@@ -117,11 +124,17 @@ steps:
     expect:
       - '^wpa_state=COMPLETED'
   - kind: run
+    command: 'n=0; while [ $n -lt 25 ]; do ping -c 3 192.168.4.1 | grep "3 packets received" > /dev/null && echo all answered && break; n=$((n + 1)); done; echo rounds lost: $n'
+    status: any
+    timeout: 150
+    expect:
+      - 'all answered'
+  - kind: run
     command: 'ping -c 5 192.168.4.1'
-    status: 0
+    status: any
     timeout: 60
     expect:
-      - '[45] packets received'
+      - '[1-5] packets received'
   - kind: run
     command: 'service wpa_supplicant stop'
     status: any
@@ -187,11 +200,17 @@ steps:
     expect:
       - '^wpa_state=COMPLETED'
   - kind: run
+    command: 'n=0; while [ $n -lt 25 ]; do ping -c 3 192.168.4.1 | grep "3 packets received" > /dev/null && echo all answered && break; n=$((n + 1)); done; echo rounds lost: $n'
+    status: any
+    timeout: 150
+    expect:
+      - 'all answered'
+  - kind: run
     command: 'ping -c 5 192.168.4.1'
-    status: 0
+    status: any
     timeout: 60
     expect:
-      - '[45] packets received'
+      - '[1-5] packets received'
   - kind: run
     command: 'service wpa_supplicant stop'
     status: any

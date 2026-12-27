@@ -104,19 +104,20 @@ def test_submodule_without_entry_fails(entries, inputs, tmp_path):
     assert any("third_party/littlefs" in p for p in problems)
 
 
-def test_component_pin_mismatch_fails(entries, inputs, tmp_path):
-    changed = [dict(e) for e in entries]
-    for e in changed:
-        if e["name"] == "esp_hosted":
-            e["version"] = "0.77.0"
-    problems = deps.check_component_pins(constructed(tmp_path, changed), inputs["yml_texts"])
-    assert any("espressif/esp_hosted" in p for p in problems)
+# No component of the tree comes from the component manager any more: both sides are made here.
+PINNED = {"platform/x/idf_component.yml": 'dependencies:\n  vendor/part:\n    version: "==1.2.3"\n'}
 
 
-def test_unrecorded_pin_fails(entries, inputs, tmp_path):
-    kept = constructed(tmp_path, [e for e in entries if e["name"] != "esp_tinyusb"])
-    problems = deps.check_component_pins(kept, inputs["yml_texts"])
-    assert any("espressif/esp_tinyusb" in p for p in problems)
+def test_component_pin_mismatch_fails(entries, tmp_path):
+    for version, bad in (("1.2.3", False), ("1.2.4", True)):
+        part = {**entry(entries, "pico-sdk"), "name": "part", "component": "vendor/part", "version": version}
+        problems = deps.check_component_pins(constructed(tmp_path, [part]), PINNED)
+        assert any("vendor/part" in p for p in problems) == bad
+
+
+def test_unrecorded_pin_fails(entries, tmp_path):
+    problems = deps.check_component_pins(constructed(tmp_path, entries), PINNED)
+    assert any("vendor/part" in p for p in problems)
 
 
 def test_tracked_file_under_pristine_path_fails(entries, tmp_path):
