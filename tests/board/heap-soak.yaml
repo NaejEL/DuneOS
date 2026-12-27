@@ -2,7 +2,7 @@
 #   python3 tools/dbt.py shell script tests/board/heap-soak.yaml --usb <board> --log heap-soak.log
 # A board with a saved network joins it by itself. Every round reads /proc/meminfo with the radio off and with it on:
 # compare MemFreeBytes, MemLargest and MemMinFree of the first and of the last rounds, and between two kernels.
-# profile: m5stack-core-default
+# profile: cardputer-default (wpa_supplicant is a service there; on the M5Stack Core `networking` starts it as one)
 description: Commands, an app opened and closed, WiFi off and on and a download, sixty times; free memory at each round.
 steps:
   - kind: wait_prompt
