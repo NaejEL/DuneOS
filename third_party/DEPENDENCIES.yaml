@@ -89,7 +89,7 @@ dependencies:
     notice: LICENSES/BSD-3-Clause.txt
     patches: none
     consumers: ["arch/xtensa_esp32s3/hal/lwip_start_idf.c", "arch/xtensa_esp32s3/hal/hal_lwip*.c"]
-    port_layer: ["arch/xtensa_esp32s3/hal/lwip_start_idf.c", "arch/xtensa_esp32s3/hal/hal_lwip_glue.c", "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c"]
+    port_layer: ["arch/xtensa_esp32s3/hal/lwip_start_idf.c", "kernel/duneos_kernel/src/drivers/net/lwip_sys_arch.c", "arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c"]
     switch: upstream lwIP 2.2.x vendored on the ESP-IDF targets after NET-CORE-01 (ADR 078)
 
   - name: espressif-mbedtls

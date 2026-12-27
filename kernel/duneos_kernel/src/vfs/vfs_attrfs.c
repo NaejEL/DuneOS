@@ -159,12 +159,16 @@ ssize_t attrfs_read(void *ctx, int handle, void *buf, size_t n)
     char   line[ATTRFS_LINE_MAX + 1];
     size_t total = 0;
     while (total < n) {
-        int len = fs->def->line(node->id, h->pid, h->line, line, sizeof(line));
+        const bool seq = node->kind == ATTRFS_SEQ;
+        uint32_t   at  = (uint32_t)h->pid;
+        int len = seq ? fs->def->seq(node->id, &at, line, sizeof(line))
+                      : fs->def->line(node->id, h->pid, h->line, line, sizeof(line));
         if (len < 0) return total ? (ssize_t)total : len;
         if (len == 0) break;
         /* The line renders again at each call: a value that shrank since a partial read
          * leaves the offset past its end, and that line is then finished. */
         if ((size_t)len <= h->off) {
+            if (seq) h->pid = (int32_t)at;
             h->line++;
             h->off = 0;
             continue;
@@ -175,6 +179,7 @@ ssize_t attrfs_read(void *ctx, int handle, void *buf, size_t n)
         total += take;
         h->off = (uint16_t)(h->off + take);
         if (h->off >= (uint16_t)len) {
+            if (seq) h->pid = (int32_t)at;
             h->line++;
             h->off = 0;
         }
@@ -210,6 +215,7 @@ off_t attrfs_lseek(void *ctx, int handle, off_t off, int whence)
     if (whence != SEEK_SET || off != 0) return -ESPIPE;
     h->line = 0;
     h->off  = 0;
+    if (!h->in_pid) h->pid = 0;
     return 0;
 }
 

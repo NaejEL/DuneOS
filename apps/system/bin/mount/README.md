@@ -6,8 +6,8 @@ Lists the storages of the board, or brings the SD card back after you took it ou
 
 ```text
 $ mount
-littlefs on / type littlefs (rw)
-vfat on /sd type vfat (rw)
+/dev/mtdblock3 on / type littlefs (rw)
+/dev/mmcblk0p1 on /sd type vfat (rw)
 ```
 
 These are two lines of a longer list. After you put the card back in:
@@ -33,5 +33,5 @@ $ mount /sd
 
 Each of these ends with status 1.
 
-See also: [umount](../umount/README.md), [df](../df/README.md) for the free space,
+See also: [lsblk](../lsblk/README.md), [umount](../umount/README.md), [df](../df/README.md) for the free space,
 [The SD card](../../../../docs/user/sd-card.md).

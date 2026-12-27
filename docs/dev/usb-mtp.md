@@ -112,8 +112,8 @@ before the file is opened (an existing file is not truncated), the object is ret
 stays usable; nothing waits. A host that retries after a refusal gets the same answer until
 memory is back.
 
-Liveness: no section is added. `sd_transaction_guarded()` in `vfs.c` already wraps
-every `sdspi_host_do_transaction`, one SD command, in `sd/xfer` with a 5 s budget. An 8 KiB
+Liveness: no section is added. The slot's driver already wraps every SD command in
+`sd/xfer` with a 5 s budget, and gives a command up before that (4 s). An 8 KiB
 write is 16 sectors in one CMD25 multi-block write; the SD spec allows 250 ms per block, so
 the worst case is 16 x 250 ms = 4 s, under the 5 s budget. A larger buffer would risk a
 liveness reboot on a slow card, which is why the Kconfig range stops at 8192. A write error
@@ -202,7 +202,7 @@ write speed). Free heap at runtime on the CardPuter has not been measured.
 
 ### The task stack budget
 
-All MTP work (VFS, FatFS, sdspi) runs on the TinyUSB task. Its depth is bounded by
+All MTP work (VFS, FatFS, the card) runs on the TinyUSB task. Its depth is bounded by
 construction: `del_tree` is iterative (one path buffer edited in place, one `first_t`
 listing frame of about 270 bytes, whatever the tree depth, `MTP_MAX_DEPTH` 8), the
 longest frames are `vfs_list` (a 451-byte path buffer plus `struct stat`) under the
@@ -236,7 +236,7 @@ the PHY switching differ (`arch/riscv32/hal/hal_usb.c`, behind `duneos/hal_usb.h
 - **Taking PHY 0.** ESP-IDF's `usb_phy.c` never calls the selector, and it raises the drive
   strength of GPIO26/27, not GPIO24/25. `duneos_hal_usb_phy_take()` selects PHY 0 for the OTG
   controller, raises the drive strength of GPIO24/25, and disables the USB-Serial/JTAG pad, which
-  is now mapped to GPIO26/27: the pins of `/dev/uart1` and the RS-485 driver. The driver
+  is now mapped to GPIO26/27: the pins of `/dev/ttyS1` and the RS-485 driver. The driver
   passes `TINYUSB_PORT_FULL_SPEED_0` to esp_tinyusb, which sets up the full-speed PHY itself.
 - **Giving it back.** The selector is in the low-power domain: neither `esp_restart()` (CPUs
   only) nor a core reset clears it. Every restart the driver asks for (`reboot`, `reboot

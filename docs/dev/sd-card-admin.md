@@ -34,17 +34,13 @@ owns the medium no SD command is issued: the filesystem fields are 0 and the lab
 `health` (the byte that used to be reserved; the struct stays 56 bytes, no ABI change) carries
 `SDCTL_HEALTH_WP_TEMP`, `SDCTL_HEALTH_WP_PERM` and `SDCTL_HEALTH_WP_GROUP` (0x08, CSD
 `WP_GRP_ENABLE`: groups of sectors can be locked, which is normal on SDSC cards and no proof that one
-is; CSD bits 12, 13 and 31, taken from the CMD9 answer that `sd_transaction_guarded` sees while the
-card initialises: `sdctl_csd_wp_flags()` on the 16 data bytes in SPI mode,
-`sdctl_csd_wp_flags_native()` on ESP-IDF's raw R2 words in SDMMC mode; cleared at eject) and
-`SDCTL_HEALTH_WRITE_ERR`, set when a write command fails or, in SPI mode, the status commands that
-follow a write (CMD13) answer non-zero, and cleared at each mount. ESP-IDF sends CMD13 twice after
-an SPI write and judges the write by the second answer only; `sdctl_wstat_*` carries a refusal seen
-on the first into the second, so FatFS gets the I/O error instead of an acknowledged lost write. SDMMC
-hosts answer CMD13 in the native layout and are not judged this way. The first such failure of a mount also leaves
-one `SD write failed: cmd, err, card status (...)` line in klog, the status decoded by
-`sdctl_r2_text()`: on a board with `console: uart`, ESP-IDF's own error line goes to UART0 and
-never reaches klog.
+is; CSD bits 12, 13 and 31, read while the card initialises: `sdctl_csd_wp_flags()` on the 16
+data bytes in SPI mode, `sdctl_csd_wp_flags_native()` on the raw R2 words in SDMMC mode; cleared at
+eject) and `SDCTL_HEALTH_WRITE_ERR`, set when a write fails and cleared at each mount. In SPI mode a
+write is judged by the card's status after it (CMD13) as well as by the answer to each block: a card
+may take a block and say only there that it did not store it. The first such failure of a mount also
+leaves one `SD write failed: cmd, err, card status (...)` line in klog, the status decoded by
+`sdctl_r2_text()`.
 
 `errno` of an action: `EACCES` (no FS_WRITE), `ENODEV` (nothing mounted, for eject; no card answers, for format), `EINVAL`/`EFAULT` (a bad label or label pointer),
 `EALREADY` (remount while mounted), `EBUSY` (see below), or the mount's own failure (`EIO`,
@@ -77,8 +73,8 @@ this order:
 Counts open `/sd` file descriptors and directory handles, kernel-wide. Fed by:
 
 - `api.c` and `symbols.c`: `open`, `close`, `dup`, `dup2`, `opendir`, `closedir`;
-- `loader.c`: the image read by `duneos_loader_load`, the manifest read of a scan, the scan's
-  own `opendir`, and `/sd/autoboot`.
+- `loader.c`: the image read by `duneos_loader_load`, the manifest read of a scan and the scan's
+  own `opendir`.
 
 The protocol, so that the check and an open never miss each other:
 
@@ -116,8 +112,8 @@ context that held one `FF_VOLUMES` slot until reboot.
 
 ## Eject, remount, format (`vfs.c`)
 
-- **Eject**: `duneos_fat_unmount` (`f_mount(NULL)`, the drive released) and `sd_card_release` (frees
-  the `sdmmc_card_t`, so `duneos_vfs_get_sd_card()` returns NULL afterwards), `/sd` leaves the mount
+- **Eject**: `duneos_fat_unmount` (`f_mount(NULL)`, the drive released) and `duneos_sd_slot_close`
+  (frees the medium, so `duneos_vfs_get_sd_card()` returns NULL afterwards), `/sd` leaves the mount
   registry, `duneos_vfs_sd_available()` is false. The `/sd` entry of the native mount table stays:
   the FAT instance has no volume and every path on it answers `ENOENT`.
 - **Remount**: the boot mount again. On an SDMMC board a mount whose card no longer answers a status command (it was pulled) is dropped first, so a re-inserted card mounts without an eject. The SPI bus is brought up only if it is down (on an SDMMC board the LDO is brought up once and stays up; the controller slot is rebuilt for each card); the sibling
@@ -126,18 +122,18 @@ context that held one `FF_VOLUMES` slot until reboot.
 - **Format**: `duneos_fat_format` (unmount the volume, `f_mkfs`, FAT, 16 KiB allocation unit, mount
   again); `/sd` stays mounted and empty. A failure ejects the card internally and reports `ejected`.
 
-The card host is chosen per board: SPI (`sdspi`) by default, or SDMMC when `board.yaml` declares
-`sd_card: {interface: sdmmc}`. Both feed the same `sd_transaction_guarded`, so the SD lock and the
-`sd/xfer` liveness section hold on either. On an SDMMC board an eject, a remount or a format never
+`vfs.c` knows the card as a medium of 512-byte sectors (`duneos/sd_slot.h`). What carries it is chosen
+per board: `sd_slot_spi.c` (DuneOS's own card driver, `sd_card.c` and `sd_spi.c`, over `hal_spi.h`) by
+default, or `sd_slot_sdmmc.c` (ESP-IDF's SDMMC driver) when `board.yaml` declares
+`sd_card: {interface: sdmmc}`. Both take the card's command lock (`duneos_vfs_sd_enter`) and run each
+command in an `sd/xfer` liveness section. On an SDMMC board an eject, a remount or a format never
 releases the LDO that powers the card: the card's supply is the LDO channel itself. The controller
 slot is torn down and set up again when the next card is brought up, because a slot that has run a
 card stays wedged otherwise and the remount fails reading the card's SCR.
 
-**None of them calls `spi_bus_free`.** `tools/dbt/tests/test_sd_admin_source.py` pins this: no
-`spi_bus_free` in those paths, and exactly the two calls of the boot path in the file, each under
-`#if !DUNEOS_SD_BUS_SHARED`. `sd_card_release` runs the host's deinit, which for sdspi
-is `sdspi_host_remove_device`: it removes the device and nothing else (checked against the
-ESP-IDF v6.1.1 source).
+**None of them gives the bus back.** `tools/dbt/tests/test_sd_admin_source.py` pins this: no
+`duneos_sd_slot_bus_down` in those paths, and exactly the two calls of the boot path and of the
+shutdown in the file, each under `#if !DUNEOS_SD_BUS_SHARED`.
 
 ### Info
 
@@ -179,13 +175,13 @@ confirmation title. `Format...` opens a second menu spanning the screen, titled 
 
 `tests/host/test_sd_admin.c` (decision table, ledger, boot-sector label), `test_mtp.c` (session
 accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
-`tools/dbt/tests/test_sd_admin_source.py`; `tests/host/test_sd_cli.c` and `test_sd_bin_in_profiles.py` for the `sd` bin.
+`tools/dbt/tests/test_sd_admin_source.py`; `tests/host/test_sd_cli.c` and `test_sd_bin_in_profiles.py` for the commands.
 
 ## `UNMOUNTABLE`, `cluster_bytes`, the label, the unmounted format
 
 - **`SDCTL_STATE_UNMOUNTABLE` (3)** is reported when a card answered the raw bring-up but the
   filesystem did not mount, at boot or on remount. `sd_mount_card()` brings the card up itself
-  (`sdspi_host_init_device` and `sdmmc_card_init`) and then mounts it (`duneos_fat_mount`), so the two
+  (`duneos_sd_slot_open`) and then mounts it (`duneos_fat_mount`), so the two
   failures are told apart by where they happen rather than by an error code. A boot with no card is
   `NO_CARD`; a remount with no card keeps the prior `EJECTED` or `UNMOUNTABLE`
   (`sd_admin_state_after_mount`, host-tested). While `UNMOUNTABLE` the info reports `card_bytes`
@@ -199,35 +195,27 @@ accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
   volume with `sd_admin_boot_label_set` (behind the MBR `f_mkfs` writes), so `sd_admin_boot_label`
   reads it back. `FF_USE_LABEL` stays off; the root-directory label entry Windows reads is not written.
 - **Format when nothing is mounted** (`sd_admin_format_unmounted`, the card layer injected for the
-  host test): bring the SPI bus up if a failed boot mount gave it back (`sd_spi_bus_ensure`, the
+  host test): bring the bus up if a failed boot mount gave it back (`duneos_sd_slot_bus_up`, the
   helper the remount uses; a failed format leaves it up, as a failed remount does), bring the card
   up raw (`ENODEV` when no card answers, `ETIMEDOUT` on a timeout, `EBUSY` when the bus is down
   or owned by the host), `f_mkfs` on a drive
   number of its own (`duneos_fat_mkfs_card`), write the label, mount, adopt. A failed mkfs or
   mount releases the raw card and reports `UNMOUNTABLE`; a failed label write still leaves a
   formatted, mounted card and returns its error. An ejected card with a valid filesystem is
-  formatted too: FORMAT is an explicit request to erase. Every command goes through
-  `sd_transaction_guarded`, the only `sdmmc_host_t` of `vfs.c` is the one in `sd_card_bring_up`,
-  every mount configuration keeps `format_if_mount_failed = false`, and `spi_bus_free` appears in none
-  of the new functions (all listed in `ADMIN_FUNCTIONS` of `test_sd_admin_source.py`).
-- The path runs on the caller's task, a shell's stack for the `sd` bin, so its frames stay small.
-
-### The `sd` bin
-
-`apps/system/bin/sd` is a bin the shell runs as a foreground child (`permissions: 96`, no `heap_size`). `sd_cli.c` is the
-libdune-free part (argument parsing, the sentence for each errno, the `info` and dry-run text) and is
-what `tests/host/test_sd_cli.c` compiles; `sd.c` only opens `/dev/sdctl`. It is listed in
-`apps_flash` of every CardPuter and T-Embed profile, the recovery ones included, because
-`/init.yaml.safe` uses the same flash `/bin`; `test_sd_bin_in_profiles.py` keeps it there.
+  formatted too: FORMAT is an explicit request to erase, and nothing else formats or erases a card.
+  `duneos_sd_slot_bus_down` appears in none of the functions (all listed in `ADMIN_FUNCTIONS` of `test_sd_admin_source.py`).
+- The path runs on the caller's task, a command's stack when a shell asks, so its frames stay small.
 
 ### `mount`, `umount` and `mkfs.vfat`
 
-Three more bins give the same requests Linux's command shape: `umount /sd` is `SDCTL_EJECT`,
+Three bins give the same requests Linux's command shape: `umount /sd` is `SDCTL_EJECT`,
 `mount /sd` is `SDCTL_REMOUNT`, `mkfs.vfat [-n LABEL] /dev/mmcblk0p1` is `SDCTL_FORMAT` with the label.
 `mount` with no operand reads `/proc/mounts` (`<fs> <dir> <type> <options> 0 0`) and prints
 `<fs> on <dir> type <type> (<options>)`. Any other mount point or device is refused with status 1.
 
 `apps/system/bin/mount/sdfs_cli.c` holds the decisions behind three hooks (`sdctl`, `read_mounts`,
 `out`/`err`), which `tests/host/test_sd_cli.c` drives; `sdfs_bin.h` supplies the device hooks and the
-three bins (`mount`, `umount`, `mkfs.vfat`) compile `sdfs_cli.c` and `sd/sd_cli.c` in through
-`sources:`. They are listed beside `sd` in the profiles that ship it, except the recovery ones.
+three bins (`mount`, `umount`, `mkfs.vfat`) compile `sdfs_cli.c` and `sd_msg.c`, the sentence for each errno.
+`lsblk` shows the card from `/sys/block/mmcblk0`. The four are in the flash of every image of a board with an SD
+slot, the recovery ones included, because `/init.yaml.safe` uses the same `/bin`; `test_sd_bin_in_profiles.py` keeps
+them there.

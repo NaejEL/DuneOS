@@ -33,7 +33,7 @@ class Card:
         if command == "cat /board.info":
             return f"board: {self.board}\n", 0
         if command == "cat /proc/mounts":
-            return "vfat /sd vfat rw 0 0\n", 0
+            return "/dev/mmcblk0p1 /sd vfat rw 0 0\n", 0
         if command == f"ls {DIR}":
             return "", 0 if DIR in self.dirs else 1
         if command == f"mkdir {DIR}":

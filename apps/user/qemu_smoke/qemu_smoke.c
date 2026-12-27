@@ -36,7 +36,7 @@ static void emit(const char *s)
  * indistinguishable from outside. */
 static void emit_entry_marker(void)
 {
-    int fd = open("/dev/uart0", O_WRONLY);
+    int fd = open("/dev/ttyS0", O_WRONLY);
     if (fd < 0) return;
     write(fd, MARKER_ENTERED, strlen(MARKER_ENTERED));
     close(fd);

@@ -11,6 +11,7 @@ typedef struct {
     void *ctx;
     int  (*present)(void *ctx);            /* 0 when the base answers a read, else -errno */
     int  (*stop)(void *ctx);               /* zero both motors: 0, or -errno */
+    void (*pause_ms)(void *ctx, unsigned ms);
     void (*log)(void *ctx, const char *line);
 } bala_safe_ops_t;
 
@@ -18,8 +19,12 @@ typedef struct {
 typedef void (*bala_safe_log_fn)(const char *line);
 int bala_safe_run_fd(int fd, bala_safe_log_fn log);
 
-/* 0 in every case but a base that answers and cannot be zeroed (1). With no base it
- * probes once and writes nothing. */
+/* 0 in every case but a base that answers and cannot be zeroed (1). The probe is tried
+ * BALA_SAFE_PROBES times, BALA_SAFE_PAUSE_MS apart: a bus that is not up yet at boot must not
+ * leave a base turning. When no probe answers the zero is written anyway: a write that is
+ * acknowledged is a base (logged as zeroed), one that is not is no base (silent, 0). */
+#define BALA_SAFE_PROBES    4
+#define BALA_SAFE_PAUSE_MS  150
 int bala_safe_run(const bala_safe_ops_t *ops);
 
 /* Opens and closes the board's LED strip node, which blanks it: 0, or -errno. */
