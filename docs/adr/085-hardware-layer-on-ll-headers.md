@@ -158,3 +158,17 @@ A conversion is given up after 1 ms (`-ETIMEDOUT`), the idle wait inside `adc_on
 **The RMT.** One interrupt for all channels, one clock, no object, queue or encoder; the interrupt writes and reads the RMT's own memory. A transmitter that finds only one free block takes it instead of failing. Receiving needs a memory that wraps, which the plain ESP32 has not: a board of it that declares a receiver fails the build.
 
 **The I2S.** Port 0, the same register values as ESP-IDF's driver but for 44.1 kHz on the P4, whose divider is nearer (0.64 ppm for 0.84). When an interrupt was held off over several buffers each is blanked, where one was played again before. A drain waits for the last sample; it no longer plays a ring of silence (149 ms against 239 for the same 1000 bytes at 8 kHz). On the P4 the CPU uses the buffers' uncached address, with one cache write-back when they are allocated.
+
+## Addendum: the interrupt lines, the clock gates and the last pads
+
+`ll_intr.c` owns the lines of the CPUs and `ll_gates.c` the clock and reset gates, on the ESP32, the ESP32-S3 and the ESP32-P4. They replace ESP-IDF's `intr_alloc.c` and `periph_ctrl.c` for the whole image: the link sends their names to these files, and a name nobody calls today is a link error, as with the DMA. `DUNEOS_HAL_CHIP_BACKEND=idf` builds the comparison image, `DUNEOS_HAL_CHIP_PROBE=1` the probe.
+
+**A handler leaves without disturbing its core.** ESP-IDF runs a task on the line's core to free it. Here the source is cut at the interrupt matrix, which any core may write, the record leaves the line's list, and the caller waits until that core has left the line. The first record of a line is never freed, because the vector hands its address to the handler.
+
+**No lock around shared handlers.** ESP-IDF ran every handler of a shared line inside one lock common to both cores, so a long one held up the other core's allocations and enables. The list is read without a lock.
+
+**Which line a request gets is ESP-IDF's choice**, compared on the PC over 400,000 random requests for the two Xtensa chips. What it does not serve is refused by name in the log: a level above 3, whose handler has to be in assembler, and the CPU's internal sources. The scheduler of ADR 092 has one constant to set here, the highest level a handler in C may have.
+
+**The radio's gates are in flash**, but for its common clock and the lock. ESP-IDF marks them all for internal RAM; the functions they call were in flash, and so were their callers.
+
+**The GPIO driver leaves with its last callers served.** The SD host, the SPI bus, the sleep code, the PHY's antennas, the companion's host and TinyUSB call `gpio_*()`; those names end in `hal_gpio.c` (`hal_gpio_names.c`), with the same register writes. One lock now covers the pads for the whole image, which was the one race the GPIO stage had left open, and the pads of a swapped USB connector are kept from ESP-IDF's code too. The clock of the RTC pads moves to `ll_gates.c`, with one order of locks: ESP-IDF took the two in both orders, which two cores could have turned into a deadlock.

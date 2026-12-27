@@ -115,6 +115,46 @@ endif()
 # a board with none of them drops it at the link.
 list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_spi.c")
 
+# HAL-LL-01: ll_intr.c owns the CPUs' interrupt lines and ll_gates.c the peripherals' clock and reset gates, for
+# DuneOS's drivers and for the ESP-IDF code still in the image, whose names the link sends to them. The second
+# list of each has no caller: those names are sent to a __wrap_ nobody defines, so a new caller is a link error
+# and not a second owner. Comparison builds, never a
+# shipped image: DUNEOS_HAL_CHIP_BACKEND=idf in the environment of the configure keeps ESP-IDF's two owners,
+# DUNEOS_HAL_CHIP_PROBE=1 adds hal_chip_probe.c. Recorded in the cache and warned about as the others.
+if("$ENV{DUNEOS_HAL_CHIP_BACKEND}" STREQUAL "idf")
+    set(_hal_chip_idf ON)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_chip_idf.c")
+else()
+    set(_hal_chip_idf OFF)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/ll_intr.c" "${CMAKE_CURRENT_LIST_DIR}/hal/ll_gates.c")
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_intr_alloc esp_intr_alloc_intrstatus esp_intr_alloc_info esp_intr_free
+         esp_intr_enable esp_intr_disable esp_intr_get_cpu esp_intr_noniram_disable esp_intr_noniram_enable
+         esp_intr_enable_source esp_intr_disable_source esp_intr_dump)
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_intr_alloc_bind esp_intr_alloc_intrstatus_bind esp_intr_get_intno
+         esp_intr_set_in_iram esp_intr_mark_shared esp_intr_reserve esp_intr_ptr_in_isr_region ets_isr_mask
+         ets_isr_unmask)
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS periph_rcc_enter periph_rcc_exit periph_rcc_acquire_enter periph_rcc_acquire_exit
+         periph_rcc_release_enter periph_rcc_release_exit io_mux_enable_lp_io_clock
+         io_mux_force_disable_lp_io_clock io_mux_is_lp_io_in_use
+         periph_module_enable periph_module_reset wifi_bt_common_module_enable
+         wifi_bt_common_module_disable wifi_module_enable wifi_module_disable phy_module_enable phy_module_disable
+         phy_module_has_clock_bits)
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS periph_module_disable coex_module_enable coex_module_disable)
+endif()
+if("$ENV{DUNEOS_HAL_CHIP_PROBE}" STREQUAL "1")
+    set(_hal_chip_probe ON)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_chip_probe.c")
+else()
+    set(_hal_chip_probe OFF)
+endif()
+if(NOT "${_hal_chip_idf}/${_hal_chip_probe}" STREQUAL "${DUNEOS_HAL_CHIP_BUILT}")
+    message(STATUS "DUNEOS_HAL_CHIP idf/probe: ${DUNEOS_HAL_CHIP_BUILT} -> ${_hal_chip_idf}/${_hal_chip_probe}")
+endif()
+set(DUNEOS_HAL_CHIP_BUILT "${_hal_chip_idf}/${_hal_chip_probe}" CACHE INTERNAL "Lines, gates and probe of the last configure")
+if(_hal_chip_idf OR _hal_chip_probe)
+    message(WARNING "DUNEOS_HAL_CHIP: this is a comparison build, not a shipped image")
+endif()
+
 # The general DMA of the ESP32-S3 has one allocator, ll_gdma.c. The ESP-IDF code still in the image (the
 # AES of WiFi and TLS) reaches it through these names; every other gdma_*() entry point is
 # sent to a __wrap_ nobody defines, so new ESP-IDF code that wants one fails the link instead of
@@ -211,10 +251,15 @@ endif()
 if(_hal_gpio_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_idf.c")
 else()
-    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio.c" "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_names.c")
     # DuneOS owns the GPIO interrupt: ESP-IDF code that still uses the driver's service (SDSPI, esp_hosted,
     # TinyUSB) lands on hal_gpio.c's table, never on a second service that would take the line (hal_gpio.c).
     list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_install_isr_service gpio_isr_handler_add gpio_isr_handler_remove)
+    list(APPEND DUNEOS_ARCH_LINK_WRAPS gpio_config gpio_set_direction gpio_input_enable gpio_output_disable gpio_set_level gpio_get_level
+         gpio_pullup_en gpio_pullup_dis gpio_pulldown_en gpio_pulldown_dis gpio_set_intr_type gpio_intr_enable
+         gpio_intr_disable gpio_func_sel gpio_iomux_input gpio_iomux_output gpio_matrix_input gpio_matrix_output
+         gpio_reset_pin rtc_gpio_is_valid_gpio rtc_io_number_get gpio_hold_en gpio_hold_dis gpio_sleep_sel_en gpio_sleep_sel_dis
+         gpio_sleep_set_direction gpio_sleep_set_pull_mode)
 endif()
 if(_hal_gpio_probe)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_gpio_probe.c")
@@ -346,6 +391,8 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_driver_dma      # hal/ll_gdma.c:116 (the types of the names it answers for)
     esp_partition       # hal/hal_flash.c:8
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
+    esp_hal_clock       # hal/ll_gates.c:65 (hal/clk_gate_ll.h)
+    esp_hal_timg        # hal/hal_chip_probe.c:18 (hal/timer_ll.h)
     esp_hal_pcnt        # hal/hal_encoder.c:33 (hal/pcnt_periph.h, hal/pcnt_ll.h)
     esp_hal_rmt         # hal/ll_rmt.c:15 (hal/rmt_periph.h, hal/rmt_ll.h)
     esp_hal_ana_conv    # hal/hal_adc.c:13 (hal/adc_ll.h)

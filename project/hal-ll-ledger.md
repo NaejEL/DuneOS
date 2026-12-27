@@ -418,6 +418,25 @@ The four drivers of ESP-IDF have no member left in any of these maps, but for `d
 
 ESP-IDF's figure is in brackets. The bit of `tx_lim` (0x00200000, seen on the carrier step) is `loop_stop_en`: it stops a hardware loop, which neither driver counts.
 
+## Interrupt lines, clock gates and pads
+
+CardPuter, shipped image, against the same tree before it (e08f7847): IRAM -944 B, static RAM -48 B, flash -7956 B, the heap starts 1072 B lower; an interrupt holds 24 B of heap for 40. ESP-IDF's `intr_alloc.c`, `periph_ctrl.c` and `io_mux.c` and its whole GPIO driver are out of the image.
+
+### What the boards showed (2026-12-27, headless, commit 8a1f07d3; ESP-IDF's owners in brackets)
+
+| Check | M5Stack Core | Guition |
+| --- | --- | --- |
+| 1000 alarms, from the alarm to the handler | 2.3 us, 2.55 at worst (1.95, 3.55) | 1.4 us, 6.4 at worst (1.25, 6.8) |
+| Two handlers on one line | every alarm of both | the same |
+| Off and on from the other core | the neighbour loses nothing | the same |
+| Freed from the other core, the handler half way: 20 times | none ran after it, 403 us at most for a handler of 400 (502 to 557: a task has to run there) | none, 404 us (442) |
+| 200 reads of 4 KB, the flash cache off | 1617 alarms in 161.8 ms, longest gap 108 us for a period of 100 (118) | 1171 in 117.2 ms, 108 us (107) |
+| Internal RAM for one line | 24 B, kept for the next user of the line (40) | the same |
+| Clock and reset registers, at the start and with the radio on | the same with both owners | the same at both moments |
+| Shipped services after it | smoke 3 of 3, SD copy, WiFi | smoke 3 of 3, the display, WiFi through the companion |
+
+The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 cycles at 160 MHz, and 0.15 us on the ESP32-P4. It is one call level more between the vector and the handler, on Xtensa a register window with it, and the mark that says the line is running. With that mark a handler is freed from the other core with no task there, and nobody may skip it, even on a line with one handler. After this measure the mark went from six memory barriers to three and the code from 38 to 32 instructions; not measured again. The mark costs nothing once the dispatcher is DuneOS's own: the scheduler's (ADR 089) already goes through one C function for each line, which can write it.
+
 ## What leaves with the wrapped DMA names
 
 On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s3/hal/ll_gdma.c`. It is scaffolding: each name goes with its last caller, and the list in `arch.cmake` only shrinks.
@@ -434,6 +453,39 @@ Three calls of ESP-IDF stay in these four drivers besides the ones every LL file
 ## What the hardware offers, what ESP-IDF's driver offered, what ours does
 
 Nothing here is built before a board or an app asks for it. "Size" is a rough count of lines of C, tests aside.
+
+### Interrupt lines (`ll_intr.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Lines | 32 a core: on Xtensa each has its level and its kind; on the P4 any level | all but the reserved | the same, chosen the same way | - |
+| Levels 1 to 3, handlers in C | yes | yes | yes (level 1 only on DuneOS's scheduler, by its design) | - |
+| Levels 4 and up, handlers in assembler | yes | yes | refused; ESP-IDF's watchdogs take theirs by number | 20, when one of ours needs it |
+| The CPU's own sources (timers, software) | Xtensa | yes | refused | 30 |
+| Shared lines, status bits, named groups | - | yes, handlers under one lock for both cores | yes, no lock | a group by the handle of another: 10 |
+| Enable, disable, free from any core | matrix | enable and disable; free through a task on the other core | yes, no task | - |
+| Taking a line on another core | per core | no | no | 40, a call made there |
+
+### Pads (`hal_gpio.c`, `hal_gpio_names.c`, `ll_pad.h`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| Direction, open drain, pulls, level, interrupts | yes | yes | yes | open drain is open to ESP-IDF's names only: a flag in `hal_gpio.h`, 10 |
+| Matrix and direct routes | yes | yes | yes | - |
+| Drive strength | 4 steps | yes | the P4, for its SD host | a call in `hal_gpio.h`, 10 |
+| Pad state held through a sleep | yes | yes | for the sleep code | - |
+| Glitch filters | S3, P4 | yes | no | 60; the encoder has the pulse counter's |
+| Several pads at once, in one instruction | S3, P4 (dedicated GPIO) | yes | no | 120; a bus made in software |
+| Interrupts per core | ESP32 | one core for all | one core for all | - |
+
+### Clock and reset gates (`ll_gates.c`)
+
+| Feature | Hardware | ESP-IDF | Ours | Missing, size |
+| --- | --- | --- | --- | --- |
+| One bit per block, clock and reset | yes | one lock, a count for shared blocks | the same | - |
+| Radio gates | ESP32, S3 | yes | yes | the coexistence ones: nobody calls them |
+| Memories of a block powered down | per block | by the drivers | by the drivers | - |
+| Clocks off by themselves in sleep | P4, partly S3 | sleep code | no | with the sleep work |
 
 ### Pulse counter (`hal_encoder.c`)
 

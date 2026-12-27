@@ -23,8 +23,8 @@ CFLAGS = ["-std=c17", "-O1", "-Wall", "-Wextra", "-Werror", "-D_POSIX_C_SOURCE=2
 
 MUTATIONS = {
     "release rtc deinit before the output is disabled": (
-        "    output_disable(g);\n    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    if (rtc_pad(g)) rtc_deinit(g);\n    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    (void)esp_gpio_revoke",
-        "    if (rtc_pad(g)) rtc_deinit(g);\n    output_disable(g);\n    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    (void)esp_gpio_revoke"),
+        "    output_disable(g);\n    if (unroute)\n        gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    if (rtc_pad(g)) rtc_deinit(g);\n",
+        "    if (rtc_pad(g)) rtc_deinit(g);\n    output_disable(g);\n    if (unroute)\n        gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n"),
     "output enabled before the matrix source is set": (
         "    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    gpio_ll_output_enable(GPIO_HW, g);",
         "    gpio_ll_output_enable(GPIO_HW, g);\n    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);"),
@@ -32,8 +32,8 @@ MUTATIONS = {
         "    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    gpio_ll_output_enable(GPIO_HW, g);",
         "    gpio_ll_output_enable(GPIO_HW, g);"),
     "set_dir applies a pull-up": (
-        "config_pin(gpio_num, !out, out, false, false, GPIO_INTR_DISABLE)",
-        "config_pin(gpio_num, !out, out, true, false, GPIO_INTR_DISABLE)"),
+        "GPIO_MODE_INPUT, false, false, GPIO_INTR_DISABLE)",
+        "GPIO_MODE_INPUT, true, false, GPIO_INTR_DISABLE)"),
     "the ISR reads the published pointer, not its argument": (
         "    svc_t *sv = arg;\n", "    (void)arg;\n    svc_t *sv = svc();\n    if (!sv) return;\n"),
     "the table is not handed to the interrupt": (
@@ -55,11 +55,10 @@ MUTATIONS = {
     "release forgets to give the pad back": (
         "    (void)esp_gpio_revoke(PIN_BIT(g));\n", "\n"),
     "release leaves the output signal on the matrix": (
-        "    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    if (rtc_pad(g)) rtc_deinit(g);",
-        "    if (rtc_pad(g)) rtc_deinit(g);"),
+        "    if (unroute)\n        gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n", "    (void)unroute;\n"),
     "release rewires the matrix through the ROM, which enables the output": (
-        "    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    if (rtc_pad(g)) rtc_deinit(g);",
-        "    { extern void esp_rom_gpio_connect_out_signal(uint32_t, uint32_t, bool, bool);\n      esp_rom_gpio_connect_out_signal((uint32_t)g, SIG_GPIO_OUT_IDX, false, false); }\n    if (rtc_pad(g)) rtc_deinit(g);"),
+        "        gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);\n    if (rtc_pad(g)) rtc_deinit(g);",
+        "        { extern void esp_rom_gpio_connect_out_signal(uint32_t, uint32_t, bool, bool);\n      esp_rom_gpio_connect_out_signal((uint32_t)g, SIG_GPIO_OUT_IDX, false, false); }\n    if (rtc_pad(g)) rtc_deinit(g);"),
     "release keeps the input enabled while resetting": (
         "    pulldown_dis(g);\n    gpio_ll_input_disable(GPIO_HW, g);\n    output_disable(g);",
         "    pulldown_dis(g);\n    output_disable(g);"),
@@ -68,10 +67,10 @@ MUTATIONS = {
     "output pad not reserved": (
         "        if (esp_gpio_reserve(bit) & bit) conflict = true;\n", "\n"),
     "open drain left as it was": (
-        "    gpio_ll_od_disable(GPIO_HW, g);\n\n    if (output)", "    if (output)"),
+        "    else                         gpio_ll_od_disable(GPIO_HW, g);\n", "\n"),
     "function select not written last": (
-        "    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    return 0;\n}\n\n/* --- the interrupt service",
-        "    PIN_UNLOCK();\n    return 0;\n}\n\n/* --- the interrupt service"),
+        "    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);\n    PIN_UNLOCK();\n    return 0;\n}\n\n/* gpio_reset_pin()",
+        "    PIN_UNLOCK();\n    return 0;\n}\n\n/* gpio_reset_pin()"),
     "wake mask without the interrupt-safe lock": (
         "    osal_critical_enter_isr(&s_lock);\n    pin_intr_disable(gpio_num);\n    osal_critical_exit_isr(&s_lock);",
         "    pin_intr_disable(gpio_num);"),
@@ -82,8 +81,8 @@ MUTATIONS = {
         "    if (hal_gpio_wakeup_enable(gpio_num, active_level) != 0)\n        return -1;\n    handler_set(gpio_num, isr, arg);\n    if (esp_sleep_enable_gpio_wakeup() != ESP_OK) { errno = EIO; return -1; }",
         "    if (esp_sleep_enable_gpio_wakeup() != ESP_OK) { errno = EIO; return -1; }\n    if (hal_gpio_wakeup_enable(gpio_num, active_level) != 0)\n        return -1;\n    handler_set(gpio_num, isr, arg);"),
     "pulls written before the direction": (
-        "    if (output) output_enable(g);\n    else        output_disable(g);\n\n    pulls_config(g, pull_up, pull_down);\n",
-        "    pulls_config(g, pull_up, pull_down);\n    if (output) output_enable(g);\n    else        output_disable(g);\n"),
+        "    pad_mode(g, mode);\n    pulls_config(g, pull_up, pull_down);\n",
+        "    pulls_config(g, pull_up, pull_down);\n    pad_mode(g, mode);\n"),
     "level interrupt cleared before its handler": (
         "const bool edge = pad_is_edge(g);", "const bool edge = true;"),
     "edge interrupt cleared after its handler": (
@@ -135,6 +134,13 @@ MUTATIONS = {
         "    LL_RTC_ENTER();\n    rtcio_ll_function_select", "    rtcio_ll_function_select"),
     "pad hysteresis left on (P4)": (
         "    gpio_ll_pin_input_hysteresis_disable(GPIO_HW, g);\n", "\n"),
+    "an open drain is not set": (
+        "    if (mode & GPIO_MODE_DEF_OD) gpio_ll_od_enable(GPIO_HW, g);\n    else                         gpio_ll_od_disable", "    gpio_ll_od_disable"),
+    "a parked pad loses its output signal": (
+        "    if (unroute)\n", "    (void)unroute;\n"),
+    "ESP-IDF's calls take no lock": (
+        "void hal_gpio_lock(void)   { osal_critical_enter_safe(&s_lock); }\nvoid hal_gpio_unlock(void) { osal_critical_exit_safe(&s_lock); }",
+        "void hal_gpio_lock(void)   { }\nvoid hal_gpio_unlock(void) { }"),
     "output level written through a read-modify-write": (
         "gpio_ll_set_level(GPIO_HW, gpio_num, (uint32_t)value);",
         "gpio_ll_set_level(GPIO_HW, gpio_num, (uint32_t)value); gpio_ll_pullup_dis(GPIO_HW, gpio_num);"),
@@ -145,10 +151,12 @@ def build_and_run(workdir: Path, chip: str, source: str | None):
     stage = workdir / f"stage_{chip}"
     stage.mkdir()
     shutil.copy(HAL / "hal_gpio_priv.h", stage)
+    shutil.copy(HAL / "hal_gpio_names.c", stage)
     text = (HAL / "hal_gpio.c").read_text() if source is None else source
     (stage / "hal_gpio.c").write_text(text)
     exe = workdir / f"t_{chip}"
     cc = subprocess.run(["gcc", *CFLAGS, f"-D{chip}", f"-DHAL_GPIO_SRC=\"{stage}/hal_gpio.c\"",
+                         f"-DHAL_GPIO_NAMES_SRC=\"{stage}/hal_gpio_names.c\"",
                          f"-I{HOST / 'll_gpio_fake'}", f"-I{HAL}", f"-I{KINC}", str(HOST / "test_hal_ll_gpio.c"),
                          "-o", str(exe)], capture_output=True, text=True)
     if cc.returncode != 0:

@@ -98,9 +98,9 @@ GPIO_HAL    := $(ROOT)/arch/xtensa_esp32s3/hal
 GPIO_CHIPS  := esp32 esp32s3 esp32p4
 TESTS += $(addprefix test_hal_ll_gpio_,$(GPIO_CHIPS))
 
-gpio_stage/hal_gpio.c: $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h
+gpio_stage/hal_gpio.c: $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_names.c $(GPIO_HAL)/hal_gpio_priv.h
 	mkdir -p gpio_stage
-	cp $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h gpio_stage/
+	cp $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_names.c $(GPIO_HAL)/hal_gpio_priv.h gpio_stage/
 
 test_hal_ll_gpio_esp32: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
 	$(CC) $(CFLAGS) -DFAKE_ESP32 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
@@ -144,6 +144,26 @@ $(I2SLL_STAGE): i2s_stage/%: $(GPIO_HAL)/%
 	cp $< $@
 test_hal_ll_i2s: test_hal_ll_i2s.c $(I2SLL_STAGE) $(wildcard fake_i2s/*.h fake_i2s/*/*.h) tassert.h
 	$(CC) $(CFLAGS) -Ifake_i2s -Ii2s_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_i2s.c -o $@
+
+# The interrupt lines (ll_intr.c) over a model of the cores, for each chip
+TESTS += test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4 test_hal_ll_intr_c3
+INTRLL_CC = $(CC) $(CFLAGS) $(INTRLL_CHIP) -no-pie -fno-pie -Ifake_intr -I$(GPIO_HAL) -I$(ROOT)/kernel/duneos_kernel/include \
+            test_hal_ll_intr.c -lpthread -o $@
+test_hal_ll_intr_s3: INTRLL_CHIP := -D__XTENSA__=1
+test_hal_ll_intr_esp32: INTRLL_CHIP := -D__XTENSA__=1 -DCONFIG_IDF_TARGET_ESP32=1
+test_hal_ll_intr_c3: INTRLL_CHIP := -DFAKE_ONE_CORE=1
+test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4 test_hal_ll_intr_c3: test_hal_ll_intr.c $(GPIO_HAL)/ll_intr.c $(GPIO_HAL)/ll_intr.h \
+                    $(wildcard fake_intr/*.h fake_intr/*/*.h) tassert.h
+	$(INTRLL_CC)
+
+# The clock and reset gates (ll_gates.c) over one flag per gate
+TESTS += test_hal_ll_gates
+GATES_STAGE := gates_stage/ll_gates.c gates_stage/ll_gates.h
+$(GATES_STAGE): gates_stage/%: $(GPIO_HAL)/%
+	mkdir -p gates_stage
+	cp $< $@
+test_hal_ll_gates: test_hal_ll_gates.c $(GATES_STAGE) $(wildcard fake_gates/*.h fake_gates/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_gates -Igates_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_gates.c -o $@
 
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
