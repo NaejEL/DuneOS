@@ -334,3 +334,4 @@ test_hosted_rpc
 test_hosted_link
 test_hosted
 test_hosted_sdio
+test_hal_ll_sdmmc
