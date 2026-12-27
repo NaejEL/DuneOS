@@ -110,7 +110,7 @@ int hal_heap_map_report(char *buf, size_t cap)
         return 0;
     }
     if (s_pool_ok) {
-        snprintf(buf, cap, "heap map: 32 KB region %#x served first, 16 KB pool %#x", HEAP32_LOW, POOL16_LOW);
+        snprintf(buf, cap, "heap map: 32 KB region %#x served first, 16 KB pool %#x %u B", HEAP32_LOW, POOL16_LOW, POOL16_SIZE);
     } else {
         snprintf(buf, cap, "heap map: 32 KB region %#x served first, no 16 KB pool", HEAP32_LOW);
     }

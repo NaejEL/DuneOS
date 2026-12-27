@@ -32,9 +32,9 @@ extern "C" {
 #define DHEAP_SMALL    1024u
 
 /* Free blocks looked at by one allocation, at most (dheap.c, find()). */
-#define DHEAP_STEPS_FIT   8u           /* among those that may be too small: the best of them is kept */
-#define DHEAP_STEPS_ANY   4u           /* among those that are all large enough */
-#define DHEAP_STEPS_LAST  52u          /* when nothing larger is left */
+#define DHEAP_STEPS_FIT   4u           /* among those that may be too small: the best of them is kept */
+#define DHEAP_STEPS_ANY   2u           /* among those that are all large enough */
+#define DHEAP_STEPS_LAST  8u           /* when nothing larger is left */
 #define DHEAP_STEPS_MAX   (DHEAP_STEPS_FIT + DHEAP_STEPS_ANY + DHEAP_STEPS_LAST)
 
 typedef struct dheap dheap_t;

@@ -75,6 +75,7 @@ ALWAYS uint32_t class_from(const dheap_t *h, uint32_t c)
 #define PAD        0xA5u
 #define PATTERN    0xFEFEFEFEu
 #define EDGE       1024u
+#define SAME_LIST(h, a, b) false       /* put() writes the pattern */
 
 /* What the pattern covers of the free block `b`: all but the links and the last word, or its two ends. */
 static void pattern(const dheap_t *h, uint32_t b, uint32_t size, bool check)
@@ -104,6 +105,7 @@ static bool tail_good(const dheap_t *h, uint32_t b, uint32_t have)
 }
 #else
 #define TAIL 0u
+#define SAME_LIST(h, a, b)             (class_of(h, a) == class_of(h, b))
 #define pattern(h, b, size, check)     ((void)0)
 #define tail_write(h, b, have, asked)  ((void)0)
 #define tail_good(h, b, have)          true
@@ -169,9 +171,10 @@ static uint32_t best(const dheap_t *h, uint32_t n, uint32_t align, uint32_t from
     return found;
 }
 
-/*
- * Three looks, each of a fixed length: the classes where a block may or may not do, the first class where every
- * block does, and, when there is none, the first ones again but further. DHEAP_STEPS_MAX blocks in all.
+/*/*
+ * Three looks, each of a fixed length: the classes where a block may or may not do, the first class where every block
+ * does, and, when there is none, the first ones again but further. DHEAP_STEPS_MAX blocks in all, with interrupts
+ * masked: longer looks gained nothing on recorded and on random work.
  */
 static uint32_t find(const dheap_t *h, uint32_t n, uint32_t align)
 {
@@ -183,11 +186,15 @@ static uint32_t find(const dheap_t *h, uint32_t n, uint32_t align)
         sure = class_raw(n + align + SMALLEST) + 1u;
     }
     if (sure > CLASSES) sure = CLASSES;
-    uint32_t b = best(h, n, align, from, sure, DHEAP_STEPS_FIT);
-    if (b) return b;
-    uint32_t c = class_from(h, sure);
+    uint32_t c = class_from(h, from);
+    bool some = c < sure;
+    if (some) {
+        uint32_t b = best(h, n, align, c, sure, DHEAP_STEPS_FIT);
+        if (b) return b;
+        c = class_from(h, sure);
+    }
     if (c < CLASSES) return best(h, n, align, c, c + 1u, DHEAP_STEPS_ANY);
-    return best(h, n, align, from, sure, DHEAP_STEPS_LAST);
+    return some ? best(h, n, align, from, sure, DHEAP_STEPS_LAST) : 0;
 }
 
 /* Ends the used block `b`, `size` long, at `n`: what is left goes back when a block can be made of it. */
@@ -217,17 +224,20 @@ void *dheap_alloc(dheap_t *h, size_t size, size_t align)
     uint32_t b = find(h, n, (uint32_t)align);
     if (!b) return NULL;
 
-    take(h, b);
-    uint32_t have = size_of(*at(h, b)), flags = 0;
-    uint32_t gap = 0;
+    uint32_t have = size_of(*at(h, b)), flags = 0, gap = 0;
     if (align > DHEAP_GRAIN) gap = gap_for(h, b, (uint32_t)align);
     else if (n <= DHEAP_SMALL && have - n >= SMALLEST) gap = have - n;
+    if (gap && SAME_LIST(h, gap - DHEAP_OVERHEAD, have)) {
+        /* What stays free is where it was and in the same class: it only gets shorter. */
+        *at(h, b) = MARK | (gap - DHEAP_OVERHEAD) | FREE;
+        *at(h, b + gap - DHEAP_OVERHEAD) = b;
+    } else {
+        take(h, b);
+        if (gap) put(h, b, gap - DHEAP_OVERHEAD);
+    }
     if (gap) {
-        uint32_t front = b;
         b += gap;
         have -= gap;
-        *at(h, b) = 0;
-        put(h, front, gap - DHEAP_OVERHEAD);
         flags = PREV_FREE;
     }
     *at(h, after(b, have)) &= ~PREV_FREE;

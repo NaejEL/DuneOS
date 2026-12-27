@@ -662,8 +662,8 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   framebuffer driver copies into an internal 4 KiB chunk, `spi_device_transmit` bounces any
   non-DMA-capable buffer through internal RAM, I2S `write` copies into the driver's ring, and
   the SD/FAT path bounces too; apps' `.data`/`.bss` already lived in PSRAM.
-- **Heap code runs from flash.** `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` puts TLSF,
-  `multi_heap_*` and `heap_caps_*` in flash, and `launch_autoboot()` keeps its app list on the
+- **Heap code runs from flash.** `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` keeps the heap
+  (`lib/heap`, `heap_caps_*`; see [Internal RAM](internal-ram.md#the-heap)) in flash, and `launch_autoboot()` keeps its app list on the
   heap instead of in `.bss`: together they move `_heap_start` 29056 B lower on the CardPuter,
   measured as +28236 B of heap total (310028 B -> 338264 B; idle free 62248 B -> 90880 B, largest block 31744 B -> 46080 B on the CardPuter), which is
   what lets WiFi start without shrinking the arena. The rule that makes it safe: **no ISR
