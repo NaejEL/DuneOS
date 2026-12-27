@@ -326,6 +326,48 @@ static void smasher(void *a)
     dsched_sleep_us(10);
 }
 
+#if NC > 1
+static dsched_sem_t g_far;
+static unsigned long g_reads_at_give, g_reads_at_run;
+
+static void far_waiter(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        dsched_sem_take(&g_far, DSCHED_FOREVER);
+        g_reads_at_run = sim_clock_reads();
+    }
+}
+
+static void far_giver(void *arg)
+{
+    (void)arg;
+    for (unsigned i = 0; i < 20u; i++) {
+        dsched_sleep_us(1000);
+        g_reads_at_run = 0;
+        g_reads_at_give = sim_clock_reads();
+        dsched_sem_give(&g_far, NULL);
+        while (g_reads_at_run == 0u) {
+            sim_work(5);
+        }
+        CHECK(g_reads_at_run - g_reads_at_give <= 1u);
+    }
+    dsched_task_suspend(dsched_current());
+}
+
+/* A wake across the cores, of a task without a budget: the clock is read once, by the switch, to charge the time of the
+ * task that leaves. On the ESP32-S3 a read costs hundreds of cycles; there were six. */
+static void test_a_wake_across_cores_reads_the_clock_once(void)
+{
+    sim_reset(&(sim_cfg_t){ .seed = 7 });
+    dsched_sem_init(&g_far, 1, 0);
+    CHECK(sim_spawn("waiter", far_waiter, NULL, 40, DSCHED_FIFO, 1) != NULL);
+    CHECK(sim_spawn("giver", far_giver, NULL, 40, DSCHED_FIFO, 0) != NULL);
+    sim_run_until(200000);
+    CHECK(sim_violation() == NULL);
+}
+#endif
+
 static void test_a_damaged_stack_is_reported_at_the_switch_out(void)
 {
     static const dsched_hooks_t h = { .stack_overflow = on_overflow };
@@ -350,6 +392,7 @@ int main(void)
     test_task_init_refuses_what_it_cannot_run();
 #if NC > 1
     test_two_cores_run_two_tasks_at_once();
+    test_a_wake_across_cores_reads_the_clock_once();
 #endif
     test_a_damaged_stack_is_reported_at_the_switch_out();
     return t_report("test_dsched_core");

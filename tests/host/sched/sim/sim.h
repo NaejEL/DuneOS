@@ -97,6 +97,7 @@ uint64_t     sim_now(void);
 unsigned     sim_core(void);                    /* the core of the running activity */
 uint64_t     sim_steps(void);
 unsigned long sim_timer_irqs(unsigned core);   /* timer interrupts delivered to a core */
+unsigned long sim_clock_reads(void);           /* calls of dsched_port_now_us(): each is a trip over a chip's slow bus */
 const char  *sim_trace(void);                   /* NUL-terminated, grows; valid until the next sim_reset() */
 const char  *sim_schedule(void);                /* the choices made so far, "i,j,k" */
 const char  *sim_violation(void);               /* the first failed invariant, or NULL */
