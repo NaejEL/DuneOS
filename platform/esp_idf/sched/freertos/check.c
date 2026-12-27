@@ -97,6 +97,7 @@ void rtos_check_begin(void)
     for (unsigned c = 0; c < portNUM_PROCESSORS; c++) {
         s_from[c] = s_ipi[c].sent;
         s_ipi[c].worst_us = 0u;
+        (void)dsched_esp32s3_alarm_late(c);
     }
 }
 
@@ -111,6 +112,9 @@ bool rtos_check_end(void)
         snprintf(line, sizeof line, "OSAL-CONFORMANCE-REQUESTS to_core=%u sent=%u unanswered=%u worst_us=%u interrupts=%u %s", c,
                  (unsigned)(sent - s_from[c]), (unsigned)open, (unsigned)s_ipi[c].worst_us, (unsigned)s_ipi[c].handled,
                  ok ? "PASS" : "FAIL");
+        klog_i("sched", "%s", line);
+        printf("%s\n", line);
+        snprintf(line, sizeof line, "OSAL-CONFORMANCE-ALARMS core=%u worst_late_us=%u", c, (unsigned)dsched_esp32s3_alarm_late(c));
         klog_i("sched", "%s", line);
         printf("%s\n", line);
         good = good && ok;
