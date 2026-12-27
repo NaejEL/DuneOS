@@ -26,19 +26,6 @@ typedef struct {
 size_t ifc_format_iface(char *out, size_t cap, const ifc_view_t *v);
 
 /*
- * The report for a board whose wired link is not in the interface registry (it has /dev/eth0 and
- * no `eth0` in getifaddrs): what ifconfig printed before the registry carried it. Kept for
- * that case only.
- */
-typedef struct {
-    bool        up;
-    bool        has_info;       /* the old getter answered: the strings below are valid */
-    const char *ip, *netmask, *gw, *mac;
-} ifc_legacy_eth_t;
-
-size_t ifc_format_legacy_eth(char *out, size_t cap, const ifc_legacy_eth_t *l);
-
-/*
  * The whole run, over what the platform provides. A missing network layer (no socket, no
  * interface) lists nothing and returns 0; naming an interface that is not there returns 1.
  */
@@ -50,9 +37,6 @@ typedef struct {
     void (*sock_close)(void *ctx, int fd);
     /* The idx-th interface (0-based) into *v: 1, or 0 past the last. `sock` may be -1. */
     int  (*iface)(void *ctx, int idx, int sock, ifc_view_t *v);
-    /* Called when a run over every interface listed no eth*: a wired link that is not in the
-     * registry reports itself here; optional. */
-    void (*no_eth)(void *ctx);
     void (*out)(void *ctx, const char *text);
     /* Diagnostics ("no such interface", a refused change): stderr. Optional: `out` when NULL. */
     void (*err)(void *ctx, const char *text);

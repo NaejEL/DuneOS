@@ -181,7 +181,7 @@ static void test_sockets_work_on_an_ethernet_only_board(void)
     CHECK_INT(s_dev_registered, 1);
     CHECK(duneos_net_stack_up());
 
-    CHECK_INT(eth_netif_attach(), 0);
+    CHECK_INT(eth_netif_attach(), -EEXIST);
     CHECK(netdev_find("eth0") >= 0);
 
     int fd = duneos_sock_socket(AF_INET, SOCK_STREAM, 0);
