@@ -49,7 +49,9 @@ def test_a_board_value_is_a_symbol_of_the_kernels_kconfig():
 
 
 def test_no_file_sets_an_option_of_esp_idfs_lwip():
-    files = ["sdkconfig.defaults", *_git("ls-files", "kconfig", "boards", "tests/board/net_tune").split()]
+    files = ["sdkconfig.defaults",
+             *_git("ls-files", "kconfig/*", "boards/*.yaml", "tests/board/net_tune/*.defaults").split()]
+    assert len(files) > 10
     assert [f for f in files if re.search(r"\bCONFIG_LWIP_", _git("show", f":{f}"))] == []
 
 

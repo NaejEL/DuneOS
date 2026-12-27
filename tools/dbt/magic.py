@@ -530,9 +530,16 @@ WAIVERS = (
         "by the ABI a ported program is built against. It reaches the lexicon only "
         "through the NUM segment, which counts attributes here, not a board quantity.",
     ),
+    Waiver(
+        "kernel/duneos_kernel/include/duneos/backend/lwip/lwipopts.h",
+        "MEMP_NUM_TCP_PCB", "16",
+        "False positive: lwIP's own option, the TCP connections it keeps, the same on "
+        "every board; what a board may change there is a Kconfig symbol. It reaches the "
+        "lexicon only through the NUM segment.",
+    ),
 )
 
-WAIVER_COUNT = 37
+WAIVER_COUNT = 38
 
 
 @dataclass(frozen=True)

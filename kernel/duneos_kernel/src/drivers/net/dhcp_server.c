@@ -14,7 +14,7 @@
 
 #define LEASES       CONFIG_DUNEOS_AP_STATIONS
 #define MAC_LEN      6u
-#define LEASE_S      7200u
+#define LEASE_SECONDS      7200u
 #define OFFER_MS     30000u     /* an offer nobody took is free again */
 #define DECLINED_MS  600000u    /* a station found the address in use */
 
@@ -158,7 +158,7 @@ static void answer(dhcp_server_t *s, const request_t *r, uint8_t type, uint32_t 
     uint8_t *o = option(m->options, DHCP_OPTION_MESSAGE_TYPE, &type, sizeof(type));
     o = option(o, DHCP_OPTION_SERVER_ID, &s->ip, sizeof(s->ip));
     if (type != DHCP_NAK) {
-        const uint32_t seconds = PP_HTONL(LEASE_S), broadcast = (s->ip & s->netmask) | ~s->netmask;
+        const uint32_t seconds = PP_HTONL(LEASE_SECONDS), broadcast = (s->ip & s->netmask) | ~s->netmask;
         if (ip) o = option(o, DHCP_OPTION_LEASE_TIME, &seconds, sizeof(seconds));
         o = option(o, DHCP_OPTION_SUBNET_MASK, &s->netmask, sizeof(s->netmask));
         o = option(o, DHCP_OPTION_BROADCAST, &broadcast, sizeof(broadcast));
@@ -189,7 +189,7 @@ static void on_request(dhcp_server_t *s, const request_t *r)
         answer(s, r, DHCP_NAK, 0);
         return;
     }
-    hold(l, LEASED, LEASE_S * 1000u);
+    hold(l, LEASED, LEASE_SECONDS * 1000u);
     answer(s, r, DHCP_ACK, l->ip);
 }
 

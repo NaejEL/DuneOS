@@ -59,6 +59,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/input/enc_quadrature.c` | cfg, inc | none | keep | picks PCNT or GPIO fallback by Kconfig; PCNT exists on the P4 |
 | `kernel/duneos_kernel/src/drivers/led/ledtrig_input.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_LEDTRIG_INPUT` |
 | `kernel/duneos_kernel/src/drivers/net/wifi_netif.c` | inc | none | keep | link driver: registers `wlan0` with the netdev registry over `hal_wifi.h`, no `struct netif` of its own, no esp_* type; host-tested |
+| `kernel/duneos_kernel/include/duneos/backend/lwip/lwipopts.h` | cfg, inc | none | keep | lwIP's configuration, one for every chip |
 | `kernel/duneos_kernel/include/duneos/lwip_hooks.h` | inc | none | keep | what DuneOS adds to lwIP through its hooks |
 | `kernel/duneos_kernel/src/drivers/net/dhcp_server.c` | inc | none | keep | the access point's DHCP server on lwIP's UDP; host-tested with the real stack |
 | `kernel/duneos_kernel/src/drivers/net/lwip_acd.c` | inc | none | keep | the one-second address check, in place of lwIP's file |
@@ -176,6 +177,9 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/duneos_entry/vfs_esp.c` | cfg, inc | none | keep | the esp_vfs passthrough of the console devices; serves reads, select and writes of the UART console file from `hal_uart.c`'s ring and writer lock while its console port is open; routes the USB-Serial-JTAG console handles to the terminal while a shell owns the port |
 | `platform/esp_idf/duneos_hosted/CMakeLists.txt` | cfg | none | keep | the component that carries esp_hosted and esp_wifi_remote, built only for a board that declares the companion transport; drops esp_hosted's boot constructor |
 | `platform/esp_idf/duneos_hosted/idf_component.yml` | cfg | none | keep | the exact pins of esp_hosted, esp_wifi_remote and what they pull in |
+| `platform/esp_idf/lwip/CMakeLists.txt` | cfg | none | keep | `third_party/lwip` and the kernel's configuration as a component with the name of ESP-IDF's, which it replaces |
+| `platform/esp_idf/lwip/include/netinet/in.h` | inc | none | keep | the POSIX name for ESP-IDF's own components |
+| `platform/esp_idf/lwip/include/netinet/tcp.h` | inc | none | keep | the same |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 | `platform/pico_sdk/bare_console.c` | inc | none | keep | the RP2350 bare image's console includes TinyUSB's `tusb.h`; not an ESP-IDF include, listed because the scan names vendor headers |
 | `platform/pico_sdk/bare_usb.c` | inc | none | keep | the RP2350 bare image's USB descriptors, against TinyUSB's `tusb.h`; not ESP-IDF |
