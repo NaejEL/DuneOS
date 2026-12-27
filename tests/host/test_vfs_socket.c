@@ -1252,11 +1252,11 @@ static void test_a_second_reader_waits_its_turn(void)
     read_t second = { .fd = fd, .flags = MSG_DONTWAIT };
     read_once(&second);                                         /* it does not wait: told so */
     CHECK(second.rc == -1 && second.err == EAGAIN && second.ms < DUNEOS_STOP_SLICE_MS);
-    fs[0].nonblock = true;
+    fs[0].conn.nonblocking = true;
     second = (read_t){ .fd = fd };
     read_once(&second);
     CHECK(second.rc == -1 && second.err == EAGAIN && second.ms < DUNEOS_STOP_SLICE_MS);
-    fs[0].nonblock = false;
+    fs[0].conn.nonblocking = false;
 
     fs[0].rcvtimeo_ms = 80;                                     /* the turn counts in the timeout */
     second = (read_t){ .fd = fd };
