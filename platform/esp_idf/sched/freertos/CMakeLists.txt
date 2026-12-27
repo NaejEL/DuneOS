@@ -24,6 +24,7 @@ idf_component_register(
         "rtos_port_asm.S"
         "rtos_queue.c"
         "rtos_task.c"
+        "system.c"
         "${ROOT}/kernel/duneos_kernel/src/osal_dsched.c"
         "${SCHED}/dsched.c"
         "${SCHED}/dsched_class.c"
@@ -34,8 +35,7 @@ idf_component_register(
         "${LX7}/dsched_vectors_xtensa.S"
         "${ROOT}/arch/rp2350/sched/dsched_ticket_lock.c"
         "${S3}/dsched_esp32s3.c"
-        # ESP-IDF's own start of the application and its allocator for the kernel's objects.
-        "${IDF_RTOS}/app_startup.c"
+        # ESP-IDF's allocator for the kernel's objects.
         "${IDF_RTOS}/heap_idf.c"
     INCLUDE_DIRS
         "include"
@@ -73,6 +73,10 @@ target_compile_options(${COMPONENT_LIB} PRIVATE "-Os")
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-u app_main")
 foreach(_sym esp_intr_alloc esp_intr_alloc_bind esp_intr_alloc_intrstatus esp_intr_alloc_intrstatus_bind
              esp_intr_alloc_info esp_panic_handler
+             esp_register_freertos_tick_hook esp_register_freertos_tick_hook_for_cpu
+             esp_task_wdt_print_triggered_tasks esp_register_shutdown_handler esp_restart
+             esp_apb_backup_dma_lock_init
+             __atomic_load_8 __atomic_fetch_or_8 __atomic_fetch_and_8
              spi_flash_init_lock spi_flash_disable_interrupts_caches_and_other_cpu
              spi_flash_enable_interrupts_caches_and_other_cpu
              # The last one has no caller left; wrapped, it does not bring ESP-IDF's tasks back in.

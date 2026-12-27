@@ -187,6 +187,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/sched/freertos/rtos_port.c` | api, cfg, inc, isa, rtos | none | keep | start, critical sections, interrupt lines and idle of that scheduler under ESP-IDF; ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/rtos_queue.c` | api, cfg, inc, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/rtos_task.c` | cfg, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
+| `platform/esp_idf/sched/freertos/system.c` | api, cfg, inc, isa, rtos | none | keep | the start of the application, the inter-core interrupt, the task watchdog and the restart of that image; ESP32-S3 only |
 | `platform/esp_idf/sched/pthread/CMakeLists.txt` | cfg | none | keep | puts `kernel/duneos_posix`'s threads in the place of ESP-IDF's component |
 | `platform/esp_idf/sched/pthread/Kconfig` | cfg | none | keep | reads ESP-IDF's pthread options, which its headers need |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |

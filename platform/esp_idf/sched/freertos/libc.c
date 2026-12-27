@@ -1,6 +1,7 @@
 /*
- * libc.c — what the C library asks of a system: its locks, which ESP-IDF code borrows too (sys/lock.h), on the scheduler's
- * mutexes, and its sleep. A lock is made at its first use when nobody initialised it; before the first task, none is taken.
+ * libc.c — what the C library asks of a system: its locks, which ESP-IDF code borrows too (sys/lock.h), on the
+ * scheduler's mutexes, its sleep, and the 64-bit atomics this processor lacks. A lock is made at its first use when
+ * nobody initialised it; before the first task, none is taken.
  */
 #include "rtos_internal.h"
 
@@ -110,4 +111,32 @@ int __wrap_usleep(useconds_t us)
         dsched_sleep_us(us);
     }
     return 0;
+}
+
+/* --- 64-bit atomics --------------------------------------------------------------------------- *
+ * The compiler calls them by these names. Those of ESP-IDF that nothing in the images uses are not here. */
+
+static osal_spinlock_t s_atomic = OSAL_SPINLOCK_INIT;
+
+#define ATOMIC_8(name, change)                                                                  \
+    uint64_t IRAM_ATTR __wrap___atomic_##name##_8(volatile void *at, uint64_t v, int order)      \
+    {                                                                                           \
+        (void)order;                                                                            \
+        osal_critical_enter(&s_atomic);                                                         \
+        const uint64_t was = *(volatile uint64_t *)at;                                          \
+        *(volatile uint64_t *)at = was change v;                                                \
+        osal_critical_exit(&s_atomic);                                                          \
+        return was;                                                                             \
+    }
+
+ATOMIC_8(fetch_or, |)
+ATOMIC_8(fetch_and, &)
+
+uint64_t IRAM_ATTR __wrap___atomic_load_8(const volatile void *at, int order)
+{
+    (void)order;
+    osal_critical_enter(&s_atomic);
+    const uint64_t v = *(const volatile uint64_t *)at;
+    osal_critical_exit(&s_atomic);
+    return v;
 }

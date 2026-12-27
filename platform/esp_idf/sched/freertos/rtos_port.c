@@ -37,7 +37,7 @@
 static StackType_t s_irq_stack[portNUM_PROCESSORS][configISR_STACK_SIZE] __attribute__((aligned(64)));
 static StackType_t s_idle_stack[portNUM_PROCESSORS][IDLE_STACK] __attribute__((aligned(16)));
 
-/* Read by ESP-IDF's app_startup.c. */
+/* Read by the start of core 1 and of the main task (system.c). */
 volatile unsigned port_xSchedulerRunning[portNUM_PROCESSORS];
 volatile unsigned port_uxCoreStartupDone[portNUM_PROCESSORS];
 
@@ -51,7 +51,7 @@ static inline __attribute__((always_inline)) bool caches_on(void)
 
 /* --- Start ----------------------------------------------------------------------------------- */
 
-/* From the first task ESP-IDF makes, in a constructor of its own, long before the start of the scheduler. */
+/* Before the first task is made. */
 void rtos_ready(void)
 {
     static bool done;
@@ -104,7 +104,7 @@ static void as_a_task(void)
     __asm__ volatile("wsr.ps %0\n\trsync" : : "a"(ps) : "memory");
 }
 
-void vTaskStartScheduler(void)
+void rtos_start_core0(void)
 {
     as_a_task();
     rtos_ready();
@@ -117,11 +117,10 @@ void vTaskStartScheduler(void)
     start_this_core();
 }
 
-BaseType_t xPortStartScheduler(void)
+void rtos_start_core1(void)
 {
     as_a_task();
     start_this_core();
-    return pdFALSE;
 }
 
 /* The C library's thread-local variables, errno among them: a copy of the initial image at the top of the stack. The
@@ -145,20 +144,13 @@ uintptr_t dsched_xtensa_tls(uintptr_t top, uint32_t *threadptr)
 typedef struct { void (*fn)(void *); void *arg; } line_t;
 extern line_t _xt_interrupt_table[];
 
-static volatile uint32_t s_ipi[portNUM_PROCESSORS];
-
-/* The table ESP-IDF's allocator fills. The directed interrupt of the scheduler travels with ESP-IDF's own. */
+/* The table ESP-IDF's allocator fills. */
 void IRAM_ATTR dsched_xtensa_line(unsigned line)
 {
     const unsigned c = xPortGetCoreID();
     const line_t *l = &_xt_interrupt_table[line * portNUM_PROCESSORS + c];
     __asm__ volatile("wsr.intclear %0" : : "a"(1u << line));
     l->fn(l->arg);
-    if (s_ipi[c] != 0u) {
-        s_ipi[c] = 0u;
-        __asm__ volatile("memw");
-        dsched_on_ipi();
-    }
 }
 
 /* The code that turns the caches off holds the switch back first (vTaskSuspendAll). This proves it at each switch, on
@@ -174,15 +166,8 @@ void IRAM_ATTR dsched_xtensa_check_switch(void)
 
 void IRAM_ATTR dsched_port_ipi(unsigned core)
 {
-    s_ipi[core] = 1u;
     __asm__ volatile("memw");
     crosscore_int_ll_trigger_interrupt(core);
-}
-
-void IRAM_ATTR dsched_esp32s3_pulse(void)
-{
-    extern void esp_vApplicationTickHook(void);
-    esp_vApplicationTickHook();
 }
 
 /* Handlers of levels 2 and 3 would cut into the scheduler's own, so every handler written in C gets level 1. */
@@ -363,11 +348,10 @@ BaseType_t IRAM_ATTR xTaskGetSchedulerState(void)
 
 /* --- Idle, panic ----------------------------------------------------------------------------- */
 
-/* ESP-IDF's idle hooks feed the task watchdog; its function then waits for an interrupt. */
 void dsched_port_idle_wait(void)
 {
-    extern void esp_vApplicationIdleHook(void);
-    esp_vApplicationIdleHook();
+    rtos_idle_ran(xPortGetCoreID());
+    esp_cpu_wait_for_intr();
     __asm__ volatile("rsil a2, 3" : : : "a2", "memory");
 }
 
