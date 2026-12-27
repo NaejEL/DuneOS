@@ -437,16 +437,9 @@ CardPuter, shipped image, against the same tree before it (e08f7847): IRAM -944 
 
 The first line is what the change costs: 0.35 us an interrupt on the ESP32, 56 cycles at 160 MHz, and 0.15 us on the ESP32-P4. It is one call level more between the vector and the handler, on Xtensa a register window with it, and the mark that says the line is running. With that mark a handler is freed from the other core with no task there, and nobody may skip it, even on a line with one handler. After this measure the mark went from six memory barriers to three and the code from 38 to 32 instructions; not measured again. The mark costs nothing once the dispatcher is DuneOS's own: the scheduler's (ADR 089) already goes through one C function for each line, which can write it.
 
-## What leaves with the wrapped DMA names
+## ESP-IDF's DMA names
 
-On the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to `arch/xtensa_esp32s3/hal/ll_gdma.c`. It is scaffolding: each name goes with its last caller, and the list in `arch.cmake` only shrinks.
-
-| Names answered | Who still calls them | What removes them |
-| --- | --- | --- |
-| `gdma_get_channel_alignment_constraints`, `gdma_reset` | nobody since SPI left `spi_master` | the next change of `ll_gdma.c` |
-| `gdma_new_ahb_channel`, `gdma_get_group_channel_id`, `gdma_del_channel` | the same, then its successor's own claim | that driver claiming with `ll_gdma_take()` |
-| the four above that remain, `gdma_connect`, `gdma_disconnect`, `gdma_config_transfer`, `gdma_start` | the AES of mbedTLS (`esp_crypto_shared_gdma.c`: WPA2, TLS) | an AES driver of ours, or the software AES (`CONFIG_MBEDTLS_HARDWARE_AES=n`, speed not measured) |
-| the nine names sent to nothing | nobody: a caller is a link error | they go with the last answered name |
+On the ESP32-S3 the link sends every `gdma_*()` name of ESP-IDF to nothing: a caller is a link error. The last two that used them, the SPI driver and the AES of mbedTLS, have left the image, and the answers `ll_gdma.c` gave them went with them.
 
 Three calls of ESP-IDF stay in these four drivers besides the ones every LL file shares (`ll_idf.h`: clock gates, clock tree, interrupts, pad reservation): `gpio_matrix_output()` in `ll_pad.h`, `esp_sleep_enable_gpio_wakeup()` in `hal_encoder.c`, and `esp_cache_msync()` once per audio buffer on the ESP32-P4.
 
@@ -527,7 +520,7 @@ Nothing here is built before a board or an app asks for it. "Size" is a rough co
 | Descriptor chains | yes | `gdma_link` | each driver writes its own (the I2S a ring) | 80 for a shared one, when a second driver needs it |
 | CRC, event matrix | P4 | yes | no | 60 each |
 
-`ll_gdma_take(tx)` gives one direction. A memory copy needs both halves of one pair: the allocator does it already, for ESP-IDF's callers, and ours would be one more function.
+`ll_gdma_take(tx)` gives one direction. A memory copy needs both halves of one pair: `pair_take()` can do it, and ours would be one more function.
 
 ### I2S (`hal_i2s.c`)
 

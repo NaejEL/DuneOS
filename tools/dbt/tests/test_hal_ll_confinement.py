@@ -21,7 +21,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".cc")
 HAL_DIR = re.compile(r"^arch/[^/]+/hal/")
 THIN_LAYER = "arch/xtensa_esp32s3/hal/ll_idf.h"
-DMA_OWNER = "arch/xtensa_esp32s3/hal/ll_gdma.c"
 INTR_OWNER = "arch/xtensa_esp32s3/hal/ll_intr.c"
 GATES_OWNER = "arch/xtensa_esp32s3/hal/ll_gates.c"
 
@@ -93,7 +92,7 @@ def hal_files_including_drivers(files: dict[str, str]) -> set[str]:
 
 def takes_shared_resource_raw(files: dict[str, str]) -> set[str]:
     return {path for path, text in files.items()
-            if path not in (THIN_LAYER, DMA_OWNER)
+            if path != THIN_LAYER
             and LL_HEADER_INCLUDE.search(strip_comments(text))
             and SHARED_TAKE.search(strip_comments(text))}
 
@@ -173,7 +172,7 @@ def test_no_ll_file_takes_the_clock_lock_an_interrupt_or_dma_without_the_thin_la
 
 # --- one allocator for the general DMA -------------------------------------------------------------
 
-# What esp_driver_dma's gdma.c defines on the ESP32-S3: every public name must be answered or trapped.
+# What esp_driver_dma's gdma.c defines on the ESP32-S3: every public name is trapped.
 GDMA_PUBLIC = {
     "gdma_new_ahb_channel", "gdma_del_channel", "gdma_get_group_channel_id", "gdma_connect",
     "gdma_disconnect", "gdma_get_free_m2m_trig_id_mask", "gdma_config_transfer",
@@ -184,14 +183,14 @@ GDMA_PUBLIC = {
 }
 
 
-def test_every_gdma_name_of_esp_idf_is_wrapped_on_the_s3_and_ours_are_the_ones_defined():
+def test_every_gdma_name_of_esp_idf_is_wrapped_on_the_s3_and_nobody_answers():
     cmake = re.sub(r"#[^\n]*", "", git("show", ":arch/xtensa_esp32s3/arch.cmake").decode())
     wrapped = set()
     for args in re.findall(r"list\(APPEND DUNEOS_ARCH_LINK_WRAPS([^)]*)\)", cmake):
         wrapped |= {name for name in args.split() if name.startswith("gdma_")}
     assert wrapped == GDMA_PUBLIC
-    answered = set(re.findall(r"^esp_err_t __wrap_(gdma_\w+)\(", read_index()[DMA_OWNER], re.M))
-    assert answered and answered < GDMA_PUBLIC
+    assert "__wrap_gdma_" not in "".join(
+        text for path, text in read_index().items() if path.startswith("arch/xtensa_esp32s3/"))
 
 
 # --- one owner of the interrupt lines --------------------------------------------------------------
