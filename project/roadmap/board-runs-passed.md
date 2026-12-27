@@ -41,3 +41,46 @@ Rows of the table in [`board-runs-pending.md`](board-runs-pending.md) whose run 
 | NET-FIX-01 AC18-AC20 (spec) | T + M + Core | **Passed 2026-12-20** (orchestrator, `679f67fd`; the spec's "Board run of 2026-12-20"): AC18 on the T-Embed and the CardPuter, 3 boots each (boot-stack peak T 4536/4536/4552, M 4532/4468/4436 of 5632 B; `no default route` then `default via 10.30.0.254 dev wlan0`; board-to-board ping 10/10; `tcp_client` 200 OK; 20 AP starts and kills each boot); AC18 on the Core for what it can run (3 boots, clean klog); AC20 on the Core, static +32 B, median idle drop 32 B against the 256 B bound; AC19 ping diagnosis on the T-Embed. Core station points stay pending (NET-FIX-01 row of [board-runs-pending.md](board-runs-pending.md)). |
 | BALA-01 AC31 headless (spec) | Core (`/dev/ttyUSB0`) | **Passed 2026-12-20** (orchestrator, `tests/board/bala-headless.yaml`, motors never enabled; spec AC41): 37 passed, 0 failed. Probe `imu: who=0x71 ok`, `base: ok`, `cycle_us mean=2745 max=3099`; 60 s run `motors=off`, `dt_max_us=11135`, `overruns=00000`, `i2c_err=00000`, `calib=ok`. Two faults found and fixed: `bala` could not load beside the launcher (the script stops the launcher first), and `/tmp/bala.txt` stayed empty below the 32 KiB `/tmp` reserve. H6 `free` -3028 B, of which -2116 B is a plain launcher stop and start (an open supervisor finding, not bala's). Declared deviation (Q17): the dead-zone lift goes through a 19.5 ms lag (`LIFT_TAU_S`). |
 | M5CORE-01 AC16 (spec) | Core (`/dev/ttyUSB0`), T-Embed (3-4) | Headless AC16 **passed 2026-12-20** (`tests/board/m5core-01.yaml`, 21/21, three boots: the four services, `0x68`/`0x75` on I2C0, `charge: 100%` on USB, klog clean, no `gpio_pullup_en`/`spi_bus_add_device`/`ESP_ERR_NO_MEM` in the capture; boot-stack peak 4288/4176/4224 of 5632, recorded in `WORST_PEAK`). LEG-37 smoke on the T-Embed **passed 2026-12-20** (`tests/board/smoke.yaml`, 8/8, `t-embed-default` built from this branch). |
+
+## Closed when the table was sorted, 2026-12-27
+
+Each closed on the result named here; the full row is in the history of `board-runs-pending.md`.
+
+| Spec | Board | Why it is closed |
+| --- | --- | --- |
+| OSAL-05B AC11 ([spec](../../specs/SPEC-osal-05-scheduler-swap-readiness.md), ADR 050 addendum) | M + T + Core + Guition | ran in the shipped kernels of 2026-12-27 on the six boards: boots, smoke, commands, SD card, WiFi or Ethernet |
+| HAL-LL-01 AC10, AC11, AC12, AC14 ([spec](../../specs/SPEC-hal-ll-01.md), [ADR 085](../../docs/adr/085-hardware-layer-on-ll-headers.md)) | M + Guition (the T-Embed's and the Core's images did not change: no run) | `hal-ll-pwm.yaml` 16/0, and the shipped images since |
+| HAL-LL-01 LL-5 AC16, AC20 ([spec](../../specs/SPEC-hal-ll-01.md), [ADR 085](../../docs/adr/085-hardware-layer-on-ll-headers.md)) | M5Stack Core first, then Guition, CardPuter, and the T-Embed last (only after the CardPuter passed) | the I2C scripts passed on the Core 64/0, the Guition 64/0, the CardPuter 56/0 and the T-Embed 64/0 |
+| HAL-LL-01 LL-7 AC16, AC22 ([spec](../../specs/SPEC-hal-ll-01.md), [ADR 085](../../docs/adr/085-hardware-layer-on-ll-headers.md) addendum) | Core + Guition first, then M, the T-Embed last | `hal-ll-gpio.yaml` 17/0, and the shipped images on the six boards since |
+| HAL-LL-01 LL-6 AC16, AC21 ([spec](../../specs/SPEC-hal-ll-01.md), [ADR 085](../../docs/adr/085-hardware-layer-on-ll-headers.md) addendum) | Core first, then Guition, then M, T-Embed last | `hal-ll-uart.yaml` 15/0 on the Core and the Guition, console and termios 7/0 and 6/0 on the Core, and the shipped images since |
+| HAL-LL-01, the interrupt lines, the clock gates and the pads of ESP-IDF's code ([ADR 085](../../docs/adr/085-hardware-layer-on-ll-headers.md) addendum) | Core and Guition first, then M, the T-Embed last | ran in the shipped kernels of 2026-12-27 on the six boards: boots, smoke, commands, SD card, WiFi or Ethernet; both probe images agreed with ESP-IDF's on 2026-12-27 |
+| MAIN-FIX-02 AC21 (spec, ADR 060 and 008 addenda) | M + T + Core + Guition | every item had a passing run on 2026-12-23; `free-output.yaml` 3/0 on the four boards since |
+| FLASH-BOOT-01 AC8-AC10 (spec) | M + T + Core | not to be run: it asks for dumps of the flash, which the owner forbids; the function has booted every image since |
+| PROFILE-GROUPS-02 (spec) | M + T + Core + Guition | `profile-groups-02.yaml` 7/0 on the four boards |
+| PROFILE-GROUPS-01 AC13 (spec) | Core | `profile-groups-m5.yaml` 9/0 on the Core |
+| MAIN-FIX-01 AC5, AC6, AC10, AC13, AC14, AC17, AC24 (spec) | M + T | passed 2026-12-22 |
+| FLASH-LOOKUP-01 AC8-AC10 (spec, ADR 062 addendum) | M + T + Core | `flash-lookup-01.yaml` 13/0 on the CardPuter, the T-Embed, the Core and the Guition; the comparison with the parent has no object any more |
+| WIFI-AP-01 (spec, ADR 013) | M + T | replaced by NET-SVC-01 |
+| NET-FIX-01 (spec) | Core | the Core joins the saved network, `linux-02-commands-net.yaml` 9/0, downloads and ten reconnections of ten |
+| POSIX-04 (spec, ADR 064) | M + T | passed 2026-12-17 |
+| POSIX-07 (spec) | M + T | `posix-suite.yaml` 63/0 on the CardPuter and the T-Embed |
+| TLSF-01 AC11/AC12 (spec) | M (AC11); M + T (AC12) | the allocator it tests is no longer in the ESP kernels: DuneOS's own heap replaced it, 46 minutes of `heap-soak.yaml` 845/0 on the Guition |
+| SHELL-SPAWN-01 (spec, ADR 059) | M + T | passed, M11 included, 2026-12-18 |
+| DUP-05 (spec) | M | `wifi_daemon` and its way of saving a network are gone since LINUX-03 |
+| DUP-01 criterion 16 | M | a comparison with a kernel that no longer exists; the launcher has run in every image since |
+| USB-04 (spec) | T | the drive mode is no longer the default: MTP replaced it (MTP-02 keeps its row) |
+| USB-04 | M | superseded by MTP |
+| SD-BUSY-01 (spec) | T + M | the same checks are in MTP-02 |
+| DEPLOY-01 (spec) | T + M | `dbt system deploy` over MTP has been the usual way to fill the cards since |
+| LAUNCHER-03 (ADR 068) | M + T | a before-and-after of a past change; the launcher has run in every image since |
+| SDK-SLIM-01 (spec) | M + T | every app has been built and run with it since |
+| SDK-SLIM-02 (spec) | M + T | every app has been built and run with it since; the themes keep SETTINGS-02 |
+| PORT-P4-01 (spec, ADR 072) | Guition P4 | passed 2026-12-18; the SD card of R4 passed with PORT-P4-02 |
+| PORT-P4-02 (spec, ADR 055 and 072 addenda) | Guition P4 | passed 2026-12-18 |
+| M5CORE-01 smoke on the CardPuter (spec) | CardPuter (3-2) | `smoke.yaml` 8/0 on the CardPuter |
+| NET-CORE-02a AC15, AC16 (spec, ADR 079 addendum of 2026-12-22) | CardPuter (3-2), T-Embed (3-4) | join, address, default route, ping and downloads pass on both boards (`linux-02-commands-net.yaml` 9/0) |
+| NET-CORE-02b (ADR 085, addendum on the Ethernet MAC) | `kincony-A16`; then M, T, Core for netdev.c | passed 2026-12-26 and 27; the WiFi boards ran it since |
+| BALA-01 LEG-37 (spec) | M5Stack Core, T-Embed (3-4), CardPuter (3-2) | ran in the shipped kernels of 2026-12-27 on the six boards: boots, smoke, commands, SD card, WiFi or Ethernet |
+| SUBGHZ-04 slices 1+2 headless run (spec) | T + M | passed 2026-12-19 |
+| OSAL-05 first series, C and D ([spec](../../specs/SPEC-osal-05-scheduler-swap-readiness.md), ADR 050 C20/C21) | C + T + M + G | ran in the shipped kernels of 2026-12-27 on the six boards: boots, smoke, commands, SD card, WiFi or Ethernet; the conformance suite keeps its own row (OSAL-05 AC15) |
+| IDF-611-01 AC19-AC25 (spec, ADR 008, 016, 062 addenda) | Core, Guition, M, T in that order | every board has run ESP-IDF 6.1.1 since 2026-12-26. Not done: the 12 h soak |

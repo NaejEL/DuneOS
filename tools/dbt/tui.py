@@ -1600,10 +1600,11 @@ class DbtApp(App):
                 self.call_from_thread(
                     self._err, "Build failed", f"{plugin.SDK} build exited {rc}")
                 return
-            from . import ctorcheck, isacheck
+            from . import cachecheck, ctorcheck, isacheck
             from .toolchain import get_board_plugin
             chip = get_board_plugin()[:3]
-            why = isacheck.refusal(*chip, build_dir) or ctorcheck.refusal(*chip, build_dir)
+            why = (isacheck.refusal(*chip, build_dir) or ctorcheck.refusal(*chip, build_dir)
+                   or cachecheck.refusal(*chip, build_dir))
             if why:
                 self.call_from_thread(self._err, "Build refused", why)
                 return

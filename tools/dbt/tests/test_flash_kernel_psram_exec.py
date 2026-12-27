@@ -45,6 +45,12 @@ class _Plugin:
         self.flashes.append({"build_dir": build_dir, "sdkconfig": sdkconfig})
         return 0
 
+    def image_kernel_version(self, image):
+        return "v0"
+
+    built_image_problem = staticmethod(ESP_IDF.built_image_problem)
+    built_image_resets = staticmethod(ESP_IDF.built_image_resets)
+
 
 @pytest.fixture
 def harness(monkeypatch, tmp_path):
@@ -102,6 +108,11 @@ def test_no_psram_exec_build_uses_its_own_dir_sdkconfig_overlay_and_env(harness)
 
 
 def test_no_psram_exec_flash_only_flashes_from_the_same_dir(harness):
+    built, _ = _dirs(harness.root, variant="no-psram-exec")
+    built.mkdir(parents=True)
+    (built / "duneos.bin").write_bytes(b"kernel")
+    (built / "flash_args").write_text("0x10000 duneos.bin\n")
+    (built / ESP_IDF.BOARD_STAMP).write_text("lilygo-t-embed-cc1101")
     cli.main(["flash", "kernel", "--no-psram-exec", "--flash-only"])
     assert harness.plugin.builds == []
     (flash,) = harness.plugin.flashes
