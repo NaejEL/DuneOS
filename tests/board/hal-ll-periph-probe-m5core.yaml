@@ -5,8 +5,9 @@
 # one build directory serves both; build the shipped image last):
 #   DUNEOS_HAL_PERIPH_PROBE=1 python3 tools/dbt.py flash kernel --build-only                                (LL)
 #   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_HAL_PERIPH_BACKEND=idf python3 tools/dbt.py flash kernel --build-only  (ESP-IDF)
-# One klog step: the log is near its 7680 B, and a second reading loses its first lines. It is saved beside
-# the --log file whatever the results. Then, for each kernel flashed: python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe-m5core.yaml --usb <port> --log probe-<backend>.log
+# Run it first after the boot, before any other command: the log is near its 7680 B, and each command started
+# pushes the first lines out. It is saved beside the --log file whatever the results. Then, for each kernel flashed:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe-m5core.yaml --usb <port> --log probe-<backend>.log
 description: The probe of the LED strip on the plain ESP32, saved to a file for the comparison.
 steps:
   - kind: wait_prompt
@@ -18,6 +19,6 @@ steps:
     alerts: none
     save: hal-ll-periph-probe-m5core-klog.txt
     expect:
-      - '\[duneos/(enc|rmt|i2s)_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
-      - '\[duneos/rmt_probe\] strip: 50 black frames rc=0, .* ok'
-      - '\[duneos/rmt_probe\] strip: a frame not waited for: -\d+, the next: 0 ok'
+      - 'duneos/(enc|rmt|i2s)_probe[\]:] backend=(ll|idf), esp-idf 6\.1\.1'
+      - 'duneos/rmt_probe[\]:] strip: 50 black frames rc=0, .* ok'
+      - 'duneos/rmt_probe[\]:] strip: a frame not waited for: -\d+, the next: 0 ok'

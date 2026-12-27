@@ -384,11 +384,39 @@ Procedure, the same for every slot: with two images of the same tree (the driver
 | RMT, one LED strip | while the strip is open; 88 stay after the first close | computed: 772 | computed: 772 | computed: 804 | not used |
 | RMT, infrared and sub-GHz | while the node is open | not measured | not measured | not used | not used |
 | SPI and SDSPI | at boot | not measured | not measured | not measured | not measured |
-| I2S | while `/dev/dsp` is open | not measured | not measured | not used | not measured |
+| I2S | while `/dev/dsp` is open | measured: 2712 mono, 4632 stereo; 2096 and 4012 after | measured: 2116 mono after | not used | measured: 2696 mono; 2260 after |
 | ADC | at boot | not measured | not used | not used | not used |
 | PCNT | at boot | not used | not measured | not used | not used |
 
 A port that is not the console does not create the read lock of ESP-IDF's console file, hence 1644 and not 1732.
+
+## PCNT, RMT, DMA and I2S, before and after, per board
+
+"Before" is the branch at 22385af3 with ESP-IDF's drivers (the comparison backends), "after" the shipped image at e08f7847, both on ESP-IDF 6.1.1, 2026-12-27. Bytes of the ELF's loaded sections; the kernel image is `duneos.bin`.
+
+| Board | IRAM | DRAM data+bss | Flash text+rodata | Kernel image | `_heap_start` |
+| --- | --- | --- | --- | --- | --- |
+| CardPuter | 57671 / 56415 (-1256) | 61643 / 61263 (-380) | 1120574 / 1084354 (-36220) | 1200256 / 1162448 (-37808) | -1664 |
+| T-Embed | 65851 / 63095 (-2756) | 69423 / 68539 (-884) | 1147090 / 1100214 (-46876) | 1236064 / 1186096 (-49968) | -3696 |
+| M5Stack Core | 57719 / 57719 (+0) | 55599 / 55455 (-144) | 1029622 / 1022142 (-7480) | 1106208 / 1098640 (-7568) | -144 |
+| Guition | 64698 / 62636 (-2062) | 61862 / 61538 (-324) | 990690 / 957346 (-33344) | 1069584 / 1033888 (-35696) | -2336 |
+
+The four drivers of ESP-IDF have no member left in any of these maps, but for `dma2d.c` and `dw_gdma.c` of `esp_driver_dma` on the ESP32-P4, which are the display's.
+
+### What the boards showed (2026-12-27, headless, no sound)
+
+| Check | CardPuter | T-Embed | M5Stack Core | Guition |
+| --- | --- | --- | --- | --- |
+| Registers against ESP-IDF's driver | PCNT and I2S equal; RMT equal but for one bit of `tx_lim`, below | not compared, same chip | RMT equal | I2S equal but for the 44.1 kHz divider, closer here (0.64 ppm against 0.84) |
+| Encoder: 200 detents each way, 500 to 20 us an edge | exact | exact | - | - |
+| Encoder: 50 detents with the interrupts held off | 50 (2) | 50 | - | - |
+| Strip: one frame, best to worst | 357 to 457 us (385 to 595), wire 330 | 571 to 711 us, wire 540 | 426 to 565 us (470 to 885), wire 388 | - |
+| Infrared, heard on its own pad | 899 runs, none wrong; 190 carrier cycles of 190 | the same, and 7 runs of 7 through the air | - | - |
+| Playback, 8000 to 48000 Hz | 5 rates exact | 5 rates exact | - | 5 rates exact (up to 0.8 % slow in this measure) |
+| Recording, 16000 and 48000 Hz | - | - | - | exact |
+| Drain of 62.5 ms of sound | 149 ms (239) | 149 ms | - | 149 ms (223) |
+
+ESP-IDF's figure is in brackets. The bit of `tx_lim` (0x00200000, seen on the carrier step) is `loop_stop_en`: it stops a hardware loop, which neither driver counts.
 
 ## What leaves with the wrapped DMA names
 
@@ -411,7 +439,7 @@ Nothing here is built before a board or an app asks for it. "Size" is a rough co
 
 | Feature | Hardware | ESP-IDF | Ours | Missing, size |
 | --- | --- | --- | --- | --- |
-| Quadrature, 4 edges a cycle | 2 channels a unit | yes | yes, two units, no count lost in a late interrupt (ESP-IDF's loses) | - |
+| Quadrature, 4 edges a cycle | 2 channels a unit | yes | yes, two units, no count lost in a late interrupt (of 50 detents turned meanwhile, ESP-IDF's reports 2) | - |
 | Units | 4 (S3, P4), 8 (ESP32) | all | 2, for one encoder | a second encoder: a unit base in the handle, 30 |
 | Glitch filter | 1023 ticks of 12.5 ns | yes | yes, from `board.yaml` | - |
 | Watch points | 2 thresholds, zero, 2 limits | any value | the detent multiples | - |
