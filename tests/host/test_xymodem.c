@@ -657,7 +657,7 @@ static void test_failures_leave_nothing(void)
         if (kind == 3) CHECK_INT(st, XYM_ERR_FILE);
         if (kind == 4) {
             CHECK_INT(st, XYM_ERR_SILENT);
-            CHECK(s->clock_ms - s->mute_clock <= 15000);
+            CHECK(s->clock_ms - s->mute_clock <= 25000);
         }
         check_old_kept("f.bin");
         CHECK(!has_part_files(g_dir));

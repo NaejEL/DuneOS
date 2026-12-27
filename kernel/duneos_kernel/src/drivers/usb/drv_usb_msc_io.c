@@ -4,9 +4,7 @@
  *
  * They run in the TinyUSB task, take the SD command-stream lock with a bound
  * (DUNEOS_MSC_BUS_WAIT_MS), and answer the host with a CHECK CONDITION when the bus
- * or the card fails: a write is on the card before the host is told so. Every
- * callback TinyUSB asks for is here, so esp_tinyusb's own storage layer, which waits
- * without a limit and defers its writes, is not linked.
+ * or the card fails: a write is on the card before the host is told so.
  */
 
 #include "drv_usb_msc_priv.h"
@@ -15,7 +13,6 @@
 #include "duneos/msc_guard.h"
 #include "duneos/vfs.h"
 
-#include "tinyusb.h"
 #include "tusb.h"
 
 #include <errno.h>
@@ -28,7 +25,6 @@ static const char *TAG = "duneos/usb";
 #define SCSI_ASC_MEDIUM_NOT_PRESENT 0x3A
 #define SCSI_ASC_INVALID_FIELD      0x24
 #define SCSI_ASC_INVALID_COMMAND    0x20
-#define SCSI_PREVENT_ALLOW_REMOVAL  0x1E
 
 typedef struct {
     duneos_sd_medium_t *card;
@@ -109,7 +105,7 @@ int32_t tud_msc_write10_cb(uint8_t lun, uint32_t lba, uint32_t offset,
     return msc_xfer(lun, lba, offset, buffer, bufsize, true);
 }
 
-/* The strings the PC has always seen (esp_tinyusb's). TinyUSB fills the rest with spaces. */
+/* The strings the PC has always seen. TinyUSB fills the rest with spaces. */
 void tud_msc_inquiry_cb(uint8_t lun, uint8_t vendor_id[8], uint8_t product_id[16],
                         uint8_t product_rev[4])
 {
@@ -134,8 +130,7 @@ void tud_msc_capacity_cb(uint8_t lun, uint32_t *block_count, uint16_t *block_siz
 
 int32_t tud_msc_scsi_cb(uint8_t lun, uint8_t const scsi_cmd[16], void *buffer, uint16_t bufsize)
 {
-    (void)buffer; (void)bufsize;
-    if (scsi_cmd[0] == SCSI_PREVENT_ALLOW_REMOVAL) return 0;
+    (void)scsi_cmd; (void)buffer; (void)bufsize;
     tud_msc_set_sense(lun, SCSI_SENSE_ILLEGAL_REQUEST, SCSI_ASC_INVALID_COMMAND, 0);
     return -1;
 }

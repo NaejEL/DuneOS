@@ -24,6 +24,7 @@ enum { BLK_SIZE, BLK_DEV, BLK_RO, BLK_REMOVABLE };
 
 enum {
     A_PS_TYPE, A_PS_STATUS, A_PS_CAPACITY, A_PS_VOLTAGE, A_PS_PRESENT,
+    A_LOG_LAUNCHES,
     A_BL_BRIGHTNESS, A_BL_MAX, A_BL_ACTUAL,
 #ifdef DUNEOS_IIO_CHANNEL_LIST
 #define IIO_NAME_ID(dev, unit)         A_IIO_NAME_##dev,
@@ -88,6 +89,10 @@ static const attrfs_node_t s_nodes[] = {
     DUNEOS_IIO_DEV_LIST(IIO_DEV_NODES)
     DUNEOS_IIO_CHANNEL_LIST(IIO_CHAN_NODES)
 #endif
+    DIR_("module", G_NONE),
+    DIR_("module/supervisor", G_NONE),
+    DIR_("module/supervisor/parameters", G_NONE),
+    FILE_("module/supervisor/parameters/log_launches", G_NONE, A_LOG_LAUNCHES, 1),
 };
 
 static const duneos_power_supply_ops_t *s_ps_ops;
@@ -217,6 +222,8 @@ static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
         }
     }
 
+    /* A module's boolean, as Linux writes one. */
+    if (id == A_LOG_LAUNCHES) return snprintf(buf, n, "%c\n", klog_launches ? 'Y' : 'N');
 #ifdef DUNEOS_IIO_CHANNEL_LIST
     if (id > A_BL_ACTUAL) return iio_line(id, buf, n);
 #endif
@@ -290,6 +297,12 @@ static int write_attr(uint8_t id, const char *text, size_t n)
 {
     (void)n;
     if (id <= A_PS_PRESENT) return write_ps(id, text);
+    if (id == A_LOG_LAUNCHES) {
+        const char *yes = "1yY", *no = "0nN";
+        if (text[0] == '\0' || text[1] != '\0' || (!strchr(yes, text[0]) && !strchr(no, text[0]))) return -EINVAL;
+        klog_launches = strchr(yes, text[0]) != NULL;
+        return 0;
+    }
     if (id != A_BL_BRIGHTNESS || !s_bl_ops || !s_bl_ops->set) return -EACCES;
     unsigned long v;
     int           rc = parse_uint(text, s_bl_ops->max, &v);

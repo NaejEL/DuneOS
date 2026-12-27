@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pico/platform/sections.h"  /* __not_in_flash: TinyUSB's own header uses it and does not include it */
+
 #define CFG_TUSB_MCU               OPT_MCU_RP2040
 #define CFG_TUSB_OS                OPT_OS_NONE
 #define CFG_TUSB_RHPORT0_MODE      (OPT_MODE_DEVICE)

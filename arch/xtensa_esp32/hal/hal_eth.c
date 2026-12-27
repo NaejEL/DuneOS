@@ -180,7 +180,7 @@ static void pads_init(void)
     ll_gpio_route_out(DUNEOS_ETH_MDC_PIN, EMAC_MDC_O_IDX);
     pad_take(DUNEOS_ETH_MDIO_PIN, false);
     ll_gpio_route_out(DUNEOS_ETH_MDIO_PIN, EMAC_MDO_O_IDX);
-    gpio_matrix_input((gpio_num_t)DUNEOS_ETH_MDIO_PIN, EMAC_MDI_I_IDX, false);
+    ll_pad_signal_in(DUNEOS_ETH_MDIO_PIN, EMAC_MDI_I_IDX);
 }
 
 _Static_assert(DUNEOS_ETH_CLK_OUT ? DUNEOS_ETH_CLK_GPIO == RMII_PAD_OUT || DUNEOS_ETH_CLK_GPIO == RMII_PAD_OUT_180

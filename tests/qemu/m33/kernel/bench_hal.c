@@ -154,10 +154,12 @@ static int tty_close(duneos_devfd_t *fd)           { (void)fd; return 0; }
 
 bool drv_usb_boot_wants_tinyusb(void);
 void drv_usb_preinit(void);
+void drv_usb_mode_b_console(void);
 void drv_usb_cdc_register(void);
 void duneos_usb_set_boot_mode(int mode);
 
 bool drv_usb_boot_wants_tinyusb(void) { return true; }
+void drv_usb_mode_b_console(void) {}
 
 void drv_usb_preinit(void)
 {
