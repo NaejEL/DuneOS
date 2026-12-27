@@ -15,7 +15,7 @@ LEDGER = "platform/esp_idf/sched/ledger.yaml"
 ADAPTER = "libfreertos.a"
 # Not FreeRTOS's API: DuneOS's own names in the adapter's library, and the two functions of an application's start,
 # which ESP-IDF's start-up code calls whatever the system.
-OWN = re.compile(r"^(dsched_|osal_|rtos_|boot_guard_|__wrap_|esp_startup_start_app|\.|_L)")
+OWN = re.compile(r"^(dsched_|osal_|rtos_|boot_guard_|__wrap_|esp_startup_start_app|start_cpu|\.|_L)")
 
 _SECTION = re.compile(r"^ (\.?[\w.$*]+)(?:\s*\n)?\s+0x([0-9a-f]+)\s+0x([0-9a-f]+) (\S+)$", re.MULTILINE)
 _MEMBER = re.compile(r"(.*\.a)\((.*)\)$")
