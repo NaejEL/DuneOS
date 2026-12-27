@@ -236,7 +236,7 @@ def run_probe(tc: dict, cflags: list) -> dict:
                   for side, flags in sides.items()}
     record["picolibc"] = applibc.pinned_version()
     record["commit"] = pinned_commit()
-    record["toolchain"] = applibc._compiler_id(Path(str(cc)))
+    record["toolchain"] = applibc.compiler_version(Path(str(cc)))
     record["target"] = machine
     return record
 
