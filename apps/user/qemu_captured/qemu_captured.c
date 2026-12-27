@@ -27,6 +27,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "duneos/libdune.h"
@@ -218,7 +219,7 @@ static void host_main(void)
 
     /* The boot task still has a file of /run to write, below this app's priority: its block of heap
      * must not come between the two measures. */
-    usleep(300000);
+    nanosleep(&(struct timespec){ .tv_nsec = 300000000 }, NULL);
 
     /* The first run absorbs one-time allocations (the capture file, loader
      * state), so the baseline below is a steady state. */
