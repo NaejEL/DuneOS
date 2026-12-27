@@ -1,9 +1,9 @@
-Status: PROPOSED (a study; nothing is built. The owner decides whether it is done)
-Blocking questions: Q1 to Q3 at the end
+Status: IN PROGRESS (stages 1 to 3 written and tested on the PC, no board run yet)
+Blocking questions: none
 Priority: 3
-Files scope: specs/SPEC-hosted-own-01.md
+Files scope: kernel/duneos_kernel/src/drivers/net/hosted/**, arch/xtensa_esp32s3/hal/hosted_sdio.c, tests/host/c6_sim*.h, tests/host/test_hosted*.c, tests/host/test_wifi_hosted.c
 Depends on: none to begin. Stage 4 needs the driver of the P4's on-chip LDO (`ll_ldo.c`, branch factory/hw-support-own)
-Delivered when: the owner has answered Q1
+Delivered when: stages 0 to 4 have their board run
 
 # SPEC — HOSTED-OWN: DuneOS's own host for the WiFi companion of the Guition
 
@@ -94,8 +94,8 @@ About 3400 lines, and 1800 of tests; the parts of `esp_hosted` that do this have
 - **Our own firmware in the C6.** Monitor mode and raw frames, but a mistake needs a wire on the C6. Not before the host is ours.
 - **Do nothing.** ESP-IDF and FreeRTOS stay in the Guition's build for its radio alone.
 
-## Questions for the owner
+## Answers (2026-12-27)
 
-- **Q1.** Do we do it? Recommended: yes, stages 0 to 3 first: they remove the four components, and we can stop there. Stage 4 removes ESP-IDF's SDMMC host.
-- **Q2.** Stage 5, the access point: with this work, or later?
-- **Q3.** Stage 0 needs a test network whose name and key may be written to a file. Is there one?
+- **Do we do it?** Yes, stages 0 to 3 now, stage 4 once `ll_ldo.c` is in main.
+- **The access point:** its messages, the HAL calls and the simulated C6 have it; its board run comes after the station's.
+- **The test network:** offered by the KinCony or the Core, a made-up name and a random passphrase. A capture never enters git before it is scrubbed.
