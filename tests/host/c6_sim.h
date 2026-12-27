@@ -24,6 +24,8 @@ typedef struct {
     pthread_cond_t  wake;
     /* registers */
     uint32_t loaded, length, raised;
+    uint32_t others;                        /* raw interrupts nobody enabled: up with every frame */
+    uint16_t seq;
     bool     open;                          /* ESP_OPEN_DATA_PATH */
     bool     alive;                         /* a card that answers */
     /* what it has sent and the host has not read: a stream, H_ESP_SDIO_STREAMING_MODE */
@@ -69,7 +71,8 @@ static void c6_reset(void)
     c6_lock();
     c6.loaded = SIM_BUFFERS;
     c6.length = 0;
-    c6.raised = 0;
+    c6.raised = c6.others = 0;
+    c6.seq = 0;
     c6.open = false;
     c6.alive = true;
     c6.head = c6.tail = 0;
@@ -98,6 +101,9 @@ static void c6_send(uint8_t ifc, uint8_t flags, uint8_t kind, const void *data, 
     hosted_frame_t f = { .ifc = ifc, .flags = flags, .kind = kind, .len = (uint16_t)n };
     hosted_frame_head(head, &f);
     c6_lock();
+    head[8] = (uint8_t)c6.seq;
+    head[9] = (uint8_t)(c6.seq++ >> 8);
+    c6.others |= 0x004cf000u;
     for (size_t i = 0; i < HOSTED_HEAD + n; i++)
         c6.fifo[c6.tail++ % SIM_FIFO] = i < HOSTED_HEAD ? head[i] : ((const uint8_t *)data)[i - HOSTED_HEAD];
     c6.length = (c6.length + HOSTED_HEAD + (uint32_t)n) & 0xfffff;
@@ -135,8 +141,9 @@ static int c6_reg_read(void *ctx, uint32_t reg, void *buf, size_t n)
     bool ok = c6.alive && reg + n <= sizeof all && c6.fault.fail_regs == 0;
     if (c6.fault.fail_regs) c6.fault.fail_regs--;
     le32(all + 0x44, c6.loaded << 16);
-    le32(all + 0x50, c6.raised | c6.fault.stuck);
-    le32(all + 0x60, c6.length | 0xabc00000u);      /* the bits above the length mean nothing */
+    le32(all + 0x50, c6.raised | c6.others | c6.fault.stuck);
+    le32(all + 0x58, c6.raised);
+    le32(all + 0x60, c6.length | c6.length << 20);  /* the bits above the length mean nothing */
     if (ok) memcpy(buf, all + reg, n);
     c6_unlock();
     return ok ? 0 : -EIO;
@@ -151,7 +158,9 @@ static int c6_reg_write(void *ctx, uint32_t reg, const void *buf, size_t n)
     bool ok = c6.alive && c6.fault.fail_regs == 0;
     if (c6.fault.fail_regs) c6.fault.fail_regs--;
     if (ok && reg == 0xd4 && n == 4) {
-        c6.raised &= ~((uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24);
+        uint32_t clear = (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
+        c6.raised &= ~clear;
+        c6.others &= ~clear;
     } else if (ok && reg == 0x8c && n == 1) {
         if (b[0] & 1) opened = c6.open = true;
         if (b[0] & 2) c6.open = false;

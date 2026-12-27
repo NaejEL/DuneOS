@@ -7,12 +7,26 @@
 
 enum { MSG_KIND = 1, MSG_ID = 2, MSG_UID = 3 };
 
+/* The requests that Espressif's host sends without a body, and without their kind, like all of them. */
+static bool has_no_body(uint16_t call)
+{
+    switch (call) {
+    case HOSTED_UPDATE_SWITCH: case HOSTED_UPDATE_BEGIN: case HOSTED_UPDATE_END: case HOSTED_WIFI_DEINIT:
+    case HOSTED_WIFI_START:    case HOSTED_WIFI_STOP:    case HOSTED_CONNECT:    case HOSTED_DISCONNECT:
+    case HOSTED_SCAN_COUNT:    case HOSTED_SCAN_CLEAR:   case HOSTED_STATION_AP: case HOSTED_GET_CHANNEL:
+    case HOSTED_AP_STATIONS:
+        return true;
+    default:
+        return false;
+    }
+}
+
 size_t hosted_request_encode(uint8_t *buf, size_t cap, uint32_t uid, const hosted_request_t *rq)
 {
     pb_writer_t w = { .buf = buf, .cap = cap };
-    pb_int(&w, MSG_KIND, HOSTED_REQUEST);
     pb_int(&w, MSG_ID, rq->call);
     pb_int(&w, MSG_UID, uid);
+    if (!rq->body && has_no_body(rq->call)) return w.full ? 0 : w.len;
     size_t body = pb_open(&w, rq->call);        /* the body's field has the number of the call */
     if (rq->body) rq->body(&w, rq->arg);
     else          pb_int(&w, 1, rq->num);
@@ -20,8 +34,9 @@ size_t hosted_request_encode(uint8_t *buf, size_t cap, uint32_t uid, const hoste
     return w.full ? 0 : w.len;
 }
 
-/* The settings the P4 has always sent (ESP-IDF's defaults for a companion). The firmware takes them
- * for its own radio; `magic` is the check of its esp_wifi_init(). */
+/* ESP-IDF's defaults for a companion, but for its NVS (field 11), left out: with it the firmware takes up
+ * the network its flash remembers and joins that one first. It uses the rest for its own radio; `magic` is
+ * the check of its esp_wifi_init(). */
 void hosted_body_init(pb_writer_t *w, const void *none)
 {
     (void)none;
@@ -30,7 +45,6 @@ void hosted_body_init(pb_writer_t *w, const void *none)
         { 2, 8 },           /* dynamic receive buffers */
         { 3, 1 },           /* transmit buffers: dynamic */
         { 5, 8 },           /* how many */
-        { 11, 1 },          /* its NVS */
         { 15, 752 },        /* longest beacon */
         { 16, 8 },          /* short management buffers */
         { 17, 0x9a1 },      /* features: WPA3 and OWE, as a station and an access point */

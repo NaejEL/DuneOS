@@ -3,7 +3,8 @@
 # First, on another board, its access point: `hostapd` with ssid=wifi-times and a random passphrase, which both boards
 # get in /tmp/wifi-times.key from the script that starts that network. Then, on the Guition:
 #   python3 tools/dbt.py shell script tests/board/wifi-companion.yaml --usb <port> --fail-fast --no-reset
-# The station is left stopped: reboot the board afterwards.
+# The station is left stopped: reboot the board afterwards. The time to join is between the two "wifi-companion:"
+# lines of the kernel's log, printed after each join.
 description: Scan, join, ping, leave and join again through the companion chip.
 steps:
   - kind: wait_prompt
@@ -32,10 +33,19 @@ steps:
     command: 'grep Mem /proc/meminfo'
     status: 0
   - kind: run
+    command: 'echo "wifi-companion: start" > /dev/kmsg'
+    status: 0
+  - kind: run
     command: 'wpa_supplicant -c /tmp/wc.conf > /dev/null 2>&1 &'
     status: any
-  - kind: sleep
-    seconds: 20
+  - kind: run
+    command: 'n=0; while [ $n -lt 60 ]; do wpa_cli status | grep wpa_state=COMPLETED > /dev/null && break; sleep 1; n=$((n + 1)); done; echo "wifi-companion: end of the wait" > /dev/kmsg'
+    status: any
+    timeout: 150
+  - kind: run
+    command: 'dmesg | grep wifi-companion: | tail -n 2'
+    status: 0
+    timeout: 30
   - kind: run
     command: 'wpa_cli status | grep -c ''^ssid=wifi-times$'''
     status: any
@@ -71,10 +81,19 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
+    command: 'echo "wifi-companion: start" > /dev/kmsg'
+    status: 0
+  - kind: run
     command: 'wpa_supplicant -c /tmp/wc.conf > /dev/null 2>&1 &'
     status: any
-  - kind: sleep
-    seconds: 20
+  - kind: run
+    command: 'n=0; while [ $n -lt 60 ]; do wpa_cli status | grep wpa_state=COMPLETED > /dev/null && break; sleep 1; n=$((n + 1)); done; echo "wifi-companion: end of the wait" > /dev/kmsg'
+    status: any
+    timeout: 150
+  - kind: run
+    command: 'dmesg | grep wifi-companion: | tail -n 2'
+    status: 0
+    timeout: 30
   - kind: run
     command: 'wpa_cli status | grep -c ''^ssid=wifi-times$'''
     status: any
@@ -132,10 +151,19 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
+    command: 'echo "wifi-companion: start" > /dev/kmsg'
+    status: 0
+  - kind: run
     command: 'wpa_supplicant -c /tmp/wc.conf > /dev/null 2>&1 &'
     status: any
-  - kind: sleep
-    seconds: 20
+  - kind: run
+    command: 'n=0; while [ $n -lt 60 ]; do wpa_cli status | grep wpa_state=COMPLETED > /dev/null && break; sleep 1; n=$((n + 1)); done; echo "wifi-companion: end of the wait" > /dev/kmsg'
+    status: any
+    timeout: 150
+  - kind: run
+    command: 'dmesg | grep wifi-companion: | tail -n 2'
+    status: 0
+    timeout: 30
   - kind: run
     command: 'wpa_cli status | grep -c ''^ssid=wifi-times$'''
     status: any

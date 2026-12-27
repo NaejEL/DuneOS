@@ -24,7 +24,7 @@ static void emit(const char *name, Rpc *m)
 }
 
 #define REQ(name, number, field, TYPE, init, ...) do {                             \
-        Rpc m = RPC__INIT; TYPE b = init; m.msg_type = RPC_TYPE__Req; m.msg_id = number; m.uid = 7; \
+        Rpc m = RPC__INIT; TYPE b = init; m.msg_id = number; m.uid = 7;                          \
         m.payload_case = (Rpc__PayloadCase)number; m.field = &b; __VA_ARGS__; emit(name, &m); } while (0)
 #define RESP(name, number, field, TYPE, init, ...) do {                            \
         Rpc m = RPC__INIT; TYPE b = init; m.msg_type = RPC_TYPE__Resp; m.msg_id = number; m.uid = 7; \
@@ -33,6 +33,8 @@ static void emit(const char *name, Rpc *m)
         Rpc m = RPC__INIT; TYPE b = init; m.msg_type = RPC_TYPE__Event; m.msg_id = number; \
         m.payload_case = (Rpc__PayloadCase)number; m.field = &b; __VA_ARGS__; emit(name, &m); } while (0)
 
+/* Espressif's host leaves msg_type out, and the body of a request that has no argument: read in a capture of its
+ * dialogue with a C6 on 2.3.2. */
 static const uint8_t k_mac[6] = { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 }, k_mac2[6] = { 0x02, 0, 0, 0, 0, 1 };
 
 static void requests(void)
@@ -41,8 +43,8 @@ static void requests(void)
     REQ("req_get_mac_ap", 257, req_get_mac_address, RpcReqGetMacAddress, RPC__REQ__GET_MAC_ADDRESS__INIT, b.mode = 1);
     REQ("req_set_mode", 260, req_set_wifi_mode, RpcReqSetMode, RPC__REQ__SET_MODE__INIT, b.mode = 3);
     REQ("req_power_save", 270, req_wifi_set_ps, RpcReqSetPs, RPC__REQ__SET_PS__INIT, b.type = 1);
-    REQ("req_start", 280, req_wifi_start, RpcReqWifiStart, RPC__REQ__WIFI_START__INIT);
-    REQ("req_connect", 282, req_wifi_connect, RpcReqWifiConnect, RPC__REQ__WIFI_CONNECT__INIT);
+    { Rpc m = RPC__INIT; m.msg_id = 280; m.uid = 7; emit("req_start", &m); }
+    { Rpc m = RPC__INIT; m.msg_id = 282; m.uid = 7; emit("req_connect", &m); }
     REQ("req_records", 289, req_wifi_scan_get_ap_records, RpcReqWifiScanGetApRecords,
         RPC__REQ__WIFI_SCAN_GET_AP_RECORDS__INIT, b.number = 20);
     REQ("req_storage", 313, req_wifi_set_storage, RpcReqWifiSetStorage, RPC__REQ__WIFI_SET_STORAGE__INIT, b.storage = 1);
@@ -56,7 +58,7 @@ static void requests(void)
     /* ESP-IDF 6.1.1's WIFI_INIT_CONFIG_DEFAULT() on a P4 with a C6, as rpc_req.c copies it */
     WifiInitConfig ic = WIFI_INIT_CONFIG__INIT;
     ic.static_rx_buf_num = 4;    ic.dynamic_rx_buf_num = 8;  ic.tx_buf_type = 1;     ic.dynamic_tx_buf_num = 8;
-    ic.rx_mgmt_buf_num = 5;      ic.nvs_enable = 1;          ic.beacon_max_len = 752; ic.mgmt_sbuf_num = 8;
+    ic.rx_mgmt_buf_num = 5;      ic.nvs_enable = 0;          ic.beacon_max_len = 752; ic.mgmt_sbuf_num = 8;
     ic.feature_caps = 0x9a1;     ic.sta_disconnected_pm = 1; ic.espnow_max_encrypt_num = 7;
     ic.tx_hetb_queue_num = 3;    ic.magic = 0x1f2f3f4f;
     REQ("req_init", 278, req_wifi_init, RpcReqWifiInit, RPC__REQ__WIFI_INIT__INIT, b.cfg = &ic);

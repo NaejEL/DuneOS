@@ -1,10 +1,14 @@
 /*
  * duneos/hal_wifi.h for a board whose radio is a companion chip with Espressif's esp_hosted firmware.
  *
- * The companion keeps a state of its own: what its firmware saved in its flash, a network it joins by
- * itself, and nothing at all after a restart. So it is reset before it is set up, told to keep what we say
- * in RAM, and disconnected once started; and when it is lost, the next scan or connection sets it up
- * again.
+ * The companion keeps a state of its own: a network its flash remembers and it joins by itself, and nothing
+ * at all after a restart. So it is reset before it is set up, and told neither to read nor to write that
+ * memory; and when it is lost, the next scan or connection sets it up again.
+ *
+ * Its firmware takes a station's configuration at once only when it has none. A new one is noted, the old
+ * network joined first, and the new one applied when that association ends, which nobody follows with a
+ * connection. So a change of network goes through a reset; and even the first configuration stays marked
+ * as new, which ends the association it was made for, until it is sent again unchanged.
  */
 #include "board_config.h"
 #include "hal_wifi_hosted.h"
@@ -50,6 +54,9 @@ static bool            s_set_up;        /* the companion has had its setup since
 static volatile bool   s_radio;         /* and it still runs with it */
 static volatile bool   s_associated;
 static volatile bool   s_scan_broken_off;
+static volatile bool   s_own_reset;     /* nobody has lost anything */
+static bool            s_ap;
+static uint64_t        s_network;       /* a digest of the one the companion is configured for, 0 none */
 
 /* ---- numbers ---------------------------------------------------------------------- */
 
@@ -136,11 +143,11 @@ static void on_data(uint8_t ifc, const uint8_t *frame, size_t len)
 
 static void on_down(void)
 {
-    bool was = s_radio;
-    s_radio = false;
-    s_set_up = false;
-    s_associated = false;
-    if (was) tell(HAL_WIFI_EVENT_STA_DISCONNECTED);
+    bool was = s_radio, associated = s_associated;
+    s_radio = s_set_up = s_associated = s_ap = false;
+    s_network = 0;
+    if (was && !s_own_reset)          tell(HAL_WIFI_EVENT_STA_DISCONNECTED);
+    else if (was && associated)       tell(HAL_WIFI_EVENT_STA_LEFT);
 }
 
 static const hosted_client_t k_client = { .data = on_data, .event = on_event, .down = on_down };
@@ -207,6 +214,18 @@ static int ready(void)
         log_companion();
     }
     if (rc == 0 && !running()) rc = -ENODEV;
+    osal_rmutex_unlock(s_setup);
+    return rc;
+}
+
+/* The same radio, with no network in it. */
+static int start_over(void)
+{
+    if (osal_rmutex_lock(s_setup, INIT_MS) != 0) return -ETIMEDOUT;
+    s_own_reset = true;
+    int rc = set_up();
+    s_own_reset = false;
+    s_radio = rc == 0;
     osal_rmutex_unlock(s_setup);
     return rc;
 }
@@ -332,6 +351,18 @@ int hal_wifi_survey(hal_wifi_ap_info_t *out, size_t max, int *count, bool passiv
 
 /* ---- station ------------------------------------------------------------------------------ */
 
+/* FNV-1a over the name and the key, their ends included. */
+static uint64_t digest(const char *ssid, const char *key)
+{
+    uint64_t h = 0xcbf29ce484222325u;
+    for (int k = 0; k < 2; k++)
+        for (const char *p = k ? (key ? key : "") : ssid;; p++) {
+            h = (h ^ (uint8_t)*p) * 0x100000001b3u;
+            if (!*p) break;
+        }
+    return h ? h : 1;
+}
+
 int hal_wifi_connect_sta(const char *ssid, const char *psk)
 {
     if (!ssid) return -EINVAL;
@@ -339,8 +370,15 @@ int hal_wifi_connect_sta(const char *ssid, const char *psk)
     if (ssid[0] == '\0' || strlen(ssid) > SSID_MAX || key > KEY_HEX) return -EINVAL;
     int rc = ready();
     if (rc != 0) return rc;
+    const uint64_t network = digest(ssid, psk);
+    if (s_network && s_network != network && !s_ap) {
+        rc = start_over();
+        if (rc != 0) return rc;
+    }
     const hosted_station_t s = { .ssid = ssid, .key = psk, .least_auth = key ? AUTH_WPA2 : 0 };
     rc = call_body(HOSTED_SET_CONFIG, hosted_body_station, &s, CALL_MS);
+    if (rc == 0 && s_network != network) rc = call_body(HOSTED_SET_CONFIG, hosted_body_station, &s, CALL_MS);
+    if (rc == 0) s_network = network;
     if (rc == 0) rc = call(HOSTED_WIFI_START, 0);
     if (rc == 0) rc = call(HOSTED_CONNECT, 0);
     return rc;
@@ -429,7 +467,9 @@ int hal_wifi_start_ap(const char *ssid, const char *psk, uint8_t channel, const 
         }
     }
     int rc = call_body(HOSTED_SET_CONFIG, hosted_body_ap, &ap, CALL_MS);
-    return rc != 0 ? rc : call(HOSTED_WIFI_START, 0);
+    if (rc == 0) rc = call(HOSTED_WIFI_START, 0);
+    s_ap = rc == 0;
+    return rc;
 }
 
 int hal_wifi_set_mode(hal_wifi_mode_t mode)
@@ -437,7 +477,9 @@ int hal_wifi_set_mode(hal_wifi_mode_t mode)
     if (mode != HAL_WIFI_MODE_STA && mode != HAL_WIFI_MODE_APSTA) return -EINVAL;
     int rc = ready();
     if (rc != 0) return rc;
-    return call(HOSTED_SET_MODE, mode_number(mode));
+    rc = call(HOSTED_SET_MODE, mode_number(mode));
+    if (rc == 0 && mode == HAL_WIFI_MODE_STA) s_ap = false;
+    return rc;
 }
 
 /* Its stations go with the mode, which the caller changes next. */

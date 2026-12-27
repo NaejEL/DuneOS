@@ -102,11 +102,12 @@ static void test_no_companion(void)
 static void test_setup(void)
 {
     /* what its flash knew: it would join it by itself */
-    strcpy(fw.ssid, "open");
+    strcpy(fw.flash_ssid, "open");
     unsigned resets = c6.resets;
     CHECK_INT(init(), 0);
     CHECK(c6.resets > resets);
     CHECK(fw.init && fw.started && fw.storage_ram && !fw.connected && fw.configured);
+    CHECK_STR(fw.ssid, "");
     CHECK_INT(fw.mode, HOSTED_MODE_STA);
     CHECK_INT(fw.marks[0], 80);
     CHECK_INT(fw.marks[1], 60);
@@ -170,8 +171,13 @@ static void test_station(void)
     int8_t rssi = 0;
     int    up = atomic_load(&s_events[HAL_WIFI_EVENT_STA_CONNECTED]);
     int    down = atomic_load(&s_events[HAL_WIFI_EVENT_STA_DISCONNECTED]);
+    unsigned resets = c6.resets;
     CHECK_INT(hal_wifi_connect_sta("duneos-test", "made-up key 1"), 0);
     CHECK(within(2000, &s_events[HAL_WIFI_EVENT_STA_CONNECTED], up + 1));
+    CHECK_INT(fw.associations[1], 1);           /* the right one at once, and no other before it */
+    CHECK_INT(fw.associations[0] + fw.associations[2] + fw.associations[3], 0);
+    CHECK_INT(atomic_load(&s_events[HAL_WIFI_EVENT_STA_DISCONNECTED]), down);
+    CHECK_INT(c6.resets, resets);
     CHECK_INT(fw.least_auth, 3);
     CHECK_INT(hal_wifi_get_ap_info(&ap), 0);
     CHECK_STR(ap.ssid, "duneos-test");
@@ -184,7 +190,13 @@ static void test_station(void)
     CHECK(within(2000, &s_events[HAL_WIFI_EVENT_STA_LEFT], left + 1));
     CHECK_INT(hal_wifi_get_rssi(&rssi), -ENOTCONN);
 
+    /* the same network again costs nothing; another key is another network */
+    CHECK_INT(hal_wifi_connect_sta("duneos-test", "made-up key 1"), 0);
+    CHECK(within(2000, &s_events[HAL_WIFI_EVENT_STA_CONNECTED], up + 2));
+    CHECK_INT(fw.associations[1], 2);
+    CHECK_INT(c6.resets, resets);
     CHECK_INT(hal_wifi_connect_sta("duneos-test", "another key"), 0);
+    CHECK_INT(c6.resets, resets + 1);
     CHECK(within(2000, &s_events[HAL_WIFI_EVENT_STA_DISCONNECTED], down + 1));
     CHECK_INT(hal_wifi_connect_sta("nowhere", NULL), 0);
     CHECK(within(2000, &s_events[HAL_WIFI_EVENT_STA_DISCONNECTED], down + 2));

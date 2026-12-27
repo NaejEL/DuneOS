@@ -21,7 +21,11 @@ static struct {
     /* the firmware's state */
     bool init, started, connected, storage_ram, plain_seen;
     int  mode, connected_to, ps;
-    char ssid[33], key[65];
+    char ssid[33], key[65];             /* esp_wifi_get_config() */
+    char flash_ssid[33], flash_key[65]; /* what its NVS remembers, taken up by an init that asks for it */
+    char new_ssid[33], new_key[65];     /* new_wifi_config, while new_recvd */
+    bool new_recvd, connecting;
+    unsigned associations[80];          /* per access point of the world */
     int  least_auth;
     char ap_ssid[33], ap_key[65];
     int  ap_channel, ap_auth, ap_cipher, ap_max, ap_pmf;
@@ -122,11 +126,21 @@ static void __attribute__((unused)) fw_event_station(int id, const uint8_t mac[6
     fw_control("RPCEvt", &w);
 }
 
+/* WIFI_EVENT_STA_DISCONNECTED: a configuration noted earlier is applied now, and nobody connects. */
+static void fw_down(const world_ap_t *ap, int reason)
+{
+    fw.connected = fw.connecting = false;
+    if (fw.new_recvd) {
+        strcpy(fw.ssid, fw.new_ssid);
+        strcpy(fw.key, fw.new_key);
+        fw.new_recvd = false;
+    }
+    fw_event_link(HOSTED_EV_DISCONNECTED, ap, reason);
+}
+
 static void fw_leave(int reason)
 {
-    if (!fw.connected) return;
-    fw.connected = false;
-    fw_event_link(HOSTED_EV_DISCONNECTED, &fw.world[fw.connected_to], reason);
+    if (fw.connected) fw_down(&fw.world[fw.connected_to], reason);
 }
 
 /* esp_wifi_connect(): the outcome is an event. */
@@ -139,11 +153,21 @@ static void fw_connect(void)
         if (strcmp(a->ssid, fw.ssid) == 0 && a->auth >= fw.least_auth && (best < 0 || a->rssi > fw.world[best].rssi))
             best = i;
     }
-    if (best < 0)                                          fw_event_link(HOSTED_EV_DISCONNECTED, NULL, 201);
-    else if (strcmp(fw.world[best].key, fw.key) != 0)      fw_event_link(HOSTED_EV_DISCONNECTED, &fw.world[best], 15);
+    fw_event_wifi(43);                  /* WIFI_EVENT_HOME_CHANNEL_CHANGE */
+    if (best < 0)                                          fw_down(NULL, 201);
+    else if (strcmp(fw.world[best].key, fw.key) != 0)      fw_down(&fw.world[best], 15);
     else {
         fw.connected = true;
         fw.connected_to = best;
+        fw.associations[best]++;
+        if (fw.new_recvd) {             /* not the one that was asked for, or so it believes */
+            strcpy(fw.ssid, fw.new_ssid);
+            strcpy(fw.key, fw.new_key);
+            fw.new_recvd = false;
+            fw_leave(8);
+            return;
+        }
+        fw.connecting = false;
         fw_event_link(HOSTED_EV_CONNECTED, &fw.world[best], 0);
     }
 }
@@ -211,9 +235,16 @@ static int fw_set_config(const uint8_t *p, size_t n)
         char ssid[33], key[65];
         fw_text(body.data, body.len, 1, ssid, 32);
         fw_text(body.data, body.len, 2, key, 64);
-        if (strcmp(ssid, fw.ssid) || strcmp(key, fw.key)) fw_leave(8);
-        strcpy(fw.ssid, ssid);
-        strcpy(fw.key, key);
+        /* esp_hosted_set_sta_config() */
+        bool same = strcmp(ssid, fw.ssid) == 0 && strcmp(key, fw.key) == 0;
+        if (!fw.ssid[0]) {
+            strcpy(fw.ssid, ssid);
+            strcpy(fw.key, key);
+        }
+        fw.new_recvd = !same;
+        fw.connecting = same && fw.connecting;
+        strcpy(fw.new_ssid, ssid);
+        strcpy(fw.new_key, key);
         if (fw_find(body.data, body.len, 9, &f)) fw.least_auth = fw_int(f.data, f.len, 2);
         return 0;
     }
@@ -252,7 +283,9 @@ static void fw_answer(const uint8_t *msg, size_t len)
     c6_lock();
     if (call < 400) fw.requests[call]++;
     bool known = call > 256 && call < 351 && call != HOSTED_UPDATE_SWITCH && !(call == HOSTED_VERSION && fw.unknown_version);
-    if (known && !fw_find(msg, len, (unsigned)call, &body)) fw_crash("a request without its body");
+    bool bare = call == HOSTED_UPDATE_BEGIN || call == HOSTED_UPDATE_END || (call >= HOSTED_WIFI_DEINIT && call <= HOSTED_DISCONNECT) ||
+                call == HOSTED_SCAN_COUNT || call == HOSTED_SCAN_CLEAR || call == HOSTED_STATION_AP || call == HOSTED_GET_CHANNEL || call == HOSTED_AP_STATIONS;
+    if (known && !fw_find(msg, len, (unsigned)call, &body) && !bare) fw_crash("a request without its body");
     const uint8_t *p = body.data;
     size_t         n = body.len;
     pb_writer_t w;
@@ -266,7 +299,7 @@ static void fw_answer(const uint8_t *msg, size_t len)
         return;
     }
     int  rc = 0, resp_field = call == HOSTED_GET_MAC ? 2 : 1;
-    bool broken = false, then_connect = false, then_start = false;
+    bool broken = false, then_connect = false, then_start = false, first_start = false;
     size_t m = fw_open(&w, out, sizeof out, HOSTED_REPLY, call + 256, uid);
     bool radio = call >= HOSTED_WIFI_DEINIT && call < HOSTED_VERSION;
     if (fw.fail_once[call]) {
@@ -292,15 +325,19 @@ static void fw_answer(const uint8_t *msg, size_t len)
         if (!fw_find(p, n, 1, &cfg)) { rc = 0x102; break; }
         if (fw_int(cfg.data, cfg.len, 20) != 0x1f2f3f4f) rc = 0x102;
         else fw.init = true;
+        if (fw_int(cfg.data, cfg.len, 11)) {
+            strcpy(fw.ssid, fw.flash_ssid);
+            strcpy(fw.key, fw.flash_key);
+        }
         break;
     }
     case HOSTED_WIFI_DEINIT:  if (fw.started) rc = 0x3003; else fw.init = false; break;
-    case HOSTED_WIFI_START:   fw.started = then_start = true; break;
-    case HOSTED_WIFI_STOP:    fw_leave(8); fw.started = false; fw.joined_n = 0; break;
+    case HOSTED_WIFI_START:   first_start = !fw.started; fw.started = then_start = true; break;
+    case HOSTED_WIFI_STOP:    fw_leave(8); fw.started = fw.connecting = false; fw.joined_n = 0; break;
     case HOSTED_CONNECT:
         if (!fw.ssid[0]) rc = 0x300a;
         else if (!fw.started) rc = 0x3002;
-        else if (fw.connected) fw_event_link(HOSTED_EV_CONNECTED, &fw.world[fw.connected_to], 0);
+        else if (fw.connected && !fw.new_recvd) fw_event_link(HOSTED_EV_CONNECTED, &fw.world[fw.connected_to], 0);
         else then_connect = true;
         break;
     case HOSTED_DISCONNECT:   if (!fw.started) rc = 0x3002; else fw_leave(8); break;
@@ -357,7 +394,11 @@ static void fw_answer(const uint8_t *msg, size_t len)
     if (then_start) {
         if (fw.mode & HOSTED_MODE_STA) {
             fw_event_wifi(2);
-            if (fw.ssid[0]) then_connect = true;        /* it joins by itself on its STA_START */
+            if (first_start && !fw.connecting) {        /* its own STA_START */
+                fw.connecting = true;
+                fw_event_wifi(2);
+                if (fw.ssid[0]) then_connect = true;
+            }
         }
         if (fw.mode & HOSTED_MODE_AP) fw_event_wifi(12);
     }
@@ -434,7 +475,9 @@ static void fw_reset(void)
     fw.mode = fw.found = fw.joined_n = 0;
     fw.in_len = 0;
     fw.q_head = fw.q_tail;
-    if (fw.storage_ram) fw.ssid[0] = fw.key[0] = '\0';
+    memset(fw.ssid, 0, sizeof fw.ssid);
+    memset(fw.key, 0, sizeof fw.key);
+    fw.new_recvd = fw.connecting = false;
     fw.storage_ram = false;
     if (!fw.version) fw.version = 0x020302;
     c6.on_frame = fw_frame;
