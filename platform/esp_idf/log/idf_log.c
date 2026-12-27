@@ -127,7 +127,8 @@ uint32_t IRAM_ATTR esp_log_timestamp(void)
 }
 
 /* The start-up text of ESP-IDF, which goes through the ROM: into the ring as well, from here to
- * duneos_boot_run(). It is older than the kernel's first line, so it leaves the ring first. */
+ * duneos_boot_run(). It is older than the kernel's first line, so it leaves the ring first. On a
+ * UART console this stays in place after it, for the text of a panic (sys_backend.h). */
 static void early_putc(char c)
 {
 #if !CONFIG_ESP_CONSOLE_NONE

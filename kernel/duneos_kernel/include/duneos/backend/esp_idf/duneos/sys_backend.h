@@ -14,7 +14,13 @@
 #define duneos_sys_restart                   esp_restart
 #define duneos_sys_free_heap                 esp_get_free_heap_size
 #define duneos_sys_restarted()               (esp_reset_reason() == ESP_RST_SW)
+#if CONFIG_ESP_CONSOLE_UART
+/* platform/esp_idf/log already gives each of these characters to the ring and to the UART: a panic must
+ * be readable there. `put` alone would keep it for the next boot's dmesg. */
+#define duneos_sys_capture_panic_output(put) ((void)(put))
+#else
 #define duneos_sys_capture_panic_output(put) esp_rom_install_channel_putc(1, (put))
+#endif
 
 /* The board's console, one piece at a time (platform/esp_idf/duneos_entry/console_dev.c). */
 void duneos_sys_console_write(const char *text, size_t n);

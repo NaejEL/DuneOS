@@ -52,7 +52,7 @@ change ([release process](docs/dev/release.md)).
 - SPI and the SD card have drivers of our own on the ESP32 and the ESP32-S3: a slow card no longer keeps a core busy, and a write cut half way is sent again.
 - USB on the ESP32-S3 and the ESP32-P4 no longer goes through Espressif's components, and an ESP32-S3 board whose USB start crashes twice in a row comes back once as USB-Serial/JTAG, for `esptool`.
 - The shell over USB-Serial/JTAG loses no pasted byte: the PC waits while the board is busy.
-- The SD card's file system, the console and ESP-IDF's log no longer go through ESP-IDF's components; its warnings and errors show in `dmesg`.
+- The SD card's file system, the console and ESP-IDF's log no longer go through ESP-IDF's components; its warnings and errors show in `dmesg`. On a board whose console is a UART, the text of a kernel panic is printed there as well.
 - WiFi gives its memory back when the last user leaves.
 - WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
 - More free RAM on the ESP32-S3 boards, and smaller apps.
