@@ -355,8 +355,8 @@ def test_a_tu_with_no_path_to_board_config_fires(vocabulary):
 # generated macro; without that distinction all three of these files are
 # reported falsely.
 ENUM_COLLISIONS = (
-    ("arch/xtensa_esp32/hal/hal_phy.c", "DUNEOS_ETH_PHY_LAN8720",
-     "kernel/duneos_kernel/include/duneos/hal_phy.h"),
+    ("kernel/duneos_kernel/src/drivers/net/eth_phy.c", "DUNEOS_ETH_PHY_LAN8720",
+     "kernel/duneos_kernel/include/duneos/eth_phy.h"),
     ("kernel/duneos_kernel/src/drivers/logic/drv_logic.c",
      "DUNEOS_GPIO_DIR_INPUT",
      "kernel/duneos_kernel/include/duneos/hal_gpio.h"),
