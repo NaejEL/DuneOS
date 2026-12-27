@@ -25,28 +25,117 @@ steps:
   - kind: run
     command: "echo '}' >> /tmp/wifi-times.conf"
     status: 0
-  - kind: repeat
-    count: 5
-    steps:
-      - kind: run
-        command: service wpa_supplicant stop
-        status: any
-      - kind: run
-        command: killall wpa_supplicant
-        status: any
-      - kind: sleep
-        seconds: 8
-      - kind: run
-        command: "wpa_supplicant -c /tmp/wifi-times.conf > /dev/null 2>&1 &"
-        status: any
-      - kind: sleep
-        seconds: 20
+  # The log holds two or three rounds: each one marks its start and is read before the next.
+  - kind: run
+    command: service wpa_supplicant stop
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: "echo wifi-times: round 1 > /dev/kmsg"
+    status: 0
+  - kind: run
+    command: "wpa_supplicant -c /tmp/wifi-times.conf > /dev/null 2>&1 &"
+    status: any
+  - kind: sleep
+    seconds: 20
   - kind: run
     command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
     status: 0
     timeout: 30
     expect:
-      - 'wifi-times: connected in [0-9]+ us'
+      - 'wifi-times: round 1\b[\s\S]*wifi-times: connected in [0-9]+ us'
+  - kind: run
+    command: service wpa_supplicant stop
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: "echo wifi-times: round 2 > /dev/kmsg"
+    status: 0
+  - kind: run
+    command: "wpa_supplicant -c /tmp/wifi-times.conf > /dev/null 2>&1 &"
+    status: any
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: round 2\b[\s\S]*wifi-times: connected in [0-9]+ us'
+  - kind: run
+    command: service wpa_supplicant stop
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: "echo wifi-times: round 3 > /dev/kmsg"
+    status: 0
+  - kind: run
+    command: "wpa_supplicant -c /tmp/wifi-times.conf > /dev/null 2>&1 &"
+    status: any
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: round 3\b[\s\S]*wifi-times: connected in [0-9]+ us'
+  - kind: run
+    command: service wpa_supplicant stop
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: "echo wifi-times: round 4 > /dev/kmsg"
+    status: 0
+  - kind: run
+    command: "wpa_supplicant -c /tmp/wifi-times.conf > /dev/null 2>&1 &"
+    status: any
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: round 4\b[\s\S]*wifi-times: connected in [0-9]+ us'
+  - kind: run
+    command: service wpa_supplicant stop
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: "echo wifi-times: round 5 > /dev/kmsg"
+    status: 0
+  - kind: run
+    command: "wpa_supplicant -c /tmp/wifi-times.conf > /dev/null 2>&1 &"
+    status: any
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: dmesg 2>/dev/null | grep wifi-times || klog | grep wifi-times
+    status: 0
+    timeout: 30
+    expect:
+      - 'wifi-times: round 5\b[\s\S]*wifi-times: connected in [0-9]+ us'
   - kind: run
     command: killall wpa_supplicant
     status: any
