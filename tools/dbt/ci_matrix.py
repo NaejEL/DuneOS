@@ -41,8 +41,12 @@ XTENSA_CPUS = {"esp32", "esp32s2", "esp32s3"}
 # that has no ESP-IDF (duneos-bspgen.py ARM_CPUS).
 ARM_CPUS = {"rp2350"}
 
+# The plain ESP32 boards whose shipped image Espressif's QEMU starts, by hand: whether it can is seen, not derived.
+# It has no audio PLL, so the kincony-A16, whose Ethernet clock comes from it, waits for ever.
+ESP32_BOOT_BOARDS = ("m5stack-core",)
+
 OUTPUT_KEYS = ("kernel_boards", "qemu_boards", "arm_boards", "check_profiles",
-               "build_profiles", "pack_boards", "excluded")
+               "build_profiles", "pack_boards", "esp32_boot_profiles", "excluded")
 
 # An empty matrix is valid YAML that expands to zero jobs and reports success,
 # so these must never be empty on a tree that has any board at all.
@@ -166,6 +170,9 @@ def discover(root: Path = REPO_ROOT) -> dict:
     pack_boards = sorted({p["board"] for p in profiles.values()
                           if p["board"] in kernel_boards and p["n_apps"] >= 1})
 
+    esp32_boot_profiles = {profiles[n]["board"]: n for n in build_profiles
+                           if profiles[n]["board"] in ESP32_BOOT_BOARDS}
+
     return {
         "kernel_boards": kernel_boards,
         "qemu_boards": qemu_boards,
@@ -173,6 +180,7 @@ def discover(root: Path = REPO_ROOT) -> dict:
         "check_profiles": check_profiles,
         "build_profiles": build_profiles,
         "pack_boards": pack_boards,
+        "esp32_boot_profiles": esp32_boot_profiles,
         "excluded": excluded,
         "orphan_profiles": orphans,
     }

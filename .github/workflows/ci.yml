@@ -130,6 +130,7 @@ jobs:
       check_profiles: ${{ steps.matrix.outputs.check_profiles }}
       build_profiles: ${{ steps.matrix.outputs.build_profiles }}
       pack_boards: ${{ steps.matrix.outputs.pack_boards }}
+      esp32_boot_profiles: ${{ steps.matrix.outputs.esp32_boot_profiles }}
       excluded: ${{ steps.matrix.outputs.excluded }}
     steps:
       - uses: actions/checkout@v4
@@ -189,6 +190,18 @@ jobs:
           else
             echo "boards/$BOARD/ram_budget.yaml has no network.static: nothing to check"
           fi
+
+      # The only gate that runs a plain ESP32's code: an instruction its core lacks compiles and links.
+      - name: Boot the image of ${{ matrix.board }} to the shell under QEMU
+        if: fromJSON(needs.discover.outputs.esp32_boot_profiles)[matrix.board] != null
+        env:
+          BUILD: build-${{ matrix.board }}
+          PROFILE: ${{ fromJSON(needs.discover.outputs.esp32_boot_profiles)[matrix.board] }}
+        run: |
+          . $IDF_PATH/export.sh
+          pip install -c tools/constraints.txt pyyaml littlefs-python pillow
+          python tools/dbt.py system build --profile "$PROFILE"
+          python tests/qemu/esp32/run_image.py "$BUILD" --sysbin "$BUILD/sysbin.bin" --until-prompt
 
   qemu-smoke:
     needs: discover
