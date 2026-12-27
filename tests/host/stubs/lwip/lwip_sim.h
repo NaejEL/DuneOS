@@ -26,6 +26,7 @@ typedef struct {
 
     int adds, removes, default_calls, inputs, dhcp_starts, dhcp_stops, callbacks;
     int link_ups, link_downs;
+    int dhcp_states;         /* made and not freed */
     int api_calls;
     struct netif *default_nif, *input_nif;
 

@@ -287,8 +287,12 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_adc             # hal/ll_idf.h:124 (esp_adc/adc_cali.h)
     esp_timer           # hal/hal_time.c:10
     wpa_supplicant      # hal/wifi_blob.c:16 (esp_wpa.h)
-    esp_eth             # ../xtensa_esp32/hal/hal_eth.c:19 — headers for all Xtensa
-)                       # targets; the RMII impl is plain-ESP32 only
+)
+
+# The plain ESP32's own MAC (IDF_TARGET is set in the requirements phase, CONFIG_* is not).
+if(IDF_TARGET STREQUAL "esp32")
+    list(APPEND DUNEOS_KERNEL_REQUIRES esp_hal_emac)  # ../xtensa_esp32/hal/hal_eth.c:27
+endif()
 
 # hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.
 if(_hal_uart_idf)
@@ -306,9 +310,3 @@ if(_hal_i2c_idf)
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_i2c)  # hal/hal_i2c_idf.c:9
 endif()
 
-# esp_netif is off the WiFi path (Phase 27 N3); only the plain-ESP32 Ethernet HAL
-# still uses it, so the ESP32-S3 WiFi boards no longer pull it. IDF_TARGET is
-# available in the requirements phase, unlike CONFIG_*.
-if(IDF_TARGET STREQUAL "esp32")
-    list(APPEND DUNEOS_KERNEL_REQUIRES esp_netif) # ../xtensa_esp32/hal/hal_eth.c:23
-endif()
