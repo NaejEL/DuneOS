@@ -124,7 +124,7 @@ static bool visible(uint8_t group)
 {
 #if DUNEOS_HAS_SD
     if (group == G_MMC) {
-        duneos_sd_card_t card;
+        duneos_sd_seen_t card;
         return duneos_vfs_sd_card(&card);
     }
 #endif
@@ -185,7 +185,7 @@ static int blk_line(uint8_t id, char *buf, size_t n)
     }
 #if DUNEOS_HAS_SD
     if (what == BLK_DEV && id != A_MMC_NAME) return snprintf(buf, n, "179:%u\n", disk - BLK_MMC);
-    duneos_sd_card_t card;
+    duneos_sd_seen_t card;
     if (!duneos_vfs_sd_card(&card)) return -ENODEV;
     if (id == A_MMC_NAME) return snprintf(buf, n, "%s\n", card.name);
     if (what == BLK_RO) return put(buf, n, card.ro);

@@ -381,7 +381,7 @@ static int probe_write(duneos_sd_medium_t *m, const void *buf, uint64_t lba, uin
  * state below change after boot. */
 static uint8_t      s_sd_state = SDCTL_STATE_NO_CARD;
 /* From the CSD, the CID and the partition table of the last card that answered. */
-static duneos_sd_card_t s_known;
+static duneos_sd_seen_t s_known;
 static osal_spinlock_t  s_known_lock = OSAL_SPINLOCK_INIT;
 static osal_mutex_t s_sd_mgmt;
 static osal_mutex_t s_ledger_mutex;
@@ -424,14 +424,14 @@ static uint64_t sd_bytes(const duneos_sd_medium_t *card)
     return card->sectors * card->sector_size;
 }
 
-static void sd_know(const duneos_sd_card_t *card)
+static void sd_know(const duneos_sd_seen_t *card)
 {
     osal_critical_enter(&s_known_lock);
     s_known = *card;
     osal_critical_exit(&s_known_lock);
 }
 
-bool duneos_vfs_sd_card(duneos_sd_card_t *out)
+bool duneos_vfs_sd_card(duneos_sd_seen_t *out)
 {
     osal_critical_enter(&s_known_lock);
     *out = s_known;
@@ -451,7 +451,7 @@ static uint64_t sd_part_bytes(duneos_sd_medium_t *card)
 static void sd_remember_card(duneos_sd_medium_t *card)
 {
     s_csd_wp = card->write_protect;
-    duneos_sd_card_t known = {
+    duneos_sd_seen_t known = {
         .bytes      = sd_bytes(card),
         .part_bytes = sd_part_bytes(card),
         .ro         = (card->write_protect & (SDCTL_HEALTH_WP_PERM | SDCTL_HEALTH_WP_TEMP)) != 0,
@@ -509,7 +509,7 @@ static int sd_mount_card(bool boot)
     int err = duneos_sd_slot_open(boot && esp_reset_reason() == ESP_RST_POWERON, &card);
     if (err != 0) {
         s_sd_state = sd_admin_state_after_mount(SD_MOUNT_NO_CARD, boot, s_sd_state);
-        sd_know(&(duneos_sd_card_t){ 0 });
+        sd_know(&(duneos_sd_seen_t){ 0 });
         if (!duneos_sd_slot_empty()) klog_e(TAG, "SD mount failed: %d", err);
         return err;
     }

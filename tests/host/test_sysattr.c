@@ -16,8 +16,8 @@
 #include "duneos/vfs.h"
 #include "vfs_sysfs.h"
 
-static duneos_sd_card_t g_card;
-bool duneos_vfs_sd_card(duneos_sd_card_t *out) { *out = g_card; return g_card.bytes != 0; }
+static duneos_sd_seen_t g_card;
+bool duneos_vfs_sd_card(duneos_sd_seen_t *out) { *out = g_card; return g_card.bytes != 0; }
 
 static duneos_power_supply_t g_ps = { .present = 1, .status = DUNEOS_PS_CHARGING,
                                       .capacity = 87, .voltage_uv = 3912000 };
@@ -243,7 +243,7 @@ static void test_disks(void)
     expect("/block/mtdblock1/ro", "0\n");
     CHECK_INT(cat("/block/mmcblk0/size", buf, sizeof(buf)), -ENOENT);
 
-    g_card = (duneos_sd_card_t){ .bytes = 31914983424ull, .part_bytes = 31910789120ull, .name = "SD32G" };
+    g_card = (duneos_sd_seen_t){ .bytes = 31914983424ull, .part_bytes = 31910789120ull, .name = "SD32G" };
     CHECK_INT(list("/block", names, 8), 3);
     CHECK_STR(names[2], "mmcblk0");
     CHECK_INT(list("/block/mmcblk0", names, 8), 6);

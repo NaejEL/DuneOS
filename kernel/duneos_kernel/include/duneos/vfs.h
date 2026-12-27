@@ -103,8 +103,8 @@ typedef struct {
     uint64_t part_bytes;        /* its first partition, or the whole card without a partition table */
     char     name[8];           /* from the CID */
     bool     ro;                /* write protected by its own setting */
-} duneos_sd_card_t;
-bool duneos_vfs_sd_card(duneos_sd_card_t *out);
+} duneos_sd_seen_t;
+bool duneos_vfs_sd_card(duneos_sd_seen_t *out);
 int  duneos_vfs_sd_eject(void);
 int  duneos_vfs_sd_remount(void);
 int  duneos_vfs_sd_format(const char *label);

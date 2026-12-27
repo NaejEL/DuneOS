@@ -18,7 +18,7 @@
 #include "duneos/vfs.h"
 #include "vfs_sysfs.h"
 
-bool duneos_vfs_sd_card(duneos_sd_card_t *out) { memset(out, 0, sizeof(*out)); return false; }
+bool duneos_vfs_sd_card(duneos_sd_seen_t *out) { memset(out, 0, sizeof(*out)); return false; }
 
 bool   klog_prev_boot(void) { return false; }
 size_t klog_prev_boot_piece(uint32_t *at, char *buf, size_t n) { (void)at; (void)buf; (void)n; return 0; }
