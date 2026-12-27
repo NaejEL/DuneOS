@@ -116,7 +116,7 @@ void esp_task_wdt_isr_user_handler(void)
 
     for (int cpu = 0; cpu < TWDT_CPUS && cpu < OSAL_NUM_CORES; cpu++) {
         uint8_t prio = 0;
-        const char *name = twdt_running_task(cpu, &prio);
+        const char *name = osal_running_task(cpu, &prio);
         if (name) twdt_record_set_cpu(r, cpu, name, prio, TWDT_NO_PRIO);
     }
     twdt_record_seal(r);

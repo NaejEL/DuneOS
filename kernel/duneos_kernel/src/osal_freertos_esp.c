@@ -201,7 +201,7 @@ int osal_idle_hook_register(void (*hook)(void))
 
 /* --- Task-watchdog record ---------------------------------------------------- */
 
-const char *twdt_running_task(int cpu, uint8_t *prio)
+const char *osal_running_task(int cpu, uint8_t *prio)
 {
     TaskHandle_t t = xTaskGetCurrentTaskHandleForCore(cpu);
     if (!t) {

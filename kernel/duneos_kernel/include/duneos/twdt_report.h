@@ -55,7 +55,7 @@ bool twdt_record_take(twdt_record_t *src, twdt_record_t *out);
 int twdt_record_format(const twdt_record_t *r, char *buf, size_t len);
 
 /* The scheduler's backend of the OSAL, from that interrupt: what a core runs, and its priority. NULL: no task yet. */
-const char *twdt_running_task(int cpu, uint8_t *prio);
+const char *osal_running_task(int cpu, uint8_t *prio);
 
 /* osal_esp_idf.c: the boot-time reader of the RTC record. */
 bool twdt_hook_take_boot_line(char *buf, size_t len);

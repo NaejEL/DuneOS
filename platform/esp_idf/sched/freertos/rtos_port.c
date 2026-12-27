@@ -361,7 +361,7 @@ void dsched_port_panic(const char *why)
 }
 
 /* For the record of the task watchdog, in its interrupt. */
-const char *twdt_running_task(int cpu, uint8_t *prio)
+const char *osal_running_task(int cpu, uint8_t *prio)
 {
     const dsched_task_t *t = dsched_g.core[cpu].cur;
     if (t == NULL) {
