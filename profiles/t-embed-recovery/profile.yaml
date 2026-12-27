@@ -26,6 +26,7 @@ apps_flash:
   - umount
   - mkfs.vfat
   - ps
+  - tail
   - kill
   - service
 

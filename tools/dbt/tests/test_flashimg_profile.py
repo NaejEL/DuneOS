@@ -145,7 +145,7 @@ def test_system_flash_reaches_stage_with_a_profile(monkeypatch, tmp_path):
                                port=None, baud=460800))
     assert isinstance(seen["profile"], dict)
     assert seen["profile"]["apps_flash"] == [
-        "usb_shell", "reboot", "lsblk", "mount", "umount", "mkfs.vfat", "ps", "kill", "service"]
+        "usb_shell", "reboot", "lsblk", "mount", "umount", "mkfs.vfat", "ps", "tail", "kill", "service"]
 
 
 def test_qemu_build_sysbin_reaches_stage_with_a_profile(monkeypatch, tmp_path):

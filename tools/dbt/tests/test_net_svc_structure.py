@@ -33,7 +33,7 @@ def tracked(pathspec):
     return [p for p in _git("ls-files", "--", pathspec).split("\n") if p]
 
 
-def test_abi_is_21_with_an_additive_comment():
+def test_abi_is_at_least_21_with_an_additive_comment():
     text = indexed(ABI_H)
     assert re.search(r"#define DUNEOS_ABI_VERSION\s+23\b", text)
     assert re.search(r"v21:.*duneos_wifi_ap_start", text, re.S)

@@ -152,6 +152,10 @@
  *     signal Linux names (137, 139, 132, 134, 136), no longer 125, 126 or 127. /tmp and
  *     /run have real directories: a file is created only where its directory exists.
  *     An app that opened /dev/uartN is rebuilt.
+ *     An app's pthread honours attr->schedparam.sched_priority: the low 8 bits are a
+ *     priority, DUNEOS_SCHED_CORE(n) pins the thread to core n (<duneos/thread_place.h>). The
+ *     priority is clamped below the WiFi task and the core hint is dropped on a single-core
+ *     chip; a thread that asks for neither keeps the default placement. No symbol changes.
  *
  * DUNEOS_VERSION_STRING is the only place the release version is written
  * (`dbt release` reads it here). Its minor number equals DUNEOS_ABI_VERSION;
