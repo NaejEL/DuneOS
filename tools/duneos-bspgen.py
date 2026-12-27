@@ -1731,6 +1731,16 @@ def generate(board: dict) -> str:
                           _define(f"DUNEOS_FLASH_{zone.upper()}_SIZE", f"0x{size:x}")]
         lines.append("")
 
+    # ----- flash partitions, for /sys/block and /proc/mtd -----
+    lines += ["/* ---------- Flash partitions (partitions.csv): index, name, offset, size ---------- */",
+              "#define DUNEOS_MTD_PARTS(X) \\"]
+    parts = flash_partitions(board)
+    lines += [f'    X({i}, "{part}", 0x{offset:x}, 0x{size:x})' + (" \\" if i < len(parts) - 1 else "")
+              for i, (part, offset, size) in enumerate(parts)]
+    lines += [_define(f"DUNEOS_MTD_{part.upper()}", i) for i, (part, _o, _s) in enumerate(parts)
+              if part in ("sysbin", "userdata")]
+    lines.append("")
+
     # ----- UART -----
     uarts = board.get("uart", [])
     for u in uarts:
@@ -2541,6 +2551,13 @@ def generate_arm_config(board: dict) -> str:
     if board.get("display"):
         lines.append(f"CONFIG_DUNEOS_APP_ARENA_KB={_ARM_SCREEN_ARENA_KB}")
     return "\n".join(lines) + "\n"
+
+
+def flash_partitions(board: dict) -> list[tuple[str, int, int]]:
+    """(name, offset, size) of each row of the board's partitions.csv, in its order."""
+    text = generate_arm_partitions(board) if board["cpu"] in ARM_CPUS else generate_partitions(board)
+    rows = [[c.strip() for c in ln.split(",")] for ln in text.splitlines() if ln and not ln.startswith("#")]
+    return [(r[0], int(r[3], 0), int(r[4], 0)) for r in rows]
 
 
 def generate_partitions(board: dict) -> str:

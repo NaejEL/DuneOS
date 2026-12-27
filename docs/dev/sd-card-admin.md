@@ -73,8 +73,8 @@ this order:
 Counts open `/sd` file descriptors and directory handles, kernel-wide. Fed by:
 
 - `api.c` and `symbols.c`: `open`, `close`, `dup`, `dup2`, `opendir`, `closedir`;
-- `loader.c`: the image read by `duneos_loader_load`, the manifest read of a scan, the scan's
-  own `opendir`, and `/sd/autoboot`.
+- `loader.c`: the image read by `duneos_loader_load`, the manifest read of a scan and the scan's
+  own `opendir`.
 
 The protocol, so that the check and an open never miss each other:
 
@@ -175,7 +175,7 @@ confirmation title. `Format...` opens a second menu spanning the screen, titled 
 
 `tests/host/test_sd_admin.c` (decision table, ledger, boot-sector label), `test_mtp.c` (session
 accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
-`tools/dbt/tests/test_sd_admin_source.py`; `tests/host/test_sd_cli.c` and `test_sd_bin_in_profiles.py` for the `sd` bin.
+`tools/dbt/tests/test_sd_admin_source.py`; `tests/host/test_sd_cli.c` and `test_sd_bin_in_profiles.py` for the commands.
 
 ## `UNMOUNTABLE`, `cluster_bytes`, the label, the unmounted format
 
@@ -204,24 +204,18 @@ accessor, busy gate), `test_fs_perm.c` (`/dev/sdctl`), `test_settings_model.c`,
   formatted, mounted card and returns its error. An ejected card with a valid filesystem is
   formatted too: FORMAT is an explicit request to erase, and nothing else formats or erases a card.
   `duneos_sd_slot_bus_down` appears in none of the functions (all listed in `ADMIN_FUNCTIONS` of `test_sd_admin_source.py`).
-- The path runs on the caller's task, a shell's stack for the `sd` bin, so its frames stay small.
-
-### The `sd` bin
-
-`apps/system/bin/sd` is a bin the shell runs as a foreground child (`permissions: 96`, no `heap_size`). `sd_cli.c` is the
-libdune-free part (argument parsing, the sentence for each errno, the `info` and dry-run text) and is
-what `tests/host/test_sd_cli.c` compiles; `sd.c` only opens `/dev/sdctl`. It is listed in
-`apps_flash` of every CardPuter and T-Embed profile, the recovery ones included, because
-`/init.yaml.safe` uses the same flash `/bin`; `test_sd_bin_in_profiles.py` keeps it there.
+- The path runs on the caller's task, a command's stack when a shell asks, so its frames stay small.
 
 ### `mount`, `umount` and `mkfs.vfat`
 
-Three more bins give the same requests Linux's command shape: `umount /sd` is `SDCTL_EJECT`,
+Three bins give the same requests Linux's command shape: `umount /sd` is `SDCTL_EJECT`,
 `mount /sd` is `SDCTL_REMOUNT`, `mkfs.vfat [-n LABEL] /dev/mmcblk0p1` is `SDCTL_FORMAT` with the label.
 `mount` with no operand reads `/proc/mounts` (`<fs> <dir> <type> <options> 0 0`) and prints
 `<fs> on <dir> type <type> (<options>)`. Any other mount point or device is refused with status 1.
 
 `apps/system/bin/mount/sdfs_cli.c` holds the decisions behind three hooks (`sdctl`, `read_mounts`,
 `out`/`err`), which `tests/host/test_sd_cli.c` drives; `sdfs_bin.h` supplies the device hooks and the
-three bins (`mount`, `umount`, `mkfs.vfat`) compile `sdfs_cli.c` and `sd/sd_cli.c` in through
-`sources:`. They are listed beside `sd` in the profiles that ship it, except the recovery ones.
+three bins (`mount`, `umount`, `mkfs.vfat`) compile `sdfs_cli.c` and `sd_msg.c`, the sentence for each errno.
+`lsblk` shows the card from `/sys/block/mmcblk0`. The four are in the flash of every image of a board with an SD
+slot, the recovery ones included, because `/init.yaml.safe` uses the same `/bin`; `test_sd_bin_in_profiles.py` keeps
+them there.

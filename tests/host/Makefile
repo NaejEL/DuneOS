@@ -1277,7 +1277,7 @@ test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_termios.c \
 	    $(DRV_DIR)/termios_dev.c $(ROOT)/libdune/src/libdune_termios.c -o $@
 
-# STOP-FORCE-01: the write of /dev/uart0 in pieces, from the shipped drv_uart.c.
+# STOP-FORCE-01: the write of /dev/ttyS0 in pieces, from the shipped drv_uart.c.
 TESTS += test_drv_uart
 
 # STOP-FORCE-01: the transmit wait of hal_ir_idf.c over a model of the RMT driver.
@@ -1873,15 +1873,12 @@ test_sd_wake: test_sd_wake.c $(KSRC)/sd_wake.c $(KINC)/duneos/sd_wake.h tassert.
 test_sd_lostwrite: test_sd_lostwrite.c $(KINC)/duneos/sd_lostwrite.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_lostwrite.c -o $@
 
-# SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
-# SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.
-SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
-# LINUX-04: the Linux-shaped mount, umount and mkfs.vfat over the same pure unit.
+# mount, umount and mkfs.vfat without the kernel or libdune, from the SHIPPED sources.
 SDFS_BIN_DIR := $(ROOT)/apps/system/bin/mount
-test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
+test_sd_cli: test_sd_cli.c $(SDFS_BIN_DIR)/sd_msg.c $(SDFS_BIN_DIR)/sd_msg.h \
              $(SDFS_BIN_DIR)/sdfs_cli.c $(SDFS_BIN_DIR)/sdfs_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(SDFS_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SDFS_BIN_DIR)/sdfs_cli.c -o $@
+	$(CC) $(CFLAGS) -I$(SDFS_BIN_DIR) -I$(KINC) test_sd_cli.c $(SDFS_BIN_DIR)/sd_msg.c $(SDFS_BIN_DIR)/sdfs_cli.c -o $@
 
 # The i2c-tools commands' pure half (arguments, messages, output) and `i2c_watch`'s arguments,
 # from the SHIPPED sources.
@@ -2008,15 +2005,16 @@ test_bin_close: test_bin_close.c bin_cp_eio bin_touch_eio tassert.h
 	$(CC) $(CFLAGS) test_bin_close.c -o $@
 
 # LINUX-01: exit statuses and stderr diagnostics of the real bins, run as host processes.
-BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch
+BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch sha256sum
 BINX_find     := $(ROOT)/sdk/re/glob.c
+BINX_sha256sum := $(ROOT)/lib/sha256/sha256.c
 BINX_sed      := $(ROOT)/sdk/re/re.c
 BINX_du       := $(ROOT)/apps/system/bin/du/du_walk.c
 BINX_df       := $(ROOT)/apps/system/bin/df/df_fmt.c
 BINX_tail     := $(ROOT)/apps/system/bin/tail/tail_cli.c
 define BIN_RULE
 bin_$(1): bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) $(KINC)/duneos/bin_args.h
-	$$(CC) $$(CFLAGS) $$(BINFLAGS) -I$(BINSRC)/$(1) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
+	$$(CC) $$(CFLAGS) $$(BINFLAGS) -I$(ROOT)/lib/sha256/include -I$(BINSRC)/$(1) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
 endef
 $(foreach b,$(BIN_EXIT_NEW),$(eval $(call BIN_RULE,$(b))))
 BIN_EXIT_ALL := ls wc grep service $(BIN_EXIT_NEW)
@@ -2538,6 +2536,20 @@ test_tail_cli: test_tail_cli.c $(L2)/tail/tail_cli.c $(L2)/tail/tail_cli.h tasse
 
 test_i2cdetect_cli: test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/i2cdetect test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c -o $@
+
+TESTS += test_dmesg_cli test_syslogd_prev test_path_norm test_lsblk_cli
+all: test_dmesg_cli test_syslogd_prev test_path_norm test_lsblk_cli
+test_lsblk_cli: test_lsblk_cli.c $(L2)/lsblk/lsblk_cli.c $(L2)/lsblk/lsblk_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/lsblk test_lsblk_cli.c $(L2)/lsblk/lsblk_cli.c -o $@
+test_path_norm: test_path_norm.c $(KINC)/duneos/path_norm.h $(BINSRC)/rm/rm_refuse.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_path_norm.c -o $@
+test_dmesg_cli: test_dmesg_cli.c $(L2)/dmesg/dmesg_cli.c $(L2)/dmesg/dmesg_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/dmesg test_dmesg_cli.c $(L2)/dmesg/dmesg_cli.c -o $@
+test_syslogd_prev: test_syslogd_prev.c $(ROOT)/apps/system/syslogd/syslogd.c \
+                   $(ROOT)/apps/system/syslogd/syslogd_cli.c $(ROOT)/sdk/log/logfmt.c tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Wno-unused-result -Dapp_main=syslogd_main -I$(ROOT)/apps/system/syslogd \
+	    -I$(ROOT)/sdk/log/include -I$(KINC) test_syslogd_prev.c $(ROOT)/apps/system/syslogd/syslogd_cli.c \
+	    $(ROOT)/sdk/log/logfmt.c -o $@
 
 test_logread_cli: test_logread_cli.c $(L2)/logread/logread_cli.c $(L2)/logread/logread_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/logread test_logread_cli.c $(L2)/logread/logread_cli.c -o $@

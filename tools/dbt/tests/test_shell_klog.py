@@ -46,20 +46,42 @@ def test_klog_out_writes_the_file_and_prints_nothing(monkeypatch, tmp_path, caps
     assert target.read_text() == "[I] this boot a\n[W] this boot b\n"
 
 
-def test_klog_types_dmesg_and_falls_back_on_an_older_image(monkeypatch, tmp_path, capsys):
-    def board(*known):
-        def handler(cmd):
-            typed.append(cmd)
-            return Reply(DUMP) if cmd in known else Reply(f"{cmd}: command not found\n", 127)
-        return handler
+def _board(typed, known):
+    def handler(cmd):
+        typed.append(cmd)
+        return known.get(cmd) or Reply(f"{cmd}: command not found\n", 127)
+    return handler
 
-    for known, want in ((("dmesg",), ["dmesg"]), (("klog",), ["dmesg", "klog"])):
-        typed = []
-        code, out = _klog(monkeypatch, tmp_path, capsys, handler=board(*known))
-        assert (code, out, typed) == (0, DUMP, want)
+
+@pytest.mark.parametrize("known,want", [
+    ({"dmesg -x": Reply(DUMP)}, ["dmesg -x"]),
+    ({"dmesg -x": Reply("usage\n", 1), "dmesg": Reply(DUMP)}, ["dmesg -x", "dmesg"]),
+    ({"klog": Reply(DUMP)}, ["dmesg -x", "dmesg", "klog"]),
+])
+def test_klog_asks_for_the_levels_and_falls_back_on_an_older_image(
+        monkeypatch, tmp_path, capsys, known, want):
     typed = []
-    code, out = _klog(monkeypatch, tmp_path, capsys, handler=board())
+    code, out = _klog(monkeypatch, tmp_path, capsys, handler=_board(typed, known))
+    assert (code, out, typed) == (0, DUMP, want)
+
+
+def test_klog_on_a_board_without_any_of_them_is_an_error(monkeypatch, tmp_path, capsys):
+    code, out = _klog(monkeypatch, tmp_path, capsys, handler=_board([], {}))
     assert code == shell.EXIT_ERROR and out == ""
+
+
+def test_previous_reads_pstore_and_falls_back_on_the_marker(monkeypatch, tmp_path, capsys):
+    cat = f"cat {shell.PSTORE_CONSOLE}"
+    code, out = _klog(monkeypatch, tmp_path, capsys, "--previous",
+                      handler=_board([], {cat: Reply("[    1.000000] a: b\n")}))
+    assert (code, out) == (0, "[    1.000000] a: b\n")
+    missing = Reply("cat: No such file or directory\n", 1)
+    code, out = _klog(monkeypatch, tmp_path, capsys, "--previous",
+                      handler=_board([], {cat: missing, "klog": Reply(DUMP)}))
+    assert (code, out) == (0, "[I] middle boot\n")
+    code, out = _klog(monkeypatch, tmp_path, capsys, "--previous",
+                      handler=_board([], {cat: missing, "dmesg -x": Reply("[    1.0] a\n")}))
+    assert (code, out) == (0, "")
 
 
 def test_klog_this_boot_without_a_marker_is_the_whole_dump():

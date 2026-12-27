@@ -210,11 +210,11 @@ BOOT_BANNER = r"rst:0x[0-9a-fA-F]+"
 # the way the assertions are.
 def _progress_markers(app: str, entry_marker: str) -> tuple[tuple[str, str], ...]:
     return _COMMON_PROGRESS_MARKERS + (
-        # Written by the payload to /dev/uart0 as its first instruction, so it
+        # Written by the payload to /dev/ttyS0 as its first instruction, so it
         # does not depend on where a supervisor-launched app's fd 1 points.
         # Seen without the stdout markers = the app ran and its stdout goes
         # nowhere.
-        (f"{app} app_main entered (via /dev/uart0)", entry_marker),
+        (f"{app} app_main entered (via /dev/ttyS0)", entry_marker),
     )
 
 

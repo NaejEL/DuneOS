@@ -379,7 +379,7 @@ Procedure, the same for every slot: with two images of the same tree (the driver
 | Driver | Taken | CardPuter | T-Embed | M5Stack Core | Guition |
 | --- | --- | --- | --- | --- | --- |
 | LEDC (PWM), before LL-1 | at boot | computed: 196, 0 after LL-1 | not initialised (pulse backlight) | not initialised (switch backlight) | computed: 196, 0 after LL-1 |
-| UART | at boot, or at the open of a shared port | computed: 1644 while `/dev/uart1` is open | computed: 1732 (UART0) | computed: 1732 (UART0) | computed: 1732 (UART0) + 1644 (UART1) |
+| UART | at boot, or at the open of a shared port | computed: 1644 while `/dev/ttyS1` is open | computed: 1732 (UART0) | computed: 1732 (UART0) | computed: 1732 (UART0) + 1644 (UART1) |
 | I2C | at boot, then 52 per device address used | computed: 1476 + 52 each | computed: 1476 + 52 each | computed: 1604 + 52 each | computed: 1480 + 52 each |
 | RMT, one LED strip | while the strip is open; 88 stay after the first close | computed: 772 | computed: 772 | computed: 804 | not used |
 | RMT, infrared and sub-GHz | while the node is open | not measured | not measured | not used | not used |

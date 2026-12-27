@@ -24,5 +24,5 @@ steps:
     alerts: none
     save: hal-ll-uart-probe-klog.txt
     expect:
-      - '\[duneos/uart_probe\] backend=(ll|idf), esp-idf 6\.1\.1'
-      - '\[duneos/uart_probe\] uart\d: sclk=\d+ baud=\d+ want=\d+ data=3 parity=0 stop=1 tout=\d+ ok'
+      - 'duneos/uart_probe[\]:] backend=(ll|idf), esp-idf 6\.1\.1'
+      - 'duneos/uart_probe[\]:] uart\d: sclk=\d+ baud=\d+ want=\d+ data=3 parity=0 stop=1 tout=\d+ ok'

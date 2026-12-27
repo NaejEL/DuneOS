@@ -36,7 +36,7 @@
 struct duneos_devfd;
 
 typedef struct {
-    /* Name of the device node — must be unique, e.g. "uart0", "i2c-0". */
+    /* Name of the device node — must be unique, e.g. "ttyS0", "i2c-0". */
     const char *name;
 
     /* One-time hardware initialisation called at registration time.

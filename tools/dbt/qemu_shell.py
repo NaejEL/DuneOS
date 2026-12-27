@@ -224,7 +224,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
                 failures.append(f"{label}: {needle.decode()!r} not in {out[-200:]!r}")
 
         expect("stty", _command(port, "stty"), b"speed 115200 baud")
-        expect("tty", _command(port, "echo $TTY"), b"/dev/uart0")
+        expect("tty", _command(port, "echo $TTY"), b"/dev/ttyS0")
         expect("ls", _command(port, "ls /bin"), b"uart_shell")
         meminfo = _command(port, "cat /proc/meminfo")
         peak = re.search(rb"BootStackPeak: +(\d+)", meminfo)

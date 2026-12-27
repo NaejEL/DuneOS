@@ -224,7 +224,9 @@ $ sh -c 'echo $X'
 | 0 | success (`grep`: a line matched; `ping`: a reply came) |
 | 1 | the command ran and failed: an operand could not be read, `grep` matched nothing, `ping` had no reply, a usage error of a command other than `grep` and `test` |
 | 2 | `grep` and `test`: usage error or unreadable file; the shell: a refused redirection, too many words |
+| 126 | the app could not start |
 | 127 | command not found |
+| 128 + N | signal N ended the command: 130 Ctrl-C, 132, 136 and 139 a crash, 134 `abort`, 137 `kill -9` or an app that no longer answers |
 | 143 | the command was stopped by `kill` |
 
 `test` and `[` return 2 on an unknown operator or a missing `]`. They also understand `!`, `-s`

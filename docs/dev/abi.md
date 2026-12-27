@@ -106,8 +106,8 @@ the loader's scan for defined symbols skips those.
 The current version is defined at the top of `abi.h`:
 
 ```c
-#define DUNEOS_ABI_VERSION      22
-#define DUNEOS_VERSION_STRING   "0.22.0"
+#define DUNEOS_ABI_VERSION      23
+#define DUNEOS_VERSION_STRING   "0.23.0"
 ```
 
 The release version follows the ABI: the **minor** number of
@@ -261,6 +261,11 @@ The history recorded in `abi.h` shows what each bump meant:
 - **v22** — adds the permission bit `POWER` (bit 15, value 32768) for the new
   `/dev/power` node (wake locks and deep sleep, four ioctls). No export is added.
   Additive: an app that declares v21 or lower still loads.
+- **v23** — the serial ports take their Linux names, with no alias: `/dev/uart0` and
+  `/dev/uart1` are `/dev/ttyS0` and `/dev/ttyS1`. An app the kernel ends reports 128 plus the
+  signal Linux names: 137 (the app watchdog), 139, 132, 134 or 136 (a fault), no longer 125,
+  126 or 127. `/tmp` and `/run` have real directories: `mkdir` makes one, and a file is only
+  created where its directory exists. An app that opened `/dev/uartN` is rebuilt.
 
 ## ioctls on existing nodes
 

@@ -156,6 +156,8 @@ EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
     "SYSBIN": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "USERDATA": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
+    "MTD": _SUBSYSTEM + "; the flash partitions as Linux numbers them",
+    "PARTS": _STRUCTURAL + "; the list of the flash partitions, copied from partitions.csv",
     "RP2350": "the chip's name, which prefixes the constants of arch/rp2350: chip facts, waived by name where the sweep finds one",
     "BOOT": _SUBSYSTEM + "; the BOOT key of an RP2350", "KEY": _SUBSYSTEM, "SHORT": _STRUCTURAL + "; a kind of press",
     "LONG": _STRUCTURAL + "; a kind of press", "DOUBLE": _STRUCTURAL + "; a kind of press",

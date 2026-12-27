@@ -13,7 +13,12 @@
 #include <sys/stat.h>
 
 #include "tassert.h"
+#include "duneos/sd_ioctl.h"
+#include "duneos/vfs.h"
 #include "vfs_sysfs.h"
+
+static sdctl_info_t g_card;
+void duneos_vfs_sd_info(struct sdctl_info *out) { *out = g_card; }
 
 static duneos_power_supply_t g_ps = { .present = 1, .status = DUNEOS_PS_CHARGING,
                                       .capacity = 87, .voltage_uv = 3912000 };
@@ -27,6 +32,18 @@ static int bl_set(uint32_t v) { g_last_set = v; g_set_calls++; g_level = v; retu
 
 static const duneos_power_supply_ops_t g_ps_ops = { .get = ps_get };
 static const duneos_backlight_ops_t    g_bl_ops = { .max = 100, .get = bl_get, .set = bl_set };
+
+/* The previous boot's log: two pieces, each rendered whatever the size of the reads. */
+static bool g_prev;
+bool klog_prev_boot(void) { return g_prev; }
+size_t klog_prev_boot_piece(uint32_t *at, char *buf, size_t n)
+{
+    static const char *const piece[] = { "[    1.000000] a: ", "text\n" };
+    if (*at >= 6) return 0;
+    snprintf(buf, n, "%s", piece[*at % 2]);
+    ++*at;
+    return strlen(buf);
+}
 
 #define BE   duneos_sysfs_backend
 #define CTX  duneos_sysfs_fs()
@@ -185,9 +202,11 @@ static void test_directories(void)
     CHECK_INT(list("/class/power_supply/battery", names, 8), 5);
     CHECK_STR(names[0], "type");
     CHECK_INT(list("/class/backlight/backlight0", names, 8), 3);
-    CHECK_INT(list("/", names, 8), 1);
+    CHECK_INT(list("/", names, 8), 3);
     CHECK_STR(names[0], "class");
-    CHECK_INT(list("", names, 8), 1);
+    CHECK_STR(names[1], "block");
+    CHECK_STR(names[2], "fs");
+    CHECK_INT(list("", names, 8), 3);
 
     int err = 0;
     CHECK(BE.opendir(CTX, "/class/net", &err) == NULL);
@@ -203,6 +222,76 @@ static void test_directories(void)
     CHECK_INT(st.st_mode & 0222, 0222 & 0644);
     CHECK_INT(BE.stat(CTX, BL "max_brightness", &st), 0);
     CHECK_INT(st.st_mode & 0222, 0);
+}
+
+static void expect(const char *path, const char *want)
+{
+    char buf[64];
+    CHECK(cat(path, buf, sizeof(buf)) > 0);
+    CHECK_STR(buf, want);
+}
+
+static void test_disks(void)
+{
+    char names[8][32], buf[32];
+    memset(&g_card, 0, sizeof(g_card));
+    CHECK_INT(list("/block", names, 8), 2);
+    CHECK_STR(names[1], "mtdblock1");
+    CHECK_INT(list("/block/mtdblock1", names, 8), 4);
+    expect("/block/mtdblock0/size", "48\n");
+    expect("/block/mtdblock1/size", "2048\n");
+    expect("/block/mtdblock1/dev", "31:1\n");
+    expect("/block/mtdblock1/ro", "0\n");
+    CHECK_INT(cat("/block/mmcblk0/size", buf, sizeof(buf)), -ENOENT);
+
+    g_card.card_bytes = 31914983424ull;
+    snprintf(g_card.card_name, sizeof(g_card.card_name), "SD32G");
+    CHECK_INT(list("/block", names, 8), 3);
+    CHECK_STR(names[2], "mmcblk0");
+    CHECK_INT(list("/block/mmcblk0", names, 8), 6);
+    CHECK_INT(list("/block/mmcblk0/mmcblk0p1", names, 8), 4);
+    expect("/block/mmcblk0/size", "62333952\n");
+    expect("/block/mmcblk0/dev", "179:0\n");
+    expect("/block/mmcblk0/removable", "0\n");
+    expect("/block/mmcblk0/device/name", "SD32G\n");
+    expect("/block/mmcblk0/ro", "0\n");
+    expect("/block/mmcblk0/mmcblk0p1/dev", "179:1\n");
+    expect("/block/mmcblk0/mmcblk0p1/size", "62333952\n");
+    g_card.fs_total = 512000;
+    g_card.health = SDCTL_HEALTH_WP_GROUP;
+    expect("/block/mmcblk0/mmcblk0p1/size", "1000\n");
+    expect("/block/mmcblk0/ro", "0\n");
+    g_card.health = SDCTL_HEALTH_WP_TEMP;
+    expect("/block/mmcblk0/ro", "1\n");
+    CHECK_INT(BE.open(CTX, "/block/mmcblk0/ro", O_WRONLY, 0), -EACCES);
+    memset(&g_card, 0, sizeof(g_card));
+}
+
+static void test_the_previous_boots_log(void)
+{
+    static const char want[] = "[    1.000000] a: text\n[    1.000000] a: text\n[    1.000000] a: text\n";
+    char names[8][32], buf[128];
+    CHECK_INT(list("/fs/pstore", names, 8), 0);
+    CHECK_INT(cat("/fs/pstore/console-ramoops-0", buf, sizeof(buf)), -ENOENT);
+
+    g_prev = true;
+    CHECK_INT(list("/fs/pstore", names, 8), 1);
+    CHECK_STR(names[0], "console-ramoops-0");
+    CHECK_INT(cat("/fs/pstore/console-ramoops-0", buf, sizeof(buf)), (int)sizeof(want) - 1);
+    CHECK_STR(buf, want);
+
+    int h = BE.open(CTX, "/fs/pstore/console-ramoops-0", O_RDONLY, 0);
+    for (int pass = 0; pass < 2; pass++) {
+        size_t len = 0;
+        ssize_t got;
+        while ((got = BE.read(CTX, h, buf + len, 5)) > 0) len += (size_t)got;
+        buf[len] = '\0';
+        CHECK_STR(buf, want);
+        CHECK_INT(BE.lseek(CTX, h, 0, SEEK_SET), 0);
+    }
+    BE.close(CTX, h);
+    CHECK_INT(BE.open(CTX, "/fs/pstore/console-ramoops-0", O_WRONLY, 0), -EACCES);
+    g_prev = false;
 }
 
 static void test_unknown_paths_are_enoent(void)
@@ -276,6 +365,8 @@ int main(void)
     test_read_only_attributes_refuse_writes();
     test_backlight();
     test_directories();
+    test_disks();
+    test_the_previous_boots_log();
     test_unknown_paths_are_enoent();
     test_handle_table_is_bounded();
     test_userspace_gauge_store();
