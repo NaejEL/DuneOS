@@ -877,8 +877,10 @@ static void test_the_names_make_the_drivers_writes(void)
 {
 #if defined(FAKE_ESP32)
 #define FN "2"
+#define FROM_RTC                    /* pad 5 is no RTC pad there */
 #else
 #define FN "1"
+#define FROM_RTC "rtc+", "r.fn 5 0", "rtc-",
 #endif
     /* Pad 33: no RTC pad on the S3 and the P4; the plain ESP32's has its pulls in the RTC block. */
     NAME("func_sel", __wrap_gpio_func_sel(5, 3), "lock", "func 5 3", "unlock");
@@ -898,6 +900,8 @@ static void test_the_names_make_the_drivers_writes(void)
     NAME("pulldown_dis", __wrap_gpio_pulldown_dis(5), "lock", "pd- 5", "unlock");
     NAME("direction", __wrap_gpio_set_direction(5, GPIO_MODE_INPUT_OUTPUT_OD), "lock", "ie+ 5", "od+ 5",
          "outsig 5 256", "oe+ 5", "func 5 " FN, "unlock");
+    NAME("reset_pin", __wrap_gpio_reset_pin(5), "lock", "int- 5", "clr 5", "pu+ 5", "pd- 5", "ie- 5", "oe- 5",
+         "oectl 5 0 0", "func 5 " FN, FROM_RTC "func 5 " FN, "unlock", "revoke 5");
     NAME("sleep_sel_en", __wrap_gpio_sleep_sel_en(5), "lock", "slp+ 5", "unlock");
     NAME("sleep_sel_dis", __wrap_gpio_sleep_sel_dis(5), "lock", "slp- 5", "unlock");
     NAME("sleep direction", __wrap_gpio_sleep_set_direction(5, GPIO_MODE_INPUT), "lock", "s.ie+ 5", "s.oe- 5", "unlock");

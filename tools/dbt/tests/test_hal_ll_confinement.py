@@ -226,13 +226,14 @@ def test_every_interrupt_name_of_esp_idf_is_wrapped_and_ours_are_the_ones_define
     assert answered and answered < INTR_PUBLIC
 
 
-# What esp_hw_support's periph_ctrl.c defines.
+# What esp_hw_support's periph_ctrl.c defines, and what its io_mux.c does for the RTC pads' clock.
 GATES_PUBLIC = {
     "periph_rcc_enter", "periph_rcc_exit", "periph_rcc_acquire_enter", "periph_rcc_acquire_exit",
     "periph_rcc_release_enter", "periph_rcc_release_exit", "periph_module_enable", "periph_module_disable",
     "periph_module_reset", "wifi_bt_common_module_enable", "wifi_bt_common_module_disable",
     "wifi_module_enable", "wifi_module_disable", "phy_module_enable", "phy_module_disable",
     "phy_module_has_clock_bits", "coex_module_enable", "coex_module_disable",
+    "io_mux_enable_lp_io_clock", "io_mux_force_disable_lp_io_clock", "io_mux_is_lp_io_in_use",
 }
 
 
@@ -241,7 +242,7 @@ def test_every_gate_name_of_esp_idf_is_wrapped_and_ours_are_the_ones_defined(arc
     cmake = re.sub(r"#[^\n]*", "", git("show", f":arch/{arch}/arch.cmake").decode())
     wrapped = set()
     for args in re.findall(r"list\(APPEND DUNEOS_ARCH_LINK_WRAPS([^)]*)\)", cmake):
-        wrapped |= {name for name in args.split() if name.startswith("periph_") or "_module_" in name}
+        wrapped |= {name for name in args.split() if name.startswith(("periph_", "io_mux_")) or "_module_" in name}
     assert wrapped == GATES_PUBLIC
     answered = set(re.findall(r"__wrap_(\w+)\(", read_index()[GATES_OWNER]))
     assert answered and answered < GATES_PUBLIC

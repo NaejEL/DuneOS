@@ -324,6 +324,27 @@ static int config_pin(int g, unsigned mode, bool pull_up, bool pull_down, gpio_i
     return 0;
 }
 
+/* gpio_reset_pin(). It selects the GPIO function but leaves a peripheral's output signal wired
+ * through the matrix, so a UART TX would keep driving the pad: `unroute` takes it off. The ROM's
+ * esp_rom_gpio_connect_out_signal() would do it too, but it also writes GPIO_ENABLE_W1TS and
+ * so drives the latch until the output is disabled again: the matrix is rewired here, with
+ * the output already off, and no write sets the enable bit. */
+static void pad_park(int g, bool unroute)
+{
+    PIN_LOCK();
+    pin_intr_disable(g);
+    pullup_en(g);
+    pulldown_dis(g);
+    gpio_ll_input_disable(GPIO_HW, g);
+    output_disable(g);
+    if (unroute)
+        gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);
+    if (rtc_pad(g)) rtc_deinit(g);
+    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
+    PIN_UNLOCK();
+    (void)esp_gpio_revoke(PIN_BIT(g));
+}
+
 /* --- the interrupt service -------------------------------------------------------------- */
 
 /* The type is read back from the pad, not remembered: ESP-IDF code that configures its own pad
@@ -467,21 +488,7 @@ int hal_gpio_config_pin(int g, unsigned mode, bool pull_up, bool pull_down, unsi
     return config_pin(g, mode, pull_up, pull_down, (gpio_int_type_t)intr);
 }
 
-/* gpio_reset_pin() */
-void hal_gpio_park(int g)
-{
-    PIN_LOCK();
-    pin_intr_disable(g);
-    pullup_en(g);
-    pulldown_dis(g);
-    gpio_ll_input_disable(GPIO_HW, g);
-    output_disable(g);
-    if (rtc_pad(g)) rtc_deinit(g);
-    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
-    PIN_UNLOCK();
-    (void)esp_gpio_revoke(PIN_BIT(g));
-}
-
+void hal_gpio_park(int g)                   { pad_park(g, false); }
 void hal_gpio_mode(int g, unsigned mode)    { pad_mode(g, mode); }
 void hal_gpio_output_off(int g)             { output_disable(g); }
 void hal_gpio_pullup(int g, bool on)        { if (on) pullup_en(g); else pullup_dis(g); }
@@ -528,26 +535,8 @@ int duneos_hal_gpio_release(int gpio_num, duneos_gpio_pull_t pull)
     }
     if (duneos_hal_usb_pin_bus(gpio_num)) { errno = EBUSY; return -1; }
     if (!pin_valid(gpio_num)) { errno = EINVAL; return -1; }
-    const int g = gpio_num;
-
-    /* gpio_reset_pin() selects the GPIO function but leaves a peripheral's output
-     * signal wired through the matrix, so a UART TX would keep driving the pad. The ROM's
-     * esp_rom_gpio_connect_out_signal() would do it too, but it also writes GPIO_ENABLE_W1TS and
-     * so drives the latch until the output is disabled again: the matrix is rewired here, with
-     * the output already off, and no write sets the enable bit. */
-    PIN_LOCK();
-    pin_intr_disable(g);
-    pullup_en(g);
-    pulldown_dis(g);
-    gpio_ll_input_disable(GPIO_HW, g);
-    output_disable(g);
-    gpio_ll_set_output_signal_matrix_source(GPIO_HW, g, SIG_GPIO_OUT_IDX, false);
-    if (rtc_pad(g)) rtc_deinit(g);
-    ll_pad_func_sel(GPIO_HW, g, PIN_FUNC_GPIO);
-    PIN_UNLOCK();
-    (void)esp_gpio_revoke(PIN_BIT(g));
-
-    if (config_pin(g, GPIO_MODE_INPUT, pull == DUNEOS_GPIO_PULL_UP, pull == DUNEOS_GPIO_PULL_DOWN,
+    pad_park(gpio_num, true);
+    if (config_pin(gpio_num, GPIO_MODE_INPUT, pull == DUNEOS_GPIO_PULL_UP, pull == DUNEOS_GPIO_PULL_DOWN,
                    GPIO_INTR_DISABLE) != 0) {
         errno = EINVAL; return -1;
     }
