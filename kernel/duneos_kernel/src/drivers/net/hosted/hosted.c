@@ -218,7 +218,7 @@ static void go_down(int why)
     s.control_spoilt = false;
     drop_frames();
     if (was_up) {
-        klog_w(TAG, "companion lost: %d", why);
+        if (why) klog_w(TAG, "companion lost: %d", why);        /* 0: a reset we asked for */
         s.client->down();
     }
     /* last: who waited may ask again at once, and its client must know by then */

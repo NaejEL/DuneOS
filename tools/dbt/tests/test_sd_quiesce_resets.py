@@ -9,11 +9,12 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-DIRECT = re.compile(r"\b(esp_rom_software_reset_system|esp_restart_noos|duneos_hal_usb_core_reset|esp_deep_sleep_start)\b")
-# The panic path cannot wait; the HAL function is reached only through usb_restart(), which quiesces.
+DIRECT = re.compile(r"\b(esp_rom_software_reset_system|esp_restart_noos|duneos_hal_usb_core_reset|duneos_hal_usb_enter_download|esp_deep_sleep_start)\b")
+# The panic path cannot wait; the HAL functions are reached only from drv_usb.c, which quiesces.
 # Deep sleep ends in a reset that runs no shutdown handler: hal_sleep.c is reached only through
 # duneos_pm_suspend(), which quiesces right before duneos_hal_sleep_enter() (tested below).
 ALLOWED = {"kernel/duneos_kernel/src/supervisor.c", "arch/riscv32/hal/hal_usb.c",
+           "arch/xtensa_esp32s3/hal/hal_usb.c",
            "arch/xtensa_esp32s3/hal/hal_sleep.c"}
 PM = "kernel/duneos_kernel/src/power/pm.c"
 USB = "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
@@ -46,7 +47,7 @@ def _unquiesced(src: str) -> list[str]:
 
 def test_every_direct_reset_in_the_usb_driver_quiesces_the_card_first():
     src = _tracked(USB)[USB]
-    assert len(DIRECT.findall(src)) >= 4, "the scan no longer finds the resets"
+    assert set(DIRECT.findall(src)) == {"duneos_hal_usb_core_reset", "duneos_hal_usb_enter_download"}
     assert _unquiesced(src) == []
 
 

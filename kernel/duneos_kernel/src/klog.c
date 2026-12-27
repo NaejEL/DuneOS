@@ -91,6 +91,8 @@ void klog_capture_rom_output(void)
 
 /* ----- public API -------------------------------------------------------- */
 
+bool klog_launches;
+
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     char line[256];

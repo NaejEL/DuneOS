@@ -1478,7 +1478,7 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
 
         cJSON_Delete(root);
 
-        klog_i(TAG, "manifest: '%s' v%s arch='%s' (ABI>=%lu perms=0x%lx"
+        klog_launch(TAG, "manifest: '%s' v%s arch='%s' (ABI>=%lu perms=0x%lx"
                " stack=%lu heap=%lu wdt=%lu ms)",
                out->name, out->version, out->arch,
                (unsigned long)out->required_abi_version,
@@ -2154,7 +2154,7 @@ static void load_log_placement(const duneos_app_t *app, uint64_t t_start)
     size_t bytes = app->data_pool_size;
     const void *at = app->data_pool;
 #endif
-    klog_i(TAG, "exec: '%s' %zu B at 0x%08lx (" EXEC_PLACEMENT ") load %lu us",
+    klog_launch(TAG, "exec: '%s' %zu B at 0x%08lx (" EXEC_PLACEMENT ") load %lu us",
            app->manifest.name, bytes, (unsigned long)(uintptr_t)at,
            (unsigned long)(duneos_hal_monotonic_us() - t_start));
 }

@@ -328,3 +328,25 @@ lwIP's operating system layer is DuneOS's own: `drivers/net/lwip_sys_arch.c` and
 - lwIP embeds a semaphore in its structures and passes its address. The type is therefore the OSAL's caller-owned semaphore, and `osal.h` now says that its handle is its address.
 - The semaphore each task waits on in a socket call is `osal_task_sem()`, freed with the task. The WiFi driver uses the same one: a task is in one call or the other, and both wait without a limit for exactly one signal, so none is left behind.
 - The short protected sections are a critical section, where ESP-IDF's port takes a mutex: each socket call has several, and none of those that run waits or signals (the one that would wakes lwIP's own `select()`, which nothing calls).
+
+## Addendum — small reads without lwIP's core lock (2026-12)
+
+After each read lwIP sends its thread the number of bytes taken, to reopen the receive window. An app that reads 256 bytes at a time pays that crossing, about 116 us on the KinCony, at every read. Two ways out were measured or written.
+
+**`LWIP_TCPIP_CORE_LOCKING`, refused.** The caller takes a lock and does the work of lwIP's thread itself. Measured on the KinCony, WiFi joined, reads of 256 bytes:
+
+| | one `recv` | one download | four at once |
+| --- | --- | --- | --- |
+| lwIP's thread, protected sections on a mutex | 231 us | 197 KB/s | 458 KB/s |
+| core locking, protected sections on a mutex | 156 us | 224 KB/s | 601 KB/s |
+| lwIP's thread, protected sections critical (above) | 177 us | 219 KB/s | 625 KB/s |
+
+What it costs:
+
+- **A crash.** A fault inside lwIP on an app's task ends the app only, and the lock stays taken: the network is gone until a reboot. A stop cannot do that (each lwIP call is a kernel section, ADR 060), a fault or a stack overflow can.
+- **The stack.** The send path, down to the driver, runs on the stack of each app that uses the network, instead of lwIP's one.
+- **The priority.** An app of low priority that holds the lock holds up every connection while a busier one has the processor.
+
+**The count kept by the kernel, `drivers/net/lwip_window.c`.** lwIP takes notice only when a segment of the peer's size is free again, so eight of ten messages from small reads change nothing (one of three with a peer of 536-byte segments). The bytes are counted beside the socket, and lwIP's thread is told by the read that frees that much; it answers with what it has announced, which the count starts from again. Two rules keep the wire identical, the same segments with the same numbers and windows: the count is given to lwIP before it looks at an incoming segment (its input hook), and before a close or a shutdown, which would otherwise reset the connection. It costs 6 bytes per socket. lwIP's sources are not edited: three calls between two of its files are redirected by the linker.
+
+**A mailbox keeps one place for the end of a connection.** lwIP posts that message once. Behind a mailbox already full (six segments not read yet, small ones are enough) it is lost, and the reader waits for ever. ESP-IDF's copy of lwIP makes up for it by closing our half of the connection too, so the app can no longer answer a peer that closed only its own; upstream does nothing. `lwip_sys_arch.c` makes each queue one place longer than lwIP asks and gives that place to lwIP's error messages only. It costs 12 bytes per open socket: 4 for the place, and the size kept in each of the two mailboxes lwIP embeds. A listening socket has the place too and does not need it: the end of a connection that waits to be accepted goes to that connection's own mailbox, and a connection for which the accept mailbox has no room is reset, which its peer sees.

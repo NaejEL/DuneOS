@@ -243,6 +243,7 @@ def fake_steps(tmp_path, built, calls, active="some-board"):
     (build / "bootloader/bootloader.bin").write_bytes(b"\x01" * 0x100)
     (build / "partition_table/partition-table.bin").write_bytes(b"\x02" * 0x100)
     (build / "duneos.bin").write_bytes(b"\x03" * 0x1000)
+    (build / "duneos.elf").write_bytes(b"\x7fELF")
     cands = [candidate(tmp_path, "alpha"), candidate(tmp_path, "stale")]
 
     def step(name, value):
@@ -272,6 +273,11 @@ def test_a_release_run_packages_the_image_and_only_the_apps_built_this_run(tmp_p
     image = (out / "duneos-some-board-v1.7.3.bin").read_bytes()
     assert len(image) == 0x110000 + 0x400
     assert image[0x110000:] == b"\x04" * 0x400
+    assert (out / "duneos-some-board-v1.7.3.elf").read_bytes() == b"\x7fELF"
+    assert "duneos-some-board-v1.7.3.elf" in (out / "SHA256SUMS").read_text()
+    (tmp_path / "build" / "duneos.elf").rename(tmp_path / "build" / "gone.elf")
+    with pytest.raises(release.ReleaseError, match="duneos.elf"):
+        release.run_release(PROFILE, "v1.7.3", tmp_path / "out", steps, ABI, CHANGELOG)
     index = json.loads((out / "apps" / "index.json").read_text())
     assert [e["name"] for e in index["apps"]] == ["alpha"]
     assert json.loads((out / "manifest.json").read_text())["version"] == "1.7.3"

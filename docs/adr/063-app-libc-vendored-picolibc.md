@@ -1,4 +1,4 @@
-# ADR 063 — The app libc is a vendored, TLS-free PicoLibc; the kernel keeps the SDK's
+# ADR 063 — The libc is a vendored, TLS-free PicoLibc
 
 **Status:** Proposed · 2026-12-17 — accepted once the extended `test_posix_libc` board run passes on both boards (AC13).
 
@@ -44,3 +44,14 @@ The same problem repeats on every other ISA: RISC-V uses `R_RISCV_TPREL_*`, ARM 
 `localtime`, `localtime_r`, `mktime`, `timegm`, `strftime`, `tzset`, `asctime`, `asctime_r`, `ctime` and `ctime_r` join the policy; decision 7's deferral is lifted. The closure of these members needs `getenv` and the PicoLibc lock functions, both of which POSIX-04 gave libdune (`libdune_env.c`, `libdune_lock.c`: real recursive locks over the exported pthread mutex, so several threads of an app may call them). The zone is whatever `getenv("TZ")` returns: unset is UTC, a POSIX string is parsed by the libc, a set but empty `TZ` is the libc's own `EST5EDT`, and there is no zone database.
 
 The second link pass of `dbt build` (`link_pure_libc`) used to see only the libc and libgcc archives and the objects of pass 1, so a libc member naming `getenv` or `__retarget_lock_*` was resolved against the libc's own unbacked definitions (and refused). It now indexes `libdune.a` too, searched first: the libdune members a libc member needs are extracted and linked beside it, and a name libdune defines is never taken from the libc. `struct tm` joins `libc_layout.json`. No export is added and the ABI stays at 10.
+
+## Addendum — 2026-12-27: the ESP-IDF kernels too
+
+Decision 3 is reversed: leaving ESP-IDF needs a kernel whose C library is not the SDK's.
+
+- **One source, two configurations.** `applibc.py` builds `third_party/picolibc` a second time for the kernel, with the image's own compiler flags and the options ESP-IDF's toolchain had chosen: long long and positional arguments in every printf, locked streams, 128-byte buffers. Apps call the kernel's `snprintf` family, so its output must not move: `test_posix_libc` holds a list of formats, run by `dbt qemu`.
+- **A component named `esp_libc`** (`platform/esp_idf/esp_libc`) takes the place of ESP-IDF's. Its `project_include.cmake` puts our headers and archive first in the compiler's specs file, for every component. The hooks are ours: `errno`, allocator names, file calls, locks and atomics on the OSAL, the clock kept across deep sleep, `abort` and `assert`. The console streams `stdout` and `stderr` are one.
+- **Still from elsewhere:** ESP-IDF's `platform_include` headers, the chip's ROM functions (`memcpy`, `strlen`, `qsort` and others, at no cost in flash), the compiler's `libgcc`, its `libstdc++` while NVS is linked, and the bootloader's C library.
+- **Two of PicoLibc's CMake defaults are wrong for us**, and the kernel's configuration header corrects them: `__INIT_FINI_FUNCS` (`__libc_init_array` of 1.8.10 then runs no constructor, so no driver registers) and the missing `_XTENSA_HAVE_CONFIG_CORE_ISA_H` (the Xtensa assembly is then that of a core without register windows). After each build `dbt` reads the linked image and refuses one that would not run its constructors (`tools/dbt/ctorcheck.py`, the three architectures).
+- **Each chip's library is built for its own core**, the apps' and the kernel's. All Xtensa chips share one toolchain, whose version line and linker do not tell them apart, so the cache key holds the compiler's predefined macros. `dbt` refuses another core's library when it builds one and after each ESP-IDF kernel build (`tools/dbt/isacheck.py`). It reads the library's members, not the linked image, where data between functions disassembles as instructions. On Xtensa it knows only SALT and SALTU, on a core older than the LX7: the ESP32-S3's vector instructions are not checked. On RISC-V and Arm it compares the architecture tag with that of the image's own flags. On RISC-V it also refuses Espressif's loop and vector instructions (`esp.*`): their registers are saved per task, never in an interrupt.
+- `errno` is the one thread variable of a task, 4 bytes where there were 16.

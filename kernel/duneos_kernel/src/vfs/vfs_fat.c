@@ -473,7 +473,7 @@ static struct dirent *fat_readdir(void *ctx, void *dir)
 
     memset(&d->ent, 0, sizeof(d->ent));
     d->ent.d_type = (d->info.fattrib & AM_DIR) ? DT_DIR : DT_REG;
-    strncpy(d->ent.d_name, d->info.fname, sizeof(d->ent.d_name) - 1);
+    memcpy(d->ent.d_name, d->info.fname, strnlen(d->info.fname, sizeof(d->ent.d_name) - 1));
     return &d->ent;
 }
 

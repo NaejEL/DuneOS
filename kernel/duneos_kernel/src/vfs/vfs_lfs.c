@@ -516,7 +516,7 @@ static struct dirent *fs_readdir(void *ctx, void *dir)
 
     memset(&d->ent, 0, sizeof(d->ent));
     d->ent.d_type = info.type == LFS_TYPE_REG ? DT_REG : DT_DIR;
-    strncpy(d->ent.d_name, info.name, sizeof(d->ent.d_name) - 1);
+    memcpy(d->ent.d_name, info.name, strnlen(info.name, sizeof(d->ent.d_name) - 1));
     return &d->ent;
 }
 

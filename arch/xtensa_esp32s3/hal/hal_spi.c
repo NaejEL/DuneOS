@@ -202,7 +202,7 @@ static void miso_route(const duneos_hal_spi_t *h)
     if (h->iomux)
         ll_pad_iomux_in(h->miso, sig->func, sig->spiq_in);
     else
-        gpio_matrix_input((gpio_num_t)h->miso, sig->spiq_in, false);
+        ll_pad_signal_in(h->miso, sig->spiq_in);
 }
 
 static void outputs_route(const duneos_hal_spi_t *h)
@@ -224,7 +224,7 @@ static void outputs_route(const duneos_hal_spi_t *h)
 
 static void pads_release(const duneos_hal_spi_t *h)
 {
-    gpio_matrix_input(GPIO_MATRIX_CONST_ONE_INPUT, spi_periph_signal[h->host].spiq_in, false);
+    ll_pad_matrix_in(GPIO_MATRIX_CONST_ONE_INPUT, spi_periph_signal[h->host].spiq_in);
     if (h->clk >= 0)  duneos_hal_gpio_release(h->clk, DUNEOS_GPIO_PULL_NONE);
     if (h->mosi >= 0) duneos_hal_gpio_release(h->mosi, DUNEOS_GPIO_PULL_NONE);
     if (h->miso >= 0) duneos_hal_gpio_release(h->miso, DUNEOS_GPIO_PULL_NONE);
