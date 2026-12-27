@@ -80,6 +80,7 @@ change ([release process](docs/dev/release.md)).
 
 ### Fixed
 
+- A command no longer fails with status 126 when `/tmp` and `/run` hold about a dozen files: they take more than 16, and a running command holds none.
 - A board asked for its WiFi state every few seconds, by `wpa_cli status` or an app, joins its network all the same.
 - Joining a WiFi network ends at once when the access point stops in the middle of it, not after 30 seconds.
 - An I2C device that does not answer holds the bus for a few milliseconds, not 50.

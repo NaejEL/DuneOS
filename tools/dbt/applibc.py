@@ -175,8 +175,8 @@ def _compiler_id(cc: Path) -> str:
 
 def _run(cmd: list, log: Path):
     done = subprocess.run(cmd, capture_output=True, text=True)
-    log.write_text((log.read_text() if log.exists() else "")
-                   + f"$ {' '.join(cmd)}\n{done.stdout}{done.stderr}")
+    with log.open("a") as out:
+        out.write(f"$ {' '.join(cmd)}\n{done.stdout}{done.stderr}")
     if done.returncode != 0:
         raise AppLibcError(f"`{' '.join(cmd[:2])}` failed (log: {log})\n"
                            + "\n".join((done.stdout + done.stderr)
