@@ -11,6 +11,18 @@ steps:
   - kind: run
     command: cd /sd/duneos-test
     status: 0
+  # Both sides of the comparisons below, once: a board without sha256sum would compare two empty texts.
+  - kind: run
+    command: cat /sd/duneos-test/sum.txt
+    status: 0
+    expect:
+      - '^[0-9a-f]{64}  big\.bin'
+  - kind: run
+    command: sha256sum big.bin
+    status: 0
+    timeout: 120
+    expect:
+      - '^[0-9a-f]{64}  big\.bin'
   - kind: run
     command: test "$(sha256sum big.bin)" = "$(cat /sd/duneos-test/sum.txt)"
     status: 0

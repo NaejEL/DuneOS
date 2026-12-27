@@ -33,7 +33,7 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 
 | Class | What | Policy |
 | --- | --- | --- |
-| **A — portable pure-C stack** | cJSON, LittleFS, app PicoLibc; later upstream lwIP, mbedTLS/TF-PSA-Crypto, NimBLE host, LoRaMac-node | Pinned upstream submodule under `third_party/<name>`, **unpatched**. DuneOS's port layer lives outside the submodule. |
+| **A — portable pure-C stack** | cJSON, LittleFS, FatFs, app PicoLibc; later upstream lwIP, mbedTLS/TF-PSA-Crypto, NimBLE host, LoRaMac-node | Pinned upstream submodule under `third_party/<name>`, **unpatched**. DuneOS's port layer lives outside the submodule. FatFs has no repository: a tracked copy, its digests in its README and checked by `dbt deps --check`. |
 | **A' — adopted copy** | nanosvg | Allowed only where the change *is* the point (freestanding, no malloc). README with upstream commit and `ALTERED`. Never for a network or crypto stack: security fixes must flow from upstream. |
 | **B — vendor binary** | ESP WiFi/PHY/coex blobs (and their SDK-source companion wpa_supplicant), BT controller, CYW43 firmware, STM32WB copro, nRF SoftDevice | Linked unmodified at the version the SoC SDK pins. **DuneOS implements the blob's OS adapter itself, on the OSAL and the arch HAL, under `arch/`.** |
 | **C — RTOS kernel** | ESP-IDF FreeRTOS, upstream FreeRTOS-Kernel, others | Chosen per port, behind the OSAL ([ADR 050](050-osal-boundary.md)). |

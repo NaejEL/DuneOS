@@ -19,7 +19,8 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | File | Responsibility |
 | --- | --- |
 | `kernel/duneos_boot/duneos_boot.c` | `duneos_boot_run()` — the boot sequence (VFS → loader → supervisor → launch). SDK-neutral: it names no SDK header and reaches the platform only through `duneos/platform.h`. Not a component of its own; the SDK's entry component compiles it in place. |
-| `platform/esp_idf/duneos_entry/` | The ESP-IDF entry component: `app_main()` calls `duneos_boot_run()` and returns; `platform.c` answers the four platform hooks (console, reset cause, boot-stack size, console backend); `vfs_esp.c` is the console passthrough to ESP-IDF's own devices. |
+| `platform/esp_idf/duneos_entry/` | The ESP-IDF entry component: `app_main()` calls `duneos_boot_run()` and returns; `platform.c` answers the four platform hooks (console, reset cause, boot-stack size, console backend); `console_dev.c` is the board's console as files, on `hal_uart.h` and `hal_usj.h`, and opens fds 0, 1 and 2. |
+| `platform/esp_idf/log/` | The component `log` in ESP-IDF's place: `ESP_LOGx()` of its libraries reaches the console through the log's sink, and an error or a warning the `dmesg` ring as well. |
 | `init.c` | Parses `/init.yaml` (+ `/sd/init.yaml`), de-duplicates services by name, launches them honouring `restart:` and `after:`. Reads the recovery pin for safe boot. |
 | `supervisor.c` | Owns running apps: slots, FreeRTOS tasks, mailboxes, per-app heap pools, the software WDT, and the crash-recovery handlers. Receives the loader ops struct. |
 | `task.c` | Kernel task create/delete/delay API on top of the OSAL (`osal_task_*`). Kept separate so apps never see an RTOS header. |
@@ -27,7 +28,7 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
 | `vfs_tmp.c` | RAM-backed tmpfs at `/tmp` and `/run`. 16 files and directories, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
-| `klog.c` | Ring logger behind `/dev/kmsg` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
+| `klog.c` | Ring logger behind `/dev/kmsg` (in memory a warm reset keeps: 7680 B on the ESP32 and ESP32-S3, 16 KiB on the ESP32-P4), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
 | `duneos_loader/src/loader.c` | Full ET_REL loader: parse, relocate, resolve against `symbols.c`, run (spawned or captured). Registers its ops with the supervisor at init. |
@@ -377,7 +378,8 @@ window, so a bad `init.yaml` cannot loop forever and lock the user out.
 
 `klog.c` is a circular buffer: 7680 B in RTC SLOW memory (`RTC_NOINIT_ATTR`) on
 the ESP32-S3 and the plain ESP32, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for
-those two targets); 16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
+them); 16 KiB in the 32 KiB of low-power memory of the ESP32-P4, behind the same option; in DRAM on
+other chips. RTC SLOW is 8 KiB and also holds the liveness and
 TWDT records, so the ring plus its 28 B header leave about 290 B free
 (`rtc_slow_seg` in the link map; the link fails if it does not fit). The ring
 left DRAM `.bss`, so the heap starts 16 KiB lower.
@@ -421,14 +423,26 @@ Two deliberate asymmetries:
 - **`DEBUG` is kept out of the ring** (it still reaches the live console) — the
   loader emits ~180 relocation lines per app load, which would otherwise evict
   the boot sequence from the ring.
-- **Only `ERROR` is forwarded to `ESP_LOGx`**; info and warnings live in the
+- **Only `ERROR` is forwarded to the console**; info and warnings live in the
   ring only.
+
+ESP-IDF's libraries log through `ESP_LOGx()`, which `platform/esp_idf/log` answers. Every line goes
+to the console, as ESP-IDF formats it; an error or a warning goes into the ring too, as
+`[W][tag] text`. Its info lines do not: WiFi alone would push the kernel's own boot out of a ring
+this small. What ESP-IDF prints during its start-up, before `app_main`, is in the ring, ahead of
+the kernel's first line: it is the first to leave when the ring is full.
 
 The `esp_rom_printf` capture (`klog_capture_rom_output()`, installed first in
 `app_main`) uses a **lock-free** `rom_putc` on purpose: it runs in exception
 context where taking the spinlock could deadlock, and a torn byte in a panic
 message beats a hung panic handler. With the ring in RTC memory the captured
 panic output survives the reboot the panic causes.
+
+A kernel panic leaves `[KERN]` lines there: the cause, the address, the task, and the calls that led
+to it. An Xtensa chip has a chain of frames to follow. A RISC-V chip has none, so
+`arch/riscv32/hal/panic_keep.c` lists every code address found at the top of the stack: the callers
+are among them, and so are leftovers of earlier calls. Read them with `addr2line` on the `duneos.elf`
+of that image.
 
 ## tmpfs and devfs
 
@@ -455,12 +469,21 @@ panic output survives the reboot the panic causes.
   [Adding a driver](adding-a-driver.md).
 
 Both are native backends of `duneos_vfs` (ADR 062), like the root, `/data`, `/sd`
-and sockets, and consume no `esp_vfs` table slot. Only ESP-IDF's own registrations
-use one (nullfs, `/dev/console` and one console device), which is what
-`CONFIG_VFS_MAX_COUNT` is sized for; a new `esp_vfs_register*` call is refused by
-a test. The ESP-IDF console devices
-(`/dev/console`, `/dev/uart`, `/dev/usbserjtag`, `/dev/secondary`, `/dev/cdcacm`)
-are mounted as whole-path passthroughs below `/dev`, so devfs never shadows them.
+and sockets. ESP-IDF's own virtual file system is off (`CONFIG_VFS_SUPPORT_IO=n`), and a
+call to it is refused by a test. The console files (`/dev/console`, `/dev/uart/<n>`,
+`/dev/usbserjtag`, `/dev/secondary`) are one more backend, given by the platform
+(`console_dev.c`) and mounted below `/dev` with their whole path, so devfs never shadows
+them. What each is depends on the `console:` of the board:
+
+| `console:` | `/dev/console` writes to | reads from | also there |
+| --- | --- | --- | --- |
+| `uart` | the UART | the UART | `/dev/uart/<n>` |
+| `usb_jtag` | the USB Serial/JTAG port | that port | `/dev/usbserjtag` |
+| `none` | the USB Serial/JTAG port where the chip has one, or nothing | an end of file | `/dev/secondary` |
+
+Before a port is open the text goes out a character at a time and nothing is read. The FAT
+volume is FatFs R0.16 from `third_party/fatfs`; what it asks of the system is in
+`src/vfs/fat/fat_port.c`, and its options in `ffconf.h` beside it.
 
 ## Screen idle policy
 

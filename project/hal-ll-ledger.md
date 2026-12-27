@@ -863,6 +863,55 @@ What does not leave room today:
 
 TinyUSB's own classes, the OS layer (`tusb_osal.h`) and the P4's cache handling need no change.
 
+### USB-Serial/JTAG: what the port can do, what ESP-IDF offered, what ours does
+
+Only the Guition's USB mode B opens the port today. Its image is 1049760 B at 93323b1d and 1041008 B at f10e976b, its static RAM 64 B larger; the 256-byte ring is taken from the heap at the open.
+
+| Function | ESP-IDF 6.1.1 | Ours (`duneos/hal_usj.h`) | Missing, and room for it |
+| --- | --- | --- | --- |
+| Bytes both ways | two rings, sizes chosen by the caller | a receive ring of 256 B, the write fills the FIFO itself | a transmit ring, so that a writer does not wait: 60 lines |
+| The PC sends faster than the shell reads | the bytes are dropped | the PC waits | none |
+| No PC reads | every write waits its timeout | 50 ms once, then no wait until it reads again | none |
+| Is a PC there | `usb_serial_jtag_is_connected()`, from the frame interrupt | no | 15 lines, one function more |
+| Wait until everything is sent | yes | no | 15 lines, one function more |
+| Blocking read, `select()` | yes | `duneos_hal_usj_readable()`, polled by the terminal | a wake-up from the interrupt: 30 lines |
+| Close, memory given back | uninstall | no, open until the restart | 20 lines |
+| Kept alive in light sleep | a lock, where the chip can | no | 20 lines, with the wake locks |
+| JTAG, the reset by DTR and RTS | hardware | hardware | none |
+| `/dev/console` and its registration | yes | still ESP-IDF's files, their reads and writes served by ours | leaves with `esp_vfs` |
+
+## Console, log and FAT: what ESP-IDF's components offered, what ours do (2026-12-27)
+
+Commit 85071863 against b8908a86, from the ELFs. `libfatfs`, `libvfs`, `libesp_stdio`, `libesp_driver_uart`, `libesp_driver_usb_serial_jtag` and `libesp_ringbuf` give no section to any of the four images.
+
+| Board | Image before / after | Start of the heap | IRAM code before / after |
+| --- | --- | --- | --- |
+| CardPuter | 1136416 / 1123600 | 1056 B lower | 55607 / 55051 |
+| T-Embed | 1171872 / 1158928 | 1040 B lower | 63675 / 63151 |
+| Guition | 1039216 / 1019856 | 1104 B lower | 64420 / 63780 |
+| KinCony A16 (no SD card) | 1056480 / 1042096 | 848 B lower | 55899 / 55435 |
+
+Sizes in the table below are estimates in lines of C, tests apart.
+
+| Function | ESP-IDF 6.1.1 | Ours | Missing, and room for it |
+| --- | --- | --- | --- |
+| Console on a UART, on USB Serial/JTAG, or none | yes | yes | none |
+| The same text on two ports at once | up to 10 "sinks" | the console, and the USB port beside it | none wanted |
+| Console on the ROM's USB port (`usb_cdc`) | yes, but not beside TinyUSB | no, refused at compile time | no board uses it |
+| `poll()` on the console mixed with sockets and devices | `select()` over everything | `select()` on the console alone, as before | a `poll` member and a wake-up from the two ports: 60 lines |
+| Terminal settings (`tcsetattr`) on the console | an option, off | through the terminal of the shell on it | none |
+| Console over JTAG (semihosting) | yes | no | not wanted |
+| Log levels, by tag | any number of tags, a cache and a list on the heap | the default level and 4 tags, no heap | a larger table |
+| Log while two tasks write | the second waits for a mutex, 10 ms at most, then the line is lost | the second writes a line of 47 characters | none |
+| Colours, wall-clock times, binary log | options, off | no | not wanted |
+| Errors and warnings of ESP-IDF in `dmesg` | no | yes | info lines: only those of the start |
+| FAT12, FAT16, FAT32, long names | yes | yes | none |
+| exFAT (cards over 32 GB as sold) | an option, off | no | `FF_FS_EXFAT 1`: a few KB of flash. Cards over 32 GB do not mount without it, unless reformatted |
+| Names in UTF-8 | an option, off: code page 437 | code page 437 | `FF_LFN_UNICODE 2`; names with accents already on a card change |
+| Fast seek, volume label, `ftruncate` | options, or offered by its `vfs_fat.c` | no | `ftruncate`: 15 lines; the others are options of FatFs |
+| Sectors of 4096 bytes, wear levelling on flash | yes | no | not wanted: internal flash is LittleFS |
+| Trim: telling the card which sectors are free | yes, on SDMMC | no | needs an erase in `duneos_sd_medium_t`: 40 lines |
+
 ## Ethernet: figures of the build (2026-12-26, KinCony A16)
 
 | Build | image, bytes | `.flash.text` + `.rodata` | `.dram0.data` + `.bss` | `.iram0.text` |

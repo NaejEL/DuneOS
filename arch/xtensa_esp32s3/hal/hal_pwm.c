@@ -157,6 +157,7 @@ int duneos_hal_pwm_init(int gpio_num, uint32_t freq_hz, uint32_t *max_duty)
     duty_start(dev);
     ledc_ll_bind_channel_timer(dev, PWM_SPEED_MODE, PWM_CHANNEL, PWM_TIMER);
     ledc_ll_ls_channel_update(dev, PWM_SPEED_MODE, PWM_CHANNEL);
+    ll_gpio_release(gpio_num);   /* the panel driver may have lit this pad already, as a plain output */
     ll_gpio_route_out(gpio_num,
                       ledc_periph_signal[0].speed_mode[PWM_SPEED_MODE].sig_out_idx[PWM_CHANNEL]);
 

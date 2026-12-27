@@ -20,8 +20,7 @@ API_C = "kernel/duneos_kernel/src/api.c"
 KERNEL_CMAKE = "kernel/duneos_kernel/CMakeLists.txt"
 POSIX_C = "kernel/duneos_kernel/src/vfs/vfs_posix.c"
 CONSOLE_POINTS_C = "kernel/duneos_kernel/src/vfs/vfs_console.c"
-CONSOLE_C = "platform/esp_idf/duneos_entry/vfs_esp.c"
-CONSOLE_H = "platform/esp_idf/duneos_entry/vfs_esp.h"
+CONSOLE_C = "platform/esp_idf/duneos_entry/console_dev.c"
 
 # AC7: the exported rows that used to name a libc function.
 FD_AND_PATH_EXPORTS = ["lseek", "fstat", "fcntl", "ioctl", "readdir", "mkdir",
@@ -109,15 +108,6 @@ def test_every_libc_entry_point_is_wrapped_and_defined():
             f"vfs_posix.c defines no __wrap_{sym}"
 
 
-def test_the_passthrough_reaches_esp_vfs_only_through_real_names():
-    esp = _text(CONSOLE_C) + _text(CONSOLE_H)
-    assert "esp_vfs.h" not in esp
-    for sym in WRAPPED:
-        if sym == "poll":
-            continue
-        assert re.search(r"__real_%s\b" % re.escape(sym), esp), f"no __real_{sym}"
-
-
 # ---- S2 (AC12): devfs and tmpfs are native backends ---------------------------
 
 NATIVE_BACKENDS = ["kernel/duneos_kernel/src/vfs_dev.c",
@@ -145,15 +135,15 @@ def test_the_native_backends_wait_through_poll_not_start_select():
 
 
 def test_the_console_devices_stay_reachable_below_dev():
-    """devfs at /dev would swallow ESP-IDF's console paths (longest prefix)."""
+    """devfs at /dev would swallow the console's paths (longest prefix)."""
     points = _text(CONSOLE_POINTS_C)
-    for point in ["/dev/console", "/dev/uart", "/dev/usbserjtag",
-                  "/dev/secondary", "/dev/cdcacm"]:
-        assert f'"{point}"' in points, f"{point} is not mounted on the passthrough"
+    for point in ["/dev/console", "/dev/uart", "/dev/usbserjtag", "/dev/secondary"]:
+        assert f'"{point}"' in points, f"{point} is not mounted"
     assert "duneos_vfs_mount_console(" in _text(POSIX_C)
     esp = _text(CONSOLE_C)
     assert re.search(r"s_console_backend\s*=\s*\{[^}]*\.whole_path\s*=\s*true",
                      esp, re.S)
+    assert "__real_" not in esp
 
 
 def test_the_supervisor_uses_the_native_wake_and_reap():

@@ -22,7 +22,7 @@
 
 #include "tusb.h"
 #include "duneos/hal_time.h"
-#include "esp_log.h"
+#include "duneos/sys_backend.h"
 #include "drv_usb_cdc_sync.h"
 
 #include <stdarg.h>
@@ -43,7 +43,7 @@ static const char *TAG = "duneos/usb_cdc";
 #define CDC_BOOT_BAUD       115200u
 
 /* -------------------------------------------------------------------------
- * TX — single mutex shared by cdc_write and s_cdc_log_vprintf.
+ * TX — single mutex shared by cdc_write and cdc_log.
  * ---------------------------------------------------------------------- */
 
 
@@ -263,19 +263,14 @@ static ssize_t cdc_write(duneos_devfd_t *fd, const void *src, size_t size)
  * klog → CDC redirect
  * ---------------------------------------------------------------------- */
 
-static int s_cdc_log_vprintf(const char *fmt, va_list ap)
+static void cdc_log(const char *text, size_t n)
 {
-    char buf[256];
-    int n = vsnprintf(buf, sizeof(buf), fmt, ap);
-    int len = (n > 0 && n < (int)sizeof(buf)) ? n : (int)sizeof(buf) - 1;
-    if (!cdc_sync_ready()) return n;
-    duneos_cdc_tx_log(&s_tx_ops, NULL, buf, (size_t)len);
-    return n;
+    if (cdc_sync_ready()) duneos_cdc_tx_log(&s_tx_ops, NULL, text, n);
 }
 
 void drv_usb_cdc_attach_log(void)
 {
-    esp_log_set_vprintf(s_cdc_log_vprintf);
+    duneos_sys_log_sink(cdc_log);
 }
 
 /* -------------------------------------------------------------------------

@@ -2757,8 +2757,6 @@ def generate_sdkconfig_board(board: dict) -> str:
             lines += ["CONFIG_SPIRAM_MODE_QUAD=y"]
         if board.get("psram_app_exec") is True:
             lines += ["CONFIG_DUNEOS_PSRAM_APP_EXEC=y"]
-        lines += ["# Keeps FatFs buffers in PSRAM (see sdkconfig.defaults)",
-                  "CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=y"]
     else:
         lines += ["# PSRAM", "CONFIG_SPIRAM=n"]
     lines.append("")
@@ -2773,13 +2771,14 @@ def generate_sdkconfig_board(board: dict) -> str:
     # ---- Console ----
     # "console" controls the ESP-IDF early-boot serial console (CONFIG_ESP_CONSOLE_*).
     # It is NOT the same as log output: DuneOS always redirects ESP_LOG* to whatever
-    # output device makes sense for the board (USB CDC, UART, …) at runtime via
-    # esp_log_set_vprintf — independently of this setting.
+    # output device makes sense for the board (USB CDC, UART, …) at runtime,
+    # independently of this setting.
     #
     # Supported values:  uart | usb_jtag | usb_cdc | none
     #   uart     → CONFIG_ESP_CONSOLE_UART_DEFAULT  (UART0, GPIO43/44 on ESP32-S3)
     #   usb_jtag → CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-    #   usb_cdc  → CONFIG_ESP_CONSOLE_USB_CDC  (conflicts with TinyUSB — avoid)
+    #   usb_cdc  → CONFIG_ESP_CONSOLE_USB_CDC  (the ROM's own USB port; console_dev.h has no
+    #              such port, so the kernel does not build with it)
     #   none     → CONFIG_ESP_CONSOLE_NONE     (recommended when usb.mode=otg so
     #              that UART0 stays free for application use)
     #

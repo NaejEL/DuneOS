@@ -1,7 +1,7 @@
 #include "duneos/vfs_console.h"
 
 static const char *const s_console_points[] = {
-    "/dev/console", "/dev/uart", "/dev/usbserjtag", "/dev/secondary", "/dev/cdcacm",
+    "/dev/console", "/dev/uart", "/dev/usbserjtag", "/dev/secondary",
 };
 
 int duneos_vfs_mount_console(duneos_vfs_mounts_t *t, const duneos_vfs_backend_t *backend)

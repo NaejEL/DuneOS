@@ -15,6 +15,9 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 MAX_TRACKED_BYTES = 256 * 1024
+# FatFs's tables of every code page, in its author's one file: an unmodified copy of an upstream with
+# no repository (third_party/fatfs/README.md), so it is neither cut down nor a submodule.
+LARGE_FILES = {"third_party/fatfs/ffunicode.c": 2 * 1024 * 1024}
 
 # The four pre-PR gates, as CONTRIBUTING.md spells them.
 PRE_PR_COMMANDS = (
@@ -258,7 +261,9 @@ def test_no_tracked_file_exceeds_the_size_bound(index):
         input=query.encode(), capture_output=True, check=True)
     sizes = dict(zip(blobs, (int(n) for n in proc.stdout.split())))
 
-    oversized = {path: size for path, size in sizes.items() if size > MAX_TRACKED_BYTES}
+    assert set(LARGE_FILES) <= set(sizes)
+    oversized = {path: size for path, size in sizes.items()
+                 if size > LARGE_FILES.get(path, MAX_TRACKED_BYTES)}
     assert not oversized, (
         "tracked files above %d bytes: %s" % (
             MAX_TRACKED_BYTES,

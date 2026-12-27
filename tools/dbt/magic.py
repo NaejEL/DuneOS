@@ -501,6 +501,18 @@ WAIVERS = (
         "which the lexicon carries for the UART pins.",
     ),
     Waiver(
+        "arch/xtensa_esp32s3/hal/hal_usj.c",
+        "RX_RING", "256",
+        "False positive: the receive ring of the USB-Serial/JTAG port, a RAM capacity "
+        "matched through the RX segment; no generator emits a ring length.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_usj.c",
+        "HOST_GONE_MS", "50",
+        "False positive: how long a write waits for the PC to read. HOST is the USB "
+        "host here, not an SPI controller, and the time is the driver's policy.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
         "CFG_TUD_CDC_RX_BUFSIZE", "64",
         "False positive: TinyUSB's name for the CDC class's receive FIFO, one full-speed "
@@ -576,7 +588,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 44
+WAIVER_COUNT = 46
 
 
 @dataclass(frozen=True)

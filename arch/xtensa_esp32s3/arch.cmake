@@ -29,6 +29,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi HAL (the portable driver calls only hal_wifi.h)
+    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usj.c"  # the USB Serial/JTAG port; stubs on the plain ESP32
 )
 
 # What runs under hal_wifi.c (wifi_backend.h): DuneOS's adapter on the S3, ESP-IDF's esp_wifi wrapper on
@@ -409,6 +410,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hw_support      # hal/hal_logic.c:16 — esp_cpu cycle counter + esp_clk_cpu_freq; hal/hal_sleep.c — esp_sleep.h
     esp_hal_uart        # hal/hal_uart.c:24 (hal/uart_ll.h, hal/uart_periph.h)
     esp_hal_gpio        # hal/hal_gpio.c:34 (hal/gpio_ll.h); hal/hal_sleep.c:18 (hal/rtc_io_ll.h)
+    esp_driver_gpio     # hal/ll_idf.h:32 (esp_private/gpio.h)
     esp_hal_i2c         # hal/hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_hal_usb         # hal/hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
@@ -444,12 +446,6 @@ endif()
 # hal_uart.c is written on hal/uart_ll.h (esp_hal_uart); the UART driver is only the comparison backend.
 if(_hal_uart_idf)
     list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_uart)  # hal/hal_uart_idf.c:10
-endif()
-
-# hal_gpio.c is written on hal/gpio_ll.h (esp_hal_gpio); the GPIO driver is only the comparison backend.
-# The measurement build's GPIO latency probe (src/diag/measure.c:38) sets its pad with the driver as well.
-if(_hal_gpio_idf OR (NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0"))
-    list(APPEND DUNEOS_KERNEL_REQUIRES esp_driver_gpio)  # hal/hal_gpio_idf.c:9
 endif()
 
 # hal_i2c.c is written on hal/i2c_ll.h (esp_hal_i2c); the I2C driver is only the comparison backend.
