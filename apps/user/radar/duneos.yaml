@@ -1,6 +1,6 @@
 name: radar
 version: "0.1.0"
-required_abi_version: 1
+required_abi_version: 23
 icon: radar
 permissions: 871          # GPIO | UART | SPI | FS_READ | FS_WRITE | INPUT | FB
 # Spawned mode is mandatory: the UART reader runs in its own pthread (forbidden

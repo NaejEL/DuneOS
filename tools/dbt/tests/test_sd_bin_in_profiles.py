@@ -1,7 +1,7 @@
-"""SDTOOL-01: `sd` ships in every image of a board with an SD slot.
+"""The SD card's commands ship in every image of a board with an SD slot.
 
 /init.yaml.safe shares the flash /bin with the normal boot (flashimg.py), so
-listing `sd` in `apps_flash` is what puts it in the recovery shell's reach too.
+listing them in `apps_flash` is what puts them in the recovery shell's reach too.
 A profile with an empty `apps_flash` (the devkit bring-up profiles) is left alone.
 Reads profiles/*/profile.yaml and boards/*/board.yaml from the git index (LEG-38).
 """
@@ -20,6 +20,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import board_facts  # noqa: E402
 
+SD_COMMANDS = ("lsblk", "mount", "umount", "mkfs.vfat")
 MUST_NAME = ("cardputer-recovery", "t-embed-recovery")
 
 
@@ -52,12 +53,12 @@ def _missing_sd(profiles):
         apps = prof.get("apps_flash") or []
         if not apps or not board_facts.has_sd(_board(prof["board"])):
             continue
-        if "sd" not in apps:
+        if not set(SD_COMMANDS) <= set(apps):
             missing.append(name)
     return missing
 
 
-def test_every_sd_profile_lists_sd():
+def test_every_sd_profile_lists_them():
     assert _missing_sd(_profiles()) == []
 
 
@@ -67,7 +68,7 @@ def test_the_recovery_profiles_are_covered():
         assert name in profiles, name
         assert profiles[name]["apps_flash"], name
         assert board_facts.has_sd(_board(profiles[name]["board"])), name
-        assert "sd" in profiles[name]["apps_flash"], name
+        assert set(SD_COMMANDS) <= set(profiles[name]["apps_flash"]), name
 
 
 def test_the_guard_is_not_vacuous():
@@ -77,21 +78,22 @@ def test_the_guard_is_not_vacuous():
     assert len(covered) >= 9, covered
 
 
-def test_the_guard_goes_red_without_sd():
+def test_the_guard_goes_red_without_one_of_them():
     profiles = _profiles()
     victim = profiles["cardputer-recovery"]
-    victim["apps_flash"] = [a for a in victim["apps_flash"] if a != "sd"]
+    victim["apps_flash"] = [a for a in victim["apps_flash"] if a != "umount"]
     assert _missing_sd(profiles) == ["cardputer-recovery"]
 
 
 def test_the_devkits_and_the_slotless_board_are_left_alone():
     profiles = _profiles()
-    assert "sd" not in (profiles["kincony-a16-default"].get("apps_flash") or [])
+    assert "umount" not in (profiles["kincony-a16-default"].get("apps_flash") or [])
     assert not board_facts.has_sd(_board(profiles["kincony-a16-default"]["board"]))
     assert _missing_sd(profiles) == []
 
 
 @pytest.mark.parametrize("name", MUST_NAME)
-def test_the_recovery_image_carries_the_command(name):
-    assert (REPO_ROOT / "apps/system/bin/sd/duneos.yaml").is_file()
-    assert "sd" in _profiles()[name]["apps_flash"]
+def test_the_recovery_image_carries_the_commands(name):
+    for cmd in SD_COMMANDS:
+        assert (REPO_ROOT / f"apps/system/bin/{cmd}/duneos.yaml").is_file()
+        assert cmd in _profiles()[name]["apps_flash"]

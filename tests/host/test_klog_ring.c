@@ -308,6 +308,77 @@ static void test_rate_window_survives_clock_wrap(void)
     CHECK(klog_rate_admit(&r, t + KLOG_RATE_WINDOW_MS, &dropped));
 }
 
+/* The previous boot's console text, read in pieces of `n`. */
+static const char *prev_text(const klog_ring_t *r, size_t n)
+{
+    static char out[1024];
+    size_t   len = 0;
+    uint32_t at  = 0;
+    char     piece[256];
+    size_t   got;
+    while ((got = klog_ring_prev_piece(r, &at, piece, n)) > 0 && len + got < sizeof(out)) {
+        memcpy(out + len, piece, got);
+        len += got;
+    }
+    out[len] = '\0';
+    return out;
+}
+
+static void test_the_previous_boot_and_only_it(void)
+{
+    static struct {
+        klog_ring_hdr_t hdr;
+        char            data[400];
+    } s;
+    klog_ring_t r = { &s.hdr, s.data, sizeof(s.data) };
+    size_t start, end;
+
+    CHECK(!klog_ring_attach(&r));
+    CHECK(!klog_ring_prev(&r, &start, &end));
+    CHECK_STR(prev_text(&r, 64), "");
+    put_str(&r, "[I]12[a] first boot\n");
+
+    CHECK(klog_ring_attach(&r));
+    CHECK_STR(prev_text(&r, 64), "[    0.012000] a: first boot\n");
+    put_str(&r, "[W]61002[duneos/vfs] SD ejected\nGuru Meditation\n\n[E]70[x] cut sho");
+
+    CHECK(klog_ring_attach(&r));
+    static const char *const want = "[   61.002000] duneos/vfs: SD ejected\n"
+                                    "[   61.002000] Guru Meditation\n[   61.002000] \n"
+                                    "[    0.070000] x: cut sho\n";
+    CHECK_STR(prev_text(&r, 64), want);
+    CHECK_STR(prev_text(&r, 128), want);
+
+    /* This boot's lines push the previous one's out, whole lines at a time, then all. */
+    size_t before = strlen(prev_text(&r, 64));
+    for (int i = 0; i < 40; i++) {
+        put_str(&r, "[I]1[k] twenty bytes\n");
+        const char *t = prev_text(&r, 64);
+        CHECK(strlen(t) <= before && (t[0] == '\0' || t[0] == '['));
+        CHECK(strcmp(want + strlen(want) - strlen(t), t) == 0 || strstr(t, "0.000000] ") != NULL);
+        before = strlen(t);
+    }
+    CHECK_INT(before, 0);
+    CHECK(!klog_ring_prev(&r, &start, &end));
+}
+
+static void test_head_parse(void)
+{
+    static const struct { const char *line; int timed; unsigned ms; int tag_len; int text; } c[] = {
+        { "[I]5[t] x", 1, 5, 1, 8 },   { "[E]123456[duneos/vfs] y", 1, 123456, 10, 22 },
+        { "[I][t] x", 0, 0, 0, 0 },    { "[I]5[t]x", 0, 0, 0, 0 }, { "[I]5", 0, 0, 0, 0 },
+        { "", 0, 0, 0, 0 },            { "Backtrace: 0x4", 0, 0, 0, 0 },
+    };
+    for (unsigned i = 0; i < sizeof(c) / sizeof(c[0]); i++) {
+        klog_head_t h;
+        klog_head_parse(c[i].line, strlen(c[i].line), &h);
+        CHECK_INT(h.timed, c[i].timed);
+        CHECK_INT(h.ms, c[i].ms);
+        CHECK_INT(h.tag_len, c[i].tag_len);
+        CHECK_INT(h.text, c[i].text);
+    }
+}
+
 int main(void)
 {
     test_record_level_prefix();
@@ -325,5 +396,7 @@ int main(void)
     test_append_wraps_at_capacity();
     test_read_across_wrap_is_oldest_first();
     test_reader_behind_oldest_is_clamped();
+    test_the_previous_boot_and_only_it();
+    test_head_parse();
     return t_report("test_klog_ring");
 }

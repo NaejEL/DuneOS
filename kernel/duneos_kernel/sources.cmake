@@ -50,6 +50,10 @@ set(DUNEOS_KERNEL_SRCS
     "src/settime.c"
     "src/sd_admin.c"
     "src/sd_wake.c"
+    "src/drivers/storage/sd_card.c"
+    "src/drivers/storage/sd_spi.c"
+    "src/drivers/storage/sd_slot_spi.c"    # these two: one is empty, by the board's DUNEOS_SD_SDMMC
+    "src/drivers/storage/sd_slot_sdmmc.c"
     "src/drivers/storage/drv_sdctl.c"
     "src/drivers/display/drv_shot.c"
     "src/captured_state.c"
@@ -68,6 +72,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/stdout_relay.c"
     "src/stack_stash.c"
     "src/thread_reg.c"
+    "src/thread_place.c"
     "src/lazy_sync.c"
     "src/idle_guard.c"
     "src/idle_guard_point.c"
@@ -280,7 +285,10 @@ if(CONFIG_DUNEOS_DRV_BACKLIGHT)
 endif()
 
 if(CONFIG_DUNEOS_DRV_ETH)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_eth.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_eth.c"
+                                   "src/drivers/net/eth_netif.c"
+                                   "src/drivers/net/eth_phy.c"
+                                   "src/drivers/net/eth_phy_lan8720.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
@@ -298,7 +306,8 @@ if(CONFIG_DUNEOS_NET)
                                    "src/drivers/net/netmem.c")
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
     # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
-    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/lwip_sys_arch.c"
+                                   "src/vfs/vfs_socket.c"
                                    "src/drivers/net/socket_abi_freeze.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev_nosocket.c")

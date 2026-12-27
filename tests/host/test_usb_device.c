@@ -15,6 +15,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "../../arch/xtensa_esp32s3/hal/usb_out_start.h"
 #include "tassert.h"
 
 void drv_usb_cdc_register(void);
@@ -272,8 +273,20 @@ static void test_the_speed_touch(void)
     CHECK_INT(s_touched, DUNEOS_USB_TOUCH_REBOOT);
 }
 
+/* The cache lines of a finished OUT transfer (ESP32-P4): the pointer of endpoint 0 is past its end. */
+static void test_the_lines_of_an_out_transfer(void)
+{
+    static _Alignas(64) uint8_t m[256];
+    CHECK(usb_out_start(m + 7, m + 7, 64) == m);              /* a line coding */
+    CHECK(usb_out_start(m + 64, m + 64, 64) == m);            /* a whole packet: not the next line */
+    CHECK(usb_out_start(m + 129, m + 129, 64) == m + 128);
+    CHECK(usb_out_start(m + 64, m + 7, 64) == m + 64);        /* another endpoint's buffer */
+    CHECK(usb_out_start(NULL, NULL, 64) == NULL);
+}
+
 int main(void)
 {
+    test_the_lines_of_an_out_transfer();
     drv_usb_cdc_register();
     CHECK_INT(s_dev->open(&s_fd, 0), -ENODEV);
     drv_usb_cdc_preinit();

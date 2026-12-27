@@ -18,6 +18,15 @@ _HOSTED_OWE = "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set\n"
 _KEPT_AS_6_0 = re.compile(r"# Keeps FatFs buffers in PSRAM [^\n]*\nCONFIG_FATFS_[^\n]*\n"
                           r"|# Flash not declared quad: [^\n]*\nCONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP=y\n\n")
 _NO_RADIO = re.compile(r"# No radio here: [^\n]*\n(?:(?:# )?CONFIG_WIFI_RMT_[^\n]*\n)+\n")
+_OLD_ETH_CLOCK = re.compile(r"^#define DUNEOS_ETH_CLK_MODE +EMAC_CLK_(OUT|EXT_IN)$", re.M)
+_OLD_ETH_KCONFIG = re.compile(r"^CONFIG_ETH_(?:ENABLED|USE_ESP32_EMAC|PHY_LAN8720|RMII_CLK_OUTPUT|RMII_CLK_OUT_GPIO)=.*\n", re.M)
+
+
+def without_esp_eth(text):
+    """The base generators' Ethernet output as DuneOS's own driver reads it: the direction of the
+    50 MHz clock is a number, and ESP-IDF's driver has no options to set."""
+    text = _OLD_ETH_CLOCK.sub(lambda m: f"#define {'DUNEOS_ETH_CLK_OUT':<40} {int(m[1] == 'OUT')}", text)
+    return _OLD_ETH_KCONFIG.sub("", text)
 
 _OLD_USB_TITLE = "# USB OTG (TinyUSB — esp_tinyusb managed component)\n"
 _OLD_USB_KCONFIG = re.compile(r"^CONFIG_TINYUSB_[^\n]*\n", re.M)
@@ -27,6 +36,8 @@ def without_esp_tinyusb(text):
     """The base generators' USB section as DuneOS's own device reads it: esp_tinyusb's options are
     gone with the component."""
     return _OLD_USB_KCONFIG.sub("", text.replace(_OLD_USB_TITLE, "# USB OTG (TinyUSB)\n"))
+# The partition table in board_config.h, which the base generators did not write there.
+MTD_PARTS = re.compile(rb"/\* -+ Flash partitions \(partitions\.csv\)[^\n]*\n.*?\n\n", re.S)
 
 
 def mask(data):
@@ -43,11 +54,12 @@ def masked_output(fname, data):
     changes ESP-IDF 6.1 made to the fragments: a Kconfig rename (the base generators emit
     the old name) and the remote radio's symbols, which they do not know: its OWE soft AP
     on a hosted radio, all of them on an ESP32-P4 without a radio. Two lines that only say
-    what 6.0 did by default go too: FatFs in PSRAM and the octal flash driver.
-    The USB lines are those of DuneOS's own device."""
+    what 6.0 did by default go too: FatFs in PSRAM and the octal flash driver. The Ethernet
+    and USB lines are those of DuneOS's own drivers."""
+    text = without_esp_eth(data if isinstance(data, str) else data.decode())
     if fname == HEADER:
-        return mask(data)
-    text = data if isinstance(data, str) else data.decode()
+        text = mask(MTD_PARTS.sub(b"", text.encode()).decode())
+        return text if isinstance(data, str) else text.encode()
     text = _NO_RADIO.sub("", text.replace(_OLD_MEMPROT, _NEW_MEMPROT)).replace(_HOSTED_OWE, "")
     text = without_esp_tinyusb(_KEPT_AS_6_0.sub("", text))
     return text if isinstance(data, str) else text.encode()

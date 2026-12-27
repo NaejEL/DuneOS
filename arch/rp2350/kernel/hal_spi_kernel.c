@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "duneos/hal_gpio.h"
 #include "duneos/hal_time.h"
@@ -33,6 +34,8 @@ struct duneos_hal_spi {
     osal_sem_t            done;
     duneos_hal_spi_dev_t *set_for;   /* the device whose mode and speed are in the registers */
     unsigned              set_bits;
+    unsigned              users;
+    int                   pins[3];   /* clock, out, in */
 };
 
 struct duneos_hal_spi_dev {
@@ -186,11 +189,20 @@ int duneos_hal_spi_write_words(duneos_hal_spi_dev_t *dev, const uint16_t *words,
 
 duneos_hal_spi_t *duneos_hal_spi_bus_init(const duneos_hal_spi_bus_config_t *cfg)
 {
-    if (!cfg || cfg->bus_id < 0 || cfg->bus_id >= (int)BUSES || s_bus[cfg->bus_id].base) {
+    if (!cfg || cfg->bus_id < 0 || cfg->bus_id >= (int)BUSES) {
         errno = EINVAL;
         return NULL;
     }
     struct duneos_hal_spi *b = &s_bus[cfg->bus_id];
+    const int pins[] = { cfg->clk_pin, cfg->mosi_pin, cfg->miso_pin };
+    if (b->base) {
+        if (pins[0] != b->pins[0] || pins[1] != b->pins[1] || (pins[2] >= 0 && pins[2] != b->pins[2])) {
+            errno = EINVAL;
+            return NULL;
+        }
+        b->users++;
+        return b;
+    }
     if (!b->lock) b->lock = osal_mutex_create();
     if (!b->done) b->done = osal_sem_create_binary();
     if (!b->lock || !b->done) {
@@ -200,28 +212,22 @@ duneos_hal_spi_t *duneos_hal_spi_bus_init(const duneos_hal_spi_bus_config_t *cfg
     rp2350_unreset((cfg->bus_id ? RESETS_RESET_SPI1_BITS : RESETS_RESET_SPI0_BITS) | RESETS_RESET_DMA_BITS);
     b->tx_channel = 2u * (unsigned)cfg->bus_id;
     b->set_for = NULL;
-    const int pins[] = { cfg->clk_pin, cfg->mosi_pin, cfg->miso_pin };
     for (unsigned i = 0; i < sizeof(pins) / sizeof(pins[0]); i++)
         if (pins[i] >= 0 && rp2350_gpio_function((unsigned)pins[i], FUNCSEL_SPI) != 0) {
             errno = EINVAL;
             return NULL;
         }
+    memcpy(b->pins, pins, sizeof(pins));
+    b->users = 1;
     b->base = cfg->bus_id ? SPI1_BASE : SPI0_BASE;
     DMA(INTE0) |= 2u << b->tx_channel;      /* the receiving channel ends last */
     kernel_irq_attach(DMA_IRQ_0, dma_irq);
     return b;
 }
 
-duneos_hal_spi_t *duneos_hal_spi_bus_attach(int bus_id)
-{
-    if (bus_id >= 0 && bus_id < (int)BUSES && s_bus[bus_id].base) return &s_bus[bus_id];
-    errno = ENODEV;
-    return NULL;
-}
-
 void duneos_hal_spi_bus_deinit(duneos_hal_spi_t *bus)
 {
-    if (!bus || !bus->base) return;
+    if (!bus || !bus->base || --bus->users) return;
     REG(bus, CR1) = 0;
     DMA(INTE0) &= ~(2u << bus->tx_channel);
     bus->base = 0;

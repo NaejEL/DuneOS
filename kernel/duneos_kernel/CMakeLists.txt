@@ -56,8 +56,8 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 # ── Phase 27 N3 (ADR 013): the WiFi path owns its lwIP interface ───────────
 # drv_wifi.c brings lwIP up through hal_lwip_start and wifi_netif.c registers the STA
 # struct netif itself, so esp_netif is off the WiFi path and `lwip` is a direct
-# dependency (its headers used to resolve through esp_netif). The plain-ESP32
-# Ethernet HAL still uses esp_netif: arch/xtensa_esp32s3/arch.cmake adds it there.
+# dependency (its headers used to resolve through esp_netif). Nothing
+# of DuneOS includes esp_netif.
 # arch/xtensa_esp32s3/hal/hal_wifi.c, lwip_start_idf.c, hal_raw80211.c, wifi_netif.c
 list(APPEND DUNEOS_KERNEL_REQUIRES
     nvs_flash           # arch/xtensa_esp32s3/hal/hal_wifi.c:17
@@ -118,6 +118,16 @@ if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_U
     endif()
     list(APPEND DUNEOS_ARCH_PRIV_INCLUDE_DIRS "src/drivers/usb/tusb" "${_tinyusb}")
 endif()
+
+# What the SD card and the panel's bus deliver, in klog at boot, never a shipped image:
+# DUNEOS_IO_BENCH=1 in the environment of the configure (src/diag/io_bench.c).
+if(DEFINED ENV{DUNEOS_IO_BENCH} AND NOT "$ENV{DUNEOS_IO_BENCH}" STREQUAL "0")
+    set(_io_bench ON)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/diag/io_bench.c")
+else()
+    set(_io_bench OFF)
+endif()
+set(DUNEOS_IO_BENCH_BUILT "${_io_bench}" CACHE INTERNAL "I/O bench of the last configure")
 
 # ---------------------------------------------------------------------------
 # First-boot provisioning blobs (optional).
@@ -198,6 +208,27 @@ set(DUNEOS_SD_PROBE_BUILT "${_sd_probe}" CACHE INTERNAL "SD lost-write probe of 
 if(_sd_probe)
     message(WARNING "DUNEOS_SD_PROBE: this is a probe build, not a shipped image")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SDPROBE_FAIL_CMD25=1)
+endif()
+
+# A kernel that never writes to the card, never a shipped image: DUNEOS_SD_READ_ONLY=1 in the
+# environment of the configure. For the first run of a new card driver on a card that matters.
+if(DEFINED ENV{DUNEOS_SD_READ_ONLY} AND NOT "$ENV{DUNEOS_SD_READ_ONLY}" STREQUAL "0")
+    set(_sd_read_only ON)
+else()
+    set(_sd_read_only OFF)
+endif()
+if(NOT "${_sd_read_only}" STREQUAL "${DUNEOS_SD_READ_ONLY_BUILT}")
+    message(STATUS "DUNEOS_SD_READ_ONLY: ${DUNEOS_SD_READ_ONLY_BUILT} -> ${_sd_read_only}")
+endif()
+set(DUNEOS_SD_READ_ONLY_BUILT "${_sd_read_only}" CACHE INTERNAL "Read-only SD card of the last configure")
+if(_sd_read_only)
+    message(WARNING "DUNEOS_SD_READ_ONLY: this kernel never writes to the SD card, not a shipped image")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SDSLOT_READ_ONLY=1)
+endif()
+
+if(_io_bench)
+    message(WARNING "DUNEOS_IO_BENCH: this is a bench build, not a shipped image")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE IO_BENCH=1)
 endif()
 
 if(DUNEOS_NET_COUNTERS)

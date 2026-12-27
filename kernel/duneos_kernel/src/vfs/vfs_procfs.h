@@ -2,7 +2,7 @@
 
 #include "vfs_attrfs.h"
 
-/* /proc (ADR 084): meminfo, mounts, net/route and <pid>/status, read-only. */
+/* /proc (ADR 084): meminfo, mounts, mtd, net/route and <pid>/status, read-only. */
 extern const duneos_vfs_backend_t duneos_procfs_backend;
 attrfs_t *duneos_procfs_fs(void);
 

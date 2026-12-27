@@ -104,7 +104,7 @@ def test_rtc_slow_has_the_same_users_on_every_plain_esp32_board():
     guard = s3[:s3.index("DUNEOS_NOINIT")]
     assert "#if CONFIG_IDF_TARGET_ESP32S3" in guard and "#endif" not in guard
     kincony = _show("boards/kincony-A16/board.yaml")
-    assert not re.search(r"ulp|deep_sleep|bluetooth|ble", kincony, re.IGNORECASE)
+    assert not re.search(r"ulp|deep_sleep|bluetooth|\bble", kincony, re.IGNORECASE)
     assert "kincony-A16" in _board(M5)["reclaim"]["rtc_memory"]["reason"]
 
 

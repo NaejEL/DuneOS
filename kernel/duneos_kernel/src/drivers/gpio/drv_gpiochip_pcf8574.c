@@ -86,8 +86,9 @@ static int pcf8574_read_byte(pcf8574_slot_t *s, uint8_t *out)
 
 static int pcf8574_op_init(pcf8574_slot_t *s)
 {
-    /* INPUT chips: release all pins (high-impedance). OUTPUT chips: drive all low (safe). */
-    s->out_shadow = (s->direction == PCF8574_DIR_INPUT) ? 0xFF : 0x00;
+    /* All ones is the chip's own power-on state, so a boot changes no output: loads wired active
+     * low, as on the kincony-A16, stay off. */
+    s->out_shadow = 0xFF;
     return pcf8574_write_byte(s, s->out_shadow);
 }
 

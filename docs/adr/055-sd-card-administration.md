@@ -118,10 +118,11 @@ named deviation in ADR 019's table. Three bins give its requests Linux's command
 - Deviations, named: `/sd` is the only mount point and `/dev/mmcblk0p1` the only device accepted (that
   name stands for the card; nothing is opened under it); every refusal exits 1; `mkfs.vfat` asks for no
   confirmation (as on Linux, no `--yes`) and needs the card unmounted first, which `sd format` did not.
-- `sd eject`, `sd remount` and `sd format` stay for one release and print a hint naming the Linux
-  command. The messages are the `sd` bin's (`sd_cli_message`): the new bins compile `sd_cli.c` in.
-- Pure unit `apps/system/bin/mount/sdfs_cli.c`, tested in `tests/host/test_sd_cli.c`. The bins ship in
-  every profile that ships `sd`, the recovery ones excepted.
+- The `sd` command is gone since 2026-12-27: `lsblk`, `/sys/block/mmcblk0`, `df` and `dmesg` show what
+  `sd info` did, and `umount` says who holds the card. `sd check` has no successor: `ls /sd` answers it, and nothing
+  here can check a FAT.
+- Pure unit `apps/system/bin/mount/sdfs_cli.c`, tested in `tests/host/test_sd_cli.c`. The bins and
+  `lsblk` ship in every image of a board with an SD slot.
 
 ## Addendum — a card cut in the middle of a transfer (SD-WAKE-01)
 

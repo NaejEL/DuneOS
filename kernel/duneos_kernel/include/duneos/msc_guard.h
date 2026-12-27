@@ -11,8 +11,8 @@
  */
 
 /* The most an MSC sector transfer waits for the SD bus before it answers the
- * host with a CHECK CONDITION. The SD commands themselves keep sdspi's own
- * timeouts, and BRICK-01's "sd/xfer" section reboots the board past those. */
+ * host with a CHECK CONDITION. The SD commands themselves have their own bounds
+ * (sd_spi.h), and BRICK-01's "sd/xfer" section reboots the board past those. */
 #define DUNEOS_MSC_BUS_WAIT_MS 1000u
 
 #define DUNEOS_SCSI_SENSE_NOT_READY      0x02

@@ -3,7 +3,8 @@
 Each mutation breaks one guard of the shipped shell_cmds.c: the line brought back after a stop,
 the list that ends at the stopped command, the `wait` and the stream that see a stop. The mutated
 copy of shell_core is built into test_shell_tty (the full shell and the thin one) and the test must
-fail or hang: a mutation that passes means the test is blind there.
+fail or hang: a mutation that passes means the test is blind there. test_shell_ctrlc, which types the key
+at every point of a line, runs after it.
 """
 import concurrent.futures
 import pathlib
@@ -28,10 +29,12 @@ MUTATIONS = {
     "line_never_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();\n            else sh_tty_note();", "(void)stopped;", ("full",)),
     "line_always_restored": (CMDS, "if (stopped || code >= 128) sh_tty_restore();\n            else sh_tty_note();", "sh_tty_restore();", ("full",)),
     "wait_swallows_a_stop": (CMDS, "if (rc == -EINTR && SH_KTTY) { intr = 1; continue; }", "if (rc == -EINTR && SH_KTTY) { continue; }", ("full",)),
-    "stream_ignores_a_stop": (CMDS, "if (SH_KTTY && rc == -EINTR) {\n                if (!stop)", "if (0) {\n                if (!stop)", ("full",)),
+    "stream_ignores_a_stop": (CMDS, "if (rc == -EINTR || (!stop && sh_poll_ctrl_c())) {", "if (!stop && sh_poll_ctrl_c()) {", ("full",)),
+    "late_stage_not_stopped": (CMDS, "            duneos_child_stop(pid);\n            if (s_stream) stream_stop_all(s_stream);\n", "", ("full", "thin")),
+    "no_look_at_the_terminal": (CMDS, "if (!s_sigint && duneos_child_wait_err(0, NULL, NULL, NULL, NULL, NULL, 1) == -EINTR) ctrl_c_seen();", "", ("full", "thin")),
+    "line_keeps_the_last_status": (CMDS, "    if (s_sigint) s_status = DUNEOS_CHILD_EXIT_INTR;\n", "", ("full",)),
     "line_not_noted": (CMDS, "            else sh_tty_note();\n", "", ("full",)),
     "redirect_opens_after_a_stop": (CMDS, "        if (s_sigint) { status = 130; break; }\n", "", ("full",)),
-    "case_word_cut_runs_on": (CMDS, "    if (s_sigint) { free(cword); s_status = 130; return end < S->n ? end + 1 : end; }\n", "", ("full",)),
 }
 
 EXPECTED = {"redirect_opens_after_a_stop": 2}
@@ -42,17 +45,24 @@ FLAGS = ["-std=c17", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-D_POSIX_C_SOU
 
 
 def _build_and_run(work, variant):
-    exe = work / f"t_{variant}"
-    extra = ["-DTTY_THIN"] if variant == "thin" else []
+    for test, thin in (("test_shell_tty", "-DTTY_THIN"), ("test_shell_ctrlc", "-DCTRLC_THIN")):
+        verdict, detail = _one_test(work, variant, test, [thin] if variant == "thin" else [])
+        if verdict != "pass":
+            break
+    return verdict, detail
+
+
+def _one_test(work, variant, test, extra):
+    exe = work / f"{test}_{variant}"
     cc = subprocess.run(
         ["gcc", *FLAGS, *extra, f"-I{work / 'core'}", f"-I{HOST}", f"-I{ROOT / 'sdk' / 're' / 'include'}",
-         f"-I{ROOT / 'kernel' / 'duneos_kernel' / 'include'}", str(HOST / "test_shell_tty.c"),
+         f"-I{ROOT / 'kernel' / 'duneos_kernel' / 'include'}", str(HOST / f"{test}.c"),
          str(HOST / "shell_stubs.c"), str(ROOT / "sdk" / "re" / "glob.c"), "-o", str(exe)],
         capture_output=True, text=True)
     if cc.returncode != 0:
         return "build", cc.stderr[-500:]
     try:
-        run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=40,
+        run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=120,
                              env={"TMPDIR": str(work)})
     except subprocess.TimeoutExpired:
         return "hang", ""

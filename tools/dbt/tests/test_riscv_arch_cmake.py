@@ -36,4 +36,4 @@ def test_no_peripheral_hal_is_unconditional_beyond_the_headless_set():
     unconditional = text[text.index("list(APPEND DUNEOS_KERNEL_SRCS"):text.index("if(CONFIG_")]
     for hal in re.findall(r"hal_(\w+)\.c", unconditional):
         # usj: the console passthrough (vfs_esp.c) calls it on every board, as it does the UART
-        assert hal in {"uart", "usj", "gpio", "time", "flash", "lwip_glue", "random", "heap_map", "sleep"}, hal
+        assert hal in {"uart", "usj", "gpio", "time", "flash", "random", "heap_map", "sleep"}, hal

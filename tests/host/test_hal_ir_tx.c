@@ -1,5 +1,5 @@
 /*
- * arch/xtensa_esp32s3/hal/hal_ir.c — the transmit wait, compiled from the shipped source
+ * arch/xtensa_esp32s3/hal/hal_ir_idf.c — the transmit wait of the comparison backend (test_hal_ll_rmt.c has the shipped one), compiled from its source
  * against a model of the RMT driver. A frame is started once, exactly as written, and
  * waited for in slices; a cancelled one is stopped at the hardware and leaves the channel
  * ready, so the next transmission goes out and no interrupt reads the freed buffer.
@@ -11,7 +11,7 @@
 
 #include "tassert.h"
 
-#include "../../arch/xtensa_esp32s3/hal/hal_ir.c"
+#include "../../arch/xtensa_esp32s3/hal/hal_ir_idf.c"
 
 /* ---- the model of the driver -------------------------------------------------- */
 

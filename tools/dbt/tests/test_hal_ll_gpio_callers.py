@@ -32,12 +32,15 @@ def test_a_sibling_chip_select_gets_its_pull_up_back_after_it_is_driven():
 
 def test_hal_gpio_h_comes_first_where_a_board_defines_the_direction_macros():
     for path in ("kernel/duneos_kernel/src/vfs.c",
+                 "kernel/duneos_kernel/src/drivers/storage/sd_slot_spi.c",
                  "kernel/duneos_kernel/src/drivers/display/st7789_hw.c"):
         lines = [ln for ln in tracked(path).splitlines() if ln.startswith("#include")]
         assert lines[0] == '#include "duneos/hal_gpio.h"', path
 
 
-def test_the_sd_chip_select_is_given_back_to_the_pin_reservation_after_the_wake():
-    text = tracked("kernel/duneos_kernel/src/vfs.c")
-    a = text.index("duneos_hal_gpio_set_dir(DUNEOS_SD_CS_PIN")
-    assert "duneos_hal_gpio_revoke(DUNEOS_SD_CS_PIN)" in text[a:a + 400]
+def test_a_chip_select_is_high_before_it_drives_and_stays_so_when_its_device_closes():
+    text = tracked("arch/xtensa_esp32s3/hal/hal_spi.c")
+    add = text[text.index("duneos_hal_spi_dev_add("):text.index("int duneos_hal_spi_dev_reconfig(")]
+    assert re.findall(r"duneos_hal_gpio_(\w+)\(dev->cs", add) == ["set_level", "set_dir", "revoke"]
+    gone = text[text.index("void duneos_hal_spi_dev_remove("):text.index("int duneos_hal_spi_acquire(")]
+    assert "gpio" not in gone

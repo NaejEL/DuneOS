@@ -8,10 +8,10 @@ config DUNEOS_DRV_NULL
         (read returns infinite zeroes). Always safe to enable.
 
 config DUNEOS_DRV_UART
-    bool "UART0 serial device (/dev/uart0)"
+    bool "UART0 serial device (/dev/ttyS0)"
     default y
     help
-        Enable /dev/uart0 backed by the UART port defined in board_config.h.
+        Enable /dev/ttyS0 backed by the UART port defined in board_config.h.
         Installs the ESP-IDF UART driver and routes stdout through it.
 
 config DUNEOS_DRV_KLOG
@@ -313,22 +313,13 @@ config DUNEOS_DRV_ETH
     bool "Ethernet driver (/dev/eth0)"
     default n
     help
-        Platform-agnostic Ethernet driver. Requires a hal_eth.h + hal_phy.h
-        backend in the active arch:
-          RMII (plain ESP32): arch/xtensa_esp32/hal/hal_eth.c
-            reads DUNEOS_ETH_* pins from board_config.h.
-          SPI Ethernet (ESP32-S3 + W5500): separate arch implementation,
-            not yet available.
-        Exposes /dev/eth0 with ioctl ETH_GET_MAC and ETH_GET_LINK_STATUS.
-        Apps access the network via BSD socket exports (esp_netif + lwIP IDF).
-        Phase 27 migrates to vendored lwIP + duneos_netif_*.
+        The wired link as the interface `eth0`, over a duneos/hal_eth.h backend in the
+        active arch. The one there is: arch/xtensa_esp32/hal/hal_eth.c, the plain ESP32's
+        MAC over RMII, which reads DUNEOS_ETH_* from board_config.h. Set by bspgen.
 
-        Deprecated: /dev/eth0, ETH_GET_MAC, ETH_GET_LINK_STATUS and the
-        duneos_eth_get_info export have no Linux equivalent (ADR 083 section 4).
-        The supported faces are SIOCGIFHWADDR, IFF_RUNNING and
-        SIOCETHTOOL/ETHTOOL_GLINK. They stay for apps built against
-        <duneos/eth_ioctl.h> and for a board whose eth0 is not in the interface
-        registry yet, and go in the first release after it is.
+        /dev/eth0 is registered too. Deprecated: it, ETH_GET_MAC, ETH_GET_LINK_STATUS and
+        the duneos_eth_get_info export have no Linux equivalent (ADR 083 section 4). The
+        supported faces are SIOCGIFHWADDR, IFF_RUNNING and SIOCETHTOOL/ETHTOOL_GLINK.
 
 config DUNEOS_NET
     bool
@@ -474,7 +465,7 @@ config DUNEOS_DRV_USB_CDC
         Registers /dev/ttyGS0 (Linux's name for a device-side serial gadget) as a
         standard character device backed by the
         USB virtual serial port. Frees the physical UART for app use.
-        The shell can use /dev/ttyGS0 instead of /dev/uart0 for its console.
+        The shell can use /dev/ttyGS0 instead of /dev/ttyS0 for its console.
         NOTE: same USB-JTAG conflict as DUNEOS_DRV_USB_MSC applies.
 
 config DUNEOS_USB_COMMISSION

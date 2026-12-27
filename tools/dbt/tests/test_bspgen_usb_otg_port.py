@@ -17,7 +17,9 @@ import pytest
 import yaml
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).parent))
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[2]))
 from arm_boards import ARM_BOARDS  # noqa: E402
+from dbt.tests.bspgen_stamp import MTD_PARTS, without_esp_eth  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GUITION = "guition-jc4880p443c"
@@ -133,15 +135,16 @@ def test_otg_port_needs_the_cdc_shell(cdc, capsys):
 
 def _undated(path: Path) -> list[bytes]:
     """The file without its generation time: the two generators run a second apart."""
-    lines = path.read_bytes().splitlines()
+    lines = without_esp_eth(path.read_text(encoding="utf-8")).encode().splitlines()
     kept = [line for line in lines if not re.search(rb"\d{4}-\d\d-\d\d[ T]\d\d:\d\d", line)]
     assert len(lines) - len(kept) <= 1, "more than one dated line"
     return kept
 
 
-def _without_iio(lines: list[bytes]) -> list[bytes]:
-    """The ADC channels are newer than the base generator; test_bspgen_iio.py tests them."""
-    text = b"\n".join(lines)
+def _as_the_base(lines: list[bytes]) -> list[bytes]:
+    """Without what is newer than the base generator: the ADC channels (test_bspgen_iio.py), the
+    partition list, and a UART's name in /dev."""
+    text = MTD_PARTS.sub(b"", b"\n".join(lines)).replace(b'"ttyS1,i2c-0"', b'"uart1,i2c-0"')
     text = re.sub(rb"/\* -+ ADC channels under /sys/bus/iio -+ \*/\n.*?\n\n", b"", text, flags=re.S)
     return text.replace(b"CONFIG_DUNEOS_DRV_IIO_ADC=y\n\n", b"").split(b"\n")
 
@@ -176,6 +179,6 @@ def test_every_other_boards_generated_files_are_byte_identical_to_the_base(tmp_p
             a, b = now / fname, then / fname
             assert a.exists() == b.exists(), (name, fname)
             if a.exists():
-                assert _without_iio(_undated(a)) == _without_esp_tinyusb(_undated(b)), (name, fname)
+                assert _as_the_base(_undated(a)) == _without_esp_tinyusb(_undated(b)), (name, fname)
         checked += 1
     assert checked >= 8

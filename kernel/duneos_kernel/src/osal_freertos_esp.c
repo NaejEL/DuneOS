@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "esp_heap_caps.h"
+#include "esp_pthread.h"
 #include "esp_attr.h"
 #include "esp_timer.h"
 #include "esp_task_wdt.h"
@@ -317,4 +318,27 @@ bool twdt_hook_take_boot_line(char *buf, size_t len)
     if (!twdt_record_take(&s_twdt_record, &rec)) return false;
     twdt_record_format(&rec, buf, len);
     return true;
+}
+
+/* --- Thread placement -------------------------------------------------------- */
+
+uint32_t osal_core_count(void)
+{
+    return configNUMBER_OF_CORES;
+}
+
+int osal_thread_place_next(int prio, int core)
+{
+    esp_pthread_cfg_t cfg = esp_pthread_get_default_config();
+    if (prio > 0) cfg.prio = (size_t)prio;
+    cfg.pin_to_core = core;
+    return esp_pthread_set_cfg(&cfg) == ESP_OK ? 0 : -ENOMEM;
+}
+
+/* esp_pthread_set_cfg refuses NULL and updates the block it already made: the default config is
+ * what a task with no block gets, so this restores the behaviour without a second allocation. */
+void osal_thread_place_clear(void)
+{
+    esp_pthread_cfg_t cfg = esp_pthread_get_default_config();
+    (void)esp_pthread_set_cfg(&cfg);
 }

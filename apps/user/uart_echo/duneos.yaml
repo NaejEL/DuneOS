@@ -1,5 +1,5 @@
 name: uart_echo
 version: "0.1.0"
-required_abi_version: 1
+required_abi_version: 23
 permissions: 2
-description: "Echoes a UART back; with only /dev/uart1, checks it at 9600, 115200 and 256000 baud."
+description: "Echoes a UART back; with only /dev/ttyS1, checks it at 9600, 115200 and 256000 baud."

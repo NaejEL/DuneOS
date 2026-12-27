@@ -29,5 +29,5 @@ steps:
       - 'ledstrip busy errno=EBUSY'
   - kind: klog
     alerts: none
-    alerts_pattern: '[WE] .*duneos/(ledstrip|input|power)'
+    alerts_pattern: ':(err|warn) .*duneos/(ledstrip|input|power)'
     save: ledring-absent-klog.txt
