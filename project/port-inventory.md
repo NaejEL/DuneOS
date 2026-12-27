@@ -341,7 +341,7 @@ Measured on 2026-12-27 from the CardPuter's map (ESP-IDF 6.1.1, WiFi in). Kiloby
 | lwIP | 74 / 2 | the kernel's network | BSD-3 | upstream (ADR 078); in work (`lwip-upstream`) |
 | SPI, SD, I2S, RMT, ADC, DMA, USB-Serial/JTAG drivers | 91 / 2 | the kernel's HAL | Apache-2.0 | our own on the LL headers; in work, some merged |
 | TinyUSB and its wrapper | 21 / 2 | `drv_usb*.c` | MIT, Apache-2.0 | upstream 0.20.0; in work |
-| FreeRTOS, pthread, timers, heap | 36 / 12 | the OSAL and every driver above | MIT, Apache-2.0 | our scheduler (`s3-own-sched`) and heap (`heap-own`); in work |
+| FreeRTOS, pthread, timers, heap | 36 / 12 | the OSAL and every driver above | MIT, Apache-2.0 | the heap is our own (`lib/heap`, ADR 008), 7 KB of flash for its 23; our scheduler (`s3-own-sched`), in work |
 | NVS, partitions, C++ | 20 / 0 | WiFi set-up, PHY calibration | Apache-2.0 | nothing (WIFI-BLOB-01, approved) |
 | FatFs | 16 / 0 | `vfs_fat.c` | its own, BSD-like | upstream FatFs; in work (`idf-console-out`) |
 | C library, log, console files | 33 / 3 | everything | BSD-3, Apache-2.0 | log and console in work (`idf-console-out`); the C library, our PicoLibc as on the RP2350: next (`libc-own`) |
