@@ -63,4 +63,6 @@ def test_a_klog_with_the_backend_line_passes_and_one_without_it_fails(script, ba
         assert lost is not None and "backend=" in lost
         backend_rx = next(rx for rx in step["expect"] if "backend=" in rx.pattern)
         assert backend_rx.search(line), (kind, backend, line)
+        old = re.sub(r"^.*(duneos/\w+_probe): ", r"[1.234] [\1] ", line)     # a kernel before dmesg's Linux format
+        assert old != line and backend_rx.search(old), (kind, backend, old)
         assert not backend_rx.search(without)

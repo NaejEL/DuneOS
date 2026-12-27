@@ -165,7 +165,7 @@ def test_the_exit_codes_the_status_maps_are_the_kernel_ones():
     core = blob("kernel/duneos_kernel/src/spawn_core.c")
     for code, sig in ((130, "SIGINT"), (143, "SIGTERM"), (137, "SIGKILL")):
         assert code == 128 + rec[sig], sig
-        assert re.search(r"case %d:\s+return %s;" % (code, sig), core), code
+    assert "return code > 128 && code < 160 ? code - 128 : SIGKILL;" in core
 
 
 def test_the_supervisor_hands_the_forced_flag_to_the_record():
