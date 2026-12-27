@@ -1,0 +1,117 @@
+# One hour of an ordinary use, headless, for the memory that is left after it (about 60 minutes):
+#   python3 tools/dbt.py shell script tests/board/heap-soak.yaml --usb <board> --log heap-soak.log
+# A board with a saved network joins it by itself. Every round reads /proc/meminfo with the radio off and with it on:
+# compare MemFreeBytes, MemLargest and MemMinFree of the first and of the last rounds, and between two kernels.
+description: Commands, an app opened and closed, WiFi off and on and a download, sixty times; free memory at each round.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: sleep
+    seconds: 40
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+  - kind: repeat
+    count: 5
+    steps:
+      - kind: run
+        command: for i in 1 2 3 4 5; do ls /bin > /dev/null; ps > /dev/null; free > /dev/null; df > /dev/null; done
+        status: 0
+        timeout: 120
+      - kind: run
+        command: gfx_demo > /dev/null 2>&1 &
+        status: any
+      - kind: sleep
+        seconds: 6
+      - kind: run
+        command: killall gfx_demo
+        status: any
+      - kind: sleep
+        seconds: 2
+      - kind: run
+        command: ls -l /bin | head -n 3; cat /etc/passwd | grep root | wc -l
+        status: any
+        timeout: 60
+      - kind: run
+        command: service wpa_supplicant stop
+        status: any
+        timeout: 30
+      - kind: sleep
+        seconds: 6
+      - kind: run
+        command: cat /proc/meminfo
+        status: 0
+      - kind: run
+        command: service wpa_supplicant start
+        status: any
+        timeout: 30
+      - kind: sleep
+        seconds: 20
+      - kind: run
+        command: wget -q -O /tmp/w http://neverssl.com/
+        status: any
+        timeout: 60
+      - kind: run
+        command: rm -f /tmp/w
+        status: any
+      - kind: run
+        command: cat /proc/meminfo
+        status: 0
+        capture:
+          first: '^MemFreeBytes:\s+(\d+) B$'
+  - kind: repeat
+    count: 55
+    steps:
+      - kind: run
+        command: for i in 1 2 3 4 5; do ls /bin > /dev/null; ps > /dev/null; free > /dev/null; df > /dev/null; done
+        status: 0
+        timeout: 120
+      - kind: run
+        command: gfx_demo > /dev/null 2>&1 &
+        status: any
+      - kind: sleep
+        seconds: 6
+      - kind: run
+        command: killall gfx_demo
+        status: any
+      - kind: sleep
+        seconds: 2
+      - kind: run
+        command: ls -l /bin | head -n 3; cat /etc/passwd | grep root | wc -l
+        status: any
+        timeout: 60
+      - kind: run
+        command: service wpa_supplicant stop
+        status: any
+        timeout: 30
+      - kind: sleep
+        seconds: 6
+      - kind: run
+        command: cat /proc/meminfo
+        status: 0
+      - kind: run
+        command: service wpa_supplicant start
+        status: any
+        timeout: 30
+      - kind: sleep
+        seconds: 20
+      - kind: run
+        command: wget -q -O /tmp/w http://neverssl.com/
+        status: any
+        timeout: 60
+      - kind: run
+        command: rm -f /tmp/w
+        status: any
+      - kind: run
+        command: cat /proc/meminfo
+        status: 0
+        capture:
+          last: '^MemFreeBytes:\s+(\d+) B$'
+  - kind: loss
+    from: first
+    to: last
+    max: 2048
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'heap: |backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
