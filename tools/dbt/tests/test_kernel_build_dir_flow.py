@@ -153,7 +153,7 @@ def _built_image(board: str, built_for: str | None) -> Path:
 def esptool(root, idf, monkeypatch):
     """The esptool commands run; the port asks for the resets in `reset`."""
     ran, reset = [], []
-    port = argparse.Namespace(device="/dev/ttyUSB0", notes=[], reset_args=lambda: list(reset))
+    port = argparse.Namespace(device="/dev/ttyACM0", notes=[], reset_args=lambda: list(reset))
     monkeypatch.setattr(kernel, "_resolve_flash_port", lambda args, console: port)
     monkeypatch.setattr(ESP_IDF, "_find_esptool", lambda: "esptool")
     monkeypatch.setattr(ESP_IDF.subprocess, "run",
@@ -169,7 +169,7 @@ def test_flash_only_writes_the_image_as_built_and_never_starts_idf(root, idf, es
     cli.main(["flash", "kernel", "--flash-only"])
     assert idf == []
     (cmd, kw), = esptool.ran
-    assert cmd == ["esptool", "--chip", "esp32", "--port", "/dev/ttyUSB0", "--baud", "460800",
+    assert cmd == ["esptool", "--chip", "esp32", "--port", "/dev/ttyACM0", "--baud", "460800",
                    *(reset or ["--before", "default-reset", "--after", "hard-reset"]), "write_flash", "@flash_args"]
     assert kw["cwd"] == build
     assert "Image: no version, 6 bytes, built 20" in capsys.readouterr().out
