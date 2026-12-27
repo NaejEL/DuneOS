@@ -1,4 +1,4 @@
+/* What a generated board_config.h says of the companion. */
 #pragma once
-
-/* The slice of a generated board_config.h hal_wifi_hosted.c reads. */
 #define DUNEOS_COMPANION0_VERSION "2.11.7"
+#define DUNEOS_COMPANION_COUNT 1

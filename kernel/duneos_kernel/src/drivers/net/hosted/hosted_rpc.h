@@ -19,6 +19,7 @@ typedef enum {
     HOSTED_GET_MAC        = 257,    /* num: 0 station, 1 access point */
     HOSTED_SET_MODE       = 260,    /* num: hosted_mode_t */
     HOSTED_SET_POWER_SAVE = 270,    /* num: 0 none, 1 and 2 modem sleep */
+    HOSTED_UPDATE_SWITCH  = 266,    /* from 2.6.0 */
     HOSTED_UPDATE_BEGIN   = 272,
     HOSTED_UPDATE_WRITE   = 273,    /* hosted_body_update */
     HOSTED_UPDATE_END     = 274,

@@ -40,7 +40,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 TESTS += test_bare_image
 
 # The WiFi companion
-TESTS += test_hosted_rpc test_hosted_link
+TESTS += test_hosted_rpc test_hosted_link test_hosted
 # The kernel without ESP-IDF
 TESTS += test_reloc_arm test_multi_heap test_boot_record
 # MEASURE-01
@@ -1738,19 +1738,22 @@ test_hosted_link: test_hosted_link.c c6_sim.h $(wildcard $(HOSTED_DIR)/*) tasser
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -I$(HOSTED_DIR) test_hosted_link.c \
 	    $(HOSTED_DIR)/hosted_link.c $(HOSTED_DIR)/hosted_frame.c -o $@
 
-# PORT-P4-05: the hosted WiFi backend (arch/xtensa_esp32s3/hal/hal_wifi_hosted.c, the radio is an
-# ESP32-C6 companion) from the shipped source, against a fake companion and the slice of the
-# ESP-IDF / esp_wifi_remote / esp_hosted headers it names (stubs_hosted/). drv_wifi.c is linked
-# as shipped to see a failed bring-up from the driver; the test replaces the settle delay.
-test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_hosted.c \
+HOSTED_SIM := c6_sim.h c6_sim_wifi.h c6_sim_port.h stubs_hosted/board_config.h
+HOSTED_SRC := $(wildcard $(HOSTED_DIR)/*.c)
+HOSTED_FLAGS := $(CFLAGS) -D_GNU_SOURCE -DCONFIG_LWIP_DHCPS_MAX_STATION_NUM=8 -pthread $(HOSTED_SAN) \
+                -Istubs_hosted -Istubs -I$(KINC) -I$(HOSTED_DIR) -I$(KSRC)/drivers/net
+test_hosted: test_hosted.c $(HOSTED_SRC) $(wildcard $(HOSTED_DIR)/*.h) $(HOSTED_SIM) $(OSAL_SRC) $(OSAL_HDR) \
+             $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_companion.h $(COMPANION_DIR)/companion_core.c tassert.h
+	$(CC) $(HOSTED_FLAGS) test_hosted.c $(HOSTED_SRC) $(COMPANION_DIR)/companion_core.c $(OSAL_SRC) -o $@
+
+test_wifi_hosted: test_wifi_hosted.c $(HOSTED_SRC) $(wildcard $(HOSTED_DIR)/*.h) $(HOSTED_SIM) \
                   $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
                   $(KSRC)/drivers/net/wifi_netif.h $(KSRC)/drivers/net/wifi_ap_netif.c \
                   $(KSRC)/drivers/net/wifi_ap_netif.h $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h \
-                  $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h $(NETDEV_DEPS) \
-                  $(wildcard stubs_hosted/*.h stubs_hosted/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_hosted -Istubs -I$(KINC) \
-	    -I$(KSRC)/drivers/net test_wifi_hosted.c $(KSRC)/drivers/net/drv_wifi.c \
-	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
+                  $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
+	$(CC) $(HOSTED_FLAGS) test_wifi_hosted.c $(HOSTED_SRC) $(COMPANION_DIR)/companion_core.c \
+	    $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
 	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
