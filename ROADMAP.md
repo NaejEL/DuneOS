@@ -49,7 +49,6 @@ One rule: finish before starting. The first unticked line is the one to take; a 
 - [ ] `dbt flash kernel --flash-only` writes the image already built and links nothing again.
 - [ ] An app the kernel refuses ends with status 126, as on Linux, and commands start however many files `/tmp` holds.
 - [ ] RP2350: DuneOS's own heap, and a flash operation that gives up on a core that does not answer. Then TLSF leaves the repository.
-- [ ] Guition: the WiFi companion's link on our own code, without ESP-IDF's `esp_hosted`.
 - [ ] Our own flash driver on the ESP32-S3 and the ESP32.
 
 **2. Written, not proven**

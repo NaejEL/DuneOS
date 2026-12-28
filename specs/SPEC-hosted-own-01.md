@@ -1,7 +1,7 @@
 Status: IN PROGRESS (stages 1 to 5 written and tested on the PC; stages 1 to 3 ran on the board; stage 4 is in the tree, off by default, and has not run with a card)
 Blocking questions: none
 Priority: 3
-Files scope: kernel/duneos_kernel/src/drivers/net/hosted/**, arch/xtensa_esp32s3/hal/hosted_sdio.c, arch/riscv32/hal/hal_sdmmc*.c, arch/riscv32/hal/ll_sdmmc_*.h, arch/riscv32/hal/sd_power_idf.c, kernel/duneos_kernel/src/drivers/storage/sd_native.c, kernel/duneos_kernel/src/drivers/storage/sd_slot_native.c, kernel/duneos_kernel/src/drivers/sdio_card.c, kernel/duneos_kernel/src/drivers/hosted_sdmmc.c, tests/host/c6_sim*.h, tests/host/sdmmc_sim*.h, tests/host/sd_native_sim.h, tests/host/test_hosted*.c, tests/host/test_wifi_hosted.c, tests/host/test_hal_ll_sdmmc.c, tests/host/test_sd_native.c, tests/host/test_sdmmc_turn.c
+Files scope: kernel/duneos_kernel/src/drivers/net/hosted/**, arch/xtensa_esp32s3/hal/hosted_sdio.c, arch/riscv32/hal/hal_sdmmc*.c, arch/riscv32/hal/ll_sdmmc_*.h, arch/riscv32/hal/sd_power_idf.c, kernel/duneos_kernel/src/drivers/storage/sd_native.c, kernel/duneos_kernel/src/drivers/storage/sd_slot_native.c, kernel/duneos_kernel/src/drivers/sdio_card.c, kernel/duneos_kernel/src/drivers/net/hosted_sdmmc.c, tests/host/c6_sim*.h, tests/host/sdmmc_sim*.h, tests/host/sd_native_sim.h, tests/host/test_hosted*.c, tests/host/test_wifi_hosted.c, tests/host/test_hal_ll_sdmmc.c, tests/host/test_sd_native.c, tests/host/test_sdmmc_turn.c
 Depends on: none to begin. The card's supply stays on ESP-IDF's LDO driver: `ll_ldo.c` is in main, but the LDOs of this chip also feed the flash and the PSRAM, so a driver of our own waits for a proof of its registers (`sd_power_idf.c`)
 Delivered when: stages 0 to 4 have their board run
 

@@ -34,7 +34,7 @@
 
 ## Addendum — the SD path on the P4 (PORT-P4-02)
 
-The Guition's SD card is on SDMMC slot 0, 4-bit, powered by on-chip LDO channel 4 at 3.3 V. The host is chosen per board by the generated `DUNEOS_SD_SDMMC`, never by the chip: `esp32p4-devkitm` keeps its SPI card and `esp32c3-devkitc` has no SDMMC host. `arch/riscv32/arch.cmake` requires `esp_driver_sdmmc` and `sdmmc`; no file under `arch/riscv32/hal/` is added, because SDMMC is a peripheral of the S3 and ESP32 too. This record is accepted when the board run of PORT-P4-02 passes R2-R6 (mount, read and write, administration, a RISC-V app loaded from `/sd/apps`, an Xtensa `.dap` refused from `/sd/apps`); its result is the ROADMAP §6 row.
+The Guition's SD card is on SDMMC slot 0, 4-bit, powered by on-chip LDO channel 4 at 3.3 V. The host is chosen per board by the generated `DUNEOS_SD_SDMMC`, never by the chip: `esp32p4-devkitm` keeps its SPI card and `esp32c3-devkitc` has no SDMMC host. `arch/riscv32/arch.cmake` requires `esp_driver_sdmmc` and `sdmmc`; no file under `arch/riscv32/hal/` is added, because SDMMC is a peripheral of the S3 and ESP32 too. **Since 2026-12-27 that holds for the default only:** `hal_sdmmc.c` with `ll_sdmmc_xfer.h` and `ll_sdmmc_turn.h` sit under `arch/riscv32/hal/` behind `duneos/hal_sdmmc.h`, built when `DUNEOS_HAL_SDMMC_BACKEND` asks for DuneOS's own controller driver (`ll` or `ll-companion`); the paragraph above describes the default, ESP-IDF's driver. This record is accepted when the board run of PORT-P4-02 passes R2-R6 (mount, read and write, administration, a RISC-V app loaded from `/sd/apps`, an Xtensa `.dap` refused from `/sd/apps`); its result is the ROADMAP §6 row.
 
 ## Addendum — the WiFi backend on the P4 (PORT-P4-05)
 
