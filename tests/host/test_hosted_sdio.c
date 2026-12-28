@@ -130,16 +130,16 @@ int main(void)
     osal_delay_ms(30);
     CHECK_INT(atomic_load(&s_waiting), 0);
 
-    /* a reset while it waits, twice, the second with a companion that takes two tries */
+    /* a reset while it waits, twice, the second with a companion that takes three tries */
     for (int i = 0; i < 2; i++) {
         p->arm(NULL);
         CHECK(soon(&s_waiting, 1));
         s_trace[0] = '\0';
-        s_fail_inits = i;                       /* the second needs two tries: a third could not end in time */
+        s_fail_inits = i * 2;
         /* the fake cannot see its own death: the wait is over once its task is gone */
         atomic_store(&s_waiting, 0);
         CHECK_INT(p->reset(NULL), 0);
-        CHECK_STR(s_trace, i ? "noslot slot out high low high card noslot slot card "
+        CHECK_STR(s_trace, i ? "noslot slot out high low high card noslot slot card noslot slot card "
                              : "noslot slot out high low high card ");
         CHECK_INT(atomic_load(&s_waiting), 0);
         int w = atomic_load(&s_wakes);

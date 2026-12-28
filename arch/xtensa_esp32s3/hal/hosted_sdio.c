@@ -35,7 +35,7 @@ static const char *TAG = "duneos/hosted_sdio";
 #define FIRST_TRY_MS   1500u       /* what esp_hosted leaves the firmware to start */
 #define TRY_EACH_MS    100u
 #define FN_READY_MS    200u
-#define COMMAND_MS     600u        /* FIRST_TRY_MS and one command without an answer stay within HOSTED_RESET_MS */
+#define COMMAND_MS     1000
 
 static sdmmc_card_t s_card;
 static bool         s_slot;
@@ -199,11 +199,11 @@ static int reset(void *ctx)
     osal_delay_ms(RESET_PULSE_MS);
     (void)duneos_hal_gpio_set_level(pin, on);
 
-    /* it answers as a card once its firmware runs; a try is not started that could not end in time */
+    /* it answers as a card once its firmware runs */
     uint32_t t0 = osal_uptime_ms();
     osal_delay_ms(FIRST_TRY_MS);
     if (rc == 0) rc = card_up();
-    while (rc != 0 && osal_uptime_ms() - t0 + TRY_EACH_MS + COMMAND_MS <= HOSTED_RESET_MS) {
+    while (rc != 0 && osal_uptime_ms() - t0 < HOSTED_RESET_MS - 2 * TRY_EACH_MS) {
         osal_delay_ms(TRY_EACH_MS);
         rc = slot_up();
         if (rc == 0) rc = card_up();
