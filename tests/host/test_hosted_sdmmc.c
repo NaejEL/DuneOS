@@ -37,6 +37,7 @@ static void time_passes(uint64_t ns)
 uint32_t osal_uptime_ms(void) { return (uint32_t)(sim.ns / 1000000u); }
 void osal_delay_ms(uint32_t ms) { time_passes(ms * 1000000ull); }
 
+int duneos_hal_gpio_revoke(int pin) { CHECK_INT(pin, 54); return 0; }
 int duneos_hal_gpio_set_dir(int pin, duneos_gpio_dir_t d)
 {
     CHECK_INT(pin, 54); CHECK_INT(d, DUNEOS_GPIO_DIR_OUTPUT);
@@ -56,16 +57,11 @@ static const hosted_port_t *p = &hosted_port;
 
 static int go(void)
 {
-    /* esp_hosted's order, the lines driven first. The direction of the reset line is asked for by the first
-     * reset and by the first after one that failed: the driver reserves the pad once, and a failed reset may
-     * mean the line was made an input since. */
-    static bool ask = true;
     trace[0] = '\0';
     uint32_t t0 = osal_uptime_ms();
     int rc = p->reset(NULL);
     CHECK(osal_uptime_ms() - t0 <= HOSTED_RESET_MS + 30u);
-    CHECK_STR(trace, ask ? "out high low high " : "high low high ");
-    ask = rc != 0;
+    CHECK_STR(trace, "out high low high ");       /* esp_hosted's order, the lines driven first */
     return rc;
 }
 

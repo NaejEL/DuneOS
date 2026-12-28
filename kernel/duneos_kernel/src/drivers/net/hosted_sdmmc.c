@@ -95,9 +95,10 @@ static int reset(void *ctx)
     int rc = slot_up();             /* the lines are driven before the companion starts */
 
     const int pin = DUNEOS_WIFI_HOSTED_RESET_PIN, on = DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH;
-    /* ESP-IDF's driver reserves the pad the first time and warns of a conflict on the next: once */
-    static bool dir_set;
-    if (!dir_set) dir_set = duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT) == 0;
+    /* The driver reserves the pad and warns of a conflict the next time: ours leaves its table first. The
+     * direction is asked again at each reset: a command may have made the line an input since. */
+    (void)duneos_hal_gpio_revoke(pin);
+    (void)duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT);
     (void)duneos_hal_gpio_set_level(pin, on);
     osal_delay_ms(RESET_PULSE_MS);
     (void)duneos_hal_gpio_set_level(pin, !on);
@@ -105,18 +106,17 @@ static int reset(void *ctx)
     (void)duneos_hal_gpio_set_level(pin, on);
     if (rc != 0) {
         klog_e(TAG, "the companion's slot does not open: %d", rc);
-        dir_set = false;            /* the line may have been made an input: the next reset asks again */
         return rc;
     }
 
-    /* it answers as a card once its firmware runs */
+    /* it answers as a card once its firmware runs; a try is not started that could not end in time */
     uint32_t t0 = osal_uptime_ms();
     osal_delay_ms(FIRST_TRY_MS);
-    while ((rc = card_up()) != 0 && osal_uptime_ms() - t0 < HOSTED_RESET_MS - TRY_MS)
+    for (rc = card_up(); rc != 0 && osal_uptime_ms() - t0 + TRY_EACH_MS + TRY_MS <= HOSTED_RESET_MS;
+         rc = card_up())
         osal_delay_ms(TRY_EACH_MS);
     if (rc != 0) {
         klog_e(TAG, "the companion does not answer as a card: %d", rc);
-        dir_set = false;
         return rc;
     }
     duneos_hal_sdmmc_irq(SLOT, on_interrupt, NULL);

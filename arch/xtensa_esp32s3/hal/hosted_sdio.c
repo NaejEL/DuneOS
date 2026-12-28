@@ -35,7 +35,7 @@ static const char *TAG = "duneos/hosted_sdio";
 #define FIRST_TRY_MS   1500u       /* what esp_hosted leaves the firmware to start */
 #define TRY_EACH_MS    100u
 #define FN_READY_MS    200u
-#define COMMAND_MS     1000
+#define COMMAND_MS     600u        /* FIRST_TRY_MS and one command without an answer stay within HOSTED_RESET_MS */
 
 static sdmmc_card_t s_card;
 static bool         s_slot;
@@ -189,26 +189,25 @@ static int reset(void *ctx)
     int rc = slot_up();     /* the lines are driven before the companion starts */
 
     const int pin = DUNEOS_WIFI_HOSTED_RESET_PIN, on = DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH;
-    /* ESP-IDF's driver reserves the pad the first time and warns of a conflict on the next: once */
-    static bool dir_set;
-    if (!dir_set) dir_set = duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT) == 0;
+    /* The driver reserves the pad and warns of a conflict the next time: ours leaves its table first. The
+     * direction is asked again at each reset: a command may have made the line an input since. */
+    (void)duneos_hal_gpio_revoke(pin);
+    (void)duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT);
     (void)duneos_hal_gpio_set_level(pin, on);
     osal_delay_ms(RESET_PULSE_MS);
     (void)duneos_hal_gpio_set_level(pin, !on);
     osal_delay_ms(RESET_PULSE_MS);
     (void)duneos_hal_gpio_set_level(pin, on);
 
-    /* it answers as a card once its firmware runs */
+    /* it answers as a card once its firmware runs; a try is not started that could not end in time */
     uint32_t t0 = osal_uptime_ms();
     osal_delay_ms(FIRST_TRY_MS);
     if (rc == 0) rc = card_up();
-    while (rc != 0 && osal_uptime_ms() - t0 < HOSTED_RESET_MS - 2 * TRY_EACH_MS) {
+    while (rc != 0 && osal_uptime_ms() - t0 + TRY_EACH_MS + COMMAND_MS <= HOSTED_RESET_MS) {
         osal_delay_ms(TRY_EACH_MS);
         rc = slot_up();
         if (rc == 0) rc = card_up();
     }
-    /* the line may have been made an input since its direction was set: the next reset asks again */
-    if (rc != 0) dir_set = false;
     for (size_t i = 0; i < QUIET_N; i++) esp_log_level_set(k_quiet[i], level[i]);
 
     if (rc == 0) rc = watch_start();
