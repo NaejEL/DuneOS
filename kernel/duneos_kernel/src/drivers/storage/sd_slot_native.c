@@ -1,6 +1,6 @@
 /*
  * The SD slot on DuneOS's own SDMMC controller driver: sd_card.c and sd_native.c over duneos/hal_sdmmc.h.
- * In place of sd_slot_sdmmc.c in the builds that ask for it (DUNEOS_HAL_SDMMC_BACKEND, sources.cmake).
+ * In place of sd_slot_sdmmc.c in the builds that choose it in the environment of the configure (sources.cmake).
  */
 #include "board_config.h"
 
