@@ -39,7 +39,7 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 # SCHED-02
 TESTS += test_bare_image
 # The kernel without ESP-IDF
-TESTS += test_reloc_arm test_multi_heap test_boot_record
+TESTS += test_reloc_arm test_boot_record
 # MEASURE-01
 TESTS += test_measure
 
@@ -1014,7 +1014,7 @@ $(addprefix test_dheap_,$(HEAP_CHIPS)): test_dheap_%: test_dheap_regions.c $(wil
 
 test_multi_heap_dheap: test_multi_heap.c $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c $(HEAP_HDR) \
                        $(ROOT)/kernel/duneos_posix/include/multi_heap.h tassert.h
-	$(CC) $(CFLAGS) -DMULTI_HEAP_DHEAP -iquote $(ROOT)/kernel/duneos_posix/include $(HEAP_INC) test_multi_heap.c \
+	$(CC) $(CFLAGS) -iquote $(ROOT)/kernel/duneos_posix/include $(HEAP_INC) test_multi_heap.c \
 	    $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c -o $@
 
 test_hal_ll_pwm: test_hal_ll_pwm.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_pwm_div.h tassert.h
@@ -2506,11 +2506,6 @@ test_reloc_arm: test_reloc_arm.c $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_ar
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/arm_cortex_m/reloc test_reloc_arm.c \
 	    $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c -o $@
 
-POSIX_LAYER := $(ROOT)/kernel/duneos_posix
-test_multi_heap: test_multi_heap.c $(wildcard $(POSIX_LAYER)/src/*heap*) $(POSIX_LAYER)/src/tlsf_quiet.c \
-                 $(POSIX_LAYER)/include/multi_heap.h $(ROOT)/third_party/tlsf/tlsf.c tassert.h
-	$(CC) $(CFLAGS) -w -iquote $(POSIX_LAYER)/include -iquote $(POSIX_LAYER)/src -I$(ROOT)/third_party/tlsf test_multi_heap.c \
-	    $(POSIX_LAYER)/src/multi_heap.c $(POSIX_LAYER)/src/list_heap.c $(POSIX_LAYER)/src/tlsf_quiet.c -o $@
 
 PICO_KERNEL := $(ROOT)/platform/pico_sdk/kernel
 test_boot_record: test_boot_record.c $(PICO_KERNEL)/boot_record.c $(PICO_KERNEL)/boot_record.h tassert.h
