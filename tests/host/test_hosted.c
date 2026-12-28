@@ -66,7 +66,7 @@ static int init(void)
     return hal_wifi_init(&(hal_wifi_config_t){ .mode = HAL_WIFI_MODE_STA });
 }
 
-/* Once the link lets the companion be reset again. */
+/* Once the link lets the companion be reset again, or is started by the caller that got there first. */
 static int init_in_time(void)
 {
     int rc;

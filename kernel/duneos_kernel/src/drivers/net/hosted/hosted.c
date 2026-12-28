@@ -323,13 +323,15 @@ static osal_spinlock_t s_once = OSAL_SPINLOCK_INIT;
 
 int hosted_start(const hosted_port_t *port, const hosted_client_t *client)
 {
-    static bool started;
-    if (started) return 0;
+    enum { NEW, UNDER_WAY, DONE };
+    static uint8_t state;
+    if (state == DONE) return 0;
     osal_critical_enter(&s_once);
-    bool first = !started;
-    started = true;
+    bool first = state == NEW;
+    if (first) state = UNDER_WAY;
+    bool ready = state == DONE;
     osal_critical_exit(&s_once);
-    if (!first) return -EAGAIN;
+    if (!first) return ready ? 0 : -EAGAIN;
 
     s.port = port;
     s.client = client;
@@ -358,12 +360,10 @@ int hosted_start(const hosted_port_t *port, const hosted_client_t *client)
         };
         rc = osal_task_create(&t, NULL);
     }
-    if (rc != 0) {
-        osal_critical_enter(&s_once);
-        started = false;      /* the next try takes up where this one stopped */
-        osal_critical_exit(&s_once);
-        return rc;
-    }
+    osal_critical_enter(&s_once);
+    state = rc == 0 ? DONE : NEW;     /* after a failure the next try takes up where this one stopped */
+    osal_critical_exit(&s_once);
+    if (rc != 0) return rc;
     while (osal_queue_count(s.free_q) < OUT_FRAMES) {
         uint8_t i = (uint8_t)osal_queue_count(s.free_q);
         if (osal_queue_send(s.free_q, &i, 0) != 0) break;

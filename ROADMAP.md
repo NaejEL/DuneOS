@@ -62,6 +62,7 @@ One rule: finish before starting. The first unticked line is the one to take; a 
 - [ ] Pings are lost during the first minute on the T-Watch's access point.
 - [ ] `wget` refuses a server whose headers exceed 512 bytes.
 - [ ] Guition: no start-up logo of its own, and no way to move in the launcher while its touch panel is silent.
+- [ ] `sched-s3` fails once in a while in CI: one measure of six of the S3's curve code is off by 95 000 ticks.
 
 **4. Linux names**: the yes or no of each open name under "What still differs from Linux", then the ones accepted.
 
