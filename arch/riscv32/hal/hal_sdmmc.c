@@ -44,6 +44,7 @@ static struct {
     osal_mutex_t    one[SLOTS];     /* one caller per slot at a time */
     bool            open[SLOTS];
     bool            starting;      /* a caller is bringing the controller up */
+    int             up_rc;         /* what the last attempt answered */
     duneos_sdmmc_slot_t cfg[SLOTS];
     void          (*on_io[SLOTS])(void *ctx);
     void           *io_ctx[SLOTS];
@@ -159,14 +160,14 @@ static int controller_up(void)
     s.starting = true;
     osal_critical_exit(&s.lock);
     if (!first) {
-        for (unsigned i = 0; i < UP_MS && !s.intr; i++) osal_delay_ms(1);
-        return s.intr ? 0 : -ETIMEDOUT;
+        for (unsigned i = 0; i < UP_MS && s.starting; i++) osal_delay_ms(1);
+        return s.starting ? -ETIMEDOUT : s.up_rc;
     }
-    int rc = controller_once();
+    s.up_rc = controller_once();
     osal_critical_enter(&s.lock);
     s.starting = false;
     osal_critical_exit(&s.lock);
-    return rc;
+    return s.up_rc;
 }
 
 static void pad_open(int gpio, unsigned slot, uint32_t signal, bool input)

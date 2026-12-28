@@ -135,10 +135,12 @@ static void on_frame(void *ctx, const hosted_frame_t *f)
 
 /* ---- what goes out ----------------------------------------------------------------- */
 
-/* The next fragment of the request under way. 0 when there is none, 1 sent, -errno. */
+/* The next fragment of the request under way. 1 sent; 0 when there is none, or the request was replaced
+ * while the bus was busy; -errno. */
 static int send_control(void)
 {
     osal_mutex_lock(s.lock);
+    uint32_t uid = s.call.uid;
     size_t len = s.call.len, sent = s.call.sent;
     osal_mutex_unlock(s.lock);
     if (sent == len) return 0;
@@ -157,7 +159,7 @@ static int send_control(void)
     if (rc < 0) return rc;
     osal_mutex_lock(s.lock);
     /* a request that ran out of time may have made room for another while the bus was busy */
-    int went = s.call.sent == sent && s.call.len == len;
+    int went = s.call.uid == uid;
     if (went) s.call.sent = sent + n;
     osal_mutex_unlock(s.lock);
     return went;
@@ -398,6 +400,7 @@ static int raise_it(hosted_how_t how, uint32_t ms)
 {
     if (s.up && how == HOSTED_IF_DOWN) return 0;
     if (s.updating) return -EBUSY;
+    if (ms < HOSTED_RESET_MS + HELLO_MS) return -ETIMEDOUT;   /* it could not see a reset through */
     if (how == HOSTED_NOW) s.in_vain = 0;
     if (s.in_vain && osal_uptime_ms() - s.reset_at < backoff_ms()) return -EAGAIN;
 
