@@ -2974,14 +2974,15 @@ def generate_sdkconfig_board(board: dict) -> str:
                   "CONFIG_DUNEOS_DRV_COMPANION=y", ""]
 
     hosted = board_facts.wifi_hosted(board)
-    if board["cpu"] == "esp32p4":
-        lines += ["# ESP-IDF offers a remote radio on every ESP32-P4; DuneOS links none of it",
+    if not hosted and board["cpu"] == "esp32p4":
+        lines += ["# No radio here: ESP-IDF offers the remote one on every ESP32-P4, none is linked",
                   *REMOTE_RADIO_LINES, ""]
     if hosted:
         lines += [
             "# WiFi on the ESP32-C6 companion, over SDIO (src/drivers/net/hosted)",
             "CONFIG_DUNEOS_DRV_WIFI=y",
             "CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y",
+            *REMOTE_RADIO_LINES,
             "",
         ]
 
