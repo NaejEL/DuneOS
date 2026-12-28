@@ -42,7 +42,7 @@ TESTS += test_bare_image
 # The WiFi companion
 TESTS += test_hosted_rpc test_hosted_link test_hosted test_hosted_sdio test_hal_ll_sdmmc test_sdmmc_turn test_sd_native test_hosted_sdmmc
 # The kernel without ESP-IDF
-TESTS += test_reloc_arm test_multi_heap test_boot_record
+TESTS += test_reloc_arm test_boot_record
 # MEASURE-01
 TESTS += test_measure
 
@@ -59,8 +59,8 @@ TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
 TESTS += test_chunk_pool test_heap_map test_heap_map_64 test_heap_map_psram
 
-# The heap of the Espressif boards: the allocator, then the memory of each chip
-HEAP_CHIPS := esp32 esp32s3 esp32s3_psram esp32p4
+# The heap: the allocator, then the memory of each chip
+HEAP_CHIPS := esp32 esp32s3 esp32s3_psram esp32p4 rp2350
 TESTS += test_dheap test_dheap_debug test_dheap_grain8 $(addprefix test_dheap_,$(HEAP_CHIPS)) test_multi_heap_dheap
 
 # IDF-611-01: the log line has a console handle of its own
@@ -996,7 +996,7 @@ test_log_line: test_log_line.c $(IDF_LOG)/log_line.c $(IDF_LOG)/log_line.h tasse
 
 HEAP_DIR  := $(ROOT)/lib/heap
 HEAP_INC  := -I$(HEAP_DIR)/include -I$(HEAP_DIR) -I$(KINC) -I$(ROOT)/arch/xtensa_esp32/hal -I$(ROOT)/arch/xtensa_esp32s3/hal \
-             -I$(ROOT)/arch/riscv32/hal
+             -I$(ROOT)/arch/riscv32/hal -I$(ROOT)/arch/rp2350/hal
 HEAP_HDR  := $(wildcard $(HEAP_DIR)/include/duneos/*.h $(HEAP_DIR)/*.h $(ROOT)/arch/*/hal/heap_*.h) $(KINC)/duneos/heap_map.h
 
 test_heap_map: test_heap_map.c $(HEAP_HDR) tassert.h
@@ -1011,12 +1011,13 @@ test_dheap test_dheap_debug test_dheap_grain8: test_dheap.c $(HEAP_DIR)/dheap.c 
 	    $(HEAP_INC) test_dheap.c $(HEAP_DIR)/dheap.c -o $@
 
 $(addprefix test_dheap_,$(HEAP_CHIPS)): test_dheap_%: test_dheap_regions.c $(wildcard $(HEAP_DIR)/dheap*.c) $(HEAP_HDR) tassert.h
-	$(CC) $(CFLAGS) -pthread -DDHEAP_TESTS -DCHIP_$(shell echo $* | tr a-z A-Z) $(HEAP_INC) test_dheap_regions.c \
+	$(CC) $(CFLAGS) -pthread -DDHEAP_TESTS -DCHIP_$(shell echo $* | tr a-z A-Z) $(if $(findstring rp2350,$@),-DDHEAP_GRAIN=8u) \
+	    $(HEAP_INC) test_dheap_regions.c \
 	    $(HEAP_DIR)/dheap.c $(HEAP_DIR)/dheap_plan.c $(HEAP_DIR)/dheap_regions.c -o $@
 
 test_multi_heap_dheap: test_multi_heap.c $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c $(HEAP_HDR) \
                        $(ROOT)/kernel/duneos_posix/include/multi_heap.h tassert.h
-	$(CC) $(CFLAGS) -DMULTI_HEAP_DHEAP -iquote $(ROOT)/kernel/duneos_posix/include $(HEAP_INC) test_multi_heap.c \
+	$(CC) $(CFLAGS) -iquote $(ROOT)/kernel/duneos_posix/include $(HEAP_INC) test_multi_heap.c \
 	    $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c -o $@
 
 test_hal_ll_pwm: test_hal_ll_pwm.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_pwm_div.h tassert.h
@@ -2549,11 +2550,6 @@ test_reloc_arm: test_reloc_arm.c $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_ar
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/arm_cortex_m/reloc test_reloc_arm.c \
 	    $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c -o $@
 
-POSIX_LAYER := $(ROOT)/kernel/duneos_posix
-test_multi_heap: test_multi_heap.c $(wildcard $(POSIX_LAYER)/src/*heap*) $(POSIX_LAYER)/src/tlsf_quiet.c \
-                 $(POSIX_LAYER)/include/multi_heap.h $(ROOT)/third_party/tlsf/tlsf.c tassert.h
-	$(CC) $(CFLAGS) -w -iquote $(POSIX_LAYER)/include -iquote $(POSIX_LAYER)/src -I$(ROOT)/third_party/tlsf test_multi_heap.c \
-	    $(POSIX_LAYER)/src/multi_heap.c $(POSIX_LAYER)/src/list_heap.c $(POSIX_LAYER)/src/tlsf_quiet.c -o $@
 
 PICO_KERNEL := $(ROOT)/platform/pico_sdk/kernel
 test_boot_record: test_boot_record.c $(PICO_KERNEL)/boot_record.c $(PICO_KERNEL)/boot_record.h tassert.h

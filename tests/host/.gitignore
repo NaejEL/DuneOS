@@ -339,6 +339,7 @@ test_dheap_esp32
 test_dheap_esp32s3
 test_dheap_esp32s3_psram
 test_dheap_esp32p4
+test_dheap_rp2350
 test_multi_heap_dheap
 test_hal_ll_intr_s3
 test_hal_ll_intr_esp32

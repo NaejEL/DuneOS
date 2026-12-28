@@ -17,10 +17,14 @@
 extern "C" {
 #endif
 
-/* Every block address is a multiple of this. 4 is what ESP-IDF's heap gives on these chips; no load of theirs
- * wants more. Stacks, DMA and vector buffers ask for theirs. */
+/* Every block address is a multiple of this. 4 is what ESP-IDF's heap gives on its chips; no load of theirs
+ * wants more. Stacks, DMA and vector buffers ask for theirs. GCC for Arm counts on 8 (its MALLOC_ABI_ALIGNMENT). */
 #ifndef DHEAP_GRAIN
+#ifdef __arm__
+#define DHEAP_GRAIN 8u
+#else
 #define DHEAP_GRAIN 4u
+#endif
 #endif
 
 #define DHEAP_OVERHEAD 4u              /* the word in front of a block */

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "duneos/boot.h"
+#include "duneos/dheap_regions.h"
 #include "duneos/osal.h"
 #include "duneos/platform.h"
 #include "duneos/sys_backend.h"
@@ -118,6 +119,14 @@ static void watch(void *arg)
         if (s_beat_ms[c] && osal_uptime_ms() - s_beat_ms[c] > BITE_MS) die(c ? "core 1 stopped beating" : "core 0 stopped beating");
 }
 
+extern uint8_t __heap_start[], __heap_end[];
+
+bool duneos_posix_heap_start(void)
+{
+    const dheap_piece_t all = { (uintptr_t)__heap_start, (uintptr_t)__heap_end, (uintptr_t)__heap_end, { { DHEAP_DEFAULT, 0, 0 } } };
+    return dheap_regions_add(&all);
+}
+
 static void start_watchdog(void)
 {
     for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
@@ -146,6 +155,7 @@ void qemu_main(unsigned core)
     if (core == 0u) {
         for (void (**ctor)(void) = __init_array_start; ctor < __init_array_end; ctor++) (*ctor)();
         qemu_clock_init();
+        if (!duneos_posix_heap_start()) die("no heap");
         dsched_init(osal_dsched_hooks());
         if (osal_dsched_start() != 0) die("no timer service");
         osal_task_config_t cfg = { .name = "main", .func = boot_task, .stack_size = BOOT_STACK, .priority = 2 };

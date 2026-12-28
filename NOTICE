@@ -64,11 +64,6 @@ third_party/picolibc   PicoLibc     BSD-3-Clause
                        The kernel's libc is ESP-IDF's own PicoLibc on its chips
                        and this one elsewhere.
 
-third_party/tlsf       TLSF         BSD-3-Clause
-                       Copyright (c) 2006-2016, Matthew Conte. Git submodule,
-                       unpatched; the kernel's heap on a platform without
-                       ESP-IDF (kernel/duneos_posix).
-
 third_party/freertos-kernel  FreeRTOS-Kernel  MIT
                        Copyright (c) Amazon.com, Inc. or its affiliates. Git
                        submodule, unpatched (V11.3.3); built only by the host

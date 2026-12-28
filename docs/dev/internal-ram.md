@@ -50,7 +50,7 @@ Consequences for free memory: the 16 KiB half-cache leaves the INTERNAL total, s
 
 ## The heap
 
-On the Espressif chips the heap is DuneOS's own, in the place of ESP-IDF's `heap` component:
+Every board has the same heap, DuneOS's own. On the Espressif chips it takes the place of ESP-IDF's `heap` component:
 
 | Part | File | What it does |
 | --- | --- | --- |
@@ -58,9 +58,10 @@ On the Espressif chips the heap is DuneOS's own, in the place of ESP-IDF's `heap
 | The memory of a chip | `lib/heap/dheap_regions.c`, `duneos/dheap_regions.h` | what each piece can do (bytes, DMA, code, PSRAM...), the order in which the pieces are used, one lock each |
 | The table of a chip | `arch/<arch>/hal/heap_<chip>.h` | addresses, capabilities, order, and what the ROM keeps |
 | ESP-IDF's side | `platform/esp_idf/heap/` | a component named `heap`, so that ESP-IDF's is not built. It answers the `heap_caps_*` functions the images link; a missing one is a link error |
+| Without an SDK | `kernel/duneos_posix/src/osal_mem.c`, `arch/rp2350/kernel/heap_rp2350.c` | the kernel's own calls straight onto the regions |
 
-- **The start-up stacks.** Both cores start on stacks inside the ROM's memory. The first task gives that memory to the heap once both cores have left it (`heap_caps_enable_nonos_stack_heaps()`), and it becomes one piece with the memory below it.
+- **The start-up stacks.** On the Espressif chips both cores start on stacks inside the ROM's memory. The first task gives that memory to the heap once both cores have left it (`heap_caps_enable_nonos_stack_heaps()`), and it becomes one piece with the memory below it. The RP2350's cores start on their interrupt stacks, which stay in use.
 - **Not from an interrupt.** `malloc()`, `free()` and the others refuse there: they return `NULL` or do nothing, and the log names the caller.
 - **Wrong frees.** An address that is not a block, a block freed already or one written past its end is refused, with a line `heap: free(0x...) refused: ..., called from ...` in the log. The heap stays whole.
 - **Looking for such a bug.** `CONFIG_DUNEOS_HEAP_DEBUG=y` finds a write of one byte past a block when it is freed, and a write to freed memory when it is used again.
-- **A new chip** adds its table under `arch/` and one branch in `platform/esp_idf/heap/heap_start.c`; without it the build stops.
+- **A new chip** adds its table under `arch/` and one branch in `platform/esp_idf/heap/heap_start.c`, without which the build stops; a platform without an SDK gives its `duneos_posix_heap_start()`.

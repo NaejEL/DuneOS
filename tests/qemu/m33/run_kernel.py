@@ -197,6 +197,8 @@ def main() -> int:
                 print(f"ok   {text}")
     except (TimeoutError, EOFError) as exc:
         bad.append(f"no prompt after `{text}` ({type(exc).__name__})")
+        if b"heap: " in machine.log:            # osal_mem.c says so when it refuses a block or an interrupt
+            bad.append("the heap refused a call")
     finally:
         machine.stop()
         if bad or a.commands:
