@@ -28,7 +28,7 @@ typedef struct {
     void (*down)(void);
 } hosted_client_t;
 
-/* Once; both are kept. 0 or -ENOMEM. */
+/* Once; both are kept. 0, -EAGAIN while another caller is starting it, or what failed. */
 int  hosted_start(const hosted_port_t *port, const hosted_client_t *client);
 
 /* 0 once the companion runs and has said hello, through a reset unless it is up already. A companion that

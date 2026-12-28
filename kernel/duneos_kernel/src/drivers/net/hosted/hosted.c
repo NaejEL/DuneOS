@@ -318,10 +318,19 @@ static uint8_t *dma_buf(size_t n)
     return p;
 }
 
+/* The WiFi's setup and the companion's requests come from two tasks: one starts, the other comes back later. */
+static osal_spinlock_t s_once = OSAL_SPINLOCK_INIT;
+
 int hosted_start(const hosted_port_t *port, const hosted_client_t *client)
 {
     static bool started;
     if (started) return 0;
+    osal_critical_enter(&s_once);
+    bool first = !started;
+    started = true;
+    osal_critical_exit(&s_once);
+    if (!first) return -EAGAIN;
+
     s.port = port;
     s.client = client;
     s.held_back = -1;
@@ -338,21 +347,27 @@ int hosted_start(const hosted_port_t *port, const hosted_client_t *client)
     if (!s.frames)        s.frames = dma_buf(OUT_FRAMES * HOSTED_FRAME_MAX);
     if (!s.control_tx)    s.control_tx = osal_mem_alloc(CONTROL_TX_MAX, OSAL_MEM_EXTERNAL);
     if (!s.control_rx)    s.control_rx = osal_mem_alloc(HOSTED_CONTROL_MAX, OSAL_MEM_EXTERNAL);
-    if (!s.wake || !s.answered || !s.raised || !s.lock || !s.one_at_a_time || !s.free_q || !s.ready_q || !s.rx ||
-        !s.control_frame || !s.frames || !s.control_tx || !s.control_rx)
-        return -ENOMEM;
 
-    const osal_task_config_t t = {
-        .name = "hosted", .func = task, .stack_size = STACK,
-        .priority = (uint8_t)(osal_max_priority() - 4u), .core_id = OSAL_CORE_ANY,
-    };
-    int rc = osal_task_create(&t, NULL);
-    if (rc != 0) return rc;
+    int rc = (!s.wake || !s.answered || !s.raised || !s.lock || !s.one_at_a_time || !s.free_q || !s.ready_q ||
+              !s.rx || !s.control_frame || !s.frames || !s.control_tx || !s.control_rx)
+                 ? -ENOMEM : 0;
+    if (rc == 0) {
+        const osal_task_config_t t = {
+            .name = "hosted", .func = task, .stack_size = STACK,
+            .priority = (uint8_t)(osal_max_priority() - 4u), .core_id = OSAL_CORE_ANY,
+        };
+        rc = osal_task_create(&t, NULL);
+    }
+    if (rc != 0) {
+        osal_critical_enter(&s_once);
+        started = false;      /* the next try takes up where this one stopped */
+        osal_critical_exit(&s_once);
+        return rc;
+    }
     while (osal_queue_count(s.free_q) < OUT_FRAMES) {
         uint8_t i = (uint8_t)osal_queue_count(s.free_q);
         if (osal_queue_send(s.free_q, &i, 0) != 0) break;
     }
-    started = true;
     return 0;
 }
 

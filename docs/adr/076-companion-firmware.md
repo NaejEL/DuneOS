@@ -47,4 +47,4 @@ The companion image stays built with ESP-IDF 6.0.1, the version its `dependencie
 
 ## Addendum — the host without esp_hosted (2026-12-27)
 
-Three sentences above no longer hold. The host side is not `esp_hosted` any more: `src/drivers/net/hosted` speaks to the companion's firmware itself (ADR 013), so nothing of 2.11.7 is pinned or linked, and the firmware is unchanged. The backend of `/dev/companion<N>` is `kernel/duneos_kernel/src/drivers/net/hosted/hal_companion_hosted.c`. With the host component gone, the drift guard keeps the four places `test_companion_pins.py` names equal.
+Sentences above no longer hold, the pins of the host side included. The host side is not `esp_hosted` any more: `src/drivers/net/hosted` speaks to the companion's firmware itself (ADR 013), so nothing of 2.11.7 is pinned or linked, and the firmware is unchanged. The backend of `/dev/companion<N>` is `kernel/duneos_kernel/src/drivers/net/hosted/hal_companion_hosted.c`. With the host component gone, the drift guard keeps the four places `test_companion_pins.py` names equal.
