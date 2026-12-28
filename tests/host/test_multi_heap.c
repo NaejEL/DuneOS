@@ -115,9 +115,9 @@ int main(void)
 {
     test_limits();
     for (uint32_t seed = 1; seed <= 6; seed++) {
-        exercise(8 * 1024, 400, seed);          /* a small pool: the list */
+        exercise(8 * 1024, 400, seed);          /* a small pool */
         exercise(32 * 1024 + 4, 3000, seed);
-        exercise(256 * 1024, 20000, seed);     
+        exercise(256 * 1024, 20000, seed);
     }
     return t_report("test_multi_heap");
 }
