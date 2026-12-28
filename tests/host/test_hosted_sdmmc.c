@@ -40,12 +40,13 @@ void osal_delay_ms(uint32_t ms) { time_passes(ms * 1000000ull); }
 int duneos_hal_gpio_set_dir(int pin, duneos_gpio_dir_t d)
 {
     CHECK_INT(pin, 54); CHECK_INT(d, DUNEOS_GPIO_DIR_OUTPUT);
-    strcat(trace, hal_open[1] ? "open out " : "out ");
+    strcat(trace, "out ");
     return 0;
 }
 int duneos_hal_gpio_set_level(int pin, int v)
 {
     CHECK_INT(pin, 54);
+    CHECK(hal_open[1]);                        /* the lines are driven once the slot is open */
     strcat(trace, v ? "high " : "low ");
     if (!v) { io.starting = true; up_at_ns = start_ms ? sim.ns + start_ms * 1000000ull : 0; }
     return 0;
@@ -55,11 +56,15 @@ static const hosted_port_t *p = &hosted_port;
 
 static int go(void)
 {
+    /* esp_hosted's order, the lines driven first; the direction of the reset line by the first reset of all,
+     * the driver reserving the pad once */
+    static const char *const order[] = { "out high low high ", "high low high " };
+    static unsigned resets;
     trace[0] = '\0';
     uint32_t t0 = osal_uptime_ms();
     int rc = p->reset(NULL);
     CHECK(osal_uptime_ms() - t0 <= HOSTED_RESET_MS + 30u);
-    CHECK_STR(trace, "open out high low high ");       /* esp_hosted's order, the lines driven first */
+    CHECK_STR(trace, order[resets++ != 0]);
     return rc;
 }
 

@@ -189,7 +189,9 @@ static int reset(void *ctx)
     int rc = slot_up();     /* the lines are driven before the companion starts */
 
     const int pin = DUNEOS_WIFI_HOSTED_RESET_PIN, on = DUNEOS_WIFI_HOSTED_RESET_ACTIVE_HIGH;
-    (void)duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT);
+    /* ESP-IDF's driver reserves the pad the first time and warns of a conflict on the next: once */
+    static bool dir_set;
+    if (!dir_set) dir_set = duneos_hal_gpio_set_dir(pin, DUNEOS_GPIO_DIR_OUTPUT) == 0;
     (void)duneos_hal_gpio_set_level(pin, on);
     osal_delay_ms(RESET_PULSE_MS);
     (void)duneos_hal_gpio_set_level(pin, !on);

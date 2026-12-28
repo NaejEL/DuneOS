@@ -138,8 +138,9 @@ int main(void)
         /* the fake cannot see its own death: the wait is over once its task is gone */
         atomic_store(&s_waiting, 0);
         CHECK_INT(p->reset(NULL), 0);
-        CHECK_STR(s_trace, i ? "noslot slot out high low high card noslot slot card noslot slot card "
-                             : "noslot slot out high low high card ");
+        /* the direction of the reset line was set by the first reset of all: the driver reserves the pad once */
+        CHECK_STR(s_trace, i ? "noslot slot high low high card noslot slot card noslot slot card "
+                             : "noslot slot high low high card ");
         CHECK_INT(atomic_load(&s_waiting), 0);
         int w = atomic_load(&s_wakes);
         p->arm(NULL);
