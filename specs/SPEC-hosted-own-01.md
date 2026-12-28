@@ -1,8 +1,8 @@
-Status: IN PROGRESS (stages 1 to 3 written and tested on the PC, no board run yet)
+Status: IN PROGRESS (stages 1 to 5 written and tested on the PC; stages 1 to 3 ran on the board; stage 4 is in the tree, off by default, and has not run with a card)
 Blocking questions: none
 Priority: 3
-Files scope: kernel/duneos_kernel/src/drivers/net/hosted/**, arch/xtensa_esp32s3/hal/hosted_sdio.c, tests/host/c6_sim*.h, tests/host/test_hosted*.c, tests/host/test_wifi_hosted.c
-Depends on: none to begin. Stage 4 needs the driver of the P4's on-chip LDO (`ll_ldo.c`, branch factory/hw-support-own)
+Files scope: kernel/duneos_kernel/src/drivers/net/hosted/**, arch/xtensa_esp32s3/hal/hosted_sdio.c, arch/riscv32/hal/hal_sdmmc*.c, arch/riscv32/hal/ll_sdmmc_*.h, arch/riscv32/hal/sd_power_idf.c, kernel/duneos_kernel/src/drivers/storage/sd_native.c, kernel/duneos_kernel/src/drivers/storage/sd_slot_native.c, kernel/duneos_kernel/src/drivers/sdio_card.c, kernel/duneos_kernel/src/drivers/hosted_sdmmc.c, tests/host/c6_sim*.h, tests/host/sdmmc_sim*.h, tests/host/sd_native_sim.h, tests/host/test_hosted*.c, tests/host/test_wifi_hosted.c, tests/host/test_hal_ll_sdmmc.c, tests/host/test_sd_native.c, tests/host/test_sdmmc_turn.c
+Depends on: none to begin. Stage 4 switches the card's supply to `ll_ldo.c` (branch factory/hw-support-own) once it is in main; until then it keeps ESP-IDF's driver of that LDO
 Delivered when: stages 0 to 4 have their board run
 
 # SPEC — HOSTED-OWN: DuneOS's own host for the WiFi companion of the Guition
@@ -99,3 +99,4 @@ About 3400 lines, and 1800 of tests; the parts of `esp_hosted` that do this have
 - **Do we do it?** Yes, stages 0 to 3 now, stage 4 once `ll_ldo.c` is in main.
 - **The access point:** its messages, the HAL calls and the simulated C6 have it; its board run comes after the station's.
 - **The test network:** offered by the KinCony or the Core, a made-up name and a random passphrase. A capture never enters git before it is scrubbed.
+- **2026-12-28, where the stages are:** the code of stages 4 and 5 is in the tree with the first three. Stage 4 is off by default (`DUNEOS_HAL_SDMMC_BACKEND` at configure) and keeps ESP-IDF's driver of the LDO; switching it on stays the decision above.

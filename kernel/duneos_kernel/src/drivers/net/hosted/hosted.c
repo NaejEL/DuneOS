@@ -156,9 +156,11 @@ static int send_control(void)
     memset(s.control_frame, 0, HOSTED_HEAD + n);    /* it may have held a key */
     if (rc < 0) return rc;
     osal_mutex_lock(s.lock);
-    s.call.sent = sent + n;
+    /* a request that ran out of time may have made room for another while the bus was busy */
+    int went = s.call.sent == sent && s.call.len == len;
+    if (went) s.call.sent = sent + n;
     osal_mutex_unlock(s.lock);
-    return 1;
+    return went;
 }
 
 static int send_frame(void)
@@ -384,8 +386,15 @@ static uint32_t backoff_ms(void)
     return ms < HOSTED_BACKOFF_MAX_MS ? ms : HOSTED_BACKOFF_MAX_MS;
 }
 
+/* What remains of `ms` since `t0`: 0 once it is spent. */
+static uint32_t left_after(uint32_t t0, uint32_t ms)
+{
+    uint32_t spent = osal_uptime_ms() - t0;
+    return spent < ms ? ms - spent : 0;
+}
+
 /* The caller holds one_at_a_time. */
-static int raise_it(hosted_how_t how)
+static int raise_it(hosted_how_t how, uint32_t ms)
 {
     if (s.up && how == HOSTED_IF_DOWN) return 0;
     if (s.updating) return -EBUSY;
@@ -399,7 +408,7 @@ static int raise_it(hosted_how_t how)
     s.want_up = true;
     osal_mutex_unlock(s.lock);
     hosted_wake();
-    int rc = osal_sem_take(s.raised, HOSTED_UP_MS) == 0 ? s.up_rc : -ETIMEDOUT;
+    int rc = osal_sem_take(s.raised, ms) == 0 ? s.up_rc : -ETIMEDOUT;
     if (rc != 0)
         klog_w(TAG, "companion silent (%d): no other reset for %u s", rc, (unsigned)(backoff_ms() / 1000));
     return rc;
@@ -408,8 +417,10 @@ static int raise_it(hosted_how_t how)
 int hosted_up(hosted_how_t how)
 {
     if (!s.one_at_a_time) return -ENODEV;
+    uint32_t t0 = osal_uptime_ms();
     if (osal_rmutex_lock(s.one_at_a_time, HOSTED_UP_MS) != 0) return -ETIMEDOUT;
-    int rc = raise_it(how);
+    uint32_t left = left_after(t0, HOSTED_UP_MS);   /* a caller's budget counts the link's turn too */
+    int rc = left ? raise_it(how, left) : -ETIMEDOUT;
     osal_rmutex_unlock(s.one_at_a_time);
     return rc;
 }
@@ -418,7 +429,13 @@ int hosted_call(const hosted_request_t *rq, hosted_take_t take, void *ctx, uint3
 {
     if (writes_firmware(rq->call) && !s.updating) return -EPERM;
     if (!s.up) return -ENODEV;
+    uint32_t t0 = osal_uptime_ms();
     if (osal_rmutex_lock(s.one_at_a_time, timeout_ms) != 0) return -ETIMEDOUT;
+    uint32_t left = left_after(t0, timeout_ms);
+    if (!left) {
+        osal_rmutex_unlock(s.one_at_a_time);
+        return -ETIMEDOUT;
+    }
 
     static uint32_t uid;
     if (++uid == 0) uid = 1;            /* 0 is what a message without one has */
@@ -446,7 +463,7 @@ int hosted_call(const hosted_request_t *rq, hosted_take_t take, void *ctx, uint3
     osal_mutex_unlock(s.lock);
     if (up) {
         hosted_wake();
-        (void)osal_sem_take(s.answered, timeout_ms);
+        (void)osal_sem_take(s.answered, left);
         osal_mutex_lock(s.lock);
         if (s.call.waiting) {
             s.call.waiting = false;

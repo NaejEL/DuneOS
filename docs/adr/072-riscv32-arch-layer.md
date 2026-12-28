@@ -38,7 +38,7 @@ The Guition's SD card is on SDMMC slot 0, 4-bit, powered by on-chip LDO channel 
 
 ## Addendum — the WiFi backend on the P4 (PORT-P4-05)
 
-`arch.cmake` compiles `hal_wifi_hosted.c` instead of `hal_wifi.c` when the board declares the companion transport (`CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO`). Since 2026-12-27 that file is DuneOS's own host for the chip (`src/drivers/net/hosted`), and esp_hosted and esp_wifi_remote are gone (ADR 013).
+`arch.cmake` compiles `hal_wifi.c` only for a board that drives a radio of its own; one that declares the companion transport (`CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO`) takes `src/drivers/net/hosted` instead, compiled by `sources.cmake`: since 2026-12-27 DuneOS's own host for the chip, with esp_hosted and esp_wifi_remote gone (ADR 013). The arch adds the board's transport alone, `hosted_sdio.c`.
 
 ## Addendum — USB on the P4's one connector (PORT-P4-11)
 

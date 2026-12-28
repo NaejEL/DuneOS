@@ -119,6 +119,7 @@ int duneos_sdio_card_init(duneos_sdio_card_t *c, unsigned slot, unsigned lines, 
 
 int duneos_sdio_card_enable(duneos_sdio_card_t *c, unsigned fn, uint32_t ms)
 {
+    if (fn == 0 || fn > 7) return -EINVAL;
     int rc = set(c, R_FN_ENABLE, (uint8_t)(1u << fn));
     for (uint32_t t0 = osal_uptime_ms(); rc == 0;) {
         uint8_t ready = 0;

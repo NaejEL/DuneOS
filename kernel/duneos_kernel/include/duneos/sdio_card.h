@@ -22,7 +22,7 @@ typedef struct {
 /* The slot is open. `lines` wired, `khz` at most: above 25 MHz only if the card has a high-speed mode. */
 int duneos_sdio_card_init(duneos_sdio_card_t *c, unsigned slot, unsigned lines, uint32_t khz);
 
-/* Function `fn` on, its interrupt let through, its blocks DUNEOS_SDIO_BLOCK long; within `ms`. */
+/* Function `fn` (1 to 7) on, its interrupt let through, its blocks DUNEOS_SDIO_BLOCK long; within `ms`. */
 int duneos_sdio_card_enable(duneos_sdio_card_t *c, unsigned fn, uint32_t ms);
 
 int duneos_sdio_card_byte(duneos_sdio_card_t *c, unsigned fn, uint32_t reg, bool write, uint8_t *v);

@@ -50,7 +50,8 @@ components:
         member: [drv_wifi.c.obj, wifi_netif.c.obj, hal_wifi.c.obj, hal_wifi_hosted.c.obj,
                  hal_wifi_idf.c.obj, wifi_blob.c.obj, wifi_blob_osi.c.obj, wifi_blob_osal.c.obj,
                  wifi_blob_events.c.obj, wifi_blob_trace.c.obj, pb.c.obj, hosted_frame.c.obj,
-                 hosted_rpc.c.obj, hosted_link.c.obj, hosted.c.obj, hosted_sdio.c.obj]
+                 hosted_rpc.c.obj, hosted_link.c.obj, hosted.c.obj, hosted_sdio.c.obj,
+                 hal_companion_hosted.c.obj]
   - id: netdev_registry
     label: "netdev registry and its ioctls"
     kind: static

@@ -28,6 +28,7 @@ static const char *TAG = "duneos/hal_sdmmc";
 
 #define SLOTS         2u
 #define TURN_MS       3000u         /* more than any transfer of the other slot may last */
+#define UP_MS         1000u         /* what the other slot's caller waits for the controller */
 #define BOUNCE        DUNEOS_SDMMC_BOUNCE
 #define CACHE_LINE      128u          /* of either cache */
 #define DRIVE         3             /* the strongest, as ESP-IDF's driver sets for slot 0 */
@@ -42,6 +43,7 @@ static struct {
     ll_sdmmc_turn_t turn;
     osal_mutex_t    one[SLOTS];     /* one caller per slot at a time */
     bool            open[SLOTS];
+    bool            starting;      /* a caller is bringing the controller up */
     duneos_sdmmc_slot_t cfg[SLOTS];
     void          (*on_io[SLOTS])(void *ctx);
     void           *io_ctx[SLOTS];
@@ -119,7 +121,7 @@ static void leave(unsigned slot)
 
 /* ---- the controller and the pads ------------------------------------------------------------ */
 
-static int controller_up(void)
+static int controller_once(void)
 {
     if (s.intr) return 0;
     if (!s.done) s.done = osal_sem_create_binary();
@@ -147,6 +149,24 @@ static int controller_up(void)
     }
     if (ll_intr_alloc(ETS_SDIO_HOST_INTR_SOURCE, 0, isr, NULL, &s.intr) != ESP_OK) return -EIO;
     return 0;
+}
+
+/* The two slots are opened from two tasks: one brings the controller up, the other waits for it. */
+static int controller_up(void)
+{
+    osal_critical_enter(&s.lock);
+    bool first = !s.starting;
+    s.starting = true;
+    osal_critical_exit(&s.lock);
+    if (!first) {
+        for (unsigned i = 0; i < UP_MS && !s.intr; i++) osal_delay_ms(1);
+        return s.intr ? 0 : -ETIMEDOUT;
+    }
+    int rc = controller_once();
+    osal_critical_enter(&s.lock);
+    s.starting = false;
+    osal_critical_exit(&s.lock);
+    return rc;
 }
 
 static void pad_open(int gpio, unsigned slot, uint32_t signal, bool input)
