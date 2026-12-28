@@ -160,7 +160,10 @@ int main(void)
     osal_delay_ms(30);
     CHECK_INT(atomic_load(&s_waiting), 0);
     s_fail_inits = 0;
+    s_trace[0] = '\0';
     CHECK_INT(p->reset(NULL), 0);
+    /* a reset that failed may mean the line was made an input: the next one asks its direction again */
+    CHECK_STR(s_trace, "noslot slot out high low high card ");
     osal_delay_ms(30);
     CHECK_INT(atomic_load(&s_waiting), 0);                      /* what was armed then is forgotten */
     CHECK_INT(atomic_load(&s_limits), 0);

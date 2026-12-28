@@ -207,6 +207,8 @@ static int reset(void *ctx)
         rc = slot_up();
         if (rc == 0) rc = card_up();
     }
+    /* the line may have been made an input since its direction was set: the next reset asks again */
+    if (rc != 0) dir_set = false;
     for (size_t i = 0; i < QUIET_N; i++) esp_log_level_set(k_quiet[i], level[i]);
 
     if (rc == 0) rc = watch_start();

@@ -105,6 +105,7 @@ static int reset(void *ctx)
     (void)duneos_hal_gpio_set_level(pin, on);
     if (rc != 0) {
         klog_e(TAG, "the companion's slot does not open: %d", rc);
+        dir_set = false;            /* the line may have been made an input: the next reset asks again */
         return rc;
     }
 
@@ -115,6 +116,7 @@ static int reset(void *ctx)
         osal_delay_ms(TRY_EACH_MS);
     if (rc != 0) {
         klog_e(TAG, "the companion does not answer as a card: %d", rc);
+        dir_set = false;
         return rc;
     }
     duneos_hal_sdmmc_irq(SLOT, on_interrupt, NULL);
