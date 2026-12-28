@@ -199,7 +199,9 @@ static int reset(void *ctx)
     osal_delay_ms(RESET_PULSE_MS);
     (void)duneos_hal_gpio_set_level(pin, on);
 
-    /* it answers as a card once its firmware runs */
+    /* It answers as a card once its firmware runs. A try against a silent companion costs milliseconds, the
+     * controller's own response timeout ending each unanswered command: the budget keeps two waits of margin and
+     * counts no length of a try, as hosted_sdmmc.c does where that length is known. */
     uint32_t t0 = osal_uptime_ms();
     osal_delay_ms(FIRST_TRY_MS);
     if (rc == 0) rc = card_up();
