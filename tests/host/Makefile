@@ -56,8 +56,8 @@ TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
 TESTS += test_chunk_pool test_heap_map test_heap_map_64 test_heap_map_psram
 
-# The heap of the Espressif boards: the allocator, then the memory of each chip
-HEAP_CHIPS := esp32 esp32s3 esp32s3_psram esp32p4
+# The heap: the allocator, then the memory of each chip
+HEAP_CHIPS := esp32 esp32s3 esp32s3_psram esp32p4 rp2350
 TESTS += test_dheap test_dheap_debug test_dheap_grain8 $(addprefix test_dheap_,$(HEAP_CHIPS)) test_multi_heap_dheap
 
 # IDF-611-01: the log line has a console handle of its own
@@ -993,7 +993,7 @@ test_log_line: test_log_line.c $(IDF_LOG)/log_line.c $(IDF_LOG)/log_line.h tasse
 
 HEAP_DIR  := $(ROOT)/lib/heap
 HEAP_INC  := -I$(HEAP_DIR)/include -I$(HEAP_DIR) -I$(KINC) -I$(ROOT)/arch/xtensa_esp32/hal -I$(ROOT)/arch/xtensa_esp32s3/hal \
-             -I$(ROOT)/arch/riscv32/hal
+             -I$(ROOT)/arch/riscv32/hal -I$(ROOT)/arch/rp2350/hal
 HEAP_HDR  := $(wildcard $(HEAP_DIR)/include/duneos/*.h $(HEAP_DIR)/*.h $(ROOT)/arch/*/hal/heap_*.h) $(KINC)/duneos/heap_map.h
 
 test_heap_map: test_heap_map.c $(HEAP_HDR) tassert.h
@@ -1008,7 +1008,8 @@ test_dheap test_dheap_debug test_dheap_grain8: test_dheap.c $(HEAP_DIR)/dheap.c 
 	    $(HEAP_INC) test_dheap.c $(HEAP_DIR)/dheap.c -o $@
 
 $(addprefix test_dheap_,$(HEAP_CHIPS)): test_dheap_%: test_dheap_regions.c $(wildcard $(HEAP_DIR)/dheap*.c) $(HEAP_HDR) tassert.h
-	$(CC) $(CFLAGS) -pthread -DDHEAP_TESTS -DCHIP_$(shell echo $* | tr a-z A-Z) $(HEAP_INC) test_dheap_regions.c \
+	$(CC) $(CFLAGS) -pthread -DDHEAP_TESTS -DCHIP_$(shell echo $* | tr a-z A-Z) $(if $(findstring rp2350,$@),-DDHEAP_GRAIN=8u) \
+	    $(HEAP_INC) test_dheap_regions.c \
 	    $(HEAP_DIR)/dheap.c $(HEAP_DIR)/dheap_plan.c $(HEAP_DIR)/dheap_regions.c -o $@
 
 test_multi_heap_dheap: test_multi_heap.c $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c $(HEAP_HDR) \

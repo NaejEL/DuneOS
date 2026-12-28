@@ -12,7 +12,9 @@ extern "C" {
 #endif
 
 #define DHEAP_LEVELS      3u           /* a request is served by the pieces of its first level, then the next */
+#ifndef DHEAP_REGIONS_MAX
 #define DHEAP_REGIONS_MAX 8u           /* the most a chip has, its PSRAM and what is set aside for DMA: 6 */
+#endif
 
 /* What a piece of memory can do. The numbers are those of ESP-IDF's MALLOC_CAP_*, whose callers pass them; the
  * component that answers it checks that they are equal. */

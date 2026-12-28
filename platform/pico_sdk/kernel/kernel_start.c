@@ -95,6 +95,7 @@ void bare_start(void)
     kernel_gpio_irq_start();
     dsched_rp2350_clock_init();
     bare_set_task_name_hook(task_name);
+    if (!duneos_posix_heap_start()) dsched_port_panic("the heap's memory does not fit its table");
     dsched_init(osal_dsched_hooks());
     if (osal_dsched_start() != 0) dsched_port_panic("the timer service did not start");
     make_tasks();

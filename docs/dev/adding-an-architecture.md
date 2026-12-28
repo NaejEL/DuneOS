@@ -186,8 +186,8 @@ understands the version-namespaced installer layouts.
 The RP2350 is built with no SDK under the kernel. A chip like it needs:
 
 - `platform/<sdk>/kernel/`: the start of the cores, the answers to `duneos/platform.h` and `duneos/sys_backend.h`, the
-  console, the link script (it gives `__heap_start` and `__heap_end`);
-- `arch/<chip>/kernel/`: the HAL files; `arch/<isa>/`: the scheduler port, the relocations, the fault path;
+  console, the link script;
+- `arch/<chip>/kernel/`: the HAL files and `duneos_posix_heap_start()`, which gives the chip's memory to the heap; `arch/<isa>/`: the scheduler port, the relocations, the fault path;
 - a `Platform` for `tools/dbt/toolchain/_kernel_image.py`, which compiles the kernel's own source list
   (`kernel/dsched_kernel.cmake`) with it.
 
