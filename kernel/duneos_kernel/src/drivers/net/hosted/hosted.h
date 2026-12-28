@@ -20,6 +20,7 @@ typedef struct {
 } hosted_port_t;
 #define HOSTED_RESET_MS 2200u
 #define HOSTED_UP_MS    4000u       /* the longest hosted_up() */
+#define HOSTED_START_WAIT_MS 50u    /* what a start lasts at most: allocations and a task */
 
 /* Called from the task: they must not wait, nor call back into this file but for hosted_tx(). */
 typedef struct {
@@ -28,7 +29,8 @@ typedef struct {
     void (*down)(void);
 } hosted_client_t;
 
-/* Once; both are kept. 0, -EAGAIN while another caller is starting it, or what failed. */
+/* Once; both are kept. 0 once it is started, by this caller or by another that it waits for;
+ * -EAGAIN when another caller is still starting it after HOSTED_START_WAIT_MS; or what failed. */
 int  hosted_start(const hosted_port_t *port, const hosted_client_t *client);
 
 /* 0 once the companion runs and has said hello, through a reset unless it is up already. A companion that

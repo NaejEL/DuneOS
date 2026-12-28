@@ -318,20 +318,25 @@ static uint8_t *dma_buf(size_t n)
     return p;
 }
 
-/* The WiFi's setup and the companion's requests come from two tasks: one starts, the other comes back later. */
+/* The WiFi's setup and the companion's requests come from two tasks: one starts, the other waits for it. */
 static osal_spinlock_t s_once = OSAL_SPINLOCK_INIT;
 
 int hosted_start(const hosted_port_t *port, const hosted_client_t *client)
 {
     enum { NEW, UNDER_WAY, DONE };
     static uint8_t state;
-    if (state == DONE) return 0;
-    osal_critical_enter(&s_once);
-    bool first = state == NEW;
-    if (first) state = UNDER_WAY;
-    bool ready = state == DONE;
-    osal_critical_exit(&s_once);
-    if (!first) return ready ? 0 : -EAGAIN;
+    for (uint32_t waited = 0;; waited++) {
+        if (state == DONE) return 0;
+        osal_critical_enter(&s_once);
+        bool first = state == NEW;     /* new, or the start that was under way failed: this caller tries */
+        if (first) state = UNDER_WAY;
+        bool ready = state == DONE;
+        osal_critical_exit(&s_once);
+        if (first) break;
+        if (ready) return 0;
+        if (waited >= HOSTED_START_WAIT_MS) return -EAGAIN;
+        osal_delay_ms(1);
+    }
 
     s.port = port;
     s.client = client;
