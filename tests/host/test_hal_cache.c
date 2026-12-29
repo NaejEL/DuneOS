@@ -18,10 +18,12 @@ fake_span_t fake_written, fake_forgotten;
 #define NOT  ESP_ERR_NOT_SUPPORTED
 
 static const struct { uint32_t a, n; int flags, want; uint32_t w0, w1, f0, f1; } T[] = {
-    /* Internal RAM: "not supported", whatever the length, 0 above all (the SPI driver's descriptors). */
+    /* Internal RAM: "not supported", whatever the length, 0 above all (the SPI driver's descriptors), and
+     * the range is looked at before the alignment: an unaligned length is not "invalid" here. */
     { 0x3FC91A38, 0,      C2M | INV,       NOT, 0, 0, 0, 0 },
     { 0x3FC91A38, 12,     C2M | INV,       NOT, 0, 0, 0, 0 },
     { 0x3FC91A38, 12,     C2M | ANY,       NOT, 0, 0, 0, 0 },
+    { 0x3FC91A20, 100,    C2M,             NOT, 0, 0, 0, 0 },
     { 0x3FC88000, 4096,   M2C,             NOT, 0, 0, 0, 0 },
     { 0x40378000, 64,     M2C | INST,      NOT, 0, 0, 0, 0 },
     { 0x600FE000, 32,     C2M,             NOT, 0, 0, 0, 0 },

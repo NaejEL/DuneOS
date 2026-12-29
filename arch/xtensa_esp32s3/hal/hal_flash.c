@@ -335,6 +335,18 @@ static esp_err_t to_esp(int rc)
            : rc == -EINVAL ? ESP_ERR_INVALID_ARG : ESP_FAIL;
 }
 
+/* A range that leaves the partition it starts in is refused whole, before a byte: esp_partition_write and
+ * esp_partition_erase_range answer the same. One that starts in no partition is the chip commands' to refuse. */
+static int leaves(uint32_t at, uint32_t n)
+{
+    for (unsigned i = 0; i < s_table->count; i++) {
+        const struct duneos_hal_flash *f = &s_part[i];
+        if (at - f->at < f->size)
+            return inside(f, at - f->at, n) ? 0 : -EINVAL;
+    }
+    return 0;
+}
+
 /* Of a partition only: nothing reads the bootloader or the table this way. */
 esp_err_t __wrap_esp_flash_read(esp_flash_t *chip, void *buf, uint32_t at, uint32_t n)
 {
@@ -357,7 +369,7 @@ esp_err_t __wrap_esp_flash_write(esp_flash_t *chip, const void *buf, uint32_t at
 {
     (void)chip;
     int rc = table_read();
-    if (rc == 0) {
+    if (rc == 0 && (rc = leaves(at, n)) == 0) {
         rc = write_at(at, buf, n);
         forget(at, n);
     }
@@ -368,7 +380,7 @@ esp_err_t __wrap_esp_flash_erase_region(esp_flash_t *chip, uint32_t at, uint32_t
 {
     (void)chip;
     int rc = table_read();
-    if (rc == 0) {
+    if (rc == 0 && (rc = leaves(at, n)) == 0) {
         rc = erase_at(at, n);
         forget(at, n);
     }

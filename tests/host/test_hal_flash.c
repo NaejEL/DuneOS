@@ -197,6 +197,18 @@ static void test_what_esp_idf_gets(duneos_hal_flash_t *f)
         CHECK_INT(__wrap_esp_flash_write(NULL, a, no[i], 32), ESP_ERR_NOT_ALLOWED);
     }
     CHECK_INT(fake_sim.writes, writes);
+
+    /* Out of the partition it starts in: refused whole, before a byte, as esp_partition_write and
+     * esp_partition_erase_range do: into the free space, into a read-only partition. */
+    CHECK_INT(__wrap_esp_flash_erase_region(NULL, DATA_AT + DATA_SIZE - 8192, 8192), ESP_OK);
+    writes = fake_sim.writes;
+    CHECK_INT(__wrap_esp_flash_write(NULL, a, DATA_AT + DATA_SIZE - 600, sizeof a), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_esp_flash_erase_region(NULL, DATA_AT + DATA_SIZE - 4096, 8192), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_esp_flash_write(NULL, a, 0x9000 + 0x6000 - 100, 200), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_esp_flash_erase_region(NULL, 0x9000 + 0x6000 - 4096, 8192), ESP_ERR_INVALID_ARG);
+    CHECK_INT(fake_sim.writes, writes);
+    CHECK_INT(duneos_hal_flash_read(f, DATA_SIZE - 600, b, 600), 0);
+    for (unsigned i = 0; i < 600; i++) CHECK_INT(b[i], 0xFF);
 }
 
 /* A page the chip does not finish, then a chip that never answers again. */
