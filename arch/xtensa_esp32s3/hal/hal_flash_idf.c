@@ -1,5 +1,5 @@
 /*
- * arch/xtensa_esp32s3/hal/hal_flash.c — ESP-IDF implementation of duneos/hal_flash.h
+ * arch/xtensa_esp32s3/hal/hal_flash_idf.c — ESP-IDF implementation of duneos/hal_flash.h
  */
 #include "duneos/hal_flash.h"
 

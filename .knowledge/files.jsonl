@@ -796,8 +796,8 @@
 {"lang": "cpp", "lines": 293, "path": "arch/xtensa_esp32s3/hal/hal_encoder_idf.c", "sha256": "655d8bf8a1c446322db07f4bbc6becac9e434ac66020d4b1867ed9d4c0cb554a", "size": 10445}
 {"lang": "cpp", "lines": 141, "path": "arch/xtensa_esp32s3/hal/hal_encoder_probe.c", "sha256": "a6d518997f752074577b73cb5867299367879295ac3dcd13088089886e3fae73", "size": 5423}
 {"lang": "cpp", "lines": 388, "path": "arch/xtensa_esp32s3/hal/hal_flash.c", "sha256": "a1c2a694309195ada29f9e3533d52386d1afe6037bf4a5f9a0e6274c3de22262", "size": 12463}
-{"lang": "cpp", "lines": 344, "path": "arch/xtensa_esp32s3/hal/hal_flash_check.h", "sha256": "6e78ceed9af0932ac72133069fc5ccb6ff8b21228e45ea936b70d5a1b38d5eff", "size": 14656}
-{"lang": "cpp", "lines": 42, "path": "arch/xtensa_esp32s3/hal/hal_flash_idf.c", "sha256": "a9bbd6ddad12aea6d91a87163ace0dc0018c6573151e2c36960751b32f0e3687", "size": 1243}
+{"lang": "cpp", "lines": 348, "path": "arch/xtensa_esp32s3/hal/hal_flash_check.h", "sha256": "98f9a5cb5051d8bfa79652a62e99ef215fda49a8f2f1c471a9ac50cc979e1890", "size": 15036}
+{"lang": "cpp", "lines": 42, "path": "arch/xtensa_esp32s3/hal/hal_flash_idf.c", "sha256": "18a00abdc73bd0d6367a26ee69d19ad49d2b3cbaa8a25ccb448dd9fc7032df41", "size": 1247}
 {"lang": "cpp", "lines": 46, "path": "arch/xtensa_esp32s3/hal/hal_flash_start.c", "sha256": "755f69446048a4df481a532b4be80f487f9ec1244041b43c8089075a6adbc1d3", "size": 1389}
 {"lang": "cpp", "lines": 702, "path": "arch/xtensa_esp32s3/hal/hal_gpio.c", "sha256": "8ee99635882a3ab3afb17db83bb2e2c772aaf9ef8eab0a808a5d1690a66eca64", "size": 22174}
 {"lang": "cpp", "lines": 203, "path": "arch/xtensa_esp32s3/hal/hal_gpio_idf.c", "sha256": "6888532c71d83b92dbbeecd81b778642014805ab7b66915158a46422e218f320", "size": 6478}
@@ -1732,7 +1732,7 @@
 {"lang": "yaml", "lines": 23, "path": "profiles/waveshare-rp2350-touch-lcd-28-default/profile.yaml", "sha256": "70723f8b38ec3e2d6e90af94053420a35fcfe76b0a047872caf1d9ad5ce1eec4", "size": 458}
 {"lang": "markdown", "lines": 101, "path": "project/cpu240-study.md", "sha256": "93df73a24e900351f3ad5c81079dc78cc5386f46b7cc0f077d8bf0a97978e49f", "size": 8353}
 {"lang": "markdown", "lines": 114, "path": "project/espressif-freertos-priority-inherit-no-yield.md", "sha256": "e94bdbf7ff9ccf2710645821721ad0c93501bbdbab4a50df78ecadf18d06008f", "size": 5474}
-{"lang": "markdown", "lines": 1248, "path": "project/hal-ll-ledger.md", "sha256": "0eb7b72f17c77b9f17b7268ee54f18f707b7acbbf8ad2f607573d2b549930b03", "size": 109714}
+{"lang": "markdown", "lines": 1248, "path": "project/hal-ll-ledger.md", "sha256": "6e2443c53347f704aefb164fb026ebe4d296486963f2cdd688f8771dff8bf76d", "size": 109757}
 {"lang": "yaml", "lines": 909, "path": "project/hal-ll-surface.yaml", "sha256": "9077b5828bf505c05d774ebb4ab6a1909a4f8697773e0f7781443cd9f84c1008", "size": 44849}
 {"lang": "markdown", "lines": 75, "path": "project/icon-renderer-prototype.md", "sha256": "cbed135b3c1be59e8030bf65fc848e0143d49a00e52a6c9b3ae395c870a7ab44", "size": 3340}
 {"lang": "markdown", "lines": 309, "path": "project/idf-6.1.1-kconfig.md", "sha256": "ab62cd42a06a83a5e71e18828522a4d1de87628978ba1ced067edb632f9ed7da", "size": 42316}

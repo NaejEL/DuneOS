@@ -34,11 +34,15 @@
 static char   s_verdict[1536];
 static size_t s_verdict_n;
 
+/* A line that does not fit is left out of the file: the last byte stays 0. */
 #define FLASH_SAY(...) do {                                                                        \
-    int len_ = snprintf(s_verdict + s_verdict_n, sizeof s_verdict - s_verdict_n - 1, __VA_ARGS__); \
+    const size_t room_ = sizeof s_verdict - 1 - s_verdict_n;                                       \
+    int len_ = snprintf(s_verdict + s_verdict_n, room_, __VA_ARGS__);                              \
     klog_w(TAG, "%s", s_verdict + s_verdict_n);                                                    \
-    s_verdict_n += len_ > 0 && (size_t)len_ < sizeof s_verdict - s_verdict_n - 1 ? (size_t)len_ : 0; \
-    s_verdict[s_verdict_n++] = '\n';                                                               \
+    if (len_ > 0 && (size_t)len_ < room_) {                                                        \
+        s_verdict_n += (size_t)len_;                                                               \
+        s_verdict[s_verdict_n++] = '\n';                                                           \
+    }                                                                                              \
 } while (0)
 
 /* /run is mounted later in the boot. */

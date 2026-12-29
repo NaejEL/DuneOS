@@ -927,7 +927,7 @@ The ESP32-S3 and the ESP32, `hal_flash.c`; read on 2026-12-27.
 | --- | --- | --- | --- | --- |
 | Reads and writes of any length, at any place | all | yes | yes, writes in the data partitions only | none |
 | Reads that stop no core | all, through the caches | `mmap`, by hand | yes: every partition on the S3, the system partition on the ESP32 | the ESP32's window is 4 MiB; the rest is read by commands |
-| Commands on 2 or 4 lines | all | reads | one line; the caches keep the 4 lines of the bootloader | 40: reads by commands on the ESP32, if the board's figures ask for it. Same calls |
+| Commands on 2 or 4 lines | all | reads | reads by commands on the ESP32, on as many lines as the caches use, once the partition table reads the same that way; one line on the S3 | not wanted: the S3 reads through its caches |
 | A long operation left for a read, then resumed | S3, C3, P4, and few chips | an option | no | 150: no stop of 45 ms at each sector, for sound and USB. A chip that says it can |
 | Protected ranges, status registers | the chip | yes | read, never written: a protected chip answers `EROFS` | not wanted: the one command that can lock a board for good |
 | Above 16 MB, four address bytes | S3, P4 | S3 and P4 | no: `EPERM` | 40: a board with more. A field of the command |
