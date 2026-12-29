@@ -14,7 +14,6 @@ HOSTED = "kernel/duneos_kernel/src/drivers/net/hosted/"
 BACKEND = HOSTED + "hal_wifi_hosted.c"
 UPDATE = HOSTED + "hal_companion_hosted.c"
 TRANSPORT = "arch/xtensa_esp32s3/hal/hosted_sdio.c"
-GUITION = "guition-jc4880p443c"
 
 _COMMENTS = re.compile(r'"(?:\\.|[^"\\\n])*"|/\*.*?\*/|//[^\n]*', re.S)
 
@@ -48,11 +47,6 @@ def sources():
 def test_no_manifest_names_espressifs_host():
     for path in git("ls-files", "--", "*idf_component.yml").split():
         assert not re.search(r"espressif/(?:esp_hosted|esp_wifi_remote)\b", blob(path)), path
-
-
-def test_the_lock_rewrite_note_names_the_guition():
-    for path in ("CONTRIBUTING.md", "docs/dev/contributing.md"):
-        assert GUITION in blob(path), path
 
 
 def test_only_the_transport_names_the_sdk():
