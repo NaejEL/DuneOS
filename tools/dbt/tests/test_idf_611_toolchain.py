@@ -255,12 +255,6 @@ def test_a_chip_without_a_radio_takes_the_radio_settings_of_sdkconfig_defaults(r
     assert p4 == ["esp32p4-devkitm", "guition-jc4880p443c"]
 
 
-def test_the_lock_file_is_on_6_1_1_and_keeps_its_target():
-    lock = _tracked("dependencies.lock")
-    assert "    version: 6.1.1\n" in lock and "version: 6.0.1" not in lock
-    assert "target: esp32s3" in lock
-
-
 def test_build_kernel_itself_refuses_a_stale_build_dir(tmp_path, monkeypatch):
     root = tmp_path / "idf611"
     build = tmp_path / "build-x"

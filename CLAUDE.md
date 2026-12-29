@@ -45,7 +45,7 @@ Why: [docs/adr](docs/adr/). What is left: [ROADMAP.md](ROADMAP.md).
 - Kernel: C17, `int` 0 or `-errno`, no SDK header outside `arch/` and `platform/`, FreeRTOS only through `osal.h`.
 - An exported symbol or an ABI struct that changes bumps `DUNEOS_ABI_VERSION` (`abi.h`).
 - Never edit generated files: `board_config.h`, `sdkconfig.board`, `partitions.csv`, `idf_target.txt`.
-- Never commit `.duneos_*`, `dependencies.lock` rewritten by another target, or logs.
+- Never commit `.duneos_*` or logs.
 - What changes a board's image runs on that board before `main`. Text alone needs no new run.
 - A structural choice, a new `board.yaml` or manifest field, or a new `dbt` command is the owner's.
 - Command, daemon and file names follow Linux, and keep their Linux meaning.

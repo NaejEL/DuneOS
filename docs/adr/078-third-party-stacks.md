@@ -38,7 +38,7 @@ Every dependency belongs to one class, and the class decides how it is pinned, p
 | **B — vendor binary** | ESP WiFi/PHY/coex blobs (and their SDK-source companion wpa_supplicant), BT controller, CYW43 firmware, STM32WB copro, nRF SoftDevice | Linked unmodified at the version the SoC SDK pins. **DuneOS implements the blob's OS adapter itself, on the OSAL and the arch HAL, under `arch/`.** |
 | **C — RTOS kernel** | ESP-IDF FreeRTOS, upstream FreeRTOS-Kernel, others | Chosen per port, behind the OSAL ([ADR 050](050-osal-boundary.md)). |
 | **D — SoC SDK and HAL** | ESP-IDF hal/ll/soc/esp_rom ld scripts/esp_hw_support/esp_phy/esp_coex sources, STM32Cube LL, nrfx, pico-sdk | Consumed only from `arch/` and `platform/`, at the SDK's version. Never vendored into `kernel/`. |
-| **E — SDK-managed component** | esp_hosted, esp_wifi_remote | Exact pins in `idf_component.yml` plus `dependencies.lock` (LEG-07). Consumed from `arch/` and `platform/` only. |
+| **E — SDK-managed component** | none today | Exact pins in `idf_component.yml`; `dependencies.lock` is a build's output, not tracked. Consumed from `arch/` and `platform/` only. |
 
 ### Class A: port layers and when each library moves to the vendored copy
 
