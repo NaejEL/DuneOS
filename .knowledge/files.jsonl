@@ -1981,7 +1981,7 @@
 {"lang": "cpp", "lines": 137, "path": "sdk/ui/ui_wave.c", "sha256": "c1589e0e8da7c0458d2971f8ad0f86bbc8398cb9b39d769ae7f035ac06f3be0e", "size": 5214}
 {"lang": "other", "lines": 166, "path": "sdkconfig.defaults", "sha256": "5e0c66fba4cd5a8faa5ad671545360092be189874d18f8cd71706140ff15e3ba", "size": 9059}
 {"lang": "markdown", "lines": 211, "path": "specs/SPEC-cat-ctrlc-01.md", "sha256": "75ff8907a74a6e7db06d45f56a8ad35579ed5bbf0fb35c37a17d6b699f93b50b", "size": 22654}
-{"lang": "markdown", "lines": 101, "path": "specs/SPEC-flash-own-01.md", "sha256": "8108ca40f58885f293727c6ee85b91ab4146eab76523354dc0d5a498b12ddefc", "size": 16070}
+{"lang": "markdown", "lines": 102, "path": "specs/SPEC-flash-own-01.md", "sha256": "adbaf273c5c0c889eeacb3f605d713856305971d593316f49d03e49ee8cd3d06", "size": 16632}
 {"lang": "markdown", "lines": 270, "path": "specs/SPEC-hal-ll-01.md", "sha256": "21d8e60458d7b03a2aaf19554f2a14315f5102e6f6c1360011a1e8b8ba55e1af", "size": 32025}
 {"lang": "markdown", "lines": 102, "path": "specs/SPEC-hosted-own-01.md", "sha256": "4100a1283df423e67d08bab9089f418f2bf945dff5690d820d4e8208f18765db", "size": 11234}
 {"lang": "markdown", "lines": 261, "path": "specs/SPEC-linux-05-remaining-names.md", "sha256": "b7b9164080617ef425e8e72eb6932beef08cad90e9838fd883979a419ae2d82a", "size": 22164}
