@@ -145,13 +145,18 @@ def test_readme_states_the_linking_position(blob):
 # --- Criterion 4 ---------------------------------------------------------
 
 
-def test_lock_files_are_no_longer_ignored():
-    # --no-index, or the tracked dependencies.lock masks the live rule.
-    proc = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "check-ignore", "--no-index", "-q",
-         "--", "dependencies.lock"],
-        capture_output=True)
-    assert proc.returncode != 0, "dependencies.lock is still matched by a .gitignore rule"
+def ignored(path):
+    # --no-index, or a tracked file masks the rule that matches it.
+    return subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "check-ignore", "--no-index", "-q", "--", path],
+        capture_output=True).returncode == 0
+
+
+def test_only_the_lock_a_build_rewrites_is_ignored(index):
+    assert "dependencies.lock" not in index and ignored("dependencies.lock")
+    # `dbt companion build` reads this one.
+    companion = "firmware/esp_hosted_slave_c6/dependencies.lock"
+    assert companion in index and not ignored(companion)
 
 
 # --- Criterion 6 ---------------------------------------------------------

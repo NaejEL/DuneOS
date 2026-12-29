@@ -58,12 +58,6 @@ before it reaches a PR.
     run it, switch back. It is the only check that actually boots the kernel and
     loads a `.dap`.
 
-!!! note "Cross-target builds rewrite `dependencies.lock`"
-    If you build for a target other than `esp32s3` (`kincony-A16`,
-    `esp32c3-devkitc`, `esp32p4-devkitm`, `guition-jc4880p443c`), the build rewrites the tracked
-    `dependencies.lock`. Revert it before committing — the churn is expected,
-    the commit is not.
-
 A change that touches a wiki page, a README under `apps/` or `sdk/`, or a menu entry
 adds one more check: `pip install -r docs/requirements.txt`, then
 `mkdocs build --strict`. CI runs it on every pull request that touches those files.

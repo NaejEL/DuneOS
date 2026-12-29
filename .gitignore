@@ -45,8 +45,10 @@ __pycache__/
 *.o
 *.d
 
-# IDF Component Manager — downloaded deps (like node_modules)
+# IDF Component Manager — downloaded deps (like node_modules), and the lock each
+# build rewrites for its own target. It pins nothing: the kernel's manifest is empty.
 managed_components/
+/dependencies.lock
 
 # dbt self-managed virtualenv
 tools/.dbt-venv/
