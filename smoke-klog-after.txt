@@ -1,0 +1,82 @@
+kern  :info  : [    1.260000] cpu_start: Pro cpu start user code
+kern  :info  : [    1.260000] cpu_start: cpu freq: 360000000 Hz
+
+kern  :info  : [    1.260000] app_init: Application information:
+kern  :info  : [    1.260000] app_init: Project name:     duneos
+kern  :info  : [    1.260000] app_init: App version:      v0.5.0-2469-g24a92f101
+kern  :info  : [    1.260000] app_init: Compile time:     Dec 28 2026 19:02:49
+kern  :info  : [    1.260000] app_init: ELF file SHA256:  02ef80528...
+kern  :info  : [    1.260000] app_init: ESP-IDF:          v6.1.1
+kern  :info  : [    1.261000] efuse_init: Min chip rev:     v1.0
+kern  :info  : [    1.261000] efuse_init: Max chip rev:     v1.99 
+kern  :info  : [    1.261000] efuse_init: Chip rev:         v1.3
+kern  :info  : [    1.261000] heap_init: 0x301000b4: 8012 B now, 8012 B once started
+kern  :info  : [    1.261000] heap_init: 0x5010c12c: 16084 B now, 16084 B once started
+kern  :info  : [    1.261000] heap_init: 0x4ff40000: 0 B now, 393216 B once started
+kern  :info  : [    1.261000] heap_init: 0x4ff13ff0: 159696 B now, 179136 B once started
+kern  :info  : [    1.262000] esp_psram: Adding pool of 32768K of PSRAM memory to heap allocator
+kern  :warn  : [    0.000000] spi_flash: Detected boya flash chip but using generic driver. For optimal functionality, enable `SPI_FLASH_SUPPORT_BOYA_CHIP` in menuconfig
+kern  :info  : [    0.001000] spi_flash: detected chip: generic
+
+kern  :info  : [    0.001000] spi_flash: flash io: qio
+kern  :info  : [    0.001000] sleep_gpio: Configure to isolate all GPIO pins in sleep state
+kern  :info  : [    0.002000] sleep_gpio: Enable automatic switching of GPIO sleep configuration
+kern  :info  : [    0.053000] esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+kern  :info  : [    0.054000] duneos/usb: eFuse USB_PHY_SEL=0
+kern  :info  : [    0.054000] duneos/usb: USB-Serial-JTAG pad enabled=0
+kern  :info  : [    0.054000] duneos/usb: USB CDC: /dev/ttyGS0 ready
+kern  :info  : [    0.054000] duneos/usb: TinyUSB device stack started
+kern  :info  : [    0.071000] duneos/vfs: LittleFS mounted at / (root)
+kern  :info  : [    0.080000] duneos/vfs: LittleFS mounted at /data
+kern  :info  : [    0.090000] SD_HOST: src_freq_hz: 160000000
+kern  :info  : [    0.132000] duneos/vfs: SD mounted at /sd — SDC   1.9 GB, 4-bit, 20000 kHz
+kern  :info  : [    0.133000] duneos/tmpfs: /tmp and /run ready (16 file slots, 0 pool chunks, then heap)
+kern  :info  : [    0.133000] duneos/devfs: registering 14 driver(s)
+kern  :info  : [    0.133000] duneos/hal_i2c: I2C0 ready SDA=7 SCL=8 freq=100000Hz
+kern  :info  : [    0.133000] duneos/devfs: /dev/i2c-0 registered
+kern  :info  : [    0.133000] duneos/devfs: /dev/gpiochip0 registered
+kern  :info  : [    0.134000] duneos/devfs: /dev/sdctl registered
+kern  :info  : [    0.134000] duneos/devfs: /dev/null registered
+kern  :info  : [    0.134000] duneos/devfs: /dev/zero registered
+kern  :info  : [    0.134000] duneos/hal_uart: UART0 ready TX=37 RX=38 baud=115200
+kern  :info  : [    0.134000] duneos/devfs: /dev/ttyS0 registered
+kern  :info  : [    0.134000] duneos/hal_uart: UART1 ready TX=26 RX=27 baud=115200
+kern  :info  : [    0.135000] duneos/devfs: /dev/ttyS1 registered
+kern  :info  : [    0.135000] duneos/devfs: /dev/kmsg registered
+kern  :info  : [    0.135000] duneos/devfs: /dev/shellpipe registered
+kern  :info  : [    0.135000] duneos/devfs: /dev/power registered
+kern  :info  : [    0.137000] duneos/es8311: es8311 on i2c-0 0x18: id 83 11, rev 01
+kern  :info  : [    0.137000] duneos/devfs: /dev/dsp registered
+kern  :info  : [    0.156000] duneos/fb0: PHY LDO channel 3 at 2500 mV
+kern  :info  : [    0.427000] duneos/mtp: MTP interface up (/sd)
+kern  :info  : [    0.432000] duneos/fb0: panel RDDPM 0x9c: sleep out, display on
+kern  :info  : [    0.432000] duneos/fb0: /dev/fb0 ready: 480x800, panel 480x800 rotation 0, 500 Mbps x2 lanes, DPI 34000000 Hz, present by vsync buffer flip, PSRAM 768000 + 768000 bytes
+kern  :info  : [    0.682000] duneos/fb0: scan-out 60.14 Hz (15 frames in 249 ms)
+kern  :info  : [    0.682000] duneos/devfs: /dev/fb0 registered
+
+kern  :info  : [    0.682000] duneos/devfs: /dev/shot0 registered
+kern  :info  : [    0.683000] duneos/drv_backlight: backlight: pin 23, pwm, 1000 Hz, 1024 steps, active high, lit 1 at 100%
+kern  :info  : [    0.683000] duneos/drv_backlight: backlight: 100% applied (lit 1, screen on)
+kern  :info  : [    0.683000] duneos/devfs: /dev/companion0 registered
+kern  :info  : [    0.683000] duneos/devfs: /dev/ttyGS0 registered
+kern  :info  : [    0.683000] duneos/devfs: /dev ready (15 devices)
+kern  :info  : [    0.688000] duneos/vfs: VFS ready (/ /data /sd /tmp /dev)
+kern  :info  : [    0.688000] duneos: DuneOS 0.23.0 (ABI v23)
+kern  :info  : [    0.689000] duneos/supervisor: captured pool: 32 KB @ 0x48177c84
+kern  :info  : [    0.693000] duneos/init: loaded 7 service(s) from /init.yaml
+kern  :info  : [    0.694000] duneos/init: /sd/init.yaml: empty services list — nothing to launch
+kern  :info  : [    0.695000] duneos/init: starting service '/bin/usb_shell.dap' (restart=1)
+kern  :info  : [    0.736000] duneos/init: starting service '/bin/jtag_shell.dap' (restart=0)
+kern  :info  : [    0.777000] duneos/supervisor: supervisor stack peak 1108 of 7168 B
+kern  :info  : [    0.777000] duneos/supervisor: 'jtag_shell' exited (code 0)
+kern  :info  : [    0.778000] duneos/supervisor: supervisor stack peak 1484 of 7168 B
+kern  :info  : [    0.778000] duneos/init: starting service '/bin/wpa_supplicant.dap' (restart=1)
+kern  :info  : [    0.823000] duneos/supervisor: service 'wpa_supplicant' ready
+kern  :info  : [    0.823000] duneos/init: starting service '/bin/ntpd.dap' (restart=1)
+kern  :info  : [    0.851000] duneos/init: starting service '/bin/companion.dap' (restart=0)
+kern  :info  : [    0.875000] duneos/init: starting service '/bin/networking.dap' (restart=0)
+kern  :err   : [    0.898000] duneos/supervisor: 'networking' exited (code 1)
+kern  :info  : [    0.898000] duneos/supervisor: supervisor stack peak 1756 of 7168 B
+kern  :info  : [    0.898000] duneos/init: starting service '/bin/syslogd.dap' (restart=1)
+kern  :info  : [    2.438000] duneos/hosted_sdio: companion ready in 1543 ms, 40000 kHz, 4 lines
+kern  :info  : [    2.989000] duneos/supervisor: 'companion' exited (code 0)

@@ -1,0 +1,11 @@
+name: touchtest
+version: "0.1.0"
+required_abi_version: 1
+permissions: 525          # GPIO | SPI | I2C | FB
+heap_size: 8192
+capabilities:
+  - display
+sources:
+  - $SDK/display/gfx.c
+category: tools
+description: "Touch controller diagnostic: polls the touch chip and shows the result on screen."
