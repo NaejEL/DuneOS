@@ -33,8 +33,14 @@ __pycache__/
 # harness core copy and stamp — required by factory-run after a clone
 !.claude/harness/
 !.claude/harness.json
-# rgkb code-index server — shared so the .knowledge/ base is usable after a clone
+# rgkb code-index server, shared; each clone builds its own index with `rgkb.py index`.
+# Not in .knowledge/.gitignore: `rgkb.py init` rewrites that one.
 !.claude/rgkb/
+/.knowledge/files.jsonl
+/.knowledge/graph.json
+/.knowledge/index.sqlite
+/.knowledge/manifest.json
+/.knowledge/symbols.jsonl
 # local ship-pr stopgap (SKILL.md copy + _core symlink -> ../harness): a per-
 # machine convenience until the software-factory installer deploys ship-pr
 # properly. Tracked fix: github.com/NaejEL/claude-skills#9. Kept out of the repo.
