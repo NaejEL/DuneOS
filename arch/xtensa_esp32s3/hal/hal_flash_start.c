@@ -36,8 +36,8 @@ esp_err_t __wrap_esp_flash_app_enable_os_functions(esp_flash_t *chip)
 
 esp_err_t __wrap_esp_flash_app_init_os_functions(void)
 {
-#ifdef FLASH_IDF_PARTITIONS
-    /* ESP-IDF's esp_partition maps the table through its own spi_flash_mmap. */
+#if defined(FLASH_IDF_PARTITIONS) && !CONFIG_IDF_TARGET_ESP32
+    /* ESP-IDF's esp_partition maps the table through its own spi_flash_mmap; on the ESP32 its lock is the ROM's. */
     extern esp_err_t flash_mmap_lock_init(void);
     return flash_mmap_lock_init();
 #else

@@ -191,7 +191,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_efuse.c` | api, cfg, inc | HAL | keep | the reading half of `esp_efuse.h`, for ESP-IDF's own callers; built for every chip |
 | `arch/xtensa_esp32s3/hal/hal_flash_check.h` | api, cfg, inc, isa | HAL | port | the read-only and scratch builds of the first runs of `hal_flash.c`, never a shipped image |
 | `arch/xtensa_esp32s3/hal/hal_flash_idf.c` | api, inc | HAL | port | `esp_partition` read, write, erase: the C3, the P4 and the measurement kernel |
-| `arch/xtensa_esp32s3/hal/hal_flash_start.c` | api, inc | HAL | port | answers ESP-IDF's start-up in place of its flash driver, which then leaves the image |
+| `arch/xtensa_esp32s3/hal/hal_flash_start.c` | api, cfg, inc | HAL | port | answers ESP-IDF's start-up in place of its flash driver, which then leaves the image |
 | `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c` | inc | HAL | port | the DHCP server seam over ESP-IDF's `dhcpserver` (lwIP `dhcps_*`), run on the TCP/IP thread; the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/hal/ll_flash.h` | api, cfg, inc, isa | HAL | port | the stop, the commands' clock and the reads by commands under `hal_flash.c`, for the S3 and the ESP32; each has its own transport and window |
 | `arch/xtensa_esp32s3/hal/ll_flash_s3.h` | api, cfg, inc, isa | HAL | port | the S3's: SPIMEM1 (`hal/spimem_flash_ll.h`), invalidation by address |
