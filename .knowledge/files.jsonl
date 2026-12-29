@@ -1765,7 +1765,7 @@
 {"lang": "other", "lines": 88, "path": "project/latency-runs/measure__m5stack-cardputer__idle__6.txt", "sha256": "3d20974d48320d8c0af98bd3d29aabb8e8c47314301ab5828c250a71ef265a74", "size": 8347}
 {"lang": "markdown", "lines": 266, "path": "project/legacy-audit.md", "sha256": "60f03402004755723985f531143f1baa55022ca1ef81565f3a1487b9cc25287f", "size": 30684}
 {"lang": "markdown", "lines": 622, "path": "project/net-ram-ledger.md", "sha256": "32a4e172753ad33b234345d4e6cd638f74d2cb884b93cf454aa85f266a9a8c79", "size": 63562}
-{"lang": "markdown", "lines": 454, "path": "project/port-inventory.md", "sha256": "f66d664f72fa70ab1fc7bb62a33e218dbc9769f45025cba8037c2f31185a87b6", "size": 50762}
+{"lang": "markdown", "lines": 454, "path": "project/port-inventory.md", "sha256": "0dd98054c669f263e955f062927b6bc8e20d0483ca4ee5f5308852ce1ee4c3fd", "size": 50767}
 {"lang": "markdown", "lines": 294, "path": "project/psram-app-exec-study.md", "sha256": "d8edaa1ab64819273988a9973c06281f55047d597b1b9e0dbf828ea3175fc206", "size": 22343}
 {"lang": "markdown", "lines": 559, "path": "project/roadmap-archive.md", "sha256": "9d310d76958f08c447ce32e0f7357b7ee8feaf159252ddbf383e7dc3656b730b", "size": 47169}
 {"lang": "markdown", "lines": 501, "path": "project/roadmap/apps.md", "sha256": "b20cd29025ee22904a79285a582634f0ea260cc0ced97e4da5657b670f9c2722", "size": 43075}

@@ -195,7 +195,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c` | inc | HAL | port | the DHCP server seam over ESP-IDF's `dhcpserver` (lwIP `dhcps_*`), run on the TCP/IP thread; the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/hal/ll_flash.h` | api, cfg, inc, isa | HAL | port | the stop, the commands' clock and the reads by commands under `hal_flash.c`, for the S3 and the ESP32; each has its own transport and window |
 | `arch/xtensa_esp32s3/hal/ll_flash_s3.h` | api, cfg, inc, isa | HAL | port | the S3's: SPIMEM1 (`hal/spimem_flash_ll.h`), invalidation by address |
-| `arch/xtensa_esp32/hal/ll_flash_esp32.h` | cfg, inc | HAL | port | the ESP32's: SPI1 (`hal/spi_flash_ll.h`), a cache and an MMU table per core, a window of 4 MiB |
+| `arch/xtensa_esp32/hal/ll_flash_esp32.h` | cfg, inc, isa | HAL | port | the ESP32's: SPI1 (`hal/spi_flash_ll.h`), a cache and an MMU table per core, a window of 4 MiB |
 | `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`), skipped when a TCP/IP thread already runs (`sys_thread_tcpip`); the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/sched/dsched_esp32s3.c` | isa | HAL | keep | the scheduler's clock, alarms, directed interrupt and second core on the ESP32-S3 (ADR 089); another chip brings its own |
 | `arch/xtensa_esp32s3/sched/dsched_esp32s3.h` | isa | HAL | keep | what the start code of an image calls |
