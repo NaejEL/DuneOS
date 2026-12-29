@@ -44,17 +44,13 @@ Test bench: `esp32s3-qemu` and `esp32s3-qemu-psram` have no profile; the QEMU ga
 
 One rule: finish before starting. The first unticked line is the one to take; a line is done when its code is in main, CI is green and its board run passed.
 
-**1. Written, to be merged**
-
-- [ ] Our own flash driver on the ESP32-S3 and the ESP32.
-
-**2. Written, not proven**
+**1. Written, not proven**
 
 - [ ] DuneOS's scheduler on the ESP32-S3, today an option (`--sched dsched`): the session on the CardPuter with the owner, then the shell step `cat | wc`.
 - [ ] lwIP from its authors instead of ESP-IDF's copy: one alternated download measure on the Core, four downloads at once, Ethernet beside WiFi on the `kincony-A16`.
 - [ ] Guition: our own SD controller driver, reading first, then writing on a spare card.
 
-**3. Known faults**
+**2. Known faults**
 
 - [ ] `/data` is formatted when it cannot be mounted, whatever it holds.
 - [ ] WiFi does not come back after `ifconfig wlan0 down` then `up`.
@@ -65,9 +61,9 @@ One rule: finish before starting. The first unticked line is the one to take; a 
 - [ ] `sched-s3` fails once in a while in CI: one measure of six of the S3's curve code is off by 95 000 ticks.
 - [ ] `flash kernel --measure` does not link: the measurement kernel calls `open_memstream`, which the kernel's C library does not export.
 
-**4. Linux names**: the yes or no of each open name under "What still differs from Linux", then the ones accepted.
+**3. Linux names**: the yes or no of each open name under "What still differs from Linux", then the ones accepted.
 
-**5. Leave FreeRTOS and ESP-IDF**: Phase 35 below and the figures of [`project/hal-ll-ledger.md`](project/hal-ll-ledger.md). The CardPuter first, then the T-Embed, the plain ESP32 boards and the Guition.
+**4. Leave FreeRTOS and ESP-IDF**: Phase 35 below and the figures of [`project/hal-ll-ledger.md`](project/hal-ll-ledger.md). The CardPuter first, then the T-Embed, the plain ESP32 boards and the Guition.
 
 ### Delivered, a check left
 
