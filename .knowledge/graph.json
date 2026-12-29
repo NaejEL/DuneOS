@@ -372,8 +372,28 @@
   },
   {
    "count": 1,
+   "dst": "CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE",
+   "src": "arch/xtensa_esp32s3/hal/hal_cache.c"
+  },
+  {
+   "count": 1,
+   "dst": "CONFIG_ESP32S3_INSTRUCTION_CACHE_LINE_SIZE",
+   "src": "arch/xtensa_esp32s3/hal/hal_cache.c"
+  },
+  {
+   "count": 1,
    "dst": "esp_efuse_is_flash_encryption_enabled",
    "src": "arch/xtensa_esp32s3/hal/hal_efuse.c"
+  },
+  {
+   "count": 1,
+   "dst": "__wrap_esp_flash_app_enable_os_functions",
+   "src": "arch/xtensa_esp32s3/hal/hal_flash_start.c"
+  },
+  {
+   "count": 1,
+   "dst": "__wrap_esp_flash_app_init_os_functions",
+   "src": "arch/xtensa_esp32s3/hal/hal_flash_start.c"
   },
   {
    "count": 2,
@@ -464,6 +484,11 @@
    "count": 2,
    "dst": "temperature_sensor_ll_bus_clk_enable",
    "src": "arch/xtensa_esp32s3/hal/ll_analog.c"
+  },
+  {
+   "count": 1,
+   "dst": "CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE",
+   "src": "arch/xtensa_esp32s3/hal/ll_flash_s3.h"
   },
   {
    "count": 1,
@@ -1364,6 +1389,16 @@
    "count": 1,
    "dst": "SOC_ADC_CALIB_CHAN_COMPENS_SUPPORTED",
    "src": "tests/host/fake_analog/soc/soc_caps.h"
+  },
+  {
+   "count": 1,
+   "dst": "CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE",
+   "src": "tests/host/fake_cache/sdkconfig.h"
+  },
+  {
+   "count": 1,
+   "dst": "CONFIG_ESP32S3_INSTRUCTION_CACHE_LINE_SIZE",
+   "src": "tests/host/fake_cache/sdkconfig.h"
   },
   {
    "count": 1,
@@ -3218,11 +3253,6 @@
   {
    "count": 2,
    "dst": "test_the_place_it_holds_follows_a_robot_that_is_carried_off",
-   "src": "tests/host/test_bala_ctrl.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_tilt_paths_are_identity_at_5hz",
    "src": "tests/host/test_bala_ctrl.c"
   },
   {
@@ -7633,11 +7663,6 @@
   {
    "count": 2,
    "dst": "test_stop_while_blocked_leaves_at_the_safe_point_after_the_wait",
-   "src": "tests/host/test_poll_shim.c"
-  },
-  {
-   "count": 2,
-   "dst": "test_timeout_expires_on_idle_dev_fd",
    "src": "tests/host/test_poll_shim.c"
   },
   {
@@ -19332,11 +19357,6 @@
   },
   {
    "count": 1,
-   "dst": "test_the_verb_reference_lists_posix",
-   "src": "tools/dbt/tests/test_posix_inventory.py"
-  },
-  {
-   "count": 1,
    "dst": "test_unresolved_and_unsupported_are_shown_and_do_not_downgrade",
    "src": "tools/dbt/tests/test_posix_inventory.py"
   },
@@ -23672,11 +23692,6 @@
   },
   {
    "count": 1,
-   "dst": "test_the_unit_includes_no_io_header",
-   "src": "tools/dbt/tests/test_sdk_drive_remote.py"
-  },
-  {
-   "count": 1,
    "dst": "test_the_unit_reaches_no_network_or_file_call",
    "src": "tools/dbt/tests/test_sdk_drive_remote.py"
   },
@@ -27279,9 +27294,11 @@
    "arch/xtensa_esp32/hal/hal_exec_ram.c",
    "arch/xtensa_esp32/hal/heap_esp32.h",
    "arch/xtensa_esp32/hal/ll_emac_ring.h",
+   "arch/xtensa_esp32/hal/ll_flash_esp32.h",
    "arch/xtensa_esp32s3/arch.cmake",
    "arch/xtensa_esp32s3/hal/hal_adc.c",
    "arch/xtensa_esp32s3/hal/hal_adc_idf.c",
+   "arch/xtensa_esp32s3/hal/hal_cache.c",
    "arch/xtensa_esp32s3/hal/hal_chip_probe.c",
    "arch/xtensa_esp32s3/hal/hal_crypto.c",
    "arch/xtensa_esp32s3/hal/hal_efuse.c",
@@ -27289,6 +27306,9 @@
    "arch/xtensa_esp32s3/hal/hal_encoder_idf.c",
    "arch/xtensa_esp32s3/hal/hal_encoder_probe.c",
    "arch/xtensa_esp32s3/hal/hal_flash.c",
+   "arch/xtensa_esp32s3/hal/hal_flash_check.h",
+   "arch/xtensa_esp32s3/hal/hal_flash_idf.c",
+   "arch/xtensa_esp32s3/hal/hal_flash_start.c",
    "arch/xtensa_esp32s3/hal/hal_gpio.c",
    "arch/xtensa_esp32s3/hal/hal_gpio_idf.c",
    "arch/xtensa_esp32s3/hal/hal_gpio_names.c",
@@ -27330,6 +27350,8 @@
    "arch/xtensa_esp32s3/hal/hosted_sdio.c",
    "arch/xtensa_esp32s3/hal/ll_analog.c",
    "arch/xtensa_esp32s3/hal/ll_chip_idf.c",
+   "arch/xtensa_esp32s3/hal/ll_flash.h",
+   "arch/xtensa_esp32s3/hal/ll_flash_s3.h",
    "arch/xtensa_esp32s3/hal/ll_gates.c",
    "arch/xtensa_esp32s3/hal/ll_gates.h",
    "arch/xtensa_esp32s3/hal/ll_gdma.c",
@@ -28066,6 +28088,9 @@
    "lib/ledstrip/include/duneos/ledstrip_stage.h",
    "lib/ledstrip/ledring.c",
    "lib/ledstrip/ledstrip_core.c",
+   "lib/norflash/include/duneos/nor_chip.h",
+   "lib/norflash/include/duneos/nor_table.h",
+   "lib/norflash/nor_table.c",
    "lib/sched/dsched.c",
    "lib/sched/dsched_class.c",
    "lib/sched/dsched_internal.h",
@@ -28466,6 +28491,7 @@
    "sdk/ui/ui_wave.c",
    "sdkconfig.defaults",
    "specs/SPEC-cat-ctrlc-01.md",
+   "specs/SPEC-flash-own-01.md",
    "specs/SPEC-hal-ll-01.md",
    "specs/SPEC-hosted-own-01.md",
    "specs/SPEC-linux-05-remaining-names.md",
@@ -28499,6 +28525,9 @@
    "tests/board/fit-01.yaml",
    "tests/board/flash-boot-01.yaml",
    "tests/board/flash-lookup-01.yaml",
+   "tests/board/flash-own-check-esp32.yaml",
+   "tests/board/flash-own-check.yaml",
+   "tests/board/flash-own-write.yaml",
    "tests/board/free-output-arena.yaml",
    "tests/board/free-output.yaml",
    "tests/board/guition-audio.yaml",
@@ -28701,6 +28730,11 @@
    "tests/host/fake_analog/ll_idf.h",
    "tests/host/fake_analog/sdkconfig.h",
    "tests/host/fake_analog/soc/soc_caps.h",
+   "tests/host/fake_cache/esp_cache.h",
+   "tests/host/fake_cache/fake_cache.h",
+   "tests/host/fake_cache/hal/cache_ll.h",
+   "tests/host/fake_cache/ll_idf.h",
+   "tests/host/fake_cache/sdkconfig.h",
    "tests/host/fake_dsi/esp_attr.h",
    "tests/host/fake_dsi/esp_ldo_regulator.h",
    "tests/host/fake_dsi/hal/cache_ll.h",
@@ -28719,6 +28753,7 @@
    "tests/host/fake_dsi/soc/dma2d_channel.h",
    "tests/host/fake_dsi/soc/interrupts.h",
    "tests/host/fake_dsi/soc/reg_base.h",
+   "tests/host/fake_flash/fake_chip.h",
    "tests/host/fake_gates/esp_attr.h",
    "tests/host/fake_gates/esp_private/periph_ctrl.h",
    "tests/host/fake_gates/hal/clk_gate_ll.h",
@@ -28850,6 +28885,7 @@
    "tests/host/lwip_port/lwip/sys.h",
    "tests/host/measure_golden.h",
    "tests/host/nofb0/_board.h",
+   "tests/host/nor_sim.h",
    "tests/host/osal_conformance.h",
    "tests/host/osal_conformance_runner.c",
    "tests/host/osal_conformance_suite.c",
@@ -29153,6 +29189,8 @@
    "tests/host/test_gpio_tools.c",
    "tests/host/test_gpio_v2.c",
    "tests/host/test_gpio_v2_abi.c",
+   "tests/host/test_hal_cache.c",
+   "tests/host/test_hal_flash.c",
    "tests/host/test_hal_ir_tx.c",
    "tests/host/test_hal_ll_adc.c",
    "tests/host/test_hal_ll_analog.c",
@@ -29278,6 +29316,7 @@
    "tests/host/test_nfc_probe.c",
    "tests/host/test_nfc_read.c",
    "tests/host/test_nfc_write.c",
+   "tests/host/test_nor_chip.c",
    "tests/host/test_ntpd_conf.c",
    "tests/host/test_osal_conformance.c",
    "tests/host/test_osal_conformance_faults.c",
@@ -29810,6 +29849,7 @@
    "tools/dbt/tests/test_no_screen_sized_row_buffers.py",
    "tools/dbt/tests/test_no_theme_table_in_apps.py",
    "tools/dbt/tests/test_no_wpa_passphrase_in_repo.py",
+   "tools/dbt/tests/test_nor_flash_mutations.py",
    "tools/dbt/tests/test_ntpd_out_of_wifi.py",
    "tools/dbt/tests/test_one_elf_reader.py",
    "tools/dbt/tests/test_one_st7789_layer.py",
@@ -30023,6 +30063,8 @@
    "COMPANION_VERDICT_NEWER_THAN_PINNED",
    "CONFIG_DUNEOS_EXEC_OVERFLOW_FLOOR_NET",
    "CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE",
+   "CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE",
+   "CONFIG_ESP32S3_INSTRUCTION_CACHE_LINE_SIZE",
    "CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG",
    "CONFIG_ESP_LDO_CHAN_SPI_NOR_FLASH_DOMAIN",
    "CONFIG_ESP_LDO_VOLTAGE_PSRAM_DOMAIN",
@@ -30051,6 +30093,8 @@
    "__wrap_adc_calc_hw_calibration_code",
    "__wrap_adc_get_hw_calibration_chan_compens",
    "__wrap_adc_load_hw_calibration_chan_compens",
+   "__wrap_esp_flash_app_enable_os_functions",
+   "__wrap_esp_flash_app_init_os_functions",
    "__wrap_esp_ldo_channel_adjust_voltage",
    "__wrap_sar_periph_ctrl_adc_oneshot_power_acquire",
    "__wrap_sar_periph_ctrl_adc_oneshot_power_release",
@@ -34767,7 +34811,6 @@
    "test_the_unit_has_no_io_and_no_way_to_change_the_motors",
    "test_the_unit_has_no_mutable_file_scope_state",
    "test_the_unit_has_no_way_to_change_the_motors",
-   "test_the_unit_includes_no_io_header",
    "test_the_unit_includes_nothing_but_libc_and_itself",
    "test_the_unit_is_one_source_and_one_header",
    "test_the_unit_reaches_no_network_or_file_call",
@@ -34781,7 +34824,6 @@
    "test_the_user_doc_covers_the_three_desktops",
    "test_the_vector_table_of_core_0_is_in_ram_and_aligned",
    "test_the_venv_dbt_bootstraps_can_run_the_pytest_gate",
-   "test_the_verb_reference_lists_posix",
    "test_the_verdict_tells_a_needed_wrap_from_a_redundant_and_a_dead_one",
    "test_the_version_guard_and_the_static_assertions_are_present",
    "test_the_version_is_the_one_release_reads",
@@ -34832,9 +34874,7 @@
    "test_three_bring_up_and_release_cycles_balance_and_a_call_after_a_release_works",
    "test_three_frames_two_gaps_and_odd_count",
    "test_three_known_plus_legacy_become_four_networks",
-   "test_tilt_paths_are_identity_at_5hz",
    "test_timed_out_dhcps_start_is_reconciled",
-   "test_timeout_expires_on_idle_dev_fd",
    "test_timeout_returns_zero_and_never_early",
    "test_timeout_step_is_a_failure_not_a_hang",
    "test_timers_fire_in_deadline_order_at_their_time",

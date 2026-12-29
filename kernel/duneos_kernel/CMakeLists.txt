@@ -65,7 +65,6 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
     list(APPEND DUNEOS_KERNEL_REQUIRES
         esp_driver_gptimer  # src/diag/measure.c:37
-        spi_flash           # src/diag/measure.c:40
     )
 endif()
 if(NOT "$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "" AND NOT "$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "0")
@@ -277,4 +276,51 @@ if(CONFIG_DUNEOS_DIAG_MEASURE)
         target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
     endforeach()
     unset(_sym)
+endif()
+
+# hal_flash.c answers ESP-IDF's writers of the main flash (NVS through esp_partition), hal_cache.c its drivers
+# (arch/xtensa_esp32s3/arch.cmake, which leaves _hal_flash_idf unset on the chips that keep ESP-IDF's).
+if(DEFINED _hal_flash_idf AND NOT _hal_flash_idf)
+    target_include_directories(${COMPONENT_LIB} PRIVATE "${DUNEOS_ROOT}/lib/norflash/include")
+    set(_flash_wraps esp_flash_read esp_flash_write esp_flash_erase_region)
+    if(IDF_TARGET STREQUAL "esp32s3")
+        list(APPEND _flash_wraps esp_cache_msync)
+    endif()
+    foreach(_sym ${_flash_wraps})
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+    unset(_sym)
+    unset(_flash_wraps)
+
+    # DUNEOS_FLASH_READ_ONLY=1 builds a kernel that never writes to its flash: the first runs of a board compare
+    # every partition with ESP-IDF's driver, =scratch also writes one blank sector. Read on every configure and
+    # recorded in the cache, as the backends of arch.cmake are.
+    if(DEFINED ENV{DUNEOS_FLASH_READ_ONLY} AND NOT "$ENV{DUNEOS_FLASH_READ_ONLY}" STREQUAL "0")
+        set(_flash_read_only "$ENV{DUNEOS_FLASH_READ_ONLY}")
+    else()
+        set(_flash_read_only OFF)
+    endif()
+    if(NOT "${_flash_read_only}" STREQUAL "${DUNEOS_FLASH_READ_ONLY_BUILT}")
+        message(STATUS "DUNEOS_FLASH_READ_ONLY: ${DUNEOS_FLASH_READ_ONLY_BUILT} -> ${_flash_read_only}")
+    endif()
+    set(DUNEOS_FLASH_READ_ONLY_BUILT "${_flash_read_only}" CACHE INTERNAL "Read-only flash build of the last configure")
+
+    # ESP-IDF's own flash driver is started in a read-only build, to compare, and with
+    # DUNEOS_HAL_FLASH_BACKEND=both, idle beside ours: neither is a shipped image.
+    if(NOT _flash_read_only AND NOT "$ENV{DUNEOS_HAL_FLASH_BACKEND}" STREQUAL "both")
+        foreach(_sym esp_flash_init_main memspi_host_init_pointers spi_flash_chip_list_check
+                     esp_flash_app_enable_os_functions esp_flash_app_init_os_functions)
+            target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+        endforeach()
+        unset(_sym)
+        # ESP-IDF's esp_partition maps the table through its own spi_flash_mmap.
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE FLASH_IDF_PARTITIONS=1)
+    endif()
+    if(_flash_read_only)
+        message(WARNING "DUNEOS_FLASH_READ_ONLY: this kernel never writes to its flash, not a shipped image")
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE FLASH_READ_ONLY=1 FLASH_COMPARE_IDF=1)
+        if(_flash_read_only STREQUAL "scratch")
+            target_compile_definitions(${COMPONENT_LIB} PRIVATE FLASH_SCRATCH=1)
+        endif()
+    endif()
 endif()

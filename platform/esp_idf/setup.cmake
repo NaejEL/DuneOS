@@ -84,7 +84,7 @@ endif()
 # only through `dbt flash kernel --measure`, which gives it its own build dir and sdkconfig; the
 # overlay comes after the board fragment, and an optional second file gives the GPIO probe pin.
 if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
-    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.measure")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.measure")
     if(NOT "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}" STREQUAL "")
         list(APPEND SDKCONFIG_DEFAULTS "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}")
     endif()

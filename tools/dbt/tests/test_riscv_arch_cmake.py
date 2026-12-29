@@ -35,5 +35,6 @@ def test_no_peripheral_hal_is_unconditional_beyond_the_headless_set():
     text = re.sub(r"#[^\n]*", "", ARCH_CMAKE.read_text(encoding="utf-8"))
     unconditional = text[text.index("list(APPEND DUNEOS_KERNEL_SRCS"):text.index("if(CONFIG_")]
     for hal in re.findall(r"hal_(\w+)\.c", unconditional):
-        # usj: the console (console_dev.c) calls it on every board, as it does the UART
-        assert hal in {"uart", "usj", "gpio", "time", "flash", "random", "heap_map", "sleep"}, hal
+        # usj: the console (console_dev.c) calls it on every board, as it does the UART; flash_idf is the LittleFS medium
+        # on the chips that keep ESP-IDF's flash driver (the S3 and the ESP32 build hal_flash.c instead)
+        assert hal in {"uart", "usj", "gpio", "time", "flash_idf", "random", "heap_map", "sleep"}, hal

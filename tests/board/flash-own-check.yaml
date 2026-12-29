@@ -1,0 +1,28 @@
+# The flash driver of our own, on a kernel that writes nothing to its flash (DUNEOS_FLASH_READ_ONLY=1 when it is
+# configured) or to one blank sector only (=scratch, whose own two lines are read by eye):
+#   python3 tools/dbt.py shell script tests/board/flash-own-check.yaml --usb <port> --log flash-own-check.log
+# For the CardPuter: its display has no /dev/fb0, spidev1.0 and shot0 stand for it.
+# The board compares its flash with itself and prints sums' verdicts only. Services that write to /data fail.
+description: The verdict of the flash check, then the card and the display's buses.
+steps:
+  - kind: wait_prompt
+    timeout: 90
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /run/flash-check
+    status: 0
+    expect:
+      - "^'nvs': .* commands 0 differ, .* driver 0; .* core 0 right, on core 1 right; 0 reads failed"
+      - "^'phy_init': .* commands 0 differ, .* driver 0; .* core 0 right, on core 1 right; 0 reads failed"
+      - "^'factory': .* commands 0 differ, .* driver 0; .* core 0 right, on core 1 right; 0 reads failed"
+      - "^'sysbin': .* commands 0 differ, .* driver 0; .* core 0 right, on core 1 right; 0 reads failed"
+      - "^'userdata': .* commands 0 differ, .* driver 0; .* core 0 right, on core 1 right; 0 reads failed"
+  - kind: run
+    command: mount
+    status: 0
+    expect:
+      - '^/dev/mmcblk0p1 on /sd type vfat'
+  - kind: run
+    command: ls /dev/spidev1.0 /dev/shot0
+    status: 0
