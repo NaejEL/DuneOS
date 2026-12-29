@@ -28733,6 +28733,7 @@
    "tests/host/fake_cache/esp_cache.h",
    "tests/host/fake_cache/fake_cache.h",
    "tests/host/fake_cache/hal/cache_ll.h",
+   "tests/host/fake_cache/ll_idf.h",
    "tests/host/fake_cache/sdkconfig.h",
    "tests/host/fake_dsi/esp_attr.h",
    "tests/host/fake_dsi/esp_ldo_regulator.h",

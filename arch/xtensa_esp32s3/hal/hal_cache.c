@@ -9,6 +9,7 @@
 #include "duneos/osal.h"
 #include "sdkconfig.h"
 #include "esp_cache.h"
+#include "ll_idf.h"
 #include "hal/cache_ll.h"
 
 /* The two operations share the cache's address and size registers. */

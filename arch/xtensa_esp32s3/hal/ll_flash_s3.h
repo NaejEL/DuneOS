@@ -6,6 +6,7 @@
  */
 
 #include "esp_cache.h"
+#include "ll_idf.h"
 #include "hal/cache_ll.h"
 #include "hal/mmu_ll.h"
 #include "hal/spimem_flash_ll.h"

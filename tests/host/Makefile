@@ -2526,10 +2526,15 @@ test_hal_flash_esp32 test_hal_flash_esp32_none: test_hal_flash
 	    $(ROOT)/arch/xtensa_esp32s3/hal/hal_flash.c $(NOR_DIR)/nor_table.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o \
 	    $(OSAL_SRC) -o $@
 
-test_hal_cache: test_hal_cache.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_cache.c $(wildcard fake_cache/*.h fake_cache/hal/*.h) \
+# The shipped hal_cache.c, staged so that its quoted ll_idf.h is the stand-in of fake_cache/.
+CACHELL_BUILD := build_hal_ll_cache
+$(CACHELL_BUILD)/hal_cache_under_test.c: $(ROOT)/arch/xtensa_esp32s3/hal/hal_cache.c
+	mkdir -p $(CACHELL_BUILD)
+	cp $< $@
+test_hal_cache: test_hal_cache.c $(CACHELL_BUILD)/hal_cache_under_test.c $(wildcard fake_cache/*.h fake_cache/hal/*.h) \
                 $(OSAL_SRC) $(OSAL_HDR) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Ifake_cache -I. -I$(KINC) test_hal_cache.c \
-	    $(ROOT)/arch/xtensa_esp32s3/hal/hal_cache.c $(OSAL_SRC) -o $@
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Ifake_cache -I$(CACHELL_BUILD) -I. -I$(KINC) test_hal_cache.c \
+	    $(CACHELL_BUILD)/hal_cache_under_test.c $(OSAL_SRC) -o $@
 
 # FLASH-BOOT-01: the shipped LittleFS backend and core over a counting RAM flash, with the
 # shipped /board.info decision on top.

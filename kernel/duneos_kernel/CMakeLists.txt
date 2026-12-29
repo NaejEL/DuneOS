@@ -65,7 +65,6 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
 if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
     list(APPEND DUNEOS_KERNEL_REQUIRES
         esp_driver_gptimer  # src/diag/measure.c:37
-        spi_flash           # src/diag/measure.c:40
     )
 endif()
 if(NOT "$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "" AND NOT "$ENV{DUNEOS_CPU_TRIAL}" STREQUAL "0")

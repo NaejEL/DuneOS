@@ -48,8 +48,7 @@ if(_hal_flash_idf)
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash_idf.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"
-                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash_start.c"
-                                   "${CMAKE_CURRENT_LIST_DIR}/../../lib/norflash/nor_table.c")
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash_start.c")
     if(IDF_TARGET STREQUAL "esp32s3")
         list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_cache.c")
     endif()

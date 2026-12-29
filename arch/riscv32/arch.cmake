@@ -347,6 +347,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_usb         # hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_driver_spi      # hal_spi_idf.c
     esp_partition       # hal_flash_idf.c
+    spi_flash           # kernel/duneos_kernel/src/diag/measure.c:43 (the measurement kernel; the Xtensa arch.cmake names it for its own flash driver)
     esp_driver_sdmmc    # kernel/duneos_kernel/src/drivers/storage/sd_slot_sdmmc.c (boards that declare it)
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc_idf.c

@@ -10,6 +10,7 @@
 
 #include "esp32/rom/cache.h"
 #include "esp_private/esp_cache_esp32_private.h"
+#include "../../xtensa_esp32s3/hal/ll_idf.h"
 #include "hal/cache_ll.h"
 #include "hal/mmu_ll.h"
 #include "hal/spi_flash_ll.h"
