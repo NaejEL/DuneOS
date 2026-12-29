@@ -130,6 +130,7 @@ jobs:
       check_profiles: ${{ steps.matrix.outputs.check_profiles }}
       build_profiles: ${{ steps.matrix.outputs.build_profiles }}
       pack_boards: ${{ steps.matrix.outputs.pack_boards }}
+      esp32_boot_profiles: ${{ steps.matrix.outputs.esp32_boot_profiles }}
       excluded: ${{ steps.matrix.outputs.excluded }}
     steps:
       - uses: actions/checkout@v4
@@ -189,6 +190,43 @@ jobs:
           else
             echo "boards/$BOARD/ram_budget.yaml has no network.static: nothing to check"
           fi
+
+  # The only gate that runs a plain ESP32's code: an instruction its core lacks compiles and links. Espressif's QEMU
+  # does not read the flash on four data lines, so this one image is built for two; kernel-build builds the shipped one.
+  esp32-boot:
+    needs: discover
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1.1
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(needs.discover.outputs.esp32_boot_profiles) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch submodules (retry)
+        run: |
+          git config --global --add safe.directory '*'
+          for i in 1 2 3; do
+            if git submodule update --init --depth 1 --jobs 4 \
+               && ! git submodule status | grep -q '^[-+U]'; then exit 0; fi
+            echo "retry $i"; git submodule deinit -f --all >/dev/null 2>&1 || true
+            rm -rf .git/modules; sleep 20
+          done
+          exit 1
+
+      - name: Boot the image of ${{ matrix.profile }} to the shell under QEMU
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          git config --global --add safe.directory '*'
+          . $IDF_PATH/export.sh
+          pip install -c tools/constraints.txt pyyaml littlefs-python pillow
+          board=$(python -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["board"])' "profiles/$PROFILE/profile.yaml")
+          echo "$board" > .duneos_board
+          sed -i 's/^\( *flash_read:\) .*/\1 dio/' "boards/$board/board.yaml"
+          python tools/dbt.py flash kernel --build-only
+          python tools/dbt.py system build --profile "$PROFILE"
+          python tests/qemu/esp32/run_image.py "build-$board" --profile "$PROFILE" --until-prompt
 
   qemu-smoke:
     needs: discover

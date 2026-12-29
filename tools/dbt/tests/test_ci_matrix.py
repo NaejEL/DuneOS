@@ -45,6 +45,7 @@ EXPECTED = {
                        "m5stack-core-default", "t-embed-full"],
     "pack_boards": ["guition-jc4880p443c", "kincony-A16", "lilygo-t-embed-cc1101",
                     "lilygo-t-watch-2020-v1", "m5stack-cardputer", "m5stack-core"],
+    "esp32_boot_profiles": ["m5stack-core-default"],
     "excluded": [],
 }
 
