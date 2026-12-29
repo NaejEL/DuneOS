@@ -1,11 +1,12 @@
 /*
  * The SD slot on an SDMMC controller, through ESP-IDF's driver and protocol code, which this file
- * alone still calls. sd_card.c takes its place once DuneOS has a duneos_sd_host_t for the
- * controller.
+ * alone still calls. sd_slot_native.c takes its place, in the builds that ask for DuneOS's own
+ * driver until it has run on the board.
  */
 #include "board_config.h"
 
 #if defined(DUNEOS_SD_SDMMC) && DUNEOS_SD_SDMMC
+#ifndef SDSLOT_NATIVE
 
 #include "duneos/klog.h"
 #include "duneos/liveness_guard.h"
@@ -270,4 +271,5 @@ bool duneos_sd_slot_empty(void)
     return s_empty;
 }
 
+#endif
 #endif

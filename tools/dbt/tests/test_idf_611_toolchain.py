@@ -217,7 +217,7 @@ def test_dsi_display_registers_on_vsync_only():
 
 
 def test_no_sdmmc_host_init_wrap_remains():
-    assert "__wrap_sdmmc_host_init" not in _tracked("arch/xtensa_esp32s3/hal/hal_wifi_hosted.c")
+    assert "__wrap_sdmmc_host_init" not in _tracked("arch/xtensa_esp32s3/hal/hosted_sdio.c")
     assert "sdmmc_host_init" not in _tracked("arch/riscv32/arch.cmake").replace(
         "sdmmc_host_init()", "")
 

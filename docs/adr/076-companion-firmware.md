@@ -44,3 +44,7 @@ The Guition JC4880P443C's radio is an ESP32-C6 running Espressif's esp_hosted sl
 ## Addendum — ESP-IDF 6.1.1 (2026-12)
 
 The companion image stays built with ESP-IDF 6.0.1, the version its `dependencies.lock` and the catalogue hash record. `recipe.yaml` names it (`idf: 6.0.1`) and `dbt companion build` refuses any other tree before it fetches anything. The host side, `esp_hosted` 2.11.7, stays pinned and talks to the 2.3.2 firmware the board ships with.
+
+## Addendum — the host without esp_hosted (2026-12-27)
+
+Sentences above no longer hold, the pins of the host side included. The host side is not `esp_hosted` any more: `src/drivers/net/hosted` speaks to the companion's firmware itself (ADR 013), so nothing of 2.11.7 is pinned or linked, and the firmware is unchanged. The backend of `/dev/companion<N>` is `kernel/duneos_kernel/src/drivers/net/hosted/hal_companion_hosted.c`. With the host component gone, the drift guard keeps the four places `test_companion_pins.py` names equal.

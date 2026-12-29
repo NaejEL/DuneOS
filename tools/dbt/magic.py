@@ -323,6 +323,31 @@ WAIVERS = (
         "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
     ),
     Waiver(
+        "kernel/duneos_kernel/src/drivers/sdio_card.c",
+        "ID_KHZ", "400",
+        "False positive: a constant of the SDIO specification, not of a board: the identification clock.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/sdio_card.c",
+        "DEFAULT_SPEED_KHZ", "25000",
+        "False positive: a constant of the SDIO specification, not of a board: the default speed of every card.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/sdio_card.c",
+        "HIGH_SPEED_KHZ", "50000",
+        "False positive: a constant of the SDIO specification, not of a board: the high-speed mode of a card.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_sdmmc_xfer.h",
+        "LL_SDMMC_SRC_KHZ", "160000",
+        "False positive: a fact of the ESP32-P4, not of a board: the PLL output its SDMMC controller is fed from.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_sdmmc_xfer.h",
+        "LL_SDMMC_HOST_DIV", "4",
+        "False positive: the driver's own choice, the same for every board: one common clock for both slots.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/src/drivers/storage/sd_slot_spi.c",
         "WAKE_HZ", "400000",
         "False positive: the identification clock of the SD specification, at which a card is woken; "
@@ -623,7 +648,7 @@ WAIVERS = (
     ),
 )
 
-WAIVER_COUNT = 52
+WAIVER_COUNT = 57
 
 
 @dataclass(frozen=True)

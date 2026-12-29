@@ -38,6 +38,9 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 
 # SCHED-02
 TESTS += test_bare_image
+
+# The WiFi companion
+TESTS += test_hosted_rpc test_hosted_link test_hosted test_hosted_sdio test_hal_ll_sdmmc test_sdmmc_turn test_sd_native test_hosted_sdmmc
 # The kernel without ESP-IDF
 TESTS += test_reloc_arm test_boot_record
 # MEASURE-01
@@ -1816,20 +1819,61 @@ test_psk_file: test_psk_file.c $(ROOT)/sdk/net/psk_file.c $(ROOT)/sdk/net/includ
                tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_psk_file.c $(ROOT)/sdk/net/psk_file.c -o $@
 
-# PORT-P4-05: the hosted WiFi backend (arch/xtensa_esp32s3/hal/hal_wifi_hosted.c, the radio is an
-# ESP32-C6 companion) from the shipped source, against a fake companion and the slice of the
-# ESP-IDF / esp_wifi_remote / esp_hosted headers it names (stubs_hosted/). drv_wifi.c is linked
-# as shipped to see a failed bring-up from the driver; the test replaces the settle delay.
-test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_hosted.c \
+HOSTED_DIR := $(KSRC)/drivers/net/hosted
+HOSTED_SAN := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+test_hosted_rpc: test_hosted_rpc.c hosted_vectors.h $(wildcard $(HOSTED_DIR)/*) tassert.h
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -I$(HOSTED_DIR) test_hosted_rpc.c $(HOSTED_DIR)/pb.c \
+	    $(HOSTED_DIR)/hosted_frame.c $(HOSTED_DIR)/hosted_rpc.c -o $@
+
+test_hosted_link: test_hosted_link.c c6_sim.h $(wildcard $(HOSTED_DIR)/*) tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -I$(HOSTED_DIR) test_hosted_link.c \
+	    $(HOSTED_DIR)/hosted_link.c $(HOSTED_DIR)/hosted_frame.c -o $@
+
+HOSTED_SIM := c6_sim.h c6_sim_wifi.h c6_sim_port.h stubs_hosted/board_config.h
+HOSTED_SRC := $(wildcard $(HOSTED_DIR)/*.c)
+HOSTED_FLAGS := $(CFLAGS) -D_GNU_SOURCE \
+                -DHOSTED_BACKOFF_MS=100u -DHOSTED_BACKOFF_MAX_MS=400u -pthread $(HOSTED_SAN) \
+                -Istubs_hosted -Istubs -I$(KINC) -I$(HOSTED_DIR) -I$(KSRC)/drivers/net
+test_hosted: test_hosted.c $(HOSTED_SRC) $(wildcard $(HOSTED_DIR)/*.h) $(HOSTED_SIM) $(OSAL_SRC) $(OSAL_HDR) \
+             $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_companion.h $(COMPANION_DIR)/companion_core.c tassert.h
+	$(CC) $(HOSTED_FLAGS) test_hosted.c $(HOSTED_SRC) $(COMPANION_DIR)/companion_core.c $(OSAL_SRC) -o $@
+
+test_wifi_hosted: test_wifi_hosted.c $(HOSTED_SRC) $(wildcard $(HOSTED_DIR)/*.h) $(HOSTED_SIM) \
                   $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
                   $(KSRC)/drivers/net/wifi_netif.h $(KSRC)/drivers/net/wifi_ap_netif.c \
                   $(KSRC)/drivers/net/wifi_ap_netif.h $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h \
-                  $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h $(NETDEV_DEPS) \
-                  $(wildcard stubs_hosted/*.h stubs_hosted/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_hosted -Istubs -I$(KINC) \
-	    -I$(KSRC)/drivers/net test_wifi_hosted.c $(KSRC)/drivers/net/drv_wifi.c \
-	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
+                  $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
+	$(CC) $(HOSTED_FLAGS) test_wifi_hosted.c $(HOSTED_SRC) $(COMPANION_DIR)/companion_core.c \
+	    $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
 	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+
+test_hosted_sdio: test_hosted_sdio.c $(ROOT)/arch/xtensa_esp32s3/hal/hosted_sdio.c $(wildcard $(HOSTED_DIR)/*.h) \
+                  $(wildcard stubs_sdmmc/*.h stubs_sdmmc/*/*.h) $(KINC)/duneos/vfs_errno.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -Istubs_sdmmc -I$(KINC) -I$(KSRC)/drivers -I$(HOSTED_DIR) \
+	    test_hosted_sdio.c $(ROOT)/arch/xtensa_esp32s3/hal/hosted_sdio.c $(OSAL_SRC) -o $@
+
+# The controller's DMA addresses are 32 bits wide: the buffers must be below 4 GB.
+test_hal_ll_sdmmc: test_hal_ll_sdmmc.c sdmmc_sim.h fake_sdmmc/hal/sdmmc_ll.h $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h \
+                   $(KINC)/duneos/hal_sdmmc.h tassert.h
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
+	    test_hal_ll_sdmmc.c -o $@
+
+test_sd_native: test_sd_native.c sdmmc_sim_hal.h sdmmc_sim.h sd_native_sim.h fake_sdmmc/hal/sdmmc_ll.h \
+                $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_native.c \
+                $(KINC)/duneos/hal_sdmmc.h $(KINC)/duneos/sd_card.h $(KINC)/duneos/sd_native.h tassert.h
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
+	    test_sd_native.c $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_native.c -o $@
+
+SDIO_SRC := $(KSRC)/drivers/net/hosted_sdmmc.c $(KSRC)/drivers/sdio_card.c $(HOSTED_DIR)/hosted_link.c $(HOSTED_DIR)/hosted_frame.c
+test_hosted_sdmmc: test_hosted_sdmmc.c sdmmc_sim_hal.h sdmmc_sim.h c6_sdio_sim.h c6_sim.h fake_sdmmc/hal/sdmmc_ll.h \
+                   $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h $(SDIO_SRC) $(wildcard $(HOSTED_DIR)/*.h) \
+                   $(KINC)/duneos/hal_sdmmc.h $(KINC)/duneos/sdio_card.h stubs_sdmmc/board_config.h tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -Istubs_sdmmc -I. \
+	    -I$(ROOT)/arch/riscv32/hal -I$(KINC) -I$(KSRC)/drivers -I$(HOSTED_DIR) test_hosted_sdmmc.c $(SDIO_SRC) -o $@
+
+test_sdmmc_turn: test_sdmmc_turn.c $(ROOT)/arch/riscv32/hal/ll_sdmmc_turn.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -I$(ROOT)/arch/riscv32/hal -I$(KINC) test_sdmmc_turn.c $(OSAL_SRC) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@

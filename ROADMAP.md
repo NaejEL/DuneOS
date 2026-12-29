@@ -46,10 +46,6 @@ One rule: finish before starting. The first unticked line is the one to take; a 
 
 **1. Written, to be merged**
 
-- [ ] `dbt flash kernel --flash-only` writes the image already built and links nothing again.
-- [ ] An app the kernel refuses ends with status 126, as on Linux, and commands start however many files `/tmp` holds.
-- [ ] RP2350: DuneOS's own heap, and a flash operation that gives up on a core that does not answer. Then TLSF leaves the repository.
-- [ ] Guition: the WiFi companion's link on our own code, without ESP-IDF's `esp_hosted`.
 - [ ] Our own flash driver on the ESP32-S3 and the ESP32.
 
 **2. Written, not proven**
@@ -66,6 +62,7 @@ One rule: finish before starting. The first unticked line is the one to take; a 
 - [ ] Pings are lost during the first minute on the T-Watch's access point.
 - [ ] `wget` refuses a server whose headers exceed 512 bytes.
 - [ ] Guition: no start-up logo of its own, and no way to move in the launcher while its touch panel is silent.
+- [ ] `sched-s3` fails once in a while in CI: one measure of six of the S3's curve code is off by 95 000 ticks.
 
 **4. Linux names**: the yes or no of each open name under "What still differs from Linux", then the ones accepted.
 

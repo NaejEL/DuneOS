@@ -40,7 +40,7 @@ static int h_khz(void *ctx, uint32_t khz) { (void)ctx; sim.khz = khz; return (in
 static uint32_t h_now(void *ctx) { (void)ctx; return sim_now_us(&sim) / 1000u; }
 static void h_sleep(void *ctx, uint32_t ms) { (void)ctx; sim_sleep(&sim, ms); }
 
-static const duneos_sd_host_t host = { NULL, h_begin, h_end, h_command, h_khz, h_now, h_sleep };
+static const duneos_sd_host_t host = { NULL, h_begin, h_end, h_command, h_khz, h_now, h_sleep, NULL, 1 };
 static const duneos_sd_spi_io_t io = { &sim, sim_xfer, sim_select, sim_now_us, sim_sleep };
 
 typedef enum { SDHC, SDSC, V1 } flavour_t;
@@ -474,7 +474,7 @@ static int note_command(void *ctx, duneos_sd_cmd_t *c)
 
 static void test_addresses(void)
 {
-    static const duneos_sd_host_t noting = { NULL, h_begin, h_end, note_command, h_khz, h_now, h_sleep };
+    static const duneos_sd_host_t noting = { NULL, h_begin, h_end, note_command, h_khz, h_now, h_sleep, NULL, 1 };
     duneos_sd_card_t big = { .host = &noting, .high_capacity = true, .sectors = 124735488 };
     duneos_sd_card_t small = { .host = &noting, .sectors = 4194304 };
     CHECK_INT(duneos_sd_card_read(&big, b, 32768, 8), 0);

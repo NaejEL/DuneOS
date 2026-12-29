@@ -1,0 +1,231 @@
+# The Guition's WiFi through its companion chip: scan, join, ping, leave, join again, a wrong key, on a
+# made-up network. Prints no name, no address and no key.
+# First, on another board, its access point: `hostapd` with ssid=wifi-times and a random passphrase, which both boards
+# get in /tmp/wifi-times.key from the script that starts that network. Then, on the Guition:
+#   python3 tools/dbt.py shell script tests/board/wifi-companion.yaml --usb <port> --fail-fast --no-reset
+# The station is left stopped: reboot the board afterwards. The time to join is between the two "wifi-companion:"
+# lines of the kernel's log, printed after each join.
+# The wait asks the interface, never the daemon: wpa_supplicant starts a join after 5 s without a request, and a script
+# that asks it more often keeps it from starting. What the driver said is kept in /tmp/wc.log as it goes, no name in it.
+# An access point may lose most frames in its first minute: the first ping is waited for, about 90 s at most.
+description: Scan, join, ping, leave and join again through the companion chip.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: 'service wpa_supplicant stop'
+    status: any
+  - kind: run
+    command: 'killall wpa_supplicant'
+    status: any
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: 'echo ''network={'' > /tmp/wc.conf'
+    status: 0
+  - kind: run
+    command: 'echo ''ssid="wifi-times"'' >> /tmp/wc.conf'
+    status: 0
+  - kind: run
+    command: 'cat /tmp/wifi-times.key >> /tmp/wc.conf'
+    status: 0
+  - kind: run
+    command: 'echo ''}'' >> /tmp/wc.conf'
+    status: 0
+  - kind: run
+    command: 'echo ''dmesg | sed "s/ssid=.*ip=/ip=/" | grep -v ssid= > /tmp/wc.now'' > /tmp/wc.sh'
+    status: 0
+  - kind: run
+    command: 'echo ''grep hosted /tmp/wc.now > /tmp/wc.log'' >> /tmp/wc.sh'
+    status: 0
+  - kind: run
+    command: 'echo ''grep duneos/wifi: /tmp/wc.now >> /tmp/wc.log'' >> /tmp/wc.sh'
+    status: 0
+  - kind: run
+    command: 'grep Mem /proc/meminfo'
+    status: 0
+  - kind: run
+    command: 'echo "wifi-companion: start" > /dev/kmsg'
+    status: 0
+  - kind: run
+    command: 'wpa_supplicant -c /tmp/wc.conf > /dev/null 2>&1 &'
+    status: any
+  - kind: run
+    command: 'n=0; while [ $n -lt 15 ]; do sleep 4; sh /tmp/wc.sh; ifconfig wlan0 | grep "inet " > /dev/null && break; n=$((n + 1)); done; echo "wifi-companion: end of the wait" > /dev/kmsg'
+    status: any
+    timeout: 180
+  - kind: run
+    command: 'tail -n 16 /tmp/wc.log; dmesg | grep wifi-companion: | tail -n 2'
+    status: 0
+    timeout: 30
+  - kind: run
+    command: 'wpa_cli status | grep -c ''^ssid=wifi-times$'''
+    status: any
+    timeout: 20
+    expect:
+      - '^1\s*$'
+  - kind: run
+    command: 'wpa_cli status | grep wpa_state'
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED'
+  - kind: run
+    command: 'n=0; while [ $n -lt 25 ]; do ping -c 3 192.168.4.1 | grep "3 packets received" > /dev/null && echo all answered && break; n=$((n + 1)); done; echo rounds lost: $n'
+    status: any
+    timeout: 150
+    expect:
+      - 'all answered'
+  - kind: run
+    command: 'ping -c 5 192.168.4.1'
+    status: any
+    timeout: 60
+    expect:
+      - '[1-5] packets received'
+  - kind: run
+    command: 'iw dev wlan0 scan | grep -c ''^BSS'''
+    status: 0
+    timeout: 60
+    expect:
+      - '^[1-9]'
+  - kind: run
+    command: 'grep Mem /proc/meminfo'
+    status: 0
+  - kind: run
+    command: 'service wpa_supplicant stop'
+    status: any
+  - kind: run
+    command: 'killall wpa_supplicant'
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: 'echo "wifi-companion: start" > /dev/kmsg'
+    status: 0
+  - kind: run
+    command: 'wpa_supplicant -c /tmp/wc.conf > /dev/null 2>&1 &'
+    status: any
+  - kind: run
+    command: 'n=0; while [ $n -lt 15 ]; do sleep 4; sh /tmp/wc.sh; ifconfig wlan0 | grep "inet " > /dev/null && break; n=$((n + 1)); done; echo "wifi-companion: end of the wait" > /dev/kmsg'
+    status: any
+    timeout: 180
+  - kind: run
+    command: 'tail -n 16 /tmp/wc.log; dmesg | grep wifi-companion: | tail -n 2'
+    status: 0
+    timeout: 30
+  - kind: run
+    command: 'wpa_cli status | grep -c ''^ssid=wifi-times$'''
+    status: any
+    timeout: 20
+    expect:
+      - '^1\s*$'
+  - kind: run
+    command: 'wpa_cli status | grep wpa_state'
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED'
+  - kind: run
+    command: 'n=0; while [ $n -lt 25 ]; do ping -c 3 192.168.4.1 | grep "3 packets received" > /dev/null && echo all answered && break; n=$((n + 1)); done; echo rounds lost: $n'
+    status: any
+    timeout: 150
+    expect:
+      - 'all answered'
+  - kind: run
+    command: 'ping -c 5 192.168.4.1'
+    status: any
+    timeout: 60
+    expect:
+      - '[1-5] packets received'
+  - kind: run
+    command: 'service wpa_supplicant stop'
+    status: any
+  - kind: run
+    command: 'killall wpa_supplicant'
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: 'echo ''network={'' > /tmp/wrong.conf'
+    status: 0
+  - kind: run
+    command: 'echo ''ssid="wifi-times"'' >> /tmp/wrong.conf'
+    status: 0
+  - kind: run
+    command: 'echo ''psk="not the passphrase"'' >> /tmp/wrong.conf'
+    status: 0
+  - kind: run
+    command: 'echo ''}'' >> /tmp/wrong.conf'
+    status: 0
+  - kind: run
+    command: 'wpa_supplicant -c /tmp/wrong.conf > /dev/null 2>&1 &'
+    status: any
+  - kind: sleep
+    seconds: 20
+  - kind: run
+    command: 'wpa_cli status | grep -c wpa_state=COMPLETED'
+    status: any
+    timeout: 20
+    expect:
+      - '^0\s*$'
+  - kind: run
+    command: 'service wpa_supplicant stop'
+    status: any
+  - kind: run
+    command: 'killall wpa_supplicant'
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: 'echo "wifi-companion: start" > /dev/kmsg'
+    status: 0
+  - kind: run
+    command: 'wpa_supplicant -c /tmp/wc.conf > /dev/null 2>&1 &'
+    status: any
+  - kind: run
+    command: 'n=0; while [ $n -lt 15 ]; do sleep 4; sh /tmp/wc.sh; ifconfig wlan0 | grep "inet " > /dev/null && break; n=$((n + 1)); done; echo "wifi-companion: end of the wait" > /dev/kmsg'
+    status: any
+    timeout: 180
+  - kind: run
+    command: 'tail -n 16 /tmp/wc.log; dmesg | grep wifi-companion: | tail -n 2'
+    status: 0
+    timeout: 30
+  - kind: run
+    command: 'wpa_cli status | grep -c ''^ssid=wifi-times$'''
+    status: any
+    timeout: 20
+    expect:
+      - '^1\s*$'
+  - kind: run
+    command: 'wpa_cli status | grep wpa_state'
+    status: 0
+    expect:
+      - '^wpa_state=COMPLETED'
+  - kind: run
+    command: 'n=0; while [ $n -lt 25 ]; do ping -c 3 192.168.4.1 | grep "3 packets received" > /dev/null && echo all answered && break; n=$((n + 1)); done; echo rounds lost: $n'
+    status: any
+    timeout: 150
+    expect:
+      - 'all answered'
+  - kind: run
+    command: 'ping -c 5 192.168.4.1'
+    status: any
+    timeout: 60
+    expect:
+      - '[1-5] packets received'
+  - kind: run
+    command: 'service wpa_supplicant stop'
+    status: any
+  - kind: run
+    command: 'killall wpa_supplicant'
+    status: any
+  - kind: sleep
+    seconds: 8
+  - kind: run
+    command: 'grep Mem /proc/meminfo'
+    status: 0
+  - kind: run
+    command: 'rm /tmp/wc.conf /tmp/wrong.conf /tmp/wc.now /tmp/wc.log /tmp/wc.sh'
+    status: any
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
