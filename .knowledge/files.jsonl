@@ -2680,7 +2680,7 @@
 {"lang": "cpp", "lines": 452, "path": "tests/host/test_gpio_v2.c", "sha256": "5bfeb4383f5cbd166548c81309ad6859bc26bbffe5543b14bf019ddc0c32e429", "size": 14554}
 {"lang": "cpp", "lines": 102, "path": "tests/host/test_gpio_v2_abi.c", "sha256": "f154a8f2324fd19a1498665e44d8caf880c13017b2208827118246189545532f", "size": 4665}
 {"lang": "cpp", "lines": 59, "path": "tests/host/test_hal_cache.c", "sha256": "b0fc76d6f970ad78bb271b723a09210beda1c87b7ef9770c3d3d09184d021269", "size": 3022}
-{"lang": "cpp", "lines": 426, "path": "tests/host/test_hal_flash.c", "sha256": "bbece4d0275305f15aa7645a01aecb43f11d22ad4709bdb5a98858f59b7acf53", "size": 17450}
+{"lang": "cpp", "lines": 426, "path": "tests/host/test_hal_flash.c", "sha256": "6795213e11e31da70ae3b51bfcad0a763a0fefc40612b775bfc3ebddbe1251c0", "size": 17450}
 {"lang": "cpp", "lines": 273, "path": "tests/host/test_hal_ir_tx.c", "sha256": "dbfd3f07edbdbd41f1095b1c6f20928fae3ebf0d7bd48243ec2184d7935c7fe3", "size": 8378}
 {"lang": "cpp", "lines": 411, "path": "tests/host/test_hal_ll_adc.c", "sha256": "06c2a3b556bddb53fe5915d3cecda34702bd25265d6a4e04810fc83afb2c93c9", "size": 14404}
 {"lang": "cpp", "lines": 278, "path": "tests/host/test_hal_ll_analog.c", "sha256": "265fc8cc8e0751dd34a1d28ce3b05a34ca40cfc5736f748f49a04bf8c37726c3", "size": 11891}

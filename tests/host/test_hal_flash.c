@@ -202,7 +202,7 @@ static void test_what_esp_idf_gets(duneos_hal_flash_t *f)
      * esp_partition_erase_range do: into the free space, into a read-only partition. */
     CHECK_INT(__wrap_esp_flash_erase_region(NULL, DATA_AT + DATA_SIZE - 8192, 8192), ESP_OK);
     writes = fake_sim.writes;
-    CHECK_INT(__wrap_esp_flash_write(NULL, a, DATA_AT + DATA_SIZE - 600, sizeof a), ESP_ERR_INVALID_ARG);
+    CHECK_INT(__wrap_esp_flash_write(NULL, a, DATA_AT + DATA_SIZE - 500, sizeof a), ESP_ERR_INVALID_ARG);
     CHECK_INT(__wrap_esp_flash_erase_region(NULL, DATA_AT + DATA_SIZE - 4096, 8192), ESP_ERR_INVALID_ARG);
     CHECK_INT(__wrap_esp_flash_write(NULL, a, 0x9000 + 0x6000 - 100, 200), ESP_ERR_INVALID_ARG);
     CHECK_INT(__wrap_esp_flash_erase_region(NULL, 0x9000 + 0x6000 - 4096, 8192), ESP_ERR_INVALID_ARG);
