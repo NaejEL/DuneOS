@@ -126,7 +126,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/ll_pcnt_enc.h` | inc | HAL | port | its counting engine, no ESP-IDF include but the LL one; host-tested against a register model |
 | `arch/xtensa_esp32s3/hal/hal_encoder_idf.c` | api, cfg, inc | HAL | port | the previous driver-based backend, built only by `DUNEOS_HAL_PERIPH_BACKEND=idf` for the comparison; deleted by the next stage |
 | `arch/xtensa_esp32s3/hal/hal_encoder_probe.c` | cfg, inc | HAL | port | comparison probe (`DUNEOS_HAL_PERIPH_PROBE=1`): turns the counter from the GPIO matrix constants, no pad and no knob; never shipped |
-| `arch/xtensa_esp32s3/hal/hal_flash.c` | api, inc | HAL | port | `esp_partition` read/write/erase of a named data partition, the LittleFS medium (VFS-NATIVE-01 S4); the P4 has the same API, copy |
+| `arch/xtensa_esp32s3/hal/hal_cache.c` | api, cfg, inc, isa | HAL | port | the S3's cache maintenance by address (`hal/cache_ll.h`), the answer to `esp_cache_msync` for the loader and ESP-IDF's drivers |
+| `arch/xtensa_esp32s3/hal/hal_flash.c` | api | HAL | port | the flash of the S3 and the ESP32: partition table, windows through the caches, writes with `lib/norflash`; ESP-IDF's `esp_flash_*` callers land here |
 | `arch/xtensa_esp32s3/hal/hal_gpio.c` | api, cfg, inc | HAL | port | GPIO register layer (`hal/gpio_ll.h`, `hal/rtc_io_ll.h`) through `ll_idf.h`, no `driver/gpio.h`; DuneOS is the one owner of the GPIO interrupt (own handler table, `ll_intr_alloc`); compiled for the S3, the ESP32 and, through `arch/riscv32`, the P4 (`SOC_GPIO_SUPPORT_PIN_HYS_FILTER`); pin ranges from `GPIO_IS_VALID_*` |
 | `arch/xtensa_esp32s3/hal/hal_gpio_names.c` | api, cfg, inc | HAL | port | ESP-IDF's `gpio_*()` names, for the SD host, the SPI bus, the sleep code, the PHY and the companion's host, answered by `hal_gpio.c` |
 | `arch/xtensa_esp32s3/hal/hal_gpio_idf.c` | api, inc | HAL | port | the previous GPIO-driver backend, built only by `DUNEOS_HAL_GPIO_BACKEND=idf` for the comparison; deleted by the next stage |
@@ -188,7 +189,13 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32s3/hal/wifi_times.c` | api, inc | HAL | keep | measurement build only (`DUNEOS_WIFI_TIMES`): association and SAE times in the log |
 | `arch/xtensa_esp32s3/hal/hal_crypto.c` | inc | HAL | port | SHA and AES engines on `hal/sha_ll.h` and `hal/aes_ll.h`; the P4 names the same functions, and has no user of them |
 | `arch/xtensa_esp32s3/hal/hal_efuse.c` | api, cfg, inc | HAL | keep | the reading half of `esp_efuse.h`, for ESP-IDF's own callers; built for every chip |
+| `arch/xtensa_esp32s3/hal/hal_flash_check.h` | api, cfg, inc, isa | HAL | port | the read-only and scratch builds of the first runs of `hal_flash.c`, never a shipped image |
+| `arch/xtensa_esp32s3/hal/hal_flash_idf.c` | api, inc | HAL | port | `esp_partition` read, write, erase: the C3, the P4 and the measurement kernel |
+| `arch/xtensa_esp32s3/hal/hal_flash_start.c` | api, inc | HAL | port | answers ESP-IDF's start-up in place of its flash driver, which then leaves the image |
 | `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c` | inc | HAL | port | the DHCP server seam over ESP-IDF's `dhcpserver` (lwIP `dhcps_*`), run on the TCP/IP thread; the P4 runs the same IDF lwIP, copy |
+| `arch/xtensa_esp32s3/hal/ll_flash.h` | api, cfg, inc, isa | HAL | port | the stop, the commands' clock and the reads by commands under `hal_flash.c`, for the S3 and the ESP32; each has its own transport and window |
+| `arch/xtensa_esp32s3/hal/ll_flash_s3.h` | api, cfg, inc, isa | HAL | port | the S3's: SPIMEM1 (`hal/spimem_flash_ll.h`), invalidation by address |
+| `arch/xtensa_esp32/hal/ll_flash_esp32.h` | cfg, inc | HAL | port | the ESP32's: SPI1 (`hal/spi_flash_ll.h`), a cache and an MMU table per core, a window of 4 MiB |
 | `arch/xtensa_esp32s3/hal/lwip_start_idf.c` | api, inc | HAL | port | `tcpip_init` plus IDF's TCP ISN hook (`lwip_default_hooks.h`), skipped when a TCP/IP thread already runs (`sys_thread_tcpip`); the P4 runs the same IDF lwIP, copy |
 | `arch/xtensa_esp32s3/sched/dsched_esp32s3.c` | isa | HAL | keep | the scheduler's clock, alarms, directed interrupt and second core on the ESP32-S3 (ADR 089); another chip brings its own |
 | `arch/xtensa_esp32s3/sched/dsched_esp32s3.h` | isa | HAL | keep | what the start code of an image calls |
@@ -307,6 +314,7 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hal_adc.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_adc_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_encoder.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_cache.c`
 - [ ] `arch/xtensa_esp32s3/hal/ll_pcnt_enc.h`
 - [ ] `arch/xtensa_esp32s3/hal/hal_encoder_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_encoder_probe.c`
@@ -369,6 +377,12 @@ Order: the extractions block the second ISA, then the new arch, then the values.
 - [ ] `arch/xtensa_esp32s3/hal/hosted_sdio.c`
 - [ ] `arch/xtensa_esp32s3/hal/lwip_start_idf.c`
 - [ ] `arch/xtensa_esp32s3/hal/hal_lwip_dhcps.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_flash_check.h`
+- [ ] `arch/xtensa_esp32s3/hal/hal_flash_idf.c`
+- [ ] `arch/xtensa_esp32s3/hal/hal_flash_start.c`
+- [ ] `arch/xtensa_esp32s3/hal/ll_flash.h`
+- [ ] `arch/xtensa_esp32s3/hal/ll_flash_s3.h`
+- [ ] `arch/xtensa_esp32/hal/ll_flash_esp32.h`
 - [ ] `arch/xtensa_esp32/hal/hal_eth.c`
 - [ ] `arch/xtensa_esp32/hal/hal_exec_ram.c`
 - [ ] `kernel/duneos_kernel/src/drivers/usb/drv_usb.c`

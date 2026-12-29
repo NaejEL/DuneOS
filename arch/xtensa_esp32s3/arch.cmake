@@ -27,10 +27,33 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_time.c"
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep (ADR 067); the neutral power code reaches ESP-IDF's sleep API only here
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_random.c"  # getentropy: esp_fill_random behind hal_random.h
-    "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"  # VFS-NATIVE-01 S4 — the LittleFS block device
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_wifi.c"  # WiFi HAL (the portable driver calls only hal_wifi.h)
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_usj.c"  # the USB Serial/JTAG port; stubs on the plain ESP32
 )
+
+# The block device under LittleFS. DuneOS drives the flash itself on the S3 and the ESP32, and ESP-IDF's callers
+# (NVS) with it; the measurement kernel and DUNEOS_HAL_FLASH_BACKEND=idf (a comparison build, never a shipped
+# image) stay on esp_partition. Recorded in the cache as the WiFi backend below is.
+set(_hal_flash_idf ON)
+if((IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32") AND NOT "$ENV{DUNEOS_HAL_FLASH_BACKEND}" STREQUAL "idf"
+   AND ("$ENV{DUNEOS_MEASURE}" STREQUAL "" OR "$ENV{DUNEOS_MEASURE}" STREQUAL "0"))
+    set(_hal_flash_idf OFF)
+endif()
+if(NOT "${_hal_flash_idf}" STREQUAL "${DUNEOS_HAL_FLASH_BUILT}")
+    message(STATUS "DUNEOS_HAL_FLASH idf: ${DUNEOS_HAL_FLASH_BUILT} -> ${_hal_flash_idf}")
+endif()
+set(DUNEOS_HAL_FLASH_BUILT "${_hal_flash_idf}" CACHE INTERNAL "Flash backend of the last configure")
+if(_hal_flash_idf)
+    message(WARNING "DUNEOS_HAL_FLASH: this is a comparison build, not a shipped image")
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash_idf.c")
+else()
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/hal/hal_flash_start.c"
+                                   "${CMAKE_CURRENT_LIST_DIR}/../../lib/norflash/nor_table.c")
+    if(IDF_TARGET STREQUAL "esp32s3")
+        list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/hal_cache.c")
+    endif()
+endif()
 
 # What runs under hal_wifi.c (wifi_backend.h): DuneOS's adapter on the S3, ESP-IDF's esp_wifi wrapper on
 # the plain ESP32. DUNEOS_HAL_WIFI_BACKEND=idf puts the wrapper back on the S3: a comparison build, never
@@ -420,7 +443,9 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_gpspi       # hal/hal_spi.c:34 (soc/spi_periph.h), hal/ll_spi_xfer.h:30 (hal/spi_ll.h)
     esp_hal_i2s         # hal/hal_i2s.c:21 (hal/i2s_ll.h, hal/i2s_periph.h)
     esp_hal_dma         # hal/ll_gdma.h:21 (hal/gdma_ll.h)
-    esp_partition       # hal/hal_flash.c:8
+    esp_partition       # hal/hal_flash_idf.c:8
+    spi_flash           # hal/ll_flash.h:20 (esp_private/cache_utils.h, esp_flash.h)
+    esp_mm              # hal/ll_flash.h:19 (esp_cache.h); hal/hal_cache.c:11
     esp_hal_ledc        # hal/hal_pwm.c:15 (hal/ledc_ll.h)
     esp_hal_clock       # hal/ll_gates.c:65 (hal/clk_gate_ll.h)
     esp_hal_regi2c      # hal/ll_analog.c:18 (esp_private/regi2c_ctrl.h)

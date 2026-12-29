@@ -786,6 +786,9 @@ This stage is not the end: each line below is temporary.
 | `spi_master` on the C3 and the P4 | `hal_spi_idf.c` | their GDMA, and the P4's cache write-back, in `ll_spi_xfer.h` |
 | the SDMMC controller, ESP-IDF's card protocol and the LDO on the Guition | `sd_slot_sdmmc.c` | a `duneos_sd_host_t` for the controller, the identification of a card in SD mode in `sd_card.c`, a driver of the LDO |
 | FatFS's port (`ff_diskio_*`, its locks) | `vfs_fat.c` | FatFS of our own in `third_party/` |
+| the flash driver of the ESP32-P4 (`spi_flash`, `esp_partition`) | `hal_flash_idf.c` | open: a transport on its own MSPI, two MMU tables; then `esp_cache_msync`, which has real work there, its internal RAM being cached |
+| the flash driver of the ESP32-C3 | `hal_flash_idf.c` | **open, not started**: written when a C3 board is on the bench, since nothing could prove it before |
+| the stop of the other core around a flash command, on FreeRTOS | `ll_flash_stop()` in `ll_flash.h` | our scheduler's, `rtos_flash_stop()` |
 
 ## What ours lacks, and does better
 
@@ -915,6 +918,27 @@ Read on 2026-12-27, from the code of the branch that put SPI and the SD card on 
 | Cards above 2 TB | the card | no | no | 30: the calls carry 64 bits, a command 32 |
 
 **Better:** every wait has a limit and gives the CPU back; a command cut in the middle is recovered without taking the card out; a failure says which command and what the card answered; half the flash.
+
+### Flash
+
+The ESP32-S3 and the ESP32, `hal_flash.c`; read on 2026-12-27.
+
+| Function | Hardware | ESP-IDF | Ours | Missing, who wants it, room |
+| --- | --- | --- | --- | --- |
+| Reads and writes of any length, at any place | all | yes | yes, writes in the data partitions only | none |
+| Reads that stop no core | all, through the caches | `mmap`, by hand | yes: every partition on the S3, the system partition on the ESP32 | the ESP32's window is 4 MiB; the rest is read by commands |
+| Commands on 2 or 4 lines | all | reads | one line; the caches keep the 4 lines of the bootloader | 40: reads by commands on the ESP32, if the board's figures ask for it. Same calls |
+| A long operation left for a read, then resumed | S3, C3, P4, and few chips | an option | no | 150: no stop of 45 ms at each sector, for sound and USB. A chip that says it can |
+| Protected ranges, status registers | the chip | yes | read, never written: a protected chip answers `EROFS` | not wanted: the one command that can lock a board for good |
+| Above 16 MB, four address bytes | S3, P4 | S3 and P4 | no: `EPERM` | 40: a board with more. A field of the command |
+| Eight data lines | S3, P4 | yes | no | 200: a board with such a chip |
+| Encrypted flash | all | yes | no | with a boot chain of our own |
+| Another flash on a general SPI bus | all | yes | no | 80: `nor_chip.h` takes any transport. Room: a second instance |
+| Unique number of the chip | the chip | yes | no | not wanted: nobody asks |
+
+**A write to the system partition on the ESP32** (`cp` or `rb` into `/bin`, or a deploy to the flash of a running board) empties the caches of both cores, code included: this chip cannot forget one range. It costs a stop more for each write LittleFS makes there, then what both cores fetch again, 32 KiB each at worst. `/data` and `nvs` have no window for that reason, and a write to them empties nothing. On the S3 only the lines written are forgotten.
+
+**Better:** a write is checked against the list of data partitions just before the command, so no bug above it reaches the bootloader or the kernel; a read through the caches stops nobody, when ESP-IDF's stops both cores for up to 16 KiB; a chip that stays busy is reset, then the board restarts, instead of a wait with no end.
 
 ### In what order
 

@@ -324,6 +324,11 @@ test_sh_restricted
 /build_hal_ll_adc/
 test_measure
 test_iio_adc
+test_nor_chip
+test_hal_flash
+test_hal_flash_esp32
+test_hal_flash_esp32_none
+test_hal_cache
 test_hal_usj
 usj_stage/
 test_vfs_fat

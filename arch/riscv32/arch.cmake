@@ -26,7 +26,7 @@ list(APPEND DUNEOS_KERNEL_SRCS
     "${CMAKE_CURRENT_LIST_DIR}/hal/panic_keep.c"  # the lines of a panic into the dmesg ring
     "${CMAKE_CURRENT_LIST_DIR}/hal/hal_sleep.c"  # deep sleep refused: no RISC-V board has a proven wake source (ADR 067)
     "${_DUNEOS_PORTABLE_HAL}/hal_random.c"
-    "${_DUNEOS_PORTABLE_HAL}/hal_flash.c"
+    "${_DUNEOS_PORTABLE_HAL}/hal_flash_idf.c"
     "${_DUNEOS_PORTABLE_HAL}/hal_usj.c"  # the USB Serial/JTAG port
 )
 
@@ -346,7 +346,7 @@ list(APPEND DUNEOS_KERNEL_REQUIRES
     esp_hal_i2c         # hal_i2c.c:22 (hal/i2c_periph.h, hal/i2c_ll.h)
     esp_hal_usb         # hal_usb_otg.c:20 (hal/usb_wrap_ll.h)
     esp_driver_spi      # hal_spi_idf.c
-    esp_partition       # hal_flash.c
+    esp_partition       # hal_flash_idf.c
     esp_driver_sdmmc    # kernel/duneos_kernel/src/drivers/storage/sd_slot_sdmmc.c (boards that declare it)
     sdmmc               # sd_pwr_ctrl_by_on_chip_ldo.h
     esp_adc             # hal_adc_idf.c

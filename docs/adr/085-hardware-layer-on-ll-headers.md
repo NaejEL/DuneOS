@@ -167,6 +167,19 @@ The serial half of USB-Serial/JTAG is `hal_usj.c`, on `hal/usb_serial_jtag_ll.h`
 
 **The I2S.** Port 0, the same register values as ESP-IDF's driver but for 44.1 kHz on the P4, whose divider is nearer (0.64 ppm for 0.84). When an interrupt was held off over several buffers each is blanked, where one was played again before. A drain waits for the last sample; it no longer plays a ring of silence (149 ms against 239 for the same 1000 bytes at 8 kHz). On the P4 the CPU uses the buffers' uncached address, with one cache write-back when they are allocated.
 
+## Addendum: the flash of the ESP32-S3 and the ESP32
+
+`hal_flash.c` reads the flash through the caches and writes it with commands of our own on SPI1. The commands are in `lib/norflash/include/duneos/nor_chip.h`, free of any chip; `ll_flash.h` puts them on `hal/spimem_flash_ll.h`, and the ESP32's transport and its 4 MiB window are in `arch/xtensa_esp32/hal/ll_flash_esp32.h`. The C3 and the P4 keep `hal_flash_idf.c`, as the measurement kernel does.
+
+- **What may be written is a list,** the data partitions of the table that are not read-only, looked at just before each write command. The bootloader, the table and the kernel are not in it. The table is read by our code, and refused when its sum or one entry is wrong: then nothing is written at all.
+- **No command writes a status register,** so the chip's protection and its quad mode stay as the bootloader left them. A protected chip answers `-EROFS`.
+- **A read stops nobody.** ESP-IDF's stops both cores for each piece it reads; here the partition is in the address space, and a write makes the caches forget what they held.
+- **One lock.** The stop of both cores is the lock, for whoever writes. ESP-IDF's calls to read, write and erase the flash land on `hal_flash.c`; NVS reaches them through ESP-IDF's own `esp_partition` until DuneOS's scheduler lands, with the `esp_partition` of ours written for it.
+- **A chip that never answers** gets the reset command, then the board restarts: the code is in that chip, so nobody can return to it.
+- **ESP-IDF's flash driver is not started.** Its start-up calls five functions of it, answered by `hal_flash_start.c`; the rest leaves the image. The stop of the other core and of both caches is still ESP-IDF's, and so is the lock its `esp_flash_init()` makes; `esp_cache_msync` on the S3 is answered by `hal_cache.c`.
+- **The first runs on a board** are kernels that cannot write: `DUNEOS_FLASH_READ_ONLY=1` compares every partition through the caches, by commands and with ESP-IDF's driver; `scratch` also writes in one blank sector nobody uses and sums the rest of the chip.
+- **Under the emulator** the flash is read by commands: its caches do not see what is written.
+
 ## Addendum: the interrupt lines, the clock gates and the last pads
 
 `ll_intr.c` owns the lines of the CPUs and `ll_gates.c` the clock and reset gates, on the ESP32, the ESP32-S3 and the ESP32-P4. They replace ESP-IDF's `intr_alloc.c` and `periph_ctrl.c` for the whole image: the link sends their names to these files, and a name nobody calls today is a link error, as with the DMA. `DUNEOS_HAL_CHIP_BACKEND=idf` builds the comparison image, `DUNEOS_HAL_CHIP_PROBE=1` the probe.
