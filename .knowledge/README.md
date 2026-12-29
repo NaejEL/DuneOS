@@ -1,7 +1,7 @@
 # Base de connaissance rgkb
 
-Ce dossier est **versionne**. Il porte l'index de code et les notes partagees
-entre les utilisateurs du depot.
+Ce dossier porte les notes partagees entre les utilisateurs du depot
+(**versionnees**) et l'index de code, que chaque clone construit chez lui.
 
 | Fichier | Role | Verite |
 |---|---|---|
@@ -14,30 +14,23 @@ entre les utilisateurs du depot.
 | `manifest.json` | comptes et empreinte de l'index | derive |
 | `index.sqlite` | cache de requete reconstruit depuis les fichiers texte | derive |
 
-Les fichiers derives sont commites pour qu'un `git clone` donne une base
-immediatement interrogeable, sans reindexation.
+Les fichiers derives sont ignores par git (`.gitignore` a la racine) : les
+reconstruire ne salit pas l'arbre de travail.
 
-## Apres un clone ou un pull
+## Apres un clone
 
-Rien a faire. Pour verifier la fraicheur :
-
-    python .claude/rgkb/rgkb.py status
-
-Si l'index est perime (des fichiers ont change depuis la derniere indexation) :
+Construire l'index, une fois :
 
     python .claude/rgkb/rgkb.py index
 
+Les hooks le tiennent ensuite a jour. Pour verifier la fraicheur :
+
+    python .claude/rgkb/rgkb.py status
+
 ## En cas de conflit git
 
-- `notes.jsonl`, `files.jsonl`, `symbols.jsonl` : conflit sur du texte, une
-  ligne par element. Garder les deux cotes, puis relancer `index`.
-- `graph.json`, `manifest.json`, `index.sqlite` : ne pas fusionner a la main.
-  Prendre n'importe quel cote (`git checkout --ours .knowledge/`) puis relancer
-  `python .claude/rgkb/rgkb.py index --force`, qui les regenere depuis les
-  sources.
-
-`index.sqlite` est declare binaire dans `.knowledge/.gitattributes` : git ne
-tente pas de le fusionner ligne a ligne.
+Seul `notes.jsonl` peut en avoir : une ligne par note. Garder les deux cotes,
+puis relancer `index`.
 
 ## Hooks git
 

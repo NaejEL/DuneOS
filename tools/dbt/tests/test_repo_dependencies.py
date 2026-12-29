@@ -27,12 +27,6 @@ PRE_PR_COMMANDS = (
     "dbt.py qemu --board esp32s3-qemu",
 )
 
-# A generated index tree, not authored content — excluded for the same reason
-# the size bound already excludes submodule contents. This is not an allowlist:
-# do not add file names to it.
-GENERATED_TREE = ".knowledge/"
-
-
 
 def git(*args):
     proc = subprocess.run(["git", "-C", str(REPO_ROOT), *args],
@@ -236,7 +230,7 @@ def test_index_is_lf_only(index, blob):
 # --- Criterion 12 --------------------------------------------------------
 
 
-def test_root_gitattributes_defers_to_the_generated_index(blob):
+def test_root_gitattributes_defers_to_the_knowledge_base(blob):
     def patterns(text):
         return [line.split()[0] for line in text.splitlines()
                 if line.strip() and not line.lstrip().startswith("#")]
@@ -256,9 +250,7 @@ def test_root_gitattributes_defers_to_the_generated_index(blob):
 
 def test_no_tracked_file_exceeds_the_size_bound(index):
     # Gitlinks (mode 160000) are submodule commits; their contents are not here.
-    blobs = {path: sha for path, (mode, sha) in index.items()
-             if mode != "160000"
-             and not path.startswith(GENERATED_TREE)}
+    blobs = {path: sha for path, (mode, sha) in index.items() if mode != "160000"}
 
     query = "".join(f"{sha}\n" for sha in blobs.values())
     proc = subprocess.run(
@@ -309,7 +301,6 @@ def test_the_pre_pr_gate_list_lives_in_exactly_one_file(index, blob):
     """
     markdown = sorted(path for path in index
                       if path.endswith(".md")
-                      and not path.startswith(GENERATED_TREE)
                       and not path.startswith("specs/"))
     restating = [path for path in markdown
                  if path != "CONTRIBUTING.md"

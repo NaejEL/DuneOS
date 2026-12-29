@@ -10,5 +10,5 @@
 *.ico  binary
 *.dr   binary
 
-# .knowledge/ has its own .gitattributes for the generated index; nothing here
-# names those files, so the deeper file stays authoritative for them.
+# .knowledge/ has its own .gitattributes; nothing here names its files, so the
+# deeper file stays authoritative for them.
