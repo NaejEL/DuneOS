@@ -1659,7 +1659,7 @@
 {"lang": "cpp", "lines": 23, "path": "platform/esp_idf/log/log_line.h", "sha256": "12a39ca17e825bb1059844d86aa696382efc01283211cd523a6403da5a8dbcc1", "size": 906}
 {"lang": "other", "lines": 21, "path": "platform/esp_idf/mbedtls/CMakeLists.txt", "sha256": "d64cedebaf92745564130a5aa38384b2bfa4d20517d938980031e7c876239cdd", "size": 1125}
 {"lang": "other", "lines": 1, "path": "platform/esp_idf/mbedtls/Kconfig", "sha256": "bc1c3c2046f825e9d8ec6daa6c2d6f15adbfb71e39d24e7d4ca40cb0ab3144c0", "size": 46}
-{"lang": "other", "lines": 135, "path": "platform/esp_idf/setup.cmake", "sha256": "bb6fbf82bc6614ff5d42232d29726d4259c8c0add325653cf71e378a8036294e", "size": 7047}
+{"lang": "other", "lines": 135, "path": "platform/esp_idf/setup.cmake", "sha256": "dfddd22c82872fce81e3561d4c67c269122486eea3307603847cc56192173ae7", "size": 7055}
 {"lang": "other", "lines": 93, "path": "platform/esp_idf/wpa_supplicant/CMakeLists.txt", "sha256": "8914877664e84da4ed9b23069aadc1e034fe9c0eec70dc6cb37193c8b5a90c63", "size": 5721}
 {"lang": "cpp", "lines": 9, "path": "platform/esp_idf/wpa_supplicant/absent.c", "sha256": "71bb446d80b4810cd543535d98604ec0d4c2d524d8637b7528222f039bd75fe9", "size": 229}
 {"lang": "python", "lines": 49, "path": "platform/esp_idf/wpa_supplicant/check_constant_time.py", "sha256": "c921c76786e1b15318cc82f2196b00bac747b4f91469605866da2d0997fd064f", "size": 2467}
