@@ -129,8 +129,8 @@ ESP32-S3 only. It combines with `--conformance`. Apps, the system image and `/da
 - An interrupt handler written in C gets level 1. `esp_intr_alloc()` with level 2 or 3 only is refused, with a log line
   that gives the source.
 - **A kernel that does not start gives the chip back.** After three failed starts in a row the board enters the ROM's
-  download mode by itself, and `flash kernel` works as usual. A start fails when a panic or a watchdog ends it, or when no
-  PC has opened the board's USB device within a minute: without a PC, the board is in download mode after three minutes.
+  download mode by itself, and `flash kernel` works as usual. A start fails when a panic or a watchdog ends it, or when it
+  never reaches a minute of running. A board with no PC runs as usual, and switching it off and on is no failure.
   A power cycle starts the count again.
 
 ### Measurement and 240 MHz builds

@@ -19,8 +19,11 @@ typedef struct {
 
 /* The rule, at the beginning of a start. `fault`: a panic or a watchdog made the reset. True: go to download mode. */
 bool boot_guard_begin(boot_guard_record_t *r, bool fault);
-/* After BOOT_GUARD_STEADY_MS. False: nobody can reach this kernel over USB, so the run counts as a failure. */
-bool boot_guard_settle(boot_guard_record_t *r, bool reachable);
+/* After BOOT_GUARD_STEADY_MS of running: the start was good, whether or not a PC ever configured the USB device. */
+void boot_guard_settle(boot_guard_record_t *r);
+/* The attempts before this one that did not come as far as boot_guard_start(), kept in `word`. A power-up or the RESET
+ * button (`power_on`) forgets them: a user who switches the board on and off is no failed start. */
+uint32_t boot_guard_first_attempts(uint32_t *word, bool power_on);
 
 /* The ESP32-S3's side (boot_guard_s3.c): the rule, once the reset cause is known, and the clock of its other half, with
  * the scheduler. */

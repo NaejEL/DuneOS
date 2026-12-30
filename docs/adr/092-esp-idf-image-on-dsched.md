@@ -24,7 +24,7 @@ The scheduler core runs alone on the ESP32-S3. The whole DuneOS image of that ch
 
 - One image, two schedulers to compare at the same commit.
 - A function ESP-IDF runs on the other core gets a task made for that call, at the highest level: such calls are rare.
-- Point 10 makes a board without a PC enter download mode after three minutes. It is for the trial and has to change before a board gets this scheduler by default.
+- A board on battery or a charger, with no PC, runs as usual under point 10.
 
 ## Proof
 

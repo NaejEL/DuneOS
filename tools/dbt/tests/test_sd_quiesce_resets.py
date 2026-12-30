@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 DIRECT = re.compile(r"\b(esp_rom_software_reset_system|esp_restart_noos|duneos_hal_usb_core_reset|duneos_hal_usb_enter_download|esp_deep_sleep_start)\b")
-# A panic ends in a reset that runs no shutdown handler either; this one is planned, so it quiesces first.
+# An abort ends in a reset that runs no shutdown handler either.
 ABORT = re.compile(r"\besp_system_abort\(")
 RESTART = "platform/esp_idf/sched/freertos/system.c"
 GUARD = "platform/esp_idf/sched/freertos/boot_guard_s3.c"
@@ -20,8 +20,9 @@ GUARD = "platform/esp_idf/sched/freertos/boot_guard_s3.c"
 ALLOWED = {"kernel/duneos_kernel/src/supervisor.c", "arch/riscv32/hal/hal_usb.c",
            "arch/xtensa_esp32s3/hal/hal_usb.c",
            "arch/xtensa_esp32s3/hal/hal_sleep.c",
-           # On DuneOS's scheduler: esp_restart() itself, and the guard: go_to_download() acts before the first
-           # task, with no card mounted yet; settle() resets with the card mounted and quiesces it (both below).
+           # On DuneOS's scheduler: esp_restart() itself, and the boot guard, whose only resets are go_to_download()
+           # in the first lines and in boot_guard_start(): before the first task, so before the kernel mounts a card.
+           # settle() resets nothing: a board with no PC runs on (all tested below).
            RESTART, GUARD}
 PM = "kernel/duneos_kernel/src/power/pm.c"
 USB = "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
@@ -70,14 +71,9 @@ def test_the_restart_of_our_scheduler_runs_the_shutdown_handlers_first():
     assert 0 < resets[0].find("s_shutdown[n]();") < DIRECT.search(resets[0]).start()
 
 
-def _aborts_unquiesced(src: str) -> list[str]:
-    """The functions that end the run in esp_system_abort() without quiescing the card first."""
-    out = []
-    for f in _functions(src):
-        abort = ABORT.search(f)
-        if abort and not 0 <= f.find("duneos_vfs_sd_quiesce(") < abort.start():
-            out.append(re.findall(r"^(?:static )?\w+ (\w+)\(", f, re.M)[-1])
-    return out
+def _aborting_functions(src: str) -> list[str]:
+    """The functions that end the run in esp_system_abort(), which no shutdown handler follows."""
+    return [re.findall(r"^(?:static )?\w+ (\w+)\(", f, re.M)[-1] for f in _functions(src) if ABORT.search(f)]
 
 
 def test_go_to_download_resets_only_before_the_first_task():
@@ -87,19 +83,19 @@ def test_go_to_download_resets_only_before_the_first_task():
     assert callers == ["boot_guard_first_lines", "boot_guard_start"]
 
 
-def test_the_boot_guard_quiesces_the_card_before_its_abort_with_a_card_mounted():
-    # settle() runs 60 s in, with the card mounted; the abort skips the shutdown handlers. The trial fault is a probe
-    # build that no image ships.
-    assert _aborts_unquiesced(_tracked(GUARD)[GUARD]) == ["fault"]
+def test_the_boot_guard_aborts_nowhere_once_a_card_can_be_mounted():
+    src = _tracked(GUARD)[GUARD]
+    # Only the probe build's planted fault aborts; no image ships it. The guard's other end, 60 s in, resets nothing.
+    assert _aborting_functions(src) == ["fault"]
+    assert re.search(r"#ifdef DUNEOS_SCHED_TRIAL_FAULT\n.*?static void fault\(", src, re.S)
+    settle = next(f for f in _functions(src) if "static void settle(" in f)
+    assert not DIRECT.search(settle) and not ABORT.search(settle)
 
 
-def test_the_scan_sees_an_abort_without_a_quiesce():
+def test_the_scan_sees_an_abort():
     bad = "static void settle(void *arg)\n{\n    esp_system_abort(\"x\");\n}\n"
-    good = "static void settle(void *arg)\n{\n    duneos_vfs_sd_quiesce();\n    esp_system_abort(\"x\");\n}\n"
-    late = "static void settle(void *arg)\n{\n    esp_system_abort(\"x\");\n    duneos_vfs_sd_quiesce();\n}\n"
-    assert _aborts_unquiesced(bad + "\nint z;\n") == ["settle"]
-    assert _aborts_unquiesced(late) == ["settle"]
-    assert _aborts_unquiesced(good + "\nint z;\n") == []
+    assert _aborting_functions(bad + "\nint z;\n") == ["settle"]
+    assert _aborting_functions("static void settle(void *arg)\n{\n}\n") == []
 
 
 def test_the_scan_sees_a_reset_without_a_quiesce():

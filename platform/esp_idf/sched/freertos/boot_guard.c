@@ -24,10 +24,16 @@ bool boot_guard_begin(boot_guard_record_t *r, bool fault)
     return give_up;
 }
 
-bool boot_guard_settle(boot_guard_record_t *r, bool reachable)
+void boot_guard_settle(boot_guard_record_t *r)
 {
-    if (reachable) {
-        store(r, 0u, 1u);
-    }
-    return reachable;
+    store(r, 0u, 1u);
+}
+
+#define FIRST_LINES 0xB0070000u
+
+uint32_t boot_guard_first_attempts(uint32_t *word, bool power_on)
+{
+    const uint32_t tried = !power_on && (*word & 0xFFFF0000u) == FIRST_LINES ? *word & 0xFFFFu : 0u;
+    *word = FIRST_LINES | (tried + 1u);
+    return tried;
 }

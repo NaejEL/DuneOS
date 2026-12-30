@@ -58,7 +58,7 @@ steps:
     status: 0
     timeout: 12
     expect: ['^slept$']
-  # The stacks' line and the end of the trial minute (three failed starts would otherwise end in download mode).
+  # The stacks' line, after the minute that makes a start a good one.
   - kind: run
     command: sleep 60; echo steady
     status: 0
