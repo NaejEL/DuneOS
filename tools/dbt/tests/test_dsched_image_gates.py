@@ -50,6 +50,12 @@ def test_a_root_that_moved_to_flash_is_found():
         "gone: not found in internal RAM (moved to flash, renamed, or no longer linked)"]
 
 
+def test_a_root_linked_in_the_flash_is_found_even_when_an_image_may_lack_it():
+    table = ("42096ae0 l     F .flash.text\t00000010 is_from_isr\n"
+             "40376d7c g     F .iram0.text\t00000020 wb_queue_send_from_isr\n")
+    assert iramcheck.moved(table, ("is_from_isr", "wb_queue_send_from_isr", "gone")) == ["is_from_isr: in the flash"]
+
+
 def test_a_branch_target_that_the_disassembler_read_over_is_read_again():
     """Padding before a loop: the linear listing decodes it with the first bytes of the target, and misses a call."""
     whole = """

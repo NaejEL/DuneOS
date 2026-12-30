@@ -14,6 +14,8 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from .cachecheck import in_flash
+
 # A name an image does not link is skipped (a kernel without WiFi); REQUIRED ones must be there.
 REQUIRED = (
     "dsched_xtensa_dispatch", "dsched_switch", "dsched_esp32s3_timer_irq", "dsched_xtensa_line", "dsched_port_ipi",
@@ -175,5 +177,11 @@ def read_elf(elf: Path, objdump: str) -> Code:
     return Code(dump)
 
 
+def moved(symbol_table: str, roots=ROOTS) -> list[str]:
+    """The roots that `objdump -t` places in the flash, where the way through internal RAM does not meet them."""
+    return [f"{name}: in the flash" for name in in_flash(symbol_table, roots)]
+
+
 def check_elf(elf: Path, objdump: str) -> list[str]:
-    return problems(read_elf(elf, objdump))
+    table = subprocess.run([objdump, "-t", str(elf)], capture_output=True, text=True, check=True).stdout
+    return moved(table) + problems(read_elf(elf, objdump))
