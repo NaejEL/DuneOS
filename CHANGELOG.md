@@ -44,6 +44,7 @@ change ([release process](docs/dev/release.md)).
 - A POSIX conformance suite, `posix_suite`.
 - Analogue inputs under `/sys/bus/iio/devices`, as Linux: the CardPuter's battery and Grove pins.
 - DuneOS's own scheduler, with test images for two RP2350 boards; no DuneOS image uses it yet.
+- The ESP32-S3 kernel on that scheduler, as an option: `dbt flash kernel --sched dsched`. FreeRTOS stays the default.
 - `dbt flash kernel --ram --arch riscv` runs the same test images on the RP2350's RISC-V cores.
 - `dbt flash kernel --ram` runs the scheduler's test images on an ESP32-S3, from RAM: flash is not written.
 - `dbt shell` drives a board's shell from the PC.
