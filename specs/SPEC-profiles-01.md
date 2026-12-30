@@ -1,6 +1,6 @@
 # SPEC — PROFILES-01: images made of three groups, and flash that no longer blocks
 
-Status: APPROVED
+Status: DELIVERED
 Blocking questions: none
 Files scope: profiles/**, boards/m5stack-cardputer/board.yaml, tools/dbt/profile_groups.py, tools/dbt/system.py, tools/dbt/flashimg.py, tools/dbt/shell.py, tools/dbt/cli.py, tools/dbt/tests/**, tests/board/*.yaml, docs/dev/dbt/system-images.md, docs/dev/dbt/testing.md, docs/dev/build-and-flash.md, docs/dev/screenshots.md, docs/dev/writing-an-app.md, CHANGELOG.md, ROADMAP.md, specs/SPEC-profiles-01.md
 Depends on:
