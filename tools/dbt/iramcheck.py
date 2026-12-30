@@ -38,6 +38,8 @@ ROOTS = tuple(name for name in REQUIRED if name != "dsched_switch") + (
     "wb_queue_send_from_isr", "wb_int_disable", "wb_int_restore", "wb_yield_from_isr", "is_from_isr",
     "osal_queue_send_from_isr",
 )
+# Data that the timer interrupt reads through a pointer: the scheduler's table of hooks (osal_dsched.c).
+TABLES = ("s_hooks",)
 PANIC = ("esp_system_abort", "__assert_func", "abort", "dsched_port_panic", "_esp_error_check_failed", "panic_abort")
 
 # ESP-IDF's report of a task watchdog bite, on the way to a reset: the same with FreeRTOS.
@@ -177,9 +179,11 @@ def read_elf(elf: Path, objdump: str) -> Code:
     return Code(dump)
 
 
-def moved(symbol_table: str, roots=ROOTS) -> list[str]:
-    """The roots that `objdump -t` places in the flash, where the way through internal RAM does not meet them."""
-    return [f"{name}: in the flash" for name in in_flash(symbol_table, roots)]
+def moved(symbol_table: str, roots=ROOTS, tables=TABLES) -> list[str]:
+    """The roots that `objdump -t` places in the flash, where the way through internal RAM does not meet them, and the
+    tables that an interrupt reads through a pointer, which the walk cannot follow."""
+    return ([f"{name}: in the flash" for name in in_flash(symbol_table, roots)]
+            + [f"{name}: a table read by the timer interrupt is in the flash" for name in in_flash(symbol_table, tables)])
 
 
 def check_elf(elf: Path, objdump: str) -> list[str]:

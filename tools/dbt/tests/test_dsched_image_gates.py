@@ -56,6 +56,12 @@ def test_a_root_linked_in_the_flash_is_found_even_when_an_image_may_lack_it():
     assert iramcheck.moved(table, ("is_from_isr", "wb_queue_send_from_isr", "gone")) == ["is_from_isr: in the flash"]
 
 
+def test_the_hook_table_of_the_scheduler_in_the_flash_is_refused():
+    planted = "3c0a1000 l     O .flash.rodata\t0000000c s_hooks\n"
+    assert iramcheck.moved(planted) == ["s_hooks: a table read by the timer interrupt is in the flash"]
+    assert iramcheck.moved("3fc90000 l     O .dram0.data\t0000000c s_hooks\n") == []
+
+
 def test_a_branch_target_that_the_disassembler_read_over_is_read_again():
     """Padding before a loop: the linear listing decodes it with the first bytes of the target, and misses a call."""
     whole = """

@@ -75,6 +75,8 @@ entries:
     # The radio's interrupt sends to a queue of the kernel (wifi_blob_osal.c).
     osal_dsched:osal_queue_send_from_isr (noflash_text)
     osal_dsched:to_errno (noflash_text)
+    # The timer interrupt reads the scheduler's hooks while the caches may be off.
+    osal_dsched:s_hooks (noflash_data)
     # Copies of the lock's inline functions that serve the notifications.
     rtos_task:dsched_lock (noflash_text)
     rtos_task:dsched_unlock (noflash_text)
