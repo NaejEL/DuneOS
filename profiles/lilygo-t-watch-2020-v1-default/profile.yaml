@@ -6,7 +6,9 @@ description: "LilyGO T-Watch 2020 V1 — uart_shell on the USB port, launcher an
 
 apps_flash:
   - uart_shell
-  - {group: cli-core}
+  - {group: base}
+  - {group: network}
+  - {group: diagnostics}
   - rx
   - rb
   - stty

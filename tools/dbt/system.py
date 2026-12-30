@@ -307,7 +307,7 @@ def shell_interpreter_error(profile: dict, board_cfg: dict) -> str | None:
         return None
     return (f"profile '{profile['name']}' ships the shell '{shell}' on board "
             f"'{profile['board']}', which has PSRAM, so the shell hands a `for` or a "
-            f"pipe to /bin/sh: add `sh` to apps_flash (the cli-core group carries it)")
+            f"pipe to /bin/sh: add `sh` to apps_flash (the base group carries it)")
 
 
 def _left_out(profile: dict, expansion, app: str) -> str:
@@ -606,24 +606,29 @@ def margin_blocks(total_blocks: int) -> int:
     return -(-total_blocks * SYSBIN_MARGIN_PERCENT // 100)
 
 
-def check_sysbin_fit(staging_dir: Path, capacity: int) -> int:
+def check_sysbin_fit(staging_dir: Path, capacity: int, board: str | None = None,
+                     profile_name: str = "") -> int:
     """Pack staging_dir as `dbt system flash` would and report block usage.
-    Returns 0 when it fits with the margin free, 1 on overflow or below it."""
-    from .flashimg import _LFS_BLOCK_SIZE as block, pack_usage
+    Returns 0 when it fits (a warning when less than the margin stays free), 1 on overflow."""
+    from .flashimg import _LFS_BLOCK_SIZE as block, no_fit_message, pack_usage
     usage = pack_usage(staging_dir, capacity)
     total = capacity // block
     if usage is None:
-        print(f"  sysbin /  ✗ OVERFLOW — the staged tree does not fit {total} "
-              f"blocks ({capacity // 1024} KiB)")
+        if board:
+            msg = no_fit_message(board, profile_name, staging_dir, capacity)
+            print("  sysbin /  ✗ " + msg.removeprefix("ERROR: ").replace("\n", "\n            "))
+        else:
+            print(f"  sysbin /  ✗ OVERFLOW — the staged tree does not fit {total} "
+                  f"blocks ({capacity // 1024} KiB)")
         return 1
     used, total = usage
     free, need = total - used, margin_blocks(total)
     print("  sysbin /  " + _bar(used * block, total * block)
           + f"  {used}/{total} blocks")
     if free < need:
-        print(f"            ✗ {free} block(s) free, below the {need}-block margin "
-              f"({SYSBIN_MARGIN_PERCENT}% of {total})")
-        return 1
+        print(f"            ⚠ {free} block(s) free, below the {need}-block margin "
+              f"({SYSBIN_MARGIN_PERCENT}% of {total}): the next app may not fit")
+        return 0
     print(f"            {free} block(s) free, margin {need} "
           f"({SYSBIN_MARGIN_PERCENT}% of {total})")
     return 0
@@ -654,7 +659,7 @@ def check_profile_sysbin(profile: dict) -> int:
         for line in unbuilt:
             print(f"  sysbin /  ✗ {line} — an unbuilt app is not in the size; "
                   f"build it (dbt system build --profile {profile['name']})")
-        rc = check_sysbin_fit(staging, capacity)
+        rc = check_sysbin_fit(staging, capacity, profile["board"], profile["name"])
         if rc:
             hint = flashimg.group_fit_hint(profile, staging)
             if hint:

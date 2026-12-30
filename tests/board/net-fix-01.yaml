@@ -9,6 +9,7 @@
 # Boot reaches the prompt with a clean klog, `route -n` shows the default route, `ping` gets replies
 # and says what it ignored, `ifconfig wlan0` counters move, `tcp_client` gets its page.
 description: route -n before and after association, ping and ping -v at the gateway, a TCP fetch, an AP stop/start loop, then a clean klog.
+needs: [ifconfig, ping, route]
 steps:
   - kind: wait_prompt
     timeout: 60

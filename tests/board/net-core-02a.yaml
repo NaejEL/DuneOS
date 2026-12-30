@@ -9,6 +9,7 @@
 # `route -n` the default route, `ifconfig wlan0` the MAC, `ping` gets replies, an HTTP fetch succeeds, and
 # klog has no alert.
 description: the WiFi station comes up, holds the default route, answers ping and fetches a page, then a clean klog.
+needs: [ifconfig, ping, route]
 steps:
   - kind: wait_prompt
     timeout: 60

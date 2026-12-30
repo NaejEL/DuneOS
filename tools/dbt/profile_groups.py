@@ -1,8 +1,10 @@
 """Named app groups for image profiles.
 
-A group is `profiles/groups/<name>.yaml`: a name, a one-line description and an
-ordered `members` list of app names. A profile names one in `apps_flash` or
-`apps_sd` with a mapping item, `{group: cli-core, exclude: [shot]}`; the group
+A group is `profiles/groups/<name>.yaml`: a name, a one-line description, an
+ordered `members` list of app names (on every board that takes the group) and an
+optional `when:` mapping from an app name to the board capabilities it needs (the
+app is there only on a board that has them). A profile names one in `apps_flash` or
+`apps_sd` with a mapping item, `{group: base, exclude: [edit]}`; the group
 is spliced in place, in author order. This module holds the single expansion:
 every consumer of a profile's app lists asks it (`apps_flash`, `apps_sd`),
 none reads the raw YAML lists.
@@ -37,7 +39,7 @@ def _bad(path: Path, field_name: str, why: str):
 
 
 def read_group(root: Path, name: str) -> dict | None:
-    """The group `name` as {name, description, members, path}, or None when its
+    """The group `name` as {name, description, members, when, excluded, path}, or None when its
     file does not exist. A malformed file exits, naming the file and the field."""
     path = groups_dir(root) / f"{name}.yaml"
     if not path.is_file():
@@ -68,11 +70,23 @@ def read_group(root: Path, name: str) -> dict | None:
         if member in seen:
             _bad(path, "members", f"names '{member}' twice")
         seen.add(member)
+    when = doc.get("when", {})
+    if not isinstance(when, dict) or not all(
+            isinstance(k, str) and k and isinstance(v, list) and v
+            and all(isinstance(c, str) and c for c in v) for k, v in when.items()):
+        _bad(path, "when", "must map an app name to the list of capabilities it needs")
+    for app in when:
+        if app in seen:
+            _bad(path, "when", f"names '{app}', which is also a member")
     left_out = doc.get("excluded", {})
     if not isinstance(left_out, dict) or not all(
             isinstance(k, str) and isinstance(v, str) and v for k, v in left_out.items()):
         _bad(path, "excluded", "must map an app name to the reason it is not a member")
+    for app in left_out:
+        if app in seen or app in when:
+            _bad(path, "excluded", f"names '{app}', which the group places")
     return {"name": gname, "description": desc, "members": list(members),
+            "when": {k: list(v) for k, v in when.items()},
             "excluded": dict(left_out), "path": path}
 
 
@@ -86,19 +100,20 @@ class ListExpansion:
     names: list[str] = field(default_factory=list)
     origin: dict[str, str] = field(default_factory=dict)    # member -> group
     excluded: dict[str, str] = field(default_factory=dict)  # app -> group
-    skipped: list[tuple[str, str, str]] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     explicit: list[str] = field(default_factory=list)
     has_group: bool = False
 
 
 def expand_list(raw, root: Path, profile_name: str, key: str,
-                unusable=None) -> ListExpansion:
+                unusable=None, lacks=None) -> ListExpansion:
     """Splice every group reference of one profile list into its place.
 
-    `unusable(app)` returns why a group member cannot run on the board, or None;
-    such a member is recorded in `skipped` and left out. An explicit entry is
-    never filtered here (its refusal is `check_profile`'s hard error)."""
+    `unusable(app)` returns why a `members:` app cannot run on the board, or None;
+    that is an error. `lacks(capabilities)` returns why the board does not have
+    them, or None; a `when:` app whose capabilities the board lacks is left out,
+    silently, and a call without `lacks` keeps every `when:` app. An explicit
+    entry is never filtered here (its refusal is `check_profile`'s hard error)."""
     out = ListExpansion()
     if not isinstance(raw, list):
         return out
@@ -132,25 +147,35 @@ def expand_list(raw, root: Path, profile_name: str, key: str,
                               f"in {key} (expected profiles/groups/{gname}.yaml)")
             continue
         plain = [m for m in group["members"] if isinstance(m, str)]
+        conditional = group["when"]
         for member in group["members"]:
             if isinstance(member, dict):
                 out.errors.append(
                     f"profile '{profile_name}': group '{gname}' lists the "
                     f"reference {member!r}: groups do not nest")
         for name in exclude:
-            if name not in plain:
+            if name not in plain and name not in conditional:
                 out.errors.append(
                     f"profile '{profile_name}': group '{gname}' excludes "
                     f"'{name}', which is not a member")
-        for member in plain:
+        for member in [*plain, *conditional]:
             if member in exclude:
                 out.excluded[member] = gname
                 continue
-            why = unusable(member) if unusable and member not in written else None
-            if why:
-                out.skipped.append((member, gname, why))
-                out.excluded.setdefault(member, gname)
-                continue
+            if member not in written:
+                if member in conditional:
+                    if lacks and lacks(conditional[member]):
+                        out.excluded.setdefault(member, gname)
+                        continue
+                else:
+                    why = unusable(member) if unusable else None
+                    if why:
+                        out.errors.append(
+                            f"profile '{profile_name}': group '{gname}' member "
+                            f"'{member}' cannot run on the board: {why}; move it "
+                            f"under `when:`")
+                        out.excluded.setdefault(member, gname)
+                        continue
             names.append(member)
             if member not in written:
                 out.origin.setdefault(member, gname)
@@ -177,10 +202,6 @@ class Expansion:
         return self.flash.errors + self.sd.errors
 
     @property
-    def skipped(self) -> list[tuple[str, str, str]]:
-        return self.flash.skipped + self.sd.skipped
-
-    @property
     def groups(self) -> dict[str, str]:
         return {**self.sd.origin, **self.flash.origin}
 
@@ -193,12 +214,27 @@ def _root() -> Path:
     return system.DUNEOS_ROOT
 
 
+def _board_cfg(profile: dict, root: Path):
+    from .capabilities import load_board_yaml
+    try:
+        return load_board_yaml(root, profile["board"])
+    except (SystemExit, Exception):
+        return None
+
+
+def _lacks_for(profile: dict, root: Path):
+    from .capabilities import unavailable
+    board_cfg = _board_cfg(profile, root)
+    if board_cfg is None:
+        return None
+    return lambda caps: unavailable(caps, board_cfg)
+
+
 def _unusable_for(profile: dict, root: Path):
     from . import system
-    from .capabilities import load_board_yaml, unavailable
-    try:
-        board_cfg = load_board_yaml(root, profile["board"])
-    except (SystemExit, Exception):
+    from .capabilities import unavailable
+    board_cfg = _board_cfg(profile, root)
+    if board_cfg is None:
         return None
     app_map = system._app_map()
 
@@ -235,8 +271,9 @@ def expand_profile(profile: dict) -> Expansion:
     if hit and hit[0] is profile and hit[1] == sig:
         return hit[2]
     unusable = _unusable_for(profile, root)
-    flash = expand_list(raw["apps_flash"], root, name, "apps_flash", unusable)
-    sd = expand_list(raw["apps_sd"], root, name, "apps_sd", unusable)
+    lacks = _lacks_for(profile, root)
+    flash = expand_list(raw["apps_flash"], root, name, "apps_flash", unusable, lacks)
+    sd = expand_list(raw["apps_sd"], root, name, "apps_sd", unusable, lacks)
     overlap: list[str] = []
     if flash.has_group or sd.has_group:
         in_flash = set(flash.names)
@@ -291,12 +328,8 @@ def resolved(profile: dict) -> dict:
 
 
 def report(profile: dict) -> None:
-    """One printed line per group member left out for the board and per app a
-    flash group entry takes from the SD list: nothing is dropped silently."""
+    """One printed line per app a flash group entry takes from the SD list."""
     ex = expand_profile(profile)
-    for member, group, why in dict.fromkeys(ex.skipped):
-        print(f"  · group '{group}': member '{member}' skipped for profile "
-              f"'{profile.get('name', '?')}': {why}")
     for app in ex.overlap:
         if app in ex.flash.origin and app in ex.sd.origin:
             continue    # a group in both lists: the SD entry is meant to take what flash leaves out

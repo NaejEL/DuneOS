@@ -4,6 +4,7 @@
 # 60 s window with `ap_smoke net-ram-test --open` up, joins that one with `iw dev wlan0 connect`: nothing is
 # saved and no secret is involved. It fetches nothing beyond a few pings, and leaves.
 description: Offer the open peer AP, join the open test AP of the other board, ping its gateway, read free, and leave.
+needs: [ifconfig, iw, ping]
 steps:
   - kind: wait_prompt
     timeout: 60

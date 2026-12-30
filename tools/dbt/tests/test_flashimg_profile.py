@@ -229,8 +229,8 @@ def _build_image(monkeypatch, tmp_path, apps, sysbin="0x10000", board=BOARD):
 
 
 def _sizes(message: str) -> tuple[int, int]:
-    partition = int(re.search(r"partition: (\d+) bytes", message).group(1))
-    staged    = int(re.search(r"staged: +(\d+) bytes", message).group(1))
+    staged    = int(re.search(r"the image needs (\d+) KiB", message).group(1)) * 1024
+    partition = int(re.search(r"partition of \S+ has (\d+) KiB", message).group(1)) * 1024
     return partition, staged
 
 
@@ -242,7 +242,7 @@ def test_overflow_is_a_named_error_not_a_traceback(monkeypatch, tmp_path, capsys
     partition, staged = _sizes(message)
     assert partition == 0x10000 and staged > partition
     assert staged >= 200 * 1024
-    assert "tb-p" in message and BOARD in message
+    assert BOARD in message and "sysbin_size_kb" in message
     assert "LittleFSError" not in out
 
 
@@ -267,9 +267,8 @@ def test_residual_littlefs_enospc_is_the_same_named_error(monkeypatch, tmp_path,
     message = str(exc.value)
     out = capsys.readouterr().out + message
     partition, staged = _sizes(message)
-    assert partition == 0x10000 and staged < partition
-    assert "tb-p" in message and BOARD in message
-    assert "metadata" in message
+    assert partition == 0x10000
+    assert BOARD in message and "sysbin_size_kb" in message
     assert "LittleFSError" not in out
 
 

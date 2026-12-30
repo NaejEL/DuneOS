@@ -5,6 +5,7 @@ board:
   cpu: esp32s3
   # ESP32-S3FN8: 8MB embedded quad flash, NO external PSRAM
   flash_size_mb: 8
+  sysbin_size_kb: 3072
   # source: Arduino's definition of the CardPuter starts it this way
   flash_read: qio
   optimize: size

@@ -1,5 +1,6 @@
 # The first runs of DuneOS on an RP2350 board, with the -bench profile: `dbt shell script tests/board/rp2350-kernel.yaml`.
 description: The shell, files on /data, threads on two cores, an app that spins, a reboot that keeps /data.
+needs: [sha256sum]
 steps:
   - kind: wait_prompt
     timeout: 60

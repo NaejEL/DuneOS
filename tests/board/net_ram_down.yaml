@@ -18,6 +18,7 @@
 # Point 4 must come within 1024 B of point 2 minus the permanent part of `network.permanent`, `wpa_cli status`
 # must read down at both checks, and the second join must associate again.
 description: Associate through --temp, ifconfig wlan0 down, check the driver is released and stays down for 60 s, then up and join again.
+needs: [ifconfig, iw, wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

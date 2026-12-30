@@ -11,6 +11,7 @@
 # that blocks 100 ms, so a direct cat under usb_shell feeds IDLE0 and cannot go red; sh's
 # check returns at once.
 description: 30 and 200 spawned ls, then 8 s of cat /dev/zero, with no task-watchdog reset.
+needs: [sh]
 steps:
   - kind: wait_prompt
     timeout: 60

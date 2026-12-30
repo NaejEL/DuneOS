@@ -6,6 +6,7 @@
 # station interface. The `netmem:` lines carry the free, largest and low-water figures; the run must complete
 # with no `connect failed` line.
 description: Join the open peer and send for 30 s with test_netmem, free before and after.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

@@ -2,6 +2,7 @@
 # (the speaker amplifier).
 #   python3 tools/dbt.py shell script tests/board/linux-05a-hardware-m5core.yaml --usb <port> --log linux-05a-m5core.log
 description: gpioget -a reads a button, the MPU9250 answers WHO_AM_I.
+needs: [gpioget, i2cget]
 steps:
   - kind: wait_prompt
     timeout: 60

@@ -7,6 +7,7 @@
 # the shipped one without it. The Core is the board of the 1412 B of heap the ledger expects; bala reads its sensor at 100 Hz here.
 # Reads only: nothing here writes to a device.
 description: Same addresses, 1000 WHO_AM_I reads, an absent address and three resets mid-transfer on the Core.
+needs: [i2cdetect, i2cget]
 steps:
   - kind: wait_prompt
     timeout: 60

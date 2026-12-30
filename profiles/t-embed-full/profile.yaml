@@ -42,10 +42,11 @@ apps_flash:
 - ntpd
 # SETTINGS-01: read-only board panels; its Network panel hands off to wifi.
 - settings
-# usb_shell and the shell's commands (profiles/groups/cli-core.yaml) for it to run in safe mode;
-# edit (37 KB) and shot ride on the SD, beside the rest of the apps.
+# usb_shell and the shell's commands (profiles/groups) for it to run in safe mode.
 - usb_shell
-- {group: cli-core, exclude: [edit, shot]}
+- {group: base}
+- {group: network}
+- {group: diagnostics}
 # A program that must outlive its shell (a `&` job ends with it).
 - start-stop-daemon
 # PSRAM-EXEC-01 board run: the benchmark.
@@ -118,8 +119,6 @@ apps_sd:
 - hostapd
 - dnsmasq
 - web_hello
-# What the flash group left out; the flash copy wins for every other member.
-- {group: cli-core}
 # The telnet login and its password command. telnetd starts /bin/login from flash only; a card copy serves a hand run.
 - login
 - passwd

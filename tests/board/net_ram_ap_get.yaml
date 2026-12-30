@@ -4,6 +4,7 @@
 # fetches `GET /` from the board's soft-AP at 192.168.4.1 through the probe's `get` mode, which prints
 # `netmem: get status=<code> line=<status line> body=<bytes> ms=<ms>`.
 description: Join the open soft-AP net-ram-m5 and fetch GET / from it.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

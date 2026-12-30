@@ -130,11 +130,13 @@ each app, and a new member reaches every such profile with the group. A group is
 `profiles/groups/<name>.yaml`:
 
 ```yaml
-name: cli-core                     # must match the file name
-description: "Shell commands: files, text, processes, system and network tools"
-members:                           # app names, in the order they are spliced in
+name: base                         # must match the file name
+description: "Files, text, processes, disks and system"
+members:                           # app names, in the order they are spliced in; on every board
   - ls
   - cat
+when:                              # optional: app -> the capabilities it needs, as in its manifest
+  edit: [display, input_events]
 excluded:                          # optional: what no board should get by default, and why
   somebin: a reason that is not a board capability
 ```
@@ -145,47 +147,46 @@ members land, so author order is kept and the list it is in decides the placemen
 ```yaml
 apps_flash:
 - usb_shell
-- { group: cli-core, exclude: [shot] }   # every member but shot
+- { group: base, exclude: [edit] }   # every command but edit
 ```
 
-Name the group; never name one of its members beside it. The members a board cannot run are
-skipped by their capabilities, so the same line fits a PSRAM board and a plain one. An
-`exclude:` carries its reason in a comment (a flash budget, a copy of the same command on the
-SD). A group in `apps_sd` beside the one in `apps_flash` takes exactly what the flash entry
-leaves out. The `*-recovery` profiles stay minimal on purpose, name their few commands and say
+Name the group; never name one of its members beside it. A `when:` command is there only on a
+board that has its capabilities, so the same line fits a PSRAM board and a plain one. An
+`exclude:` carries its reason in a comment. A group in `apps_sd` beside the one in `apps_flash`
+takes exactly what the flash entry leaves out. The `*-recovery` profiles stay minimal on purpose, name their few commands and say
 so in a comment.
 
 - **Expansion.** Every `dbt system` verb (`check`, `build`, `flash`, `deploy`, `size`, `diff`),
   `dbt release`, the RAM budget, the CI matrix and the profile editor read the expanded lists.
   An app named both explicitly and by the group is staged once, with no duplicate warning.
-- **Exclusions.** `exclude:` removes members for that profile. Naming something that is not a
-  member is refused.
+- **Exclusions.** `exclude:` removes a `members:` or `when:` command for that profile. Naming
+  something the group does not place is refused.
 - **No nesting.** A group member that is itself a group reference is refused.
-- **Capabilities.** A group member whose manifest `capabilities` the board cannot serve (an
-  editor with no display) is skipped for that profile, and `check`, `build`, `size` and `flash`
-  each print one line naming the member, the group and what is missing. An app listed by name
-  keeps the hard error: `check` fails.
+- **Capabilities.** A `when:` command whose capabilities the board lacks was never promised:
+  it is left out and nothing is printed. A `members:` command the board cannot run is an error
+  of `check`, naming the group, the command and the missing capability; so is an app listed by
+  name.
 - **Both lists.** An app that ends up in `apps_flash` and `apps_sd` after expansion is staged in
   flash only; `check` prints a line for it.
 - **Errors** name the profile, the group and the member: an unknown group, a member with no
   manifest, an exclusion of a non-member, a nested reference, and an `init_flash` service that
   names a member the profile excludes.
-- **Fit.** A group is never trimmed to fit. When the sysbin overflows or drops below its
-  free-space margin, `dbt system size` and `dbt system flash` refuse the image and print the
-  group with its member count and block count; the fixes are `exclude:`, moving the group to
-  `apps_sd`, or a larger sysbin.
+- **Fit.** A group is never trimmed to fit. When the sysbin overflows, `dbt system size` and
+  `dbt system flash` refuse the image and print the group with its member count and block count;
+  the fixes are `exclude:`, moving the group to `apps_sd`, or a larger sysbin.
 - **The editor** (`dbt tui`, profile editor) shows each member tagged with its group, does not
   let it be unstaged, and saves the reference and its `exclude:` unchanged.
 
-`cli-core` holds the shell's command-line bins. A test fails when a directory of
-`apps/system/bin` is neither a member nor listed under `excluded:` with a reason, and another
-fails when a tracked profile names a group member by hand or starts a shell without naming a
-group.
+Three groups hold the shell's command-line bins: `base` (files, text, processes, disks and
+system), `network` (for a board with a network) and `diagnostics` (pins, buses, input events,
+screen capture). A profile that starts a shell names `base` and `diagnostics`, and `network` when
+its board has the `net` capability. A test fails when a directory of `apps/system/bin` is in no
+group or in two, when a `when:` differs from the manifest's `capabilities`, when a tracked
+profile names a group member by hand or starts a shell without naming the groups.
 
-Each member declares what it needs in its manifest `capabilities`; a board that lacks it
-skips the member with one printed line:
+A `when:` entry repeats what the command's manifest `capabilities` declares:
 
-| Member | Needs | The board must have |
+| Command | Needs | The board must have |
 | --- | --- | --- |
 | `sh` | `psram` | `psram_size_mb` above 0 (the shell hands a `for` or a pipe to it) |
 | `edit` | `display`, `input_events` | a display driver and a keyboard matrix, buttons or an encoder |
@@ -278,7 +279,7 @@ python tools/dbt.py system diff <other>      # compare the active profile to ano
 | `build` | Compiles every app in `apps_flash` + `apps_sd` for the profile's board. Refuses to run if `.duneos_board` does not match the profile — run `use` first. |
 | `flash` | Rebuilds the profile's apps (unless `--no-build`), stages the tree, packs the LittleFS image, warns if the on-device kernel is stale, and writes it to the `sysbin` partition with `esptool`. |
 | `deploy [sd_path]` | Copies `apps_sd` onto the SD card (a directory, `--to <path>`, the board over MTP with `--mtp [bus:devnum or serial]`, or a board with no USB file transfer over its serial shell with `--serial [port]` and `--baud` (`rb` at 460800 by default); with none of them it auto-detects, see [deploying](../../user/deploying.md)), writes the images flash leaves out (app icons, board `etc/` art) under `/sd/share/icons` and `/sd/etc`, then **always** rewrites `/sd/init.yaml` from `init_sd` (even when empty — otherwise a previous profile's services would relaunch at every boot). A file whose size and SHA-256 match the `.dbt-deploy.json` kept on the card is skipped unless `--force`; the command prints `N sent, N skipped, N failed` and exits non-zero on any failure (`tools/dbt/sdtarget.py`). |
-| `size` | Prints the kernel size, the **block-accurate** `sysbin` usage and the SD size. Exits non-zero when the image overflows or leaves less than the free-space margin. |
+| `size` | Prints the kernel size, the **block-accurate** `sysbin` usage and the SD size. Exits non-zero when the image overflows; warns when it leaves less than the free-space margin. |
 | `diff <other>` | Shows which apps and init entries differ between the active profile and another — useful before switching builds. |
 
 ### How `check` validates permissions
@@ -328,9 +329,10 @@ offending numbers:
 `dbt system size` does not estimate that: it stages the exact tree `flash` would, the apps' `data:`
 included (`flashimg._stage`), and packs it into a LittleFS of the same geometry (4096-byte
 blocks, `_create_image`'s), then reports `used/total blocks`. It fails — exit
-code 1 — on overflow, and also when fewer than `SYSBIN_MARGIN_PERCENT` (10 %,
-`tools/dbt/system.py`) of the blocks are free, so a profile never ships with
-nothing to spare. An app of the profile that is not built is a failure too (it
+code 1 — on overflow only. Fewer than `SYSBIN_MARGIN_PERCENT` (10 %,
+`tools/dbt/system.py`) of the blocks free is a warning: the next app may not fit. On overflow `size`
+and `flash` print the size the image needs, the flash left and the `sysbin_size_kb` to set,
+before any port is opened. An app of the profile that is not built is a failure (it
 would silently shrink the measured image): build the profile first
 (`dbt system build`). CI's `profile-pack` job runs one job per kernel board: it
 builds the union of that board's profiles' apps once (`dbt system build --board
@@ -340,8 +342,8 @@ job if any does.
 The first answer to a profile that no longer fits is to move apps to `apps_sd`, or an
 app's data to the card with `data_on_sd`. A board that really needs more sets
 `sysbin_size_kb` in its `board.yaml` (a multiple of 4, at least 1024, default 1024), re-runs
-bspgen and flashes the new partition table once; the user data partition shrinks and keeps at
-least 1 MiB. `dbt system size` lists the biggest apps and, below them, each app's data and where
+bspgen and flashes the new partition table once (the kernel first, then the system image); the
+user data partition shrinks, keeps at least 1 MiB, and its content is lost, so save it first. `dbt system size` lists the biggest apps and, below them, each app's data and where
 it goes.
 
 ### What stays in `apps_flash`

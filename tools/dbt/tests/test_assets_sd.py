@@ -302,7 +302,7 @@ def test_size_check_geometry_is_the_images(tmp_path):
     assert flashimg.pack_usage(staging, capacity)[1] == capacity // BLOCK
 
 
-def test_below_the_margin_is_a_failure_though_it_fits(tmp_path, capsys):
+def test_below_the_margin_is_a_warning_and_passes(tmp_path, capsys):
     capacity = 32 * BLOCK
     margin = system.margin_blocks(32)
     staging = tmp_path / "s"
@@ -315,7 +315,7 @@ def test_below_the_margin_is_a_failure_though_it_fits(tmp_path, capsys):
             staging = tmp_path / f"t{n}"
             break
         n += 1
-    assert system.check_sysbin_fit(staging, capacity) == 1
+    assert system.check_sysbin_fit(staging, capacity) == 0
     out = capsys.readouterr().out
     assert "OVERFLOW" not in out
     assert f"{system.SYSBIN_MARGIN_PERCENT}%" in out
@@ -356,7 +356,7 @@ def test_system_size_exits_non_zero_when_the_sysbin_does_not_pack(
     with pytest.raises(SystemExit) as exc:
         cli.cmd_system_size(_Args(profile="p"))
     assert exc.value.code == 1
-    assert "OVERFLOW" in capsys.readouterr().out
+    assert "the image needs" in capsys.readouterr().out
 
 
 # --- AC10 --------------------------------------------------------------------

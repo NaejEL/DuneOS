@@ -8,6 +8,7 @@
 # and wpa_supplicant. `wpa_cli status` must read `wpa_state=COMPLETED` at each 60 s check, and the klog must show neither
 # `wifi init deferred`, an `ENOMEM`/`alloc failed`, a canary, a watchpoint nor a watchdog report.
 description: Idle free, join the open peer, hold the link for 10 minutes, start snake and tetris, check klog.
+needs: [iw, wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

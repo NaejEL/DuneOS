@@ -18,6 +18,7 @@
 # back. Until it has run, a reboot of cardputer-net starts telnetd on port 23 with a published password:
 # run both scripts in one session, on the bench network. Neither script prints a hash file.
 description: telnetd refuses without a password, starts with one, passwd and login refuse what they must; the PC half logs in over the network.
+needs: [ifconfig, login, passwd, start-stop-daemon]
 steps:
   - kind: wait_prompt
     timeout: 60

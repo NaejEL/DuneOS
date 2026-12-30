@@ -3,6 +3,7 @@
 # open on it and no PC reading it over MTP: syslogd is stopped, and the reboot at the end brings it back.
 #   python3 tools/dbt.py shell script tests/board/linux-05b-disks.yaml --usb 3-2 --log run.log
 description: lsblk, /sys/block, /proc/mtd, the device names in mount and df, and a card taken out and back.
+needs: [umount]
 steps:
   - kind: wait_prompt
     timeout: 60

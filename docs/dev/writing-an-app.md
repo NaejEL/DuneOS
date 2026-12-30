@@ -142,7 +142,7 @@ files under a new name. The names `icons`, `wallpapers` and `themes.bin` are res
 **Room in the sysbin.** Data in `apps_flash` costs blocks of the image, and `dbt system size` counts
 them and prints each app's data and where it goes. A board that needs more room sets
 `sysbin_size_kb` in its `board.yaml` (a multiple of 4, at least 1024), re-runs bspgen and reflashes
-the partition table once; the user data partition shrinks and keeps at least 1 MiB.
+the partition table once; the user data partition shrinks, keeps at least 1 MiB and loses its content.
 
 ## Starting another app
 

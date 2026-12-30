@@ -5,6 +5,7 @@
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac31_after.yaml --usb 3-2 --log net_svc_ac31_after.log
 # Record the first `free` (AP up with one station after one page) in the PR.
 description: all_sta, a refused reload, disable and enable, stop hostapd.
+needs: [hostapd_cli, ifconfig]
 steps:
   - kind: run
     command: free

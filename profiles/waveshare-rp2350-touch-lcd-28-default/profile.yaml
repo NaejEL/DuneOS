@@ -2,7 +2,8 @@ name: waveshare-rp2350-touch-lcd-28-default
 board: waveshare-rp2350-touch-lcd-28
 description: "Waveshare RP2350, 2.8 inch touch screen: the launcher and apps in flash, the shell over USB"
 apps_flash:
-- {group: cli-core}
+- {group: base}
+- {group: diagnostics}
 - usb_shell
 - launcher
 - settings

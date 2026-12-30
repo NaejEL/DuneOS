@@ -10,6 +10,7 @@
 # The klog step refuses any assert, backtrace, heap corruption, cache-disabled access, guru meditation, watchdog,
 # stack canary or `heap map check failed`.
 description: Five rounds of flash, SD, /tmp pool, display and I2S load with the AP up, then with the station up.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

@@ -19,6 +19,7 @@
 # WIFI_INIT_MIN_LARGEST_BLOCK = the largest single bring-up allocation of the probe build's region dump
 # + 4096. Change drv_wifi.c, the host test and rambudget.py to the same values.
 description: Idle, station, AP, station and AP, AP with one station, stop, and three more cycles, with /proc/meminfo at each point.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

@@ -4,6 +4,7 @@
 # compare MemFreeBytes, MemLargest and MemMinFree of the first and of the last rounds, and between two kernels.
 # profile: cardputer-default (wpa_supplicant is a service there; on the M5Stack Core `networking` starts it as one)
 description: Commands, an app opened and closed, WiFi off and on and a download, sixty times; free memory at each round.
+needs: [wget]
 steps:
   - kind: wait_prompt
     timeout: 60

@@ -14,6 +14,7 @@
 # the value before the first load, the script fails otherwise. WiFi stays up through every cycle (the scan starts the radio and its stack), and
 # wpa_supplicant is stopped at the end. On cardputer-full `iw` and `wpa_cli` come from the card (/sd/bin).
 description: Settings loads beside the launcher and wpa_supplicant through an exec overflow range, the range goes back at every stop, 20 load/unload cycles, WiFi kept up.
+needs: [iw, wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

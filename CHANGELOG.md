@@ -51,10 +51,14 @@ change ([release process](docs/dev/release.md)).
 - Firmware updates for companion chips: `dbt companion`.
 - `flash_read`, `flash_mhz`, `optimize` and `asserts` in `board.yaml`: how fast the flash is read and how the kernel is compiled, per board.
 - A release carries the kernel's ELF of each board.
-- App groups in profiles, `{ group: cli-core }`.
+- App groups in profiles: `base`, `network` and `diagnostics`, with a `when:` list for the commands that need a capability.
+- A board script lists the commands it needs with `needs:`; `dbt shell script` refuses it, naming them, when the board lacks one.
 
 ### Changed
 
+- Images carry every command their board can run: `edit`, `shot`, `iw`, `ping` and the diagnostics are in flash on the CardPuter and the T-Embed, and the RP2350 images drop the network commands they could not use.
+- The CardPuter's system partition is 3 MiB and `/data` 3.4 MiB. Full install required: `/data` is lost at the first boot of the new kernel, so save it, flash the kernel, then the system image.
+- `dbt system size` warns, and passes, when less than 10 % of the system partition is free. It fails only for an image that does not fit, and says which `sysbin_size_kb` to set.
 - The kernel of the ESP32 boards runs on our own build of PicoLibc, as apps do.
 - ESP-IDF 6.1.1.
 - lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.

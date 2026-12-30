@@ -69,18 +69,28 @@ def _unusable_for(board: str):
     return unusable
 
 
+def _lacks_for(board: str):
+    from dbt.capabilities import unavailable
+    try:
+        board_cfg = yaml.safe_load(_git("show", f":boards/{board}/board.yaml")) or {}
+    except subprocess.CalledProcessError:
+        return None
+    return lambda caps: unavailable(caps, board_cfg)
+
+
 def expand_doc(doc: dict, root: Path | None = None) -> dict:
     """`doc` (a parsed profile.yaml) with apps_flash and apps_sd expanded as
-    `dbt system` does: groups spliced in place, members the board cannot run left
+    `dbt system` does: groups spliced in place, `when:` members the board lacks left
     out, an app in both lists kept in apps_flash only. Groups and board data come
     from the git index unless `root` names a directory holding profiles/groups/."""
     root = root or tracked_groups_root()
     name = doc.get("name", "?")
     unusable = _unusable_for(doc["board"]) if doc.get("board") else None
+    lacks = _lacks_for(doc["board"]) if doc.get("board") else None
     flash = profile_groups.expand_list(doc.get("apps_flash") or [], root, name,
-                                       "apps_flash", unusable)
+                                       "apps_flash", unusable, lacks)
     sd = profile_groups.expand_list(doc.get("apps_sd") or [], root, name,
-                                    "apps_sd", unusable)
+                                    "apps_sd", unusable, lacks)
     assert not (flash.errors or sd.errors), flash.errors + sd.errors
     out = dict(doc)
     out["apps_flash"] = flash.names

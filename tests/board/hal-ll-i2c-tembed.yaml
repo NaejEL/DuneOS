@@ -7,6 +7,7 @@
 # the shipped one without it. Only the gauge's voltage register (0x08) is read; the gauge's data flash and the charger's registers are never touched (the scan is address-only).
 # Reads only: nothing here writes to a device.
 description: Same addresses, 1000 fuel-gauge voltage reads, an absent address and three resets mid-transfer on the T-Embed.
+needs: [i2cdetect, i2cget]
 steps:
   - kind: wait_prompt
     timeout: 60

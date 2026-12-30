@@ -7,6 +7,7 @@
 # after it, once the network stack has made what it keeps.
 # The last steps restart the board three times; that is a software reset, a power cycle stays a hand check.
 description: Scan, join, ping, ten leave/join cycles, five access points, the memory given back, three restarts.
+needs: [iw, ping, wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

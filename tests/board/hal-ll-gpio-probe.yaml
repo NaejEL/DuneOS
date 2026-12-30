@@ -7,6 +7,7 @@
 # pad must fit the klog ring, 7680 B, so the klog step of this script fails when the first ones are lost). The two saved klogs must differ
 # only in the `backend=` line. It drives nothing.
 description: Three boots of a comparison build whose klog carries the pad register read-back.
+needs: [gpioinfo]
 steps:
   - kind: wait_prompt
     timeout: 60

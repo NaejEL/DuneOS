@@ -6,6 +6,7 @@
 # EACCES. syslogd then logs nothing and looks again every few seconds, and iconcache runs once, reports
 # its icons as failed and is not started again before the next boot: neither exits in a loop.
 description: Mount, a large file read twice with the right checksum, a refused write, an eject and a remount.
+needs: [sha256sum, umount]
 steps:
   - kind: wait_prompt
     timeout: 60

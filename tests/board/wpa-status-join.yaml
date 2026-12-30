@@ -2,6 +2,7 @@
 #   python3 tools/dbt.py shell script tests/board/wpa-status-join.yaml --usb <port> --fail-fast
 # The board already knows its network. Only the count of "wpa_state=COMPLETED" is printed: no name and no address.
 # Before the correction every one of the twenty answers was 0.
+needs: [wpa_cli]
 description: Join the saved network while wpa_cli status is asked every second.
 steps:
   - kind: wait_prompt

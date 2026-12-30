@@ -4,6 +4,7 @@
 # Starts web_hello on port 80; leave it running while the CardPuter runs net_svc_ac30_client.yaml.
 # No WiFi credential in this file: the board joins its saved network.
 description: web_hello on the station, a second one refused, a clean klog.
+needs: [ifconfig]
 steps:
   - kind: wait_prompt
     timeout: 60
