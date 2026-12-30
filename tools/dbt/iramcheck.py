@@ -29,7 +29,7 @@ ROOTS = tuple(name for name in REQUIRED if name != "dsched_switch") + (
     "tick_hook", "xTaskGetSchedulerState",
     "vTaskGenericNotifyGiveFromISR", "xPortInIsrContext",
     # The owner of the interrupt lines calls the handlers, and the brown-out detector's is one of them.
-    "line_run", "on_rtc",
+    "line_run", "on_rtc", "__wrap_esp_intr_enable", "__wrap_esp_intr_disable",
     # DuneOS's flash driver between the stop and the start (arch/xtensa_esp32s3/hal/hal_flash.c, ll_flash.h).
     "chip_size", "chip_write", "ll_flash_map_entries", "ll_flash_command_read",
     # The radio's interrupt, through its table (arch/xtensa_esp32s3/hal/wifi_blob_osi.c).

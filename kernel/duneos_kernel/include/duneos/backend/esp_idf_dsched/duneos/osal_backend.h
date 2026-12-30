@@ -98,8 +98,11 @@ static inline uintptr_t osal_task_stack_start(osal_task_t handle)
 
 static inline int osal_core_id(void) { return (int)esp_cpu_get_core_id(); }
 
+/* An interrupt taken while the flash cache is off calls these: a copy left out of line would be in flash. */
+#define OSAL_ISR_INLINE static inline __attribute__((always_inline))
+
 /* A wake made in an interrupt already asked its core to switch when the handler returns. */
-static inline void osal_yield_from_isr(bool woken) { (void)woken; }
+OSAL_ISR_INLINE void osal_yield_from_isr(bool woken) { (void)woken; }
 
 static inline void osal_delay_ms(uint32_t ms)
 {
@@ -112,11 +115,11 @@ static inline void osal_delay_ms(uint32_t ms)
 
 static inline uint32_t osal_uptime_ms(void) { return (uint32_t)(dsched_now_us() / 1000u); }
 
-static inline void osal_critical_enter(osal_spinlock_t *lock)      { osal_dsched_critical_enter(lock); }
-static inline void osal_critical_exit(osal_spinlock_t *lock)       { osal_dsched_critical_exit(lock); }
-static inline void osal_critical_enter_isr(osal_spinlock_t *lock)  { osal_dsched_critical_enter(lock); }
-static inline void osal_critical_exit_isr(osal_spinlock_t *lock)   { osal_dsched_critical_exit(lock); }
-static inline void osal_critical_enter_safe(osal_spinlock_t *lock) { osal_dsched_critical_enter(lock); }
-static inline void osal_critical_exit_safe(osal_spinlock_t *lock)  { osal_dsched_critical_exit(lock); }
+OSAL_ISR_INLINE void osal_critical_enter(osal_spinlock_t *lock) { osal_dsched_critical_enter(lock); }
+OSAL_ISR_INLINE void osal_critical_exit(osal_spinlock_t *lock) { osal_dsched_critical_exit(lock); }
+OSAL_ISR_INLINE void osal_critical_enter_isr(osal_spinlock_t *lock) { osal_dsched_critical_enter(lock); }
+OSAL_ISR_INLINE void osal_critical_exit_isr(osal_spinlock_t *lock) { osal_dsched_critical_exit(lock); }
+OSAL_ISR_INLINE void osal_critical_enter_safe(osal_spinlock_t *lock) { osal_dsched_critical_enter(lock); }
+OSAL_ISR_INLINE void osal_critical_exit_safe(osal_spinlock_t *lock) { osal_dsched_critical_exit(lock); }
 
 #define osal_panic_print(...) esp_rom_printf(__VA_ARGS__)
