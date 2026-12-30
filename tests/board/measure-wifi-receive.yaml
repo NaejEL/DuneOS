@@ -14,6 +14,7 @@
 # core and priority). Nothing sounds, no motor turns, and no network name or password is in this file:
 # the radio steps join the open test network `net-ram-peer` that tests/board/measure-peer-*.yaml offers.
 description: Join the open peer network and drain a TCP stream with the branch's test_netmem while measuring.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

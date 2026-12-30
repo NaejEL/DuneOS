@@ -21,6 +21,7 @@
 # chunk-2880 step, at least 63 kBps) is read by the orchestrator from the three transcripts, the script does
 # not compute it. Run the script three times.
 description: Join the open peer and send 30 s with the branch's test_netmem; rate and send statistics.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

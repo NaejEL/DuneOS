@@ -2,6 +2,7 @@
 # interface its static address and the link is restarted with it. Open test network only.
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac33_order.yaml --usb 3-2 --log net_svc_ac33_order.log
 description: hostapd first, ifup ap0 after; 192.168.5.1 within 5 s.
+needs: [ifconfig, ifup]
 steps:
   - kind: wait_prompt
     timeout: 60

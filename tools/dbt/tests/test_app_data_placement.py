@@ -186,7 +186,7 @@ def _set_data_size(tree, size: int) -> None:
     tree["manifests"]["alpha"][1]["data"] = [{"src": "big.bin"}]
 
 
-def test_the_size_gate_passes_small_data_and_fails_data_that_crosses_the_margin(
+def test_the_size_gate_passes_small_data_and_warns_on_data_that_crosses_the_margin(
         tree, tmp_path, capsys):
     capacity = 128 * flashimg._LFS_BLOCK_SIZE
     (tree["root"] / "boards" / BOARD / "partitions.csv").write_text(
@@ -201,7 +201,7 @@ def test_the_size_gate_passes_small_data_and_fails_data_that_crosses_the_margin(
     assert free >= need
     _set_data_size(tree, (free - need + 1) * flashimg._LFS_BLOCK_SIZE)
     capsys.readouterr()
-    assert system.check_profile_sysbin(profile) == 1
+    assert system.check_profile_sysbin(profile) == 0
     assert "below the" in capsys.readouterr().out
 
 

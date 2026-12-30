@@ -11,6 +11,7 @@
 # `cat /proc/meminfo` points: 1 before cycle 1, 2 after cycle 5, 3 after cycle 30; points 2 and 3 must be
 # within 1 KiB. `cardputer-default` starts `wpa_supplicant` at boot, so the script stops it first.
 description: Thirty connect/stop cycles with a pending lookup, ten stops during a scan, five interrupted pings; the board must never reset.
+needs: [iw, ping]
 steps:
   - kind: wait_prompt
     timeout: 60

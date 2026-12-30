@@ -2,6 +2,7 @@
 # `while` (the watch: lilygo-t-watch-2020-v1-default). Writes only in /tmp, and removes what it wrote.
 #   python3 tools/dbt.py shell script tests/board/tmp-many-files.yaml --port <port> --log run.log
 description: Commands and pipelines start with 13 files in /tmp, leave none, and a writer nobody reads stops at once.
+needs: [sh]
 steps:
   - kind: wait_prompt
     timeout: 60

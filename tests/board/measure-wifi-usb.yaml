@@ -13,6 +13,7 @@
 # core and priority). Nothing sounds, no motor turns, and no network name or password is in this file:
 # the radio steps join the open test network `net-ram-peer` that tests/board/measure-peer-*.yaml offers.
 description: Send TCP to the peer in the background while 250 KiB go through the USB CDC console, measuring.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

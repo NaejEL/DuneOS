@@ -9,6 +9,7 @@
 # web_hello is a job of the shell and a second copy could not take its port, so each phase stops the
 # previous one. A shell holds three jobs: wpa_supplicant is started with start-stop-daemon, not `&`.
 description: interfaces + dnsmasq.conf + hostapd.conf, ifup -n -i <file> ap0, dnsmasq --test, networking, web_hello in three phases (all interfaces, ap0:8080, all interfaces).
+needs: [hostapd_cli, ifconfig, ifdown, ifup, start-stop-daemon, wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

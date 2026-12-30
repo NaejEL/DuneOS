@@ -8,6 +8,7 @@
 # /sd/bin or /sd/apps comes after /bin in the scan order). Reverse the direction by running the sink
 # script on this board and this script on the other, with the peer address of the other board's station.
 description: Join the open peer and send 15 s per chunk and mode with the branch's test_netmem.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

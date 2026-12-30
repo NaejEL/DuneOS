@@ -489,7 +489,8 @@ _KINDS = {
     "loss": {"from", "to", "max"},
     "repeat": {"count", "steps"},
 }
-_TOP = {"description", "steps"}
+_TOP = {"description", "needs", "steps"}
+NEEDS_DIRS = ("/bin", "/sd/bin", "/sd/apps")
 
 
 def _num(step, field, where, default=None, minimum=0.0):
@@ -647,7 +648,29 @@ def _parse_steps(raw, prefix: str, declared: set | None = None) -> list[dict]:
     return steps
 
 
+def _parse_needs(raw) -> list[str]:
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise ScriptError("script: 'needs' must be a list of command names")
+    seen: set[str] = set()
+    for name in raw:
+        if not isinstance(name, str) or not name:
+            raise ScriptError(f"script: 'needs' holds {name!r}, which is not a command name")
+        if re.search(r"[\s/]", name):
+            raise ScriptError(f"script: 'needs' names {name!r}: a command name has no space or '/'")
+        if name in seen:
+            raise ScriptError(f"script: 'needs' names '{name}' twice")
+        seen.add(name)
+    return list(raw)
+
+
 def parse_script(path) -> list[dict]:
+    return read_script(path)[1]
+
+
+def read_script(path) -> tuple[list[str], list[dict]]:
+    """The commands the script needs on the board and its steps."""
     import yaml
     try:
         doc = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
@@ -658,7 +681,22 @@ def parse_script(path) -> list[dict]:
     for key in doc:
         if key not in _TOP:
             raise ScriptError(f"script: unknown key '{key}'")
-    return _parse_steps(doc.get("steps"), "")
+    return _parse_needs(doc.get("needs")), _parse_steps(doc.get("steps"), "")
+
+
+def missing_commands(session, needs: list[str]) -> list[str]:
+    """The `needs` found in none of the directories a command is run from. Built-ins
+    only (`test`), so a board with no `ls` answers, and nothing is ever run."""
+    missing = []
+    for name in needs:
+        line = " || ".join(f"test -e {d}/{name}.dap" for d in NEEDS_DIRS)
+        result = session.run(line, 10.0)
+        if result.outcome != "ok":
+            raise ShellError(f"ERROR: the lookup of {name} did not finish ({result.outcome}); "
+                             f"the board may lack it or be stuck: no step was run")
+        if result.status != 0:
+            missing.append(name)
+    return missing
 
 
 class _Stop(Exception):
@@ -826,7 +864,7 @@ class _Runner:
 
 def cmd_script(args) -> None:
     try:
-        steps = parse_script(args.file)
+        needs, steps = read_script(args.file)
     except ScriptError as exc:
         _die(f"ERROR: {args.file}: {exc}")
     if args.check:
@@ -838,6 +876,10 @@ def cmd_script(args) -> None:
     try:
         with _session(args, seams) as session:
             session.open()
+            absent = missing_commands(session, needs) if needs else []
+            if absent:
+                _die(f"ERROR: {args.file} needs {', '.join(absent)}, which this board "
+                     f"does not have in {', '.join(NEEDS_DIRS)}; no step was run")
             runner = _Runner(session, print, log, save_dir, args.fail_fast)
             with contextlib.suppress(_Stop):
                 runner.execute(steps)

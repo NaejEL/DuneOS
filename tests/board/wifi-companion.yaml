@@ -9,6 +9,7 @@
 # that asks it more often keeps it from starting. What the driver said is kept in /tmp/wc.log as it goes, no name in it.
 # An access point may lose most frames in its first minute: the first ping is waited for, about 90 s at most.
 description: Scan, join, ping, leave and join again through the companion chip.
+needs: [ifconfig, iw, ping, sh, wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

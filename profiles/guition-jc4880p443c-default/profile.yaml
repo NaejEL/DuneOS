@@ -35,10 +35,12 @@ apps_flash:
   - tetris
   - waves
   - wifiscan
-  # The shell's commands, from profiles/groups/cli-core.yaml: `sh` among them, which the shell
-  # hands every `for` or pipe to on a PSRAM board. The group skips what this board cannot run
+  # The shell's commands, from profiles/groups: `sh` among them, which the shell
+  # hands every `for` or pipe to on a PSRAM board. The groups leave out what this board cannot run
   # (evtest, edit: no input device yet).
-  - {group: cli-core}
+  - {group: base}
+  - {group: network}
+  - {group: diagnostics}
 
 init_flash:
   - { path: /bin/usb_shell.dap, restart: always }

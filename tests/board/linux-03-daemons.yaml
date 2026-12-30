@@ -1,6 +1,6 @@
 # Board run of LINUX-03's daemons on a WiFi board (CardPuter, T-Embed, M5Stack Core):
 # `dbt shell script tests/board/linux-03-daemons.yaml --usb <path>`. The profile carries
-# wpa_supplicant (started at boot), ntpd, syslogd, wpa_cli, logread and cli-core. Run it on a
+# wpa_supplicant (started at boot), ntpd, syslogd, wpa_cli, logread and the command groups. Run it on a
 # card flashed with a /data/wifi/known.yaml naming the bench AP and no
 # /data/wpa_supplicant/wpa_supplicant.conf, so the first boot migrates it: the script then finds
 # the .conf the migration wrote and network 0 in the list. The network chosen again is the one in use. No passphrase
@@ -11,6 +11,7 @@
 #   - CardPuter: after `echo 'fn: momentary' > /data/kb_iomatrix/config.yaml; service kb_iomatrix restart`
 #     the status bar no longer latches FN.
 description: The ambient state lives in /run, wpa_supplicant joins from a migrated list and keeps its key, ntpd sets the clock, syslogd writes the syslog line format.
+needs: [wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

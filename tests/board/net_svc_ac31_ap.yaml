@@ -5,6 +5,7 @@
 # net_svc_ac31_after.yaml on the CardPuter. The `free` lines are the PR's record: idle, hostapd
 # running, and (in the after script) the AP up with one station after one page.
 description: Write an open hostapd.conf from the shell, start hostapd and web_hello, read the status.
+needs: [hostapd_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

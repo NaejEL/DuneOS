@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import capabilities, profile_groups, system  # noqa: E402
-from dbt.tests.profile_index import (_tracked_manifests, _unusable_for,  # noqa: E402
+from dbt.tests.profile_index import (_lacks_for, _tracked_manifests, _unusable_for,  # noqa: E402
                                      expand_doc, tracked_groups_root, tracked_profile)
 from dbt.tests.test_profile_groups import blob, git, write_group  # noqa: E402
 
@@ -155,7 +155,7 @@ def _expansion(profile_name: str):
     unusable = _unusable_for(doc["board"])
     root = tracked_groups_root()
     return profile_groups.expand_list(doc["apps_flash"], root, profile_name, "apps_flash",
-                                      unusable)
+                                      unusable, _lacks_for(doc["board"]))
 
 
 def test_the_guition_default_carries_what_a_script_needs():
@@ -164,10 +164,10 @@ def test_the_guition_default_carries_what_a_script_needs():
 
 
 @pytest.mark.parametrize("profile", ["cardputer-default", "m5stack-core-default"])
-def test_a_board_without_psram_skips_sh_with_the_printed_line(profile):
+def test_a_board_without_psram_leaves_sh_out_with_no_error(profile):
     assert "sh" not in tracked_profile(profile)["apps_flash"]
-    skipped = {m: why for m, _g, why in _expansion(profile).skipped}
-    assert "capability 'psram' not available" in skipped.get("sh", ""), skipped
+    expansion = _expansion(profile)
+    assert expansion.errors == [] and expansion.excluded.get("sh") == "base"
 
 
 def test_the_psram_boards_carry_sh():
@@ -195,9 +195,9 @@ def test_a_member_declares_the_capability_it_needs(app, needs):
 
 
 def test_the_group_holds_the_four_bins_that_were_left_out_for_a_capability():
-    group = yaml.safe_load(blob("profiles/groups/cli-core.yaml"))
+    group = yaml.safe_load(blob("profiles/groups/base.yaml"))
     assert not set(group.get("excluded") or {}) & {"sh", "edit", "companion", "usbmode"}
-    assert {"sh", "edit", "companion", "usbmode"} <= set(group["members"])
+    assert {"sh", "edit", "companion", "usbmode"} <= set(group["when"])
 
 
 @pytest.mark.parametrize("cap, board, expected", [
@@ -232,12 +232,12 @@ def test_the_new_capabilities_name_the_board_fact_they_lack():
     assert "psram" in why and "psram_size_mb" in why
 
 
-def test_expand_doc_of_a_planted_group_skips_a_psram_member_on_a_plain_board(tmp_path):
-    write_group(tmp_path, "g", ["sh", "ls"])
+def test_expand_doc_of_a_planted_group_leaves_a_psram_command_off_a_plain_board(tmp_path):
+    write_group(tmp_path, "g", ["ls"], when={"sh": ["psram"]})
     doc = {"name": "p", "board": "m5stack-core", "apps_flash": [{"group": "g"}]}
     assert expand_doc(doc, tmp_path)["apps_flash"] == ["ls"]
     doc = {"name": "p", "board": "lilygo-t-embed-cc1101", "apps_flash": [{"group": "g"}]}
-    assert expand_doc(doc, tmp_path)["apps_flash"] == ["sh", "ls"]
+    assert expand_doc(doc, tmp_path)["apps_flash"] == ["ls", "sh"]
 
 
 # --- the board script (the run itself is the orchestrator's board run) ----------
@@ -271,19 +271,11 @@ def _report_profile(**lists) -> dict:
     return {"name": "p", "board": "m5stack-core", "apps_flash": [], "apps_sd": [], **lists}
 
 
-def _plant(monkeypatch, tmp_path, members, skip=()):
+def _plant(monkeypatch, tmp_path, members):
     write_group(tmp_path, "g", members)
     monkeypatch.setattr(profile_groups, "_root", lambda: tmp_path)
-    monkeypatch.setattr(profile_groups, "_unusable_for", lambda profile, root: (
-        lambda app: "capability 'psram' not available" if app in skip else None))
+    monkeypatch.setattr(profile_groups, "_unusable_for", lambda profile, root: None)
     profile_groups._MEMO.clear()
-
-
-def test_report_prints_one_skip_line_for_a_member_skipped_in_both_lists(tmp_path, monkeypatch,
-                                                                       capsys):
-    _plant(monkeypatch, tmp_path, ["ls", "sh"], skip=("sh",))
-    profile_groups.report(_report_profile(apps_flash=[{"group": "g"}], apps_sd=[{"group": "g"}]))
-    assert capsys.readouterr().out.count("member 'sh' skipped") == 1
 
 
 def test_report_hides_the_flash_copy_wins_line_for_a_group_in_both_lists(tmp_path, monkeypatch,

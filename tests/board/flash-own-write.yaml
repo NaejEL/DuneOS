@@ -4,6 +4,7 @@
 # Writes one file in /data, three times over, compares it with the same file on the card (/sd/duneos-test), again
 # after a reboot; removes both. sha256sum is given names only: an older system image has one that reads no pipe.
 description: Write a large file in /data, compare it with the card's copy, again after a reboot, remove it.
+needs: [sha256sum]
 steps:
   - kind: wait_prompt
     timeout: 60

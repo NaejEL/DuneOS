@@ -8,6 +8,7 @@
 # ap_smoke (a station fetches it from the peer, see tests/board/net_ram_peer.yaml). A knob that
 # ESP-IDF refuses is dropped or clamped in the variant's sdkconfig, not a build failure: record "refused by Kconfig" with the message instead of a row.
 description: Associated idle figures, 30 s of TCP each way and the soft-AP, for one tuning variant.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

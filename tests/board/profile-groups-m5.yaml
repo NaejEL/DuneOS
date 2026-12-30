@@ -1,4 +1,4 @@
-# M5Stack Core board run of the cli-core group (profile groups): the image of m5stack-core-default
+# M5Stack Core board run of the command groups (profile groups): the image of m5stack-core-default
 # carries mkdir, cp, wc and rm only because the profile names the group.
 #   python3 tools/dbt.py system flash --profile m5stack-core-default --port /dev/ttyUSB0
 #   python3 tools/dbt.py shell script tests/board/profile-groups-m5.yaml --usb <port-of-the-CP2104> --log profile-groups-m5.log

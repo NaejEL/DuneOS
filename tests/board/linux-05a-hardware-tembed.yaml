@@ -5,6 +5,7 @@
 # prints low then high).
 #   python3 tools/dbt.py shell script tests/board/linux-05a-hardware-tembed.yaml --usb <port> --log linux-05a-tembed.log
 description: gpioget -a reads a line, i2cget and i2ctransfer give the gauge voltage, exit keeps the console.
+needs: [gpioget, i2cget, i2ctransfer]
 steps:
   - kind: wait_prompt
     timeout: 60

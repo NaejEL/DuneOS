@@ -10,6 +10,7 @@
 # made the kernel's app slots (608 B each, kept for reuse) that this many programs at once need. The klog must carry at
 # least one "left N dir(s) open — reclaimed" line, the proof that the reap ran.
 description: Open-then-kill loops over directory scans, then the memory and the SD ledger are checked.
+needs: [umount]
 steps:
   - kind: wait_prompt
     timeout: 60

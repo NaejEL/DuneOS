@@ -2,6 +2,7 @@
 # more start and `hostapd_cli status`. The first and last `free` must agree within 1 KiB (compare by eye).
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac34_killloop.yaml --usb 3-2 --log net_svc_ac34_killloop.log
 description: Twenty start/killall cycles of hostapd, then ENABLED and a clean klog.
+needs: [hostapd_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

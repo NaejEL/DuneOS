@@ -8,6 +8,7 @@
 # and Core GPIO 25 (speaker) must not move, and `gpioinfo` only reads. The idle INTERNAL free of the
 # three boots (MemFreeBytes, median) goes to project/hal-ll-ledger.md.
 description: Three boots with a clean klog, the GPIO line table, the boot-stack mark and the free memory.
+needs: [gpioinfo]
 steps:
   - kind: wait_prompt
     timeout: 60

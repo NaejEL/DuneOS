@@ -20,6 +20,7 @@
 # sleeps, formats, unmounts, restarts the board or makes a sound.
 # profile: cardputer-release
 description: Launcher and WiFi up, then every program of the release image starts, the icon cache included.
+needs: [edit, evtest, gpioget, gpioinfo, gpioset, hostapd_cli, i2c_watch, i2cdetect, i2cget, i2cset, i2ctransfer, ifconfig, ifdown, ifup, iw, mkfs.vfat, ping, power, route, shot, umount, usbmode, wget, wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -408,6 +409,86 @@ steps:
     status: nonzero
     expect:
       - '^ping: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: edit -Z
+    status: nonzero
+    expect:
+      - '^edit: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: shot -Z
+    status: nonzero
+    expect:
+      - '^shot: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: gpioinfo -Z
+    status: nonzero
+    expect:
+      - '^gpioinfo: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: i2cget -Z
+    status: nonzero
+    expect:
+      - '^i2cget: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: i2cset -Z
+    status: nonzero
+    expect:
+      - '^i2cset: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: i2c_watch -Z
+    status: nonzero
+    expect:
+      - '^i2c_watch: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: ifup -Z
+    status: nonzero
+    expect:
+      - '^ifup: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: ifdown -Z
+    status: nonzero
+    expect:
+      - '^ifdown: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: wget -Z
+    status: nonzero
+    expect:
+      - '^wget: '
+    expect_not:
+      - 'cannot start'
+      - 'not found'
+  - kind: run
+    command: hostapd_cli -Z
+    status: nonzero
+    expect:
+      - '^hostapd_cli: '
     expect_not:
       - 'cannot start'
       - 'not found'

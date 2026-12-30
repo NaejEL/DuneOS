@@ -23,9 +23,11 @@ apps_flash:
 - login
 - passwd
 - syslogd
-# The shell's commands come from profiles/groups/cli-core.yaml. edit and shot need the display
+# The shell's commands come from profiles/groups. edit and shot need the display
 # and the keyboard this image does not drive.
-- {group: cli-core, exclude: [edit, shot]}
+- {group: base, exclude: [edit]}
+- {group: network}
+- {group: diagnostics, exclude: [shot]}
 # A telnet session's `&` jobs end with it: a program that must stay starts with this.
 - start-stop-daemon
 

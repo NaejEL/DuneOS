@@ -16,6 +16,7 @@
 # Every app here is started as a job of the shell (`&`), so the launcher is not the parent: the kernel's handoff
 # (Settings -> wifi -> back) is the one under test, the launcher's own return is the owner's (AC18).
 description: Settings menu redraw, no two network daemons, a failed handoff that still lands on a screen, three clean boots.
+needs: [shot]
 steps:
   - kind: wait_prompt
     timeout: 60

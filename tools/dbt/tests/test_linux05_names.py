@@ -52,7 +52,9 @@ def offences(path: str, text: str) -> list[str]:
         if path.endswith((".yaml", ".yml")):
             if _LIST_ITEM.match(line):
                 found = True
-            for flow in _FLOW_LIST.finditer(line):
+            # A `when:` list in a group file names capabilities, `i2c` among them.
+            for flow in ([] if path.startswith("profiles/groups/")
+                         else _FLOW_LIST.finditer(line)):
                 if any(w.strip().strip("'\"") in RETIRED for w in flow.group(1).split(",")):
                     found = True
             if _DAP_PATH.search(line):

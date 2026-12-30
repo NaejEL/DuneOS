@@ -4,6 +4,7 @@
 # The last step is A4: `false` then `exit`, five times, ends with status 0 for a shell started by init.yaml,
 # so the supervisor never counts a crash and the prompt comes back each time.
 description: gpioget -a reads a line, an I2C address nobody answers fails with the i2c-tools status, exit keeps the console.
+needs: [gpioget, i2cget]
 steps:
   - kind: wait_prompt
     timeout: 60

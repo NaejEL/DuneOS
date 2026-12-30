@@ -11,6 +11,7 @@
 # 455..660 s (phase 3 starts by 449 s and lasts until at least 704 s).
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac32_peer.yaml --usb 3-2 --log net_svc_ac32_peer.log
 description: join duneos-ap-test, wget both ports of 192.168.5.1, return to the known network, wget the station address.
+needs: [ifconfig, iw, wget, wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

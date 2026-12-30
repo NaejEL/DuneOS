@@ -1,8 +1,9 @@
 # LINUX-01: `sh -c`, and the `for` word limit through `sh`, on a PSRAM board whose flash carries /bin/sh:
 #   python3 tools/dbt.py shell script tests/board/linux-01-shell-sh.yaml --usb <port> --log linux-01-sh.log
 # T-Embed (t-embed-default: usb_shell is the line runner, `sh` is in apps_flash). The Guition image has no
-# `sh`; the CardPuter and the M5Stack Core have no PSRAM, so cli-core excludes it.
+# `sh`; the CardPuter and the M5Stack Core have no PSRAM, so the base group leaves it out.
 description: export reaches sh -c, and a for loop of 40 words is refused by sh with status 2.
+needs: [sh]
 steps:
   - kind: wait_prompt
     timeout: 60

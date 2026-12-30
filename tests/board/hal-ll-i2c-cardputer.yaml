@@ -7,6 +7,7 @@
 # `free` before and after is read by the person who runs it: the two must agree to the byte (init and deinit
 # free what they allocate). With a chip plugged in on the Grove port, add its read to tests/board/hal-ll-i2c-m5core.yaml's pattern.
 description: 1000 absent-address transfers and 100 opens of the bus on the CardPuter, the heap unchanged.
+needs: [i2cdetect, i2cget]
 steps:
   - kind: wait_prompt
     timeout: 60

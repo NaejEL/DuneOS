@@ -1,13 +1,14 @@
-# The shell's command-line bins: file, text, process, system and network tools.
-# A profile names it as `{group: cli-core}` in apps_flash or apps_sd, optionally
-# with `exclude: [<member>, ...]`. Every bin under apps/system/bin is a member or
-# is listed under `excluded` with its reason (tools/dbt/tests/test_profile_groups.py).
+# Files, text, processes, disks and system: the commands every image with a shell carries.
+# `members` are there on every board; `when` names the board capabilities a command needs, the
+# same list as `capabilities:` in its manifest, and the command is there only on a board that
+# has them (nothing is printed for one that does not). A profile names the group as
+# `{group: base}`, optionally with `exclude: [<command>, ...]`. Every bin under apps/system/bin
+# is in exactly one group or under `excluded` with its reason (tools/dbt/tests/test_profile_groups.py).
 
-name: cli-core
-description: "Shell commands: files, text, processes, system and network tools"
+name: base
+description: "Files, text, processes, disks and system"
 
 members:
-  - sh
   - ls
   - cat
   - cp
@@ -24,45 +25,27 @@ members:
   - find
   - df
   - du
-  - logread
-  - dmesg
   - free
   - ps
   - kill
   - killall
   - service
   - reboot
+  - dmesg
+  - logread
   - lsblk
   - mount
-  - umount
-  - mkfs.vfat
-  - gpioinfo
-  - gpioget
-  - gpioset
-  - i2cget
-  - i2cset
-  - i2ctransfer
-  - i2c_watch
-  - i2cdetect
-  - evtest
-  - ifconfig
-  - route
-  - iw
-  - wpa_cli
-  - ping
-  - shot
-  - edit
-  - companion
-  - usbmode
-  - power
-  - ifup
-  - ifdown
-  - wget
-  - hostapd_cli
 
-# What no board should get by default, each with a reason that is not a board capability
-# (a capability is declared in the bin's manifest and the expansion skips the member, with
-# one printed line, on a board that lacks it).
+when:
+  sh: [psram]
+  edit: [display, input_events]
+  umount: [sd_card]
+  mkfs.vfat: [sd_card]
+  usbmode: [usb_cdc]
+  power: [wake_pin]
+  companion: [companion]
+
+# What no board gets by default, each with a reason that is not a board capability.
 excluded:
   start-stop-daemon: only the images with a telnet service and the full ones carry it (a serial shell ends only when told to, so `&` is enough there); elsewhere copy it to the SD card
   rx: serial deploy tool, carried only by the images of a board with a UART console and no USB file transfer (the plain ESP32 profiles list it by name)

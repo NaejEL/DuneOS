@@ -3,6 +3,7 @@
 #   python3 tools/dbt.py shell script tests/board/touch-watch.yaml --port <port> --log touch-watch.log
 # The refused write aims at a scratch register of the power chip (0x04), never at an output.
 description: Services, chips, power chip guard, touch controller, battery, PSRAM, WiFi scan, screen off cuts the panel's supply.
+needs: [i2cdetect, i2cget, i2cset, iw]
 steps:
   - kind: wait_prompt
     timeout: 60

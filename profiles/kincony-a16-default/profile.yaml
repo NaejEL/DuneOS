@@ -2,9 +2,11 @@ name: kincony-a16-default
 board: kincony-A16
 description: "Kincony A16 UART shell, WiFi, Ethernet, 4x PCF8574"
 apps_flash:
-# The shell's commands come from profiles/groups/cli-core.yaml; the group skips what the board
+# The shell's commands come from profiles/groups; a group leaves out what the board
 # cannot run (no SD card, display, battery or input device).
-- {group: cli-core}
+- {group: base}
+- {group: network}
+- {group: diagnostics}
 - uart_shell
 - wpa_supplicant
 - wpa_migrate

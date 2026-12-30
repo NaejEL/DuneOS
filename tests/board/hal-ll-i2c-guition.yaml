@@ -7,6 +7,7 @@
 # the shipped one without it. The ES8311's chip-id register (0xFD) reads 0x83; the codec is not configured by this script.
 # Reads only: nothing here writes to a device.
 description: Same addresses, 1000 ES8311 chip-id reads, an absent address and three resets mid-transfer on the Guition.
+needs: [i2cdetect, i2cget]
 steps:
   - kind: wait_prompt
     timeout: 60

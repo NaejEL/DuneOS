@@ -7,7 +7,7 @@
 #   linux-01-shell-sh.yaml        `sh -c` and the `for` word limit through `sh` (the line runner of a PSRAM board)
 #                                 T-Embed (t-embed-default)
 #   linux-01-shell-grep.yaml      grep's no-match status
-#                                 M5Stack Core (m5stack-core-default; cli-core carries grep)
+#                                 M5Stack Core (m5stack-core-default; the base group carries grep)
 # The Guition (guition-jc4880p443c-default) carries neither `sh` nor `grep`: this script alone.
 # Never deploy a bin to the SD card for a step: a stale copy there answers instead of the image's.
 # A diagnostic is on fd 2: it reaches the console, and neither `>` nor `| cat` captures it.

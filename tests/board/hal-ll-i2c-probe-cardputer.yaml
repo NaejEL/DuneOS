@@ -18,6 +18,7 @@
 # events taken, and the verdict of the STOP sent after a NACK (`fail #n` lines, tag duneos/hal_i2c). Read them to
 # explain a bus that fails every transfer after one NACK.
 description: The I2C probe's register read-back on the CardPuter, saved to a file for the comparison.
+needs: [i2c_watch]
 steps:
   - kind: wait_prompt
     timeout: 60
