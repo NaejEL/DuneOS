@@ -19,15 +19,19 @@ REQUIRED = (
     "dsched_xtensa_dispatch", "dsched_switch", "dsched_esp32s3_timer_irq", "dsched_xtensa_line", "dsched_port_ipi",
     "ipi_irq", "dsched_esp32s3_pulse", "esp_timer_get_time",
     # The way to a flash write and back, and what ESP-IDF calls meanwhile (platform/esp_idf/sched/freertos/flash_stop.c).
-    "caches_off", "caches_back", "dsched_xtensa_park", "xTaskGetSchedulerState", "xPortEnterCriticalTimeout",
+    "caches_off", "caches_back", "dsched_xtensa_park", "xPortEnterCriticalTimeout",
     "vPortExitCritical",
 )
 # In internal RAM too, but they also call code in flash, before the caches go off and after they are back.
 AROUND = ("__wrap_spi_flash_disable_interrupts_caches_and_other_cpu",
           "__wrap_spi_flash_enable_interrupts_caches_and_other_cpu", "rtos_flash_stop", "rtos_flash_start")
 ROOTS = tuple(name for name in REQUIRED if name != "dsched_switch") + (
-    "tick_hook",
+    "tick_hook", "xTaskGetSchedulerState",
     "vTaskGenericNotifyGiveFromISR", "xPortInIsrContext",
+    # The owner of the interrupt lines calls the handlers, and the brown-out detector's is one of them.
+    "line_run", "on_rtc",
+    # DuneOS's flash driver between the stop and the start (arch/xtensa_esp32s3/hal/hal_flash.c, ll_flash.h).
+    "chip_size", "chip_write", "ll_flash_map_entries", "ll_flash_command_read",
     # The radio's interrupt, through its table (arch/xtensa_esp32s3/hal/wifi_blob_osi.c).
     "wb_queue_send_from_isr", "wb_int_disable", "wb_int_restore", "wb_yield_from_isr", "is_from_isr",
     "osal_queue_send_from_isr",
@@ -42,7 +46,7 @@ REPORT = ("task_wdt_timeout_abort", "esp_backtrace_print")
 NEVER = ("park_locked", "dsched_block_locked", "dsched_gate_locked", "dsched_switch")
 
 FLASH_CODE = range(0x42000000, 0x44000000)
-FLASH_DATA = range(0x3C000000, 0x3E000000)
+FLASH_DATA = range(0x3C000000, 0x3DFFFFFF)     # the last byte is only loaded as the bound of a check
 
 _FUNC = re.compile(r"^([0-9a-f]{8}) <([^>+]+)>:$")
 _INSN = re.compile(r"^\s*([0-9a-f]{8}):\s+([0-9a-f]+)\s+(\S+)\s*(.*)$")
@@ -146,7 +150,7 @@ def follow(code: Code, roots=ROOTS) -> tuple[dict[int, tuple[str, ...]], list[st
     while todo:
         fn = todo.pop()
         for at, addr, name in _uses(code, fn):
-            if name in PANIC + REPORT + NEVER:
+            if name in PANIC + REPORT + NEVER + AROUND:
                 continue
             if addr in FLASH_CODE or addr in FLASH_DATA:
                 if not _ends_in_panic(code, at):
