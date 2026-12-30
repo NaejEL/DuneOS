@@ -472,7 +472,7 @@ def cmd_system_flash(args) -> None:
             f"  Run `dbt system use {name}` first."
         )
     print(f"`dbt system flash` — profile '{name}' (board: {profile['board']})\n")
-    # build_profile reports the skipped group members itself.
+    # build_profile prints this report itself.
     if getattr(args, "no_build", False):
         profile_groups.report(profile)
 
