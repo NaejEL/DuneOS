@@ -1,6 +1,6 @@
 # ADR 092 — An ESP-IDF image on DuneOS's own scheduler
 
-**Status:** Proposed · 2026-12-26. Builds on [ADR 086](086-own-scheduler-core.md), [ADR 089](089-scheduler-port-lx7-esp32s3.md) and [ADR 050](050-osal-boundary.md).
+**Status:** Accepted · 2026-12-30. Builds on [ADR 086](086-own-scheduler-core.md), [ADR 089](089-scheduler-port-lx7-esp32s3.md) and [ADR 050](050-osal-boundary.md).
 
 ## Context
 
@@ -10,7 +10,7 @@ The scheduler core runs alone on the ESP32-S3. The whole DuneOS image of that ch
 
 1. **An adapter, as scaffolding.** A component named `freertos` takes the place of ESP-IDF's, with the same headers, and compiles no line of FreeRTOS's kernel. The DuneOS kernel does not use it: its OSAL goes straight to the scheduler.
 2. **The list of its callers is a ledger**, `platform/esp_idf/sched/ledger.yaml`: for each library, the calls it makes and what will replace them. Every build prints the count and refuses a new call. The adapter answers nothing else, and goes when the list is empty. The first callers replaced: `esp_timer` is a thin layer over the scheduler's timers, POSIX threads come from `kernel/duneos_posix`, and the C library's locks sit on the scheduler's mutexes.
-3. **Chosen by a flag**, `dbt flash kernel --sched dsched` (and `dbt qemu`), in a build directory of its own. FreeRTOS stays the scheduler of every board until the measures and the board runs are good.
+3. **Chosen by a flag**, `dbt flash kernel --sched dsched` (and `dbt qemu`), in a build directory of its own. FreeRTOS stays the scheduler of every board until the measures and the board runs are good. The aim is no FreeRTOS at all.
 4. **Every vector is DuneOS's, from the first act of each core.** Level 1 and the switch belong to the port. A fault, a watchdog at level 4 or 5, a debug exception and a fault inside a fault write ESP-IDF's frame and call its panic code, so the kernel's recovery of a crashed app does not change. Handlers written in C get level 1; a request for level 2 or 3 only is refused and named.
 5. **No tick.** Each core wakes ten times a second for ESP-IDF's interrupt watchdog, which resets the chip by itself when a core stops. The scheduler uses the two alarms FreeRTOS's tick had, on the clock of `esp_timer`.
 6. **A flash write holds the switch on its core and stops the other one in an interrupt**, where ESP-IDF kept a task per core. Interrupts may still wake tasks, so that path is in internal RAM, and the build follows the calls of the linked image to prove it.
