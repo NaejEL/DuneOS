@@ -66,12 +66,6 @@ static inline void osal_task_yield(void) { dsched_yield(); }
 
 static inline osal_task_t osal_task_current(void) { return dsched_current(); }
 
-static inline osal_task_local_t *osal_task_local(osal_task_t handle)
-{
-    dsched_task_t *t = handle;
-    return t != NULL && t->base != DSCHED_LEVEL_IDLE ? &((osal_static_tcb_t *)t)->local : NULL;
-}
-
 static inline const dsched_task_t *osal_dsched_task_or_self(osal_task_t handle)
 {
     return handle != NULL ? (const dsched_task_t *)handle : dsched_current();

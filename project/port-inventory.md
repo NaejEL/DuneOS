@@ -247,7 +247,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/sched/freertos/fault_record.c` | api, inc, isa, rtos | none | keep | both cores at the moment of a panic or a watchdog, kept in RTC memory for the next start's log; ESP32-S3 only |
 | `platform/esp_idf/sched/freertos/flash_stop.c` | api, inc, isa, rtos | none | keep | stops the other core around a flash write from the scheduler's directed interrupt; ESP32-S3 only; goes with ESP-IDF's flash driver |
 | `platform/esp_idf/sched/freertos/include/duneos/rtos_local.h` | cfg | none | keep | what that image keeps with every task; ESP32-S3 only |
-| `platform/esp_idf/sched/freertos/libc.c` | api, inc, rtos | none | keep | the C library's locks and sleep on the scheduler's mutexes; ESP32-S3 only |
+| `platform/esp_idf/sched/freertos/libc.c` | api, inc, rtos | none | keep | `usleep()` before the first task and where a task cannot wait; ESP32-S3 only |
 | `platform/esp_idf/sched/freertos/rtos_internal.h` | api, cfg, inc, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/rtos_port.c` | api, cfg, inc, isa, rtos | none | keep | start, critical sections, interrupt lines and idle of that scheduler under ESP-IDF; ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
 | `platform/esp_idf/sched/freertos/rtos_queue.c` | api, cfg, inc, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |

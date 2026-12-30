@@ -24,8 +24,9 @@ steps:
     command: mkdir -p /sd/duneos-test; ls /sd/duneos-test
     status: 0
   - kind: run
-    command: sha256sum /bin/ls.dap
+    command: cat /bin/ls.dap | wc -c
     status: 0
+    expect: ['^ *\d{4,}$']
   - kind: run
     command: echo first > /tmp/s; cat /tmp/s; rm /tmp/s
     status: 0
