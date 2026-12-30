@@ -1,8 +1,9 @@
 # The kernel on DuneOS's own scheduler (`dbt flash kernel --sched dsched`), on the image the board already has:
 #   dbt shell script tests/board/sched-dsched.yaml --usb <path>
-# On the SD card it touches /sd/duneos-test only: the rest is the owner's. It writes nothing in /data. Run it on the FreeRTOS kernel too, for the figures of free and
+# On the SD card it touches /sd/duneos-test only: the rest is the owner's. It writes one file in /data, compares it, and removes it. Run it on the FreeRTOS kernel too, for the figures of free and
 # /proc/meminfo at the same point: the two kernels differ in their scheduler only.
-description: Boots, tasks, pipes, Ctrl-C, timing, SD and flash reads on DuneOS's own scheduler, and the free heap.
+description: Boots, tasks, pipes, Ctrl-C, timing, SD and flash reads and one flash write on DuneOS's own scheduler, and the free heap.
+needs: [sha256sum]
 steps:
   - kind: wait_prompt
     timeout: 60
@@ -24,9 +25,30 @@ steps:
     command: mkdir -p /sd/duneos-test; ls /sd/duneos-test
     status: 0
   - kind: run
-    command: cat /bin/ls.dap | wc -c
+    command: cd /bin
     status: 0
-    expect: ['^ *\d{4,}$']
+  - kind: run
+    command: sha256sum ls.dap > /tmp/ls.sum
+    status: 0
+  - kind: run
+    command: cat /tmp/ls.sum
+    status: 0
+    expect: ['^[0-9a-f]{64}  ls[.]dap']
+  # A flash write stops both cores: the main risk of this image. The copy is read back and compared, then removed.
+  - kind: run
+    command: cat ls.dap > /data/ls.dap
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cd /data
+    status: 0
+  - kind: run
+    command: test "$(sha256sum ls.dap)" = "$(cat /tmp/ls.sum)"
+    status: 0
+    timeout: 60
+  - kind: run
+    command: rm /data/ls.dap /tmp/ls.sum
+    status: 0
   - kind: run
     command: echo first > /tmp/s; cat /tmp/s; rm /tmp/s
     status: 0
