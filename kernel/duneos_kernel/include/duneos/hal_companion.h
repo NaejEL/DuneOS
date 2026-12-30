@@ -4,7 +4,7 @@
  * DuneOS Hardware Interface — companion chip firmware (ADR 076).
  *
  * The seam between drivers/companion/drv_companion.c and the one transport a board reaches its
- * companion over. Pure C: no esp_hosted or SDK type appears here. `idx` is the companion's
+ * companion over. Pure C: no SDK type appears here. `idx` is the companion's
  * position in board.yaml `companions:`.
  *
  * Returns: 0 on success, -errno on failure (ADR 001). Every call is bounded by the backend:
@@ -13,7 +13,7 @@
  * that lies above the backend's own bound, so a backend that wedges reboots the board.
  *
  * Implementations:
- *   arch/xtensa_esp32s3/hal/hal_companion_hosted.c — esp_hosted_slave_ota_* over the SDIO link
+ *   src/drivers/net/hosted/hal_companion_hosted.c — an ESP32-C6 with the esp_hosted firmware
  */
 
 #include <stdbool.h>

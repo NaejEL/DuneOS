@@ -151,20 +151,7 @@ static void test_p4_download_mask(void)
     CHECK(!(DUNEOS_P4_FORCE_DOWNLOAD_BOOT & DUNEOS_RTC_FORCE_DOWNLOAD_BOOT));
 }
 
-#ifndef DUNEOS_USB_BOOT_REASONS
-/* The ESP32-S3 configuration: the whole half-word is the mode, as it was before the P4 kept a
- * reason in bits 8-15. */
-static void test_s3_mode_flag(void)
-{
-    CHECK_INT(DUNEOS_USB_BOOT_MODE_MASK, 0x0000FFFFu);
-    CHECK_INT(duneos_usb_boot_mode(0), DUNEOS_USB_BOOT_MODE_A);
-    CHECK_INT(duneos_usb_boot_encode(DUNEOS_USB_BOOT_MODE_B), 0x55B00001u);
-    CHECK_INT(duneos_usb_boot_mode(duneos_usb_boot_encode(DUNEOS_USB_BOOT_MODE_B)),
-              DUNEOS_USB_BOOT_MODE_B);
-    CHECK_INT(duneos_usb_boot_mode(DUNEOS_USB_BOOT_MAGIC | 0x0100u), DUNEOS_USB_BOOT_MODE_A);
-}
-#else
-static void test_p4_mode_flag(void)
+static void test_mode_flag(void)
 {
     uint32_t store11 = 0;
     CHECK_INT(duneos_usb_boot_mode(store11), DUNEOS_USB_BOOT_MODE_A);
@@ -181,7 +168,6 @@ static void test_p4_mode_flag(void)
     CHECK_INT(duneos_usb_boot_reason(duneos_usb_boot_encode(DUNEOS_USB_BOOT_MODE_B)),
               DUNEOS_USB_REASON_USER);
 }
-#endif
 
 static void test_crash_guard(void)
 {
@@ -256,11 +242,7 @@ static void test_pin_calls_on_the_connector(void)
 int main(void)
 {
     test_p4_download_mask();
-#ifdef DUNEOS_USB_BOOT_REASONS
-    test_p4_mode_flag();
-#else
-    test_s3_mode_flag();
-#endif
+    test_mode_flag();
     test_crash_guard();
     test_commissioning_decision();
     test_download();

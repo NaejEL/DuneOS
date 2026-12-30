@@ -136,6 +136,72 @@ def test_flash_only_without_a_build_names_the_directory(root, monkeypatch):
     assert "dbt flash kernel --build-only" in str(exc.value)
 
 
+def _built_image(board: str, built_for: str | None) -> Path:
+    build = kernel_build_dir(board)
+    (build / "bootloader").mkdir(parents=True)
+    (build / "bootloader" / "bootloader.bin").write_bytes(b"b")
+    (build / "duneos.bin").write_bytes(b"kernel")
+    (build / "flash_args").write_text("--flash-mode dio\n0x1000 bootloader/bootloader.bin\n0x10000 duneos.bin\n")
+    (build / "flasher_args.json").write_text(
+        '{"extra_esptool_args": {"after": "hard-reset", "before": "default-reset", "chip": "esp32"}}')
+    if built_for:
+        (build / ESP_IDF.BOARD_STAMP).write_text(built_for)
+    return build
+
+
+@pytest.fixture
+def esptool(root, idf, monkeypatch):
+    """The esptool commands run; the port asks for the resets in `reset`."""
+    ran, reset = [], []
+    port = argparse.Namespace(device="/dev/ttyACM0", notes=[], reset_args=lambda: list(reset))
+    monkeypatch.setattr(kernel, "_resolve_flash_port", lambda args, console: port)
+    monkeypatch.setattr(ESP_IDF, "_find_esptool", lambda: "esptool")
+    monkeypatch.setattr(ESP_IDF.subprocess, "run",
+                        lambda cmd, **kw: ran.append((cmd, kw)) or argparse.Namespace(returncode=0))
+    return argparse.Namespace(ran=ran, reset=reset)
+
+
+@pytest.mark.parametrize("reset", [[], ["--after", "watchdog-reset"]])
+def test_flash_only_writes_the_image_as_built_and_never_starts_idf(root, idf, esptool, capsys, reset):
+    _use(root, A)
+    build = _built_image(A, A)
+    esptool.reset += reset
+    cli.main(["flash", "kernel", "--flash-only"])
+    assert idf == []
+    (cmd, kw), = esptool.ran
+    assert cmd == ["esptool", "--chip", "esp32", "--port", "/dev/ttyACM0", "--baud", "460800",
+                   *(reset or ["--before", "default-reset", "--after", "hard-reset"]), "write_flash", "@flash_args"]
+    assert kw["cwd"] == build
+    assert "Image: no version, 6 bytes, built 20" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("lost", ["flash_args", "duneos.bin", "bootloader/bootloader.bin"])
+def test_flash_only_refuses_when_there_is_no_built_image(root, idf, esptool, lost):
+    _use(root, A)
+    (_built_image(A, A) / lost).unlink()
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["flash", "kernel", "--flash-only"])
+    assert "no built kernel in" in str(exc.value) and lost in str(exc.value)
+    assert esptool.ran == [] and idf == []
+
+
+@pytest.mark.parametrize("built_for, said", [(B, f"built for {B}"), (None, "a board it does not name")])
+def test_flash_only_refuses_an_image_built_for_another_board(root, idf, esptool, built_for, said):
+    _use(root, A)
+    _built_image(A, built_for)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["flash", "kernel", "--flash-only"])
+    assert said in str(exc.value) and f"not for {A}" in str(exc.value)
+    assert esptool.ran == [] and idf == []
+
+
+def test_the_board_stamp_is_the_file_cmake_writes():
+    import subprocess
+    cmake = subprocess.run(["git", "-C", str(REPO_ROOT), "show", ":CMakeLists.txt"], capture_output=True,
+                           text=True, check=True).stdout
+    assert f"/{ESP_IDF.BOARD_STAMP}\")" in cmake
+
+
 def test_the_legacy_layout_is_announced_once_and_left_alone(root, idf, capsys):
     legacy = {root / "sdkconfig": b"CONFIG_OLD=y\n",
               root / "sdkconfig.old": b"CONFIG_OLDER=y\n",

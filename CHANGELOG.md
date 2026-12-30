@@ -12,14 +12,22 @@ change ([release process](docs/dev/release.md)).
 - The daemons take their Linux names and configuration files: `logd` is `syslogd`, `wifi_daemon` is `wpa_supplicant`, `telnet_shell` is `telnetd`. No alias.
 - `/tmp/state` is `/run`.
 - `gpio` is `gpioinfo`, `gpioget` and `gpioset`; `i2c` is `i2cget`, `i2cset`, `i2ctransfer` and `i2c_watch`; `battery` and `run` are gone.
+- `klog` is `dmesg`, with Linux's lines and `-l`, `-r`, `-t`, `-w`, `-x`. No alias. It shows this start only; the previous one's log is `/sys/fs/pstore/console-ramoops-0`.
+- `service NAME start|stop|restart|status` and `service --status-all` replace `services`, `start`, `stop` and `restart`. No alias.
+- `/dev/uart0` and `/dev/uart1` are `/dev/ttyS0` and `/dev/ttyS1`. No alias.
+- An app the kernel ends reports 128 plus the signal, as on Linux: 139, 132, 136, 134 or 137, no longer 125 to 127.
+- `/tmp` and `/run` have real directories: `mkdir` before you write inside one.
+- `/sd/autoboot` is no longer read.
+- `sd` is gone: `lsblk` lists the disks, `mount`, `umount` and `mkfs.vfat` do the rest. `df` and `mount` name the devices.
 - SPI is Linux's spidev: `/dev/spidev<B>.<C>` replaces `/dev/spi-N` and its ioctls.
 - `telnetd` asks for a login, and refuses every session until a password is set.
 - The T-Embed's system image is 2 MiB: flash the kernel, then the system image.
 
 ### Added
 
-- DuneOS runs on two RP2350 boards from Waveshare, on its own scheduler, with the shell over USB.
-- Boards: Guition JC4880P443C (ESP32-P4: screen, touch, SD, audio, WiFi through its ESP32-C6) and M5Stack Core.
+- DuneOS runs on two RP2350 boards from Waveshare, on its own scheduler, with the launcher and the shell over USB: touch on the 2.8 inch one, the BOOT key as the only button on the 1.47 inch one.
+- Boards: Guition JC4880P443C (ESP32-P4: screen, SD, audio, WiFi through its ESP32-C6), M5Stack Core and LilyGO T-Watch 2020 V1.
+- Touch screens: tap, swipe and long press drive every app, and the launcher follows the finger.
 - Deep sleep and wake locks: `/dev/power` and the `power` command.
 - Access point, addressing and DHCP: `hostapd`, `dnsmasq`, `ifup`.
 - `/bin/sh` scripts: jobs, functions, positional parameters, subshells.
@@ -29,6 +37,7 @@ change ([release process](docs/dev/release.md)).
 - `subghz`: read, record and replay, with Flipper's files.
 - `nfc`: write a saved dump to a magic card.
 - `bala`: a self-balancing robot on the M5Bala base.
+- An app's thread can ask for its priority and core.
 - Addressable LEDs, with a colour library; the T-Embed's ring follows the encoder.
 - `/dev/klog` accepts writes, as Linux's `/dev/kmsg`.
 - One data directory per app, `share/<app>/`.
@@ -40,36 +49,69 @@ change ([release process](docs/dev/release.md)).
 - `dbt shell` drives a board's shell from the PC.
 - `dbt flash kernel --measure` builds a kernel that measures interrupt and scheduling delays.
 - Firmware updates for companion chips: `dbt companion`.
+- `flash_read`, `flash_mhz`, `optimize` and `asserts` in `board.yaml`: how fast the flash is read and how the kernel is compiled, per board.
+- A release carries the kernel's ELF of each board.
 - App groups in profiles, `{ group: cli-core }`.
 
 ### Changed
 
+- The kernel of the ESP32 boards runs on our own build of PicoLibc, as apps do.
 - ESP-IDF 6.1.1.
-- GPIO, UART, I2C, PWM and ADC no longer go through ESP-IDF's drivers.
+- lwIP runs on DuneOS's own operating system layer, no longer on ESP-IDF's.
+- Small reads from a TCP socket are faster.
+- GPIO, UART, I2C, PWM, ADC, the rotary encoder, infrared, LED strips and sound no longer go through ESP-IDF's drivers.
+- Interrupt lines, clock gates, the analog side and the ESP32-P4's display no longer go through ESP-IDF's code.
+- SPI and the SD card have drivers of our own on the ESP32 and the ESP32-S3: a slow card no longer keeps a core busy, and a write cut half way is sent again.
+- USB on the ESP32-S3 and the ESP32-P4 no longer goes through Espressif's components, and an ESP32-S3 board whose USB start crashes twice in a row comes back once as USB-Serial/JTAG, for `esptool`.
+- Ethernet is DuneOS's own driver: `eth0` in `ifconfig`, `route` and `ifup`, faster, with less RAM.
+- The flash of the ESP32-S3 and the ESP32 is DuneOS's own driver: a read stops no core on the ESP32-S3, and on the ESP32 inside the window over the first partition opened only (`/data` and `nvs` are read by commands, both cores stopped for each piece); a write is checked against the data partitions, and ESP-IDF's flash driver leaves the image.
+- The shell over USB-Serial/JTAG loses no pasted byte: the PC waits while the board is busy.
+- The SD card's file system, the console and ESP-IDF's log no longer go through ESP-IDF's components; its warnings and errors show in `dmesg`. On a board whose console is a UART, the text of a kernel panic is printed there as well. The ESP32-P4 keeps `dmesg` over a warm reset, with the cause of the panic that led to it.
+- Memory allocation on the ESP32, ESP32-S3 and ESP32-P4 is DuneOS's own, no longer ESP-IDF's: more free RAM, in one larger piece.
 - WiFi gives its memory back when the last user leaves.
+- WiFi's cryptography no longer goes through mbedTLS: about 110 KB less flash and 1 KB more free RAM.
 - WiFi on the ESP32-S3 no longer goes through ESP-IDF's event loop, and takes less RAM.
+- WiFi on the Guition no longer goes through Espressif's esp_hosted; it can host an access point, and finds its companion chip again after a restart of it.
 - More free RAM on the ESP32-S3 boards, and smaller apps.
 - Faster file lookup, SD reads and screen drawing.
 - Logs go to the SD card, never to the internal flash.
 - Stopping an app never cuts a kernel call that holds a lock.
 - Ctrl-C stops any command, a pipeline or a loop on every serial console.
+- Ctrl-C between two commands, two stages of a pipeline or two passes of a loop is no longer lost: the line ends and `$?` is 130.
 - The clock sits in the middle of the status bar.
 
 ### Fixed
 
+- A command no longer fails with status 126 when `/tmp` and `/run` hold about a dozen files: they take more than 16, and a running command holds none.
+- A board asked for its WiFi state every few seconds, by `wpa_cli status` or an app, joins its network all the same.
+- Joining a WiFi network ends at once when the access point stops in the middle of it, not after 30 seconds.
+- An I2C device that does not answer holds the bus for a few milliseconds, not 50.
+- `battery_daemon` asks a gauge that does not answer less and less often.
+- `tail -f` carries on when the file is truncated.
+- `bala` stands with no settings file, and lets the wheels go when a sensor reading is missing and stays where it is moved.
+- An app started at the moment another one ended could lose its stack and crash the board.
 - A write the SD card refused is reported as an error.
 - An SD card left in the middle of a transfer by a reset is recovered.
 - An app stopped with a directory open no longer leaks it.
 - A task waiting for a mutex held on the other core is no longer kept waiting.
 - The Guition's USB works after a cold start.
+- `dbt flash kernel --usb` and `dbt system flash --usb` reach a board that is in its ROM download mode.
+- Two tasks that read one socket at the same time take turns; they corrupted the kernel's memory.
 - A refused connection answers `ECONNREFUSED`.
+- A peer that closes its half of a connection behind many unread small segments can still be answered.
 - `wpa_cli select_network` works on a board already connected.
+- A path with `../` in it works for every command, and `sha256sum` reads its input.
 - A 64-byte command line no longer waits for the next key.
 - `ledbench` and `radar` no longer reset the board; `tetris` draws on the T-Embed.
+- A file sent over the serial line survives an answer that comes late or twice: a transfer ends complete or says that it failed.
 
 ### Removed
 
 - `ir_read`, `ir_remote`, `nfc_read`, `subghz_replay`, `subghz_scan` and `btn_gpio`.
+
+## [0.23.0]
+
+Kernel ABI 23. The entries are under Unreleased until the release is cut.
 
 ## [0.22.0]
 

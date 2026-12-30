@@ -64,6 +64,7 @@ int duneos_vfs_mount_pseudofs(void) { return 0; }
 /* ---- fake drivers --------------------------------------------------------- */
 
 static volatile int g_avail;
+static unsigned g_poll_us;      /* how long the driver takes to answer */
 static volatile int g_sec_depth;
 static volatile int g_read_depth = -1;
 
@@ -73,6 +74,7 @@ static void sec_leave(void) { __atomic_sub_fetch(&g_sec_depth, 1, __ATOMIC_SEQ_C
 static bool evt_readable(duneos_devfd_t *fd)
 {
     (void)fd;
+    if (g_poll_us) usleep(g_poll_us);
     return g_avail > 0;
 }
 
@@ -359,6 +361,13 @@ static void test_a_timeout_is_never_early(void)
         CHECK_INT(select_read(fd, ms[i]), 0);
         CHECK(now_ns() - t0 >= (uint64_t)ms[i] * 1000000u);
     }
+    /* A new millisecond of the clock, which counts whole ones, begins while the driver is asked. */
+    while (now_ns() % 1000000u < 900000u) { }
+    uint64_t t0 = now_ns();
+    g_poll_us = 200;
+    CHECK_INT(select_read(fd, 1), 0);
+    g_poll_us = 0;
+    CHECK(now_ns() - t0 >= 1000000u);
     CHECK_INT(select_read(fd, 0), 0);
     CHECK_INT(duneos_vfs_wait_active(&g_v.waits), 0);
     duneos_vfs_close(&g_v, fd);

@@ -11,7 +11,7 @@ steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: any
   - kind: sleep
     seconds: 10
@@ -105,10 +105,10 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
-    alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    alerts_pattern: ':err .*duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: wifi-blob-sta-klog.txt
   - kind: run
-    command: stop wpa_supplicant
+    command: service wpa_supplicant stop
     status: any
   - kind: sleep
     seconds: 10
@@ -147,7 +147,7 @@ steps:
   - kind: klog
     this_boot: true
     alerts: none
-    alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+    alerts_pattern: ':err .*duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
     save: wifi-blob-ap-klog.txt
   - kind: repeat
     count: 3
@@ -171,5 +171,5 @@ steps:
       - kind: klog
         this_boot: true
         alerts: none
-        alerts_pattern: '\[E\]\[duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
+        alerts_pattern: ':err .*duneos/(hal_)?wifi|event \d lost|timer: out of memory|backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed'
         save: wifi-blob-boot-klog.txt

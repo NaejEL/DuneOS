@@ -78,7 +78,8 @@ def test_every_xtensa_board_keeps_the_xtensa_flags():
         b = yaml.safe_load(path.read_text()).get("board", {})
         if b.get("arch", "").startswith("xtensa"):
             seen += 1
-            assert esp_idf.cflags({"board": b}) == constants.CFLAGS_COMMON + constants.CFLAGS_XTENSA
+            psram = esp_idf.CFLAGS_ESP32_PSRAM if b["cpu"] == "esp32" and b.get("psram_size_mb") else []
+            assert esp_idf.cflags({"board": b}) == constants.CFLAGS_COMMON + constants.CFLAGS_XTENSA + psram
     assert seen >= 3
 
 

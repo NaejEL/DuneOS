@@ -92,10 +92,16 @@ bool duneos_input_has_keyboard(const input_topology_t *topo)
  * so a captured app can link it. A keyboard names a key; a declared button is
  * named by what it does, since the topology carries no button names. Offset 0
  * (an empty name) is "no label": the pool opens with a NUL. */
-#define LABEL_POOL "\0Up\0Down\0Left\0Right\0Enter\0Esc\0Del\0Prev\0Next\0Press\0Back\0Erase\0Hold\0Turn"
+#ifdef DUNEOS_HAVE_TOUCH
+#define LABEL_POOL_TOUCH "\0Tap\0Swipe\0Edge"
+#else
+#define LABEL_POOL_TOUCH ""
+#endif
+#define LABEL_POOL "\0Up\0Down\0Left\0Right\0Enter\0Esc\0Del\0Prev\0Next\0Press\0Back\0Erase\0Hold\0Turn" LABEL_POOL_TOUCH
 enum { L_NONE = 0, L_UP = 1, L_DOWN = 4, L_LEFT = 9, L_RIGHT = 14, L_ENTER = 20,
        L_ESC = 26, L_DEL = 30, L_PREV = 34, L_NEXT = 39, L_PRESS = 44,
-       L_BACK = 50, L_ERASE = 55, L_HOLD = 61, L_TURN = 66 };
+       L_BACK = 50, L_ERASE = 55, L_HOLD = 61, L_TURN = 66,
+       L_TAP = 71, L_SWIPE = 75, L_EDGE = 81 };
 
 static const char *label_of(uint8_t off)
 {
@@ -146,6 +152,13 @@ const char *duneos_input_intent_label(const input_topology_t *topo,
         if (topo->axes[i].intent_neg == intent || topo->axes[i].intent_pos == intent)
             return label_of(L_TURN);
 
+#ifdef DUNEOS_HAVE_TOUCH
+    if (topo->flags & INPUT_TOPO_TOUCH) {
+        static const uint8_t offs[] = { L_SWIPE, L_SWIPE, L_SWIPE, L_SWIPE, L_TAP, L_EDGE,
+                                        L_NONE, L_NONE };
+        return intent == INPUT_INTENT_MENU ? label_of(L_HOLD) : label_at(offs, intent);
+    }
+#endif
     return duneos_input_has_keyboard(topo) ? keyboard_label(intent) : 0;
 }
 
@@ -283,6 +296,82 @@ static int translate_rel(const input_topology_t *topo,
     return n;
 }
 
+#ifdef DUNEOS_HAVE_TOUCH
+static int iabs(int v) { return v < 0 ? -v : v; }
+
+static int touch_steps(duneos_input_state_t *st, duneos_intent_t *out, int max_out)
+{
+    duneos_touch_t *t = &st->touch;
+    bool vertical = t->move == INPUT_TOUCH_VERTICAL;
+    int  pos = vertical ? t->y : t->x;
+    int  n = 0;
+    if (!vertical && st->touch_follow) return 0;
+    while (iabs(pos - t->anchor) >= INPUT_TOUCH_STEP_PX) {
+        bool plus = pos > t->anchor;
+        t->anchor = (int16_t)(t->anchor + (plus ? INPUT_TOUCH_STEP_PX : -INPUT_TOUCH_STEP_PX));
+        if (n == max_out) continue;
+        n = emit(out, n, vertical ? (plus ? INPUT_INTENT_PREV : INPUT_INTENT_NEXT)
+                                  : (plus ? INPUT_INTENT_ALT_NEXT : INPUT_INTENT_ALT_PREV), 0, 0);
+    }
+    return n;
+}
+
+static int touch_move(duneos_input_state_t *st, duneos_intent_t *out, int max_out)
+{
+    duneos_touch_t *t = &st->touch;
+    if (t->has != 3) return 0;
+    if (t->move == INPUT_TOUCH_STILL) {
+        int dx = t->x - t->x0, dy = t->y - t->y0;
+        if (iabs(dx) < INPUT_TOUCH_SLOP_PX && iabs(dy) < INPUT_TOUCH_SLOP_PX) return 0;
+        if (iabs(dy) > iabs(dx)) {
+            t->move = INPUT_TOUCH_VERTICAL;
+            /* The first step at once: a short flick is one item. */
+            t->anchor = (int16_t)(t->y + (dy > 0 ? -INPUT_TOUCH_STEP_PX : INPUT_TOUCH_STEP_PX));
+        } else if (dx > 0 && t->x0 < INPUT_TOUCH_EDGE_PX) {
+            t->move = INPUT_TOUCH_BACK;
+        } else {
+            t->move = INPUT_TOUCH_HORIZONTAL;
+            t->anchor = (int16_t)(t->x + (dx > 0 ? -INPUT_TOUCH_STEP_PX : INPUT_TOUCH_STEP_PX));
+        }
+    }
+    return t->move == INPUT_TOUCH_BACK ? 0 : touch_steps(st, out, max_out);
+}
+
+static int translate_abs(duneos_input_state_t *st, const input_event_t *ev,
+                         duneos_intent_t *out, int max_out)
+{
+    duneos_touch_t *t = &st->touch;
+    if (!t->down) return 0;
+    if (ev->code == ABS_X) {
+        t->x = (int16_t)ev->value;
+        if (!(t->has & 1)) t->x0 = t->x;
+        t->has |= 1;
+    } else if (ev->code == ABS_Y) {
+        t->y = (int16_t)ev->value;
+        if (!(t->has & 2)) t->y0 = t->y;
+        t->has |= 2;
+    }
+    return touch_move(st, out, max_out);
+}
+
+static int translate_touch(duneos_input_state_t *st, const input_event_t *ev,
+                           duneos_intent_t *out)
+{
+    duneos_touch_t *t = &st->touch;
+    if (ev->value == INPUT_VAL_PRESS) {
+        *t = (duneos_touch_t){ .down = true, .since_ms = ev->time_ms };
+        return 0;
+    }
+    if (!t->down) return 0;
+    t->down = false;
+    if (t->move == INPUT_TOUCH_BACK)
+        return t->x - t->x0 >= INPUT_TOUCH_BACK_PX ? emit(out, 0, INPUT_INTENT_BACK, 0, 0) : 0;
+    if (t->move != INPUT_TOUCH_STILL) return 0;
+    return emit(out, 0, ev->time_ms - t->since_ms >= INPUT_TOUCH_LONG_MS ? INPUT_INTENT_MENU
+                                                                       : INPUT_INTENT_VALIDATE, 0, 0);
+}
+#endif
+
 bool duneos_input_has_long_key(const input_topology_t *topo)
 {
     if (!topo) return false;
@@ -344,9 +433,13 @@ int duneos_input_translate(const input_topology_t *topo,
     max_out = clamp_out(topo, max_out);
     if (max_out <= 0) return 0;
 
+#ifdef DUNEOS_HAVE_TOUCH
+    if (ev->type == INPUT_EV_ABS) return translate_abs(st, ev, out, max_out);
+    if (ev->type == INPUT_EV_KEY && ev->code == BTN_TOUCH) return translate_touch(st, ev, out);
+#endif
     switch (ev->type) {
     case INPUT_EV_KEY: return translate_key(topo, st, ev, out, max_out);
     case INPUT_EV_REL: return translate_rel(topo, st, ev, out, max_out);
-    default:           return 0;   /* INPUT_EV_ABS is reserved, not implemented */
+    default:           return 0;
     }
 }

@@ -42,6 +42,7 @@
 #include "duneos/app_arena.h"
 #include "duneos/app_heap.h"
 #include "duneos/captured_pool.h"
+#include "duneos/slot_life.h"
 #include "duneos/stack_stash.h"
 #include <stddef.h>
 #include "duneos/thread_reg.h"
@@ -54,6 +55,7 @@
 #include "duneos/net_stack.h"
 #include "duneos/supervisor_policy.h"
 #include "duneos/stdout_relay.h"
+#include "duneos/thread_place.h"
 #include "duneos/spawn_core.h"
 #include "duneos/fs_perm.h"
 #include "duneos/klog.h"
@@ -326,15 +328,12 @@ typedef struct app_slot {
     duneos_app_t           *app;
     osal_task_t            task;
     osal_queue_t            mailbox;
-    bool                    active;
+    duneos_slot_life_t      life;       /* who owns the slot: slot_life.h */
     char                    name[DUNEOS_APP_NAME_MAX];
     duneos_restart_policy_t restart_policy;
     char                    restart_path[DUNEOS_PATH_MAX];
     uint32_t                restart_count;
     bool                    force_restart;
-    /* SVC-01: set by stop_by_name. Once the slot is inactive it is the stopped
-     * record start_by_name relaunches from, and slot_alloc must not reuse it. */
-    bool                    stopped;
     uint32_t                perms;      /* manifest permissions, for PERM-01 */
     /* Fds of this instance that are open on the display node (the bit of the fd),
      * and the open that has passed fs_permit and not yet been bound to an fd. A shell
@@ -358,7 +357,7 @@ typedef struct app_slot {
      * forever and blocking the user out (USB MSC may not enumerate during a
      * restart storm). An exit counts when its code is non-zero, or when it is
      * 0 and the instance ran under DUNEOS_BREAKER_CLEAN_MIN_UPTIME_MS (a stub
-     * exiting on its first instruction); a user `exit` or `restart <name>`
+     * exiting on its first instruction); a user `exit` or `service <name> restart`
      * never counts. Defaults: a 4th counted exit within 30 s → restart
      * disabled. */
     duneos_breaker_window_t breaker_window;
@@ -405,7 +404,8 @@ typedef struct app_slot {
 
     /* Phase 20: crash recovery — set by exception/overflow/WDT handlers */
     bool                crashed;    /* prevents double-post from WDT on already-killed slot */
-    uint32_t            exc_cause;  /* Xtensa EXCCAUSE at crash */
+    uint8_t             exc_sig;    /* the signal Linux names the fault with */
+    uint32_t            exc_cause;  /* the CPU's own number for it */
     uint32_t            exc_pc;     /* PC at crash */
 
     /* SHELL-SPAWN-01: the record of the foreground child this instance is, set
@@ -451,7 +451,7 @@ typedef struct {
     osal_task_t task;
     uint32_t     gen;    /* the slot's generation when posted (SUP-02) */
     int          code;
-    bool         forced; /* if true, supervisor must vTaskDelete before unload */
+    duneos_end_t end;    /* anything but DUNEOS_END_EXIT: the kernel ended it */
 } exit_msg_t;
 
 /* ----- state ------------------------------------------------------------- */
@@ -479,6 +479,7 @@ static osal_mutex_t      s_lock;
  * lock is taken and closes after it is given; it is not a safe point, since the
  * caller is half-way through an API call. */
 static bool io_depth_add(int delta, bool *watch);
+static void post_exit(int code, duneos_end_t end);
 
 static inline void sv_lock(void)
 {
@@ -534,7 +535,7 @@ typedef struct child_ext {
     int8_t                smap[DUNEOS_SPAWN_FDS];
     int                   kfd[DUNEOS_SPAWN_FDS];   /* kernel fds the actions opened, -1 if none */
     const duneos_stdio_plan_t *plan_in;  /* only while the launch runs */
-    int                   args_pid;      /* the kernel wrote /tmp/.exec_args.<pid> */
+    int                   args_pid;      /* /tmp/.exec_args.<pid> is this child's, until it has read it */
 } child_ext_t;
 
 /* The bounded buffer between two stages of a streaming pipeline: the upstream
@@ -562,16 +563,23 @@ static void child_pipe_unref(child_pipe_t *p)
     free(p);
 }
 
+/* The arguments a child never read. Not from the parent's task: an unlink ends at a safe point,
+ * and a stop there would leave what the caller still holds. */
+static void child_args_drop(child_ext_t *x)
+{
+    if (x->args_pid <= 0) return;
+    char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
+    duneos_child_args_name(x->args_pid, args, sizeof(args));
+    x->args_pid = 0;
+    unlink(args);
+}
+
 static void child_ext_unref(child_ext_t *x)
 {
     if (!x || __atomic_sub_fetch(&x->refs, 1, __ATOMIC_ACQ_REL) > 0) return;
     for (int i = 0; i < DUNEOS_SPAWN_FDS; i++)
         if (x->kfd[i] >= 0) close(x->kfd[i]);
-    if (x->args_pid > 0) {
-        char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-        duneos_child_args_name(x->args_pid, args, sizeof(args));
-        unlink(args);
-    }
+    child_args_drop(x);
     child_ext_unref(x->route_to);
     child_pipe_unref(x->out);
     child_pipe_unref(x->in);
@@ -751,14 +759,14 @@ static app_slot_t *slot_by_task_unsafe(osal_task_t t)
 static app_slot_t *slot_by_task(osal_task_t t)
 {
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-        if (s->active && s->task == t) return s;
+        if (s->life.active && s->task == t) return s;
     return NULL;
 }
 
 static app_slot_t *slot_by_name(const char *name)
 {
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-        if (s->active && strcmp(s->name, name) == 0) return s;
+        if (s->life.active && strcmp(s->name, name) == 0) return s;
     return NULL;
 }
 
@@ -770,14 +778,23 @@ static app_slot_t *slot_by_name(const char *name)
 static app_slot_t *slot_alloc(void)
 {
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-        if (!s->active && !s->stopped) return s;
+        if (duneos_slot_take(&s->life)) return s;
 
     app_slot_t *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
     s->pool_mux = (osal_spinlock_t)OSAL_SPINLOCK_INIT;
+    (void)duneos_slot_take(&s->life);
     s->next     = s_slot_head;
     __atomic_store_n(&s_slot_head, s, __ATOMIC_RELEASE);
     return s;
+}
+
+/* The slot's stack, pool, mailbox and code are freed: the next launch may have it. */
+static void slot_give_back(app_slot_t *slot)
+{
+    sv_lock();
+    duneos_slot_give_back(&slot->life, &s_active_count);
+    sv_unlock();
 }
 
 /* ----- forward declarations ---------------------------------------------- */
@@ -907,6 +924,26 @@ static void app_task_entry(void *arg)
     duneos_supervisor_app_exited(0);
 }
 
+#if defined(CONFIG_IDF_TARGET_ARCH_XTENSA) || defined(CONFIG_DUNEOS_FAULT_EXIT)
+/* Landing pad after CPU exception recovery.
+ * The exception handler redirects frame->pc here before returning so that rfe
+ * resumes at this function with normal PS (INTLEVEL=0, no EXCM, task context).
+ *
+ * We notify the supervisor via osal_queue_send (not the from-ISR variant) because the
+ * exception fired at INTLEVEL=0 — we are in task context without the kernel
+ * lock.  On SMP, calling the from-ISR send from the exception handler (which
+ * only masks interrupts via INTLEVEL, not via the kernel spinlock) races with
+ * xTaskIncrementTick on the other core, which holds the kernel lock while
+ * iterating the delayed-task list.  That race leaves uxNumberOfItems=1 with
+ * self-referential list pointers, causing the next tick to read a phantom TCB
+ * and crash with LoadProhibited. */
+static void safe_app_exit(void)
+{
+    const app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
+    post_exit(duneos_sig_exit_code(slot ? slot->exc_sig : SIGSEGV), DUNEOS_END_FAULT);
+}
+#endif
+
 /* ----- Phase 20: Xtensa CPU exception handler ---------------------------- */
 
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
@@ -926,23 +963,6 @@ static const int s_exc_causes[] = {
     EXCCAUSE_INSTR_PROHIBITED,
 };
 #define NUM_EXC_CAUSES  ((int)(sizeof(s_exc_causes)/sizeof(s_exc_causes[0])))
-
-/* Landing pad after CPU exception recovery.
- * The exception handler redirects frame->pc here before returning so that rfe
- * resumes at this function with normal PS (INTLEVEL=0, no EXCM, task context).
- *
- * We notify the supervisor via osal_queue_send (not the from-ISR variant) because the
- * exception fired at INTLEVEL=0 — we are in task context without the kernel
- * lock.  On SMP, calling the from-ISR send from the exception handler (which
- * only masks interrupts via INTLEVEL, not via the kernel spinlock) races with
- * xTaskIncrementTick on the other core, which holds the kernel lock while
- * iterating the delayed-task list.  That race leaves uxNumberOfItems=1 with
- * self-referential list pointers, causing the next tick to read a phantom TCB
- * and crash with LoadProhibited. */
-static void safe_app_exit(void)
-{
-    duneos_supervisor_app_exited(DUNEOS_EXIT_CRASHED);
-}
 
 static bool abort_walk(void *ctx, duneos_abort_frame_t *f)
 {
@@ -964,8 +984,14 @@ static void app_exception_handler(XtExcFrame *frame)
      * panic handler so the kernel reboots cleanly in that case. */
     bool in_task_context = ((frame->ps & 0xFu) == 0u);
 
-    if (slot && slot->active && !slot->crashed && in_task_context) {
+    if (slot && slot->life.active && !slot->crashed && in_task_context) {
         slot->crashed   = true;
+        /* g_panic_abort: an assert or abort() of the system libraries, which ends in an illegal
+         * instruction. */
+        slot->exc_sig   = g_panic_abort                               ? SIGABRT
+                        : frame->exccause == EXCCAUSE_ILLEGAL         ? SIGILL
+                        : frame->exccause == EXCCAUSE_DIVIDE_BY_ZERO  ? SIGFPE
+                                                                      : SIGSEGV;
         slot->exc_cause = frame->exccause;
         slot->exc_pc    = frame->pc;
         osal_panic_print("[KERN] app '%s' exception cause=%lu PC=0x%08lx — killing\n",
@@ -1084,17 +1110,13 @@ static void exc_handlers_on_other_cores(void)
 
 #ifdef CONFIG_DUNEOS_FAULT_EXIT
 /* From the fault handler of an architecture that can change where the task goes on: an app's task is marked
- * crashed and leaves through the returned function; NULL when the fault is the kernel's. */
-static void safe_app_exit(void)
-{
-    duneos_supervisor_app_exited(DUNEOS_EXIT_CRASHED);
-}
-
-void (*duneos_supervisor_fault_exit(uint32_t cause, uint32_t pc))(void)
+ * crashed and leaves through the returned function, its status 128 + `sig`; NULL when the fault is the kernel's. */
+void (*duneos_supervisor_fault_exit(uint32_t cause, uint32_t pc, int sig))(void)
 {
     app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
-    if (!slot || !slot->active || slot->crashed) return NULL;
+    if (!slot || !slot->life.active || slot->crashed) return NULL;
     slot->crashed   = true;
+    slot->exc_sig   = (uint8_t)sig;
     slot->exc_cause = cause;
     slot->exc_pc    = pc;
     osal_panic_print("[KERN] app '%s' exception cause=%lu PC=0x%08lx — killing\n",
@@ -1112,13 +1134,13 @@ void (*duneos_supervisor_fault_exit(uint32_t cause, uint32_t pc))(void)
 static bool stack_overflow_handler(osal_task_t task, const char *name)
 {
     app_slot_t *slot = slot_by_task_unsafe(task);
-    if (slot && slot->active && !slot->crashed) {
+    if (slot && slot->life.active && !slot->crashed) {
         slot->crashed = true;
         osal_panic_print("[KERN] stack overflow: app '%s' (task '%s') — killing\n",
                        slot->name, name);
         bool woken = false;
         exit_msg_t msg   = { .task = task, .gen = slot->gen,
-                             .code = DUNEOS_EXIT_STACK_OVF, .forced = true };
+                             .code = duneos_sig_exit_code(SIGSEGV), .end = DUNEOS_END_STACK };
         osal_queue_send_from_isr(s_exit_queue, &msg, &woken);
         osal_yield_from_isr(woken);
         return true;
@@ -1207,7 +1229,7 @@ static void slot_watch(app_slot_t *s, uint32_t now)
     osal_task_t task  = s->task;
     uint32_t     gen   = s->gen;
     const bool   in_section = s->io_depth > 0;
-    const bool   wdt_due = duneos_supervisor_wdt_fires(s->active, task != NULL,
+    const bool   wdt_due = duneos_supervisor_wdt_fires(s->life.active, task != NULL,
                                                        s->crashed,
                                                        s->wdt_timeout_ms,
                                                        s->wdt_last_kick_ms, now);
@@ -1223,7 +1245,7 @@ static void slot_watch(app_slot_t *s, uint32_t now)
      * unless the task is inside a kernel section: then it is looked at again
      * at the next tick, and only a section with no progress reboots. */
     duneos_force_tick_t tick = DUNEOS_FORCE_TICK_NONE;
-    if (!fires && s->active && task != NULL && !s->crashed) {
+    if (!fires && s->life.active && task != NULL && !s->crashed) {
         duneos_stop_state_t st = { s->stop_pending, s->stop_forced, s->stop_req_ms,
                                    s->io_depth, s->io_prog_ms };
         tick = duneos_stop_state_tick(&st, now);
@@ -1231,7 +1253,7 @@ static void slot_watch(app_slot_t *s, uint32_t now)
     }
     osal_critical_exit(&s_gen_mux);
     if (tick == DUNEOS_FORCE_TICK_POST) {
-        exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .forced = true };
+        exit_msg_t msg = { .task = task, .gen = gen, .code = 0, .end = DUNEOS_END_STOP };
         const bool posted = osal_queue_send(s_exit_queue, &msg, 0) == 0;
         if (!posted) {
             osal_critical_enter(&s_gen_mux);
@@ -1257,10 +1279,10 @@ static void slot_watch(app_slot_t *s, uint32_t now)
 
     osal_panic_print("[KERN] WDT: app '%s' timeout\n", s->name);
     exit_msg_t msg = { .task = task, .gen = gen,
-                       .code = DUNEOS_EXIT_WDT, .forced = true };
+                       .code = duneos_sig_exit_code(SIGKILL), .end = DUNEOS_END_WDT };
     if (osal_queue_send(s_exit_queue, &msg, 0) != 0) {
         /* A refused post is retried at the next tick: a slot left marked crashed
-         * with its code 125 lost would never be killed. */
+         * with its post lost would never be killed. */
         osal_critical_enter(&s_gen_mux);
         if (s->gen == gen) duneos_wdt_posted(&s->crashed, false);
         osal_critical_exit(&s_gen_mux);
@@ -1282,7 +1304,7 @@ static void wdt_timer_cb(void *arg)
     if (s_limbo) {
         bool foreground = false;
         for (const app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-            if (duneos_recover_slot_is_foreground(s->active, s->perms, s->display_fds != 0)) foreground = true;
+            if (duneos_recover_slot_is_foreground(s->life.active, s->perms, s->display_fds != 0)) foreground = true;
         if (foreground) {
             s_limbo_since_ms = now;
             s_limbo          = false;
@@ -1399,7 +1421,7 @@ static bool io_depth_add(int delta, bool *watch)
         s->io_prog_ms = st.progress_ms;
         if (watch && outer && delta < 0)
             *watch = duneos_stop_state_overdue(&st, now) ||
-                     duneos_supervisor_wdt_fires(s->active, s->task != NULL, s->crashed,
+                     duneos_supervisor_wdt_fires(s->life.active, s->task != NULL, s->crashed,
                                                  s->wdt_timeout_ms, s->wdt_last_kick_ms, now);
         found = true;
         break;
@@ -1552,7 +1574,7 @@ static ssize_t child_stdin_read(void *task, void *buf, size_t len);
 
 /* RAM-03: the supervisor's stack has never been measured (LEG-37). The peak is
  * logged once, then again each time it grows by SV_PEAK_STEP, so a board run
- * reads the worst case off `klog | grep "supervisor stack peak"`. */
+ * reads the worst case off `dmesg | grep "supervisor stack peak"`. */
 #define SV_STACK_BYTES  CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE
 #define SV_PEAK_STEP    256u
 
@@ -1571,7 +1593,7 @@ static void sv_note_stack_peak(void)
 /* The commit point of a forced exit, under the lock a section's entry takes: a
  * task inside a kernel section is not deleted, and its stop completes where the
  * section ends. A refusal clears what the request set, so the next try is whole. */
-static bool forced_exit_commit(app_slot_t *slot, int code)
+static bool forced_exit_commit(app_slot_t *slot, duneos_end_t end)
 {
     osal_critical_enter(&s_gen_mux);
     duneos_stop_state_t st = { slot->stop_pending, slot->stop_forced,
@@ -1580,7 +1602,7 @@ static bool forced_exit_commit(app_slot_t *slot, int code)
     bool go = duneos_stop_state_commit(&st);
     if (!go) {
         slot->stop_forced = false;
-        if (code == DUNEOS_EXIT_WDT) slot->crashed = false;
+        if (end == DUNEOS_END_WDT) slot->crashed = false;
     }
     osal_critical_exit(&s_gen_mux);
     return go;
@@ -1603,8 +1625,8 @@ static void supervisor_task(void *arg)
             sv_unlock();
             /* Expected after WDT/crash: supervisor already cleared the slot for
              * a forced exit, then the app's own duneos_exit() message arrives. */
-            klog_d(TAG, "stale exit (task=%p code=%d forced=%d) — ignoring",
-                   msg.task, msg.code, msg.forced);
+            klog_d(TAG, "stale exit (task=%p code=%d end=%d) — ignoring",
+                   msg.task, msg.code, (int)msg.end);
             continue;
         }
         /* Posted against an instance an earlier message already ended (an
@@ -1613,8 +1635,8 @@ static void supervisor_task(void *arg)
         if (!duneos_supervisor_exit_current(msg.gen, slot->gen)) {
             uint32_t cur = slot->gen;
             sv_unlock();
-            klog_d(TAG, "stale exit (gen %lu, slot at %lu, code=%d forced=%d) — ignoring",
-                   (unsigned long)msg.gen, (unsigned long)cur, msg.code, msg.forced);
+            klog_d(TAG, "stale exit (gen %lu, slot at %lu, code=%d end=%d) — ignoring",
+                   (unsigned long)msg.gen, (unsigned long)cur, msg.code, (int)msg.end);
             continue;
         }
 
@@ -1625,17 +1647,18 @@ static void supervisor_task(void *arg)
          * check and the stop is resumed, not deleted, and its stop completes where
          * its section ends. Nothing is assumed about where the task runs or at
          * which priority. */
-        const bool gated = msg.forced && duneos_supervisor_force_is_gated(msg.code);
-        if (gated && !forced_exit_commit(slot, msg.code)) {
+        const bool forced = msg.end != DUNEOS_END_EXIT;
+        const bool gated  = duneos_supervisor_force_is_gated(msg.end);
+        if (gated && !forced_exit_commit(slot, msg.end)) {
             sv_unlock();
             klog_d(TAG, "forced exit refused: task is inside a kernel section");
             continue;
-        } else if (msg.forced && !gated && slot->io_depth > 0) {
+        } else if (forced && !gated && slot->io_depth > 0) {
             klog_w(TAG, "'%s' died inside the kernel (code %d)", slot->name, msg.code);
         }
 
         osal_task_suspend(msg.task);
-        if (gated && !forced_exit_commit(slot, msg.code)) {
+        if (gated && !forced_exit_commit(slot, msg.end)) {
             osal_task_resume(msg.task);
             sv_unlock();
             klog_d(TAG, "forced exit refused: task entered a kernel section");
@@ -1671,7 +1694,7 @@ static void supervisor_task(void *arg)
          * (it is relaunched after the child exits), and don't count it against
          * the circuit breaker. A stop cancels a pending handoff. */
         duneos_exit_action_t action =
-            duneos_supervisor_exit_action(policy, code, slot->stopped,
+            duneos_supervisor_exit_action(policy, code, slot->life.stopped,
                                           slot->force_restart, chain_child[0] != '\0');
         bool should_restart = (action == DUNEOS_EXIT_ACTION_RESTART);
         bool handoff        = (action == DUNEOS_EXIT_ACTION_HANDOFF);
@@ -1740,7 +1763,7 @@ static void supervisor_task(void *arg)
         slot->app                = NULL;
         slot->mailbox            = NULL;
         slot->task               = NULL;
-        slot->active             = false;
+        duneos_slot_end(&slot->life);
         slot->wdt_timeout_ms     = 0;   /* prevent stale WDT fire during reload */
         osal_critical_enter(&s_gen_mux);
         slot->stop_pending       = false;
@@ -1754,7 +1777,6 @@ static void supervisor_task(void *arg)
         osal_critical_exit(&s_gen_mux);
         slot->child              = NULL;
         slot->environ_slot       = NULL;
-        s_active_count--;
         if (should_restart) {
             slot->restart_count++;
             s_want_restart++;
@@ -1791,7 +1813,7 @@ static void supervisor_task(void *arg)
         }
 
         /* klog_e is forwarded to ESP_LOGE → visible on serial console */
-        const bool forced_stop = was_pending && msg.forced && msg.code == 0;
+        const bool forced_stop = was_pending && msg.end == DUNEOS_END_STOP;
         if (reaped > 0) {
             if (forced_stop)
                 klog_w(TAG, "'%s': reaped %d select registration(s)", name, reaped);
@@ -1815,15 +1837,15 @@ static void supervisor_task(void *arg)
         }
         else if (duneos_supervisor_exit_log_level(fg_child, code,
                                                   should_restart || breaker_tripping,
-                                                  crashed) == DUNEOS_EXIT_LOG_DEBUG)
+                                                  msg.end) == DUNEOS_EXIT_LOG_DEBUG)
             klog_d(TAG, "'%s' exited (code %d)", name, code);
         else if (duneos_supervisor_exit_log_level(fg_child, code,
                                                   should_restart || breaker_tripping,
-                                                  crashed) == DUNEOS_EXIT_LOG_INFO)
+                                                  msg.end) == DUNEOS_EXIT_LOG_INFO)
             klog_i(TAG, "'%s' exited (code %d)", name, code);
         else if (duneos_supervisor_exit_log_level(fg_child, code,
                                                   should_restart || breaker_tripping,
-                                                  crashed) == DUNEOS_EXIT_LOG_WARN)
+                                                  msg.end) == DUNEOS_EXIT_LOG_WARN)
             klog_w(TAG, "'%s' exited (code %d)", name, code);
         else
             klog_e(TAG, "'%s' exited (code %d)%s", name, code,
@@ -1832,13 +1854,13 @@ static void supervisor_task(void *arg)
                                         ? " — circuit breaker tripped, restart disabled"
                                         : ""));
         /* The exception handler can only osal_panic_print (invisible with
-         * console none) — persist the crash site in klog so `klog` shows
+         * console none) — persist the crash site in klog so `dmesg` shows
          * it after the fact. PC in kernel IRAM resolves directly with
          * addr2line against build/duneos.elf. When the "exception" is an
          * intercepted abort()/assert (PC lands in panic_abort), the panic
          * handler never ran, so its message never printed — recover it
          * from g_panic_abort_details. */
-        if (crashed && code == DUNEOS_EXIT_CRASHED) {
+        if (msg.end == DUNEOS_END_FAULT) {
             klog_e(TAG, "'%s' CPU exception: cause=%lu PC=0x%08lx",
                    name, (unsigned long)exc_cause, (unsigned long)exc_pc);
 #ifdef CONFIG_IDF_TARGET_ARCH_XTENSA
@@ -1861,7 +1883,8 @@ static void supervisor_task(void *arg)
             for (int fd = 3; fd < 64; fd++) {
                 if (fd_mask & (1ULL << fd)) { close(fd); leaked++; }
             }
-            if (duneos_supervisor_fd_reclaim_log_level(was_pending, msg.forced)
+            /* A command leaves its files to the system when it ends, as on Linux. */
+            if (duneos_supervisor_fd_reclaim_log_level(was_pending || fg_child, forced)
                 == DUNEOS_EXIT_LOG_DEBUG)
                 klog_d(TAG, "'%s' stopped holding %d fd(s) — reclaimed", name, leaked);
             else
@@ -1886,7 +1909,7 @@ static void supervisor_task(void *arg)
          * the top of this file. With the suspend+delete protocol the TCB is
          * fully released before we get here, so the yields are gone.) */
         /* The app's own task, deleted by force or by a fault, may have held an object's internal lock too. */
-        lazy_sync_reap(slot, slot_gen, name, threads_stopped + ((msg.forced || crashed) ? 1u : 0u));
+        lazy_sync_reap(slot, slot_gen, name, threads_stopped + ((forced || crashed) ? 1u : 0u));
         s_loader_ops.unload(app);
         slot_heap_free(slot);           /* free per-app heap pool */
         /* Phase 22: free the static stack buffer — the unconditional
@@ -1904,6 +1927,7 @@ static void supervisor_task(void *arg)
             slot->stack_size = 0;
         }
         if (mailbox) osal_queue_destroy(mailbox);
+        slot_give_back(slot);
 
         /* Only now is the child fully gone: its neighbours in a pipeline see the
          * end of its stream or the loss of its reader, then its code reaches
@@ -1921,19 +1945,18 @@ static void supervisor_task(void *arg)
             void *ext   = NULL;
             bool  release = false;
             sv_lock();
-            bool found = duneos_child_finish_ex(&s_children, slot, slot_gen, code, msg.forced,
+            bool found = duneos_child_finish_ex(&s_children, slot, slot_gen, code, forced,
                                                 &final, &ext, &release);
+            /* A reference of our own: the parent may take the code and let go as soon as the lock is. */
+            if (found && ext && !release) __atomic_add_fetch(&((child_ext_t *)ext)->refs, 1, __ATOMIC_ACQ_REL);
             sv_unlock();
             if (found && release) child_ext_free(ext);
             else if (found && ext) {
                 child_ext_t *fx = ext;
-                if (fx->args_pid > 0) {
-                    char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-                    duneos_child_args_name(fx->args_pid, args, sizeof(args));
-                    unlink(args);
-                }
+                child_args_drop(fx);
                 osal_sem_give(fx->wake);
                 if (s_child_event) osal_sem_give(s_child_event);
+                child_ext_unref(fx);
             }
         }
 
@@ -1947,6 +1970,8 @@ static void supervisor_task(void *arg)
                        name, rerr);
                 if (s_home_path[0] && strcmp(rpath, s_home_path) == 0)
                     recover_foreground(rpath, "the home app could not restart");
+            } else {
+                klog_i(TAG, "'%s' restarted", name);
             }
             sv_lock();
             s_want_restart--;
@@ -2013,7 +2038,7 @@ static void supervisor_task(void *arg)
 static bool slot_pid_in_use(int pid)
 {
     for (const app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-        if (s->active && s->pid == pid) return true;
+        if (s->life.active && s->pid == pid) return true;
     return false;
 }
 
@@ -2037,7 +2062,7 @@ static duneos_child_role_t tty_role(const void *owner)
     return r;
 }
 
-/* Ctrl-C: every program of the owner's foreground is asked to stop, as `stop` would, with
+/* Ctrl-C: every program of the owner's foreground is asked to stop, as a stop by name would, with
  * the status of an interrupt; each ends at its next safe point or is forced after the grace
  * period (ADR 060). */
 static int tty_interrupt(const void *owner)
@@ -2216,7 +2241,7 @@ log_launch_mem(const app_slot_t *slot, size_t largest_before)
 {
     duneos_load_stats_t ls = { 0 };
     if (s_loader_ops.get_load_stats) s_loader_ops.get_load_stats(slot->app, &ls);
-    klog_i(TAG, "launch mem: '%s' exec %zu B (exec pool), data %zu B (%s), "
+    klog_launch(TAG, "launch mem: '%s' exec %zu B (exec pool), data %zu B (%s), "
                 "heap %lu B (%s), stack %lu B (%s), load transient %zu B, "
                 "internal largest before load %zu B, "
                 "arena after: largest %zu B free %zu B",
@@ -2249,16 +2274,14 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
                duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
         return -ENOMEM;
     }
-    /* Pre-mark active to prevent a concurrent launch from grabbing this slot.
-     * Name the slot NOW from the path basename — the manifest name only lands
+    /* Name the slot NOW from the path basename — the manifest name only lands
      * after the (slower) load below, but the exit observer's `after:` matching
-     * and the `services` listing need a stable, non-blank name for the whole
+     * and the `service` listing need a stable, non-blank name for the whole
      * time the slot is active. Without this, an app that exits quickly (e.g.
      * splash) can be observed with a blank name, so `after: splash` never
      * matches and the dependent service is never released.
      * Stash the previous occupant's name first so the circuit-breaker's
      * same-app check below keeps comparing against the right thing. */
-    slot->active = true;
     slot->chain_child[0] = '\0';   /* fresh slot: no pending handoff */
     slot->fd_mask = 0;             /* fresh slot: no tracked fds yet */
     slot->display_fds = 0;
@@ -2274,14 +2297,13 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
         }
         slot->name[n] = '\0';
     }
-    slot->stopped = false;
     sv_unlock();
 
     duneos_app_t *app = NULL;
     size_t largest_before = duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP);
     int err = s_loader_ops.load(path, &app);
     if (err != 0) {
-        slot->active = false;
+        slot_give_back(slot);
         return err;
     }
 
@@ -2293,7 +2315,7 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
         int srv = child_stdio_open(child->ext, m->permissions);
         if (srv != 0) {
             s_loader_ops.unload(app);
-            slot->active = false;
+            slot_give_back(slot);
             return srv;
         }
     }
@@ -2307,12 +2329,12 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
 
     strlcpy(slot->name, m->name, sizeof(slot->name));
     /* A service launched again by any path is no longer stopped. Matched on
-     * the manifest name, which is what `services` and `stop` show, and only
+     * the manifest name, which is what `service` shows and takes, and only
      * once the load succeeded so a failed launch keeps the record. */
     sv_lock();
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next)
-        if (s != slot && !s->active && s->stopped && strcmp(s->name, m->name) == 0)
-            s->stopped = false;
+        if (s != slot && !s->life.active && s->life.stopped && strcmp(s->name, m->name) == 0)
+            s->life.stopped = false;
     sv_unlock();
     strlcpy(slot->restart_path, path, sizeof(slot->restart_path));
     slot->restart_policy = policy;
@@ -2376,7 +2398,7 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
 #endif
         s_loader_ops.unload(app);
         slot->app = NULL;
-        slot->active = false;
+        slot_give_back(slot);
         return -ENOMEM;
     }
 
@@ -2409,7 +2431,6 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
         s_loader_ops.unload(app);
         slot_heap_free(slot);
         if (slot->mailbox) osal_queue_destroy(slot->mailbox);
-        slot->active = false;
         klog_e(TAG, "alloc failed: '%s' stack %lu B (arena: largest %zu B, free %zu B; "
                     "heap: largest %zu B, free %zu B)",
                slot->name, (unsigned long)stack,
@@ -2417,6 +2438,7 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
                duneos_supervisor_mem_free(DUNEOS_MEMSRC_ARENA),
                duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
                duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        slot_give_back(slot);
         return -ENOMEM;
     }
 
@@ -2426,14 +2448,14 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
     /* Increment before the task-create call: the new task may exit and the supervisor
      * may process the exit before this task resumes after the yield inside
      * osal_task_create_static, causing s_active_count to underflow to -1 if we increment
-     * after.  Decrement back on task creation failure. */
+     * after. */
     /* The generation moves before the task exists. The new instance's own
      * exit, the stack hook and restart/stop read it once its task is set, so
      * they see the new value; the WDT reads it with the task under s_gen_mux,
      * so its snapshot is never the old task paired with the new value. No
      * message of the old instance can carry it. */
     sv_lock();
-    s_active_count++;
+    duneos_slot_run(&slot->life, &s_active_count);
     slot->launch_ms = osal_uptime_ms();
     slot->pid = child ? child->pid : duneos_child_alloc_pid(&s_children);
     osal_critical_enter(&s_gen_mux);
@@ -2470,7 +2492,6 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
     };
     if (osal_task_create_static(&app_cfg, NULL) != 0) {
         sv_lock();
-        s_active_count--;
         slot->child = NULL;
         sv_unlock();
         s_loader_ops.unload(app);
@@ -2478,11 +2499,11 @@ static int launch_policy_keeping_impl(const char *path, duneos_restart_policy_t 
         duneos_supervisor_arena_free(slot->stack_mem);
         slot->stack_mem = NULL;
         if (slot->mailbox) osal_queue_destroy(slot->mailbox);
-        slot->active = false;
         klog_e(TAG, "alloc failed: '%s' task create (heap: largest %zu B, free %zu B)",
                slot->name,
                duneos_supervisor_mem_largest(DUNEOS_MEMSRC_HEAP),
                duneos_supervisor_mem_free(DUNEOS_MEMSRC_HEAP));
+        slot_give_back(slot);
         return -ENOMEM;
     }
     /* slot->task is self-assigned by app_task_entry on its first instruction
@@ -3002,7 +3023,7 @@ static void heap_owner_inherit(heap_owner_t *dst)
     dst->counted      = false;
     app_slot_t *s = dst->slot;
     osal_critical_enter(&s->pool_mux);
-    if (duneos_app_owner_resolve(true, dst->gen, dst->pooled, s->active, s->gen,
+    if (duneos_app_owner_resolve(true, dst->gen, dst->pooled, s->life.active, s->gen,
                                  s->heap_handle != NULL) == DUNEOS_OWNER_LIVE) {
         __atomic_store_n(&s->threads, s->threads + 1, __ATOMIC_RELEASE);
         dst->counted = true;
@@ -3037,7 +3058,14 @@ static int pthread_create_impl(pthread_t *t, const pthread_attr_t *attr,
     duneos_thread_reg_add(&s_thr_reg, &o->reg, o->heap.slot, o->heap.gen);
     osal_critical_exit(&s_thr_mux);
 
+    /* The WiFi task runs at osal_max_priority() - 1: an app thread stays below it. */
+    duneos_thread_place_t place = attr ? duneos_thread_place(attr->schedparam.sched_priority,
+                                                             (int)osal_max_priority() - 2,
+                                                             (int)osal_core_count())
+                                       : (duneos_thread_place_t){ 0, -1 };
+    bool placed = (place.prio > 0 || place.core >= 0) && osal_thread_place_next(place.prio, place.core) == 0;
     int rc = pthread_create(t, attr, owned_thread_entry, o);
+    if (placed) osal_thread_place_clear();
     if (rc != 0) {
         thread_owner_free(o);
         if (rec) join_rec_free(rec);
@@ -3315,13 +3343,18 @@ void duneos_exit(int code)
 
 void duneos_supervisor_app_exited(int code)
 {
+    post_exit(code, DUNEOS_END_EXIT);
+}
+
+static void post_exit(int code, duneos_end_t end)
+{
     osal_task_t self = osal_task_current();
     app_slot_t  *slot = slot_by_task_unsafe(self);
     exit_msg_t msg = {
-        .task   = self,
-        .gen    = slot ? slot->gen : 0,
-        .code   = code,
-        .forced = duneos_exit_is_kernel_end(code, slot && slot->crashed),
+        .task = self,
+        .gen  = slot ? slot->gen : 0,
+        .code = code,
+        .end  = end,
     };
     osal_queue_send(s_exit_queue, &msg, OSAL_WAIT_FOREVER);
     /* Park here — the supervisor stops and deletes us (C20, C2; see the exit
@@ -3398,10 +3431,10 @@ int duneos_supervisor_list_slots(duneos_slot_info_t *out, int count)
     int n = 0;
     for (int pass = 0; pass < 2; pass++) {
         for (app_slot_t *s = SLOT_HEAD(); s && n < count; s = s->next) {
-            bool want = pass == 0 ? s->active : (!s->active && s->stopped);
+            bool want = pass == 0 ? s->life.active : (!s->life.active && s->life.stopped);
             if (!want) continue;
             const duneos_slot_src_t src = {
-                .name = s->name, .active = s->active,
+                .name = s->name, .active = s->life.active,
                 .restart_policy = s->restart_policy, .restart_count = s->restart_count,
             };
             n = duneos_slot_row_put(out, count, n, &src);
@@ -3437,7 +3470,7 @@ int duneos_supervisor_list_mem(duneos_proc_mem_t *out, int count)
     sv_lock();
     int n = 0;
     for (app_slot_t *s = SLOT_HEAD(); s && n < count; s = s->next) {
-        if (!s->active) continue;
+        if (!s->life.active) continue;
         slot_mem_fill(s, &out[n]);
         n++;
     }
@@ -3450,7 +3483,7 @@ int duneos_supervisor_next_pid(int after)
     int best = -1;
     sv_lock();
     for (const app_slot_t *s = SLOT_HEAD(); s; s = s->next) {
-        if (!s->active || s->pid <= after) continue;
+        if (!s->life.active || s->pid <= after) continue;
         if (best < 0 || s->pid < best) best = s->pid;
     }
     sv_unlock();
@@ -3463,7 +3496,7 @@ int duneos_supervisor_pid_info(int pid, duneos_proc_info_t *info, duneos_proc_me
     int rc = -ESRCH;
     sv_lock();
     for (app_slot_t *s = SLOT_HEAD(); s; s = s->next) {
-        if (!s->active || s->pid != pid) continue;
+        if (!s->life.active || s->pid != pid) continue;
         info->active         = true;
         info->restart_policy = s->restart_policy;
         info->restart_count  = s->restart_count;
@@ -3491,7 +3524,8 @@ int duneos_supervisor_chain(const char *child_path)
 /* ----- foreground children (SHELL-SPAWN-01, ADR 059) -------------------- */
 
 /* Pushes `len` bytes into a relay, blocking while it is full and its reader is
- * alive. Runs on the writing child's own task. */
+ * alive. Runs on the writing child's own task. A stop ends the wait when nothing was
+ * read for a slice: the next stage of a pipeline may never have started. */
 static void relay_put(duneos_stdout_relay_t *relay, osal_spinlock_t *mux, osal_sem_t wake,
                       osal_sem_t room, const volatile bool *dead, const char *data, size_t len,
                       duneos_stdio_order_t *order, duneos_stdio_stream_t stream)
@@ -3508,7 +3542,7 @@ static void relay_put(duneos_stdout_relay_t *relay, osal_spinlock_t *mux, osal_s
             osal_sem_give(wake);
         } else if (n == -EAGAIN) {
             osal_sem_give(wake);
-            osal_sem_take(room, 100);
+            if (duneos_sem_take_stop(room, 100) == -EINTR) break;     /* the write's end is a safe point */
         } else {
             break;
         }
@@ -3857,6 +3891,7 @@ static int child_spawn_impl(const char *path, int *pid, int upstream, int pipe_o
         x->plan_in = &job->plan;
     } else {
         rename(DUNEOS_EXEC_ARGS_PATH, args);
+        x->args_pid = new_pid;
     }
 
     if (rc == 0) rc = s_loader_ops.bind_stdout ? s_loader_ops.bind_stdout() : 0;
@@ -3910,7 +3945,8 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
 
     for (;;) {
         /* A wait that may block is where the owner's terminal is looked at (ADR 087): a
-         * Ctrl-C has stopped the foreground by now and this wait reports it, once. */
+         * Ctrl-C has stopped the foreground by now and this wait reports it, once. Before the
+         * child is looked up: a shell with none asks with pid 0 and gets -ECHILD at once. */
         if (timeout_ms != 0 && duneos_tty_owner_wait(duneos_console_tty()) == -EINTR) return -EINTR;
         sv_lock();
         duneos_child_t *c = duneos_child_of(&s_children, self, pid);
@@ -3929,12 +3965,7 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
             int rc = duneos_child_take(&s_children, self, pid, &cd, &ext);
             sv_unlock();
             if (rc != 0) return rc;
-            char args[sizeof(DUNEOS_EXEC_ARGS_PATH) + 12];
-            duneos_child_args_name(pid, args, sizeof(args));
-            /* The block first: the end of the unlink's section is a safe point, and a stop
-             * there would leave a block nobody owns. */
             child_ext_free(ext);
-            unlink(args);
             if (code) *code = cd;
             return 0;
         }
@@ -3942,8 +3973,8 @@ int duneos_child_wait_err(int pid, int *code, duneos_shell_sink_fn sink, void *c
         uint32_t wait = OSAL_WAIT_FOREVER;
         if (timeout_ms != OSAL_WAIT_FOREVER) {
             uint32_t elapsed = osal_uptime_ms() - t0;
-            if (elapsed >= timeout_ms) return -ETIMEDOUT;
-            wait = timeout_ms - elapsed;
+            if (elapsed > timeout_ms || timeout_ms == 0) return -ETIMEDOUT;
+            wait = elapsed < timeout_ms ? timeout_ms - elapsed : 1u;     /* both ends are truncated */
         }
         if (duneos_tty_caller_owns(duneos_console_tty()) && wait > DUNEOS_TTY_SLICE_MS)
             wait = DUNEOS_TTY_SLICE_MS;
@@ -4264,7 +4295,7 @@ int duneos_supervisor_stop_by_name(const char *name)
     /* A foreground child is not a service: it leaves no stopped record, and its
      * parent sees 143. */
     if (!duneos_child_mark_stop_slot(&s_children, slot, slot->gen, DUNEOS_CHILD_EXIT_TERM))
-        slot->stopped = true;
+        slot->life.stopped = true;
     osal_task_t target = slot_request_stop(slot, SIGTERM);
     sv_unlock();
 
@@ -4280,7 +4311,7 @@ int duneos_supervisor_signal_pid(int pid, int sig)
     sv_lock();
     app_slot_t *slot = NULL;
     for (app_slot_t *s = SLOT_HEAD(); s && !slot; s = s->next)
-        if (s->active && s->pid == pid) slot = s;
+        if (s->life.active && s->pid == pid) slot = s;
     if (!slot) {
         sv_unlock();
         return -ESRCH;
@@ -4317,7 +4348,7 @@ int duneos_supervisor_start_by_name(const char *name)
     }
     app_slot_t *rec = NULL;
     for (app_slot_t *s = SLOT_HEAD(); s && !rec; s = s->next)
-        if (!s->active && s->stopped && strcmp(s->name, name) == 0) rec = s;
+        if (!s->life.active && s->life.stopped && strcmp(s->name, name) == 0) rec = s;
     if (!rec) {
         sv_unlock();
         return -ENOENT;
@@ -4327,20 +4358,23 @@ int duneos_supervisor_start_by_name(const char *name)
     strlcpy(path,  rec->restart_path, sizeof(path));
     strlcpy(rname, rec->name,         sizeof(rname));
     duneos_restart_policy_t policy = rec->restart_policy;
-    rec->stopped = false;
+    rec->life.stopped = false;
     sv_unlock();
 
     int err = duneos_supervisor_launch_policy(path, policy);
-    if (err == 0) return 0;
+    if (err == 0) {
+        klog_i(TAG, "'%s' started", rname);
+        return 0;
+    }
 
     /* Keep the record so a later start can retry, unless the launch that
      * failed or a concurrent one has since claimed the slot. */
     sv_lock();
-    if (!rec->active) {
+    if (!rec->life.active) {
         strlcpy(rec->name,         rname, sizeof(rec->name));
         strlcpy(rec->restart_path, path,  sizeof(rec->restart_path));
         rec->restart_policy = policy;
-        rec->stopped        = true;
+        rec->life.stopped   = true;
     }
     sv_unlock();
     /* launch_policy already returns -errno (ADR 001): propagate it. */
@@ -4498,7 +4532,7 @@ static inline __attribute__((always_inline))
 duneos_owner_state_t heap_owner_state(const heap_owner_t *o)
 {
     const app_slot_t *s = o->slot;
-    return duneos_app_owner_resolve(true, o->gen, o->pooled, s->active, s->gen,
+    return duneos_app_owner_resolve(true, o->gen, o->pooled, s->life.active, s->gen,
                                     s->heap_handle != NULL);
 }
 
@@ -4711,7 +4745,7 @@ bool duneos_supervisor_check_app_writable_ptr(const void *ptr, size_t len)
     if (len > 0 && pend < p)                      return false;  /* overflow */
 
     app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
-    if (!slot || !slot->active) {
+    if (!slot || !slot->life.active) {
         /* Non-app task — apply the permissive check only */
         return duneos_supervisor_check_user_ptr(ptr, len);
     }
@@ -4746,6 +4780,6 @@ bool duneos_supervisor_check_app_writable_ptr(const void *ptr, size_t len)
 void duneos_supervisor_wdt_reset(void)
 {
     app_slot_t *slot = slot_by_task_unsafe(osal_task_current());
-    if (slot && slot->active)
+    if (slot && slot->life.active)
         slot->wdt_last_kick_ms = osal_uptime_ms();
 }

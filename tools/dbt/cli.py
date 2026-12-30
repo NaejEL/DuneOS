@@ -757,7 +757,7 @@ def main(argv=None) -> None:
         help="Build only, do not flash")
     p_flash_kernel.add_argument(
         "--flash-only", dest="flash_only", action="store_true",
-        help="Flash only, skip rebuild")
+        help="Flash the image as it was built; never builds")
     p_flash_kernel.add_argument(
         "--monitor", action="store_true",
         help="Open serial monitor after flashing")
@@ -851,10 +851,12 @@ def main(argv=None) -> None:
     _add_board_selection(p_swait)
     p_swait.set_defaults(func=shell_cmds.cmd_wait)
 
-    p_sklog = shell_sub.add_parser("klog", help="Print the board's klog dump")
+    p_sklog = shell_sub.add_parser("klog", help="Print the board's kernel log (its `dmesg`)")
     p_sklog.add_argument("--this-boot", action="store_true",
-                         help="Only the lines after the last 'ring kept from "
-                              "previous boot' marker")
+                         help="Leave out the previous boot's lines, which an older "
+                              "image prints first")
+    p_sklog.add_argument("--previous", action="store_true",
+                         help="The log of the boot before this one, when the board kept it")
     p_sklog.add_argument("--out", metavar="FILE",
                          help="Write the text to FILE instead of stdout")
     p_sklog.add_argument("--timeout", type=float, default=shell_cmds.DEFAULT_TIMEOUT_S)

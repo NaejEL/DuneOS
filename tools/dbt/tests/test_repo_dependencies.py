@@ -15,6 +15,9 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 MAX_TRACKED_BYTES = 256 * 1024
+# FatFs's tables of every code page, in its author's one file: an unmodified copy of an upstream with
+# no repository (third_party/fatfs/README.md), so it is neither cut down nor a submodule.
+LARGE_FILES = {"third_party/fatfs/ffunicode.c": 2 * 1024 * 1024}
 
 # The four pre-PR gates, as CONTRIBUTING.md spells them.
 PRE_PR_COMMANDS = (
@@ -23,12 +26,6 @@ PRE_PR_COMMANDS = (
     "python -m pytest -q",
     "dbt.py qemu --board esp32s3-qemu",
 )
-
-# A generated index tree, not authored content — excluded for the same reason
-# the size bound already excludes submodule contents. This is not an allowlist:
-# do not add file names to it.
-GENERATED_TREE = ".knowledge/"
-
 
 
 def git(*args):
@@ -142,13 +139,18 @@ def test_readme_states_the_linking_position(blob):
 # --- Criterion 4 ---------------------------------------------------------
 
 
-def test_lock_files_are_no_longer_ignored():
-    # --no-index, or the tracked dependencies.lock masks the live rule.
-    proc = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "check-ignore", "--no-index", "-q",
-         "--", "dependencies.lock"],
-        capture_output=True)
-    assert proc.returncode != 0, "dependencies.lock is still matched by a .gitignore rule"
+def ignored(path):
+    # --no-index, or a tracked file masks the rule that matches it.
+    return subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "check-ignore", "--no-index", "-q", "--", path],
+        capture_output=True).returncode == 0
+
+
+def test_only_the_lock_a_build_rewrites_is_ignored(index):
+    assert "dependencies.lock" not in index and ignored("dependencies.lock")
+    # `dbt companion build` reads this one.
+    companion = "firmware/esp_hosted_slave_c6/dependencies.lock"
+    assert companion in index and not ignored(companion)
 
 
 # --- Criterion 6 ---------------------------------------------------------
@@ -228,7 +230,7 @@ def test_index_is_lf_only(index, blob):
 # --- Criterion 12 --------------------------------------------------------
 
 
-def test_root_gitattributes_defers_to_the_generated_index(blob):
+def test_root_gitattributes_defers_to_the_knowledge_base(blob):
     def patterns(text):
         return [line.split()[0] for line in text.splitlines()
                 if line.strip() and not line.lstrip().startswith("#")]
@@ -248,9 +250,7 @@ def test_root_gitattributes_defers_to_the_generated_index(blob):
 
 def test_no_tracked_file_exceeds_the_size_bound(index):
     # Gitlinks (mode 160000) are submodule commits; their contents are not here.
-    blobs = {path: sha for path, (mode, sha) in index.items()
-             if mode != "160000"
-             and not path.startswith(GENERATED_TREE)}
+    blobs = {path: sha for path, (mode, sha) in index.items() if mode != "160000"}
 
     query = "".join(f"{sha}\n" for sha in blobs.values())
     proc = subprocess.run(
@@ -258,7 +258,9 @@ def test_no_tracked_file_exceeds_the_size_bound(index):
         input=query.encode(), capture_output=True, check=True)
     sizes = dict(zip(blobs, (int(n) for n in proc.stdout.split())))
 
-    oversized = {path: size for path, size in sizes.items() if size > MAX_TRACKED_BYTES}
+    assert set(LARGE_FILES) <= set(sizes)
+    oversized = {path: size for path, size in sizes.items()
+                 if size > LARGE_FILES.get(path, MAX_TRACKED_BYTES)}
     assert not oversized, (
         "tracked files above %d bytes: %s" % (
             MAX_TRACKED_BYTES,
@@ -299,7 +301,6 @@ def test_the_pre_pr_gate_list_lives_in_exactly_one_file(index, blob):
     """
     markdown = sorted(path for path in index
                       if path.endswith(".md")
-                      and not path.startswith(GENERATED_TREE)
                       and not path.startswith("specs/"))
     restating = [path for path in markdown
                  if path != "CONTRIBUTING.md"

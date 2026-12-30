@@ -201,7 +201,12 @@ static duneos_exec_pool_t s_exec_extents;
 #define EXEC_WORD_ONLY 1
 
 #define EXEC_GUARD_BYTES    512u
+#ifndef CONFIG_SPIRAM
 #define EXEC_OVERFLOW_MAX   12544u
+#else
+/* This chip cannot run code from PSRAM, but the apps' data went there and left the room here. */
+#define EXEC_OVERFLOW_MAX   65536u
+#endif
 #define EXEC_READ_CHUNK     256u
 
 static bool   s_exec_pool_dram = false;   /* the pool is 8-bit D/IRAM, not IRAM-only */
@@ -1473,7 +1478,7 @@ static esp_err_t extract_manifest(const duneos_elf_io_t    *io,
 
         cJSON_Delete(root);
 
-        klog_i(TAG, "manifest: '%s' v%s arch='%s' (ABI>=%lu perms=0x%lx"
+        klog_launch(TAG, "manifest: '%s' v%s arch='%s' (ABI>=%lu perms=0x%lx"
                " stack=%lu heap=%lu wdt=%lu ms)",
                out->name, out->version, out->arch,
                (unsigned long)out->required_abi_version,
@@ -2149,7 +2154,7 @@ static void load_log_placement(const duneos_app_t *app, uint64_t t_start)
     size_t bytes = app->data_pool_size;
     const void *at = app->data_pool;
 #endif
-    klog_i(TAG, "exec: '%s' %zu B at 0x%08lx (" EXEC_PLACEMENT ") load %lu us",
+    klog_launch(TAG, "exec: '%s' %zu B at 0x%08lx (" EXEC_PLACEMENT ") load %lu us",
            app->manifest.name, bytes, (unsigned long)(uintptr_t)at,
            (unsigned long)(duneos_hal_monotonic_us() - t_start));
 }
@@ -2360,34 +2365,6 @@ esp_err_t duneos_loader_scan(duneos_app_info_t *list, int max, int *found)
 
     klog_i(TAG, "scan: %d app(s) found", *found);
     return (*found > 0) ? ESP_OK : ESP_ERR_NOT_FOUND;
-}
-
-const duneos_app_info_t *duneos_loader_select(const duneos_app_info_t *list,
-                                               int count)
-{
-    if (!list || count == 0) return NULL;
-
-    /* Read /sd/autoboot — contains just the app name, no extension */
-    FILE *f = loader_fopen(DUNEOS_AUTOBOOT_FILE, "r");
-    if (f) {
-        char name[DUNEOS_APP_NAME_MAX] = {0};
-        if (fgets(name, sizeof(name), f)) {
-            /* Strip trailing newline */
-            name[strcspn(name, "\r\n")] = '\0';
-            loader_fclose(f, DUNEOS_AUTOBOOT_FILE);
-            for (int i = 0; i < count; i++) {
-                if (strcmp(list[i].meta.name, name) == 0) {
-                    klog_i(TAG, "autoboot: '%s'", name);
-                    return &list[i];
-                }
-            }
-            klog_w(TAG, "autoboot '%s' not found — using first app", name);
-        } else {
-            loader_fclose(f, DUNEOS_AUTOBOOT_FILE);
-        }
-    }
-
-    return &list[0];
 }
 
 const duneos_app_manifest_t *duneos_loader_get_manifest(const duneos_app_t *app)

@@ -96,7 +96,7 @@ typedef struct {
 /*
  * Records an exit that leads to a restart against the breaker (SUP-03).
  * It counts when `code` is non-zero, or when it is 0, not requested by the
- * user (`user_restart`: `restart <name>`), and the instance ran less than
+ * user (`user_restart`: `service <name> restart`), and the instance ran less than
  * `clean_min_uptime_ms`: a loop, not a person typing `exit`. A counted exit
  * opens a new window when none is open or the last one is older than
  * `window_ms`; an exit that does not count leaves `w` untouched. Trips once
@@ -111,10 +111,26 @@ duneos_breaker_verdict_t duneos_supervisor_breaker_record(duneos_breaker_window_
                                                           uint32_t window_ms);
 
 /*
+ * How an app ended. The kernel decides from this, never from the exit status: the status of
+ * an end by the kernel is 128 + the signal Linux would name, a number an app can also pass
+ * to exit().
+ */
+typedef enum {
+    DUNEOS_END_EXIT,      /* its own exit, whatever the number */
+    DUNEOS_END_STOP,      /* a stop it did not obey in time */
+    DUNEOS_END_WDT,       /* the app watchdog: 137, SIGKILL */
+    DUNEOS_END_STACK,     /* a stack overflow: 139, SIGSEGV */
+    DUNEOS_END_FAULT,     /* a CPU exception: 139, or 132, 134, 136 by its cause */
+} duneos_end_t;
+
+/* The kernel ended it for a fault of its own, not on request. */
+static inline bool duneos_end_is_fault(duneos_end_t end) { return end >= DUNEOS_END_WDT; }
+
+/*
  * How the supervisor logs an exit (SHELL-SPAWN-01). A foreground child (the
  * shell's command) that ends on its own, with whatever code, or by a requested
- * stop is routine: debug level. The kernel's own kill codes (125 WDT, 126 stack
- * overflow, 127 CPU exception) are errors for it as for every service, and so
+ * stop is routine: debug level. An end by the kernel for a fault (WDT, stack
+ * overflow, CPU exception) is an error for it as for every service, and so
  * is every exit of a slot that is not a foreground child, except a clean exit
  * (code 0) that is not followed by a restart or a tripped breaker: a one-shot
  * service finishing its job is information, not a fault.
@@ -127,15 +143,13 @@ typedef enum {
 } duneos_exit_log_t;
 
 /*
- * `kernel_ended` is the supervisor's own verdict that it killed the task (WDT,
- * stack overflow, CPU exception). A foreground child that calls exit() with 125,
- * 126 or 127 on its own is relaying a status, as `sh` does when the last command
- * of a line it was handed is not found: the operator already read that on the
- * terminal, so the log line is a warning, not a fault of the child.
+ * A foreground child that calls exit() with 126 or 127 is relaying a status, as `sh`
+ * does when the last command of a line it was handed is not found: the operator already
+ * read that on the terminal, so the log line is a warning, not a fault of the child.
  */
 duneos_exit_log_t duneos_supervisor_exit_log_level(bool foreground_child, int code,
                                                    bool followed_by_restart,
-                                                   bool kernel_ended);
+                                                   duneos_end_t end);
 
 /*
  * An app that is stopped at a safe point leaves from inside a wrapper, so it
@@ -207,12 +221,11 @@ duneos_force_verdict_t duneos_supervisor_force_verdict(bool in_section,
 bool duneos_supervisor_stop_force_allowed(bool in_io_section, uint32_t pending_ms);
 
 /*
- * Which forced exits wait for the end of a section: a stop (code 0, whichever
- * way it was requested) and the app watchdog (125). A stack overflow (126) or a
- * CPU exception (127) leaves a task that cannot finish its section and is
- * killed, with a log line that says it died inside the kernel.
+ * Which ends by the kernel wait for the end of a section: a stop and the app watchdog.
+ * A stack overflow or a CPU exception leaves a task that cannot finish its section and
+ * is killed, with a log line that says it died inside the kernel.
  */
-bool duneos_supervisor_force_is_gated(int code);
+bool duneos_supervisor_force_is_gated(duneos_end_t end);
 
 /*
  * The forced stop's state across the timer's decision and the delete, read and
@@ -240,7 +253,7 @@ duneos_force_tick_t duneos_stop_state_tick(duneos_stop_state_t *st, uint32_t now
 /* The post of a tick's POST: a refused one (a full queue) is retried at the next tick. */
 void duneos_stop_state_posted(duneos_stop_state_t *st, bool ok);
 
-/* The app watchdog's post of its code 125: a refused one (a full queue) takes the slot
+/* The app watchdog's post: a refused one (a full queue) takes the slot
  * out of `crashed` again, so the next tick fires the watchdog once more. */
 void duneos_wdt_posted(bool *crashed, bool ok);
 
@@ -270,10 +283,6 @@ bool duneos_stop_state_leave(duneos_stop_state_t *st, uint32_t now_ms);
 duneos_force_verdict_t duneos_supervisor_wdt_verdict(bool fires, bool in_section,
                                                      uint32_t since_ms);
 void duneos_stop_state_progress(duneos_stop_state_t *st, uint32_t now_ms);
-
-/* Crash (127), stack overflow (126) and app WDT (125) never wait for a safe
- * point: the task cannot be trusted to reach one. */
-bool duneos_supervisor_exit_is_immediate(int code);
 
 /* The code a stop carries: 130 for Ctrl-C (duneos_child_stop), else 143. */
 int duneos_supervisor_stop_code(bool ctrl_c);

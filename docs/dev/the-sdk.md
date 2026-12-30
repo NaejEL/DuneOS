@@ -64,7 +64,7 @@ today is measured in [POSIX conformance](posix-conformance.md).
 | `libdune_thread` | `<pthread.h>`, `<semaphore.h>` | `pthread_*` (create/join/exit/self, mutexes), POSIX `sem_*` |
 | `libdune_pthread`, `libdune_key` | `<pthread.h>` | thread, mutex, cond and rwlock attributes, cancellation (refused), thread-specific data |
 | `libdune_time` | `<time.h>`, `<unistd.h>` | `clock_gettime`/`gettimeofday`, `usleep`/`sleep`/`nanosleep` |
-| `libdune_termios` | `<termios.h>` | `tcgetattr`/`tcsetattr`, `cfgetispeed`/`cfgetospeed`/`cfsetispeed`/`cfsetospeed`/`cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`, over the `TCGETS` ioctls of `/dev/uart*` and `/dev/ttyGS0` |
+| `libdune_termios` | `<termios.h>` | `tcgetattr`/`tcsetattr`, `cfgetispeed`/`cfgetospeed`/`cfsetispeed`/`cfsetospeed`/`cfsetspeed`, `cfmakeraw`, `tcflush`, `tcdrain`, over the `TCGETS` ioctls of `/dev/ttyS*` and `/dev/ttyGS0` |
 | `libdune_sys` | `<duneos/libdune.h>` | `duneos_exit`, IPC, supervisor, loader, VFS queries, config/data paths |
 
 ### Files and the VFS (`libdune_fs`)
@@ -243,9 +243,10 @@ while the caller runs, not only while it waits. Attribute flags other than 0 are
 `waitpid(pid, &status, options)` takes a child's pid or -1, and options 0 or
 `WNOHANG` (0 back while the child still runs); the status is delivered once,
 then `ECHILD`. `status` is the `<sys/wait.h>` word: an app's own exit code,
-`exit(127)` included, is `WIFEXITED`; a stop (Ctrl-C, `kill`, `stop`), a fault, a
-stack overflow or the app watchdog is `WIFSIGNALED` (`SIGINT`, `SIGTERM`,
-`SIGKILL` or `SIGSEGV`). A child that is never waited for holds one of the
+`exit(139)` included, is `WIFEXITED`; a stop (Ctrl-C, `kill`, `service NAME stop`), a fault, a
+stack overflow or the app watchdog is `WIFSIGNALED`: `SIGINT`,
+`SIGTERM` or `SIGKILL` for a stop, `SIGKILL` for the watchdog, `SIGSEGV`, `SIGILL`, `SIGFPE` or `SIGABRT` for a
+fault. In the shell, `$?` is 128 plus that number. A child that is never waited for holds one of the
 eight child records until its parent ends, and a child whose parent ends is
 stopped.
 
@@ -368,10 +369,10 @@ code apply ([ADR 019](https://github.com/NaejEL/DuneOS/blob/main/docs/adr/019-li
   is ignored, a message is at most 4096 bytes, only modes 0-3 and 8 bits per
   word exist.
 - **Serial** (`<termios.h>`, permission `UART`). `tcgetattr`/`tcsetattr` on
-  `/dev/uart<N>` change the live line: rate, 5 to 8 data bits, parity, one or
+  `/dev/ttyS<N>` change the live line: rate, 5 to 8 data bits, parity, one or
   two stop bits. Use `cfsetspeed(&t, B115200)`, or `BOTHER` with `c_ospeed` for
   a rate such as 256000. The board's `default_baud` is the rate at boot, and a
-  rate you set lasts until reboot (a port that is also the console, the T-Embed's `/dev/uart0`, takes the console text with it). `VMIN`/`VTIME` are stored but a `read()`
+  rate you set lasts until reboot (a port that is also the console, the T-Embed's `/dev/ttyS0`, takes the console text with it). `VMIN`/`VTIME` are stored but a `read()`
   still returns within 100 ms, with no bytes when the line is idle.
   `/dev/ttyGS0` accepts the same calls and keeps the values, with no effect on
   the wire.

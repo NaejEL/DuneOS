@@ -85,38 +85,6 @@ static inline uint8_t sdctl_csd_wp_flags_native(uint32_t response0)
                      ((response0 & 0x80000000u) ? SDCTL_HEALTH_WP_GROUP : 0));
 }
 
-/* ESP-IDF's sdmmc_write_sectors_dma sends CMD13 twice after a write in SPI mode
- * and judges the write by the second answer only. A card that reports a refused
- * write on the first (WP violation) and a clean status on the second would get
- * the write acknowledged. This follows the pair so the first answer is carried
- * into the second. */
-typedef struct sdctl_wstat {
-    uint16_t held;     /* R2 bits seen on the first CMD13 after a write */
-    uint8_t  phase;    /* 0 none, 1 expecting the first, 2 the second   */
-} sdctl_wstat_t;
-
-static inline void sdctl_wstat_wrote(sdctl_wstat_t *s) { s->phase = 1; s->held = 0; }
-static inline void sdctl_wstat_other(sdctl_wstat_t *s) { s->phase = 0; s->held = 0; }
-
-/* A CMD13 answered with *response0 (SPI layout, R2 in the low 16 bits). Returns
- * the R2 bits that condemn the write the command follows, 0 when it follows none
- * or is clean; on the second status it ORs the first one into *response0. */
-static inline uint16_t sdctl_wstat_status(sdctl_wstat_t *s, uint32_t *response0)
-{
-    uint16_t r = (uint16_t)(*response0 & 0xffffu);
-    if (s->phase == 1) {
-        s->held = r;
-        s->phase = 2;
-        return r;
-    }
-    if (s->phase == 2) {
-        s->phase = 0;
-        if (s->held) *response0 |= s->held;
-        return (uint16_t)(r | s->held);
-    }
-    return 0;
-}
-
 /* The SPI-mode R2 status a card answers to CMD13 after a write: the R1 byte in
  * bits 0-7 and the second status byte in bits 8-15. Names every set bit. */
 static inline const char *sdctl_r2_text(uint16_t r2, char *buf, unsigned cap)

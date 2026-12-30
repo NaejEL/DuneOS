@@ -18,6 +18,7 @@
 #include "lwip/priv/sockets_priv.h"
 #include "duneos/abi.h"
 #include "duneos/driver_init.h"
+#include "duneos/lwip_window.h"
 #include "duneos/net_stack.h"
 #include "duneos/net.h"
 #include "duneos/netdev.h"
@@ -133,6 +134,8 @@ struct lwip_sock *lwip_socket_dbg_get_socket(int fd)
 
 int lwip_close(int h) { (void)h; return 0; }
 
+void duneos_window_new(struct netconn *conn)  { (void)conn; }
+
 #define UNUSED_FAIL(...) do { errno = ENOSYS; return -1; } while (0)
 
 int lwip_accept(int h, struct sockaddr *a, socklen_t *l) { (void)h; (void)a; (void)l; UNUSED_FAIL(); }
@@ -181,7 +184,7 @@ static void test_sockets_work_on_an_ethernet_only_board(void)
     CHECK_INT(s_dev_registered, 1);
     CHECK(duneos_net_stack_up());
 
-    CHECK_INT(eth_netif_attach(), 0);
+    CHECK_INT(eth_netif_attach(), -EEXIST);
     CHECK(netdev_find("eth0") >= 0);
 
     int fd = duneos_sock_socket(AF_INET, SOCK_STREAM, 0);

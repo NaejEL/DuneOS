@@ -196,8 +196,8 @@ def test_poll_stop_script_kills_inside_a_timed_window_then_the_untimed_wait(tmp_
     shape = [(s["kind"], s.get("command") or s.get("seconds")) for s in steps]
     assert shape == [
         ("wait_prompt", None), ("run", "poll_smoke > /dev/null 2>&1 &"), ("sleep", 7),
-        ("run", "stop poll_smoke"), ("klog", None), ("reboot", None),
-        ("run", "poll_smoke > /dev/null 2>&1 &"), ("sleep", 18), ("run", "stop poll_smoke"),
+        ("run", "service poll_smoke stop"), ("klog", None), ("reboot", None),
+        ("run", "poll_smoke > /dev/null 2>&1 &"), ("sleep", 18), ("run", "service poll_smoke stop"),
         ("klog", None)]
     klogs = [s for s in steps if s["kind"] == "klog"]
     safe = "'poll_smoke' stopped at a safe point after ([0-9]|[1-9][0-9]|1[0-4][0-9]) ms"
@@ -252,7 +252,7 @@ def test_every_app_mutex_entry_point_records_what_it_makes():
     sup = _blob("kernel/duneos_kernel/src/supervisor.c")
     assert sup.index("= threads_reap(slot, slot_gen, name);") < sup.index(
         "lazy_sync_reap(slot, slot_gen, name, threads_stopped +") < sup.index("s_loader_ops.unload(app);")
-    assert "(msg.forced || crashed)" in sup
+    assert "(forced || crashed)" in sup
 
 
 # --- D4: board-script patterns ----------------------------------------------

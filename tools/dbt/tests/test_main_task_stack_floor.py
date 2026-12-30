@@ -23,9 +23,12 @@ FLOOR_FREE_BYTES = 844       # LEG-05 / LEG-41 worst measured free margin
 WORST_PEAK = {
     "m5stack-cardputer": 4532,
     "lilygo-t-embed-cc1101": 4600,
-    "guition-jc4880p443c": 3816,
+    # With `optimize: size`, three boots of 2026-12-27: 4376 each (3860 without).
+    "guition-jc4880p443c": 4376,
     # M5CORE-01 board run of 2026-12-20, three boots (flash, reboot, reboot): 4288/4176/4224 of 5632.
     "m5stack-core": 4288,
+    # Board runs of 2026-12-26, two boots: 4292/4308 of 5632. With `optimize: size`, 2026-12-27: 4620/4604.
+    "lilygo-t-watch-2020-v1": 4620,
     # The emulator, not hardware: `dbt qemu` shell session of 2026-12-25 (BootStackPeak, one boot).
     "esp32s3-qemu": 4496,
     "esp32s3-qemu-psram": 4556,

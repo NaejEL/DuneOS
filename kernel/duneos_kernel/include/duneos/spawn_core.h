@@ -16,26 +16,20 @@
 
 /* ----- the status word waitpid reports ------------------------------------ */
 
-/* The signal a kernel's end of an app stands for: 130 SIGINT, 143 SIGTERM, 137
- * SIGKILL, 125 (the app watchdog) SIGKILL, 126 (stack overflow) and 127 (CPU
- * exception) SIGSEGV. Any other value SIGKILL. */
+/* The signal in the status of an app the kernel ended, 128 + the signal. SIGKILL for a
+ * value that is none. */
 int duneos_exit_signal(int code);
 
 /* The status in the encoding of PicoLibc's <sys/wait.h>: an app's own exit
  * code is (code & 0xff) << 8 (WIFEXITED, WEXITSTATUS), a kernel's end carries
  * the signal in the low bits (WIFSIGNALED, WTERMSIG). The call decides from
- * `forced`, never from the value: exit(127) is not a crash. */
+ * `forced`, never from the value: exit(139) is not a crash. */
 int duneos_wait_status(int code, bool forced);
 
-/* The errno of staging a child's args file in /tmp: a full /tmp (16 files) or
+/* The errno of staging a child's args file in /tmp: a full /tmp or
  * fd table is a limit that lifts when something ends, which posix_spawn says
  * EAGAIN, never ENOSPC. */
 int duneos_spawn_stage_errno(int rc);
-
-/* The exit an app posts after its own CPU exception (slot marked crashed, code
- * 127) is the kernel's end, not the app's: a status reports it as SIGSEGV. An
- * app that merely calls exit(127) is not. */
-bool duneos_exit_is_kernel_end(int code, bool crashed);
 
 /* ----- the argument block ------------------------------------------------- */
 

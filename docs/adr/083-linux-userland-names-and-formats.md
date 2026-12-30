@@ -1,6 +1,6 @@
 # ADR 083 — Userland follows Linux: command, daemon and configuration names and formats
 
-Status: Proposed 2026-12-22. Extends [ADR 019](019-linux-device-interface-semantics.md) from `/dev` to the rest of userland; consistent with [ADR 079](079-network-interfaces-netdev-layer.md) (policy in userspace daemons).
+Status: Proposed 2026-12-22, applied since 2026-12-23 (the addenda below). Extends [ADR 019](019-linux-device-interface-semantics.md) from `/dev` to the rest of userland; consistent with [ADR 079](079-network-interfaces-netdev-layer.md) (policy in userspace daemons).
 
 ## Context
 
@@ -52,7 +52,11 @@ A command takes a Linux name only when someone who knows the Linux tool succeeds
 | `companion` | `fwupdmgr` | `fwupdmgr` talks to the fwupd service and its online catalogue for every device of the PC. `companion` updates only the board's second chip, from a file already on the device, and is named after `/dev/companion<N>`. |
 | `power` | `systemctl suspend`, `rtcwake`, `systemd-inhibit` | `systemctl` and `systemd-inhibit` belong to systemd, which is not here. `rtcwake` always takes a wake time and comes back to the running system, where a sleep here is ended by a key and by a restart. `power` is named after `/dev/power` ([ADR 067](067-wake-locks-and-deep-sleep.md)). |
 
-`klog` (Linux: `dmesg`) is the next rename.
+`klog` is now `dmesg`, with no alias. It prints util-linux's lines (`[   12.340000] duneos/vfs: SD ejected`) and takes `-l`, `-r`, `-t`, `-w` and `-x`. `-c`, `-C`, `-n` and `-T` are refused: the ring cannot be cleared, there is no console level, and no line has a calendar date. It shows this boot only; the previous one's lines are in `/sys/fs/pstore/console-ramoops-0`, which cannot be deleted.
+
+`sd` is gone, with no alias: `lsblk` (`-b`, `-f`, `-n`, `-o`) lists the flash partitions and the card from `/sys/block`, and `/proc/mounts`, `df` and `mount` name their devices (`/dev/mtdblock3`, `/dev/mmcblk0p1`). These are names only, no app opens a disk ([055](055-sd-card-administration.md)).
+
+`services`, `start`, `stop` and `restart` are now `service NAME start|stop|restart|status` and `service --status-all`, the front end of sysvinit, not `systemctl` (there is no systemd here), with no alias. `start` also starts a service of `init.yaml` that has not run or has ended; the statuses are the LSB's (`status` gives 3 for a stopped service). A service is any running app, not only those of `init.yaml`.
 
 ## Addendum 2026-12-23: the daemons
 
@@ -105,6 +109,8 @@ Every image carries `/etc/os-release` (`NAME`, `ID=duneos`, `VERSION_ID`, `PRETT
 | `/dev/logic0` | Linux has no standard node for a logic analyser; the closest is a debug file of one driver. |
 | `/dev/raw80211` | Linux uses a monitor interface and an `AF_PACKET` socket, which the IP stack here does not have. |
 | `/dev/companion<N>` | Programs a second chip on the board; Linux has one private driver for each such chip (ADR 076). |
+| `iconcache` | Draws the SVG icons of every app into picture files, in the theme's colours and each size the screen uses. `gtk-update-icon-cache` draws nothing: it writes one index of the pictures a theme already has. `rsvg-convert` draws one file it is given. |
+| `execbench` | Times this system's two places for app code, internal RAM and PSRAM. A measuring tool of the full images, with no counterpart. |
 | `usbmode` | Chooses what the USB plug is at the next start; Linux has no command for it. |
 | `reboot download` | The only software way into the flashing mode on a native-USB board. |
 | `KEY_*` values | A key event carries the character itself (`KEY_ENTER` is 13); Linux sends a key number and needs a keyboard layout. Moving to key numbers changes every keyboard app and driver. |

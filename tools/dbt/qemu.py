@@ -210,11 +210,11 @@ BOOT_BANNER = r"rst:0x[0-9a-fA-F]+"
 # the way the assertions are.
 def _progress_markers(app: str, entry_marker: str) -> tuple[tuple[str, str], ...]:
     return _COMMON_PROGRESS_MARKERS + (
-        # Written by the payload to /dev/uart0 as its first instruction, so it
+        # Written by the payload to /dev/ttyS0 as its first instruction, so it
         # does not depend on where a supervisor-launched app's fd 1 points.
         # Seen without the stdout markers = the app ran and its stdout goes
         # nowhere.
-        (f"{app} app_main entered (via /dev/uart0)", entry_marker),
+        (f"{app} app_main entered (via /dev/ttyS0)", entry_marker),
     )
 
 
@@ -222,7 +222,7 @@ _COMMON_PROGRESS_MARKERS: tuple[tuple[str, str], ...] = (
     ("ROM bootloader ran",            r"ESP-ROM:esp32"),
     ("2nd stage bootloader ran",      r"boot: ESP-IDF"),
     ("app image loaded from flash",   r"boot: Loaded app from partition"),
-    ("IDF early-log path alive",      r"heap_init: Initializing"),
+    ("early-log path alive",          r"heap_init: "),
     ("IDF stdout-log path alive",     r"main_task: Started on CPU"),
     ("app_main entered (IDF)",      r"main_task: Calling app_main\(\)"),
     # Matches the ESP_LOG form, not klog's own "[E][tag] " prefix: klog_write()

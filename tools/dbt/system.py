@@ -278,7 +278,7 @@ def recovery_path_error(profile: dict, board_cfg: dict | None = None) -> str | N
 SYSTEM_SHELLS = ("usb_shell", "uart_shell", "jtag_shell", "telnetd")
 
 
-PROCESS_TOOLS = ("ps", "kill", "stop", "services")
+PROCESS_TOOLS = ("ps", "kill", "service")
 
 
 def process_tools_error(profile: dict) -> str | None:

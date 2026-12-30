@@ -1,0 +1,23 @@
+menu "DuneOS heap"
+
+    config DUNEOS_HEAP_DEBUG
+        bool "Look for writes outside a block and after free"
+        default n
+        help
+            Every block is 4 bytes larger, a write past its end is reported when it is freed, a write to free memory
+            when that memory is used again. For a build that looks for such a bug: each allocation takes longer.
+
+    # The names below are ESP-IDF's: its other components and its headers test them.
+    config HEAP_HAS_EXEC_HEAP
+        bool
+        default y if !ESP_SYSTEM_MEMPROT
+
+    config HEAP_PLACE_FUNCTION_INTO_FLASH
+        bool "The heap runs from flash (it always does)"
+        default y
+
+    config HEAP_USE_HOOKS
+        bool "Call esp_heap_trace_alloc_hook() after an allocation and esp_heap_trace_free_hook() after a free"
+        default n
+
+endmenu

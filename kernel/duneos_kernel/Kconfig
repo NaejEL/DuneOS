@@ -8,10 +8,10 @@ config DUNEOS_DRV_NULL
         (read returns infinite zeroes). Always safe to enable.
 
 config DUNEOS_DRV_UART
-    bool "UART0 serial device (/dev/uart0)"
+    bool "UART0 serial device (/dev/ttyS0)"
     default y
     help
-        Enable /dev/uart0 backed by the UART port defined in board_config.h.
+        Enable /dev/ttyS0 backed by the UART port defined in board_config.h.
         Installs the ESP-IDF UART driver and routes stdout through it.
 
 config DUNEOS_DRV_KLOG
@@ -191,6 +191,45 @@ config DUNEOS_DRV_INPUT_ENCODER
         On Xtensa ESP32-S3: uses hardware PCNT (ISR, zero CPU polling).
         On other architectures: GPIO polling fallback at 500 Hz.
 
+config DUNEOS_SPI_WORDS
+    bool "spidev messages of 16-bit words (RP2350)"
+    default n
+    depends on DUNEOS_DRV_SPI
+
+config DUNEOS_DRV_INPUT_BOOT_KEY
+    bool "The boot ROM's key as a button (RP2350)"
+    default n
+    depends on DUNEOS_DRV_INPUT
+    help
+        Set from `pin: boot` in board.yaml's `buttons:`. The key shares the flash's chip select:
+        it is looked at every 15 ms, both cores stopped for a few microseconds.
+
+config DUNEOS_DRV_TOUCH
+    bool "Touch screen"
+    default n
+    depends on DUNEOS_DRV_INPUT && DUNEOS_DRV_I2C
+    help
+        Set from `touch:` in board.yaml, with the driver of its controller. Emits
+        BTN_TOUCH, ABS_X and ABS_Y into /dev/input/event0.
+
+config DUNEOS_DRV_TOUCH_FT6236
+    bool "Touch controller — FocalTech FT6236 / FT6336"
+    default n
+    depends on DUNEOS_DRV_TOUCH
+
+config DUNEOS_DRV_TOUCH_CST3530
+    bool "Touch controller — Hynitron CST3530"
+    default n
+    depends on DUNEOS_DRV_TOUCH
+
+config DUNEOS_DRV_AXP202
+    bool "AXP202 power chip: the panel's supply and the power key"
+    default n
+    depends on DUNEOS_DRV_INPUT && DUNEOS_DRV_I2C
+    help
+        Set from `pmic:` in board.yaml. The driver writes LDO2 and the interrupt
+        registers, nothing else.
+
 config DUNEOS_ENCODER_TRACE
     bool "Encoder diagnostic — per-window raw count, detents, ring drops"
     default n
@@ -201,7 +240,7 @@ config DUNEOS_ENCODER_TRACE
         previous rest: the raw PCNT count delta, the detents the decode
         emitted, the events /dev/input/event0 dropped on a full ring, and the
         idle level and internal pull-up of both encoder pins. Read it with
-        `klog` over the shell. The PCNT callback only adds to a counter; the
+        `dmesg` over the shell. The PCNT callback only adds to a counter; the
         report runs in its own low-priority task. PCNT backend only: the GPIO
         fallback reports nothing.
 
@@ -274,22 +313,13 @@ config DUNEOS_DRV_ETH
     bool "Ethernet driver (/dev/eth0)"
     default n
     help
-        Platform-agnostic Ethernet driver. Requires a hal_eth.h + hal_phy.h
-        backend in the active arch:
-          RMII (plain ESP32): arch/xtensa_esp32/hal/hal_eth.c
-            reads DUNEOS_ETH_* pins from board_config.h.
-          SPI Ethernet (ESP32-S3 + W5500): separate arch implementation,
-            not yet available.
-        Exposes /dev/eth0 with ioctl ETH_GET_MAC and ETH_GET_LINK_STATUS.
-        Apps access the network via BSD socket exports (esp_netif + lwIP IDF).
-        Phase 27 migrates to vendored lwIP + duneos_netif_*.
+        The wired link as the interface `eth0`, over a duneos/hal_eth.h backend in the
+        active arch. The one there is: arch/xtensa_esp32/hal/hal_eth.c, the plain ESP32's
+        MAC over RMII, which reads DUNEOS_ETH_* from board_config.h. Set by bspgen.
 
-        Deprecated: /dev/eth0, ETH_GET_MAC, ETH_GET_LINK_STATUS and the
-        duneos_eth_get_info export have no Linux equivalent (ADR 083 section 4).
-        The supported faces are SIOCGIFHWADDR, IFF_RUNNING and
-        SIOCETHTOOL/ETHTOOL_GLINK. They stay for apps built against
-        <duneos/eth_ioctl.h> and for a board whose eth0 is not in the interface
-        registry yet, and go in the first release after it is.
+        /dev/eth0 is registered too. Deprecated: it, ETH_GET_MAC, ETH_GET_LINK_STATUS and
+        the duneos_eth_get_info export have no Linux equivalent (ADR 083 section 4). The
+        supported faces are SIOCGIFHWADDR, IFF_RUNNING and SIOCETHTOOL/ETHTOOL_GLINK.
 
 config DUNEOS_NET
     bool
@@ -316,36 +346,9 @@ config DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
     default n
     depends on DUNEOS_DRV_WIFI
     help
-        The radio is not on the chip: hal_wifi_hosted.c drives an ESP32-C6 over
-        an SDIO link through the esp_hosted host and esp_wifi_remote managed
-        components (platform/esp_idf/duneos_hosted). bspgen sets it from
-        `wifi.transport: esp_hosted_sdio` in board.yaml; the other `wifi`
-        symbols are emitted with it.
-
-# esp_hosted's manifest adds its USB-transport dependencies under
-# `if: $CONFIG{ESP_HOSTED_HOST_USB_*_MANIFEST}` rules. The component manager of ESP-IDF's
-# container image counts an option it cannot find in the Kconfig menus as missing and ends the
-# configure with "Missing required kconfig option after retry". The rules compare the option
-# with the number 1, which the same manager rejects against a bool ("Invalid boolean"), so the
-# options are ints, with a prompt (a symbol without one is not a menu entry); they stay 0.
-if DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO
-
-config ESP_HOSTED_HOST_USB_CDC_ACM_MANIFEST
-    int "esp_hosted USB CDC-ACM transport manifest (stays 0)"
-    default 0
-    range 0 0
-
-config ESP_HOSTED_HOST_USB_CHERRYUSB_MANIFEST
-    int "esp_hosted USB CherryUSB transport manifest (stays 0)"
-    default 0
-    range 0 0
-
-config ESP_HOSTED_HOST_USB_RNDIS_MANIFEST
-    int "esp_hosted USB RNDIS transport manifest (stays 0)"
-    default 0
-    range 0 0
-
-endif
+        The radio is not on the chip: src/drivers/net/hosted speaks to an
+        ESP32-C6 that runs Espressif's esp_hosted firmware, over an SDIO link.
+        bspgen sets it from `wifi.transport: esp_hosted_sdio` in board.yaml.
 
 config DUNEOS_DRV_COMPANION
     bool "Companion chip firmware (/dev/companion<N>)"
@@ -356,7 +359,7 @@ config DUNEOS_DRV_COMPANION
         recovery class) and the transport of an update (begin, write, end,
         activate). Opening needs DUNEOS_PERM_FIRMWARE. The decision to update
         lives in apps/system/bin/companion, not here. bspgen sets it from
-        `companions:`; the backend is hal_companion_hosted.c over the ESP-Hosted
+        `companions:`; the backend is hal_companion_hosted.c over the
         link of `wifi.transport: esp_hosted_sdio`.
 
 config DUNEOS_DRV_RAW80211
@@ -417,7 +420,7 @@ config DUNEOS_DRV_USB_MSC
     bool "USB Mass Storage device — expose SD card (/sd) to host"
     default n
     help
-        Enable USB MSC device using TinyUSB (espressif/esp_tinyusb).
+        Enable USB MSC device using TinyUSB (third_party/tinyusb).
         Exposes the SD card as a removable USB drive. The PC then owns the
         card's sectors and the board cannot use /sd meanwhile: prefer
         DUNEOS_DRV_USB_MTP. Exclusive with it.
@@ -431,11 +434,11 @@ config DUNEOS_DRV_USB_CDC
     bool "USB CDC-ACM virtual serial port (/dev/ttyGS0)"
     default n
     help
-        Enable USB CDC-ACM device using TinyUSB (espressif/esp_tinyusb).
+        Enable USB CDC-ACM device using TinyUSB (third_party/tinyusb).
         Registers /dev/ttyGS0 (Linux's name for a device-side serial gadget) as a
         standard character device backed by the
         USB virtual serial port. Frees the physical UART for app use.
-        The shell can use /dev/ttyGS0 instead of /dev/uart0 for its console.
+        The shell can use /dev/ttyGS0 instead of /dev/ttyS0 for its console.
         NOTE: same USB-JTAG conflict as DUNEOS_DRV_USB_MSC applies.
 
 config DUNEOS_USB_COMMISSION
@@ -552,14 +555,15 @@ config DUNEOS_HEAP_REGION_DUMP
 
 config DUNEOS_KLOG_RING_RTC
     bool "Keep the klog ring in RTC SLOW memory"
-    default y if IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32
+    default y if IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32P4 || IDF_TARGET_ESP32
     default n
     help
         RAM-03: the ring lives in RTC SLOW (RTC_NOINIT_ATTR) instead of DRAM
         .bss, which gives the heap 16 KiB and keeps the log across a warm or
         panic reboot. RTC SLOW is 8 KiB and also holds the liveness and TWDT
-        records, so the ring shrinks to 7680 B plus a 20 B header; the link
-        fails if it does not fit. Off: a 16 KiB DRAM ring behind the same
+        records, so the ring shrinks to 7680 B plus a 20 B header (16 KiB on the
+        ESP32-P4, whose low-power memory is 32 KiB); the link fails if it does
+        not fit. Off: a 16 KiB DRAM ring behind the same
         validation code. If the ring reads back corrupted on a board, turn
         this off.
 
@@ -569,7 +573,7 @@ config DUNEOS_SUPERVISOR_STACK_SIZE
     range 4096 32768
     help
         RAM-03: the stack of the duneos_sv task. The supervisor logs its
-        measured peak (`klog | grep "supervisor stack peak"`); lower this
+        measured peak (`dmesg | grep "supervisor stack peak"`); lower this
         default to that peak plus 3072 B, rounded up to 1024, once a board
         run has covered the deep paths (restart, after: fan-out, kill). Must
         be a multiple of 16.

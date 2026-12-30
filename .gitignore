@@ -33,8 +33,14 @@ __pycache__/
 # harness core copy and stamp — required by factory-run after a clone
 !.claude/harness/
 !.claude/harness.json
-# rgkb code-index server — shared so the .knowledge/ base is usable after a clone
+# rgkb code-index server, shared; each clone builds its own index with `rgkb.py index`.
+# Not in .knowledge/.gitignore: `rgkb.py init` rewrites that one.
 !.claude/rgkb/
+/.knowledge/files.jsonl
+/.knowledge/graph.json
+/.knowledge/index.sqlite
+/.knowledge/manifest.json
+/.knowledge/symbols.jsonl
 # local ship-pr stopgap (SKILL.md copy + _core symlink -> ../harness): a per-
 # machine convenience until the software-factory installer deploys ship-pr
 # properly. Tracked fix: github.com/NaejEL/claude-skills#9. Kept out of the repo.
@@ -45,8 +51,10 @@ __pycache__/
 *.o
 *.d
 
-# IDF Component Manager — downloaded deps (like node_modules)
+# IDF Component Manager — downloaded deps (like node_modules), and the lock each
+# build rewrites for its own target. It pins nothing: the kernel's manifest is empty.
 managed_components/
+/dependencies.lock
 
 # dbt self-managed virtualenv
 tools/.dbt-venv/

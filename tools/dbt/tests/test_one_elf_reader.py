@@ -4,10 +4,7 @@ Everything reads the git index, never the working tree (LEG-38): a gate must
 not depend on what one machine happens to have on disk. `git add` before
 running the suite, or you measure the previous tree.
 
-Scope: tracked .c and .h files. A second ELF reader is C — and .knowledge/ is a
-generated search index whose tracked blobs carry strings from whatever was
-indexed last, so asserting over it would measure the index's freshness rather
-than the tree's content.
+Scope: tracked .c and .h files. A second ELF reader is C.
 """
 
 import re
@@ -141,9 +138,7 @@ def test_no_tracked_file_cites_a_moved_header_at_its_old_path():
 
     This does not use the `index` fixture: that one is restricted to .c/.h,
     which is why the first version of this test was vacuous. It enumerates the
-    index itself and covers prose. `.knowledge/` stays excluded for the reason
-    the module docstring gives — its blobs carry strings from whatever was
-    indexed last.
+    index itself and covers prose.
 
     Files whose subject *is* the move legitimately name the old paths, so they
     are exempt by name rather than by pattern.
@@ -165,7 +160,7 @@ def test_no_tracked_file_cites_a_moved_header_at_its_old_path():
     for line in git("ls-files", "-s").splitlines():
         meta, _, path = line.partition("\t")
         _mode, sha, _stage = meta.split()
-        if path.startswith(".knowledge/") or path in DESCRIBES_THE_MOVE:
+        if path in DESCRIBES_THE_MOVE:
             continue
         if not path.endswith(SUFFIXES):
             continue

@@ -41,6 +41,12 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
                          flash driver from the chip ROM; omit to keep ESP-IDF's.
   dcache_kb     int      16 | 32 | 64  (ESP32-S3 only): data cache size; omit to keep
                          ESP-IDF's default.
+  flash_read    string   dio | qio: two or four data lines when the flash is read.
+  flash_mhz     int      40 | 80: the flash clock.
+  optimize      string   debug | size | speed: the kernel's -Og, -Os or -O2.
+  asserts       string   full | short | off: what a failed check of the kernel prints
+                         (file and line, or an address), or no check at all.
+                         These four: ESP-IDF boards only; omit to keep ESP-IDF's default.
   power:
     screen_off_s int     Seconds of input inactivity before the screen turns off
                          (0 disables). Needs a display and an input source.
@@ -139,10 +145,10 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
                        key used to default to True and gave an ESP32-P4 a radio.
   wifi:                A radio on a companion chip (PORT-P4-05): a mapping instead of
       transport: esp_hosted_sdio   `true`, which stays the chip's own radio. The P4
-      companion: esp32c6           reaches its ESP32-C6 through ESP-Hosted over the
-      slot: 1                      SDMMC controller's slot 1; the mapping names the
-      width: 1 | 4                 link and the C6's reset line, and bspgen turns it
-      clk_pin / cmd_pin / d0_pin.. into the esp_hosted Kconfig. esp32p4 only.
+      companion: esp32c6           reaches its ESP32-C6, which runs Espressif's
+      slot: 1                      esp_hosted firmware, over the SDMMC controller's
+      width: 1 | 4                 slot 1; the mapping names the link and the C6's
+      clk_pin / cmd_pin / d0_pin.. reset line. esp32p4 only.
       reset_pin: N                 `wifi: true` on an esp32p4 is refused.
       reset_active_high: bool
       freq_khz: 20000 | 40000
@@ -181,6 +187,15 @@ Any top-level key not in KNOWN_BOARD_KEYS is a hard error — see that set.
       full_mv: N             (adc_simple only, default 4200)
       empty_mv: N            (adc_simple only, default 3300)
       chrg_gpio: N           (adc_simple only, -1 if not wired)
+  pmic:                The power chip: the panel's supply, and its power key read as a
+      type: axp202     button (BACK, held MENU). Enables CONFIG_DUNEOS_DRV_AXP202.
+      i2c_id: 0
+      irq_pin: N
+  touch:               The touch screen, read by the kernel into /dev/input/event0. On a bus
+      type: ft6236 | cst3530     other than i2c 0 the driver owns the bus and apps get no node for it.
+      i2c_id: N
+      int_pin: N
+      rst_pin: N         (cst3530 | ft6236; only where the reset line is wired)
   leds:
     - id: status | ...
       pin: N
@@ -238,9 +253,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dbt import board_facts, firmware  # noqa: E402
 from dbt.input_map import (  # noqa: E402
     BATCH_CLAMP,
+    BOOT_DOUBLE_MS,
+    INTENT_TO_KEY,
     InputTopologyError,
+    boot_key,
     button_codes,
     button_pull_ups,
+    gpio_buttons,
+    has_source,
     topology as input_topology,
     unreachable_intents,
 )
@@ -293,7 +313,7 @@ KNOWN_BOARD_KEYS = {
     "flash_size_mb", "sysbin_size_kb", "psram_size_mb", "psram_type", "psram_kernel_exec", "psram_app_exec",
     "main_task_stack", "chip_rev_min", "wifi_min_free_internal",
     "wifi_min_largest_block", "wifi_static_rx_buffers", "exec_keep_bytes",
-    "flash_mode", "flash_driver", "dcache_kb",
+    "flash_mode", "flash_driver", "dcache_kb", *board_facts.SPEED_CHOICES,
     # console and boot
     "console", "recovery_pin", "pwr_enable_pin", "hold_low_pins",
     # buses and peripherals
@@ -302,7 +322,7 @@ KNOWN_BOARD_KEYS = {
     "uart", "i2c", "pin_groups", "spi", "usb", "gpio_expanders", "logic", "audio", "ir",
     "sd_card", "has_sd", "display", "leds", "buttons", "encoder",
     "keyboard", "keyboard_matrix", "battery", "charger", "network", "wifi",
-    "power", "companions",
+    "power", "companions", "pmic", "touch",
     # `lora`, `rfid` and `imu` are read by dbt's boardgen (the `radio`, `nfc`
     # and `imu` capabilities), not by bspgen
     "lora", "rfid", "imu",
@@ -803,7 +823,7 @@ def validate_power(board: dict, yaml_path: Path) -> None:
         if not board.get("display"):
             die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
                 f"display: there is no screen to turn off.")
-        if not (board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")):
+        if not has_source(board):
             die(f"'{yaml_path}' power.screen_off_s is {v} but the board declares no "
                 f"keyboard_matrix, buttons or encoder: nothing could wake the screen.")
 
@@ -960,6 +980,7 @@ REMOTE_RADIO_LINES = (
     "# CONFIG_WIFI_RMT_IRAM_OPT is not set",
     "# CONFIG_WIFI_RMT_RX_IRAM_OPT is not set",
     "# CONFIG_WIFI_RMT_ENABLE_WPA3_OWE_SOFTAP is not set",
+    "# CONFIG_WIFI_RMT_ENTERPRISE_SUPPORT is not set",
 )
 
 OCTAL_FLASH_SYMBOLS = ("CONFIG_ESPTOOLPY_OCT_FLASH", "CONFIG_ESPTOOLPY_FLASHMODE_OPI",
@@ -1009,6 +1030,51 @@ def validate_flash_and_dcache(board: dict, yaml_path: Path) -> None:
         if cpu != "esp32s3":
             die(f"'{yaml_path}' sets dcache_kb but cpu is {cpu!r}: the data cache size "
                 "is an ESP32-S3 option.")
+
+
+# The chips whose flash clock ESP-IDF divides to 40 and 80 MHz; the others have 60 or 64.
+FLASH_MHZ_CPUS = VALID_CPUS - {"esp32c2", "esp32h2"}
+# Same choices as the typed keys, other values included (QOUT, 26 MHz, -O0...).
+SPEED_RAW = {
+    "flash_read": re.compile(r"CONFIG_ESPTOOLPY_FLASHMODE(_(?:QIO|QOUT|DIO|DOUT))?"),
+    "flash_mhz": re.compile(r"CONFIG_ESPTOOLPY_FLASHFREQ(_\w+)?"),
+    "optimize": re.compile(r"CONFIG_COMPILER_OPTIMIZATION_(DEBUG|SIZE|PERF|NONE)"),
+    "asserts": re.compile(r"CONFIG_COMPILER_OPTIMIZATION_ASSERTION(S_\w+|_LEVEL)"),
+}
+ESP32_PSRAM_80M = "CONFIG_SPIRAM_SPEED_80M"
+
+
+def validate_speed_keys(board: dict, yaml_path: Path) -> None:
+    cpu = board.get("cpu")
+    raw = [kconfig_symbol(kv) for kv in board.get("kconfig", [])]
+    for sym in raw:
+        for key, pattern in SPEED_RAW.items():
+            if pattern.fullmatch(sym):
+                die(f"'{yaml_path}' sets {sym} through a raw kconfig entry: use the typed key {key}, "
+                    "which is validated against the target.")
+    for key, values in board_facts.SPEED_CHOICES.items():
+        if key not in board:
+            continue
+        value = board[key]
+        if not any(type(value) is type(v) and value == v for v in values):
+            die(f"'{yaml_path}' {key} must be {' or '.join(str(v) for v in values)}, got {value!r}.")
+        if cpu in ARM_CPUS:
+            die(f"'{yaml_path}' sets {key} but cpu is {cpu!r}: that chip runs DuneOS's own flash driver, "
+                "which finds the read mode itself, and one set of compiler flags.")
+    if board.get("flash_read") == "qio" and (
+            board.get("flash_mode") == "octal" or any(sym in OCTAL_FLASH_SYMBOLS for sym in raw)):
+        die(f"'{yaml_path}' sets flash_read: qio on an octal flash (flash_mode: octal), which is read "
+            "eight lines wide.")
+    if "flash_mhz" in board:
+        mhz = board["flash_mhz"]
+        if cpu not in FLASH_MHZ_CPUS:
+            die(f"'{yaml_path}' sets flash_mhz but cpu is {cpu!r}, whose flash clock is neither 40 nor 80 MHz.")
+        if mhz == 80 and board.get("chip_rev_min") == "0.0":
+            die(f"'{yaml_path}' sets flash_mhz: 80 with chip_rev_min \"0.0\": that ESP32-P4 revision reads "
+                "its flash at 40 MHz at most.")
+        if mhz == 40 and cpu == "esp32" and ESP32_PSRAM_80M in raw:
+            die(f"'{yaml_path}' sets flash_mhz: 40 and {ESP32_PSRAM_80M}: on the ESP32 the PSRAM shares the "
+                "flash clock, and runs at 80 MHz only with the flash at 80.")
 
 
 def validate_exec_keep(board: dict, yaml_path: Path) -> None:
@@ -1160,6 +1226,8 @@ def validate_display(board: dict, yaml_path: Path) -> None:
             die(f"'{yaml_path}' display.invert is not accepted on a bus: mipi_dsi display.")
     else:
         board_facts.display_invert(disp)
+    if "corner_radius" in disp:
+        board_facts.display_corner_radius(disp)
     if "bus" not in disp:
         return
     bus = board_facts.display_bus(disp)
@@ -1453,6 +1521,8 @@ def validate(board: dict, yaml_path: Path) -> None:
     validate_hold_low_pins(board, yaml_path)
     validate_pin_groups(board, yaml_path)
     board_facts.imu(board)
+    board_facts.pmic(board)
+    board_facts.touch(board)
     validate_display(board, yaml_path)
     validate_backlight(board, yaml_path)
     validate_companions(board, yaml_path)
@@ -1525,6 +1595,7 @@ def validate(board: dict, yaml_path: Path) -> None:
                 f"1..12000 ns (PCNT hardware window at 80 MHz APB), got {g!r}.")
 
     validate_flash_and_dcache(board, yaml_path)
+    validate_speed_keys(board, yaml_path)
 
     if "psram_type" in board:
         ptype = str(board["psram_type"]).lower()
@@ -1580,6 +1651,11 @@ def validate(board: dict, yaml_path: Path) -> None:
 SPI_HOST_NAMES = {2: "SPI2_HOST", 3: "SPI3_HOST", 1: "SPI1_HOST"}
 # board.yaml spi_id (2=SPI2, 3=SPI3) → spi_host_device_t enum value (SPI2_HOST=1, SPI3_HOST=2)
 SPI_HOST_ENUM  = {1: 0, 2: 1, 3: 2}
+
+
+def _spi_host(board: dict, spi_id: int) -> int:
+    """The number the chip's HAL knows a bus by. An RP2350's buses are numbered as in its datasheet."""
+    return spi_id if board["cpu"] in ARM_CPUS else SPI_HOST_ENUM.get(spi_id, spi_id - 1)
 # board.yaml adc_unit (1=ADC1, 2=ADC2) → ESP-IDF adc_unit_t enum value (0-based)
 ADC_UNIT_MAP   = {"ADC_UNIT_1": 1, "ADC_UNIT_2": 2}  # accept legacy string values from old YAMLs
 
@@ -1707,6 +1783,16 @@ def generate(board: dict) -> str:
                 lines += [_define(f"DUNEOS_FLASH_{zone.upper()}_OFFSET", f"0x{offset:x}"),
                           _define(f"DUNEOS_FLASH_{zone.upper()}_SIZE", f"0x{size:x}")]
         lines.append("")
+
+    # ----- flash partitions, for /sys/block and /proc/mtd -----
+    lines += ["/* ---------- Flash partitions (partitions.csv): index, name, offset, size ---------- */",
+              "#define DUNEOS_MTD_PARTS(X) \\"]
+    parts = flash_partitions(board)
+    lines += [f'    X({i}, "{part}", 0x{offset:x}, 0x{size:x})' + (" \\" if i < len(parts) - 1 else "")
+              for i, (part, offset, size) in enumerate(parts)]
+    lines += [_define(f"DUNEOS_MTD_{part.upper()}", i) for i, (part, _o, _s) in enumerate(parts)
+              if part in ("sysbin", "userdata")]
+    lines.append("")
 
     # ----- UART -----
     uarts = board.get("uart", [])
@@ -1874,7 +1960,7 @@ def generate(board: dict) -> str:
             shared = (spi_id == sd_spi_id)
             lines += [
                 f"/* spidev{idx}.* ← board.yaml spi[id={spi_id}] */",
-                _define(f"DUNEOS_SPI{idx}_HOST",         SPI_HOST_ENUM.get(spi_id, spi_id - 1)),
+                _define(f"DUNEOS_SPI{idx}_HOST",         _spi_host(board, spi_id)),
                 _define(f"DUNEOS_SPI{idx}_MOSI_PIN",     bus["mosi_pin"]),
                 _define(f"DUNEOS_SPI{idx}_MISO_PIN",     bus.get("miso_pin", -1)),
                 _define(f"DUNEOS_SPI{idx}_CLK_PIN",      bus["clk_pin"]),
@@ -1986,7 +2072,7 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_HAVE_DISPLAY",       1),
                 _define("DUNEOS_DISPLAY_WIDTH",      disp["width"]),
                 _define("DUNEOS_DISPLAY_HEIGHT",     disp["height"]),
-                _define("DUNEOS_DISPLAY_SPI_HOST",   SPI_HOST_ENUM.get(display_spi_id, display_spi_id - 1)),
+                _define("DUNEOS_DISPLAY_SPI_HOST",   _spi_host(board, display_spi_id)),
                 _define("DUNEOS_DISPLAY_MOSI_PIN",   disp_mosi),
                 _define("DUNEOS_DISPLAY_CLK_PIN",    disp_clk),
                 _define("DUNEOS_DISPLAY_CS_PIN",     disp["cs_pin"]),
@@ -2066,8 +2152,20 @@ def generate(board: dict) -> str:
     # Interrupt-driven and kernel-side (INPUT-ISR-01, ADR 069): btn_irq.c arms
     # these pins. The key code each button injects is derived from its `intent:`
     # (input_map.INTENT_TO_KEY), so a button is described once.
-    buttons = board.get("buttons")
-    if isinstance(buttons, list) and buttons:
+    try:
+        boot = boot_key(board)
+    except InputTopologyError as exc:
+        die(f"board '{board.get('name', '?')}' buttons: {exc}")
+    if boot:
+        code = {k: INTENT_TO_KEY.get(boot[k], 0) for k in ("short", "long", "double")}
+        lines += ["/* ---------- The BOOT key: what each kind of press sends ---------- */",
+                  _define("DUNEOS_BOOT_KEY_SHORT", code["short"]),
+                  _define("DUNEOS_BOOT_KEY_LONG", code["long"]),
+                  _define("DUNEOS_BOOT_KEY_DOUBLE", code["double"]),
+                  _define("DUNEOS_BOOT_KEY_LONG_MS", boot["long_ms"]),
+                  _define("DUNEOS_BOOT_KEY_DOUBLE_MS", BOOT_DOUBLE_MS), ""]
+    buttons = gpio_buttons(board)
+    if buttons:
         try:
             codes = button_codes(board)
         except InputTopologyError as exc:
@@ -2121,6 +2219,24 @@ def generate(board: dict) -> str:
                 _define("DUNEOS_ENCODER_GLITCH_FILTER_NS", enc["glitch_filter_ns"]),
             ]
         lines += [""]
+
+    pmic = board_facts.pmic(board)
+    if pmic:
+        lines += ["/* ---------- Power chip ---------- */",
+                  _define("DUNEOS_PMIC_IRQ_PIN", pmic["irq_pin"]), ""]
+
+    touch = board_facts.touch(board)
+    if touch:
+        bus = touch["bus"]
+        lines += ["/* ---------- Touch screen ---------- */",
+                  _define("DUNEOS_TOUCH_I2C_ID", touch["i2c_id"]),
+                  _define("DUNEOS_TOUCH_SDA_PIN", bus["sda_pin"]),
+                  _define("DUNEOS_TOUCH_SCL_PIN", bus["scl_pin"]),
+                  _define("DUNEOS_TOUCH_I2C_FREQ_HZ", bus.get("freq_hz", 400_000)),
+                  _define("DUNEOS_TOUCH_INT_PIN", touch["int_pin"]),
+                  *([_define("DUNEOS_TOUCH_RST_PIN", touch["rst_pin"])] if "rst_pin" in touch else []),
+                  "/* Quarter turns from the controller's axes to the screen's. */",
+                  _define("DUNEOS_TOUCH_TURNS", touch["turns"]), ""]
 
     # ----- Input topology (served by ioctl(INPUT_GET_TOPOLOGY)) -----
     lines += generate_input_topology(board)
@@ -2246,8 +2362,6 @@ def generate(board: dict) -> str:
         if not phy_type:
             continue
         clk_raw = net.get("clk_mode", _CLK_MODE_DEFAULTS.get(iface, "ETH_CLOCK_GPIO0_IN"))
-        # Translate legacy ETH_CLOCK_GPIO*_OUT/IN to IDF v6 EMAC_ enum names.
-        clk_mode_v6 = "EMAC_CLK_OUT" if "_OUT" in clk_raw else "EMAC_CLK_EXT_IN"
         try:
             clk_gpio_num = int(clk_raw.replace("ETH_CLOCK_GPIO", "").split("_")[0])
         except (ValueError, IndexError):
@@ -2259,7 +2373,7 @@ def generate(board: dict) -> str:
             _define("DUNEOS_ETH_PHY_ADDR",     net.get("phy_addr", 0)),
             _define("DUNEOS_ETH_MDC_PIN",      net["phy_mdc_pin"]),
             _define("DUNEOS_ETH_MDIO_PIN",     net["phy_mdio_pin"]),
-            _define("DUNEOS_ETH_CLK_MODE",     clk_mode_v6),
+            _define("DUNEOS_ETH_CLK_OUT",      1 if "_OUT" in clk_raw else 0),
             _define("DUNEOS_ETH_CLK_GPIO",     clk_gpio_num),
             "",
         ]
@@ -2391,6 +2505,7 @@ def generate_input_topology(board: dict) -> list[str]:
 
     out = [header, _define("DUNEOS_INPUT_TOPOLOGY", 1),
            _define("DUNEOS_INPUT_HAS_KEYBOARD", 1 if topo["has_keyboard"] else 0),
+           *([_define("DUNEOS_INPUT_HAS_TOUCH", 1)] if topo.get("has_touch") else []),
            _define("DUNEOS_INPUT_N_KEYS", len(topo["keys"])),
            _define("DUNEOS_INPUT_N_AXES", len(topo["axes"]))]
 
@@ -2462,6 +2577,10 @@ def generate_arm_partitions(board: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# A launcher and its back-buffer beside a shell; what is left is the kernel's own heap.
+_ARM_SCREEN_ARENA_KB = 352
+
+
 def generate_arm_config(board: dict) -> str:
     """The kernel drivers this chip's port has, of those the board declares."""
     usb = board.get("usb") or {}
@@ -2470,7 +2589,28 @@ def generate_arm_config(board: dict) -> str:
              "CONFIG_DUNEOS_DRV_GPIO=y"]
     if str(usb.get("mode", "")).lower() == "otg" and (usb.get("cdc") or {}).get("enabled"):
         lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
+    if board.get("i2c"):
+        lines.append("CONFIG_DUNEOS_DRV_I2C=y")
+    if board_facts.raw_spi_buses(board):
+        lines += ["CONFIG_DUNEOS_DRV_SPI=y", "CONFIG_DUNEOS_SPI_WORDS=y"]
+    if board.get("display") and board_facts.display_bl_pin(board["display"]) >= 0:
+        lines.append("CONFIG_DUNEOS_DRV_BACKLIGHT=y")
+    if has_source(board):
+        lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
+    if boot_key(board):
+        lines.append("CONFIG_DUNEOS_DRV_INPUT_BOOT_KEY=y")
+    if board.get("touch"):
+        lines += ["CONFIG_DUNEOS_DRV_TOUCH=y", f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
+    if board.get("display"):
+        lines.append(f"CONFIG_DUNEOS_APP_ARENA_KB={_ARM_SCREEN_ARENA_KB}")
     return "\n".join(lines) + "\n"
+
+
+def flash_partitions(board: dict) -> list[tuple[str, int, int]]:
+    """(name, offset, size) of each row of the board's partitions.csv, in its order."""
+    text = generate_arm_partitions(board) if board["cpu"] in ARM_CPUS else generate_partitions(board)
+    rows = [[c.strip() for c in ln.split(",")] for ln in text.splitlines() if ln and not ln.startswith("#")]
+    return [(r[0], int(r[3], 0), int(r[4], 0)) for r in rows]
 
 
 def generate_partitions(board: dict) -> str:
@@ -2523,10 +2663,6 @@ def generate_partitions(board: dict) -> str:
 
 # Maps CPU to IDF_TARGET string.
 CPU_IDF_TARGET = {cpu: cpu for cpu in VALID_CPUS}  # esp32s3 → "esp32s3", etc.
-
-# Chips whose USB OTG controller is full-speed only: bulk packets are 64 B.
-USB_FULL_SPEED_CPUS = frozenset({"esp32s2", "esp32s3"})
-USB_FS_MAX_PACKET = 64
 
 
 # board.chip_rev_min -> (needs the "< v3" option set, REV_MIN symbol suffix), ESP32-P4 only.
@@ -2588,6 +2724,9 @@ def generate_sdkconfig_board(board: dict) -> str:
         lines += ["# Flash driver in ROM", "CONFIG_SPI_FLASH_ROM_IMPL=y", ""]
     if "dcache_kb" in board:
         lines += ["# Data cache", f"CONFIG_ESP32S3_DATA_CACHE_{board['dcache_kb']}KB=y", ""]
+    for key, values in board_facts.SPEED_CHOICES.items():
+        if key in board:
+            lines += [f"# {key}: {board[key]}", f"{values[board[key]]}=y", ""]
 
     # ---- PSRAM ----
     psram_mb   = board.get("psram_size_mb", 0)
@@ -2618,8 +2757,6 @@ def generate_sdkconfig_board(board: dict) -> str:
             lines += ["CONFIG_SPIRAM_MODE_QUAD=y"]
         if board.get("psram_app_exec") is True:
             lines += ["CONFIG_DUNEOS_PSRAM_APP_EXEC=y"]
-        lines += ["# Keeps FatFs buffers in PSRAM (see sdkconfig.defaults)",
-                  "CONFIG_FATFS_ALLOC_PREFER_ALIGNED_WORK_BUFFERS=y"]
     else:
         lines += ["# PSRAM", "CONFIG_SPIRAM=n"]
     lines.append("")
@@ -2634,13 +2771,14 @@ def generate_sdkconfig_board(board: dict) -> str:
     # ---- Console ----
     # "console" controls the ESP-IDF early-boot serial console (CONFIG_ESP_CONSOLE_*).
     # It is NOT the same as log output: DuneOS always redirects ESP_LOG* to whatever
-    # output device makes sense for the board (USB CDC, UART, …) at runtime via
-    # esp_log_set_vprintf — independently of this setting.
+    # output device makes sense for the board (USB CDC, UART, …) at runtime,
+    # independently of this setting.
     #
     # Supported values:  uart | usb_jtag | usb_cdc | none
     #   uart     → CONFIG_ESP_CONSOLE_UART_DEFAULT  (UART0, GPIO43/44 on ESP32-S3)
     #   usb_jtag → CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
-    #   usb_cdc  → CONFIG_ESP_CONSOLE_USB_CDC  (conflicts with TinyUSB — avoid)
+    #   usb_cdc  → CONFIG_ESP_CONSOLE_USB_CDC  (the ROM's own USB port; console_dev.h has no
+    #              such port, so the kernel does not build with it)
     #   none     → CONFIG_ESP_CONSOLE_NONE     (recommended when usb.mode=otg so
     #              that UART0 stays free for application use)
     #
@@ -2805,11 +2943,15 @@ def generate_sdkconfig_board(board: dict) -> str:
     # The keyboard-matrix scanner lives in userspace (apps/system/kb_iomatrix.dap,
     # 24-debt #5). The kernel owns /dev/input/event0, the encoder (HW counter) and
     # the GPIO buttons (interrupts, INPUT-ISR-01).
-    has_input = board.get("keyboard_matrix") or board.get("buttons") or board.get("encoder")
-    if has_input:
+    if has_source(board):
         lines.append("CONFIG_DUNEOS_DRV_INPUT=y")
         if board.get("encoder"):
             lines.append("CONFIG_DUNEOS_DRV_INPUT_ENCODER=y")
+        if board.get("pmic"):
+            lines.append("CONFIG_DUNEOS_DRV_AXP202=y")
+        if board.get("touch"):
+            lines += ["CONFIG_DUNEOS_DRV_TOUCH=y",
+                      f"CONFIG_DUNEOS_DRV_TOUCH_{board['touch']['type'].upper()}=y"]
         lines.append("")
 
     for exp in board.get("gpio_expanders", []):
@@ -2821,40 +2963,8 @@ def generate_sdkconfig_board(board: dict) -> str:
         lines.append("")
 
 
-    for net in board.get("network", []):
-        if net.get("interface", "").lower() == "rmii":
-            lines += [
-                "# Ethernet RMII",
-                "CONFIG_DUNEOS_DRV_ETH=y",
-                "CONFIG_ETH_ENABLED=y",
-                "CONFIG_ETH_USE_ESP32_EMAC=y",
-            ]
-            phy = net.get("type", "").lower()
-            # Keep in sync with _PHY_TYPE_MAP (board_config.h side) so every PHY
-            # the kernel can be compiled for also gets its IDF Kconfig enabled.
-            _phy_kconfig = {
-                "lan8720": "CONFIG_ETH_PHY_LAN8720=y",
-                "ksz8081": "CONFIG_ETH_PHY_KSZ8081=y",
-                "rtl8201": "CONFIG_ETH_PHY_RTL8201=y",
-                "ip101":   "CONFIG_ETH_PHY_IP101=y",
-            }
-            if phy in _phy_kconfig:
-                lines.append(_phy_kconfig[phy])
-            # Generic ETH_CLOCK_GPIO<N>_<IN|OUT> parsing — mirrors the
-            # board_config.h DUNEOS_ETH_CLK_GPIO emission so the two stay in
-            # sync for any pin (GPIO0 in, GPIO0/16/17 out on ESP32).
-            clk_mode = net.get("clk_mode", "ETH_CLOCK_GPIO0_IN")
-            try:
-                clk_gpio = int(clk_mode.replace("ETH_CLOCK_GPIO", "").split("_")[0])
-            except (ValueError, IndexError):
-                clk_gpio = 0
-            if "_OUT" in clk_mode:
-                lines += ["CONFIG_ETH_RMII_CLK_OUTPUT=y",
-                          f"CONFIG_ETH_RMII_CLK_OUT_GPIO={clk_gpio}"]
-            else:
-                lines.append("CONFIG_ETH_RMII_CLK_INPUT=y")
-            lines.append("")
-            break
+    if any(n.get("interface", "").lower() == "rmii" for n in board.get("network", [])):
+        lines += ["# Ethernet RMII", "CONFIG_DUNEOS_DRV_ETH=y", ""]
 
     if board.get("wifi") is True:
         lines += ["CONFIG_DUNEOS_DRV_WIFI=y", ""]
@@ -2868,53 +2978,23 @@ def generate_sdkconfig_board(board: dict) -> str:
         lines += ["# No radio here: ESP-IDF offers the remote one on every ESP32-P4, none is linked",
                   *REMOTE_RADIO_LINES, ""]
     if hosted:
-        w = hosted["width"]
         lines += [
-            "# WiFi on the ESP32-C6 companion: ESP-Hosted over SDIO (managed components",
-            "# espressif/esp_hosted + espressif/esp_wifi_remote, platform/esp_idf/duneos_hosted)",
+            "# WiFi on the ESP32-C6 companion, over SDIO (src/drivers/net/hosted)",
             "CONFIG_DUNEOS_DRV_WIFI=y",
             "CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y",
-            "CONFIG_ESP_WIFI_REMOTE_ENABLED=y",
-            "CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y",
-            "CONFIG_SLAVE_IDF_TARGET_ESP32C6=y",
-            "CONFIG_ESP_HOSTED_ENABLED=y",
-            "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y",
             *REMOTE_RADIO_LINES,
-            "# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set",
-            "# CONFIG_ESP_HOSTED_WIFI_AUTO_CONNECT_ON_STA_START is not set",
-            f"CONFIG_ESP_HOSTED_SDIO_SLOT_{hosted['slot']}=y",
-            f"CONFIG_ESP_HOSTED_SDIO_{w}_BIT_BUS=y",
-            f"CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ={hosted['freq_khz']}",
-            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_{hosted['slot']}={hosted['clk_pin']}",
-            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_{hosted['slot']}={hosted['cmd_pin']}",
-            f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_{hosted['slot']}={hosted['d0_pin']}",
-        ]
-        suffix = "4BIT_BUS" if w == 4 else "1BIT_BUS"
-        for i in range(1, w):
-            lines.append(f"CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D{i}_{suffix}_SLOT_{hosted['slot']}="
-                         f"{hosted[f'd{i}_pin']}")
-        lines += [
-            f"CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE={hosted['reset_pin']}",
-            "CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_" + ("HIGH" if hosted["reset_active_high"] else "LOW") + "=y",
             "",
         ]
 
     # usb_mode already computed above for console selection
     if usb_mode in ("otg", "device"):  # "device" is the legacy name for "otg"
-        lines += ["# USB OTG (TinyUSB — esp_tinyusb managed component)"]
+        lines += ["# USB OTG (TinyUSB)"]
         if usb.get("mtp"):
             lines.append("CONFIG_DUNEOS_DRV_USB_MTP=y")
         if usb.get("msc"):
             lines.append("CONFIG_DUNEOS_DRV_USB_MSC=y")
-            lines.append("CONFIG_TINYUSB_MSC_ENABLED=y")
         if usb.get("cdc", {}).get("enabled"):
             lines.append("CONFIG_DUNEOS_DRV_USB_CDC=y")
-            lines.append("CONFIG_TINYUSB_CDC_ENABLED=y")
-            if board.get("cpu") in USB_FULL_SPEED_CPUS or usb.get("otg_port"):
-                # One OUT transfer per max-size packet. With esp_tinyusb's 512 B
-                # default a host write of exactly 64 B is a full packet that does
-                # not end the transfer, so the line waits for the next keystroke.
-                lines.append(f"CONFIG_TINYUSB_CDC_EP_BUFSIZE={USB_FS_MAX_PACKET}")
         lines.append("")
     elif usb_mode == "jtag":
         lines += ["# USB JTAG/Serial (built-in — no TinyUSB)", ""]

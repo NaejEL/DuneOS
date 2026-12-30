@@ -1,4 +1,5 @@
 import enum
+import functools
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ from pathlib import Path
 from .constants import (APP_BUILD_DIR, APP_ELF_NAME, DUNEOS_ROOT, MANIFEST_SECTION,
                         SDK_INCLUDE, SDK_DIR, LIBDUNE_DIR, APP_STD_INCLUDE,
                         RISCV_FLOAT_ABI_EFLAGS, fpu_save_bytes, riscv_float_abi)
-from . import board_record
+from . import board_facts, board_record
 from .manifest import load_manifest, validate_manifest
 from .relocprune import (FLOAT_ABI_NAMES, prune_noop_relocs, riscv_float_abi_flags,
                          unsupported_relocs)
@@ -192,11 +193,12 @@ DBT_ONLY_FIELDS = ("optional_capabilities", "description", "heap_size_psram", "s
 def embedded_manifest(manifest: dict, arch: str, board_cfg: dict | None = None) -> dict:
     """The manifest as the kernel sees it: dbt-only build hints dropped (the
     kernel has no use for them), plus the arch so it can reject cross-arch
-    binaries. On a board with PSRAM the `heap_size_psram` hint is the heap pool."""
+    binaries. On a board with room the `heap_size_psram` hint is the heap pool (board_facts.large_pool)."""
     out = {k: v for k, v in manifest.items() if k not in DBT_ONLY_FIELDS}
-    psram_mb = int(((board_cfg or {}).get("board", {}).get("psram_size_mb", 0)) or 0)
-    if psram_mb > 0 and "heap_size_psram" in manifest:
-        out["heap_size"] = manifest["heap_size_psram"]
+    if "heap_size_psram" in manifest:
+        pool = board_facts.large_pool((board_cfg or {}).get("board", {}), manifest["heap_size_psram"])
+        if pool:
+            out["heap_size"] = pool
     out["arch"] = arch
     return out
 
@@ -364,6 +366,22 @@ def check_app_relocs(elf: Path) -> bool:
     return not bad
 
 
+@functools.lru_cache(maxsize=1)
+def build_id() -> str:
+    """The git short hash of the tree an app is built from, `+dirty` when it has uncommitted changes.
+    A recording header carries it, so a run file says which code balanced the robot."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(DUNEOS_ROOT), *args], capture_output=True, text=True)
+    try:
+        head = git("rev-parse", "--short", "HEAD")
+        if head.returncode != 0:
+            return "unknown"
+        dirty = git("status", "--porcelain", "--untracked-files=no")
+        return head.stdout.strip() + ("+dirty" if dirty.returncode == 0 and dirty.stdout.strip() else "")
+    except OSError:
+        return "unknown"
+
+
 def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
                  tc: dict) -> BuildResult:
     build_dir = app_dir / APP_BUILD_DIR
@@ -449,10 +467,11 @@ def build_single(app_dir: Path, plugin, arch: str, cpu: str, board_cfg: dict,
     # The app's own name, for DUNEOS_SHARE_PATH. Never reaches the libdune archive,
     # whose cache key is the flag set alone.
     name_define = f"-DDUNEOS_APP_NAME={json.dumps(str(manifest['name']))}"
+    id_define = f"-DDUNEOS_BUILD_ID={json.dumps(build_id())}"
     objects = []
     for src in sources:
         obj = build_dir / (src.stem + ".o")
-        compile_cmd = ([str(cc)] + cflags + [name_define] + includes + stack_flags
+        compile_cmd = ([str(cc)] + cflags + [name_define, id_define] + includes + stack_flags
                        + ["-c", str(src), "-o", str(obj)])
         print(f"  CC  {src.name}")
         try:

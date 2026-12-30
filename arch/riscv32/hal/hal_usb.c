@@ -61,11 +61,11 @@ void duneos_hal_usb_phy_take(void)
     LP_SYS.usb_ctrl.sw_hw_usb_phy_sel = 1;
     LP_SYS.usb_ctrl.sw_usb_phy_sel = 1;
 
-    /* USB-Serial-JTAG now sits on PHY 1 = GPIO26/27, which this board wires to /dev/uart1
+    /* USB-Serial-JTAG now sits on PHY 1 = GPIO26/27, which this board wires to /dev/ttyS1
      * and the RS-485 driver: its pad must not drive them. */
     USB_SERIAL_JTAG.conf0.usb_pad_enable = 0;
 
-    /* esp_hw_support's usb_phy.c raises the drive strength of GPIO26/27 only. */
+    /* The drive strength the PHY's pads need, whatever ran before. */
     gpio_ll_set_drive_capability(GPIO_LL_GET_HW(0), USB_PHY0_DM_GPIO, GPIO_DRIVE_CAP_3);
     gpio_ll_set_drive_capability(GPIO_LL_GET_HW(0), USB_PHY0_DP_GPIO, GPIO_DRIVE_CAP_3);
 }

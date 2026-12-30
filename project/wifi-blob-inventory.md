@@ -60,8 +60,8 @@ CardPuter run and pasted here.
 
 ## Hosted path
 
-The Guition JC4880P443C drives an ESP32-C6 through esp_hosted and keeps `esp_event` there; it is
-outside this milestone.
+The Guition JC4880P443C speaks to its ESP32-C6 itself (`src/drivers/net/hosted`): no blob, no
+esp_hosted, no `esp_event`.
 
 ## RAM baseline
 

@@ -7,13 +7,14 @@ set(DUNEOS_POSIX_SRCS
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/syscalls.c"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/console.c"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/osal_mem.c"
-    "${DUNEOS_ROOT}/kernel/duneos_posix/src/multi_heap.c"
-    "${DUNEOS_ROOT}/kernel/duneos_posix/src/list_heap.c"
-    "${DUNEOS_ROOT}/kernel/duneos_posix/src/tlsf_quiet.c"
+    "${DUNEOS_ROOT}/lib/heap/dheap.c"
+    "${DUNEOS_ROOT}/lib/heap/dheap_plan.c"
+    "${DUNEOS_ROOT}/lib/heap/dheap_regions.c"
+    "${DUNEOS_ROOT}/lib/heap/multi_heap_dheap.c"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src/idf_only.c"
 )
 set(DUNEOS_POSIX_INCLUDE_DIRS
     "${DUNEOS_ROOT}/kernel/duneos_posix/include"
     "${DUNEOS_ROOT}/kernel/duneos_posix/src"
-    "${DUNEOS_ROOT}/third_party/tlsf"
+    "${DUNEOS_ROOT}/lib/heap/include"
 )

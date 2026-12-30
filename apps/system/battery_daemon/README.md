@@ -1,6 +1,7 @@
 # battery_daemon
 
-Reads the battery gauge of the board every two seconds, for the status bar and the apps.
+Reads the battery gauge of the board every two seconds, for the status bar and the apps. While the gauge
+does not answer it asks less and less often, down to once a minute.
 
 It is for boards that have a gauge chip, and starts at boot.
 
@@ -9,9 +10,9 @@ It is for boards that have a gauge chip, and starts at boot.
 If the status bar shows no battery level, check that the service runs, then what it reads:
 
 ```text
-$ services
+$ service battery_daemon status
 $ cat /sys/class/power_supply/battery/capacity
-$ restart battery_daemon
+$ service battery_daemon restart
 ```
 
 `capacity` is the charge in percent.

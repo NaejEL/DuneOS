@@ -134,6 +134,10 @@ boot only, and a cold power-cycle (unplug and replug) always returns the board
 to its normal USB mode. You cannot brick the board with them. They exist only on
 native-USB boards; on others the command tells you it is not supported.
 
+A native-USB board also switches to the USB-Serial-JTAG mode by itself, for one boot, when its USB
+does not start, or when it crashed twice in a row within ten seconds of starting: `esptool` can then
+reflash it. The reset button never counts as a crash, however often you press it.
+
 So the quick reflash loop is: run `python tools/dbt.py flash kernel` on your PC —
 no buttons. `dbt` sends `reboot download` to the board's shell itself (and, if the
 shell does not answer, the [recovery touch](#if-the-board-seems-frozen)), then
@@ -185,7 +189,7 @@ speed" one) is not used.
   `reboot` returns to the normal mode.
 - The board falls back to the USB-Serial/JTAG mode on its own for one boot when two boots
   in a row restarted within ten seconds of USB starting (an app that crashes at every boot,
-  for example). `klog` says so.
+  for example). `dmesg` says so.
 - Every restart the board asks for gives the connector back to the chip first. A restart
   nothing asked for (a crash, a watchdog) is repaired at the next boot, and the PC sees the
   board leave and return.
@@ -220,7 +224,7 @@ DuneOS reboots a board that hangs: if code keeps a CPU busy for about 5 seconds
 without yielding, the watchdog resets the board by itself. Try these in order:
 
 1. **Wait 5 to 10 seconds.** The board reboots on its own and the shell comes
-   back. After the reboot, `klog` shows a `previous reset: task watchdog` line, and
+   back. After the reboot, `dmesg` shows a `previous reset: task watchdog` line, and
    the lines logged before the reboot are still there above it.
 2. **Use `reboot download` from the shell** if you want to reflash. A TinyUSB
    board (the CardPuter) has no hardware reset into download mode, so every
@@ -248,7 +252,7 @@ without yielding, the watchdog resets the board by itself. Try these in order:
 
 A board that is blocked rather than busy (an SD or USB transfer that never
 completes) is caught as well: after a few seconds without progress the kernel
-reboots it and `klog` shows `previous reset: liveness watchdog` with the name of
+reboots it and `dmesg` shows `previous reset: liveness watchdog` with the name of
 the stuck operation.
 
 ## Troubleshooting

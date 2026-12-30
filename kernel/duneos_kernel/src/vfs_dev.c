@@ -104,7 +104,7 @@ static int devfs_open(void *ctx, const char *path, int flags, int mode)
 {
     (void)ctx; (void)mode;
 
-    /* path arrives as "/uart0", "/i2c-0", etc. — strip leading slash */
+    /* path arrives as "/ttyS0", "/i2c-0", etc. — strip leading slash */
     const char *name = (*path == '/') ? path + 1 : path;
 
     const duneos_dev_driver_t *drv = driver_find(name);

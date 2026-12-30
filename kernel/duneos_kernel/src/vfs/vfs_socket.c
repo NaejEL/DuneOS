@@ -22,23 +22,20 @@
 #include "duneos/vfs_posix.h"
 #include "duneos/vfs_wait.h"
 
+#include "duneos/lwip_window.h"
 #include "duneos/section.h"
 
 /* Every lwIP call of this file runs in a kernel section (section.h): its request lives
- * on the caller's stack until the TCP/IP thread has answered. */
+ * on the caller's stack until the TCP/IP thread has answered. A name in parentheses is a
+ * call inside a section that is open already, the one of a turn (recv_in_turn). */
 #define lwip_close(...) DUNEOS_SECTION(lwip_close(__VA_ARGS__))
 #define lwip_fcntl(...) DUNEOS_SECTION(lwip_fcntl(__VA_ARGS__))
 #define lwip_getsockopt(...) DUNEOS_SECTION(lwip_getsockopt(__VA_ARGS__))
-#define lwip_recvfrom(...) DUNEOS_SECTION(lwip_recvfrom(__VA_ARGS__))
-#define lwip_recv(...) DUNEOS_SECTION(lwip_recv(__VA_ARGS__))
 #define lwip_sendto(...) DUNEOS_SECTION(lwip_sendto(__VA_ARGS__))
 #define lwip_send(...) DUNEOS_SECTION(lwip_send(__VA_ARGS__))
-#define lwip_recvmsg(...) DUNEOS_SECTION(lwip_recvmsg(__VA_ARGS__))
 #define lwip_sendmsg(...) DUNEOS_SECTION(lwip_sendmsg(__VA_ARGS__))
-#define lwip_read(...) DUNEOS_SECTION(lwip_read(__VA_ARGS__))
 #define lwip_write(...) DUNEOS_SECTION(lwip_write(__VA_ARGS__))
 #define lwip_ioctl(...) DUNEOS_SECTION(lwip_ioctl(__VA_ARGS__))
-#define lwip_poll(...) DUNEOS_SECTION(lwip_poll(__VA_ARGS__))
 #define lwip_socket(...) DUNEOS_SECTION(lwip_socket(__VA_ARGS__))
 #define lwip_accept(...) DUNEOS_SECTION(lwip_accept(__VA_ARGS__))
 #define lwip_bind(...) DUNEOS_SECTION(lwip_bind(__VA_ARGS__))
@@ -90,10 +87,16 @@ static void sock_event(struct netconn *conn, enum netconn_evt evt, u16_t len)
     duneos_vfs_notify(duneos_vfs_get(), &duneos_vfs_socket_backend, is_handle, &s, kinds);
 }
 
+static struct netconn *conn_of(int h)
+{
+    const struct lwip_sock *sk = lwip_socket_dbg_get_socket(h);
+    return sk ? sk->conn : NULL;
+}
+
 static void hook(int h)
 {
-    struct lwip_sock *sk = lwip_socket_dbg_get_socket(h);
-    struct netconn *c = sk ? sk->conn : NULL;
+    struct netconn *c = conn_of(h);
+    if (c) duneos_window_new(c);
     if (!c || !c->callback || c->callback == sock_event) return;
     if (!s_lwip_cb) s_lwip_cb = c->callback;
     c->callback = sock_event;
@@ -118,6 +121,37 @@ static int sk_close(void *ctx, int h)
     int rc = lwip_close(h);
     netmem_socket_event(-1);
     return rc < 0 ? fail() : 0;
+}
+
+/*
+ * One reader of a socket at a time: lwIP keeps what a read left over beside the socket, and two
+ * tasks in it at once free it under each other. The turn is taken and given back inside the kernel
+ * section of the call, so no stop ends a task that holds it, and it is never held across a wait.
+ * A task that finds it taken is told "would block"; the end of the turn wakes it.
+ */
+_Static_assert(MEMP_NUM_NETCONN <= 32, "a bit per socket");
+static uint32_t s_reading, s_turn_wanted;
+
+static uint32_t turn_bit(int h)
+{
+    return 1u << ((unsigned)h % 32u);
+}
+
+static bool turn_take(int h)
+{
+    const uint32_t bit = turn_bit(h);
+    if (!(__atomic_fetch_or(&s_reading, bit, __ATOMIC_SEQ_CST) & bit)) return true;
+    __atomic_fetch_or(&s_turn_wanted, bit, __ATOMIC_SEQ_CST);
+    /* Given back before it saw the request: it is ours. */
+    return !(__atomic_fetch_or(&s_reading, bit, __ATOMIC_SEQ_CST) & bit);
+}
+
+static void turn_give(int h)
+{
+    const uint32_t bit = turn_bit(h);
+    __atomic_fetch_and(&s_reading, ~bit, __ATOMIC_SEQ_CST);
+    if (__atomic_fetch_and(&s_turn_wanted, ~bit, __ATOMIC_SEQ_CST) & bit)
+        duneos_vfs_notify(duneos_vfs_get(), &duneos_vfs_socket_backend, is_handle, &h, DUNEOS_VFS_WAIT_READ);
 }
 
 /*
@@ -150,8 +184,8 @@ static bool would_block(void)
 
 static bool is_nonblocking(int h)
 {
-    int fl = lwip_fcntl(h, F_GETFL, 0);
-    return fl >= 0 && (fl & O_NONBLOCK);
+    const struct netconn *c = conn_of(h);
+    return c && netconn_is_nonblocking(c);
 }
 
 static uint32_t timeout_ms_of(int h, int opt)
@@ -176,7 +210,8 @@ static uint32_t left_ms(wait_t *w)
     }
     if (w->limit_ms == 0) return UINT32_MAX;
     uint32_t used = osal_uptime_ms() - w->start;
-    return used >= w->limit_ms ? 0 : w->limit_ms - used;
+    /* Both ends are truncated: the counted milliseconds may be nearly one short. */
+    return used > w->limit_ms ? 0 : used < w->limit_ms ? w->limit_ms - used : 1u;
 }
 
 /* One slice of waiting for the fd to become readable or writable. 0: look
@@ -214,17 +249,32 @@ typedef struct {
     struct msghdr         *msg;
 } xfer_t;
 
+static ssize_t recv_in_turn(const xfer_t *x, size_t done, int flags)
+{
+    if (!turn_take(x->h)) {
+        errno = EAGAIN;
+        return -1;
+    }
+    uint8_t *p = (uint8_t *)x->buf + done;
+    const ssize_t n = x->op == OP_RECVMSG ? (lwip_recvmsg)(x->h, x->msg, flags)
+                    : x->from ? (lwip_recvfrom)(x->h, p, x->len - done, flags, x->from, x->fromlen)
+                              : (lwip_recv)(x->h, p, x->len - done, flags);
+    const int e = errno;
+    turn_give(x->h);
+    errno = e;
+    return n;
+}
+#define recv_in_turn(...) DUNEOS_SECTION(recv_in_turn(__VA_ARGS__))
+
 static ssize_t xfer_once(const xfer_t *x, size_t done, int flags)
 {
     uint8_t *p = (uint8_t *)x->buf + done;
     switch (x->op) {
     case OP_RECV:
-        return x->from ? lwip_recvfrom(x->h, p, x->len - done, flags, x->from, x->fromlen)
-                       : lwip_recv(x->h, p, x->len - done, flags);
+    case OP_RECVMSG: return recv_in_turn(x, done, flags);
     case OP_SEND:
         return x->to ? lwip_sendto(x->h, p, x->len - done, flags, x->to, x->tolen)
                      : lwip_send(x->h, p, x->len - done, flags);
-    case OP_RECVMSG: return lwip_recvmsg(x->h, x->msg, flags);
     case OP_SENDMSG: return lwip_sendmsg(x->h, x->msg, flags);
     }
     errno = EINVAL;
@@ -296,7 +346,8 @@ static ssize_t sk_read(void *ctx, int h, void *buf, size_t n)
     (void)ctx;
     xfer_t x = { .op = OP_RECV, .h = h, .buf = buf, .len = n };
     int fd = fd_of_handle(h);
-    ssize_t rc = fd < 0 ? lwip_read(h, buf, n) : xfer(fd, &x, 0, false, false);
+    if (fd < 0) return -EBADF;      /* closed since the caller looked it up */
+    ssize_t rc = xfer(fd, &x, 0, false, false);
     return rc < 0 ? fail() : rc;
 }
 
@@ -324,6 +375,21 @@ static int sk_fcntl(void *ctx, int h, int cmd, int arg)
     return rc < 0 ? fail() : rc;
 }
 
+/* FIONREAD looks at what the last read left over: it takes its turn. */
+static int pending_bytes(int h, void *arg)
+{
+    if (!arg) return -EINVAL;
+    int n = 0;
+    duneos_supervisor_io_enter();
+    while (!turn_take(h)) osal_delay_ms(1);
+    int rc = (lwip_ioctl)(h, FIONREAD, &n);
+    if (rc < 0) rc = fail();
+    turn_give(h);
+    if (rc >= 0) *(int *)arg = n;
+    duneos_supervisor_io_leave();
+    return rc;
+}
+
 static int sk_ioctl(void *ctx, int h, int cmd, void *arg)
 {
     (void)ctx;
@@ -335,20 +401,18 @@ static int sk_ioctl(void *ctx, int h, int cmd, void *arg)
         if (!arg || !duneos_supervisor_check_app_writable_ptr(arg, need)) return -EFAULT;
         return netdev_ioctl(cmd, arg);
     }
+    if (cmd == (int)FIONREAD) return pending_bytes(h, arg);
     int rc = lwip_ioctl(h, cmd, arg);
     return rc < 0 ? fail() : rc;
 }
 
-/* lwip_poll with a zero timeout only scans the socket's counters: it never
- * blocks and never takes a select entry. */
-static int sk_poll(void *ctx, int h, uint32_t kinds)
+static int poll_now(int h, uint32_t kinds)
 {
-    (void)ctx;
     struct pollfd p = { .fd = h, .events = 0, .revents = 0 };
     if (kinds & DUNEOS_VFS_WAIT_READ)  p.events |= POLLIN;
     if (kinds & DUNEOS_VFS_WAIT_WRITE) p.events |= POLLOUT;
 
-    int rc = lwip_poll(&p, 1, 0);
+    int rc = (lwip_poll)(&p, 1, 0);
     if (p.revents & POLLNVAL) return -EBADF;
     if (rc < 0) return fail();
 
@@ -357,6 +421,26 @@ static int sk_poll(void *ctx, int h, uint32_t kinds)
     if (p.revents & POLLOUT)            ready |= DUNEOS_VFS_WAIT_WRITE;
     if (p.revents & POLLERR)            ready |= DUNEOS_VFS_WAIT_EXCEPT;
     return (int)ready;
+}
+
+/* lwip_poll with a zero timeout only scans the socket's counters: it never
+ * blocks and never takes a select entry. In the middle of a read they do not count
+ * what it will leave over: a socket being read is looked at again after the read. */
+static int poll_in_turn(int h, uint32_t kinds)
+{
+    if ((kinds & DUNEOS_VFS_WAIT_READ) && !turn_take(h)) {
+        kinds &= ~(uint32_t)DUNEOS_VFS_WAIT_READ;
+        return kinds ? poll_now(h, kinds) : 0;
+    }
+    const int rc = poll_now(h, kinds);
+    if (kinds & DUNEOS_VFS_WAIT_READ) turn_give(h);
+    return rc;
+}
+
+static int sk_poll(void *ctx, int h, uint32_t kinds)
+{
+    (void)ctx;
+    return DUNEOS_SECTION(poll_in_turn(h, kinds));
 }
 
 const duneos_vfs_backend_t duneos_vfs_socket_backend = {
@@ -703,7 +787,8 @@ ssize_t duneos_sock_recvfrom(int s, void *mem, size_t len, int flags,
 {
     int h = handle_of(s);
     if (h < 0) return -1;
-    if (!user_buffer_ok(mem, len, true)) {
+    if (!user_buffer_ok(mem, len, true) ||
+        (from && (!user_buffer_ok(fromlen, sizeof(*fromlen), true) || !user_buffer_ok(from, *fromlen, true)))) {
         errno = EFAULT;
         return -1;
     }
@@ -719,6 +804,7 @@ static bool msg_ok(const struct msghdr *msg, bool receiving)
     if (!user_buffer_ok(msg, sizeof(*msg), receiving)) return false;
     const int n = (int)msg->msg_iovlen;
     if (n < 0) return false;
+    if (msg->msg_name && !user_buffer_ok(msg->msg_name, msg->msg_namelen, receiving)) return false;
     if (!user_buffer_ok(msg->msg_iov, (size_t)n * sizeof(struct iovec), false)) return false;
     for (int i = 0; i < n; i++)
         if (!user_buffer_ok(msg->msg_iov[i].iov_base, msg->msg_iov[i].iov_len, receiving))

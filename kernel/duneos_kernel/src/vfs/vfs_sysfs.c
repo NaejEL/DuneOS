@@ -1,16 +1,30 @@
 #include "vfs_sysfs.h"
 
 #include "board_config.h"
+#include "duneos/klog.h"
+#if DUNEOS_HAS_SD
+#include "duneos/vfs.h"
+#endif
 
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { G_NONE, G_PS, G_BL, G_IIO };
+enum { G_NONE, G_PS, G_BL, G_IIO, G_PSTORE, G_MMC };
+
+/* A disk's attributes are one id each: the disk, then which of its four files. */
+enum { BLK_SIZE, BLK_DEV, BLK_RO, BLK_REMOVABLE };
+#define BLK_BASE        0x80
+#define BLK_ID(d, what) (BLK_BASE + (d) * 4 + (what))
+#define BLK_MMC         16
+#define BLK_MMC_PART    17
+#define A_MMC_NAME      BLK_ID(18, 0)
+
 
 enum {
     A_PS_TYPE, A_PS_STATUS, A_PS_CAPACITY, A_PS_VOLTAGE, A_PS_PRESENT,
+    A_LOG_LAUNCHES,
     A_BL_BRIGHTNESS, A_BL_MAX, A_BL_ACTUAL,
 #ifdef DUNEOS_IIO_CHANNEL_LIST
 #define IIO_NAME_ID(dev, unit)         A_IIO_NAME_##dev,
@@ -25,6 +39,14 @@ enum {
 #define DIR_(p, g)        { (p), ATTRFS_DIR, (g), 0, 0 }
 #define FILE_(p, g, a, w) { (p), ATTRFS_FILE, (g), (a), (w) }
 
+#define BLK_NODES(path, g, d)                       \
+    DIR_(path, g),                                  \
+    FILE_(path "/size",      g, BLK_ID(d, BLK_SIZE), 0),      \
+    FILE_(path "/dev",       g, BLK_ID(d, BLK_DEV), 0),       \
+    FILE_(path "/ro",        g, BLK_ID(d, BLK_RO), 0),        \
+    FILE_(path "/removable", g, BLK_ID(d, BLK_REMOVABLE), 0),
+#define MTD_NODES(i, name, offset, size) BLK_NODES("block/mtdblock" #i, G_NONE, i)
+
 static const attrfs_node_t s_nodes[] = {
     DIR_("", G_NONE),
     DIR_("class", G_NONE),
@@ -35,6 +57,19 @@ static const attrfs_node_t s_nodes[] = {
     FILE_("class/power_supply/battery/capacity",    G_PS, A_PS_CAPACITY, 1),
     FILE_("class/power_supply/battery/voltage_now", G_PS, A_PS_VOLTAGE,  1),
     FILE_("class/power_supply/battery/present",     G_PS, A_PS_PRESENT,  1),
+    DIR_("block", G_NONE),
+#ifdef DUNEOS_MTD_PARTS
+    DUNEOS_MTD_PARTS(MTD_NODES)
+#endif
+#if DUNEOS_HAS_SD
+    BLK_NODES("block/mmcblk0", G_MMC, BLK_MMC)
+    DIR_("block/mmcblk0/device", G_MMC),
+    FILE_("block/mmcblk0/device/name", G_MMC, A_MMC_NAME, 0),
+    BLK_NODES("block/mmcblk0/mmcblk0p1", G_MMC, BLK_MMC_PART)
+#endif
+    DIR_("fs", G_NONE),
+    DIR_("fs/pstore", G_NONE),
+    { "fs/pstore/console-ramoops-0", ATTRFS_SEQ, G_PSTORE, 0, 0 },
     DIR_("class/backlight", G_NONE),
     DIR_("class/backlight/backlight0", G_BL),
     FILE_("class/backlight/backlight0/brightness",        G_BL, A_BL_BRIGHTNESS, 1),
@@ -54,6 +89,10 @@ static const attrfs_node_t s_nodes[] = {
     DUNEOS_IIO_DEV_LIST(IIO_DEV_NODES)
     DUNEOS_IIO_CHANNEL_LIST(IIO_CHAN_NODES)
 #endif
+    DIR_("module", G_NONE),
+    DIR_("module/supervisor", G_NONE),
+    DIR_("module/supervisor/parameters", G_NONE),
+    FILE_("module/supervisor/parameters/log_launches", G_NONE, A_LOG_LAUNCHES, 1),
 };
 
 static const duneos_power_supply_ops_t *s_ps_ops;
@@ -88,6 +127,13 @@ void duneos_sysfs_iio_register(const duneos_iio_ops_t *ops)
 
 static bool visible(uint8_t group)
 {
+#if DUNEOS_HAS_SD
+    if (group == G_MMC) {
+        duneos_sd_seen_t card;
+        return duneos_vfs_sd_card(&card);
+    }
+#endif
+    if (group == G_PSTORE) return klog_prev_boot();
 #ifdef DUNEOS_IIO_CHANNEL_LIST
     if (group == G_IIO) return s_iio_ops != NULL;
 #endif
@@ -128,10 +174,37 @@ static int iio_line(uint8_t id, char *buf, size_t n)
 }
 #endif
 
+/* Sizes in 512-byte sectors, whatever the disk's own, as Linux. */
+static int blk_line(uint8_t id, char *buf, size_t n)
+{
+    const unsigned disk = (id - BLK_BASE) / 4u;
+    const unsigned what = (id - BLK_BASE) % 4u;
+    if (what == BLK_REMOVABLE) return put(buf, n, 0);
+    if (disk < BLK_MMC) {
+#ifdef DUNEOS_MTD_PARTS
+#define MTD_SIZE(i, name, offset, size) (size),
+        static const uint32_t sizes[] = { DUNEOS_MTD_PARTS(MTD_SIZE) };
+        if (what == BLK_SIZE) return put(buf, n, sizes[disk] / 512u);
+#endif
+        return what == BLK_DEV ? snprintf(buf, n, "31:%u\n", disk) : put(buf, n, 0);
+    }
+#if DUNEOS_HAS_SD
+    if (what == BLK_DEV && id != A_MMC_NAME) return snprintf(buf, n, "179:%u\n", disk - BLK_MMC);
+    duneos_sd_seen_t card;
+    if (!duneos_vfs_sd_card(&card)) return -ENODEV;
+    if (id == A_MMC_NAME) return snprintf(buf, n, "%s\n", card.name);
+    if (what == BLK_RO) return put(buf, n, card.ro);
+    return put(buf, n, (unsigned long)((disk == BLK_MMC_PART ? card.part_bytes : card.bytes) / 512u));
+#else
+    return -ENODEV;
+#endif
+}
+
 static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
 {
     (void)pid;
     if (idx != 0) return 0;
+    if (id >= BLK_BASE) return blk_line(id, buf, n);
 
     if (id <= A_PS_PRESENT) {
         if (id == A_PS_TYPE) return snprintf(buf, n, "Battery\n");
@@ -149,6 +222,8 @@ static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
         }
     }
 
+    /* A module's boolean, as Linux writes one. */
+    if (id == A_LOG_LAUNCHES) return snprintf(buf, n, "%c\n", klog_launches ? 'Y' : 'N');
 #ifdef DUNEOS_IIO_CHANNEL_LIST
     if (id > A_BL_ACTUAL) return iio_line(id, buf, n);
 #endif
@@ -166,6 +241,12 @@ static int line(uint8_t id, int pid, unsigned idx, char *buf, size_t n)
         break;
     }
     return rc < 0 ? rc : put(buf, n, v);
+}
+
+static int console(uint8_t id, uint32_t *at, char *buf, size_t n)
+{
+    (void)id;
+    return (int)klog_prev_boot_piece(at, buf, n);
 }
 
 static int parse_uint(const char *text, unsigned long max, unsigned long *out)
@@ -216,6 +297,12 @@ static int write_attr(uint8_t id, const char *text, size_t n)
 {
     (void)n;
     if (id <= A_PS_PRESENT) return write_ps(id, text);
+    if (id == A_LOG_LAUNCHES) {
+        const char *yes = "1yY", *no = "0nN";
+        if (text[0] == '\0' || text[1] != '\0' || (!strchr(yes, text[0]) && !strchr(no, text[0]))) return -EINVAL;
+        klog_launches = strchr(yes, text[0]) != NULL;
+        return 0;
+    }
     if (id != A_BL_BRIGHTNESS || !s_bl_ops || !s_bl_ops->set) return -EACCES;
     unsigned long v;
     int           rc = parse_uint(text, s_bl_ops->max, &v);
@@ -227,6 +314,7 @@ static const attrfs_def_t s_def = {
     .count   = sizeof(s_nodes) / sizeof(s_nodes[0]),
     .visible = visible,
     .line    = line,
+    .seq     = console,
     .write   = write_attr,
 };
 

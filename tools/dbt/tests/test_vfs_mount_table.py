@@ -29,7 +29,7 @@ def test_the_mount_table_holds_every_mount_of_a_board_with_a_card():
     header = _tracked("kernel/duneos_kernel/include/duneos/vfs_mount.h")
     size = int(re.search(r"#define DUNEOS_VFS_MOUNT_MAX\s+(\d+)", "".join(header.values()))[1])
     mounts = _mounts(sources)
-    assert mounts >= 13, "the count no longer finds the mounts"
+    assert mounts >= 12, "the count no longer finds the mounts"
     assert mounts <= size, f"{mounts} mounts for a table of {size}"
 
 

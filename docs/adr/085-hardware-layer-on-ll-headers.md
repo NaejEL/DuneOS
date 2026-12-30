@@ -20,7 +20,7 @@ Two facts shape the rule:
    Interrupt allocation and DMA channel allocation enter the same file in the first stage that needs them (`esp_intr_alloc`, `gdma`), and no other file takes them. It does not wrap every LL function: a HAL file calls `<x>_ll_*` directly. It is also where another chip family plugs in its own clock and interrupt calls (ADR 065, ADR 072: the RISC-V arch compiles the same portable HAL file for the P4).
 2. **The headers come from the installed ESP-IDF, at the pinned version, not from a vendored copy.** The 242 LL headers of the four chips are Apache-2.0, include no FreeRTOS header and read no Kconfig symbol, so vendoring is legally possible (Apache-2.0 code may enter an LGPL-3.0-or-later work with its notices). It is not done: ESP-IDF's remaining drivers compile against their own copy, so one image would mix two versions, and ADR 078 already uses class D code at the SDK's version. Vendoring is revisited in Phase 35 step 5, when no ESP-IDF driver is left.
 3. **Pinning has three parts.** The guard above; `project/hal-ll-surface.yaml`, the list of the `*_ll_*` functions and macros the code uses and the chips that carry each, which `test_hal_ll_surface.py` keeps equal to the code (an ESP-IDF bump re-reads exactly those names); and the probe build of each stage, which reads the registers back so that a call that still compiles but behaves differently shows up (repeat it at each bump).
-4. **Confinement is a test.** `test_hal_ll_confinement.py`: (a) `hal/*_ll.h`, `soc/*_struct.h` and `soc/*_reg.h` are included only under `arch/*/hal/` (one listed exception, `drv_usb.c`); (b) a HAL file includes no `driver/`, `esp_adc/` or `esp_lcd` header unless it is in a list that only shrinks, each conversion removing its entry; (c) a file written on an LL header takes the clock lock, an interrupt or a DMA channel only through `ll_idf.h`.
+4. **Confinement is a test.** `test_hal_ll_confinement.py`: (a) `hal/*_ll.h`, `soc/*_struct.h` and `soc/*_reg.h` are included only under `arch/*/hal/`; (b) a HAL file includes no `driver/`, `esp_adc/` or `esp_lcd` header unless it is in a list that only shrinks, each conversion removing its entry; (c) a file written on an LL header takes the clock lock or an interrupt only through `ll_idf.h`, and a DMA channel only from `ll_gdma.c`.
 5. **A stage that costs RAM or behaviour is not merged.** Static DRAM plus IRAM of the board images is not higher (lower in LL-1), the heap taken by the HAL's init is not higher, the median idle INTERNAL free over 3 boots is not lower by more than 256 B, flash growth above 1 KiB goes to the owner. A stage with no gain merges when none of these is worse, because the structural goal stands on its own. The measurements are recorded either way, in `project/hal-ll-ledger.md`.
 6. **Board order.** New code runs first on a board that can be recovered from the PC when the chip allows it (M5Stack Core, Guition), then the CardPuter, and the T-Embed last, only after the same S3 code passed on the CardPuter. On the T-Embed the first image does not run the new code before the USB shell answers, and `dbt reboot --download` is checked on that board in the same session, before the flash.
 7. **The comparison build.** One source tree builds either backend of the stage under way, chosen by the environment of the configure, like `DUNEOS_WIFI_BLOB_TRACE`: `DUNEOS_HAL_I2C_BACKEND=idf` builds the previous file (`hal_i2c_idf.c`), `DUNEOS_HAL_I2C_PROBE=1` and `DUNEOS_HAL_PWM_PROBE=1` add the probes (`hal_i2c_probe.c`, `hal_pwm_probe.c`). None is in a shipped image (checked by `nm`); the previous file is deleted by the next stage (LL-5 deleted `hal_pwm_idf.c` and `DUNEOS_HAL_PWM_BACKEND`). No new `dbt` option.
@@ -29,11 +29,11 @@ Two facts shape the rule:
 
 **What stays on ESP-IDF, and why.**
 - SPI (`hal_spi.c`, `st7789_hw.c`, `vfs.c`): SDSPI needs `spi_master` devices on the same bus and lock; it leaves when DuneOS has its own SD-over-SPI driver.
-- SDMMC and TinyUSB: whole protocol stacks, and USB is the only way into the T-Embed.
+- SDMMC: a whole protocol stack.
 - Flash and partitions: a write stops the cache and the other core.
 - `esp_timer` and the random source: shared by WiFi and the OSAL; the generator needs the read-rate limit.
 - WiFi, PHY, coexistence: WIFI-BLOB's work, the blobs stay (ADR 078).
-- Ethernet (its only board is not on the bench), DSI, PPA and LDO on the P4 (many blocks with DMA and cache, one board).
+- DSI, PPA and LDO on the P4 (many blocks with DMA and cache, one board).
 - The interrupt, clock and DMA allocators and the heap leave with ESP-IDF itself, in Phase 35 step 5.
 
 ## Consequences
@@ -68,7 +68,7 @@ Two facts shape the rule:
 | Read in segments of 30 bytes, write chunks of 32 with the address first | kept | the 32-byte FIFO; the same on every chip (uniform chunking) |
 | Controller clock enable after a register reset | kept | the reset clears it |
 | SCL timeout clamped to `I2C_LL_MAX_TIMEOUT`, 20 ms for a probe, 2 ms otherwise | kept | the register is 20 bits on the ESP32 (the probe's 20 ms becomes about 13 ms there) |
-| Hardware FSM reset and hardware bus clear | used on the ESP32-P4 only, where both exist (`I2C_LL_SUPPORT_HW_FSM_RST` and `_CLR_BUS`), the clear bounded at 50 ms | the ESP32-S3 defines a bus clear but its `i2c_ll_master_is_bus_clear_done()` is hard-wired to false, so a START could go out during the nine pulses: it resets the registers and clocks SCL nine times by hand, like the ESP32 |
+| Hardware FSM reset and hardware bus clear | used on the ESP32-P4 only, where both exist (`I2C_LL_SUPPORT_HW_FSM_RST` and `_CLR_BUS`), the clear bounded at 2 ms | the ESP32-S3 defines a bus clear but its `i2c_ll_master_is_bus_clear_done()` is hard-wired to false, so a START could go out during the nine pulses: it resets the registers and clocks SCL nine times by hand, like the ESP32 |
 | Pad order | the output is connected after level, open drain and pull, and released with the matrix first, output off last | with `CONFIG_HAL_GPIO_USE_ROM_IMPL` the ROM's `gpio_matrix_output()` switches the output on, which would leave SDA and SCL driven push-pull after a deinit |
 | Write then read | one command list, one interrupt, on the chips whose STOP closes a list, when both fit (32 bytes of FIFO with the two addresses, 30 bytes read) | a preemption or a flash erase between two lists would hold SCL low past its timeout; ESP32 keeps its separate lists, as the driver does |
 | Probe speed | 100 kHz timing for an address-only probe, then the bus speed again | as the previous backend |
@@ -125,3 +125,81 @@ The owner made the GPIO stage required: ESP-IDF's GPIO driver takes FreeRTOS spi
 
 `hal_adc.c` drives the RTC controller of the ESP32 and the ESP32-S3; the RISC-V chips keep `hal_adc_idf.c`. On the ESP32 WiFi holds ADC2's lock while it runs; on the S3 it takes none and the hardware arbiter flags the sample that lost; WiFi never uses ADC1; the SAR power is one count shared with the PHY.
 A conversion is given up after 1 ms (`-ETIMEDOUT`), the idle wait inside `adc_oneshot_ll_start()` included, and a dead ADC fails the init before ESP-IDF's self-calibration, whose waits have no limit.
+
+## Addendum: the USB device
+
+`esp_tinyusb`, the registry's TinyUSB and `esp_private/usb_phy.h` are gone from the ESP32-S3 and the ESP32-P4: the submodule `third_party/tinyusb` (0.20.0, unpatched) runs on `duneos/osal.h` (`src/drivers/usb/tusb/`), and `hal_usb_otg.c` sets the full-speed controller up on `hal/usb_wrap_ll.h`. `ll_idf.h` gains `ll_usb_pll_hold`, the count that keeps the S3's PLL running for the PHY.
+`hal_usb_dwc2.c` compiles TinyUSB's controller driver with the include guard of its ESP32 port header already defined, because that header includes FreeRTOS and has no option for another system. 0.20.0 is the first release with the fixes Espressif's copy carried; 0.21.0 is not used, because its RP2040 driver takes pico-sdk's `critical_section`, which ADR 090 bans.
+0.20.0 also brought a fault, still in 0.21.0, on a chip with a data cache and the controller's DMA (the P4). `edpt_schedule_packets()` moves an endpoint 0 transfer's pointer past its packet when it arms it (`dcd_dwc2.c:427-430`; 415-418 in 0.21.0), and `handle_epout_dma()` then drops the cache lines after that pointer (`:1003`; `:1068`), not those of the packet. The bytes a PC sends there, the rate of the serial port for one, could be read from an old line. `usb_out_start.h` gives the right start, outside the submodule.
+The S3 gets the crash guard of the P4 (ADR 072): two runs in a row that a panic, a watchdog or a liveness reboot ended within 10 s of USB starting give one boot in USB-Serial/JTAG.
+The serial half of USB-Serial/JTAG is `hal_usj.c`, on `hal/usb_serial_jtag_ll.h`: a receive ring that makes the host wait when it is full, where ESP-IDF's driver drops the bytes, and one writer lock for the log and the shell. ESP-IDF still registers the console files; the passthrough serves them from there.
+
+## Addendum: SPI, and the SD card with it
+
+`hal_spi.c` drives the ESP32 and the ESP32-S3 through `hal/spi_ll.h`, with the engine `ll_spi_xfer.h`; the C3 and the P4 keep `hal_spi_idf.c`. ESP-IDF's SDSPI needs ESP-IDF's `spi_master` on the bus it shares with a display, so the card driver changed in the same step: `sd_card.c` (the protocol) and `sd_spi.c` (a card in SPI mode) name no chip, `sd_slot_spi.c` puts them on `hal_spi.h`. A second host for `sd_card.c` is an SDMMC controller, another `hal_spi.h` is another chip.
+
+- **One owner, a bounded wait.** `spi_master` could not wait for its bus with a limit, and a polling tenant beside an interrupt-driven one once lost a wake-up. Here a bus has one mutex and one owner, whatever the length of its transfers.
+- **The chip select is a GPIO.** It stays low over a whole SD command, a bus has as many devices as it has pins, and a closed device's select stays high.
+- **Polling and DMA.** 64 bytes and less go through the controller's buffer; the rest sleeps on the interrupt, a flash function (RAM-02). The DMA is given internal, word-aligned memory only: the ends of a misaligned receive go through the controller's buffer, PSRAM and flash through one 512-byte bounce buffer, allocated at the first need. On the ESP32 the DMA channel is given back before a short transfer: one that stays selected fails every receive after it until the DMA is reset.
+- **Still ESP-IDF's, through `ll_idf.h`:** the clock-gate lock and `esp_intr_alloc`. The S3's two DMA channels come from `ll_gdma.c`. The [ledger](../../project/hal-ll-ledger.md) says what removes each.
+
+## Addendum: the ESP32's Ethernet MAC (2026-12-26)
+
+`arch/xtensa_esp32/hal/hal_eth.c` drives the EMAC and its DMA on `hal/emac_ll.h`; nothing of `esp_eth`, `esp_event` or the PHY components of Espressif's registry is left. Three parts: the controller, the descriptor rings (`ll_emac_ring.h`, host-tested against a model of the DMA) and the PHY (`duneos/eth_phy.h`, IEEE 802.3 clause 22, portable, host-tested against a fake PHY), with the LAN8720A's own register in `eth_phy_lan8720.c`. `ll_idf.h` gains `ll_clk_src_set_hz` for the audio PLL.
+
+- **Buffers.** 32 receive buffers of 256 B and 12 transmit ones, 12672 B with their descriptors, taken at start and given back by `ifconfig eth0 down`. ESP-IDF's default is 10 and 10 of 512 B, 10880 B. A full frame takes six buffers of 256 B and a short one a single buffer: five full frames and two short ones fit, or 32 short ones; ESP-IDF's ring holds three full or ten short. Measured on the KinCony A16 with 16 receive buffers: a frame takes 0.3 ms on average to hand to the stack and 0.12 ms to arrive, a burst of four cut the third one short, and each of the 3 to 9 % of frames lost cost a retransmission timeout, near half the time of a download. Smaller buffers cost descriptors of 32 B, larger ones hold fewer short frames. The descriptor stays at eight words: the receive checksum engine writes the fifth, and lwIP is built without its own IP, TCP and UDP checks.
+- **One task, 3072 B,** for the frames and the link (read twice a second), in place of ESP-IDF's receive task, link timer and event loop. It runs above lwIP's thread. After 64 frames without an empty ring it sleeps one tick, so a flood drops frames instead of starving the idle task into the watchdog.
+- **The interrupt** is level 1 and in flash. It masks itself until the task has emptied the ring, so a flood costs one interrupt, not one per frame.
+- **Kept from ESP-IDF:** the MAC's transmitter is enabled before the DMA's (`emac_hal_start`: the other order can hang). **Not kept:** ESP-IDF gives a frame's first descriptor to the DMA before the others; the reference manual (TDES0[31]) asks for the reverse, and so it is done here. ESP-IDF clears a bit of GPIO0's output register for each RMII input pad (`gpio_iomux_input` with a signal index of 256, one past the array); the pads are set without it.
+- **The clock.** The EMAC takes its 50 MHz from the audio PLL or from outside on GPIO0, and from nothing else (reference manual, table 7.2-3 and figure 24.6-4). Erratum CLK-3.22 (every revision, no fix planned) says the PLL's clock is unstable while WiFi runs: a board that makes it on the chip has no software way out, only an external oscillator on GPIO0.
+- **Other PHYs** (KSZ80xx, RTL8201, IP101) run on the standard registers. They lose ESP-IDF's check of the chip identifier and its reading of the speed from a vendor register, replaced by the result of the negotiation; loopback and forced speed, which DuneOS never used, are gone for all.
+- **An SPI controller** implements `duneos/hal_eth.h` in its own arch file; `eth_netif.c` and `drv_eth.c` do not change.
+
+## Addendum: the encoder, the RMT, the DMA and the I2S (LL-3, LL-4, LL-8)
+
+`hal_encoder.c`, `hal_ir.c` with `hal_ledstrip.c`, and `hal_i2s.c` leave `esp_driver_pcnt`, `esp_driver_rmt` and `esp_driver_i2s`; APIs and errnos do not change. The previous files are the `*_idf.c` ones, built by `DUNEOS_HAL_PERIPH_BACKEND=idf`; `DUNEOS_HAL_PERIPH_PROBE=1` adds the probes. None is shipped.
+
+**The general DMA has one allocator, `ll_gdma.c`.** Two allocators over one controller would hand a channel out twice, and the first claim of either resets the block under the other. So there is one, not two that agree: on the ESP32-S3 the link sends ESP-IDF's `gdma_*()` names to it, which is how `spi_master` and the AES of WiFi and TLS still get their channels, and the names it does not answer for go to symbols nobody defines, so new ESP-IDF code that wants a channel fails the link. On the ESP32-P4 the I2S uses the AHB controller, closed to ESP-IDF the same way; the AXI controller is other hardware and stays ESP-IDF's. What removes the wrapped names is in `project/hal-ll-ledger.md`.
+
+**The encoder counts with two units.** ESP-IDF's driver counts with one that starts again from zero every two detents and adds those turns up in its interrupt. Held off by a flash write (45 ms typically for a sector, 400 ms at worst) it loses two detents for each turn it did not see. Here one unit only interrupts on each detent and a second one, over the whole 16-bit range, is the position: the interrupt reads the difference, so it is late but never short, up to 16383 counts (8191 detents on the T-Embed) in one wait. Measured on the CardPuter (2026-12-27, the counter fed by the probe, 50 detents turned while interrupts are held off): 50 reported here, 2 by ESP-IDF's driver. The handler is in flash.
+
+**The RMT.** One interrupt for all channels, one clock, no object, queue or encoder; the interrupt writes and reads the RMT's own memory. A transmitter that finds only one free block takes it instead of failing. Receiving needs a memory that wraps, which the plain ESP32 has not: a board of it that declares a receiver fails the build.
+
+**The I2S.** Port 0, the same register values as ESP-IDF's driver but for 44.1 kHz on the P4, whose divider is nearer (0.64 ppm for 0.84). When an interrupt was held off over several buffers each is blanked, where one was played again before. A drain waits for the last sample; it no longer plays a ring of silence (149 ms against 239 for the same 1000 bytes at 8 kHz). On the P4 the CPU uses the buffers' uncached address, with one cache write-back when they are allocated.
+
+## Addendum: the flash of the ESP32-S3 and the ESP32
+
+`hal_flash.c` reads the flash through the caches and writes it with commands of our own on SPI1. The commands are in `lib/norflash/include/duneos/nor_chip.h`, free of any chip; `ll_flash.h` puts them on `hal/spimem_flash_ll.h`, and the ESP32's transport and its 4 MiB window are in `arch/xtensa_esp32/hal/ll_flash_esp32.h`. The C3 and the P4 keep `hal_flash_idf.c`, as the measurement kernel does.
+
+- **What may be written is a list,** the data partitions of the table that are not read-only, looked at just before each write command. The bootloader, the table and the kernel are not in it. The table is read by our code, and refused when its sum or one entry is wrong: then nothing is written at all.
+- **No command writes a status register,** so the chip's protection and its quad mode stay as the bootloader left them. A protected chip answers `-EROFS`.
+- **A read stops nobody on the ESP32-S3.** ESP-IDF's stops both cores for each piece it reads; here the partition is in the address space, and a write makes the caches forget what they held. On the ESP32 the window goes to the first partition opened; `/data` and `nvs` are read by commands, both cores stopped for each piece.
+- **One lock.** The stop of both cores is the lock, for whoever writes. ESP-IDF's calls to read, write and erase the flash land on `hal_flash.c`; NVS reaches them through ESP-IDF's own `esp_partition` until DuneOS's scheduler lands, with the `esp_partition` of ours written for it.
+- **A chip that never answers** gets the reset command, then the board restarts: the code is in that chip, so nobody can return to it.
+- **ESP-IDF's flash driver is not started.** Its start-up calls five functions of it, answered by `hal_flash_start.c`; the rest leaves the image. The stop of the other core and of both caches is still ESP-IDF's, and so is the lock its `esp_flash_init()` makes; `esp_cache_msync` on the S3 is answered by `hal_cache.c`.
+- **The first runs on a board** are kernels that cannot write: `DUNEOS_FLASH_READ_ONLY=1` compares every partition through the caches, by commands and with ESP-IDF's driver; `scratch` also writes in one blank sector nobody uses and sums the rest of the chip.
+- **Under the emulator** the flash is read by commands: its caches do not see what is written.
+
+## Addendum: the interrupt lines, the clock gates and the last pads
+
+`ll_intr.c` owns the lines of the CPUs and `ll_gates.c` the clock and reset gates, on the ESP32, the ESP32-S3 and the ESP32-P4. They replace ESP-IDF's `intr_alloc.c` and `periph_ctrl.c` for the whole image: the link sends their names to these files, and a name nobody calls today is a link error, as with the DMA. `DUNEOS_HAL_CHIP_BACKEND=idf` builds the comparison image, `DUNEOS_HAL_CHIP_PROBE=1` the probe.
+
+**A handler leaves without disturbing its core.** ESP-IDF runs a task on the line's core to free it. Here the source is cut at the interrupt matrix, which any core may write, the record leaves the line's list, and the caller waits until that core has left the line. The first record of a line is never freed, because the vector hands its address to the handler.
+
+**No lock around shared handlers.** ESP-IDF ran every handler of a shared line inside one lock common to both cores, so a long one held up the other core's allocations and enables. The list is read without a lock.
+
+**Which line a request gets is ESP-IDF's choice**, compared on the PC over 400,000 random requests for the two Xtensa chips. What it does not serve is refused by name in the log: a level above 3, whose handler has to be in assembler, and the CPU's internal sources. The scheduler of ADR 092 has one constant to set here, the highest level a handler in C may have.
+
+**The radio's gates are in flash**, but for its common clock and the lock. ESP-IDF marks them all for internal RAM; the functions they call were in flash, and so were their callers.
+
+**The GPIO driver leaves with its last callers served.** The SD host, the SPI bus, the sleep code, the PHY's antennas, the companion's host and TinyUSB call `gpio_*()`; those names end in `hal_gpio.c` (`hal_gpio_names.c`), with the same register writes. One lock now covers the pads for the whole image, which was the one race the GPIO stage had left open, and the pads of a swapped USB connector are kept from ESP-IDF's code too. The clock of the RTC pads moves to `ll_gates.c`, with one order of locks: ESP-IDF took the two in both orders, which two cores could have turned into a deadlock.
+
+## Addendum: the analog side, the RTC interrupt and the ESP32-P4's display
+
+`ll_analog.c` owns the bus to the analog registers, the SAR's power, the ADC units with their offset codes and the S3's temperature sensor; `ll_rtc_intr.c` the interrupt the RTC block's events share. They take the place of five files of ESP-IDF, by the same means as the two owners above. The names are in one list for every chip, `ll_names.cmake`, and it now holds every public name of ESP-IDF's GPIO library: one that nobody answers is a link error, so that driver cannot come back in silence.
+
+**Two names are not wrapped.** The WiFi library calls `adc2_wifi_acquire()` and `adc2_wifi_release()` from the object where it defines them itself, weak and empty. A `--wrap` changes undefined references only, so `ll_analog.c` defines both by their exact name.
+
+**The display.** `hal_dsi_display.c` leaves `esp_lcd` and the AXI-DMA driver, `ll_ppa.c` the PPA and 2D-DMA drivers. The registers get what ESP-IDF's drivers write. What changes: the interrupt that starts the next frame is in internal RAM, so a flash write does not starve the panel; a swap of buffers is asked for and answered under one lock, where an edge between the two questions was taken for the answer; every wait has a limit, and an accelerator that stops is reset; a board that never rotates its picture does not power the accelerator. The 2D DMA has its channels shared out by a list (`ll_dma2d.h`) instead of a pool: an engine for each, and two left for the blending.
+
+**The supplies are not ours yet.** `ll_ldo.c` can drive the ESP32-P4's outputs, two of which feed the flash and the PSRAM. It is built only when asked for, refuses what is not in its table, and sets the flash's and the PSRAM's outputs once, with ESP-IDF's own writes; ESP-IDF's driver has them in every shipped image until a board has run it.

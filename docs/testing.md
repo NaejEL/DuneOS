@@ -15,6 +15,7 @@ This file is about writing the test in the first place.
 | Pure C logic with no ESP-IDF dependency — a parser, a decoder, a validator | `tests/host/`, run by `make` |
 | Python tooling — `dbt`, bspgen, the repo's own invariants | `tools/**/test_*.py`, run by pytest |
 | The kernel booting, mounting and loading a `.dap` | the QEMU bench (ADR 039), `tools/dbt/qemu.py` |
+| The cryptography and the event loop of the WiFi supplicant, the eFuse reads: they need hostap's files from ESP-IDF | `python3 tests/wifi_crypto/run.py host`, `host32`, `eloop`, `efuse`, `ct` and `count` (constant time, with `clang` and in the compiled instructions) and `qemu` |
 | Anything needing a real peripheral, a real SD card, or real timing | on the board, by hand, before merge |
 
 The boundary that matters is the first row against the last: a host test that

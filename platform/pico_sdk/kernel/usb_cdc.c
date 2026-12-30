@@ -258,6 +258,11 @@ bool drv_usb_boot_wants_tinyusb(void)
     return true;
 }
 
+/* No second USB device on this chip, so never called. */
+void drv_usb_mode_b_console(void)
+{
+}
+
 static void name_after_chip(void)
 {
     static const char hex[] = "0123456789ABCDEF";

@@ -10,7 +10,7 @@ exec_pool:
   date: 2026-12-24
 exec_overflow_max:
   value: 12544
-  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c, 12544 B: wpa_supplicant 8124 B and wpa_migrate 4356 B, which a save_config loads beside it, together 12480 B, rounded to 256): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wpa_supplicant, 7876 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
+  source: "the loader's bound on the 8-bit heap held for exec, all overflow ranges together (EXEC_OVERFLOW_MAX, loader.c, 12544 B: wpa_supplicant 8220 B and wpa_migrate 4312 B, which a save_config loads beside it, together 12532 B, rounded to 256): a range is opened for one load that no IRAM-only extent serves, or for an app of 4096 B or more that would break the kept extent (wpa_supplicant, 7876 B), sized to that app, and handed back with its last block, so the heap holds 0 B at idle and only what such an app takes while it runs"
   date: 2026-12-21
 exec_keep:
   value: 48080
@@ -41,11 +41,11 @@ internal_largest_at_kernel_ready:
   source: "measured: INTERNAL largest 47104 at idle with the boot set and the launcher, m5stack-core-default, main 6d6dd330, three boots (the probe dump's kernel-ready largest is 47396 B)"
   date: 2026-12-21
 # exec: the code a command loads beside wpa_supplicant while it holds the overflow, wpa_migrate for a
-# save_config (4356 B, rounded to 4 B); every other bin is under 3620 B.
+# save_config (4312 B, rounded to 4 B; dbt takes its size as built when it is). The other bins go to the pool.
 margins:
   internal: 8192
   arena: 8192
-  exec: 4356
+  exec: 4312
 # A boot measured on the board, the anchor of the WiFi-floor check (duneos_wifi_init() refuses below
 # `wifi_min_free_internal` (42496 B here) free / 16 KiB largest), taken before WiFi starts with `apps` resident.
 wifi_baseline:
@@ -205,7 +205,7 @@ reclaim:
 network:
   static:
     wifi_blob:
-      dram: { value: 18146, source: map, date: 2026-12-24, commit: "4760078f", note: "ESP-IDF 6.1.1; 16294 B on 6.0.1 (commit 829a768c), attributed in project/net-ram-ledger.md, accepted by the owner on 2026-12-24" }
+      dram: { value: 20001, source: map, date: 2026-12-27, commit: "e2e9b368", note: "+1855 B with optimize: size, and no RAM: the closed libraries are the same. The linker keeps one copy of identical strings (.rodata.str1.*) and books the block to the first library that uses it: 4523 B under libspi_flash.a before, 1855 B under libphy.a and 984 B under libspi_flash.a now. All of .data and .bss together: 2112 B less" }
       iram: { value: 11490, source: map, date: 2026-12-24, commit: "4760078f", note: "ESP-IDF 6.1.1; 11453 B on 6.0.1 (commit 829a768c), attributed in project/net-ram-ledger.md, accepted by the owner on 2026-12-24" }
     esp_wifi:
       dram: { value: 494, source: map, date: 2026-12-24, commit: "4760078f" }

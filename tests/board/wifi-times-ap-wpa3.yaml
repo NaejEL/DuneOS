@@ -1,0 +1,104 @@
+# profile: m5stack-core-default (and hostapd.dap in /sd/bin)
+# How long an association takes, seen from the access point (WPA3).
+# Needs a kernel built with DUNEOS_WIFI_TIMES=1 in the environment.
+#   python3 tools/dbt.py shell script tests/board/wifi-times-ap-wpa3.yaml --usb <port> --fail-fast --no-reset
+# The station is left stopped: reboot the board afterwards.
+# First: PYTHONPATH=tools tools/.dbt-venv/bin/python tests/board/wifi_times_key.py --ap <port> --station <port>
+# gives both boards the same random passphrase, in /tmp: hence --no-reset here, and that command again after a reboot.
+# The other board runs tests/board/wifi-times-station.yaml in the four minutes this one waits.
+# A second run without a reboot in between may count an association of the first: the station's script counts its own.
+# Only the lines "wifi-times:" are read from the kernel log: the rest of it holds the network's name. They hold no name,
+# no address and no key. "WPA3: SAE was run" is said after the peer's SAE confirm was accepted, not from what is offered.
+description: Offer a WPA3 test network, wait for five associations, read the times.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  # An app that is missing would only be seen as a network that never comes.
+  - kind: run
+    command: service --status-all > /dev/null
+    status: 0
+    timeout: 20
+  - kind: run
+    command: hostapd -h
+    status: any
+    timeout: 20
+    expect:
+      - 'usage: hostapd'
+  - kind: run
+    command: service wpa_supplicant stop
+    status: any
+  - kind: run
+    command: killall wpa_supplicant
+    status: any
+  - kind: run
+    command: killall hostapd
+    status: any
+  - kind: sleep
+    seconds: 8
+  # One that still runs would answer below with the network of the script before.
+  - kind: run
+    command: ps
+    status: 0
+    expect_not:
+      - 'hostapd'
+  - kind: run
+    command: "echo interface=ap0 > /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo ssid=wifi-times >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo channel=1 >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo hw_mode=g >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo wpa=2 >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo wpa_key_mgmt=SAE >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "echo rsn_pairwise=CCMP >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: cat /tmp/wifi-times.key >> /tmp/wifi-times-ap.conf
+    status: 0
+  - kind: run
+    command: "echo ieee80211w=2 >> /tmp/wifi-times-ap.conf"
+    status: 0
+  - kind: run
+    command: "hostapd /tmp/wifi-times-ap.conf > /dev/null 2>&1 &"
+    status: any
+  - kind: sleep
+    seconds: 6
+  - kind: run
+    command: hostapd_cli status
+    status: 0
+    timeout: 20
+    expect:
+      - 'state=ENABLED'
+      - 'key_mgmt=SAE'
+  # The log holds two or three associations: it is read while they come. The station's script counts them.
+  - kind: repeat
+    count: 8
+    steps:
+      - kind: sleep
+        seconds: 30
+      - kind: run
+        command: dmesg | grep wifi-times
+        status: any
+        timeout: 30
+  # The last ones, each with the exchange this network asks for.
+  - kind: run
+    command: dmesg | grep 'station joined'
+    status: 0
+    timeout: 30
+    expect:
+      - 'station joined in [0-9]+ us, WPA3: SAE was run'
+    expect_not:
+      - 'station joined in [0-9]+ us, no SAE run'
+  - kind: run
+    command: killall hostapd
+    status: any

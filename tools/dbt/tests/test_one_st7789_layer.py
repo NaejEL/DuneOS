@@ -104,7 +104,7 @@ def test_no_tracked_file_cites_a_line_of_st7789_hw():
     for line in git("ls-files", "-s").splitlines():
         meta, _, path = line.partition("\t")
         sha = meta.split()[1]
-        if path.startswith((".knowledge/", "specs/")) \
+        if path.startswith("specs/") \
                 or path == "tools/dbt/tests/test_one_st7789_layer.py":
             continue
         if not path.endswith((".md", ".c", ".h", ".py", ".yaml", ".yml", ".txt", ".cmake")):

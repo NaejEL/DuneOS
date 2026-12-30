@@ -13,8 +13,8 @@ _RTOS = re.compile(r'#\s*include\s*[<"]freertos/|\b(?:[xv]|ux|pv|pc)(?:Task|Queu
                    r'|\bportM\w+|\bport[A-Z]+_CRITICAL\w*|\bpd(?:TRUE|FALSE|PASS|MS_TO_TICKS)\b')
 _CALL = re.compile(r"(?<!esp_err_t )\b(?:esp_event_(?:post|loop|handler)\w*|esp_wifi_init)\s*\(")
 
-# The companion's radio and the plain ESP32 (and the comparison build) go through ESP-IDF.
-THROUGH_IDF = {HAL + "hal_wifi_idf.c", HAL + "hal_wifi_hosted.c", "arch/xtensa_esp32/hal/hal_eth.c"}
+# The plain ESP32 (and the comparison build) goes through ESP-IDF.
+THROUGH_IDF = {HAL + "hal_wifi_idf.c"}
 FROM_THE_INTERRUPT = ("wb_int_disable", "wb_int_restore", "wb_yield_from_isr", "wb_queue_send_from_isr")
 
 
@@ -40,7 +40,7 @@ def test_the_adapter_names_no_rtos():
         assert _RTOS.search(planted), planted
 
 
-def test_only_the_idf_backends_call_the_event_loop_and_the_wrapper():
+def test_only_the_idf_backend_calls_the_event_loop_and_the_wrapper():
     callers = {p for p in git("ls-files", "--", "arch/", "kernel/", "platform/").split()
                if p.endswith((".c", ".h")) and _CALL.search(code(p))}
     assert callers == THROUGH_IDF

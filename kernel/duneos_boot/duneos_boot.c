@@ -137,7 +137,7 @@ static void publish_boot_stack_mark(void)
     close(fd);
 }
 
-/* Legacy single-app boot: scan /bin, /sd/bin and /sd/apps, honour /sd/autoboot if present.
+/* Legacy single-app boot: scan /bin, /sd/bin and /sd/apps, launch the first app found.
  * The list is a heap block for the length of the call, not a static: 12928 B of
  * permanent .bss for a path taken only when /init.yaml is missing (RAM-02).
  * supervisor_launch copies the path into the slot, so the block can go after it. */
@@ -159,7 +159,7 @@ static int launch_autoboot(void)
         return 0;
     }
 
-    const duneos_app_info_t *target = duneos_loader_select(apps, count);
+    const duneos_app_info_t *target = &apps[0];
     klog_i(TAG, "autoboot: launching '%s' v%s",
            target->meta.name, target->meta.version);
 

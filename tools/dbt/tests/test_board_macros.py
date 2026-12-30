@@ -80,8 +80,8 @@ def test_the_check_fails_on_a_bus_numbered_one(tmp_path):
 
 def test_the_check_fails_on_a_board_missing_its_ethernet_pins(tmp_path):
     """Second control, on a different board, driver and CMake file: kincony-A16
-    is the only board enabling ETH, and hal_eth.c is reached only through a
-    multi-line append in arch/xtensa_esp32/arch.cmake. A parse that reads the
+    is the only board enabling ETH, and hal_eth.c is reached only through
+    an append in arch/xtensa_esp32/arch.cmake. A parse that reads the
     opening line alone passes this board while defining none of its macros."""
     yaml_path = REPO_ROOT / "boards" / "kincony-A16" / "board.yaml"
     out = tmp_path / "kincony"
@@ -100,7 +100,7 @@ def test_the_check_fails_on_a_board_missing_its_ethernet_pins(tmp_path):
 
     missing = km.missing_macros("esp32", fragment, header)
     assert {"DUNEOS_ETH_MDC_PIN", "DUNEOS_ETH_MDIO_PIN", "DUNEOS_ETH_PHY_ADDR",
-            "DUNEOS_ETH_CLK_MODE", "DUNEOS_ETH_CLK_GPIO"} <= missing
+            "DUNEOS_ETH_CLK_OUT", "DUNEOS_ETH_CLK_GPIO"} <= missing
 
 
 # --- the parse itself ---------------------------------------------------------
@@ -137,7 +137,7 @@ def test_the_scan_reaches_the_core_and_the_guarded_drivers():
     gated = {p.name for p, gates in km.kernel_sources("esp32").items()
              if all(g for g in gates)}
     assert {"drv_i2c.c", "i2c_bus.c", "drv_logic.c", "hal_logic.c",
-            "drv_eth.c", "hal_eth.c", "hal_phy.c"} <= gated
+            "drv_eth.c", "hal_eth.c", "eth_phy.c"} <= gated
 
 
 # The one direction _eval_cond must never take. A CONFIG_ symbol outside

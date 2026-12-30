@@ -16,10 +16,10 @@ components:
                   libmesh.a, libespnow.a, libsmartconfig.a, libwapi.a, libregulatory.a,
                   libesp_phy.a, libesp_coex.a]
   - id: esp_wifi
-    label: "esp_wifi glue (libesp_wifi; esp_wifi_remote and esp_hosted on a hosted radio)"
+    label: "esp_wifi glue (libesp_wifi)"
     kind: static
     match:
-      - archive: ["lib*esp_wifi*.a", "libesp_hosted*.a"]
+      - archive: ["lib*esp_wifi*.a"]
   - id: lwip
     label: "lwIP"
     kind: static
@@ -49,7 +49,9 @@ components:
       - archive: [libduneos_kernel.a]
         member: [drv_wifi.c.obj, wifi_netif.c.obj, hal_wifi.c.obj, hal_wifi_hosted.c.obj,
                  hal_wifi_idf.c.obj, wifi_blob.c.obj, wifi_blob_osi.c.obj, wifi_blob_osal.c.obj,
-                 wifi_blob_events.c.obj, wifi_blob_trace.c.obj]
+                 wifi_blob_events.c.obj, wifi_blob_trace.c.obj, pb.c.obj, hosted_frame.c.obj,
+                 hosted_rpc.c.obj, hosted_link.c.obj, hosted.c.obj, hosted_sdio.c.obj,
+                 hosted_sdmmc.c.obj, sdio_card.c.obj, hal_companion_hosted.c.obj]
   - id: netdev_registry
     label: "netdev registry and its ioctls"
     kind: static
@@ -63,11 +65,11 @@ components:
       - archive: [libduneos_kernel.a]
         member: [vfs_socket.c.obj, socket_abi_freeze.c.obj]
   - id: lwip_start
-    label: "lwIP start files (lwip_start_idf, hal_lwip_glue)"
+    label: "lwIP start and OS layer (lwip_start_idf, lwip_sys_arch)"
     kind: static
     match:
       - archive: [libduneos_kernel.a]
-        member: [lwip_start_idf.c.obj, hal_lwip_glue.c.obj]
+        member: [lwip_start_idf.c.obj, lwip_sys_arch.c.obj]
   - id: soft_ap
     label: "soft-AP link (wifi_ap_netif)"
     kind: static

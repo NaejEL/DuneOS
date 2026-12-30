@@ -19,15 +19,16 @@ Files under `kernel/duneos_kernel/src/` unless noted.
 | File | Responsibility |
 | --- | --- |
 | `kernel/duneos_boot/duneos_boot.c` | `duneos_boot_run()` — the boot sequence (VFS → loader → supervisor → launch). SDK-neutral: it names no SDK header and reaches the platform only through `duneos/platform.h`. Not a component of its own; the SDK's entry component compiles it in place. |
-| `platform/esp_idf/duneos_entry/` | The ESP-IDF entry component: `app_main()` calls `duneos_boot_run()` and returns; `platform.c` answers the four platform hooks (console, reset cause, boot-stack size, console backend); `vfs_esp.c` is the console passthrough to ESP-IDF's own devices. |
+| `platform/esp_idf/duneos_entry/` | The ESP-IDF entry component: `app_main()` calls `duneos_boot_run()` and returns; `platform.c` answers the four platform hooks (console, reset cause, boot-stack size, console backend); `console_dev.c` is the board's console as files, on `hal_uart.h` and `hal_usj.h`, and opens fds 0, 1 and 2. |
+| `platform/esp_idf/log/` | The component `log` in ESP-IDF's place: `ESP_LOGx()` of its libraries reaches the console through the log's sink, and an error or a warning the `dmesg` ring as well. |
 | `init.c` | Parses `/init.yaml` (+ `/sd/init.yaml`), de-duplicates services by name, launches them honouring `restart:` and `after:`. Reads the recovery pin for safe boot. |
 | `supervisor.c` | Owns running apps: slots, FreeRTOS tasks, mailboxes, per-app heap pools, the software WDT, and the crash-recovery handlers. Receives the loader ops struct. |
 | `task.c` | Kernel task create/delete/delay API on top of the OSAL (`osal_task_*`). Kept separate so apps never see an RTOS header. |
 | `vfs.c` | Mounts the filesystems: flash LittleFS at the root, `/data`, `/sd`, `/tmp`, `/dev`. Drives USB pre-init. `duneos_vfs_init()` lives here; the `duneos_vfs_*` functions return 0 or `-errno`. |
 | `vfs_dev.c` | The native devfs backend at `/dev`: routes each call to the registered `duneos_dev_driver_t`, owns the devfd table and the readiness notify that wakes `select()`/`poll()` waiters. |
 | `vfs_poll.c` | The exported `poll()`: a translation of the `pollfd` array onto `select()`, with the stop point of `select()` around the wait. The translation is pure (`duneos_poll_run`) and host-tested. |
-| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp`. Flat namespace, chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
-| `klog.c` | Ring logger behind `/dev/kmsg` (7680 B in RTC SLOW memory on the ESP32-S3, 16 KiB in DRAM elsewhere), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
+| `vfs_tmp.c` | RAM-backed tmpfs at `/tmp` and `/run`. 16 files and directories in a table, more from the heap; chunked files (`duneos/tmpfs_store.h`) served first from a fixed 16 KB chunk pool on a board with a 16 KB data cache, then from the heap, one mutex. |
+| `klog.c` | Ring logger behind `/dev/kmsg` (in memory a warm reset keeps: 7680 B on the ESP32 and ESP32-S3, 16 KiB on the ESP32-P4), plus the `esp_rom_printf` capture hook. `klog_ring.c` is its pure core. |
 | `symbols.c` | The name-keyed export table (`duneos_symbol_t[]`) the loader resolves app imports against. One of the two ABI surfaces. |
 | `api.c` | The typed `duneos_api_t` dispatch table handed to libdune apps. The other ABI surface. |
 | `duneos_loader/src/loader.c` | Full ET_REL loader: parse, relocate, resolve against `symbols.c`, run (spawned or captured). Registers its ops with the supervisor at init. |
@@ -63,7 +64,7 @@ the deferred `after:` launches do not depend on main's frame.
 The supervisor's stack is `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE` (default 7168: the worst board-run peak, 3676 B, plus 3072 B, rounded up to 1024).
 It logs `supervisor stack peak <used> of <total> B` the first time it handles a
 message and again each time the peak grows by 256 B; read it with
-`klog | grep "supervisor stack peak"` after the deep paths (restart, `after:`
+`dmesg | grep "supervisor stack peak"` after the deep paths (restart, `after:`
 fan-out, kill) before lowering the default again. The peak line stays so a regression names itself.
 
 Two points worth knowing before you reorder anything:
@@ -71,7 +72,7 @@ Two points worth knowing before you reorder anything:
 - **`klog_capture_rom_output()` is first on purpose.** Panic, assert and abort
   details go out through `esp_rom_printf` to UART0, which has no header on the
   CardPuter. The hook routes that channel into the klog ring so the output is
-  readable post-mortem via `klog`. Capture it before anything can fault.
+  readable post-mortem via `dmesg`. Capture it before anything can fault.
 - **The deepest point of the boot is the init launch**, because
   `duneos_supervisor_launch()` runs a full `duneos_loader_load()` on the
   `main_task` stack. `publish_boot_stack_mark()` is taken right after it
@@ -195,7 +196,7 @@ its exit code once the child is fully reaped. The stages of a pipeline are child
 together: each upstream stage's stdout fills a 512 B buffer that the next stage reads as
 `/dev/shellpipe`. The child records live in `child_table.c`, the buffer in `stdout_relay.c`; the
 exec-args file the shell wrote is renamed to `/tmp/.exec_args.<pid>` and served to the child under
-the old name. A child with no `heap_size` borrows the captured pool when it is free.
+the old name. The file goes when the child has opened it, or at its end if it never did. A child with no `heap_size` borrows the captured pool when it is free.
 
 **Captured** mode is what remains of the old shell path, kept exported for the QEMU payload:
 `duneos_loader_run_captured()` calls `app_main()` as an ordinary
@@ -241,21 +242,22 @@ task before unloading its code.
 - **Software WDT** — `wdt_timer_cb()` runs every 500 ms in the timer-daemon
   task (deliberately not on the supervisor, to keep it off the delayed-task
   list). A slot whose `wdt_timeout_ticks` elapsed since its last
-  `duneos_wdt_reset()` is killed with code `DUNEOS_EXIT_WDT`.
+  `duneos_wdt_reset()` is killed with status 137 (SIGKILL).
 - **Stack overflow** — the RTOS hook (`vApplicationStackOverflowHook()`, in
   `osal_freertos.c`) fires from tick ISR context on canary corruption and calls
   the supervisor's handler, registered through `osal_set_stack_overflow_handler`,
-  which posts `DUNEOS_EXIT_STACK_OVF`. A kernel task overflow (handler declines)
+  which posts status 139 (SIGSEGV). A kernel task overflow (handler declines)
   still aborts.
 - **CPU exception (Xtensa)** — `app_exception_handler()` is installed per-core
   for a set of fault causes. If the fault was in app task context it records the
-  cause/PC, redirects the frame to a landing pad and recovers; a kernel-context
+  cause/PC, redirects the frame to a landing pad and recovers, with the status Linux gives
+  (139, 132, 134 or 136); a kernel-context
   fault prints cause/PC/VADDR once and aborts (re-entry guarded, because
   `esp_system_abort()` itself raises an intercepted cause).
 
 #### Stopping an app (ADR 060)
 
-`kill` and `killall`, `stop` and `restart`, `duneos_child_stop` (Ctrl-C on a serial console is taken by the kernel's terminal, `duneos/tty.h`: one static `duneos_tty_t` claimed with `TIOCSCTTY`, a pure `n_tty` line discipline, the owner's wait answering `-EINTR` once, and fd 0 of a foreground child routed to it) and the stop of a dead
+`kill` and `killall`, `service NAME stop` and `restart`, `duneos_child_stop` (Ctrl-C on a serial console is taken by the kernel's terminal, `duneos/tty.h`: one static `duneos_tty_t` claimed with `TIOCSCTTY`, a pure `n_tty` line discipline, the owner's wait answering `-EINTR` once, and fd 0 of a foreground child routed to it) and the stop of a dead
 parent's child do **not** post a forced exit. They mark the slot `stop_pending` and wake the
 task through its devfs select registration. The exported `select`, `usleep`, `sleep`,
 `nanosleep` and `duneos_recv` are kernel wrappers (`symbols.c`, `duneos_recv` in
@@ -352,11 +354,10 @@ the hardware worst case and documented there: `DUNEOS_LIVENESS_SD_XFER_MS`
 
 Wrapped today:
 
-- `sd/xfer`, `sd_transaction_guarded` in `vfs.c`: installed as the SD host's
-  `do_transaction`, which the card copies at init, so every SD command is one
-  section. That covers FatFS, an app's `open`/`read`/`write` on `/sd`, the kernel's
-  own `/sd` accesses and the USB MSC sector callbacks (esp_tinyusb reads and
-  writes the same `sdmmc_card_t`).
+- `sd/xfer`, one SD command, in the slot's driver (`sd_slot_spi.c`,
+  `sd_slot_sdmmc.c`). Every access goes through it: FatFS, an app's
+  `open`/`read`/`write` on `/sd`, the kernel's own `/sd` accesses and the USB MSC
+  sector callbacks.
 - `cdc/tx`, `cdc_write` in `drv_usb_cdc.c`: the queue + flush, after the write
   mutex is taken.
 
@@ -377,20 +378,21 @@ window, so a bad `init.yaml` cannot loop forever and lock the user out.
 
 `klog.c` is a circular buffer: 7680 B in RTC SLOW memory (`RTC_NOINIT_ATTR`) on
 the ESP32-S3 and the plain ESP32, behind `CONFIG_DUNEOS_KLOG_RING_RTC` (default on for
-those two targets); 16 KiB in DRAM on the others. RTC SLOW is 8 KiB and also holds the liveness and
-TWDT records, so the ring plus its 20 B header leave about 300 B free
+them); 16 KiB in the 32 KiB of low-power memory of the ESP32-P4, behind the same option; in DRAM on
+other chips. RTC SLOW is 8 KiB and also holds the liveness and
+TWDT records, so the ring plus its 28 B header leave about 290 B free
 (`rtc_slow_seg` in the link map; the link fails if it does not fit). The ring
 left DRAM `.bss`, so the heap starts 16 KiB lower.
 
 The validation, append and read live in `klog_ring.c`, a pure unit the host
 tests (`tests/host/test_klog_ring.c`). The header holds a magic, a layout
-version, the capacity, a check word over those three, and the absolute write
-position (not covered by the check word, so a write torn by a panic never
-invalidates the ring). The first ring access of a boot validates the header,
-whichever API makes it: a valid one keeps the ring and writes one
-`--- ring kept from previous boot ---` line; a cold one (power-on garbage,
-another capacity or version) resets it. So `klog` after a warm or panic reboot
-still shows the lines from before. The QEMU GDB report reads
+version, the capacity, a check word over those three, the absolute write
+position, and where the lines of this boot and of the one before start (not covered by the check
+word, so a write torn by a panic never invalidates the ring). The first ring access of a boot validates
+the header, whichever API makes it: a valid one keeps the lines; a cold one (power-on garbage,
+another capacity or version) resets it. `/dev/kmsg` shows this boot only. What the previous one left is
+`/sys/fs/pstore/console-ramoops-0`, console text rendered from the ring as it is read; it exists until
+this boot has overwritten the last of those lines. The QEMU GDB report reads
 `s_klog_store.hdr.write_abs` and `s_klog_store.data`.
 
 Writes always succeed (overwrite
@@ -401,12 +403,12 @@ ring so a shell can read it without touching app stdout. A `read()` returns one 
 record, `pri,seq,ts_us,-;text`, followed by ` TAG=<tag>` on a second line of the
 same record when the line had a tag. `pri` is the syslog severity (error 3, warning 4,
 info 6, debug 7), `seq` counts the ring's lines, and `ts_us` is the monotonic time the line was
-written, kept for the last 64 lines of the boot (0 for an older line, one from a previous boot
-and ROM panic output). A buffer smaller than the record gets `EINVAL`; a reader that has
+written, a whole number of milliseconds: the ring keeps it in the line itself, `[L]<ms>[tag] text`. ROM
+panic output has none and takes that of the line before it. A buffer smaller than the record gets `EINVAL`; a reader that has
 caught up blocks until the next line, or gets `EAGAIN` when it opened the node with
-`O_NONBLOCK`, as on Linux; the `klog` command and the other in-tree readers open it non-blocking.
+`O_NONBLOCK`, as on Linux; only `dmesg -w` blocks, the other in-tree readers open it non-blocking.
 `lseek(0, SEEK_SET)` and `SEEK_DATA` go back to the oldest record, `SEEK_END` to the
-next one to be written. The `klog` command rebuilds the plain `[L][tag] text` lines.
+next one to be written.
 
 An app can also `write()` to `/dev/kmsg`: each write
 is one record. A leading `<N>` (0..7) sets the level (default info), the record
@@ -421,8 +423,14 @@ Two deliberate asymmetries:
 - **`DEBUG` is kept out of the ring** (it still reaches the live console) — the
   loader emits ~180 relocation lines per app load, which would otherwise evict
   the boot sequence from the ring.
-- **Only `ERROR` is forwarded to `ESP_LOGx`**; info and warnings live in the
+- **Only `ERROR` is forwarded to the console**; info and warnings live in the
   ring only.
+
+ESP-IDF's libraries log through `ESP_LOGx()`, which `platform/esp_idf/log` answers. Every line goes
+to the console, as ESP-IDF formats it; an error or a warning goes into the ring too, as
+`[W][tag] text`. Its info lines do not: WiFi alone would push the kernel's own boot out of a ring
+this small. What ESP-IDF prints during its start-up, before `app_main`, is in the ring, ahead of
+the kernel's first line: it is the first to leave when the ring is full.
 
 The `esp_rom_printf` capture (`klog_capture_rom_output()`, installed first in
 `app_main`) uses a **lock-free** `rom_putc` on purpose: it runs in exception
@@ -430,14 +438,22 @@ context where taking the spinlock could deadlock, and a torn byte in a panic
 message beats a hung panic handler. With the ring in RTC memory the captured
 panic output survives the reboot the panic causes.
 
+A kernel panic leaves `[KERN]` lines there: the cause, the address, the task, and the calls that led
+to it. An Xtensa chip has a chain of frames to follow. A RISC-V chip has none, so
+`arch/riscv32/hal/panic_keep.c` lists every code address found at the top of the stack: the callers
+are among them, and so are leftovers of earlier calls. Read them with `addr2line` on the `duneos.elf`
+of that image.
+
 ## tmpfs and devfs
 
-- **tmpfs** (`vfs_tmp.c`, mounted at `/tmp`) is a flat, RAM-backed, mutex-
-  guarded filesystem. Files are lists of 2 KiB chunks that grow on write
+- **tmpfs** (`vfs_tmp.c`, mounted at `/tmp` and `/run`) is a RAM-backed, mutex-
+  guarded filesystem. Files and directories are entries, each holding its whole path (under 64
+  characters): the first 16 are in a fixed table, any more take about 100 bytes of the heap each,
+  under the rule of a chunk below. A file removed while it is open lives until it is closed. Files are lists of 2 KiB chunks that grow on write
   without copying, refused with `ENOSPC` once a write would take the
   heap below `CONFIG_DUNEOS_TMPFS_RESERVE_KB` (except the first chunk of
-  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead); no
-  subdirectories, small limits (the MCU has no swap). It backs captured-app
+  `.exec_args` / `.exec_args.<pid>`, which keeps an 8 KiB floor instead);
+  small limits (the MCU has no swap). It backs captured-app
   stdout redirection among other things.
   `ioctl(fd, TMPFS_IOC_TRUNCATE, &size)` (`duneos/tmpfs_store.h`)
   cuts a file opened for writing back to `size`; the shell uses it to restore a
@@ -454,12 +470,21 @@ panic output survives the reboot the panic causes.
   [Adding a driver](adding-a-driver.md).
 
 Both are native backends of `duneos_vfs` (ADR 062), like the root, `/data`, `/sd`
-and sockets, and consume no `esp_vfs` table slot. Only ESP-IDF's own registrations
-use one (nullfs, `/dev/console` and one console device), which is what
-`CONFIG_VFS_MAX_COUNT` is sized for; a new `esp_vfs_register*` call is refused by
-a test. The ESP-IDF console devices
-(`/dev/console`, `/dev/uart`, `/dev/usbserjtag`, `/dev/secondary`, `/dev/cdcacm`)
-are mounted as whole-path passthroughs below `/dev`, so devfs never shadows them.
+and sockets. ESP-IDF's own virtual file system is off (`CONFIG_VFS_SUPPORT_IO=n`), and a
+call to it is refused by a test. The console files (`/dev/console`, `/dev/uart/<n>`,
+`/dev/usbserjtag`, `/dev/secondary`) are one more backend, given by the platform
+(`console_dev.c`) and mounted below `/dev` with their whole path, so devfs never shadows
+them. What each is depends on the `console:` of the board:
+
+| `console:` | `/dev/console` writes to | reads from | also there |
+| --- | --- | --- | --- |
+| `uart` | the UART | the UART | `/dev/uart/<n>` |
+| `usb_jtag` | the USB Serial/JTAG port | that port | `/dev/usbserjtag` |
+| `none` | the USB Serial/JTAG port where the chip has one, or nothing | an end of file | `/dev/secondary` |
+
+Before a port is open the text goes out a character at a time and nothing is read. The FAT
+volume is FatFs R0.16 from `third_party/fatfs`; what it asks of the system is in
+`src/vfs/fat/fat_port.c`, and its options in `ffconf.h` beside it.
 
 ## Screen idle policy
 
@@ -484,12 +509,13 @@ The GPIO buttons a board declares under `buttons:` are kernel-side
 (`btn_debounce.c`, pure), a one-shot timer confirms it, and the press or release
 enters `/dev/input/event0` stamped with the edge's own time. They are armed from
 `duneos_init_load()`, after the recovery-pin read, because a button can share that
-pin. The encoder is a PCNT interrupt backend.
+pin. The encoder is counted by the pulse counter: one unit interrupts on each detent, a second one
+holds the position, so an interrupt that comes late reports every detent and loses none.
 
 When the screen goes off every source enters a sleep-ready state
 (`input_sources.c`, decided by the pure `input_sleep.c`): it holds no power-management
 lock and its lines are armed as level wake sources through the GPIO HAL
-(`duneos_hal_gpio_wake_arm`). The encoder parks its PCNT unit
+(`duneos_hal_gpio_wake_arm`). The encoder parks its counter
 (`duneos_hal_encoder_park`) and re-seats the decoder from the A/B levels when it
 resumes (`enc_reconcile.c`). The `duneos_pwr` tick re-reads the wake lines while a
 source sleeps, so a key held down lights the screen even when no interrupt
@@ -577,9 +603,10 @@ being drawn while the panel reads it can tear.
 Three pieces are kept apart on purpose. `lib/fb_xform` holds the whole logical-to-panel
 transform, driven by `display.rotation` (clockwise quarter turns) and nothing else; the touch
 controller maps its coordinates back through `fbx_point_to_logical()`. `lib/st7701` is the
-panel's init table, held to its source by a test. `arch/riscv32/hal/hal_dsi_display.c` is the
-only code that touches ESP-IDF (PHY LDO, DSI bus, DBI commands, DPI scan-out, PPA) behind
-`<duneos/hal_dsi_display.h>`, with every failure an `-errno`. A bring-up that fails leaves
+panel's init table, held to its source by a test. `arch/riscv32/hal/hal_dsi_display.c` drives
+the DSI link, the panel's commands and the scan-out behind `<duneos/hal_dsi_display.h>`, with every failure
+an `-errno`; `ll_ppa.c` beside it drives the PPA, powered by the first rotation. The scan-out goes on while the
+flash is written. A bring-up that fails leaves
 `/dev/fb0` unregistered and logs the step that failed; the kernel boots on to the shell.
 The boot log prints the geometry, the lane rate, the pixel clock, which engine turns the
 image (or the vsync buffer flip), the PSRAM both buffers took, the panel's power-mode byte and the measured scan-out rate.
@@ -628,7 +655,8 @@ A launch takes, in order: the ELF section tables, the app descriptor, the manife
 and freed), the symbol and string tables, the exec block (`.text` + `.literal`, from the exec pool), the data pool
 (arena, or PSRAM first on a PSRAM board), then in the supervisor the heap pool and the
 stack. Each of these that fails logs one `alloc failed: <what> <bytes> B (<source>:
-largest <n> B, free <n> B)` line, and a successful launch logs
+largest <n> B, free <n> B)` line, and a successful launch logs, once
+`echo 1 > /sys/module/supervisor/parameters/log_launches` has asked for it,
 `launch mem: '<app>' exec … data … heap … stack … load transient … internal largest
 before load …`. That pair is the first thing to read when an app answers `ENOMEM`.
 
@@ -662,8 +690,8 @@ before load …`. That pair is the first thing to read when an app answers `ENOM
   framebuffer driver copies into an internal 4 KiB chunk, `spi_device_transmit` bounces any
   non-DMA-capable buffer through internal RAM, I2S `write` copies into the driver's ring, and
   the SD/FAT path bounces too; apps' `.data`/`.bss` already lived in PSRAM.
-- **Heap code runs from flash.** `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` puts TLSF,
-  `multi_heap_*` and `heap_caps_*` in flash, and `launch_autoboot()` keeps its app list on the
+- **Heap code runs from flash.** `CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y` keeps the heap
+  (`lib/heap`, `heap_caps_*`; see [Internal RAM](internal-ram.md#the-heap)) in flash, and `launch_autoboot()` keeps its app list on the
   heap instead of in `.bss`: together they move `_heap_start` 29056 B lower on the CardPuter,
   measured as +28236 B of heap total (310028 B -> 338264 B; idle free 62248 B -> 90880 B, largest block 31744 B -> 46080 B on the CardPuter), which is
   what lets WiFi start without shrinking the arena. The rule that makes it safe: **no ISR

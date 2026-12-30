@@ -1,4 +1,5 @@
-/* kernel/duneos_posix's heap, both kinds: random work against a model that owns the contents of every block. */
+/* The heap API of the kernel's pools, over lib/heap: random
+ * work against a model that owns the contents of every block. */
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -6,6 +7,10 @@
 #include "tassert.h"
 
 #define SLOTS 64
+
+#include "duneos/dheap_report.h"
+static unsigned s_refused;
+void dheap_refused(const char *what, const void *p, dheap_error_t why) { (void)what; (void)p; (void)why; s_refused++; }
 
 static uint32_t s_seed;
 
@@ -73,9 +78,9 @@ static void exercise(size_t bytes, size_t biggest, uint32_t seed)
     CHECK_INT(multi_heap_free_size(h), empty);
     multi_heap_info_t info;
     multi_heap_get_info(h, &info);
-    CHECK_INT(info.allocated_blocks, 0);
-    CHECK_INT(info.free_blocks, 1);
-    CHECK_INT(info.largest_free_block, empty);
+    CHECK_INT(info.total_allocated_bytes, 0);
+    CHECK_INT(info.largest_free_block + 4, empty);
+    CHECK_INT(s_refused, 0);
     CHECK(info.minimum_free_bytes < empty);
     for (int i = 0; i < 8; i++) CHECK(mem[i] == 0xA5);
     for (size_t i = bytes + 8; i < bytes + 32; i++) CHECK(mem[i] == 0xA5);
@@ -97,15 +102,22 @@ static void test_limits(void)
     CHECK(multi_heap_realloc(h, p, 0) == NULL);
     multi_heap_free(h, NULL);
     CHECK(multi_heap_check(h, false));
+    p = multi_heap_malloc(h, 10);
+    multi_heap_free(h, p);
+    multi_heap_free(h, p);
+    CHECK(multi_heap_realloc(h, p, 20) == NULL);
+    CHECK_INT(s_refused, 2);
+    CHECK(multi_heap_check(h, false));
+    s_refused = 0;
 }
 
 int main(void)
 {
     test_limits();
     for (uint32_t seed = 1; seed <= 6; seed++) {
-        exercise(8 * 1024, 400, seed);          /* a small pool: the list */
+        exercise(8 * 1024, 400, seed);          /* a small pool */
         exercise(32 * 1024 + 4, 3000, seed);
-        exercise(256 * 1024, 20000, seed);      /* TLSF */
+        exercise(256 * 1024, 20000, seed);
     }
     return t_report("test_multi_heap");
 }

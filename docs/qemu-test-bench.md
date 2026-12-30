@@ -265,11 +265,19 @@ over the emulated serial line, the way the M5Stack Core is driven from a PC (`to
   digests;
 - Ctrl-C over `cat` with no file, twenty times in a row, each ending at a prompt with `$?` at 130;
 - Ctrl-C over `sleep 100` while 4000 bytes arrive, over `cat | wc`, over a `while` loop and over `tail -f`;
+- Ctrl-C right after Enter and up to 0.4 s later over a pipeline and two loops: the line ends with `$?` at 130
+  whatever had started by then;
 - a job started with `&` still listed after a Ctrl-C on a foreground command;
 - `echo ahead` typed during `sleep 3` runs after it.
 
 Losing a byte or the prompt on that line is the regression it exists for. It needs the efuse image the
 payload run writes into the build directory, so it runs after them.
+
+## A plain ESP32
+
+The bench has no ESP32 board. `tests/qemu/esp32/run_image.py BUILD_DIR --profile NAME` boots the image of one, once `dbt flash kernel --build-only` and `dbt system build` have run, and prints its serial line; `--send` types commands. With `--until-prompt` it is a check: it fails on a reset or when no shell prompt comes. CI's `esp32-boot` job runs it on the M5Stack Core's image, so an instruction the ESP32's core does not have, which compiles and links, is caught before a board is flashed.
+
+The emulator does not read the flash on four data lines: that job builds with `flash_read: dio`, and the script refuses another image. It does not give the SRAM at 0x3FFE0000 its second address at 0x400A0000, so an app whose code is placed there dies in it and not on the chip. It has no audio PLL either, so the KinCony A16, whose Ethernet clock comes from it, does not get through its start.
 
 ## Blockers — where each board stands
 

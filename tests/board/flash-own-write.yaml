@@ -1,0 +1,141 @@
+# The flash driver of our own, writing: for the ordinary kernel, once flash-own-check.yaml passed on this board and
+# the files of /data that matter are saved.
+#   python3 tools/dbt.py shell script tests/board/flash-own-write.yaml --usb <port> --log flash-own-write.log
+# Writes one file in /data, three times over, compares it with the same file on the card (/sd/duneos-test), again
+# after a reboot; removes both. sha256sum is given names only: an older system image has one that reads no pipe.
+description: Write a large file in /data, compare it with the card's copy, again after a reboot, remove it.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: df
+    status: 0
+    timeout: 60
+  - kind: run
+    command: mkdir -p /sd/duneos-test
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cd /bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cat wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap > /sd/duneos-test/flash-own-test.bin
+    status: 0
+    timeout: 120
+  - kind: run
+    command: cd /sd/duneos-test
+    status: 0
+    timeout: 60
+  - kind: run
+    command: sha256sum flash-own-test.bin > flash-own.sum
+    status: 0
+    timeout: 90
+  - kind: run
+    command: cat flash-own.sum
+    status: 0
+    timeout: 60
+    expect:
+      - '^[0-9a-f]{64}  flash-own-test[.]bin'
+  - kind: run
+    command: cd /bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cat wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap > /data/flash-own-test.bin
+    status: 0
+    timeout: 240
+  - kind: run
+    command: cd /data
+    status: 0
+    timeout: 60
+  - kind: run
+    command: sha256sum flash-own-test.bin
+    status: 0
+    timeout: 90
+    expect:
+      - '^[0-9a-f]{64}  flash-own-test[.]bin'
+  - kind: run
+    command: test "$(sha256sum flash-own-test.bin)" = "$(cat /sd/duneos-test/flash-own.sum)"
+    status: 0
+    timeout: 90
+  - kind: run
+    command: cd /bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cat wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap > /data/flash-own-test.bin
+    status: 0
+    timeout: 240
+  - kind: run
+    command: cd /data
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cd /
+    status: 0
+    timeout: 60
+  - kind: run
+    command: rm /data/flash-own-test.bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cd /bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: cat wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap wpa_supplicant.dap > /data/flash-own-test.bin
+    status: 0
+    timeout: 240
+  - kind: run
+    command: cd /data
+    status: 0
+    timeout: 60
+  - kind: run
+    command: sha256sum flash-own-test.bin
+    status: 0
+    timeout: 90
+    expect:
+      - '^[0-9a-f]{64}  flash-own-test[.]bin'
+  - kind: run
+    command: test "$(sha256sum flash-own-test.bin)" = "$(cat /sd/duneos-test/flash-own.sum)"
+    status: 0
+    timeout: 90
+  - kind: run
+    command: cd /
+    status: 0
+    timeout: 60
+  - kind: reboot
+    timeout: 120
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: cd /data
+    status: 0
+    timeout: 60
+  - kind: run
+    command: sha256sum flash-own-test.bin
+    status: 0
+    timeout: 90
+    expect:
+      - '^[0-9a-f]{64}  flash-own-test[.]bin'
+  - kind: run
+    command: test "$(sha256sum flash-own-test.bin)" = "$(cat /sd/duneos-test/flash-own.sum)"
+    status: 0
+    timeout: 90
+  - kind: run
+    command: cd /
+    status: 0
+    timeout: 60
+  - kind: run
+    command: rm /data/flash-own-test.bin
+    status: 0
+    timeout: 60
+  - kind: run
+    command: rm /sd/duneos-test/flash-own-test.bin /sd/duneos-test/flash-own.sum
+    status: 0
+    timeout: 60
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: flash-own-write-klog.txt

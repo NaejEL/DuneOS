@@ -34,6 +34,8 @@ LWIP_INCLUDERS = (
     "kernel/duneos_kernel/include/duneos/vfs_socket.h",
     "kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c",
     "kernel/duneos_kernel/src/symbols.c",
+    # lwIP's operating system layer over the OSAL, and what stands between lwIP and its sockets.
+    "kernel/duneos_kernel/src/drivers/net/lwip_*.c",
     "arch/*/hal/hal_lwip*.c",
     "arch/*/hal/lwip_start*.c",
 )
@@ -141,7 +143,7 @@ def test_no_idf_lwip_port_identifier_in_the_kernel(tree):
 
 
 def test_lwips_esp_vfs_registration_is_named_nowhere_in_the_kernel(tree):
-    """AC16: neutralised in arch/, by a link-time wrap the kernel only forwards."""
+    """AC16: the file that called it is not in the image."""
     assert identifier_violations(tree, S3_IDENTIFIERS) == []
 
 
@@ -149,17 +151,20 @@ def test_the_socket_bridge_is_the_one_caller_of_the_lwip_socket_calls(tree):
     assert socket_call_violations(tree) == []
 
 
-def test_the_registration_is_wrapped_in_arch_and_forwarded_by_the_kernel():
-    glue = _git("show", ":arch/xtensa_esp32s3/hal/hal_lwip_glue.c")
-    assert re.search(r"void\s+__wrap_esp_vfs_lwip_sockets_register\s*\(\s*void\s*\)",
-                     _strip_c(glue))
-    arch = _strip_cmake(_git("show", ":arch/xtensa_esp32s3/arch.cmake"))
-    assert "hal/hal_lwip_glue.c" in arch
-    assert re.search(r"DUNEOS_ARCH_LINK_WRAPS\s+esp_vfs_lwip_sockets_register", arch)
-    kernel = _strip_cmake(_git("show", ":kernel/duneos_kernel/CMakeLists.txt"))
-    assert re.search(r"foreach\(_sym \$\{DUNEOS_ARCH_LINK_WRAPS\}\)\s*"
-                     r"target_link_libraries\(\$\{COMPONENT_LIB\} INTERFACE "
-                     r'"-Wl,--wrap=\$\{_sym\}"\)', kernel)
+def test_lwip_runs_on_the_osal_and_not_on_the_sdks_port():
+    """ESP-IDF's sys_arch.c calls FreeRTOS, and its sys_init() registers the sockets with esp_vfs:
+    it leaves the library, and what replaces it knows no RTOS."""
+    cmake = _strip_cmake(_git("show", ":platform/esp_idf/duneos_entry/CMakeLists.txt"))
+    assert re.search(r"list\(FILTER \w+ EXCLUDE REGEX \"port/freertos/sys_arch", cmake)
+    assert re.search(r"target_include_directories\(\$\{duneos_lwip_lib\} BEFORE PUBLIC\s+"
+                     r'"[^"]+/include/duneos/backend/lwip"', cmake)
+    for path in ("kernel/duneos_kernel/src/drivers/net/lwip_sys_arch.c",
+                 "kernel/duneos_kernel/include/duneos/backend/lwip/arch/sys_arch.h"):
+        code = _strip_c(_git("show", f":{path}"))
+        includes = set(re.findall(r'#\s*include\s*[<"]([^>"]+)', code))
+        assert includes <= {"lwip/opt.h", "lwip/err.h", "lwip/sys.h", "lwip/priv/api_msg.h", "duneos/osal.h",
+                            "stdbool.h", "string.h"}
+        assert not S3_IDENTIFIERS.search(code)
 
 
 # ---- the scans themselves fail on a crafted tree --------------------------------

@@ -103,7 +103,7 @@ from pathlib import Path
 # vocabulary exactly — the converse direction, which the first cut left open.
 LEXICON = frozenset({
     # the quantity itself
-    "WIDTH", "HEIGHT", "ROTATION", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
+    "WIDTH", "HEIGHT", "RADIUS", "ROTATION", "TURNS", "MADCTL", "OFFSET", "ROW", "ROWS", "COL",
     "COLS", "DETENT", "COUNTS", "COUNT", "NUM", "N", "GLITCH",
     "CAPACITY", "CURRENT", "VOLTAGE", "VDIV", "FACTOR", "CHANNEL", "UNIT",
     "HOST", "CODES",
@@ -156,7 +156,14 @@ EXCLUDED_SEGMENTS = {
     "DUNEOS": "the generators' own namespace prefix",
     "SYSBIN": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
     "USERDATA": _STRUCTURAL + "; a flash partition, the OFFSET beside it fires",
+    "MTD": _SUBSYSTEM + "; the flash partitions as Linux numbers them",
+    "PARTS": _STRUCTURAL + "; the list of the flash partitions, copied from partitions.csv",
     "RP2350": "the chip's name, which prefixes the constants of arch/rp2350: chip facts, waived by name where the sweep finds one",
+    "BOOT": _SUBSYSTEM + "; the BOOT key of an RP2350", "KEY": _SUBSYSTEM, "SHORT": _STRUCTURAL + "; a kind of press",
+    "LONG": _STRUCTURAL + "; a kind of press", "DOUBLE": _STRUCTURAL + "; a kind of press",
+    "MS": _CAPACITY + "; DUNEOS_BOOT_KEY_*_MS, how long a press is, a taste and not wiring",
+    "ONE": _FLAG, "WAY": _FLAG + "; DUNEOS_INPUT_ONE_WAY is 1 on a board whose input only goes forward",
+    "CORNER": _QUALIFIER, "WORDS": _FLAG, "LARGE": _FLAG, "POOL": _FLAG + "; DUNEOS_LARGE_POOL is 1 where the launcher gets a large heap",
     "SEG": _SUBSYSTEM, "SEGMENT": _SUBSYSTEM, "BARS": _SUBSYSTEM,
     "LEFT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
     "RIGHT": _QUALIFIER + "; names a LED segment, its START and LEN beside it fire",
@@ -169,9 +176,9 @@ EXCLUDED_SEGMENTS = {
     "CDC": _SUBSYSTEM, "CHARGER": _SUBSYSTEM, "CPU": _SUBSYSTEM,
     "DEV": _SUBSYSTEM, "DISPLAY": _SUBSYSTEM, "ENCODER": _SUBSYSTEM,
     "ETH": _SUBSYSTEM, "ETHERNET": _SUBSYSTEM, "FLASH": _SUBSYSTEM,
-    "GPIOCHIP": _SUBSYSTEM, "I2C": _SUBSYSTEM, "I2C0": _SUBSYSTEM,
+    "GPIOCHIP": _SUBSYSTEM, "I2C": _SUBSYSTEM, "I2C0": _SUBSYSTEM, "I2C1": _SUBSYSTEM,
     "IIO": _SUBSYSTEM,
-    "INPUT": _SUBSYSTEM, "KB": _SUBSYSTEM, "KEYBOARD": _SUBSYSTEM,
+    "INPUT": _SUBSYSTEM, "TOUCH": _SUBSYSTEM, "PMIC": _SUBSYSTEM, "INT": _QUALIFIER, "KB": _SUBSYSTEM, "KEYBOARD": _SUBSYSTEM,
     "LED": _SUBSYSTEM, "MATRIX": _SUBSYSTEM, "MTP": _SUBSYSTEM,
     "OTG": _SUBSYSTEM, "PHY": _SUBSYSTEM, "PSRAM": _SUBSYSTEM,
     "RECOVERY": _SUBSYSTEM, "SD": _SUBSYSTEM, "SPI": _SUBSYSTEM,
@@ -206,7 +213,7 @@ EXCLUDED_SEGMENTS = {
     "ESP32": _SUBSYSTEM, "ESP32C3": _SUBSYSTEM, "ESP32P4": _SUBSYSTEM,
     "ESP32S3": _SUBSYSTEM,
     "ACTIVE": _FLAG, "HIGH": _FLAG, "LOW": _FLAG, "HAS": _FLAG,
-    "HAVE": _FLAG, "ENABLED": _FLAG, "SHARED": _FLAG, "SWAP": _FLAG,
+    "HAVE": _FLAG, "ENABLED": _FLAG, "OUT": _FLAG + "; DUNEOS_ETH_CLK_OUT is 1 when the chip makes the PHY's clock", "SHARED": _FLAG, "SWAP": _FLAG,
     "XY": _FLAG,
     "DESIGN": _QUALIFIER, "EMPTY": _QUALIFIER, "FULL": _QUALIFIER,
     "TAPER": _QUALIFIER, "TERM": _QUALIFIER, "GAUGE": _QUALIFIER,
@@ -291,6 +298,85 @@ class Waiver:
 # entry that no longer matches a finding — the list can only shrink by fixing
 # the code, and it cannot carry dead weight.
 WAIVERS = (
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_spi.c",
+        "ESP32_MATRIX_DELAY_NS", "26",
+        "False positive: a fact of the ESP32 chip, not of a board: the input delay of its GPIO matrix, "
+        "with the margin ESP-IDF's spi_hal_cal_timing adds.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "ID_KHZ", "400",
+        "False positive: a constant of the SD specification, not of a board: the identification clock every card must accept. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "DEFAULT_SPEED_KHZ", "25000",
+        "False positive: a constant of the SD specification, not of a board: the default speed of every card. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_card.c",
+        "HIGH_SPEED_KHZ", "50000",
+        "False positive: a constant of the SD specification, not of a board: the high-speed function a card switches to. "
+        "The board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/sdio_card.c",
+        "ID_KHZ", "400",
+        "False positive: a constant of the SDIO specification, not of a board: the identification clock.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/sdio_card.c",
+        "DEFAULT_SPEED_KHZ", "25000",
+        "False positive: a constant of the SDIO specification, not of a board: the default speed of every card.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/sdio_card.c",
+        "HIGH_SPEED_KHZ", "50000",
+        "False positive: a constant of the SDIO specification, not of a board: the high-speed mode of a card.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_sdmmc_xfer.h",
+        "LL_SDMMC_SRC_KHZ", "160000",
+        "False positive: a fact of the ESP32-P4, not of a board: the PLL output its SDMMC controller is fed from.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_sdmmc_xfer.h",
+        "LL_SDMMC_HOST_DIV", "4",
+        "False positive: the driver's own choice, the same for every board: one common clock for both slots.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/storage/sd_slot_spi.c",
+        "WAKE_HZ", "400000",
+        "False positive: the identification clock of the SD specification, at which a card is woken; "
+        "the board's own ceiling is DUNEOS_SD_FREQ_KHZ.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_cst3530.c",
+        "CST_I2C_ADDR", "0x58",
+        "False positive: a fact of the Hynitron CST3530, which has this one address; a board cannot change it.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_cst3530.c",
+        "CST_OLD_ADDR", "0x1A",
+        "False positive: the one address of the CST328, looked at only to name the chip in the log.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/input/touch_ft6236.c",
+        "FT_I2C_ADDR", "0x38",
+        "False positive: a fact of the FocalTech FT6x36, which has this one address; a board cannot change it.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/power/drv_axp202.c",
+        "AXP202_I2C_ADDR", "0x35",
+        "False positive: a fact of the AXP202, which has this one address; a board cannot change it.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32/hal/hal_eth.c", "RMII_HZ", "50000000",
+        "the reference clock of RMII, fixed by its specification on every board",
+    ),
     Waiver(
         "arch/arm_cortex_m/arm_cpu.h",
         "ARM_VECTOR_COUNT", "(16u + 52u)",
@@ -440,6 +526,30 @@ WAIVERS = (
         "which the lexicon carries for the UART pins.",
     ),
     Waiver(
+        "arch/xtensa_esp32s3/hal/hal_usj.c",
+        "RX_RING", "256",
+        "False positive: the receive ring of the USB-Serial/JTAG port, a RAM capacity "
+        "matched through the RX segment; no generator emits a ring length.",
+    ),
+    Waiver(
+        "arch/xtensa_esp32s3/hal/hal_usj.c",
+        "HOST_GONE_MS", "50",
+        "False positive: how long a write waits for the PC to read. HOST is the USB "
+        "host here, not an SPI controller, and the time is the driver's policy.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
+        "CFG_TUD_CDC_RX_BUFSIZE", "64",
+        "False positive: TinyUSB's name for the CDC class's receive FIFO, one full-speed "
+        "bulk packet of the USB specification; no generator emits a USB buffer length.",
+    ),
+    Waiver(
+        "kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h",
+        "CFG_TUD_CDC_TX_BUFSIZE", "512",
+        "False positive: TinyUSB's name for the CDC class's transmit FIFO, a RAM "
+        "capacity matched through the TX segment.",
+    ),
+    Waiver(
         "kernel/duneos_kernel/src/drivers/ir/drv_ir.c",
         "IR_TX_MAX_WORDS", "1024",
         "False positive (IR-02): the word-aligned staging buffer's length (= the "
@@ -501,9 +611,44 @@ WAIVERS = (
         "by the ABI a ported program is built against. It reaches the lexicon only "
         "through the NUM segment, which counts attributes here, not a board quantity.",
     ),
+    Waiver(
+        "arch/riscv32/hal/hal_dsi_display.c",
+        "TIMEOUT_CLOCK_HZ", "10000000",
+        "False positive: the clock the MIPI-DSI host counts its own time limits with, as "
+        "ESP-IDF sets it, for any panel. Matched through the HZ unit segment.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/hal_dsi_display.c",
+        "ESCAPE_CLOCK_HZ", "18000000",
+        "False positive: the slow mode of a MIPI D-PHY lane, at most 20 MHz by its standard, "
+        "for any panel. Matched through the HZ unit segment.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/hal_dsi_display.c",
+        "LP_RX_TIMEOUT", "0x7FFF",
+        "False positive: the longest answer the MIPI-DSI host's register can wait for. RX is a "
+        "direction of the link here, not a pin.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_dsi_timing.h",
+        "LL_DSI_REF_MIN_HZ", "5000000",
+        "False positive: the ESP32-P4's D-PHY PLL, lower bound of its divided reference. A chip "
+        "fact, matched through the HZ unit segment.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_dsi_timing.h",
+        "LL_DSI_REF_MAX_HZ", "40000000",
+        "False positive: the upper bound of the same reference.",
+    ),
+    Waiver(
+        "arch/riscv32/hal/ll_dsi_timing.h",
+        "LL_DSI_PLL_NEAR_HZ", "10000",
+        "False positive: how near the search for the PLL's factors has to come before it stops, "
+        "an algorithm's bound.",
+    ),
 )
 
-WAIVER_COUNT = 32
+WAIVER_COUNT = 57
 
 
 @dataclass(frozen=True)
@@ -744,7 +889,7 @@ def guard_exempts(stack, name: str) -> bool:
     Clause 4 is **vacuous whenever the literal names its device with a word no
     generator emits**: `subsystems` is empty, the clause is trivially satisfied,
     and the guard need only repeat the signal word. `LCD_CS_PIN` and
-    `TOUCH_RST_PIN` pass for that reason — declared blind spot (g), not (f),
+    `LORA_TX_PIN` pass for that reason — declared blind spot (g), not (f),
     which is about a sibling quantity on a subsystem both names.
     """
     segments = set(name.split("_"))
@@ -780,7 +925,7 @@ def _enumerators(text: str) -> frozenset[str]:
     """`DUNEOS_*` names appearing inside an `enum { ... }` body.
 
     `DUNEOS_ETH_PHY_LAN8720` is both a bspgen output value and a C enum constant
-    in `hal_phy.h`, and `hal_phy.c` switches on it without including
+    in `eth_phy.h`, and `eth_phy.c` tests it without including
     `board_config.h`. An enum constant is not a generated macro, so the
     include-liveness rule must not claim it is.
     """

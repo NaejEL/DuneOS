@@ -115,12 +115,13 @@ owner fixed. All are static placements or lifetimes, so [ADR 003](003-allocation
    on by default for the ESP32-S3 and, since the M5Stack Core's RAM work, the plain ESP32; other targets
    keep a 16 KiB DRAM ring behind the same code. The plain ESP32's RTC SLOW is the same 8 KiB, reachable by
    both CPUs, and the link of the `m5stack-core` kernel leaves 284 B of it free, from its linker map).
+   Since 2026-12-27 the ESP32-P4 too, with 16 KiB in its 32 KiB of low-power memory.
    RTC SLOW is 8 KiB and already holds the liveness and TWDT records, so the ring shrinks from
    16384 B to 7680 B plus a 20 B header, and all of it leaves DRAM `.bss` (`_heap_start` drops by
    about 16 KB). The header (magic, layout version, capacity, a check word over those, and the
    write position) is validated once per boot by `klog_ring.c`, a pure unit tested on the host:
-   a valid header keeps the ring (so `klog` after a warm or panic reboot still shows the previous
-   boot, behind one `--- ring kept from previous boot ---` line), anything else resets it. RTC
+   a valid header keeps the ring (so the lines of the previous boot survive a warm or panic reboot,
+   in `/sys/fs/pstore/console-ramoops-0`), anything else resets it. RTC
    FAST is not used: it is already given to the heap.
 2. **The supervisor stack is measured before it is cut.** `CONFIG_DUNEOS_SUPERVISOR_STACK_SIZE`
    (default 7168 since the 2026-12-16 board run: worst peak 3676 B + 3072 B, rounded up to 1024; was 24576) and a `supervisor stack peak <used> of <total> B` line in klog.
@@ -280,3 +281,35 @@ Load order of a stage: the boot services, the launcher when it is resident, the 
 For the 64 KB pool with the overflow the cell is the placement of Settings in the pool's extents, not the heap. The heap rows of the same stages have more room: internal free after the overflow and the radio-up floor 28136 B (station, launcher stopped), 5984 B (station, launcher resident), 28180 B and 6028 B (access point), and the overflow block of 28936 B against the largest block the mode leaves: 31744 B for the station (headroom 2808 B), 79872 B for the access point (headroom 50936 B).
 
 Reading it: the 64 KB pool with the overflow passes every case, launcher stopped or resident, at a tightest margin of 280 B, which is a placement figure and is the same with or without the overflow; its tightest heap figure is 2808 B for the station's largest block. It costs nothing at idle or with WiFi up. The 80 KB pool fails whenever the launcher is resident beside a daemon (Settings does not fit the pool then); the 96 KB pool passes every case with more room but takes 32768 B of every boot. Recommendation: keep the 64 KB pool and the overflow. The sizes are not changed here.
+
+## Addendum — the heap of the Espressif boards is DuneOS's own (2026-12-27)
+
+ESP-IDF's `heap` component is no longer built for any board. `lib/heap` takes its place: one allocator, the pieces of memory of each chip with what they can do, a lock of its own, and an ESP-IDF component of the same name that answers the 20 `heap_caps_*` functions the images link. The arena, the app pools and the captured pool run on the same allocator.
+
+**Why not TLSF.** Three allocators ran the same calls, compiled for 32 bits. The figure is the smallest region, tables included, in which a trace runs without one refusal.
+
+| Trace (mean of 6 to 8) | ESP-IDF 6.1.1 | TLSF 3.2 unmodified | `lib/heap` |
+| --- | --- | --- | --- |
+| kernel, apps, radio on and off | 278.9 KB | 281.9 KB | 270.3 KB |
+| random, main region of the CardPuter | 222.4 | 222.2 | 216.1 |
+| random, DRAM of the M5Stack Core | 135.5 | 140.1 | 130.5 |
+| random, 16 KB app pool | 15.9 | 18.4 | 14.9 |
+| table of a 300 KB region, of a 16 KB one | 1772, 416 B | 3200, 3200 B | 272, 208 B |
+
+- ESP-IDF's copy of TLSF hands out the size rounded up to its class: 7 to 35 bytes lost per block at the peak against 6.5 for the other two. Unmodified TLSF does not, but its table is 3.2 KB whatever the region, and no option shrinks it.
+- `lib/heap` keeps four classes per doubling, looks at 14 free blocks at most and keeps the one that fits best, cuts blocks up to 1 KB from the high end of the free block and larger ones from the low end, and cuts at the size asked.
+- Time, counted in Xtensa instructions for a `malloc` and a `free`: 372 on average, 412 for TLSF, 362 for ESP-IDF's; the worst `malloc` seen is 594, against 442 and 409. Interrupts are masked meanwhile, as before. Reading how much is free no longer walks the heap with interrupts masked, and a `realloc` that moves copies with interrupts on.
+
+**If `lib/heap` ever has to give way.** TLSF 3.2 left the tree once no board compiled it: it was the RP2350's, and the RP2350 takes `lib/heap`. It stays one clone away, `mattconte/tlsf` at commit `046e303`, under BSD-3-Clause. Coming back to it means writing again what it lacks to be a kernel's heap, the regions of a chip and their lock (`dheap_regions.c` does that for `lib/heap`), and running the three traces above first: its table takes 3.2 KB of every region, a fifth of a 16 KB pool.
+
+**On the boards.** With the same script and system image, WiFi connected, the CardPuter ends nine minutes with 94676 B free and a largest block of 84 kB, against 89076 B and 57 kB for ESP-IDF's heap (images with the call trace); the M5Stack Core has 103120 B free at idle against 99484. Interrupts are masked for 11.3 us (median) and 105 us at worst per served call on the CardPuter, against 22.1 and 121. On the Core the worst is 193 us with the flash at 40 MHz on two lines and 52 us while running (70 at the start) at 80 MHz on four: the time is that of reading the code, not of the search, so the code stays in flash. The recorded calls, replayed on the PC, leave more free memory and a larger block with `lib/heap` than with ESP-IDF's or TLSF on all three traces.
+
+**A full region is passed over without its lock**, on its bitmap. A block another core has off its list for a moment is missed that way, so nothing is refused before every region was asked under its lock.
+
+**What the chips give.** The memory of the two start-up stacks becomes one piece with the main heap instead of a heap of its own. Two parts of the ROM's variables that no image uses are given to the heap: the ROM's USB driver (764 B) and the Bluetooth controller's interface (1620 B) on the ESP32-S3, the USB driver on the ESP32-P4, the SDIO loader (1088 B) on the ESP32. A build with Bluetooth or with the ROM's USB console keeps its own.
+
+**The RP2350** has the same heap since the Espressif boards ran it, in the place of TLSF and of the list heap for small pools. Its interrupt stacks and core 1's start keep banks 8 and 9; what the area kept over a reset leaves (4296 B) is a piece of its own, served first. Blocks are multiples of 8 bytes there, which GCC for Arm counts on. In QEMU, after the shell and the tests: 187968 B free and 168 kB in one piece, against 185284 and 144.
+
+**Not from an interrupt.** The heap refuses there and names the caller. The radio's interrupt handler, read in the closed libraries of the ESP32 and the ESP32-S3, reaches no allocation: it posts to a queue.
+
+**Not offered**, because nothing calls it: allocation tracing, a list of blocks per task, block counts, regions with several levels of poisoning. `CONFIG_DUNEOS_HEAP_DEBUG` finds a write past a block and a write after free.

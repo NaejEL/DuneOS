@@ -18,12 +18,15 @@ Jan  1 00:00:00 duneos wifi[7]: connected to 'MyNetwork'
 ```
 
 `syslogd` looks for new messages every 30 seconds, so a line can take that long to appear. For the latest
-ones, use [`klog`](../bin/klog/README.md).
+ones, use [`dmesg`](../bin/dmesg/README.md).
 
 ## Where the logs are
 
 In `/sd/var/log`, and nowhere else: without a card, nothing is written, because writing logs would wear out
 the board's own flash. When the card comes back, it goes on.
+
+At each start it also copies the last messages of the previous one, when the board kept them
+([`/sys/fs/pstore`](../bin/dmesg/README.md#why-the-board-restarted)), so the reason of a crash reaches the card.
 
 The files stay small: a file that reaches 128 KiB becomes `messages.0`, and three old files are kept.
 
@@ -56,7 +59,7 @@ kern.err        /var/log/kern
 daemon.warning  /var/log/daemon
 ```
 
-Each line says which messages go to which file. After a change, type `restart syslogd`.
+Each line says which messages go to which file. After a change, type `service syslogd restart`.
 
 | Part | Values |
 | --- | --- |

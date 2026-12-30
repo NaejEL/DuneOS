@@ -208,8 +208,8 @@ See [ADR 078](078-third-party-stacks.md) for how the vendored lwIP and mbedTLS a
   file is exempt.
 - *No ESP-IDF port identifier under `kernel/`*: `lwip_default_hooks`, `esp_netif`, `CONFIG_LWIP_`,
   `sockets_ext` and `vfs_lwip` are named outside comments by no file of `kernel/` (the same exemption).
-  lwIP's own `esp_vfs` registration (`esp_vfs_lwip_sockets_register`) is neutralised in `arch/`
-  (`hal_lwip_glue.c`, a link-time `--wrap` the kernel only forwards), never named in `kernel/`.
+  lwIP's own `esp_vfs` registration (`esp_vfs_lwip_sockets_register`) is never named in `kernel/`, and
+  the ESP-IDF file that called it is not in the image (addendum below, lwIP on the OSAL).
 - *The socket ABI is frozen against the compiled lwIP* (`kernel/duneos_kernel/src/drivers/net/socket_abi_freeze.c`,
   `test_socket_abi_freeze.py`): every constant, typedef and struct field of `duneos/socket.h` is a
   `_Static_assert` against the lwIP the kernel sees, and the test ties each literal to the header. The
@@ -247,7 +247,7 @@ a kernel `wifi_cyw43.c` in this ADR) is left to Phase 29.
 `socket()` and `accept()` return fds of the kernel's native table, not lwIP's numbers
 ([ADR 062](062-native-vfs.md), decisions 6 and S3). lwIP is called from one file, `vfs/vfs_socket.c`;
 the socket exports of `symbols.c` name its `duneos_sock_*` functions. lwIP's own registration with `esp_vfs`
-is wrapped to nothing (`arch/xtensa_esp32s3/hal/hal_lwip_glue.c`), so lwIP takes no `esp_vfs` slot and
+is not made (it was in ESP-IDF's `sys_arch.c`, which DuneOS does not link), so lwIP takes no `esp_vfs` slot and
 the abort the slot count caused cannot happen. One `select()` or `poll()` waits on a device and a socket
 together on the kernel's wait queues: the socket's netconn callback is wrapped so that lwIP's own
 callback runs first and the same event is then raised on those queues, so no loop polls. The WiFi path
@@ -305,9 +305,11 @@ stays free of any `esp_*` type and every prototype returns `int` 0 / -errno. No 
 
 The Guition JC4880P443C has no radio on its ESP32-P4; an ESP32-C6 on the SDMMC controller's slot 1 carries it. `hal_wifi_hosted.c` implements `hal_wifi.h` over esp_hosted 2.11.7 and esp_wifi_remote 1.6.5 (pinned): control through the remote `esp_wifi_*` calls, frames through the weak `esp_wifi_internal_tx` / `esp_wifi_internal_reg_rxcb` hooks the remote component supplies, so lwIP stays ours and no esp_netif exists on the WiFi path. The driver, `wifi_netif.c` and the seam are unchanged. The controller is created once, by whoever asks first (the SD card or the companion), through a linker wrap on `sdmmc_host_init`.
 
+**2026-12-27: without esp_hosted.** `src/drivers/net/hosted` speaks to the companion's firmware itself: frames, the protobuf control messages, the counters and the flow control of its SDIO side, in one task over the OSAL. `hal_wifi_hosted.c` names no SDK; only the transport (`hosted_sdio.c`) still goes through ESP-IDF's SDMMC controller driver. The firmware on the companion is unchanged. A companion that is lost is told as a lost connection and set up again by the next scan or connection, with a growing pause between resets; the requests that write its firmware are refused by the link unless an update was begun. The soft-AP calls work through it.
+
 ## Addendum — the soft-AP (WIFI-AP-01)
 
-The kernel can run an access point next to the station. `duneos_wifi_ap_start/stop/status/clients` (permission `NET`, ABI 12, additive) drive `drv_wifi.c`, whose AP state machine (down, busy, up) has one owner pid and is stopped by the supervisor when that slot is reaped. The driver, not the HAL, switches the radio to APSTA and back, so a backend that answers `-ENOTSUP` (the hosted ESP32-C6) is refused before any netif exists. `wifi_ap_netif.c` is a second static `struct netif` at 192.168.4.1/24 with no gateway; it is never the default netif. The DHCP server crosses a seam, `hal_lwip_dhcps_start/stop/lease` (`hal_lwip.h`), implemented over ESP-IDF's `dhcpserver` under `arch/xtensa_esp32s3/hal/` only and run on the TCP/IP thread; the pool is .2 to .9 and neither a router nor a DNS option is offered, so a phone keeps its mobile data.
+The kernel can run an access point next to the station. `duneos_wifi_ap_start/stop/status/clients` (permission `NET`, ABI 12, additive) drive `drv_wifi.c`, whose AP state machine (down, busy, up) has one owner pid and is stopped by the supervisor when that slot is reaped. The driver, not the HAL, switches the radio to APSTA and back, so a backend that answers `-ENOTSUP` is refused before any netif exists. `wifi_ap_netif.c` is a second static `struct netif` at 192.168.4.1/24 with no gateway; it is never the default netif. The DHCP server crosses a seam, `hal_lwip_dhcps_start/stop/lease` (`hal_lwip.h`), implemented over ESP-IDF's `dhcpserver` under `arch/xtensa_esp32s3/hal/` only and run on the TCP/IP thread; the pool is .2 to .9 and neither a router nor a DNS option is offered, so a phone keeps its mobile data.
 
 - `duneos_wifi_ap_status_t` is 76 bytes (`owner_pid` 0, `ssid` 4, `ip` 37, `netmask` 53, `up` 69, `open` 70, `channel` 71, `stations` 72, `reserved` 73) and `duneos_wifi_ap_client_t` is 22 (`mac` 0, `ip` 6); a host test freezes both.
 - The station keeps the default route. An address overlap between the station and 192.168.4.0/24 refuses the start with `-EADDRINUSE`; no router fallback is offered.
@@ -317,3 +319,34 @@ The kernel can run an access point next to the station. `duneos_wifi_ap_start/st
 ## Addendum — interfaces are a kernel layer (NET-CORE-01)
 
 Every link registers a named interface with one registry that owns its lwIP `struct netif`, address, flags, metric, DHCP server and default route; apps see it through Linux's interface ioctls on any socket, `getifaddrs` and the `NET_ADMIN` bit, all in [ADR 079](079-network-interfaces-netdev-layer.md) (ABI 13). A request to the TCP/IP thread is driver-owned and bounded, never on the caller's stack.
+
+## Addendum — lwIP on the OSAL (2026-12)
+
+lwIP's operating system layer is DuneOS's own: `drivers/net/lwip_sys_arch.c` and `duneos/backend/lwip/arch/sys_arch.h`, which call `duneos/osal.h` and nothing else, so one file serves every scheduler. On the ESP-IDF targets `platform/esp_idf/duneos_entry/CMakeLists.txt` takes ESP-IDF's `port/freertos/sys_arch.c` out of the lwIP library and puts our header first; ESP-IDF itself is not edited.
+
+- A mailbox is an osal queue of pointers, a mutex an osal mutex, the TCP/IP thread an osal task with the stack and the priority lwIP's options give and no core of its own, as before.
+- lwIP embeds a semaphore in its structures and passes its address. The type is therefore the OSAL's caller-owned semaphore, and `osal.h` now says that its handle is its address.
+- The semaphore each task waits on in a socket call is `osal_task_sem()`, freed with the task. The WiFi driver uses the same one: a task is in one call or the other, and both wait without a limit for exactly one signal, so none is left behind.
+- The short protected sections are a critical section, where ESP-IDF's port takes a mutex: each socket call has several, and none of those that run waits or signals (the one that would wakes lwIP's own `select()`, which nothing calls).
+
+## Addendum — small reads without lwIP's core lock (2026-12)
+
+After each read lwIP sends its thread the number of bytes taken, to reopen the receive window. An app that reads 256 bytes at a time pays that crossing, about 116 us on the KinCony, at every read. Two ways out were measured or written.
+
+**`LWIP_TCPIP_CORE_LOCKING`, refused.** The caller takes a lock and does the work of lwIP's thread itself. Measured on the KinCony, WiFi joined, reads of 256 bytes:
+
+| | one `recv` | one download | four at once |
+| --- | --- | --- | --- |
+| lwIP's thread, protected sections on a mutex | 231 us | 197 KB/s | 458 KB/s |
+| core locking, protected sections on a mutex | 156 us | 224 KB/s | 601 KB/s |
+| lwIP's thread, protected sections critical (above) | 177 us | 219 KB/s | 625 KB/s |
+
+What it costs:
+
+- **A crash.** A fault inside lwIP on an app's task ends the app only, and the lock stays taken: the network is gone until a reboot. A stop cannot do that (each lwIP call is a kernel section, ADR 060), a fault or a stack overflow can.
+- **The stack.** The send path, down to the driver, runs on the stack of each app that uses the network, instead of lwIP's one.
+- **The priority.** An app of low priority that holds the lock holds up every connection while a busier one has the processor.
+
+**The count kept by the kernel, `drivers/net/lwip_window.c`.** lwIP takes notice only when a segment of the peer's size is free again, so eight of ten messages from small reads change nothing (one of three with a peer of 536-byte segments). The bytes are counted beside the socket, and lwIP's thread is told by the read that frees that much; it answers with what it has announced, which the count starts from again. Two rules keep the wire identical, the same segments with the same numbers and windows: the count is given to lwIP before it looks at an incoming segment (its input hook), and before a close or a shutdown, which would otherwise reset the connection. It costs 6 bytes per socket. lwIP's sources are not edited: three calls between two of its files are redirected by the linker.
+
+**A mailbox keeps one place for the end of a connection.** lwIP posts that message once. Behind a mailbox already full (six segments not read yet, small ones are enough) it is lost, and the reader waits for ever. ESP-IDF's copy of lwIP makes up for it by closing our half of the connection too, so the app can no longer answer a peer that closed only its own; upstream does nothing. `lwip_sys_arch.c` makes each queue one place longer than lwIP asks and gives that place to lwIP's error messages only. It costs 12 bytes per open socket: 4 for the place, and the size kept in each of the two mailboxes lwIP embeds. A listening socket has the place too and does not need it: the end of a connection that waits to be accepted goes to that connection's own mailbox, and a connection for which the accept mailbox has no room is reset, which its peer sees.

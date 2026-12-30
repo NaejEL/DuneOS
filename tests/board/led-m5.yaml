@@ -2,7 +2,7 @@
 #   python3 tools/dbt.py shell script tests/board/led-m5.yaml --usb <port-of-the-CP2104> --log led-m5.log
 # Needs the m5stack-core-led image (ledbench, leds and bala_leds in flash, bala and bala_safe as in the default).
 #
-# RULE: no step here runs bala with an argument other than `probe ...`, and bala_leds only with
+# RULE: no step here runs bala except as `probe ...` or with `--motors-off`, and bala_leds only with
 # `demo ...` or `watch ...`; none enables the motors. The motors are enabled by a person, on the device,
 # through two screens; `bala_leds demo` and `bala_leds watch` cannot enable them. No step touches
 # the speaker amplifier pin or the audio device. tools/dbt/tests/test_bala_board_scripts.py fails a script that breaks this.
@@ -35,7 +35,7 @@ steps:
     command: cat /proc/meminfo
     status: 0
   - kind: run
-    command: stop launcher
+    command: service launcher stop
     status: any
 
   # (b)
@@ -153,7 +153,7 @@ steps:
     command: echo ready > /tmp/bala.txt
     status: 0
   - kind: run
-    command: bala > /dev/null 2>&1 &
+    command: bala --motors-off > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 20
@@ -177,7 +177,7 @@ steps:
 
   # (f) stop releases the strip
   - kind: run
-    command: stop bala
+    command: service bala stop
     status: 0
   - kind: sleep
     seconds: 3
@@ -188,7 +188,7 @@ steps:
     expect:
       - 'ledstrip busy errno=EBUSY'
   - kind: run
-    command: bala > /dev/null 2>&1 &
+    command: bala --motors-off > /dev/null 2>&1 &
     status: 0
   - kind: sleep
     seconds: 5
@@ -206,7 +206,7 @@ steps:
 
   # (g)
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala: motors 0'
@@ -218,7 +218,7 @@ steps:
     alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|ledstrip.*(fail|error)|rmt.*(fail|error)'
     save: led-m5-klog.txt
   - kind: run
-    command: start launcher
+    command: service launcher start
     status: 0
 
   # AC19: three cold boots of this image, each with the prompt, the base zeroed, a clean klog, free
@@ -227,7 +227,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'
@@ -244,7 +244,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'
@@ -261,7 +261,7 @@ steps:
   - kind: sleep
     seconds: 8
   - kind: run
-    command: klog
+    command: dmesg
     status: 0
     expect:
       - 'bala_safe: base zeroed'

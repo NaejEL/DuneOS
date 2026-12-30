@@ -7,9 +7,8 @@ Depends on: LINUX-03 and SHELL-RUN-01 merged (`&` is a job, `PATH` finds `/sd/ap
 Delivered when: the verifier approves part A, CI is green, and the orchestrator has run AC12 on the CardPuter, the T-Embed and the M5Stack Core. The Guition runs the same script when it is on the bench; until then it is a row in `project/roadmap/board-runs-pending.md`. Part A changes no kernel file.
 
 ## Owner decisions (2026-12-23), they win over the rest of this file
-1. **A Linux name only when the tool keeps its contract** (ADR 083 as amended by LINUX-02B). Every name of parts A to E is checked against this rule before it is taken; a tool that fails it gets its own name and a written reason.
-2. **Part E is `service`** (the init-agnostic front end of sysvinit, not systemd's `systemctl`, refused by the owner because DuneOS has no systemd): `service NAME start|stop|restart|status` and `service --status-all`. It replaces `services`, `start`, `stop` and `restart`. `service NAME start` also starts a service of `init.yaml` that never ran. Q1 is closed.
-3. `fwupdmgr` is `companion` and `nano` is `edit`: read every mention below that way (`/data/companion/pending`).
+1. **A Linux name only when the tool keeps its contract** (ADR 083 as amended by LINUX-02B). Every name of parts A and B is checked against this rule before it is taken; a tool that fails it gets its own name and a written reason.
+2. `fwupdmgr` is `companion` and `nano` is `edit`: read every mention below that way (`/data/companion/pending`).
 
 ## Context
 
@@ -17,17 +16,14 @@ ADR 083: a command, a daemon or a file takes the Linux name and format, and an i
 
 Facts are from `factory/linux-03` e2b53c05. That branch is still being built, so the Builder reads it again after its merge.
 
-**This is more than one cycle. The split, by subject:**
+**This was more than one cycle. The split, by subject:**
 
 | Part | Subject | Kernel | Why this place |
 | --- | --- | --- | --- |
 | **A, this spec** | GPIO, I2C and battery commands; `exit`; small names; every written reason | no | no kernel risk, and it brings the old-name gate |
-| B | Storage: `lsblk`, `/sys/block`, real device names, `sd` goes | yes | frees flash |
-| C | Kernel log: `klog` becomes `dmesg` | yes | changes the bench tool too |
-| D | Crash statuses, `/dev/ttyS0`, directories in `/tmp`, `/sd/autoboot` | yes | changes the console node of the M5 Core |
-| E | `services`, `start`, `stop`, `restart` | no | waits for Q1 |
+| B | Storage: `lsblk`, `/sys/block`, `/proc/mtd`, the device names; `sd` is gone | yes | delivered 2026-12-27 |
 
-- B, C and D each change what every board links, so LEG-37 applies: no merge before their board runs. One bench session can cover the three.
+- B changes what every board links, so LEG-37 applies: no merge before its board run.
 - The old service names (`wifi_daemon`, `logd`, `telnet_shell`) are better removed **in LINUX-03, before it merges**. What goes is `duneos_init_rename_legacy()` and its table in `init.c`, `LEGACY_APP_NAMES` in `tools/dbt/system.py`, their tests and the doc rows. If LINUX-03 merges with them, part D removes them.
 - The one-time import of `known.yaml` stays either way. It protects a user's WiFi, it is not an old name.
 
@@ -42,7 +38,6 @@ Flash is counted in 4 KiB blocks. "Code" is the `.text` figure of `size`, consta
 | `i2c` | 8336 B | 3 | 3383 B |
 | `battery` | 4784 B | 2 | 1840 B |
 | `sd` | 12912 B | 4 | 5314 B |
-| `services`, `start`, `stop`, `restart` | 4064 to 4516 B each | 7 in all | about 1.5 KB each |
 
 - LINUX-03's notes give `cardputer-release` 30 free blocks for a margin of 26. `t-embed-release` has 19 and an owner decision is pending on its partition.
 - The M5 Core has about 1.5 to 2 KB of executable memory left beside `bala`: none of these commands loads there today either.
@@ -165,85 +160,6 @@ ADR 083 gets one table, "Names with no Linux counterpart", holding every "Stays"
 - Commit before running tests that read the git index.
 - Pages for users and developers carry no ticket ID, phase or board run.
 
-### Briefs for the next parts (decisions made; each becomes its own spec)
-
-**B. Storage**
-
-What `lsblk` prints, from the CardPuter's partition table and an example card. The tree characters are the ones util-linux prints without UTF-8 (checked).
-
-```
-NAME        MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS
-mtdblock0    31:0    0    24K  0 disk
-mtdblock1    31:1    0     4K  0 disk
-mtdblock2    31:2    0   1.5M  0 disk
-mtdblock3    31:3    0     1M  0 disk /
-mtdblock4    31:4    0   5.4M  0 disk /data
-mmcblk0     179:0    0  29.7G  0 disk
-`-mmcblk0p1 179:1    0  29.7G  0 part /sd
-```
-
-- **Flash partitions are shown,** as Linux does with `mtdblock`. `/proc/mtd` gives their names (`sysbin`, `userdata`).
-- **Flags:** `-b`, `-f`, `-n`, `-o LIST`. `-f` adds type, FAT version, label and free space. It costs a few hundred bytes in the same file; `blkid` would be another 2 blocks.
-- **Sources:** `/sys/block/*` and `/proc/mounts`, as on Linux. The type and label come from `/dev/sdctl`: Linux reads them from the raw card, which an app cannot open here (ADR 055).
-- **Kernel cost ceiling:** 64 B of RAM and 3 KB of flash. The tables are constants.
-- **Real device names:** `/proc/mounts` names `/dev/mmcblk0p1` and `/dev/mtdblock3`, and `df` and `mount` then print them. These are names only: opening them fails.
-- **After `umount /sd`** the card stays listed, as on Linux, until a `mount /sd` finds none.
-
-| `sd info` showed | Now |
-| --- | --- |
-| state | `lsblk`, `mount` |
-| card name, size | `/sys/block/mmcblk0/device/name` and `size`; `lsblk -o NAME,MODEL,SIZE` |
-| size of the file system, free space | `df` |
-| FAT type, label | `lsblk -f` |
-| write protection | `/sys/block/mmcblk0/ro`, and `(ro)` on the kernel's line when the card is mounted, as Linux logs it |
-| a failed write | `dmesg` (the kernel already logs it) |
-| who holds the card, open files | the message of `umount` when it answers busy |
-| cluster size, write-protect groups | dropped |
-
-- **`sd check` is dropped.** `mount` and `ls /sd` already say what it said. `fsck.vfat -n` would be a false name: nothing here can check a FAT, and apps cannot read raw sectors.
-- **The two recovery images** carry `sd` but none of `mount`, `umount`, `mkfs.vfat`. They get those three, plus `lsblk`, in the same change.
-- The three texts that say `sd format --yes` or `klog` change too.
-- Flash: -4 blocks for `sd`, +2 for `lsblk`.
-
-**C. Kernel log**
-- **`dmesg`** prints `[   12.340000] duneos/vfs: SD ejected`. The tag becomes the usual `subsystem:` prefix. Flags: `-l LIST`, `-r`, `-t`, `-w`, `-x`. Refused: `-c`, `-C`, `-n`, `-T`.
-- **This boot only,** as on Linux. The marker `ring kept from previous boot` disappears. What was kept is read in `/sys/fs/pstore/console-ramoops-0`, exactly where Linux puts the console of the previous boot. The file exists only while such lines remain. Cost: 4 B.
-- **Times:** today only the last 64 lines have one. See Q3.
-- **`syslogd`** copies the previous boot's file once at start. Without that, the reason of a crash would no longer reach the card.
-- **PC tool:** `dbt shell klog` and the script step `kind: klog` (65 uses) become `dmesg`. `this_boot` disappears; `previous: true` reads the pstore file.
-- Flash: 2 blocks, as `klog`.
-
-**D. Statuses, serial ports, directories**
-
-| Why the app ended | Today | Now |
-| --- | --- | --- |
-| Bad memory access, jump to nowhere | 127 | 139 (SIGSEGV) |
-| Illegal instruction | 127 | 132 (SIGILL) |
-| Division by zero | 127 | 136 (SIGFPE) |
-| Failed assert in a system library | 127 | 134 (SIGABRT) |
-| Stack overflow | 126 | 139 (SIGSEGV) |
-| App watchdog | 125 | 137 (SIGKILL, what `waitpid` already says) |
-| `abort()` | 134 | 134 |
-| Ctrl-C, `kill`, `kill -9` | 130, 143, 137 | unchanged |
-| Would not start, not found | 126, 127 | unchanged, and now only that |
-
-- `waitpid` reports the same signal. An app can itself call `exit(139)`, so the kernel must decide from the reason, never from the number. Today it tests the numbers in `supervisor_policy.c:72,99`, `spawn_core.c:14-31` and `supervisor.c:1383`.
-- **`/dev/uart0` and `/dev/uart1` become `/dev/ttyS0` and `/dev/ttyS1`.**
-  - `board.yaml` keeps `uart: id:`, which is the number of the hardware block. No HAL file changes.
-  - Changes: `drv_uart.c`, the permission row and ADR 047, ADR 019, the pin-group names (`board_facts.py:183`, then regenerate), `uart_shell`, `radar`, `uart_echo`, `test_pinmux`, the three `qemu_*` apps and `qemu.py`, `pinmux-01.yaml`. `/dev/uart/0` is ESP-IDF's own path and stays.
-  - The ABI number goes up, as LINUX-04 did for its nodes.
-  - **Recovery:** `uart_shell` is the only shell of the M5 Core. Kernel and system image are flashed in the same session; between the two there is no prompt, but its USB chip still allows flashing. The CardPuter and the T-Embed use `/dev/ttyGS0` and are not concerned.
-- **Directories in `/tmp`.** Smallest design:
-  - A directory is an entry of today's 16-entry table, with a mark in three unused bytes. **0 B of fixed RAM**; each directory uses one of the 16 entries shared with `/run`.
-  - `mkdir`, `rmdir`, `ls`, `mv` and `stat` then behave as on tmpfs: a missing parent is `ENOENT`, a full directory is `ENOTEMPTY`. A whole path stays under 64 characters.
-  - `ifup` must create `/run/network` before it writes there: it works today only because nothing checks.
-- **`/sd/autoboot`** is removed (`loader.c:2194`).
-
-**E. Services**
-- One command replaces four: 7 blocks become 2.
-- `start NAME` also starts a service listed in `init.yaml` that never ran. Today it only knows services stopped since boot.
-- The recovery images get the new command in the same change.
-
 ## Acceptance criteria (part A)
 
 Host tests run under `make -C tests/host test` and compile the shipped sources.
@@ -301,7 +217,7 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
 
 ## Out of scope
 
-- Parts B to E: the briefs bind them, but nothing of them is built here.
+- Part B: the brief binds it, but nothing of them is built here.
 - `kernel/**`, `arch/**`, `lib/**`, the ABI, `third_party/**`, `dependencies.lock`, every `board.yaml` and every bspgen-generated file.
 - `gpiodetect`, `gpiomon`, `i2cdump`, `blkid`, `fsck.vfat`.
 - The daemons and `init.yaml`.
@@ -319,60 +235,14 @@ AC7 says the packed image uses no more blocks than without `/etc/os-release`. It
 
 ## Open questions
 
-- Q1 (part E only) — Which command manages services?
-
-  | | At the prompt | Flash | Loaded while it runs |
-  | --- | --- | --- | --- |
-  | a. `systemctl` (most PCs) | `systemctl` lists all; `systemctl restart launcher` | 2 blocks | about 2.6 KB |
-  | b. `sv` (BusyBox runit) | `sv status launcher` prints `run: launcher: (pid 12) 340s`; `sv up`, `sv down`, `sv restart`. It has no command to list everything | 2 blocks | about 2.2 KB |
-  | c. `rc-service` (Alpine) | `rc-service launcher restart`; a second command, `rc-status`, lists | 4 blocks | about 2 KB each |
-
-  Sizes are estimates; the four commands of today take 7 blocks. None keeps anything in RAM.
-  Default: a, `systemctl`. It is the one people already know, and it lists. `enable` and `disable` are refused with a message that names `/init.yaml`.
 - Q2 — Which GPIO and I2C commands go in the flash of the two release images?
   - (a) All seven: +5 blocks on the CardPuter, +7 on the T-Embed, which is already below its margin.
   - (b) `gpioget`, `gpioset`, `i2cdetect`, `i2ctransfer`; the others are downloads for the card.
 
   Default: (b). `i2ctransfer` can do everything `i2cget` and `i2cset` do, so a board without a card loses only comfort.
-- Q3 (part C only) — Where does the kernel keep the time of each log line?
-  - (a) As today: a table for the last 64 lines. `dmesg` prints 0 for older ones.
-  - (b) In the log itself: every line has its time, 384 B of RAM come back, and the log keeps about 10 % fewer lines.
-
-  Default: (b). Times are the point of `dmesg`, and RAM is the scarce resource.
-
 ## What this spec leaves out
 
-Everything that will still differ from Linux after parts A to E:
-
-1. Key numbers differ from Linux under the same names (INPUT-EVDEV-01).
-2. One merged input node, with DuneOS's own requests on it (INPUT-EVDEV-01).
-3. `/dev/eth0` and its requests (already planned: ETH-DEV-REMOVAL).
-4. `/dev/raw80211` instead of a monitor interface (NET-MONITOR-01).
-5. `/dev/sdctl`: apps cannot open the card or a flash partition, and `/dev/mmcblk0p1` is only a name.
-6. No FAT check: `fsck.vfat` does not exist.
-7. `lsblk` shows no UUID and only the partition that is used; cluster size and write-protect groups are no longer shown.
-8. `mount`, `umount` and `mkfs.vfat` know only the SD card.
-9. `/dev/shot0`, `/dev/logic0`, `/dev/companionN`, `/dev/ledstripN`: no Linux equivalent, reasons written.
-10. `shot`, `usbmode`, `i2c_watch`, `reboot download`: no Linux equivalent, reasons written.
-11. `battery_daemon`: on Linux this work is in the kernel.
-12. `kb_iomatrix` and its YAML file: no Linux equivalent, reason written.
-13. `init.yaml` instead of systemd units.
-14. `.dap` in file names.
-15. `/board.info` at the root.
-16. GPIO: lines have no names, the program using a line is not shown, and a pin keeps its level after the command. No `gpiodetect`, `gpiomon`.
-17. I2C: no SMBus block mode, no `i2cdump`, and `-y` is required.
-18. `dmesg`: no clearing, no console level, no calendar dates.
-19. The previous boot's log cannot be deleted from `/sys/fs/pstore`.
-20. `waitpid` reports `abort()` as a normal exit with 134, where Linux reports a signal.
-21. ESP32-P4 (Guition): the code that turns an app's crash into a status exists only for the Xtensa boards. A crash is expected to restart the board; not verified.
-22. `/tmp` and `/run` together hold 16 files and directories, with paths under 64 characters.
-23. A shell started at boot always ends with status 0.
-24. Jobs: no `fg`, `bg` or Ctrl-Z, three jobs, and `sh` waits for its jobs (SHELL-RUN-01).
-25. No users: everything belongs to `root`, and `ps` shows no processor time.
-26. Log files exist only on the card, never in flash (owner's rule).
-27. Daemons read subsets of their Linux files, and `wpa_supplicant` has no control socket (LINUX-03).
-28. The one-time import of the old `known.yaml` stays until its own removal date in the ROADMAP.
-29. `nano` uses `Esc`, `route` is always numeric, `iw` shows no access point address (LINUX-02).
+Moved to [ROADMAP.md](../ROADMAP.md), "What still differs from Linux".
 
 ## Orchestrator notes
 

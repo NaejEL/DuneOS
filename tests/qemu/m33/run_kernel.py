@@ -60,8 +60,8 @@ BOARD_CFG = {"board": {"name": "qemu-m33", "arch": "arm_cortex_m", "cpu": "rp235
 DISK = 0x80100000
 DISK_BYTES = 1024 * 1024
 APPS = ["usb_shell", "test_posix_threads", "test_posix_signals", "test_posix_libc", "test_spawn", "test_pthread",
-        "bin/ls", "bin/ps", "bin/cat", "bin/free", "bin/cp", "bin/rm", "bin/klog", "bin/sleep", "bin/wc", "bin/grep",
-        "bin/sha256sum", "bin/reboot", "test_hang", "bin/stop"]
+        "bin/ls", "bin/ps", "bin/cat", "bin/free", "bin/cp", "bin/rm", "bin/dmesg", "bin/sleep", "bin/wc", "bin/grep",
+        "bin/sha256sum", "bin/reboot", "test_hang", "bin/service"]
 # What the shell is asked and what its answer must hold (a regular expression, over several lines).
 CHECKS = [
     ("ls /", r"^bin$[\s\S]*^init\.yaml$[\s\S]*^dev$"),
@@ -83,8 +83,8 @@ CHECKS = [
     ("test_hang &", r"^\[2\]"),             # spins on a core: its budget leaves the others their turn
     ("sleep 5", None),                      # longer than the bench's watchdog allows a silent core
     ("ls /", r"^init\.yaml$"),
-    ("stop test_hang", None),
-    ("klog | wc", None),
+    ("service test_hang stop", None),
+    ("dmesg | wc", None),
 ]
 PROMPT = re.compile(rb"\$ $|> $|# $")
 BOOT_S = 60.0
@@ -197,6 +197,8 @@ def main() -> int:
                 print(f"ok   {text}")
     except (TimeoutError, EOFError) as exc:
         bad.append(f"no prompt after `{text}` ({type(exc).__name__})")
+        if b"heap: " in machine.log:            # osal_mem.c says so when it refuses a block or an interrupt
+            bad.append("the heap refused a call")
     finally:
         machine.stop()
         if bad or a.commands:

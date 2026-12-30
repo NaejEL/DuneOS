@@ -88,7 +88,7 @@ python tools/dbt.py flash kernel --build-only
 # Build + flash to .duneos_port:
 python tools/dbt.py flash kernel
 
-# Flash an already-built image, skipping the rebuild:
+# Flash the image as it was built (bootloader, partition table, kernel); it never builds:
 python tools/dbt.py flash kernel --flash-only
 
 # Flash and then open the serial monitor:

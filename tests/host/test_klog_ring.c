@@ -308,6 +308,119 @@ static void test_rate_window_survives_clock_wrap(void)
     CHECK(klog_rate_admit(&r, t + KLOG_RATE_WINDOW_MS, &dropped));
 }
 
+/* The previous boot's console text, read in pieces of `n`. */
+static const char *prev_text(const klog_ring_t *r, size_t n)
+{
+    static char out[1024];
+    size_t   len = 0;
+    uint32_t at  = 0;
+    char     piece[256];
+    size_t   got;
+    while ((got = klog_ring_prev_piece(r, &at, piece, n)) > 0 && len + got < sizeof(out)) {
+        memcpy(out + len, piece, got);
+        len += got;
+    }
+    out[len] = '\0';
+    return out;
+}
+
+static void test_the_previous_boot_and_only_it(void)
+{
+    static struct {
+        klog_ring_hdr_t hdr;
+        char            data[400];
+    } s;
+    klog_ring_t r = { &s.hdr, s.data, sizeof(s.data) };
+    size_t start, end;
+
+    CHECK(!klog_ring_attach(&r));
+    CHECK(!klog_ring_prev(&r, &start, &end));
+    CHECK_STR(prev_text(&r, 64), "");
+    put_str(&r, "I (9) cpu_start: Pro\n[I]12[a] first boot\n");
+
+    CHECK(klog_ring_attach(&r));
+    CHECK_STR(prev_text(&r, 64), "[    0.009000] cpu_start: Pro\n[    0.012000] a: first boot\n");
+    put_str(&r, "[W]61002[duneos/vfs] SD ejected\nGuru Meditation\n\n[E]70[x] cut sho");
+
+    CHECK(klog_ring_attach(&r));
+    static const char *const want = "[   61.002000] duneos/vfs: SD ejected\n"
+                                    "[   61.002000] Guru Meditation\n[   61.002000] \n"
+                                    "[    0.070000] x: cut sho\n";
+    CHECK_STR(prev_text(&r, 64), want);
+    CHECK_STR(prev_text(&r, 128), want);
+
+    /* This boot's lines push the previous one's out, whole lines at a time, then all. */
+    size_t before = strlen(prev_text(&r, 64));
+    for (int i = 0; i < 40; i++) {
+        put_str(&r, "[I]1[k] twenty bytes\n");
+        const char *t = prev_text(&r, 64);
+        CHECK(strlen(t) <= before && (t[0] == '\0' || t[0] == '['));
+        CHECK(strcmp(want + strlen(want) - strlen(t), t) == 0 || strstr(t, "0.000000] ") != NULL);
+        before = strlen(t);
+    }
+    CHECK_INT(before, 0);
+    CHECK(!klog_ring_prev(&r, &start, &end));
+}
+
+/* The size of a CardPuter's ring, 6 s after a reboot: the end of the previous boot is still there when
+ * its file is looked up, and the launch of the command that reads it writes over it. The reader then
+ * finds nothing, never a piece of this boot, wherever it had got to. */
+static void test_a_short_boot_whose_log_goes_while_it_is_read(void)
+{
+    static struct {
+        klog_ring_hdr_t hdr;
+        char            data[7680];
+    } s;
+    klog_ring_t r = { &s.hdr, s.data, sizeof(s.data) };
+    size_t start, end;
+    char   line[160];
+
+    CHECK(!klog_ring_attach(&r));
+    for (int i = 0; i < 120; i++) {
+        snprintf(line, sizeof(line), "[I]%d[duneos/loader] of the boot before, line %03d with \xe2\x80\x94 in it\n", i, i);
+        put_str(&r, line);
+    }
+    CHECK(klog_ring_attach(&r));
+    while (klog_ring_prev(&r, &start, &end) && end - start > 300)
+        put_str(&r, "[I]5800[duneos/supervisor] launch mem: what a command writes when it starts\n");
+    CHECK(klog_ring_prev(&r, &start, &end));
+    CHECK(strstr(prev_text(&r, 128), "line 119 with") != NULL);
+
+    uint32_t at = 0;
+    char     piece[64];
+    size_t   got = klog_ring_prev_piece(&r, &at, piece, sizeof(piece));     /* a read in the middle of a line */
+    CHECK(got == sizeof(piece) && piece[0] == '[');
+    for (int i = 0; i < 6; i++) put_str(&r, "[I]6209[duneos/supervisor] launch mem: 'cat' exec 1336 B, stack 5600 B\n");
+    CHECK_INT(klog_ring_prev_piece(&r, &at, piece, sizeof(piece)), 0);
+    CHECK(!klog_ring_prev(&r, &start, &end));
+    CHECK_STR(prev_text(&r, 128), "");
+}
+
+static void test_head_parse(void)
+{
+    static const struct { const char *line; int timed; unsigned ms; int tag_len; int text; } c[] = {
+        { "[I]5[t] x", 1, 5, 1, 8 },   { "[E]123456[duneos/vfs] y", 1, 123456, 10, 22 },
+        { "[I][t] x", 0, 0, 0, 0 },    { "[I]5[t]x", 0, 0, 0, 0 }, { "[I]5", 0, 0, 0, 0 },
+        { "", 0, 0, 0, 0 },            { "Backtrace: 0x4", 0, 0, 0, 0 },
+        { "I (335) cpu_start: Pro cpu", 1, 335, 9, 19 },
+        { "E (4294967295) task_wdt: x", 1, 4294967295u, 8, 25 },
+        { "I (335) cpu_start:", 0, 0, 0, 0 },   { "I (335) two words: x", 0, 0, 0, 0 },
+        { "I () tag: x", 0, 0, 0, 0 },          { "I (12a) tag: x", 0, 0, 0, 0 },
+        { "X (335) tag: x", 0, 0, 0, 0 },       { "I (335) : x", 0, 0, 0, 0 },
+        { "I (12345678901) tag: x", 0, 0, 0, 0 },
+        { "assert failed: PC 0x400d5c45 in task main", 0, 0, 0, 0 },
+        { "Guru Meditation Error: Core  0 panic'ed (LoadProhibited).", 0, 0, 0, 0 },
+    };
+    for (unsigned i = 0; i < sizeof(c) / sizeof(c[0]); i++) {
+        klog_head_t h;
+        klog_head_parse(c[i].line, strlen(c[i].line), &h);
+        CHECK_INT(h.timed, c[i].timed);
+        CHECK_INT(h.ms, c[i].ms);
+        CHECK_INT(h.tag_len, c[i].tag_len);
+        CHECK_INT(h.text, c[i].text);
+    }
+}
+
 int main(void)
 {
     test_record_level_prefix();
@@ -325,5 +438,8 @@ int main(void)
     test_append_wraps_at_capacity();
     test_read_across_wrap_is_oldest_first();
     test_reader_behind_oldest_is_clamped();
+    test_the_previous_boot_and_only_it();
+    test_a_short_boot_whose_log_goes_while_it_is_read();
+    test_head_parse();
     return t_report("test_klog_ring");
 }

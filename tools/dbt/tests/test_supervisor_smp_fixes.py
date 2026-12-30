@@ -1,8 +1,9 @@
-"""The four two-core fixes of supervisor.c, each proven on a copy with the defect put back.
+"""The five two-core fixes of supervisor.c, each proven on a copy with the defect put back.
 
 supervisor.c cannot be built on the host, so these read its text from the git index
 (LEG-38): a mailbox send stays inside the slot lock, the slot list head is published with
-release and read with acquire, and every core past the first gets the exception handlers.
+release and read with acquire, every core past the first gets the exception handlers, and no
+launch takes a slot whose previous stack is still to be freed.
 The arena lock itself is driven by tests/host/test_app_arena.c.
 """
 
@@ -72,3 +73,22 @@ def test_the_arena_is_only_reached_through_its_lock():
     text = _show(SUPERVISOR)
     assert not re.search(r"multi_heap_(malloc|aligned_alloc|free|get_info)\(s_app_arena_heap", text)
     assert "s_app_arena_heap" not in text
+
+
+def a_dying_slot_is_kept(text: str) -> bool:
+    body = _function(text, "static void supervisor_task(void *arg)\n{")
+    marks = ["duneos_slot_end(&slot->life);",
+             "slot_heap_free(slot);", "duneos_supervisor_arena_free(slot->stack_mem);",
+             "slot->stack_mem  = NULL;", "slot_give_back(slot);", "launch_policy_keeping(rpath"]
+    at = [body.find(m) for m in marks]
+    return (-1 not in at and at == sorted(at)
+            and "duneos_slot_take(&s->life)" in _function(text, "static app_slot_t *slot_alloc(void)\n{"))
+
+
+def test_no_launch_takes_a_slot_that_still_owns_a_stack():
+    text = _show(SUPERVISOR)
+    assert a_dying_slot_is_kept(text)
+    give = "        slot_give_back(slot);\n\n        /* Only now"
+    early = text.replace(give, "\n        /* Only now").replace(
+        "        duneos_slot_end(&slot->life);\n", "        duneos_slot_end(&slot->life);\n        slot_give_back(slot);\n")
+    assert give in text and not a_dying_slot_is_kept(early)

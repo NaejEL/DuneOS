@@ -1,0 +1,27 @@
+# Profiles: guition-jc4880p443c-default
+# HAL-LL-01, the I2S and the AHB DMA of the ESP32-P4, with both backends. Silent: DUNEOS_AUDIO_PA_HOLD_OFF keeps
+# the amplifier's switch off for the whole boot, and the probe refuses to build without it.
+# Never a shipped image. Build twice, once per backend (the environment is read again at every configure, so
+# one build directory serves both; build the shipped image last):
+#   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_AUDIO_PA_HOLD_OFF=1 python3 tools/dbt.py flash kernel --build-only                                (LL)
+#   DUNEOS_HAL_PERIPH_PROBE=1 DUNEOS_AUDIO_PA_HOLD_OFF=1 DUNEOS_HAL_PERIPH_BACKEND=idf python3 tools/dbt.py flash kernel --build-only  (ESP-IDF)
+# Run it first after the boot, before any other command: the log is near its 7680 B, and each command started
+# pushes the first lines out. It is saved beside the --log file whatever the results. Then, for each kernel flashed:
+#   python3 tools/dbt.py shell script tests/board/hal-ll-periph-probe-guition.yaml --usb <port> --log probe-<backend>.log
+description: The probe of the I2S on the ESP32-P4, saved to a file for the comparison.
+steps:
+  - kind: wait_prompt
+    timeout: 90
+  - kind: sleep
+    seconds: 8
+  - kind: klog
+    this_boot: true
+    alerts: none
+    save: hal-ll-periph-probe-guition-klog.txt
+    expect:
+      - 'duneos/(enc|rmt|i2s)_probe[\]:] backend=(ll|idf), esp-idf 6\.1\.1'
+      - 'duneos/i2s_probe[\]:] open: 0, \d+ B of internal RAM held, again: -\d+'
+      - 'duneos/i2s_probe[\]:] drain: .* ok'
+      - 'duneos/i2s_probe[\]:] \d+ opens: 0, '
+      - 'duneos/i2s_probe[\]:] play: 5 rates of 5 right ok'
+      - 'duneos/i2s_probe[\]:] record: 2 rates of 2 right ok'

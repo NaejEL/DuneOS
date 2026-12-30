@@ -1,0 +1,26 @@
+# The flash driver of our own on an ESP32 board, on a kernel that writes nothing to its flash
+# (DUNEOS_FLASH_READ_ONLY=1 when it is configured) or to one blank sector only (=scratch, whose own two lines are
+# read by eye, as are the times of a read):
+#   python3 tools/dbt.py shell script tests/board/flash-own-check-esp32.yaml --port <port> --log flash-own-check.log
+# The board compares its flash with itself and prints sums' verdicts only. Services that write to /data fail.
+description: The verdict of the flash check on an ESP32 board, then the card.
+steps:
+  - kind: wait_prompt
+    timeout: 150
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: cat /run/flash-check
+    status: 0
+    expect:
+      - "^'nvs': .* driver 0 differ; 0 reads failed"
+      - "^'phy_init': .* driver 0 differ; 0 reads failed"
+      - "^'factory': .* driver 0 differ; 0 reads failed"
+      - "^'sysbin': .* driver 0 differ; 0 reads failed"
+      - "^'userdata': .* driver 0 differ; 0 reads failed"
+      - "^window on 'sysbin', [1-9][0-9]* KB: 0 sectors differ .* core 0 right, on core 1 right"
+  - kind: run
+    command: mount
+    status: 0
+    expect:
+      - '^/dev/mmcblk0p1 on /sd type vfat'

@@ -28,6 +28,9 @@ set(DUNEOS_KERNEL_SRCS
     "src/vfs/vfs_lfs.c"
     "src/vfs/vfs_fat.c"
     "src/vfs/vfs_fat_map.c"
+    "src/vfs/fat/fat_port.c"
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/fatfs/ff.c"
+    "${CMAKE_CURRENT_LIST_DIR}/../../third_party/fatfs/ffunicode.c"
     "src/vfs/vfs_abi_freeze.c"
     "src/vfs/vfs_attrfs.c"
     "src/vfs/vfs_sysfs.c"
@@ -39,6 +42,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/symbols.c"
     "src/supervisor.c"
     "src/supervisor_policy.c"
+    "src/slot_life.c"
     "src/recv_wait.c"
     "src/abort_report.c"
     "src/init.c"
@@ -50,6 +54,10 @@ set(DUNEOS_KERNEL_SRCS
     "src/settime.c"
     "src/sd_admin.c"
     "src/sd_wake.c"
+    "src/drivers/storage/sd_card.c"
+    "src/drivers/storage/sd_spi.c"
+    "src/drivers/storage/sd_slot_spi.c"    # these two: one is empty, by the board's DUNEOS_SD_SDMMC
+    "src/drivers/storage/sd_slot_sdmmc.c"
     "src/drivers/storage/drv_sdctl.c"
     "src/drivers/display/drv_shot.c"
     "src/captured_state.c"
@@ -68,6 +76,7 @@ set(DUNEOS_KERNEL_SRCS
     "src/stdout_relay.c"
     "src/stack_stash.c"
     "src/thread_reg.c"
+    "src/thread_place.c"
     "src/lazy_sync.c"
     "src/idle_guard.c"
     "src/idle_guard_point.c"
@@ -97,6 +106,33 @@ else()
     set(_DUNEOS_GLOB_DEPENDS CONFIGURE_DEPENDS)
 endif()
 
+# --- SDMMC controller --------------------------------------------------------
+# Of the memory card's slot and the WiFi companion's, on a chip that has one. DuneOS's own driver is chosen in the
+# environment of the configure until it has run on the board, and is then the only one:
+# DUNEOS_HAL_SDMMC_BACKEND=ll for both slots, =ll-companion for the companion's alone, the card's left untouched.
+# DUNEOS_HAL_SDMMC_PROBE=1 logs its waits and transfers. DUNEOS_SD_READ_ONLY=1 holds for it too.
+if("$ENV{DUNEOS_HAL_SDMMC_BACKEND}" STREQUAL "")
+    set(DUNEOS_SDMMC_DRIVER "idf")
+elseif("$ENV{DUNEOS_HAL_SDMMC_BACKEND}" MATCHES "^(idf|ll|ll-companion)$")
+    set(DUNEOS_SDMMC_DRIVER "$ENV{DUNEOS_HAL_SDMMC_BACKEND}")
+else()
+    message(FATAL_ERROR "DUNEOS_HAL_SDMMC_BACKEND is '$ENV{DUNEOS_HAL_SDMMC_BACKEND}': idf, ll or ll-companion")
+endif()
+if(NOT "${DUNEOS_SDMMC_DRIVER}" STREQUAL "${DUNEOS_HAL_SDMMC_BUILT}")
+    message(STATUS "DUNEOS_HAL_SDMMC: ${DUNEOS_HAL_SDMMC_BUILT} -> ${DUNEOS_SDMMC_DRIVER}")
+endif()
+set(DUNEOS_HAL_SDMMC_BUILT "${DUNEOS_SDMMC_DRIVER}" CACHE INTERNAL "SDMMC driver of the last configure")
+if(NOT DUNEOS_SDMMC_DRIVER STREQUAL "idf")
+    message(WARNING "DUNEOS_HAL_SDMMC: ${DUNEOS_SDMMC_DRIVER}, this is a comparison build, not a shipped image")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/storage/sd_slot_native.c")
+    if(DUNEOS_SDMMC_DRIVER STREQUAL "ll")
+        list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/storage/sd_native.c")
+    endif()
+    if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
+        list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/hosted_sdmmc.c" "src/drivers/sdio_card.c")
+    endif()
+endif()
+
 # --- Arch discovery ----------------------------------------------------------
 # Each arch/*/arch.cmake self-selects via CONFIG_IDF_TARGET_ARCH_* and appends
 # its HAL sources + ESP-IDF component deps to DUNEOS_KERNEL_SRCS/REQUIRES.
@@ -108,6 +144,12 @@ foreach(_ARCH_CMAKE ${_DUNEOS_ARCH_MAKEFILES})
 endforeach()
 unset(_DUNEOS_ARCH_MAKEFILES)
 unset(_ARCH_CMAKE)
+
+# The partition table of the flash driver of our own (sources.cmake is read after arch.cmake, which leaves
+# _hal_flash_idf unset on the chips that keep ESP-IDF's).
+if(DEFINED _hal_flash_idf AND NOT _hal_flash_idf)
+    list(APPEND DUNEOS_KERNEL_SRCS "${DUNEOS_ROOT}/lib/norflash/nor_table.c")
+endif()
 
 # --- Conditional driver sources --------------------------------------------
 # Each driver compiled only when CONFIG_DUNEOS_DRV_*=y is set in the board's
@@ -219,6 +261,30 @@ if(CONFIG_DUNEOS_DRV_INPUT)
     list(APPEND DUNEOS_KERNEL_SRCS "src/power/screen_power.c")
 endif()
 
+if(CONFIG_DUNEOS_DRV_INPUT_BOOT_KEY)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/btn_boot.c" "src/drivers/input/btn_click.c")
+endif()
+
+# Input chips that need a bus transfer after their interrupt share one task.
+if(CONFIG_DUNEOS_DRV_AXP202 OR CONFIG_DUNEOS_DRV_TOUCH)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/input_work.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_TOUCH)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/touch_point.c" "src/drivers/input/touch_bus.c")
+endif()
+if(CONFIG_DUNEOS_DRV_TOUCH_FT6236)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/touch_ft6236.c")
+endif()
+if(CONFIG_DUNEOS_DRV_TOUCH_CST3530)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/touch_cst3530.c")
+endif()
+
+if(CONFIG_DUNEOS_DRV_AXP202)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/power/drv_axp202.c"
+                                   "src/drivers/power/axp202_regs.c")
+endif()
+
 if(CONFIG_DUNEOS_DRV_INPUT_ENCODER)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/input/enc_quadrature.c")
     # Count -> detent decode shared by the PCNT backend and the fallback (ENC-01).
@@ -256,7 +322,10 @@ if(CONFIG_DUNEOS_DRV_BACKLIGHT)
 endif()
 
 if(CONFIG_DUNEOS_DRV_ETH)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_eth.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_eth.c"
+                                   "src/drivers/net/eth_netif.c"
+                                   "src/drivers/net/eth_phy.c"
+                                   "src/drivers/net/eth_phy_lan8720.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_WIFI)
@@ -264,6 +333,17 @@ if(CONFIG_DUNEOS_DRV_WIFI)
                                    "src/drivers/net/wifi_netif.c"
                                    "src/drivers/net/wifi_ap_netif.c"
                                    "src/drivers/net/wifi_ap_auth.c")
+endif()
+
+# The radio is a companion chip; its transport is the arch's (hosted_sdio.c).
+if(CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO)
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/hosted/pb.c"
+                                   "src/drivers/net/hosted/hosted_frame.c"
+                                   "src/drivers/net/hosted/hosted_rpc.c"
+                                   "src/drivers/net/hosted/hosted_link.c"
+                                   "src/drivers/net/hosted/hosted.c"
+                                   "src/drivers/net/hosted/hal_wifi_hosted.c"
+                                   "src/drivers/net/hosted/hal_companion_hosted.c")
 endif()
 
 # NET-CORE-02a: the network layer follows "a link is built" (WiFi or Ethernet), not WiFi.
@@ -274,7 +354,9 @@ if(CONFIG_DUNEOS_NET)
                                    "src/drivers/net/netmem.c")
     # VFS-NATIVE-01 S3: sockets as native fds (the only socket code that calls lwip_*),
     # and the compile-time freeze of duneos/socket.h against the lwIP linked (NET-LWIP-01 P4).
-    list(APPEND DUNEOS_KERNEL_SRCS "src/vfs/vfs_socket.c"
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/lwip_sys_arch.c"
+                                   "src/drivers/net/lwip_window.c"
+                                   "src/vfs/vfs_socket.c"
                                    "src/drivers/net/socket_abi_freeze.c")
 else()
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/netdev_nosocket.c")
@@ -304,10 +386,9 @@ if(CONFIG_DUNEOS_DRV_RAW80211)
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/net/drv_raw80211.c")
 endif()
 
-# drv_usb.c is always compiled when either USB class is enabled (it owns the
-# TinyUSB driver install and descriptor tables).
+# drv_usb.c is always compiled when any USB class is enabled: it starts the device.
 if(CONFIG_DUNEOS_DRV_USB_MSC OR CONFIG_DUNEOS_DRV_USB_MTP OR CONFIG_DUNEOS_DRV_USB_CDC)
-    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb.c")
+    list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb.c" "src/drivers/usb/usb_desc.c")
 endif()
 
 if(CONFIG_DUNEOS_DRV_USB_MTP)
@@ -318,7 +399,7 @@ if(CONFIG_DUNEOS_DRV_USB_MTP)
 endif()
 
 if(CONFIG_DUNEOS_DRV_USB_MSC)
-    # USB-04: the sector callbacks esp_tinyusb ships, replaced (see the --wrap below).
+    # USB-04: the SCSI side of the card.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/drv_usb_msc_io.c")
 endif()
 

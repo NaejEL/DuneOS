@@ -1,7 +1,7 @@
 """The probe scripts fail when the saved klog has no `backend=` line.
 
 A probe build compares two backends; a klog that lost its first lines (a small ring overwrote them)
-would compare nothing and still pass. Every klog step of the uart, i2c and gpio probe scripts carries
+would compare nothing and still pass. Every klog step of the probe scripts carries
 an `expect` for the backend line, and dbt's own klog check reports it missing on a dump without it.
 The sample lines are built from the probes' own format strings, so a changed format fails here.
 """
@@ -18,10 +18,17 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 
 from dbt import shell  # noqa: E402
 
-SCRIPTS = {"uart-probe": "uart", "uart-probe-cardputer": "uart", "i2c-probe": "i2c", "gpio-probe": "gpio"}
+SCRIPTS = {"uart-probe": "uart", "uart-probe-cardputer": "uart", "i2c-probe": "i2c", "gpio-probe": "gpio",
+           "periph-probe": "rmt", "periph-probe-tembed": "enc",
+           "periph-probe-m5core": "rmt", "periph-probe-guition": "i2s",
+           "chip-probe": "chip"}
 PROBES = {"uart": "arch/xtensa_esp32s3/hal/hal_uart_probe.c",
           "i2c": "arch/xtensa_esp32s3/hal/hal_i2c_probe.c",
-          "gpio": "arch/xtensa_esp32s3/hal/hal_gpio_probe.c"}
+          "gpio": "arch/xtensa_esp32s3/hal/hal_gpio_probe.c",
+          "enc": "arch/xtensa_esp32s3/hal/hal_encoder_probe.c",
+          "rmt": "arch/xtensa_esp32s3/hal/hal_rmt_probe.c",
+          "i2s": "arch/xtensa_esp32s3/hal/hal_i2s_probe.c",
+          "chip": "arch/xtensa_esp32s3/hal/hal_chip_probe.c"}
 
 
 def _blob(path: str) -> str:
@@ -37,7 +44,7 @@ def _steps(name):
 def _sample_backend_line(kind: str, backend: str) -> str:
     fmt = re.search(r'klog_i\(TAG, "(backend=%s[^"]*)"', _blob(PROBES[kind])).group(1)
     line = fmt.replace("%s", backend)
-    return "[1.234] [duneos/%s_probe] %s" % (kind, re.sub(r"%[-0-9.]*[a-z]+", "0", line))
+    return "kern  :info  : [    1.234000] duneos/%s_probe: %s" % (kind, re.sub(r"%[-0-9.]*[a-z]+", "0", line))
 
 
 @pytest.mark.parametrize("script", sorted(SCRIPTS))
@@ -55,12 +62,14 @@ def test_a_klog_with_the_backend_line_passes_and_one_without_it_fails(script, ba
     steps = _steps(script)
     line = _sample_backend_line(kind, backend)
     for step in steps:
-        with_line = "boot\n" + line + "\nI (1300) other: x\n"
-        without = "boot\n[1.3] [other] x\n"
+        with_line = "boot\n" + line + "\nkern  :info  : [    1.300000] other: x\n"
+        without = "boot\nkern  :info  : [    1.300000] other: x\n"
         found = shell.klog_missing(step, with_line)
         assert found is None or "backend=" not in found
         lost = shell.klog_missing(step, without)
         assert lost is not None and "backend=" in lost
         backend_rx = next(rx for rx in step["expect"] if "backend=" in rx.pattern)
         assert backend_rx.search(line), (kind, backend, line)
+        old = re.sub(r"^.*(duneos/\w+_probe): ", r"[1.234] [\1] ", line)     # a kernel before dmesg's Linux format
+        assert old != line and backend_rx.search(old), (kind, backend, old)
         assert not backend_rx.search(without)

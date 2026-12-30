@@ -21,6 +21,8 @@
  * argc == 0 means the file was never received. A bin that needs arguments
  * must refuse to run on 0, not treat it as "no operands".
  *
+ * The file goes when the bin has opened it: the arguments are read once.
+ *
  * Args cannot contain newlines — true for any shell-parsed input.
  */
 
@@ -30,6 +32,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+
+#include "duneos/path_norm.h"
 
 extern void duneos_exit(int code) __attribute__((noreturn));
 
@@ -190,6 +194,7 @@ static inline void duneos_bin_resolve(const char *arg, const char *cwd,
     } else {
         snprintf(out, outsz, "%s/%s", cwd, arg);
     }
+    duneos_path_normalize(out);
 }
 
 /* -------------------------------------------------------------------------

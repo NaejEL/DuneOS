@@ -28,7 +28,6 @@ ARGV_READERS = (
     "duneos_bin_args(",
     "duneos_bin_args_raw(",
     "duneos_bin_getopts(",
-    "sd_cli_parse(",
     "kill_cli_run(",
     "ifc_parse(",
     "iw_join_parse(",
@@ -73,8 +72,7 @@ BIN_FILES = _bin_sources()
 
 def test_the_scan_finds_the_bins():
     """Guard against a vacuous suite: the scan must see real bins."""
-    assert {"ps", "free", "klog", "gpioget", "i2cget", "evtest", "services", "grep",
-            "start"} <= set(BIN_FILES)
+    assert {"ps", "free", "dmesg", "gpioget", "i2cget", "evtest", "service", "grep"} <= set(BIN_FILES)
 
 
 @pytest.mark.parametrize("name", sorted(BIN_FILES))

@@ -190,11 +190,18 @@ def test_no_iram_function_touches_the_heap():
 # The scheduler's two interrupts are in internal RAM, and the build proves on the linked image that nothing they reach
 # is in flash, where the heap's code is (dbt.iramcheck).
 SCHED_PORT = "platform/esp_idf/sched/"
+# None of these handlers takes or gives memory: test_no_iram_function_touches_the_heap covers each file.
+IRAM_FLAG_ALLOWED = {
+    "arch/xtensa_esp32s3/hal/ll_intr.c",         # the owner of the interrupt lines: it reads the flag
+    "arch/xtensa_esp32s3/hal/hal_chip_probe.c",  # never shipped: it measures the handlers of both kinds
+    "arch/xtensa_esp32s3/hal/ll_rtc_intr.c",     # the brown-out detector, which has to bite during a flash write
+    "arch/riscv32/hal/hal_dsi_display.c",        # the next frame of the ESP32-P4's panel, due every 16 ms
+}
 
 
 def test_no_source_registers_an_iram_interrupt():
     offenders = [p for p in tracked("kernel", "arch", "platform", "lib")
-                 if not p.startswith(SCHED_PORT) and "ESP_INTR_FLAG_IRAM" in strip_comments(blob(p))]
+                 if not p.startswith(SCHED_PORT) and p not in IRAM_FLAG_ALLOWED and "ESP_INTR_FLAG_IRAM" in strip_comments(blob(p))]
     assert offenders == []
 
 

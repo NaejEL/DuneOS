@@ -15,6 +15,18 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 
+# board.yaml key -> its values -> the ESP-IDF choice each selects. bspgen writes the choice, and
+# sdkconfig_check finds in a build directory one whose key has left the board.
+SPEED_CHOICES = {
+    "flash_read": {"dio": "CONFIG_ESPTOOLPY_FLASHMODE_DIO", "qio": "CONFIG_ESPTOOLPY_FLASHMODE_QIO"},
+    "flash_mhz": {40: "CONFIG_ESPTOOLPY_FLASHFREQ_40M", 80: "CONFIG_ESPTOOLPY_FLASHFREQ_80M"},
+    "optimize": {"debug": "CONFIG_COMPILER_OPTIMIZATION_DEBUG", "size": "CONFIG_COMPILER_OPTIMIZATION_SIZE",
+                 "speed": "CONFIG_COMPILER_OPTIMIZATION_PERF"},
+    "asserts": {"full": "CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_ENABLE",
+                "short": "CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT",
+                "off": "CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_DISABLE"},
+}
+
 SPI_HOST_IDS = {"SPI2_HOST": 2, "SPI3_HOST": 3, "SPI1_HOST": 1}
 
 DEFAULT_DISPLAY_FREQ_HZ = 20_000_000
@@ -211,7 +223,7 @@ def pin_groups(board: dict) -> list[dict]:
         pull = props.get("idle_pull", "none") if isinstance(props, dict) else "none"
         members = []
         for section, node_fmt, pin_keys in (
-                ("uart", "uart{id}", ("tx_pin", "rx_pin")),
+                ("uart", "ttyS{id}", ("tx_pin", "rx_pin")),
                 ("i2c", "i2c-{id}", ("sda_pin", "scl_pin"))):
             for entry in board.get(section) or []:
                 if isinstance(entry, dict) and entry.get("pin_group") == name:
@@ -392,6 +404,73 @@ def imu(board: dict) -> dict | None:
     return node
 
 
+PMIC_KEYS = ("type", "i2c_id", "irq_pin")
+PMIC_TYPES = ("axp202",)
+
+
+def _chip_section(board: dict, name: str, keys: tuple, types: tuple, pin_key: str,
+                  optional: tuple = ()) -> dict | None:
+    """A section naming one I2C chip and its interrupt line, checked; None when absent."""
+    node = board.get(name)
+    if node is None:
+        return None
+    if not isinstance(node, dict) or set(node) - set(optional) != set(keys):
+        raise SystemExit(f"ERROR: {name} must be a mapping of exactly {', '.join(keys)}, got {node!r}")
+    if node["type"] not in types:
+        raise SystemExit(f"ERROR: {name}.type must be one of {', '.join(types)}, got {node['type']!r}")
+    ids = [b.get("id") for b in (board.get("i2c") or []) if isinstance(b, dict)]
+    if isinstance(node["i2c_id"], bool) or node["i2c_id"] not in ids:
+        raise SystemExit(f"ERROR: {name}.i2c_id {node['i2c_id']!r} is not an i2c bus this board declares")
+    for key in (pin_key, *(k for k in optional if k in node)):
+        pin = node[key]
+        if isinstance(pin, bool) or not isinstance(pin, int) or pin < 0:
+            raise SystemExit(f"ERROR: {name}.{key} must be a GPIO number, got {pin!r}")
+    return node
+
+
+def pmic(board: dict) -> dict | None:
+    """The `pmic:` section, checked. Its driver uses the kernel's shared bus, i2c 0."""
+    node = _chip_section(board, "pmic", PMIC_KEYS, PMIC_TYPES, "irq_pin")
+    if node and node["i2c_id"] != 0:
+        raise SystemExit("ERROR: pmic.i2c_id must be 0, the bus the kernel shares with apps")
+    return node
+
+
+TOUCH_KEYS = ("type", "i2c_id", "int_pin")
+# Type -> the display rotation (quarter turns) at which the controller's axes are the screen's,
+# as the maker mounts the glass on the panel.
+TOUCH_TYPES = {"ft6236": 2, "cst3530": 0}
+
+
+def touch(board: dict) -> dict | None:
+    """The `touch:` section, checked, with its bus and `turns`: the quarter turns from the
+    controller's axes to the screen's."""
+    node = _chip_section(board, "touch", TOUCH_KEYS, tuple(TOUCH_TYPES), "int_pin", ("rst_pin",))
+    if node is None:
+        return None
+    if not isinstance(board.get("display"), dict):
+        raise SystemExit("ERROR: touch needs a display: its positions are screen pixels")
+    bus = next(b for b in board["i2c"] if b["id"] == node["i2c_id"])
+    return {**node, "bus": bus,
+            "turns": (display_rotation(board["display"]) - TOUCH_TYPES[node["type"]]) % 4}
+
+
+# Chips whose spidev takes messages of 16-bit words (CONFIG_DUNEOS_SPI_WORDS).
+SPI_WORD_CPUS = frozenset({"rp2350"})
+
+# What dbt gives the launcher at most on a chip whose apps and kernel share one large SRAM.
+LARGE_POOL_BYTES = {"rp2350": 208 * 1024}
+
+
+def large_pool(board: dict, wanted: int) -> int | None:
+    """The heap pool of an app that asks for `heap_size_psram`: all of it with PSRAM, a bounded part of a large SRAM,
+    None where the app keeps its plain heap_size."""
+    if int(board.get("psram_size_mb", 0) or 0) > 0:
+        return wanted
+    most = LARGE_POOL_BYTES.get(board.get("cpu"))
+    return min(wanted, most) if most else None
+
+
 def has_backlight(board: dict) -> bool:
     disp = board.get("display")
     return bool(disp) and display_bl_pin(disp) >= 0
@@ -411,7 +490,7 @@ ROTATION_MAX = 3
 
 # Keys of a DSI `display:` block, besides `bus`: the shared ones (`width`, `height`,
 # `rotation`, `driver`, `rst_pin`, `bl_pin`, `backlight`) and the DSI-only ones.
-DSI_SHARED_KEYS = ("bus", "driver", "width", "height", "rotation", "rst_pin", "bl_pin",
+DSI_SHARED_KEYS = ("corner_radius", "bus", "driver", "width", "height", "rotation", "rst_pin", "bl_pin",
                    "backlight")
 DSI_ONLY_KEYS = ("panel_width", "panel_height", "lanes", "lane_rate_mbps", "dpi_clock_hz",
                  "hsync_pulse_width", "hsync_back_porch", "hsync_front_porch",
@@ -493,6 +572,14 @@ def display_backlight(disp: dict) -> dict:
         "active_low": bool(bl.get("active_low", False)),
         "pwm_freq_hz": int(bl.get("pwm_freq_hz", DEFAULT_BACKLIGHT_PWM_FREQ_HZ)),
     }
+
+
+def display_corner_radius(disp: dict) -> int:
+    """Pixels, 0 for a panel with square corners. The same at the four corners, so whatever the rotation."""
+    r = disp.get("corner_radius", 0)
+    if isinstance(r, bool) or not isinstance(r, int) or r < 0 or 2 * r > min(int(disp["width"]), int(disp["height"])):
+        raise SystemExit(f"ERROR: display.corner_radius must be a number of pixels, at most half the short side, got {r!r}")
+    return r
 
 
 def display_col_offset(disp: dict) -> int:

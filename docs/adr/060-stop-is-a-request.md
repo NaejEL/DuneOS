@@ -153,3 +153,20 @@ The chain above was read against 6.0.1. FreeRTOS's `tasks.c`, `queue.c` and `tim
 ## Addendum 2026-12-25: Ctrl-C and the terminal
 
 A Ctrl-C typed at a serial console is a stop request like any other: the terminal marks every foreground slot stopped with status 130, raises `SIGINT` at its safe point and wakes its wait, so a read of fd 0 ends within about 150 ms ([ADR 087](087-terminal-line-discipline.md)). A program that catches `SIGINT` (`ping`) ends its loop and still prints its statistics.
+
+## Addendum 2026-12-27: who owns a slot, and until when
+
+An app's end is seen before its memory is back: from then on nobody finds the app by name, pid or task. A slot that could be taken at that moment had the stack of its next app freed under it. So the slot has a life of its own, in `slot_life.c`: free, taken, running, reaping, then free again. A launch takes a slot only when it is free; the reaper gives it back once nothing in it points to memory; a launch that fails gives it back the same way, under the lock. The count behind `duneos_supervisor_running_count()` and `duneos_supervisor_wait_for_completion()` drops at that point too, so who waits for an app finds its memory returned.
+
+| What | Freed by | When |
+| --- | --- | --- |
+| Task and its control block | `osal_task_delete` | before the end is seen |
+| Threads, directory handles | `threads_reap`, `dirs_reap` | before the end is seen |
+| Locks the app's threads held in the kernel | `lazy_sync_reap`, by slot and generation | reaping |
+| Open files | the reaper, from its own copy of the mask | reaping |
+| Code and data | the loader's `unload`, from a local pointer | reaping |
+| Heap pool, stack | the reaper, from the slot | reaping |
+| Mailbox | the reaper, from a local pointer | reaping |
+| Exit code for the parent, ends of a pipeline, exit observer, relaunch | the reaper | after the slot is given back |
+
+A new field that points to memory is freed before `slot_give_back()`.

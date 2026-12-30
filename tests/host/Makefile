@@ -13,14 +13,14 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
            test_input_intent test_ui_vkbd test_ui_action_menu test_enc_decode \
            test_enc_replay test_enc_reconcile test_button_debounce test_input_sleep_ready \
            test_data_path test_cc1101 test_shell_fd_guard test_settings_model \
-           test_fs_perm test_sh_rights test_svc_policy test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap test_app_arena \
+           test_fs_perm test_sh_rights test_svc_policy test_slot_life test_recv_wait test_abort_report test_vfs_socket_asan test_captured_state test_app_heap test_app_arena \
            test_wifiscan_model test_game_intents test_pn532 test_pn532_hsu \
            test_nfc_file test_nfc_dict test_nfc_card test_nfc_ndef test_nfc_names test_nfc_read \
            test_nfc_write test_nfc_emulate test_nfc_probe \
            test_pcm_params test_es8311_seq test_tone test_ir_mode2 test_ir_decode test_ir_learn test_launcher_core test_launcher_model \
            test_ir_encode test_ir_file test_sub_file test_sub_capture \
            test_wav test_rtttl test_osal_sem test_osal_queue test_osal_mutex \
-           test_tvbgone test_usb_boot_mode test_usb_boot_mode_s3  test_usb_touch test_splash_geom test_osal_mem \
+           test_tvbgone test_usb_boot_mode test_usb_touch test_splash_geom test_osal_mem \
            test_screen_idle test_battery_adc test_glob test_smbus test_captured_pool \
            test_st7789_seq test_fb_xform test_st7701_init test_captured_stdout test_load_imports \
            test_ui_icon_path test_tmpfs_store test_shell_redir_policy \
@@ -38,8 +38,11 @@ TESTS   := test_re test_i2c_decode test_known_yaml test_elf_validate \
 
 # SCHED-02
 TESTS += test_bare_image
+
+# The WiFi companion
+TESTS += test_hosted_rpc test_hosted_link test_hosted test_hosted_sdio test_hal_ll_sdmmc test_sdmmc_turn test_sd_native test_hosted_sdmmc
 # The kernel without ESP-IDF
-TESTS += test_reloc_arm test_multi_heap test_boot_record
+TESTS += test_reloc_arm test_boot_record
 # MEASURE-01
 TESTS += test_measure
 
@@ -54,10 +57,17 @@ TESTS += test_netmem test_netmem_silent test_netmem_probe test_netmem_bringup
 
 # NET-RAM-02
 TESTS += test_wifi_policy test_lwipstats test_lwipstats_file test_heap_regions
-TESTS += test_chunk_pool test_heap_map
+TESTS += test_chunk_pool test_heap_map test_heap_map_64 test_heap_map_psram
+
+# The heap: the allocator, then the memory of each chip
+HEAP_CHIPS := esp32 esp32s3 esp32s3_psram esp32p4 rp2350
+TESTS += test_dheap test_dheap_debug test_dheap_grain8 $(addprefix test_dheap_,$(HEAP_CHIPS)) test_multi_heap_dheap
 
 # IDF-611-01: the log line has a console handle of its own
-TESTS += test_console_log
+TESTS += test_log_line
+
+# The USB device: descriptors, TinyUSB's OS layer, the stack against a fake controller
+TESTS += test_usb_desc_1 test_usb_desc_2 test_usb_desc_3 test_usb_desc_4 test_usb_desc_5 test_tusb_osal test_usb_device
 
 # WIFI-BLOB-02
 TESTS += test_osal_evgrp test_osal_utimer test_osal_misc
@@ -73,14 +83,25 @@ TESTS += test_osal_conformance_faults test_osal_conformance_faults_freertos
 TESTS += test_share_path
 
 # PINMUX-01
-TESTS += test_pinmux test_drv_i2c_ungrouped
+TESTS += test_pinmux test_drv_i2c_ungrouped test_i2c_bus test_thread_place
+
+# The AXP202 power chip: its driver, its battery backend
+TESTS += test_axp202 test_axp202_battery
+
+# Touch: controller, event ring, gestures; the carousel under a finger
+TESTS += test_touch test_touch_ft6236 test_touch_cst3530 test_btn_click test_ui_statusbar_round test_ui_one_way test_spidev_msg_words test_ui_carousel_drag test_evtest_fmt_touch
 
 # HAL-LL-01: the LEDC divider arithmetic of hal_pwm.c, a header with no SDK include
-TESTS += test_hal_ll_pwm test_hal_ll_uart test_vfs_esp_console
+TESTS += test_hal_ll_pwm test_hal_ll_uart
+TESTS += test_console_dev_1 test_console_dev_2 test_console_dev_3 test_console_dev_4
 
 # HAL-LL-01 LL-5: the I2C transfer engine of hal_i2c.c (ll_i2c_xfer.h), the shipped text, against a
 # register-level fake of the I2C block, once per chip shape
 TESTS += test_hal_ll_i2c_esp32 test_hal_ll_i2c_s3 test_hal_ll_i2c_p4
+
+# The SPI transfer engine of hal_spi.c (ll_spi_xfer.h), the shipped text, against a fake controller,
+# once per way the DMA is attached; and the SD card protocol against a simulated card
+TESTS += test_hal_ll_spi_esp32 test_hal_ll_spi_s3 test_sd_card
 
 # HAL-LL-01 LL-7: the shipped hal_gpio.c, staged so that its quoted includes reach ll_gpio_fake/,
 # against a recording fake of the GPIO block on the three chip layouts
@@ -88,9 +109,9 @@ GPIO_HAL    := $(ROOT)/arch/xtensa_esp32s3/hal
 GPIO_CHIPS  := esp32 esp32s3 esp32p4
 TESTS += $(addprefix test_hal_ll_gpio_,$(GPIO_CHIPS))
 
-gpio_stage/hal_gpio.c: $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h
+gpio_stage/hal_gpio.c: $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_names.c $(GPIO_HAL)/hal_gpio_priv.h
 	mkdir -p gpio_stage
-	cp $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_priv.h gpio_stage/
+	cp $(GPIO_HAL)/hal_gpio.c $(GPIO_HAL)/hal_gpio_names.c $(GPIO_HAL)/hal_gpio_priv.h gpio_stage/
 
 test_hal_ll_gpio_esp32: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
 	$(CC) $(CFLAGS) -DFAKE_ESP32 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
@@ -98,6 +119,96 @@ test_hal_ll_gpio_esp32s3: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll
 	$(CC) $(CFLAGS) -DFAKE_ESP32S3 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
 test_hal_ll_gpio_esp32p4: test_hal_ll_gpio.c gpio_stage/hal_gpio.c $(wildcard ll_gpio_fake/*.h ll_gpio_fake/*/*.h) $(GPIO_HAL)/ll_pad.h $(ROOT)/kernel/duneos_kernel/include/duneos/hal_usb.h tassert.h
 	$(CC) $(CFLAGS) -DFAKE_ESP32P4 -Ill_gpio_fake -I$(GPIO_HAL) -I$(KINC) test_hal_ll_gpio.c -o $@
+
+# The encoder's counting engine (ll_pcnt_enc.h) and its decoder over a model of the pulse counter
+TESTS += test_hal_ll_pcnt
+test_hal_ll_pcnt: test_hal_ll_pcnt.c $(GPIO_HAL)/ll_pcnt_enc.h fake_pcnt/hal/pcnt_ll.h \
+                  $(ROOT)/kernel/duneos_kernel/src/drivers/input/enc_decode.c tassert.h
+	$(CC) $(CFLAGS) -DLL_PCNT_HOST_TEST -I$(GPIO_HAL) -Ifake_pcnt -I$(ROOT)/kernel/duneos_kernel/src/drivers/input test_hal_ll_pcnt.c \
+	    $(ROOT)/kernel/duneos_kernel/src/drivers/input/enc_decode.c -o $@
+
+# The infrared and strip HALs over ll_rmt.c, staged so that their quoted ll_idf.h is the stand-in,
+# against a model of the RMT on the two chips that have one in use
+TESTS += test_hal_ll_rmt_esp32 test_hal_ll_rmt_s3
+RMTLL_FILES := hal_ir.c hal_ledstrip.c ll_rmt.c ll_rmt.h ll_rmt_xfer.h
+RMTLL_STAGE := $(addprefix rmt_stage/,$(RMTLL_FILES))
+$(RMTLL_STAGE): rmt_stage/%: $(GPIO_HAL)/%
+	mkdir -p rmt_stage
+	cp $< $@
+RMTLL_DEPS := test_hal_ll_rmt.c $(RMTLL_STAGE) $(wildcard fake_rmt/*.h fake_rmt/*/*.h) \
+              $(ROOT)/kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c $(ROOT)/lib/ledstrip/ledstrip_core.c tassert.h
+RMTLL_CC    = $(CC) $(CFLAGS) $(RMTLL_CHIP) -Ifake_rmt -Irmt_stage -I$(ROOT)/kernel/duneos_kernel/include \
+              -I$(ROOT)/lib/ledstrip/include test_hal_ll_rmt.c $(ROOT)/kernel/duneos_kernel/src/drivers/ir/rf_tx_pack.c \
+              $(ROOT)/lib/ledstrip/ledstrip_core.c -o $@
+test_hal_ll_rmt_esp32: RMTLL_CHIP := -DFAKE_ESP32
+test_hal_ll_rmt_esp32: $(RMTLL_DEPS)
+	$(RMTLL_CC)
+test_hal_ll_rmt_s3: $(RMTLL_DEPS)
+	$(RMTLL_CC)
+
+# The I2S HAL, its ring and its divider, staged so that its quoted ll_idf.h and ll_gdma.h are the
+# stand-ins, against a model of the cyclic DMA
+TESTS += test_hal_ll_i2s
+I2SLL_STAGE := $(addprefix i2s_stage/,hal_i2s.c ll_pcm_ring.h ll_i2s_div.h)
+$(I2SLL_STAGE): i2s_stage/%: $(GPIO_HAL)/%
+	mkdir -p i2s_stage
+	cp $< $@
+test_hal_ll_i2s: test_hal_ll_i2s.c $(I2SLL_STAGE) $(wildcard fake_i2s/*.h fake_i2s/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_i2s -Ii2s_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_i2s.c -o $@
+
+# The interrupt lines (ll_intr.c) over a model of the cores, for each chip
+TESTS += test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4 test_hal_ll_intr_c3
+INTRLL_CC = $(CC) $(CFLAGS) $(INTRLL_CHIP) -no-pie -fno-pie -Ifake_intr -I$(GPIO_HAL) -I$(ROOT)/kernel/duneos_kernel/include \
+            test_hal_ll_intr.c -lpthread -o $@
+test_hal_ll_intr_s3: INTRLL_CHIP := -D__XTENSA__=1
+test_hal_ll_intr_esp32: INTRLL_CHIP := -D__XTENSA__=1 -DCONFIG_IDF_TARGET_ESP32=1
+test_hal_ll_intr_c3: INTRLL_CHIP := -DFAKE_ONE_CORE=1
+test_hal_ll_intr_s3 test_hal_ll_intr_esp32 test_hal_ll_intr_p4 test_hal_ll_intr_c3: test_hal_ll_intr.c $(GPIO_HAL)/ll_intr.c $(GPIO_HAL)/ll_intr.h \
+                    $(wildcard fake_intr/*.h fake_intr/*/*.h) tassert.h
+	$(INTRLL_CC)
+
+# The clock and reset gates (ll_gates.c) over one flag per gate
+TESTS += test_hal_ll_gates
+GATES_STAGE := gates_stage/ll_gates.c gates_stage/ll_gates.h
+$(GATES_STAGE): gates_stage/%: $(GPIO_HAL)/%
+	mkdir -p gates_stage
+	cp $< $@
+test_hal_ll_gates: test_hal_ll_gates.c $(GATES_STAGE) $(wildcard fake_gates/*.h fake_gates/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_gates -Igates_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_gates.c -o $@
+
+# The analog side (ll_analog.c) for each chip, and the RTC block's interrupt (ll_rtc_intr.c)
+TESTS += test_hal_ll_analog_s3 test_hal_ll_analog_esp32 test_hal_ll_analog_p4 test_hal_ll_rtc_intr
+ANALOG_STAGE := $(addprefix analog_stage/,ll_analog.c ll_rtc_intr.c ll_intr.h)
+$(ANALOG_STAGE): analog_stage/%: $(GPIO_HAL)/%
+	mkdir -p analog_stage
+	cp $< $@
+test_hal_ll_analog_s3: ANALOG_CHIP := ESP32S3
+test_hal_ll_analog_esp32: ANALOG_CHIP := ESP32
+test_hal_ll_analog_p4: ANALOG_CHIP := ESP32P4
+test_hal_ll_analog_s3 test_hal_ll_analog_esp32 test_hal_ll_analog_p4: test_hal_ll_analog.c $(ANALOG_STAGE) \
+                    $(wildcard fake_analog/*.h fake_analog/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_IDF_TARGET_$(ANALOG_CHIP)=1 -Ifake_analog -Ianalog_stage \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_analog.c -lpthread -o $@
+test_hal_ll_rtc_intr: test_hal_ll_rtc_intr.c $(ANALOG_STAGE) $(wildcard fake_rtcintr/*.h fake_rtcintr/*/*.h fake_intr/*.h fake_intr/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_rtcintr -Ifake_intr -Ianalog_stage -I$(ROOT)/kernel/duneos_kernel/include \
+	    test_hal_ll_rtc_intr.c -lpthread -o $@
+
+# The ESP32-P4's display and its pixel accelerator (hal_dsi_display.c, ll_ppa.c). The DMA's addresses are 32 bits.
+TESTS += test_hal_ll_dsi
+DSI_STAGE := $(addprefix dsi_stage/,hal_dsi_display.c ll_ppa.c ll_ppa.h ll_ppa_fit.h ll_dma2d.h ll_dsi_timing.h)
+$(DSI_STAGE): dsi_stage/%: $(ROOT)/arch/riscv32/hal/%
+	mkdir -p dsi_stage
+	cp $< $@
+test_hal_ll_dsi: test_hal_ll_dsi.c $(DSI_STAGE) $(wildcard fake_dsi/*.h fake_dsi/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -no-pie -fno-pie -Ifake_dsi -Idsi_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_dsi.c -o $@
+
+# The ESP32-P4's own supply outputs (ll_ldo.c)
+TESTS += test_hal_ll_ldo
+ldo_stage/ll_ldo.c: $(ROOT)/arch/riscv32/hal/ll_ldo.c
+	mkdir -p ldo_stage
+	cp $< $@
+test_hal_ll_ldo: test_hal_ll_ldo.c ldo_stage/ll_ldo.c $(wildcard fake_ldo/*.h fake_ldo/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Ifake_ldo -Ildo_stage -I$(ROOT)/kernel/duneos_kernel/include test_hal_ll_ldo.c -o $@
 
 # LED-01: the strip arithmetic shared by the kernel node and the SDK, and the SDK's colour maths
 LEDSTRIP_INC := -I$(ROOT)/lib/ledstrip/include
@@ -146,7 +257,8 @@ test_led_ring_policy: test_led_ring_policy.c ledring_theme_table.gen.h $(ROOT)/l
 # BALA-01 (rules at the end of the file)
 TESTS += test_control test_m5bala test_bala_sim test_bala_ctrl test_bala_cmd test_bala_conf
 TESTS += test_bala_log test_bala_cli test_bala_ident test_bala_safe test_bala_run test_bala_led
-TESTS += test_ui_gauge
+TESTS += test_bala_rec test_bala_screen test_tail_follow
+TESTS += test_ui_gauge test_bala_fmath
 
 # BALA-02: the web remote (rules at the end of the file)
 TESTS += test_getentropy test_httpd_sock test_drive_remote test_httpc test_bala_remote test_bala_remote_client test_bala_remote_addrs test_bala_led_remote
@@ -352,6 +464,12 @@ test_ui_carousel_dirty: test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    test_ui_carousel_dirty.c $(ROOT)/sdk/ui/ui_carousel.c \
 	    theme_model.c -o $@
 
+test_ui_carousel_drag: test_ui_carousel_drag.c $(ROOT)/sdk/ui/ui_carousel.c theme_model.c theme_model.h \
+                       $(ROOT)/sdk/ui/ui_themes.c $(ROOT)/sdk/ui/include/duneos/ui_carousel.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/sdk/image/include -I$(KINC) test_ui_carousel_drag.c $(ROOT)/sdk/ui/ui_carousel.c \
+	    theme_model.c -o $@
+
 # TEMBED-UI-02: dlog's SD-only path, from the SHIPPED sdk/log/dlog.c (included).
 test_dlog: test_dlog.c $(ROOT)/sdk/log/dlog.c $(ROOT)/sdk/log/logfmt.c $(ROOT)/sdk/log/include/duneos/dlog.h \
            $(ROOT)/sdk/log/include/duneos/logfmt.h tassert.h
@@ -370,6 +488,10 @@ test_gfx_backends: test_gfx_backends.c $(ROOT)/sdk/display/gfx_backends.h \
                    $(ROOT)/sdk/display/gfx_priv.h tassert.h nofb0/_board.h
 	$(CC) $(CFLAGS) -Inofb0 -I$(ROOT)/sdk/display -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_gfx_backends.c -o $@
+
+test_ui_one_way: test_ui_one_way.c $(ROOT)/sdk/ui/ui_action_menu.c $(ROOT)/sdk/ui/include/duneos/ui_step.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_INPUT_ONE_WAY=1 -I$(ROOT)/sdk/ui/include -I$(KINC) test_ui_one_way.c \
+	    $(ROOT)/sdk/ui/ui_action_menu.c -o $@
 
 test_ui_action_menu: test_ui_action_menu.c $(ROOT)/sdk/ui/ui_action_menu.c \
                      $(ROOT)/sdk/ui/include/duneos/ui_action_menu.h \
@@ -443,7 +565,7 @@ KSRC := $(ROOT)/kernel/duneos_kernel/src
 KINC := $(ROOT)/kernel/duneos_kernel/include
 
 # CAT-CTRLC-01: the line discipline's pure unit and the terminal session over it
-TESTS += test_n_tty test_tty_session test_tty_jtag
+TESTS += test_n_tty test_tty_session test_tty_jtag test_hal_usj
 
 test_n_tty: test_n_tty.c $(KSRC)/tty/n_tty.c $(KINC)/duneos/n_tty.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) -DN_TTY_SRC='"$(KSRC)/tty/n_tty.c"' -DN_TTY_HDR='"$(KINC)/duneos/n_tty.h"' \
@@ -456,19 +578,23 @@ test_tty_session: test_tty_session.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session
 	    test_tty_session.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_stdin.c \
 	    $(KSRC)/child_table.c $(KSRC)/osal_pthread.c -o $@
 
-# The USB Serial/JTAG terminal: the platform's one driver call and the kernel layer over it, over a
-# fake of ESP-IDF's driver (stubs_jtag/).
+# The USB Serial/JTAG terminal: the platform's one call and the kernel layer over it, over a fake port.
 test_tty_jtag: test_tty_jtag.c $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_jtag.c \
                $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
-               $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c $(KINC)/duneos/tty_jtag.h \
-               $(wildcard stubs_jtag/*.h stubs_jtag/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -Istubs_jtag -I$(KINC) test_tty_jtag.c \
+               $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c $(KINC)/duneos/tty_jtag.h tassert.h
+	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -I$(KINC) test_tty_jtag.c \
 	    $(KSRC)/tty/n_tty.c $(KSRC)/tty/tty_session.c $(KSRC)/tty/tty_jtag.c \
 	    $(ROOT)/platform/esp_idf/duneos_entry/jtag_port.c $(KSRC)/child_table.c \
 	    $(KSRC)/drivers/termios_dev.c $(KSRC)/osal_pthread.c -o $@
 
+# The port itself, over a model of the block (stubs_usj/).
+USJ := $(ROOT)/arch/xtensa_esp32s3/hal/hal_usj.c
+test_hal_usj: test_hal_usj.c $(USJ) $(KINC)/duneos/hal_usj.h $(KSRC)/osal_pthread.c $(wildcard stubs_usj/*.h stubs_usj/*/*.h) tassert.h
+	mkdir -p usj_stage && cp $(USJ) usj_stage/   # away from the real ll_idf.h beside it
+	$(CC) $(CFLAGS) -pthread -D_GNU_SOURCE -Istubs_usj -I$(KINC) test_hal_usj.c usj_stage/hal_usj.c $(KSRC)/osal_pthread.c -o $@
+
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_n_tty test_tty_session test_tty_jtag
+all: test_n_tty test_tty_session test_tty_jtag test_hal_usj
 
 SH_DIR := $(ROOT)/apps/system/bin/sh
 
@@ -546,6 +672,10 @@ test_abort_report: test_abort_report.c $(KSRC)/abort_report.c $(KINC)/duneos/abo
 test_svc_policy: test_svc_policy.c $(KSRC)/supervisor_policy.c \
                  $(KINC)/duneos/supervisor_policy.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_svc_policy.c $(KSRC)/supervisor_policy.c -o $@
+
+# The life of an app slot, the shipped source under AddressSanitizer.
+test_slot_life: test_slot_life.c $(KSRC)/slot_life.c $(KINC)/duneos/slot_life.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -pthread -I$(KINC) test_slot_life.c $(KSRC)/slot_life.c -o $@
 
 # TWDT-01: the devfs select registration table and the task-watchdog record, from
 # the SHIPPED sources. -Werror here keeps them free of ESP-IDF and FreeRTOS.
@@ -626,6 +756,14 @@ test_netdev_stack_start: test_netdev_stack_start.c $(NETDEV_SRC) $(OSAL_SRC) $(O
 	$(CC) $(CFLAGS) -pthread -Istubs -I$(KINC) test_netdev_stack_start.c $(NETDEV_SRC) $(LWIP_SIM) \
 	    $(OSAL_SRC) -o $@
 
+# lwIP's operating system layer from the shipped source, over the OSAL's pthread backend; lwip_port/
+# holds the few lines of lwIP's headers it needs.
+TESTS += test_lwip_sys_arch
+test_lwip_sys_arch: test_lwip_sys_arch.c $(KSRC)/drivers/net/lwip_sys_arch.c $(OSAL_SRC) $(OSAL_HDR) \
+                    $(KINC)/duneos/backend/lwip/arch/sys_arch.h $(wildcard lwip_port/lwip/*.h) tassert.h
+	$(CC) $(CFLAGS) -pthread -Ilwip_port -I$(KINC)/duneos/backend/lwip -I$(KINC) test_lwip_sys_arch.c \
+	    $(KSRC)/drivers/net/lwip_sys_arch.c $(OSAL_SRC) -o $@
+
 # NET-CORE-02a: the Ethernet driver from the shipped source over a fake HAL (stubs/hal_eth_fake.c).
 HAL_ETH_FAKE := stubs/hal_eth_fake.c stubs/hal_eth_fake.h $(KINC)/duneos/hal_eth.h
 TESTS += test_drv_eth
@@ -640,10 +778,20 @@ TESTS += test_eth_netif
 test_eth_netif: test_eth_netif.c $(ETH_NETIF_SRC) $(KSRC)/drivers/net/eth_netif.h $(NETDEV_SRC) \
                 $(KSRC)/drivers/net/netdev_ioctl.c $(OSAL_SRC) $(OSAL_HDR) $(HAL_ETH_FAKE) $(NETDEV_DEPS) \
                 $(KINC)/duneos/supervisor.h tassert.h
-	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
+	$(CC) $(CFLAGS) -pthread -Wl,--wrap=netdev_register,--wrap=pbuf_alloc,--wrap=tcpip_input -Istubs -I$(KINC) -I$(KSRC)/drivers/net test_eth_netif.c $(ETH_NETIF_SRC) \
 	    $(NETDEV_SRC) $(KSRC)/drivers/net/netdev_ioctl.c stubs/hal_eth_fake.c $(LWIP_SIM) $(OSAL_SRC) -o $@
 # Listed after `all:`, whose prerequisites were expanded when it was read: name them again.
-all: test_netdev_stack_start test_drv_eth test_eth_netif
+all: test_netdev_stack_start test_lwip_sys_arch test_drv_eth test_eth_netif
+
+# The wired link's two pure halves: the clause 22 PHY against a fake one behind MDIO, and the
+# EMAC's descriptor rings against a model of its DMA.
+ETH_PHY_SRC := $(KSRC)/drivers/net/eth_phy.c $(KSRC)/drivers/net/eth_phy_lan8720.c
+TESTS += test_eth_phy test_emac_ring
+test_eth_phy: test_eth_phy.c $(ETH_PHY_SRC) $(KINC)/duneos/eth_phy.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -Istubs -I$(KINC) test_eth_phy.c $(ETH_PHY_SRC) -o $@
+test_emac_ring: test_emac_ring.c $(ROOT)/arch/xtensa_esp32/hal/ll_emac_ring.h tassert.h
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -I$(ROOT)/arch/xtensa_esp32/hal test_emac_ring.c -o $@
+all: test_eth_phy test_emac_ring
 
 # NET-CORE-01: the app headers' struct ifreq, ifaddrs and rtentry against the kernel's, size and offset
 # by size and offset. The POSIX headers come first on the include path: <net/if.h> is the app's.
@@ -813,6 +961,11 @@ test_pinmux: test_pinmux.c $(KSRC)/drivers/pinmux.c $(KSRC)/drivers/pinmux.h \
              stubs_pinmux/board_config.h tassert.h
 	$(CC) $(CFLAGS) -pthread -Istubs_pinmux -I$(KINC) -I$(KSRC)/drivers test_pinmux.c $(KSRC)/drivers/pinmux.c -o $@
 
+test_i2c_bus: test_i2c_bus.c $(KSRC)/drivers/i2c_bus.c $(KSRC)/drivers/i2c_bus.h $(KSRC)/osal_pthread.c tassert.h
+	$(CC) $(CFLAGS) -pthread -Istubs_i2c_plain -I$(KINC) -I$(KSRC)/drivers \
+	    -DDUNEOS_I2C0_SDA_PIN=21 -DDUNEOS_I2C0_SCL_PIN=22 -DDUNEOS_I2C0_FREQ_HZ=100000 \
+	    test_i2c_bus.c $(KSRC)/osal_pthread.c -o $@
+
 test_drv_i2c_ungrouped: test_drv_i2c_ungrouped.c $(KSRC)/drivers/drv_i2c.c \
                         stubs_i2c_plain/board_config.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_i2c_plain -I$(KINC) -I$(KSRC)/drivers test_drv_i2c_ungrouped.c -o $@
@@ -837,13 +990,35 @@ test_tmpfs_store: test_tmpfs_store.c $(KINC)/duneos/tmpfs_store.h \
 test_chunk_pool: test_chunk_pool.c $(KINC)/duneos/chunk_pool.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_chunk_pool.c -o $@
 
-test_console_log: test_console_log.c $(ROOT)/platform/esp_idf/duneos_entry/console_log.c \
-                  $(ROOT)/platform/esp_idf/duneos_entry/console_log.h tassert.h
-	$(CC) $(CFLAGS) -I$(ROOT)/platform/esp_idf/duneos_entry test_console_log.c \
-	      $(ROOT)/platform/esp_idf/duneos_entry/console_log.c -o $@
+IDF_LOG := $(ROOT)/platform/esp_idf/log
+test_log_line: test_log_line.c $(IDF_LOG)/log_line.c $(IDF_LOG)/log_line.h tassert.h
+	$(CC) $(CFLAGS) -I$(IDF_LOG) test_log_line.c $(IDF_LOG)/log_line.c -o $@
 
-test_heap_map: test_heap_map.c $(KINC)/duneos/heap_map.h tassert.h
-	$(CC) $(CFLAGS) -I$(KINC) test_heap_map.c -o $@
+HEAP_DIR  := $(ROOT)/lib/heap
+HEAP_INC  := -I$(HEAP_DIR)/include -I$(HEAP_DIR) -I$(KINC) -I$(ROOT)/arch/xtensa_esp32/hal -I$(ROOT)/arch/xtensa_esp32s3/hal \
+             -I$(ROOT)/arch/riscv32/hal -I$(ROOT)/arch/rp2350/hal
+HEAP_HDR  := $(wildcard $(HEAP_DIR)/include/duneos/*.h $(HEAP_DIR)/*.h $(ROOT)/arch/*/hal/heap_*.h) $(KINC)/duneos/heap_map.h
+
+test_heap_map: test_heap_map.c $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) $(HEAP_INC) -DS3_DCACHE_KB=16 -DS3_PSRAM=0 test_heap_map.c -o $@
+test_heap_map_64: test_heap_map.c $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) $(HEAP_INC) -DS3_DCACHE_KB=64 -DS3_PSRAM=0 test_heap_map.c -o $@
+test_heap_map_psram: test_heap_map.c $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) $(HEAP_INC) -DS3_DCACHE_KB=32 -DS3_PSRAM=1 test_heap_map.c -o $@
+
+test_dheap test_dheap_debug test_dheap_grain8: test_dheap.c $(HEAP_DIR)/dheap.c $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) -DDHEAP_COUNT_STEPS $(if $(findstring debug,$@),-DDHEAP_DEBUG) $(if $(findstring grain8,$@),-DDHEAP_GRAIN=8u) \
+	    $(HEAP_INC) test_dheap.c $(HEAP_DIR)/dheap.c -o $@
+
+$(addprefix test_dheap_,$(HEAP_CHIPS)): test_dheap_%: test_dheap_regions.c $(wildcard $(HEAP_DIR)/dheap*.c) $(HEAP_HDR) tassert.h
+	$(CC) $(CFLAGS) -pthread -DDHEAP_TESTS -DCHIP_$(shell echo $* | tr a-z A-Z) $(if $(findstring rp2350,$@),-DDHEAP_GRAIN=8u) \
+	    $(HEAP_INC) test_dheap_regions.c \
+	    $(HEAP_DIR)/dheap.c $(HEAP_DIR)/dheap_plan.c $(HEAP_DIR)/dheap_regions.c -o $@
+
+test_multi_heap_dheap: test_multi_heap.c $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c $(HEAP_HDR) \
+                       $(ROOT)/kernel/duneos_posix/include/multi_heap.h tassert.h
+	$(CC) $(CFLAGS) -iquote $(ROOT)/kernel/duneos_posix/include $(HEAP_INC) test_multi_heap.c \
+	    $(HEAP_DIR)/multi_heap_dheap.c $(HEAP_DIR)/dheap.c -o $@
 
 test_hal_ll_pwm: test_hal_ll_pwm.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_pwm_div.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/arch/xtensa_esp32s3/hal test_hal_ll_pwm.c -o $@
@@ -856,6 +1031,18 @@ test_hal_ll_i2c_s3: $(HAL_LL_I2C_DEPS)
 	$(CC) $(CFLAGS) -DFAKE_S3 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
 test_hal_ll_i2c_p4: $(HAL_LL_I2C_DEPS)
 	$(CC) $(CFLAGS) -DFAKE_P4 -DLL_I2C_HOST_TEST -pthread -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_i2c test_hal_ll_i2c.c -o $@
+
+HAL_LL_SPI_DEPS := test_hal_ll_spi.c $(ROOT)/arch/xtensa_esp32s3/hal/ll_spi_xfer.h fake_spi/hal/spi_ll.h \
+                   fake_spi/hal/gdma_ll.h fake_spi/hal/dma_types.h fake_spi/soc/soc_caps.h tassert.h
+test_hal_ll_spi_esp32: $(HAL_LL_SPI_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_ESP32 -DLL_SPI_HOST_TEST -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_spi test_hal_ll_spi.c -o $@
+test_hal_ll_spi_s3: $(HAL_LL_SPI_DEPS)
+	$(CC) $(CFLAGS) -DFAKE_S3 -DLL_SPI_HOST_TEST -I$(ROOT)/arch/xtensa_esp32s3/hal -Ifake_spi test_hal_ll_spi.c -o $@
+
+SD_STORAGE := $(KSRC)/drivers/storage
+test_sd_card: test_sd_card.c sd_card_sim.h $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_spi.c \
+              $(KINC)/duneos/sd_card.h $(KINC)/duneos/sd_spi.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_sd_card.c $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_spi.c -o $@
 
 # HAL-LL-01 LL-6: the shipped hal_uart.c against a register-level model of the UART block. It is
 # compiled from a copy placed in its own directory, so that its quoted include of ll_idf.h finds
@@ -892,13 +1079,12 @@ test_hal_ll_pad: test_hal_ll_pad.c $(wildcard stubs_uart_ll/*.h stubs_uart_ll/*/
                  $(ROOT)/arch/xtensa_esp32s3/hal/ll_pad.h $(KINC)/duneos/hal_usb.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_uart_ll -I$(ROOT)/arch/xtensa_esp32s3/hal -I$(KINC) test_hal_ll_pad.c -o $@
 
-# The console passthrough of the ESP-IDF platform entry, #included as shipped over fakes of the
-# libc originals and of the HAL's console calls (stubs_vfs_esp/ stands in for sdkconfig.h, reent.h).
-test_vfs_esp_console: test_vfs_esp_console.c $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.c \
-                      $(ROOT)/platform/esp_idf/duneos_entry/vfs_esp.h $(KINC)/duneos/hal_uart.h \
-                      $(wildcard stubs_vfs_esp/*.h) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Istubs_vfs_esp -I$(ROOT)/platform/esp_idf/duneos_entry \
-	    -I$(KINC) test_vfs_esp_console.c -o $@
+# The console files, for each console a board can have (stubs_console/sdkconfig.h).
+ENTRY := $(ROOT)/platform/esp_idf/duneos_entry
+test_console_dev_%: test_console_dev.c $(ENTRY)/console_dev.c $(ENTRY)/console_dev.h $(KINC)/duneos/hal_uart.h \
+                    $(KINC)/duneos/hal_usj.h $(OSAL_SRC) $(OSAL_HDR) $(wildcard stubs_console/*.h stubs_console/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -DTEST_CONSOLE=$* -D_DEFAULT_SOURCE -pthread -Istubs_console -I$(ENTRY) -I$(KINC) \
+	    test_console_dev.c $(OSAL_SRC) -o $@
 
 # TMPFS-03: the SHIPPED vfs_tmp.c, #included, against host stand-ins for
 # dirent.h / duneos/vfs.h (tests/host/stubs, searched first) and the
@@ -1072,6 +1258,12 @@ test_spawn_actions: test_spawn_actions.c $(KSRC)/spawn_core.c $(KSRC)/fs_perm.c 
 test_stdout_relay: test_stdout_relay.c $(KSRC)/stdout_relay.c $(KINC)/duneos/stdout_relay.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_stdout_relay.c $(KSRC)/stdout_relay.c -o $@
 
+test_tail_follow: test_tail_follow.c $(ROOT)/apps/system/bin/tail/tail_follow.h tassert.h
+	$(CC) $(CFLAGS) test_tail_follow.c -o $@
+
+test_thread_place: test_thread_place.c $(KSRC)/thread_place.c $(KINC)/duneos/thread_place.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_thread_place.c $(KSRC)/thread_place.c -o $@
+
 test_shell_wait: test_shell_wait.c $(ROOT)/apps/system/shell_core/shell_wait.h tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/apps/system/shell_core test_shell_wait.c -o $@
 
@@ -1120,6 +1312,11 @@ test_ui_statusbar: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk
                    theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
                    $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
+	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
+test_ui_statusbar_round: test_ui_statusbar.c $(ROOT)/sdk/ui/ui_statusbar.c $(ROOT)/sdk/ui/ui.c \
+                   theme_model.c theme_model.h $(ROOT)/sdk/ui/ui_themes.c \
+                   $(ROOT)/sdk/display/gfx.c $(ROOT)/sdk/display/gfx_alpha.c tassert.h
+	$(CC) $(CFLAGS) -Wno-unused-function -DDUNEOS_DISPLAY_CORNER_RADIUS=23 -I$(ROOT)/sdk/ui/include -I$(ROOT)/sdk/display/include \
 	    -I$(ROOT)/kernel/duneos_kernel/include test_ui_statusbar.c -o $@
 
 # BALA-01: the gauge widgets' placement and their rectangle, from the shipped sources.
@@ -1175,17 +1372,22 @@ test_spidev_msg: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
 	    $(DRV_DIR)/spidev_msg.c -o $@
 
+test_spidev_msg_words: test_spidev_msg.c $(DRV_DIR)/spidev_msg.c $(DRV_DIR)/spidev_msg.h \
+                 $(KINC)/duneos/spidev.h tassert.h
+	$(CC) $(CFLAGS) -DCONFIG_DUNEOS_SPI_WORDS=1 -I$(DRV_DIR) -I$(KINC) test_spidev_msg.c \
+	    $(DRV_DIR)/spidev_msg.c -o $@
+
 test_termios: test_termios.c $(DRV_DIR)/termios_dev.c $(DRV_DIR)/termios_dev.h \
               $(ROOT)/libdune/src/libdune_termios.c $(KINC)/duneos/termios.h \
               $(KINC)/sys/termios.h $(KINC)/duneos/hal_uart.h tassert.h
 	$(CC) $(CFLAGS) -I$(DRV_DIR) -I$(KINC) test_termios.c \
 	    $(DRV_DIR)/termios_dev.c $(ROOT)/libdune/src/libdune_termios.c -o $@
 
-# STOP-FORCE-01: the write of /dev/uart0 in pieces, from the shipped drv_uart.c.
+# STOP-FORCE-01: the write of /dev/ttyS0 in pieces, from the shipped drv_uart.c.
 TESTS += test_drv_uart
 
-# STOP-FORCE-01: the transmit wait of hal_ir.c, from the SHIPPED source over a model of the RMT driver.
-test_hal_ir_tx: test_hal_ir_tx.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_ir.c \
+# STOP-FORCE-01: the transmit wait of hal_ir_idf.c over a model of the RMT driver.
+test_hal_ir_tx: test_hal_ir_tx.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_ir_idf.c \
                 $(KSRC)/drivers/ir/rf_tx_pack.c tassert.h
 	$(CC) $(CFLAGS) -Istubs_rmt -I$(KSRC)/drivers/ir -I$(ROOT)/kernel/duneos_kernel/include \
 	    test_hal_ir_tx.c $(KSRC)/drivers/ir/rf_tx_pack.c -o $@
@@ -1617,20 +1819,61 @@ test_psk_file: test_psk_file.c $(ROOT)/sdk/net/psk_file.c $(ROOT)/sdk/net/includ
                tassert.h
 	$(CC) $(CFLAGS) -I$(ROOT)/sdk/net/include test_psk_file.c $(ROOT)/sdk/net/psk_file.c -o $@
 
-# PORT-P4-05: the hosted WiFi backend (arch/xtensa_esp32s3/hal/hal_wifi_hosted.c, the radio is an
-# ESP32-C6 companion) from the shipped source, against a fake companion and the slice of the
-# ESP-IDF / esp_wifi_remote / esp_hosted headers it names (stubs_hosted/). drv_wifi.c is linked
-# as shipped to see a failed bring-up from the driver; the test replaces the settle delay.
-test_wifi_hosted: test_wifi_hosted.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_wifi_hosted.c \
+HOSTED_DIR := $(KSRC)/drivers/net/hosted
+HOSTED_SAN := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+test_hosted_rpc: test_hosted_rpc.c hosted_vectors.h $(wildcard $(HOSTED_DIR)/*) tassert.h
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -I$(HOSTED_DIR) test_hosted_rpc.c $(HOSTED_DIR)/pb.c \
+	    $(HOSTED_DIR)/hosted_frame.c $(HOSTED_DIR)/hosted_rpc.c -o $@
+
+test_hosted_link: test_hosted_link.c c6_sim.h $(wildcard $(HOSTED_DIR)/*) tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -I$(HOSTED_DIR) test_hosted_link.c \
+	    $(HOSTED_DIR)/hosted_link.c $(HOSTED_DIR)/hosted_frame.c -o $@
+
+HOSTED_SIM := c6_sim.h c6_sim_wifi.h c6_sim_port.h stubs_hosted/board_config.h
+HOSTED_SRC := $(wildcard $(HOSTED_DIR)/*.c)
+HOSTED_FLAGS := $(CFLAGS) -D_GNU_SOURCE \
+                -DHOSTED_BACKOFF_MS=100u -DHOSTED_BACKOFF_MAX_MS=400u -pthread $(HOSTED_SAN) \
+                -Istubs_hosted -Istubs -I$(KINC) -I$(HOSTED_DIR) -I$(KSRC)/drivers/net
+test_hosted: test_hosted.c $(HOSTED_SRC) $(wildcard $(HOSTED_DIR)/*.h) $(HOSTED_SIM) $(OSAL_SRC) $(OSAL_HDR) \
+             $(KINC)/duneos/hal_wifi.h $(KINC)/duneos/hal_companion.h $(COMPANION_DIR)/companion_core.c tassert.h
+	$(CC) $(HOSTED_FLAGS) test_hosted.c $(HOSTED_SRC) $(COMPANION_DIR)/companion_core.c $(OSAL_SRC) -o $@
+
+test_wifi_hosted: test_wifi_hosted.c $(HOSTED_SRC) $(wildcard $(HOSTED_DIR)/*.h) $(HOSTED_SIM) \
                   $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
                   $(KSRC)/drivers/net/wifi_netif.h $(KSRC)/drivers/net/wifi_ap_netif.c \
                   $(KSRC)/drivers/net/wifi_ap_netif.h $(OSAL_NOMEM_OBJ) $(KINC)/duneos/hal_wifi.h \
-                  $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h $(NETDEV_DEPS) \
-                  $(wildcard stubs_hosted/*.h stubs_hosted/*/*.h) tassert.h
-	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Istubs_hosted -Istubs -I$(KINC) \
-	    -I$(KSRC)/drivers/net test_wifi_hosted.c $(KSRC)/drivers/net/drv_wifi.c \
-	    $(KSRC)/drivers/net/wifi_netif.c $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
+                  $(KINC)/duneos/hal_lwip.h $(KINC)/duneos/wifi.h $(NETDEV_DEPS) tassert.h
+	$(CC) $(HOSTED_FLAGS) test_wifi_hosted.c $(HOSTED_SRC) $(COMPANION_DIR)/companion_core.c \
+	    $(KSRC)/drivers/net/drv_wifi.c $(KSRC)/drivers/net/wifi_netif.c \
+	    $(KSRC)/drivers/net/wifi_ap_netif.c $(KSRC)/drivers/net/wifi_ap_auth.c \
 	    $(NETDEV_SRC) $(LWIP_SIM) $(OSAL_NOMEM_OBJ) $(NETMEM_OBJ) -o $@
+
+test_hosted_sdio: test_hosted_sdio.c $(ROOT)/arch/xtensa_esp32s3/hal/hosted_sdio.c $(wildcard $(HOSTED_DIR)/*.h) \
+                  $(wildcard stubs_sdmmc/*.h stubs_sdmmc/*/*.h) $(KINC)/duneos/vfs_errno.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -Istubs_sdmmc -I$(KINC) -I$(KSRC)/drivers -I$(HOSTED_DIR) \
+	    test_hosted_sdio.c $(ROOT)/arch/xtensa_esp32s3/hal/hosted_sdio.c $(OSAL_SRC) -o $@
+
+# The controller's DMA addresses are 32 bits wide: the buffers must be below 4 GB.
+test_hal_ll_sdmmc: test_hal_ll_sdmmc.c sdmmc_sim.h fake_sdmmc/hal/sdmmc_ll.h $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h \
+                   $(KINC)/duneos/hal_sdmmc.h tassert.h
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
+	    test_hal_ll_sdmmc.c -o $@
+
+test_sd_native: test_sd_native.c sdmmc_sim_hal.h sdmmc_sim.h sd_native_sim.h fake_sdmmc/hal/sdmmc_ll.h \
+                $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_native.c \
+                $(KINC)/duneos/hal_sdmmc.h $(KINC)/duneos/sd_card.h $(KINC)/duneos/sd_native.h tassert.h
+	$(CC) $(CFLAGS) $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -I. -I$(ROOT)/arch/riscv32/hal -I$(KINC) \
+	    test_sd_native.c $(SD_STORAGE)/sd_card.c $(SD_STORAGE)/sd_native.c -o $@
+
+SDIO_SRC := $(KSRC)/drivers/net/hosted_sdmmc.c $(KSRC)/drivers/sdio_card.c $(HOSTED_DIR)/hosted_link.c $(HOSTED_DIR)/hosted_frame.c
+test_hosted_sdmmc: test_hosted_sdmmc.c sdmmc_sim_hal.h sdmmc_sim.h c6_sdio_sim.h c6_sim.h fake_sdmmc/hal/sdmmc_ll.h \
+                   $(ROOT)/arch/riscv32/hal/ll_sdmmc_xfer.h $(SDIO_SRC) $(wildcard $(HOSTED_DIR)/*.h) \
+                   $(KINC)/duneos/hal_sdmmc.h $(KINC)/duneos/sdio_card.h stubs_sdmmc/board_config.h tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -no-pie -fno-pie -DLL_SDMMC_HOST_TEST -Ifake_sdmmc -Istubs_sdmmc -I. \
+	    -I$(ROOT)/arch/riscv32/hal -I$(KINC) -I$(KSRC)/drivers -I$(HOSTED_DIR) test_hosted_sdmmc.c $(SDIO_SRC) -o $@
+
+test_sdmmc_turn: test_sdmmc_turn.c $(ROOT)/arch/riscv32/hal/ll_sdmmc_turn.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread $(HOSTED_SAN) -I$(ROOT)/arch/riscv32/hal -I$(KINC) test_sdmmc_turn.c $(OSAL_SRC) -o $@
 
 test_osal_sem: test_osal_sem.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
 	$(CC) $(CFLAGS) -pthread -I$(KINC) test_osal_sem.c $(OSAL_SRC) -o $@
@@ -1737,12 +1980,36 @@ test_osal_conformance_faults_freertos: test_osal_conformance_faults.c osal_confo
 USB_DIR := $(KSRC)/drivers/usb
 test_usb_boot_mode: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
                     $(KINC)/duneos/usb_boot_mode.h tassert.h
-	$(CC) $(CFLAGS) -DDUNEOS_USB_BOOT_REASONS -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
-
-# The same source in the ESP32-S3 configuration (no reason bits): its mode mask stays covered.
-test_usb_boot_mode_s3: test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c \
-                       $(KINC)/duneos/usb_boot_mode.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_usb_boot_mode.c $(USB_DIR)/usb_boot_mode.c -o $@
+
+# The descriptors, once per combination of classes the kernel can be built with.
+USB_CASE_1 := -DCONFIG_DUNEOS_DRV_USB_CDC=1 -DCONFIG_DUNEOS_DRV_USB_MTP=1
+USB_CASE_2 := -DCONFIG_DUNEOS_DRV_USB_MTP=1
+USB_CASE_3 := -DCONFIG_DUNEOS_DRV_USB_CDC=1 -DCONFIG_DUNEOS_DRV_USB_MSC=1
+USB_CASE_4 := -DCONFIG_DUNEOS_DRV_USB_MSC=1
+USB_CASE_5 := -DCONFIG_DUNEOS_DRV_USB_CDC=1
+test_usb_desc_%: test_usb_desc.c $(USB_DIR)/usb_desc.c $(USB_DIR)/usb_desc.h $(KINC)/duneos/mtp_identity.h tassert.h
+	$(CC) $(CFLAGS) -DUSB_CASE=$* $(USB_CASE_$*) -I$(USB_DIR) -I$(KINC) test_usb_desc.c $(USB_DIR)/usb_desc.c -o $@
+
+TUSB_PORT := $(USB_DIR)/tusb
+test_tusb_osal: test_tusb_osal.c $(TUSB_PORT)/tusb_osal.c $(TUSB_PORT)/tusb_osal.h $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -DSTART_MS=300u -pthread -I$(TUSB_PORT) -I$(KINC) test_tusb_osal.c $(TUSB_PORT)/tusb_osal.c \
+	    $(OSAL_SRC) -o $@
+
+# The kernel's own tusb_config.h and OS layer. TinyUSB is compiled apart: its warnings are not ours.
+TUSB := $(ROOT)/third_party/tinyusb/src
+TUSB_INC := -Istubs/usb -I$(TUSB_PORT) -I$(TUSB) -DCONFIG_DUNEOS_DRV_USB_CDC=1 -DCONFIG_IDF_TARGET_ESP32S3=1
+TUSB_OBJ := tusb_tusb.o tusb_tusb_fifo.o tusb_usbd.o tusb_usbd_control.o tusb_cdc_device.o
+vpath %.c $(TUSB) $(TUSB)/common $(TUSB)/device $(TUSB)/class/cdc
+tusb_%.o: %.c $(TUSB_PORT)/tusb_config.h $(TUSB_PORT)/tusb_os_custom.h $(TUSB_PORT)/tusb_osal.h
+	$(CC) -std=gnu17 -O1 -g -w $(TUSB_INC) -c $< -o $@
+test_usb_device: test_usb_device.c $(TUSB_OBJ) $(USB_DIR)/drv_usb_cdc.c $(USB_DIR)/drv_usb_cdc_sync.c \
+                 $(USB_DIR)/drv_usb_cdc_priv.h $(USB_DIR)/cdc_tx.c $(USB_DIR)/usb_touch.c $(USB_DIR)/usb_desc.c \
+                 $(TUSB_PORT)/tusb_osal.c $(KSRC)/drivers/termios_dev.c $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(filter-out -std=c17,$(CFLAGS)) -std=gnu17 -Wno-unused-parameter -pthread $(TUSB_INC) -I$(USB_DIR) -I$(KSRC)/drivers -I$(KINC) \
+	    test_usb_device.c $(TUSB_OBJ) $(USB_DIR)/drv_usb_cdc.c $(USB_DIR)/drv_usb_cdc_sync.c $(USB_DIR)/cdc_tx.c \
+	    $(USB_DIR)/usb_touch.c $(USB_DIR)/usb_desc.c $(TUSB_PORT)/tusb_osal.c $(KSRC)/drivers/termios_dev.c \
+	    $(OSAL_SRC) -o $@
 
 # RESET-01: the 1200/2400-baud touch trigger, from the SHIPPED source.
 test_usb_touch: test_usb_touch.c $(USB_DIR)/usb_touch.c \
@@ -1777,15 +2044,12 @@ test_sd_wake: test_sd_wake.c $(KSRC)/sd_wake.c $(KINC)/duneos/sd_wake.h tassert.
 test_sd_lostwrite: test_sd_lostwrite.c $(KINC)/duneos/sd_lostwrite.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) test_sd_lostwrite.c -o $@
 
-# SDTOOL-01: the `sd` bin's pure half (arguments, messages, rendering), from the
-# SHIPPED source. -Werror here keeps sd_cli.c free of libdune and any fd.
-SD_BIN_DIR := $(ROOT)/apps/system/bin/sd
-# LINUX-04: the Linux-shaped mount, umount and mkfs.vfat over the same pure unit.
+# mount, umount and mkfs.vfat without the kernel or libdune, from the SHIPPED sources.
 SDFS_BIN_DIR := $(ROOT)/apps/system/bin/mount
-test_sd_cli: test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SD_BIN_DIR)/sd_cli.h \
+test_sd_cli: test_sd_cli.c $(SDFS_BIN_DIR)/sd_msg.c $(SDFS_BIN_DIR)/sd_msg.h \
              $(SDFS_BIN_DIR)/sdfs_cli.c $(SDFS_BIN_DIR)/sdfs_cli.h \
              $(KINC)/duneos/sd_ioctl.h tassert.h
-	$(CC) $(CFLAGS) -I$(SD_BIN_DIR) -I$(SDFS_BIN_DIR) -I$(KINC) test_sd_cli.c $(SD_BIN_DIR)/sd_cli.c $(SDFS_BIN_DIR)/sdfs_cli.c -o $@
+	$(CC) $(CFLAGS) -I$(SDFS_BIN_DIR) -I$(KINC) test_sd_cli.c $(SDFS_BIN_DIR)/sd_msg.c $(SDFS_BIN_DIR)/sdfs_cli.c -o $@
 
 # The i2c-tools commands' pure half (arguments, messages, output) and `i2c_watch`'s arguments,
 # from the SHIPPED sources.
@@ -1895,14 +2159,12 @@ test_tmpfs_control: test_tmpfs_control.c $(KSRC)/vfs_tmp.c $(KINC)/duneos/tmpfs_
 	$(CC) $(CFLAGS) -Istubs -I$(KINC) -DCONFIG_DUNEOS_TMPFS_RESERVE_KB=32 \
 	    test_tmpfs_control.c stubs/hal_heap_map_none.c -o $@
 
-# SHELL-ARGS-01: stop/start/restart with no exec-args file, against a supervisor stub.
-bin_stop: bin_host_main.c $(BINSRC)/stop/stop.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
-	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/stop/stop.c stubs/supervisor_stub.c -o $@
-bin_start: bin_host_main.c $(BINSRC)/start/start.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
-	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/start/start.c stubs/supervisor_stub.c -o $@
-bin_restart: bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
-	$(CC) $(CFLAGS) $(BINFLAGS) bin_host_main.c $(BINSRC)/restart/restart.c stubs/supervisor_stub.c -o $@
-test_bin_noargs: test_bin_noargs.c bin_stop bin_start bin_restart tassert.h
+# `service` against a supervisor stub, with init.yaml where the test puts it.
+bin_service: bin_host_main.c $(BINSRC)/service/service.c stubs/supervisor_stub.c $(KINC)/duneos/bin_args.h
+	$(CC) $(CFLAGS) $(BINFLAGS) -I$(KINC) '-DSERVICE_INIT_FLASH=(getenv("T_INIT"))' \
+	    '-DSERVICE_INIT_SD=(getenv("T_INIT_SD"))' \
+	    bin_host_main.c $(BINSRC)/service/service.c stubs/supervisor_stub.c -o $@
+test_bin_noargs: test_bin_noargs.c bin_service tassert.h
 	$(CC) $(CFLAGS) test_bin_noargs.c -o $@
 
 # SD-ESP32-01: cp and touch with a close() that fails with EIO (--wrap=close).
@@ -1914,19 +2176,19 @@ test_bin_close: test_bin_close.c bin_cp_eio bin_touch_eio tassert.h
 	$(CC) $(CFLAGS) test_bin_close.c -o $@
 
 # LINUX-01: exit statuses and stderr diagnostics of the real bins, run as host processes.
-BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch services
+BIN_EXIT_NEW := cat mkdir mv rm head tail find du df cp sed touch sha256sum
 BINX_find     := $(ROOT)/sdk/re/glob.c
+BINX_sha256sum := $(ROOT)/lib/sha256/sha256.c
 BINX_sed      := $(ROOT)/sdk/re/re.c
-BINX_services := stubs/supervisor_stub.c
 BINX_du       := $(ROOT)/apps/system/bin/du/du_walk.c
 BINX_df       := $(ROOT)/apps/system/bin/df/df_fmt.c
 BINX_tail     := $(ROOT)/apps/system/bin/tail/tail_cli.c
 define BIN_RULE
 bin_$(1): bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) $(KINC)/duneos/bin_args.h
-	$$(CC) $$(CFLAGS) $$(BINFLAGS) -I$(BINSRC)/$(1) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
+	$$(CC) $$(CFLAGS) $$(BINFLAGS) -I$(ROOT)/lib/sha256/include -I$(BINSRC)/$(1) bin_host_main.c $(BINSRC)/$(1)/$(1).c $(BINX_$(1)) -o $$@
 endef
 $(foreach b,$(BIN_EXIT_NEW),$(eval $(call BIN_RULE,$(b))))
-BIN_EXIT_ALL := ls wc grep stop start restart $(BIN_EXIT_NEW)
+BIN_EXIT_ALL := ls wc grep service $(BIN_EXIT_NEW)
 TESTS += test_bin_exit_codes
 all: test_bin_exit_codes
 test_bin_exit_codes: test_bin_exit_codes.c $(addprefix bin_,$(BIN_EXIT_ALL)) tassert.h
@@ -2043,9 +2305,35 @@ test_boot_core_hold_low: test_boot_core.c $(BOOT_DIR)/duneos_boot.c $(BOOT_DIR)/
 
 # The IP5306 battery backend, from the shipped source, against a fake SMBus.
 test_ip5306: test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c $(ROOT)/sdk/sensor/include/duneos/battery.h \
-             stubs_ip5306/_board.h tassert.h
+             stubs_ip5306/_board.h $(ROOT)/apps/system/battery_daemon/sample_period.h tassert.h
 	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
 	    test_ip5306.c $(ROOT)/sdk/sensor/libip5306.c -o $@
+
+# The AXP202 driver behind /dev/i2c-0, and its battery backend, from the shipped sources.
+test_axp202: test_axp202.c $(KSRC)/drivers/power/drv_axp202.c $(wildcard $(KSRC)/drivers/power/*axp202*) \
+             $(KSRC)/drivers/drv_i2c.c stubs_axp202/board_config.h tassert.h
+	$(CC) $(CFLAGS) -include stubs_axp202/board_config.h -Istubs_axp202 -I$(KINC) -I$(KSRC)/drivers \
+	    test_axp202.c -o $@
+
+test_axp202_battery: test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c \
+                     $(ROOT)/sdk/sensor/include/duneos/battery.h stubs_ip5306/_board.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_ip5306 -I$(ROOT)/sdk/sensor/include -I$(ROOT)/sdk/i2c/include -I$(KINC) \
+	    test_axp202_battery.c $(ROOT)/sdk/sensor/libaxp202.c -o $@
+
+test_btn_click: test_btn_click.c $(KSRC)/drivers/input/btn_click.c $(KSRC)/drivers/input/btn_click.h tassert.h
+	$(CC) $(CFLAGS) -I$(KSRC)/drivers test_btn_click.c $(KSRC)/drivers/input/btn_click.c -o $@
+
+TOUCH_SHARED := $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_bus.c
+test_touch_ft6236 test_touch_cst3530: test_touch_%: test_touch_%.c $(KSRC)/drivers/input/touch_%.c $(TOUCH_SHARED) \
+                   $(KSRC)/drivers/input/input_work.h $(KSRC)/drivers/input/touch_bus.h stubs_touch/board_config.h tassert.h
+	$(CC) $(CFLAGS) -Istubs_touch -I$(KINC) -I$(KSRC)/drivers $< $(TOUCH_SHARED) -o $@
+
+test_touch: test_touch.c $(KSRC)/drivers/input/touch_point.c $(KSRC)/drivers/input/touch_point.h \
+            $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/input/include/duneos/input.h \
+            $(ROOT)/sdk/ui/ui_vkbd.c $(KINC)/duneos/input_ioctl.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(KINC) -I$(KSRC)/drivers/input -I$(ROOT)/sdk/input/include \
+	    -I$(ROOT)/sdk/ui/include test_touch.c $(KSRC)/drivers/input/touch_point.c \
+	    $(ROOT)/sdk/input/libinput.c $(ROOT)/sdk/ui/ui_vkbd.c -o $@
 
 # The `after:` ordering of duneos_init_run, from the shipped init.c, against a fake supervisor.
 test_init_after: test_init_after.c $(KSRC)/init.c stubs_init/strlcpy_compat.h $(KINC)/duneos/init.h stubs_boot/board_config.h \
@@ -2186,8 +2474,8 @@ fuzz-run: fuzz_elf_validate test_elf_validate
 		-artifact_prefix=$(FUZZ_ARTIFACTS)/ $(FUZZ_CORPUS)
 
 clean:
-	rm -rf posix_suite/scratch gpio_stage $(UARTLL_BUILD)
-	rm -f frt_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
+	rm -rf posix_suite/scratch gpio_stage usj_stage $(UARTLL_BUILD)
+	rm -f frt_*.o tusb_*.o fatfs_*.o $(PSX_BINS) irdb_corpus test_share_path.o lfs_core.o lfs_util.o osal_pthread_nomem.o netdev_for_socket.o netmem_host.o test_netmem.out test_netmem_silent.out test_lwipstats_file.out bin_ls bin_wc bin_grep bin_stop bin_start bin_restart $(addprefix bin_,$(BIN_EXIT_NEW)) $(TESTS) $(HOSTUNITS) known_yaml_test_*.tmp fuzz_elf_validate \
 	      elf_scan_*/* appmeta_*/* \
 	      .fuzzprobe .fuzzprobe.c fuzz_ran.marker
 	rm -rf $(FUZZ_CORPUS) $(FUZZ_ARTIFACTS) elf_scan_* appmeta_*
@@ -2216,6 +2504,38 @@ test_vfs_lfs: test_vfs_lfs.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_S
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) test_vfs_lfs.c \
 	    $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
 
+# The flash driver on a simulated chip, then LittleFS on it with the power cut at every write.
+TESTS += test_nor_chip test_hal_flash test_hal_flash_esp32 test_hal_flash_esp32_none test_hal_cache
+NOR_DIR := $(ROOT)/lib/norflash
+NOR_HDR := $(NOR_DIR)/include/duneos/nor_chip.h $(NOR_DIR)/include/duneos/nor_table.h nor_sim.h tassert.h
+
+test_nor_chip: test_nor_chip.c $(NOR_DIR)/nor_table.c $(NOR_HDR)
+	$(CC) $(CFLAGS) -I$(NOR_DIR)/include -I. test_nor_chip.c $(NOR_DIR)/nor_table.c -o $@
+
+test_hal_flash: test_hal_flash.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_flash.c fake_flash/fake_chip.h $(NOR_DIR)/nor_table.c \
+                $(NOR_HDR) $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) $(OSAL_HDR) \
+                $(KINC)/duneos/vfs_lfs.h $(KINC)/duneos/hal_flash.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DLL_FLASH_HOST_TEST -pthread -I$(NOR_DIR)/include -Ifake_flash -I. -I$(KINC) \
+	    -I$(LFS_DIR) test_hal_flash.c $(ROOT)/arch/xtensa_esp32s3/hal/hal_flash.c $(NOR_DIR)/nor_table.c \
+	    $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
+
+# The same on the ESP32: a window over 6 KiB of the partition, then none.
+test_hal_flash_esp32 test_hal_flash_esp32_none: test_hal_flash
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DLL_FLASH_HOST_TEST -DFAKE_ROOM=$(if $(findstring none,$@),0,6144) -pthread \
+	    -I$(NOR_DIR)/include -Ifake_flash -I. -I$(KINC) -I$(LFS_DIR) test_hal_flash.c \
+	    $(ROOT)/arch/xtensa_esp32s3/hal/hal_flash.c $(NOR_DIR)/nor_table.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.o \
+	    $(OSAL_SRC) -o $@
+
+# The shipped hal_cache.c, staged so that its quoted ll_idf.h is the stand-in of fake_cache/.
+CACHELL_BUILD := build_hal_ll_cache
+$(CACHELL_BUILD)/hal_cache_under_test.c: $(ROOT)/arch/xtensa_esp32s3/hal/hal_cache.c
+	mkdir -p $(CACHELL_BUILD)
+	cp $< $@
+test_hal_cache: test_hal_cache.c $(CACHELL_BUILD)/hal_cache_under_test.c $(wildcard fake_cache/*.h fake_cache/hal/*.h) \
+                $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -Ifake_cache -I$(CACHELL_BUILD) -I. -I$(KINC) test_hal_cache.c \
+	    $(CACHELL_BUILD)/hal_cache_under_test.c $(OSAL_SRC) -o $@
+
 # FLASH-BOOT-01: the shipped LittleFS backend and core over a counting RAM flash, with the
 # shipped /board.info decision on top.
 test_flash_boot: test_flash_boot.c $(KSRC)/board_info.c $(KSRC)/board_info.h $(VFS_DIR)/vfs_lfs.c \
@@ -2233,8 +2553,23 @@ test_flash_lookup: test_flash_lookup.c $(VFS_DIR)/vfs_lfs.c lfs_core.o lfs_util.
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -pthread -I$(KINC) -I$(LFS_DIR) -I$(ROOT)/apps/system/bin/ls \
 	    test_flash_lookup.c $(VFS_DIR)/vfs_lfs.c $(ROOT)/apps/system/bin/ls/ls_fmt.c lfs_core.o lfs_util.o $(OSAL_SRC) -o $@
 
-test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h stubs/ff.h tassert.h
-	$(CC) $(CFLAGS) -Istubs -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@
+# FatFs as the kernel builds it (third_party/fatfs, vfs/fat/ffconf.h). Its warnings are not ours.
+FATFS := $(ROOT)/third_party/fatfs
+FATFS_INC := -I$(FATFS) -I$(VFS_DIR)/fat -I$(KINC)
+fatfs_%.o: $(FATFS)/%.c $(FATFS)/ff.h $(VFS_DIR)/fat/ffconf.h
+	$(CC) -std=gnu17 -O1 -g -w $(FATFS_INC) -c $< -o $@
+
+test_vfs_fat_map: test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.h $(VFS_DIR)/fat/ffconf.h tassert.h
+	$(CC) $(CFLAGS) $(FATFS_INC) -I$(VFS_DIR) test_vfs_fat_map.c $(VFS_DIR)/vfs_fat_map.c -o $@
+
+TESTS += test_vfs_fat test_vfs_fat_psram
+all: test_vfs_fat test_vfs_fat_psram
+test_vfs_fat test_vfs_fat_psram: test_vfs_fat.c $(VFS_DIR)/vfs_fat.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/fat/fat_port.c \
+              $(VFS_DIR)/fat/fat_port.h $(KINC)/duneos/vfs_fat.h $(KINC)/duneos/sd_slot.h fatfs_ff.o fatfs_ffunicode.o \
+              $(OSAL_SRC) $(OSAL_HDR) tassert.h
+	$(CC) $(CFLAGS) $(if $(filter %_psram,$@),-DCONFIG_SPIRAM=1) -pthread -D_DEFAULT_SOURCE $(FATFS_INC) -I$(VFS_DIR) \
+	    test_vfs_fat.c $(VFS_DIR)/vfs_fat.c $(VFS_DIR)/vfs_fat_map.c $(VFS_DIR)/fat/fat_port.c fatfs_ff.o \
+	    fatfs_ffunicode.o $(OSAL_SRC) -o $@
 
 # PORT-P4-01: the RISC-V relocation arithmetic the loader calls, compiled from the shipped source.
 test_reloc_riscv: test_reloc_riscv.c $(ROOT)/arch/riscv32/reloc/loader_reloc_riscv.c \
@@ -2247,11 +2582,6 @@ test_reloc_arm: test_reloc_arm.c $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_ar
 	$(CC) $(CFLAGS) $(ELF_INC) -I$(ROOT)/arch/arm_cortex_m/reloc test_reloc_arm.c \
 	    $(ROOT)/arch/arm_cortex_m/reloc/loader_reloc_arm.c -o $@
 
-POSIX_LAYER := $(ROOT)/kernel/duneos_posix
-test_multi_heap: test_multi_heap.c $(wildcard $(POSIX_LAYER)/src/*heap*) $(POSIX_LAYER)/src/tlsf_quiet.c \
-                 $(POSIX_LAYER)/include/multi_heap.h $(ROOT)/third_party/tlsf/tlsf.c tassert.h
-	$(CC) $(CFLAGS) -w -iquote $(POSIX_LAYER)/include -iquote $(POSIX_LAYER)/src -I$(ROOT)/third_party/tlsf test_multi_heap.c \
-	    $(POSIX_LAYER)/src/multi_heap.c $(POSIX_LAYER)/src/list_heap.c $(POSIX_LAYER)/src/tlsf_quiet.c -o $@
 
 PICO_KERNEL := $(ROOT)/platform/pico_sdk/kernel
 test_boot_record: test_boot_record.c $(PICO_KERNEL)/boot_record.c $(PICO_KERNEL)/boot_record.h tassert.h
@@ -2372,16 +2702,16 @@ LINUX02_TESTS := test_sleep_cli test_killall_cli test_ps_fmt test_free_fmt test_
                  test_evtest_fmt test_route_fmt test_ls_fmt test_tail_cli test_i2cdetect_cli test_logread_cli test_reboot_cli test_ping_fmt test_iw_cli test_wpa_cli
 TESTS += $(LINUX02_TESTS)
 
-# The slot rows as `services` reads them, from the SHIPPED services.c and the kernel's row
+# The slot rows as `service` reads them, from the SHIPPED service.c and the kernel's row
 # writer, under AddressSanitizer so a row past the bin's array is a report.
-TESTS += test_services_slots
-all: test_services_slots
+TESTS += test_service_slots
+all: test_service_slots
 
-test_services_slots: test_services_slots.c services_slots_kernel.c \
-                     $(ROOT)/apps/system/bin/services/services.c $(KINC)/duneos/slot_info.h \
+test_service_slots: test_service_slots.c service_slots_kernel.c \
+                     $(ROOT)/apps/system/bin/service/service.c $(KINC)/duneos/slot_info.h \
                      $(KINC)/duneos/slot_row.h $(KINC)/duneos/bin_args.h tassert.h
 	$(CC) $(CFLAGS) -fsanitize=address -fno-omit-frame-pointer -I$(KINC) \
-	    test_services_slots.c services_slots_kernel.c -o $@
+	    test_service_slots.c service_slots_kernel.c -o $@
 all: $(LINUX02_TESTS)
 
 test_sleep_cli: test_sleep_cli.c $(L2)/sleep/sleep_cli.c $(L2)/sleep/sleep_cli.h tassert.h
@@ -2405,6 +2735,9 @@ test_du_walk: test_du_walk.c $(L2)/du/du_walk.c $(L2)/du/du_walk.h tassert.h
 test_evtest_fmt: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
 
+test_evtest_fmt_touch: test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c $(L2)/evtest/evtest_fmt.h tassert.h
+	$(CC) $(CFLAGS) -DDUNEOS_HAVE_TOUCH=1 -I$(KINC) -I$(L2)/evtest test_evtest_fmt.c $(L2)/evtest/evtest_fmt.c -o $@
+
 test_route_fmt: test_route_fmt.c $(L2)/route/route_fmt.c $(L2)/route/route_fmt.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/route test_route_fmt.c $(L2)/route/route_fmt.c -o $@
 
@@ -2416,6 +2749,20 @@ test_tail_cli: test_tail_cli.c $(L2)/tail/tail_cli.c $(L2)/tail/tail_cli.h tasse
 
 test_i2cdetect_cli: test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/i2cdetect test_i2cdetect_cli.c $(L2)/i2cdetect/i2cdetect_cli.c -o $@
+
+TESTS += test_dmesg_cli test_syslogd_prev test_path_norm test_lsblk_cli
+all: test_dmesg_cli test_syslogd_prev test_path_norm test_lsblk_cli
+test_lsblk_cli: test_lsblk_cli.c $(L2)/lsblk/lsblk_cli.c $(L2)/lsblk/lsblk_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/lsblk test_lsblk_cli.c $(L2)/lsblk/lsblk_cli.c -o $@
+test_path_norm: test_path_norm.c $(KINC)/duneos/path_norm.h $(BINSRC)/rm/rm_refuse.h tassert.h
+	$(CC) $(CFLAGS) -I$(KINC) test_path_norm.c -o $@
+test_dmesg_cli: test_dmesg_cli.c $(L2)/dmesg/dmesg_cli.c $(L2)/dmesg/dmesg_cli.h tassert.h
+	$(CC) $(CFLAGS) -I$(L2)/dmesg test_dmesg_cli.c $(L2)/dmesg/dmesg_cli.c -o $@
+test_syslogd_prev: test_syslogd_prev.c $(ROOT)/apps/system/syslogd/syslogd.c \
+                   $(ROOT)/apps/system/syslogd/syslogd_cli.c $(ROOT)/sdk/log/logfmt.c tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Wno-unused-result -Dapp_main=syslogd_main -I$(ROOT)/apps/system/syslogd \
+	    -I$(ROOT)/sdk/log/include -I$(KINC) test_syslogd_prev.c $(ROOT)/apps/system/syslogd/syslogd_cli.c \
+	    $(ROOT)/sdk/log/logfmt.c -o $@
 
 test_logread_cli: test_logread_cli.c $(L2)/logread/logread_cli.c $(L2)/logread/logread_cli.h tassert.h
 	$(CC) $(CFLAGS) -I$(L2)/logread test_logread_cli.c $(L2)/logread/logread_cli.c -o $@
@@ -2578,7 +2925,9 @@ test_kb_config: test_kb_config.c $(KB_SRC)/kb_config.c $(KB_SRC)/kb_config.h tas
 XYM_DIR  := $(ROOT)/lib/xymodem
 XYM_SRC  := $(XYM_DIR)/xymodem.c $(XYM_DIR)/xym_posix.c
 XYM_HDR  := $(wildcard $(XYM_DIR)/include/duneos/*.h)
-SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty test_shell_tty_thin
+CTRLC_TESTS := test_shell_ctrlc test_shell_ctrlc_thin test_shell_ctrlc_poll test_shell_ctrlc_sh
+SERIALRX_TESTS := test_xymodem test_sha256 test_stty_cli test_shell_tty test_shell_tty_thin \
+                  $(CTRLC_TESTS)
 TESTS += $(SERIALRX_TESTS)
 all: $(SERIALRX_TESTS)
 
@@ -2600,6 +2949,15 @@ test_shell_tty_thin: test_shell_tty.c $(SHELL_STUB_SRC) \
                      $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -DTTY_THIN -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
 	    test_shell_tty.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
+
+# A Ctrl-C at every point of a line, in the four builds of the shell.
+test_shell_ctrlc_thin: CTRLC_DEF := -DCTRLC_THIN
+test_shell_ctrlc_poll: CTRLC_DEF := -DCTRLC_POLL
+test_shell_ctrlc_sh:   CTRLC_DEF := -DSHELL_SH
+$(CTRLC_TESTS): test_shell_ctrlc.c $(SHELL_STUB_SRC) \
+                $(wildcard $(ROOT)/apps/system/shell_core/*.[ch]) $(ROOT)/sdk/re/glob.c tassert.h
+	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE $(CTRLC_DEF) -Wno-error=format-truncation -Wno-unused-function $(SHELL_INCS) \
+	    test_shell_ctrlc.c shell_stubs.c $(ROOT)/sdk/re/glob.c -o $@
 
 # The receiver as a host process on a pseudo-terminal (tools/dbt/tests/test_xymodem_pty.py): the
 # shipped rb.c and the shipped console code, the terminal being the pty slave named by $TTY.
@@ -2624,3 +2982,21 @@ test_auth: test_auth.c $(wildcard $(AUTH_SRC)/*.c) $(wildcard $(AUTH_SRC)/includ
 	$(CC) $(CFLAGS) $(AUTH_INC) -Dsha512crypt=counted_crypt -c $(AUTH_SRC)/shadow_verify.c -o test_auth_verify.o
 	$(CC) $(CFLAGS) $(AUTH_INC) test_auth.c test_auth_verify.o $(AUTH_SRC)/sha512.c $(AUTH_SRC)/shadow.c \
 	    $(AUTH_SRC)/tn_line.c $(AUTH_SRC)/auth_gate.c $(AUTH_SRC)/auth_cli.c $(AUTH_SRC)/auth_files.c -o $@
+
+# The hooks under the kernel's PicoLibc on ESP-IDF, from the SHIPPED sources (platform/esp_idf/esp_libc).
+LIBC_DIR := $(ROOT)/platform/esp_idf/esp_libc
+LIBC_INC := -Istubs_libc -I$(KINC)
+TESTS += test_libc_lock test_libc_atomic test_libc_clock test_libc_abort
+all: test_libc_lock test_libc_atomic test_libc_clock test_libc_abort
+test_libc_lock: test_libc_lock.c $(LIBC_DIR)/lock.c stubs_libc/sys/lock.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -Dabort=fake_abort -c $(LIBC_DIR)/lock.c -o libc_lock.o
+	$(CC) $(CFLAGS) $(LIBC_INC) -pthread test_libc_lock.c libc_lock.o -o $@
+test_libc_atomic: test_libc_atomic.c $(LIBC_DIR)/atomic.c stubs_libc/soc/soc.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -pthread -fno-builtin test_libc_atomic.c $(LIBC_DIR)/atomic.c -o $@
+test_libc_clock: test_libc_clock.c $(LIBC_DIR)/clock.c stubs_libc/clock_names.h stubs_libc/rom/rtc.h tassert.h
+	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE -DOSAL_BACKEND_FREERTOS_ESP_IDF -include stubs_libc/clock_names.h \
+	    -c $(LIBC_DIR)/clock.c -o libc_clock.o
+	$(CC) $(CFLAGS) $(LIBC_INC) -D_DEFAULT_SOURCE test_libc_clock.c libc_clock.o -o $@
+test_libc_abort: test_libc_abort.c $(LIBC_DIR)/abort.c $(wildcard stubs_libc_abort/*.h stubs_libc_abort/*/*.h) tassert.h
+	$(CC) $(CFLAGS) -Istubs_libc_abort -Dabort=our_abort -D__assert_func=our_assert_func -c $(LIBC_DIR)/abort.c -o libc_abort.o
+	$(CC) $(CFLAGS) test_libc_abort.c libc_abort.o -o $@

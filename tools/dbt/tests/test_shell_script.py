@@ -33,7 +33,7 @@ def _check(capsys, path):
 
 def _board_handler(klog="[I] boot ok\n"):
     def handler(cmd):
-        if cmd == "klog":
+        if cmd == "dmesg -x":
             return Reply(klog)
         if cmd == "echo hi":
             return Reply("hi\n")
@@ -64,6 +64,7 @@ def _go(monkeypatch, tmp_path, capsys, script, handler=None, *argv, records=None
     ("steps:\n  - kind: run\n    command: x\n    status: weird\n", "'status'"),
     ("steps:\n  - kind: run\n    command: x\n    expect: ['(']\n", "'expect'"),
     ("steps:\n  - kind: klog\n    alerts: maybe\n", "'alerts'"),
+    ("steps:\n  - kind: klog\n    previous: true\n    this_boot: true\n", "'previous'"),
     ("steps:\n  - kind: repeat\n    count: 0\n    steps: []\n", "'count'"),
     ("steps:\n  - kind: repeat\n    count: 2\n    steps:\n      - kind: sleep\n", "step 1.1"),
     ("steps:\n  - kind: sleep\n    seconds: 0\n", "'seconds'"),
@@ -271,6 +272,22 @@ def test_exit_shell_types_the_line_unchained_and_waits_for_the_prompt(monkeypatc
 def test_exit_shell_refuses_a_line_that_does_not_end_the_shell(tmp_path, capsys, command):
     code, err = _check(capsys, _write(tmp_path, f"steps:\n  - kind: exit_shell\n    command: '{command}'\n"))
     assert code != 0 and "exit_shell" in err
+
+
+def test_klog_previous_reads_the_boot_before(monkeypatch, tmp_path, capsys):
+    script = "steps:\n  - kind: klog\n    previous: true\n    expect: ['a: mark']\n"
+
+    def board(text):
+        def handler(cmd):
+            if cmd == f"cat {shell.PSTORE_CONSOLE}":
+                return Reply(text) if text else Reply("cat: No such file\n", 1)
+            return Reply("[    1.000000] a: mark\n")     # this boot's log must not satisfy the step
+        return handler
+
+    code, out, _e, _b = _go(monkeypatch, tmp_path, capsys, script, board("[    9.000000] a: mark\n"))
+    assert code == 0 and "(previous boot)" in out
+    code, out, _e, _b = _go(monkeypatch, tmp_path, capsys, script, board(""))
+    assert code != 0
 
 
 def test_klog_alerts(monkeypatch, tmp_path, capsys):

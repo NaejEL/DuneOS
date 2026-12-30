@@ -2,7 +2,7 @@
 
 `run` types one command, ends its read on a sentinel echo (never on the prompt,
 which a command's own output can imitate) and reports the board's `$?`; `wait`
-blocks until the prompt answers; `klog` dumps the kernel log; `script` runs a
+blocks until the prompt answers; `klog` dumps the kernel log (the board's `dmesg`); `script` runs a
 checked-in multi-step board run with expectations (`tests/board/`).
 
 Exit codes, like timeout(1): the board's status when it is 0..123, 1 for any other
@@ -46,7 +46,8 @@ MARK = "__DBT_"
 _NONCE_BYTES = 4
 SENTINEL_OVERHEAD = len(f"; echo {MARK}") + 2 * _NONCE_BYTES + len(":$?")
 
-KLOG_MARKER = "ring kept from previous boot"
+KLOG_MARKER = "ring kept from previous boot"   # printed by images from before /sys/fs/pstore
+PSTORE_CONSOLE = "/sys/fs/pstore/console-ramoops-0"
 DEFAULT_ALERTS = ("backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved"
                   "|liveness|stack overflow|task watchdog")
 _ALLOC_FAILED = re.compile(r"alloc failed", re.I)
@@ -337,6 +338,14 @@ def klog_part(text: str, this_boot: bool) -> str:
     return "\n".join(lines) + "\n" if lines else ""
 
 
+def klog_before(text: str) -> str:
+    """The lines an older image printed ahead of its last previous-boot marker: that one boot."""
+    lines = text.splitlines()
+    marks = [-1] + [i for i, ln in enumerate(lines) if KLOG_MARKER in ln]
+    lines = lines[marks[-2] + 1:marks[-1]] if len(marks) > 1 else []
+    return "\n".join(lines) + "\n" if lines else ""
+
+
 def klog_missing(step: dict, dump: str) -> str | None:
     """The first `expect` pattern a klog step does not find in its scope, else None."""
     scope = klog_part(dump, True) if step["this_boot"] else dump
@@ -401,13 +410,35 @@ def cmd_wait(args) -> None:
         _die(str(exc), exc.code)
 
 
-def _fetch_klog(session: Session, timeout: float) -> str:
-    result = session.run("klog", timeout)
-    if result.outcome != "ok":
-        raise ShellError("ERROR: `klog` did not finish "
-                         + ("(timed out)" if result.outcome == "timeout"
-                            else "(unterminated block)"))
-    return result.output
+def _fetch_klog(session: Session, timeout: float) -> tuple[str, str]:
+    """(command the board answered to, its output). `-x` keeps the level of each line; an
+    older image refuses it, and one older still has `klog`."""
+    for command in ("dmesg -x", "dmesg", "klog"):
+        result = session.run(command, timeout)
+        if result.outcome != "ok":
+            raise ShellError(f"ERROR: `{command}` did not finish "
+                             + ("(timed out)" if result.outcome == "timeout"
+                                else "(unterminated block)"))
+        if result.status == 0:
+            return command, result.output
+    raise ShellError("ERROR: the board has neither `dmesg` nor `klog`")
+
+
+def _fetch_previous(session: Session, timeout: float) -> tuple[str, str]:
+    """The same for the log of the boot before this one. When the board has none any more, the
+    error says what it answered: this boot's lines take the place of that log one by one, and on a
+    CardPuter the last of it is gone some 6 s and three commands after the reboot."""
+    command = f"cat {PSTORE_CONSOLE}"
+    result = session.run(command, timeout)
+    if result.outcome == "ok" and result.status == 0:
+        return command, result.output
+    older, dump = _fetch_klog(session, timeout)
+    text = klog_before(dump)
+    if text:
+        return older, text
+    how = f"status {result.status}" if result.outcome == "ok" else result.outcome
+    raise ShellError(f"ERROR: no log of the boot before: `{command}` ended with {how}: "
+                     f"{result.output.strip()[-200:] or 'no text'}")
 
 
 def cmd_klog(args) -> None:
@@ -415,7 +446,10 @@ def cmd_klog(args) -> None:
     try:
         with _session(args, seams) as session:
             session.open()
-            text = klog_part(_fetch_klog(session, args.timeout), args.this_boot)
+            if args.previous:
+                text = _fetch_previous(session, args.timeout)[1]
+            else:
+                text = klog_part(_fetch_klog(session, args.timeout)[1], args.this_boot)
     except ShellError as exc:
         _die(str(exc), exc.code)
     if args.out:
@@ -449,7 +483,7 @@ _KINDS = {
     "run": {"command", "timeout", "interrupt_after", "send", "status", "expect",
             "expect_not", "capture"},
     "reboot": {"timeout"},
-    "klog": {"this_boot", "save", "alerts", "alerts_pattern", "expect", "timeout"},
+    "klog": {"this_boot", "previous", "save", "alerts", "alerts_pattern", "expect", "timeout"},
     "exit_shell": {"command", "timeout"},
     "sleep": {"seconds"},
     "loss": {"from", "to", "max"},
@@ -562,6 +596,10 @@ def _parse_steps(raw, prefix: str, declared: set | None = None) -> list[dict]:
             this_boot = step.get("this_boot", False)
             if not isinstance(this_boot, bool):
                 raise ScriptError(f"{where} (klog): 'this_boot' must be true or false")
+            previous = step.get("previous", False)
+            if not isinstance(previous, bool) or (previous and this_boot):
+                raise ScriptError(f"{where} (klog): 'previous' must be true or false, "
+                                  "and not beside 'this_boot'")
             save = step.get("save")
             if save is not None and (not isinstance(save, str) or not save
                                      or "/" in save or "\\" in save):
@@ -571,7 +609,7 @@ def _parse_steps(raw, prefix: str, declared: set | None = None) -> list[dict]:
                 compiled = re.compile(pattern, re.I)
             except (re.error, TypeError) as exc:
                 raise ScriptError(f"{where} (klog): 'alerts_pattern' is invalid ({exc})")
-            out.update(alerts=alerts, this_boot=this_boot, save=save,
+            out.update(alerts=alerts, this_boot=this_boot, previous=previous, save=save,
                        pattern=compiled,
                        expect=_regexes(step, "expect", where + " (klog)"),
                        timeout=_num(step, "timeout", where, DEFAULT_TIMEOUT_S))
@@ -754,9 +792,11 @@ class _Runner:
         return None
 
     def _klog(self, step, label):
-        title = "klog" + (" (this boot)" if step["this_boot"] else "")
+        title = "klog" + (" (previous boot)" if step["previous"] else
+                          " (this boot)" if step["this_boot"] else "")
         try:
-            dump = _fetch_klog(self.session, step["timeout"])
+            fetch = _fetch_previous if step["previous"] else _fetch_klog
+            command, dump = fetch(self.session, step["timeout"])
         except NoPrompt as exc:
             self._report(label, title, str(exc))
             return
@@ -766,7 +806,7 @@ class _Runner:
             self._report(label, title, str(exc))
             return
         text = klog_part(dump, step["this_boot"])
-        self._transcript(f"$ klog\n{text}")
+        self._transcript(f"$ {command}\n{text}")
         if step["save"]:
             (self.save_dir / step["save"]).write_text(text, encoding="utf-8")
         mine = klog_part(dump, True)

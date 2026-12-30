@@ -35,40 +35,26 @@ static const char *s_registered;
 
 static void   (*s_listener)(void);
 static unsigned s_notified;
-static size_t   s_stamp_pos[8];
-static uint64_t s_stamp_us[8];
-static unsigned s_stamps;
-static uint64_t s_write_us = 7000000;
+static uint64_t s_write_ms = 7000;
 
 void klog_set_listener(void (*fn)(void)) { s_listener = fn; }
 void duneos_dev_select_notify(const duneos_dev_driver_t *drv) { (void)drv; s_notified++; }
 
-bool klog_line_time_us(size_t pos, uint64_t *us)
-{
-    for (unsigned i = 0; i < s_stamps; i++) {
-        if (s_stamp_pos[i] == pos) {
-            *us = s_stamp_us[i];
-            return true;
-        }
-    }
-    return false;
-}
+uint64_t klog_line_ms(size_t pos) { return klog_ring_line_ms(&s_ring, pos, klog_ring_oldest()); }
+bool klog_ring_at_line_start(size_t pos) { return klog_ring_is_line_start(&s_ring, pos); }
 
 void klog_write(char level, const char *tag, const char *fmt, ...)
 {
     char line[256];
-    int  p = snprintf(line, sizeof(line), "[%c][%s] ", level, tag);
+    if (level == 'D') return;
+    int  p = snprintf(line, sizeof(line), "[%c]%llu[%s] ", level,
+                      (unsigned long long)(s_write_ms += 250), tag);
     va_list ap;
     va_start(ap, fmt);
     int m = vsnprintf(line + p, sizeof(line) - (size_t)p, fmt, ap);
     va_end(ap);
     size_t total = (size_t)(p + m);
     line[total++] = '\n';
-    if (level == 'D') return;
-    if (s_stamps < 8) {
-        s_stamp_pos[s_stamps] = klog_ring_pos_write(&s_ring);
-        s_stamp_us[s_stamps++] = s_write_us += 250000;
-    }
     klog_ring_append(&s_ring, line, total);
     if (s_listener) s_listener();
 }
@@ -78,7 +64,11 @@ size_t klog_ring_read(size_t *abs_pos, char *buf, size_t max_len)
     return klog_ring_copy(&s_ring, abs_pos, buf, max_len);
 }
 size_t klog_ring_write_pos(void) { return klog_ring_pos_write(&s_ring); }
-size_t klog_ring_oldest(void)    { return klog_ring_pos_oldest(&s_ring); }
+size_t klog_ring_oldest(void)
+{
+    size_t oldest = klog_ring_pos_oldest(&s_ring);
+    return oldest > s_store.hdr.boot_abs ? oldest : s_store.hdr.boot_abs;
+}
 void   klog_capture_rom_output(void) {}
 
 int duneos_dev_register(const duneos_dev_driver_t *drv)
@@ -111,8 +101,7 @@ static void ring_reset(uint32_t cap)
     s_cp_pos = 0;
     s_cp_seq = 0;
     s_next_seq = 0;
-    s_stamps = 0;
-    s_write_us = 7000000;
+    s_write_ms = 7000;
 }
 
 static duneos_devfd_t open_node(void)
@@ -305,23 +294,59 @@ static void test_wrap_keeps_sequence_rising(void)
     CHECK(prev >= 0);
 }
 
-static void test_the_timestamp_is_the_write_time_and_zero_when_unknown(void)
+static void expect_record(duneos_devfd_t *fd, const char *want)
+{
+    char rec[512];
+    long n = rd(fd, rec, sizeof(rec));
+    CHECK(n > 0);
+    rec[n > 0 ? n : 0] = '\0';
+    CHECK(strstr(rec, want) != NULL);
+}
+
+static void test_every_line_has_its_time_and_a_panic_line_that_of_the_line_before(void)
 {
     ring_reset(CAP);
-    put("first");
-    put("second");
-    s_stamps = 1;                              /* the table kept only the first line */
+    for (int i = 0; i < 100; i++) put("fill");
+    klog_ring_append(&s_ring, "abort() was called\n", 19);
+    put("last");
 
     duneos_devfd_t fd = open_node();
+    for (int i = 0; i < 100; i++) {
+        char want[40];
+        snprintf(want, sizeof(want), ",%d,-;fill\n", (7250 + i * 250) * 1000);
+        expect_record(&fd, want);
+    }
+    expect_record(&fd, ",32000000,-;abort() was called\n");
+    expect_record(&fd, ",32250000,-;last\n");
+}
+
+/* What the SDK wrote before the kernel ran reads like the kernel's own lines. */
+static void test_the_sdks_lines_have_their_level_time_and_tag(void)
+{
+    static const char start[] = "ESP-ROM:esp32\nI (335) cpu_start: Pro cpu start user code\n"
+                                "W (410) spi_flash: a warning\nassert failed: PC 0x40\n";
+    ring_reset(CAP);
+    klog_ring_append(&s_ring, start, sizeof(start) - 1);
+
+    duneos_devfd_t fd = open_node();
+    expect_record(&fd, "6,0,0,-;ESP-ROM:esp32\n");
+    expect_record(&fd, "6,1,335000,-;Pro cpu start user code\n TAG=cpu_start\n");
+    expect_record(&fd, "4,2,410000,-;a warning\n TAG=spi_flash\n");
+    expect_record(&fd, "6,3,410000,-;assert failed: PC 0x40\n");
+}
+
+static void test_a_reader_sees_this_boot_only(void)
+{
     char rec[512];
-    long n = rd(&fd, rec, sizeof(rec));
-    CHECK(n > 0);
-    rec[n > 0 ? n : 0] = '\0';
-    CHECK(strstr(rec, ",7250000,-;first\n") != NULL);
-    n = rd(&fd, rec, sizeof(rec));
-    CHECK(n > 0);
-    rec[n > 0 ? n : 0] = '\0';
-    CHECK(strstr(rec, ",0,-;second\n") != NULL);
+    ring_reset(CAP);
+    put("old");
+    klog_ring_attach(&s_ring);
+    duneos_devfd_t fd = open_node();
+    CHECK_INT(rd(&fd, rec, sizeof(rec)), -EAGAIN);
+    put("new");
+    expect_record(&fd, "6,0,7500000,-;new\n");
+    CHECK_INT(s_drv_klog.lseek(&fd, 0, SEEK_SET), 0);
+    expect_record(&fd, ";new\n");
 }
 
 static void test_a_caught_up_reader_waits_for_the_next_line(void)
@@ -360,7 +385,9 @@ int main(void)
     test_escape_ending_at_the_end_of_the_buffer();
     test_worst_case_record_fits_the_readers_buffer();
     test_wrap_keeps_sequence_rising();
-    test_the_timestamp_is_the_write_time_and_zero_when_unknown();
+    test_every_line_has_its_time_and_a_panic_line_that_of_the_line_before();
+    test_the_sdks_lines_have_their_level_time_and_tag();
+    test_a_reader_sees_this_boot_only();
     test_a_caught_up_reader_waits_for_the_next_line();
     test_node_name();
     return t_report("test_kmsg");

@@ -12,3 +12,5 @@ void rtcio_ll_pulldown_enable(int num);
 void rtcio_ll_pulldown_disable(int num);
 void rtcio_ll_wakeup_enable(int num, gpio_int_type_t t);
 void rtcio_ll_wakeup_disable(int num);
+void rtcio_ll_force_hold_enable(int num);
+void rtcio_ll_force_hold_disable(int num);

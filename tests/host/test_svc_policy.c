@@ -268,25 +268,19 @@ static void test_breaker_clock_wrap(void)
 static void test_exit_log_level(void)
 {
     /* A command that ends is routine, whatever its code, and so is a stop. */
-    for (int code = 0; code < 125; code++)
-        CHECK_INT(duneos_supervisor_exit_log_level(true, code, false, false), DUNEOS_EXIT_LOG_DEBUG);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 130, false, false), DUNEOS_EXIT_LOG_DEBUG);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 143, false, false), DUNEOS_EXIT_LOG_DEBUG);
-    /* The kernel's own kill codes (WDT, stack overflow, CPU exception) are errors
-     * when the kernel ended the task... */
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 125, false, true), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 126, false, true), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 127, false, true), DUNEOS_EXIT_LOG_ERROR);
-    /* ...and a warning when the child chose them: `sh` relaying "command not found". */
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 125, false, false), DUNEOS_EXIT_LOG_WARN);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 126, false, false), DUNEOS_EXIT_LOG_WARN);
-    CHECK_INT(duneos_supervisor_exit_log_level(true, 127, false, false), DUNEOS_EXIT_LOG_WARN);
+    for (int code = 0; code < 256; code++)
+        CHECK_INT(duneos_supervisor_exit_log_level(true, code, false, DUNEOS_END_EXIT),
+                  code == 126 || code == 127 ? DUNEOS_EXIT_LOG_WARN : DUNEOS_EXIT_LOG_DEBUG);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 143, false, DUNEOS_END_STOP), DUNEOS_EXIT_LOG_DEBUG);
+    /* An end by the kernel for a fault is an error, whatever the status says. */
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 137, false, DUNEOS_END_WDT), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 139, false, DUNEOS_END_STACK), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(true, 139, false, DUNEOS_END_FAULT), DUNEOS_EXIT_LOG_ERROR);
     /* A service that exits is always an error-level line. */
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 0, false, false), DUNEOS_EXIT_LOG_INFO);
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 0, true, false), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 1, false, false), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 125, false, false), DUNEOS_EXIT_LOG_ERROR);
-    CHECK_INT(duneos_supervisor_exit_log_level(false, 127, false, false), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 0, false, DUNEOS_END_EXIT), DUNEOS_EXIT_LOG_INFO);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 0, true, DUNEOS_END_EXIT), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 1, false, DUNEOS_END_EXIT), DUNEOS_EXIT_LOG_ERROR);
+    CHECK_INT(duneos_supervisor_exit_log_level(false, 139, false, DUNEOS_END_FAULT), DUNEOS_EXIT_LOG_ERROR);
 }
 
 static void test_fd_reclaim_log_level(void)
@@ -362,10 +356,11 @@ static void test_the_bound_counts_from_the_last_progress(void)
 
 static void test_the_watchdog_obeys_the_same_rule(void)
 {
-    CHECK(duneos_supervisor_force_is_gated(0));
-    CHECK(duneos_supervisor_force_is_gated(125));
-    CHECK(!duneos_supervisor_force_is_gated(126));
-    CHECK(!duneos_supervisor_force_is_gated(127));
+    CHECK(duneos_supervisor_force_is_gated(DUNEOS_END_STOP));
+    CHECK(duneos_supervisor_force_is_gated(DUNEOS_END_WDT));
+    CHECK(!duneos_supervisor_force_is_gated(DUNEOS_END_STACK));
+    CHECK(!duneos_supervisor_force_is_gated(DUNEOS_END_FAULT));
+    CHECK(!duneos_supervisor_force_is_gated(DUNEOS_END_EXIT));
     CHECK(!duneos_supervisor_stop_force_allowed(true, DUNEOS_STOP_DEFER_MAX_MS));
 }
 
@@ -464,16 +459,6 @@ static void test_a_wait_in_a_section_ends_when_the_grace_is_over(void)
     st.req_ms = UINT32_MAX - 10;                 /* the clock wraps inside the grace */
     CHECK(!duneos_stop_state_overdue(&st, 100));
     CHECK(duneos_stop_state_overdue(&st, DUNEOS_STOP_GRACE_MS));
-}
-
-static void test_fault_exits_stay_immediate(void)
-{
-    CHECK(duneos_supervisor_exit_is_immediate(125));   /* app WDT */
-    CHECK(duneos_supervisor_exit_is_immediate(126));   /* stack overflow */
-    CHECK(duneos_supervisor_exit_is_immediate(127));   /* CPU exception */
-    CHECK(!duneos_supervisor_exit_is_immediate(0));
-    CHECK(!duneos_supervisor_exit_is_immediate(130));
-    CHECK(!duneos_supervisor_exit_is_immediate(143));
 }
 
 static void test_stop_code_preserved(void)
@@ -675,7 +660,6 @@ int main(void)
     test_a_nested_section_end_is_not_a_safe_point();
     test_the_bound_never_predates_the_request();
     test_the_watchdog_verdict_obeys_the_section_rule();
-    test_fault_exits_stay_immediate();
     test_stop_code_preserved();
     return t_report("test_svc_policy");
 }

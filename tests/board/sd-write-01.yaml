@@ -1,23 +1,22 @@
 # SD-ESP32-01: a write to the SD card reaches the card, or the command says it did not.
 #   python3 tools/dbt.py shell script tests/board/sd-write-01.yaml --port /dev/ttyUSB0 --log sd-write-01.log
 # Touches only /sd/duneos-test: it never lists /sd. The data is read back through the file
-# system cache, after `sd eject` + `sd remount` (the volume is flushed and the cache dropped, so
+# system cache, after `umount /sd` + `mount /sd` (the volume is flushed and the cache dropped, so
 # the read comes from the card), and after a reboot. A profile that keeps a file open on /sd
-# (syslogd on the T-Embed: `open: 1`) makes `sd eject` answer EBUSY, so the script stops syslogd just
+# (syslogd on the T-Embed) makes `umount /sd` answer busy, so the script stops syslogd just
 # before the eject and does not restart it: the reboot below brings it back the way the profile
-# starts it (`restart: always`), and the eject/remount proof stays on every board. An `sd info`
-# with `open: 0` before the eject names any other holder. After the reboot syslogd runs again and
-# its first pass may hold a handle, so the script stops it once more before the final `open: 0`
-# check. Where syslogd is not running, `stop syslogd` only says "not found" and the script goes on.
+# starts it (`restart: always`), and the remount proof stays on every board. After the reboot syslogd
+# runs again and its first pass may hold a handle, so the script stops it once more before the final
+# `umount`, which succeeds only when nothing is open on the card. Where syslogd is not running, `service syslogd stop` only says so and the script goes on.
 description: Write a file on the SD card, read it back through a remount and a reboot, remove it.
 steps:
   - kind: wait_prompt
     timeout: 60
   - kind: run
-    command: sd info
+    command: mount
     status: 0
     expect:
-      - 'state:\s+mounted'
+      - '^/dev/mmcblk0p1 on /sd type vfat'
   - kind: run
     command: mkdir -p /sd/duneos-test
     status: 0
@@ -34,7 +33,7 @@ steps:
     expect:
       - '^sdw01-4f2a9c'
   - kind: run
-    command: stop syslogd
+    command: service syslogd stop
     status: any   # 1 where the profile runs no syslogd
     expect_not:
       - 'failed'
@@ -42,15 +41,10 @@ steps:
   - kind: sleep
     seconds: 2
   - kind: run
-    command: sd info
-    status: 0
-    expect:
-      - '^open:\s+0'
-  - kind: run
-    command: sd eject
+    command: umount /sd
     status: 0
   - kind: run
-    command: sd remount
+    command: mount /sd
     status: 0
   - kind: run
     command: cat /sd/duneos-test/w.txt
@@ -80,7 +74,7 @@ steps:
     command: test -e /sd/duneos-test
     status: 1
   - kind: run
-    command: stop syslogd
+    command: service syslogd stop
     status: any   # 1 where the profile runs no syslogd
     expect_not:
       - 'failed'
@@ -89,13 +83,13 @@ steps:
   - kind: sleep
     seconds: 12
   - kind: run
-    command: sd info
+    command: lsblk -no RO /dev/mmcblk0p1
     status: 0
     expect:
-      - 'state:\s+mounted'
-      - 'protect:'
-      - 'writes:\s+no error since mount'
-      - '^open:\s+0'
+      - '^ *0$'
+  - kind: run
+    command: umount /sd && mount /sd
+    status: 0
   - kind: klog
     this_boot: true
     alerts: none

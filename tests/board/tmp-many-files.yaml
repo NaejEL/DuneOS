@@ -1,0 +1,64 @@
+# /tmp and /run hold more files than their table of 16, and commands start all the same. Every board with
+# `while` (the watch: lilygo-t-watch-2020-v1-default). Writes only in /tmp, and removes what it wrote.
+#   python3 tools/dbt.py shell script tests/board/tmp-many-files.yaml --port <port> --log run.log
+description: Commands and pipelines start with 13 files in /tmp, leave none, and a writer nobody reads stops at once.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: 'n=0; while [ $n -lt 13 ]; do echo line > /tmp/many$n; n=$((n + 1)); done; ls /tmp | grep -c many'
+    status: 0
+    timeout: 60
+    expect:
+      - '^13\s*$'
+  - kind: run
+    command: 'echo ''cat /tmp/many0 | tail -n 2 | wc -l > /tmp/many.out'' > /tmp/many.sh'
+    status: 0
+  - kind: run
+    command: 'n=0; bad=0; while [ $n -lt 20 ]; do sh /tmp/many.sh || bad=$((bad + 1)); n=$((n + 1)); done; echo bad $bad of $n; cat /tmp/many.out'
+    status: 0
+    timeout: 120
+    expect:
+      - '^bad 0 of 20'
+      - '^\s*1\s*$'
+  - kind: run
+    command: ls -a /tmp
+    status: 0
+    expect_not:
+      - 'exec_args'
+  # The writer of a full pipe whose reader does not read.
+  - kind: run
+    command: 'echo ''cat /bin/settings.dap | sleep 20'' > /tmp/many.sh'
+    status: 0
+  - kind: run
+    command: sh /tmp/many.sh &
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: killall cat
+    status: 0
+  - kind: sleep
+    seconds: 3
+  - kind: run
+    command: dmesg | tail -n 12
+    status: 0
+    expect:
+      - "'cat' stopped at a safe point after [0-9]{1,2} ms"
+    expect_not:
+      - 'command not run'
+      - 'leaked'
+      - 'forced'
+  - kind: run
+    command: killall sleep
+    status: any
+  - kind: run
+    command: 'n=0; while [ $n -lt 13 ]; do rm /tmp/many$n; n=$((n + 1)); done; rm /tmp/many.sh /tmp/many.out; ls -a /tmp'
+    status: 0
+    timeout: 60
+    expect_not:
+      - 'many'
+  - kind: klog
+    this_boot: true
+    alerts: none
+    alerts_pattern: 'backtrace|canary|watchpoint|guru|panic|abort|corrupt|starved|liveness|stack overflow|task watchdog|alloc failed|command not run'

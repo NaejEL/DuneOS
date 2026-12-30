@@ -96,7 +96,7 @@ endif()
 # only through `dbt flash kernel --measure`, which gives it its own build dir and sdkconfig; the
 # overlay comes after the board fragment, and an optional second file gives the GPIO probe pin.
 if(NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "" AND NOT "$ENV{DUNEOS_MEASURE}" STREQUAL "0")
-    list(APPEND SDKCONFIG_DEFAULTS "sdkconfig.measure")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.measure")
     if(NOT "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}" STREQUAL "")
         list(APPEND SDKCONFIG_DEFAULTS "$ENV{DUNEOS_MEASURE_GPIO_OVERLAY}")
     endif()
@@ -138,23 +138,6 @@ set(EXTRA_COMPONENT_DIRS
 )
 if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
     list(APPEND EXTRA_COMPONENT_DIRS "${DUNEOS_ROOT}/platform/esp_idf/sched")
-endif()
-
-# The ESP-Hosted host and esp_wifi_remote (platform/esp_idf/duneos_hosted) are a component
-# only for a board whose radio sits on a companion chip. Every other board excludes it, so
-# its component manager run, its dependencies.lock and its component list never see the two
-# managed components (PORT-P4-05). sdkconfig.board is read as text: CONFIG_* is not loaded yet.
-set(DUNEOS_WIFI_HOSTED OFF)
-if(EXISTS "${_BOARD_SDKCONFIG}")
-    file(STRINGS "${_BOARD_SDKCONFIG}" _hosted_line
-         REGEX "^CONFIG_DUNEOS_WIFI_TRANSPORT_ESP_HOSTED_SDIO=y$")
-    if(_hosted_line)
-        set(DUNEOS_WIFI_HOSTED ON)
-    endif()
-    unset(_hosted_line)
-endif()
-if(NOT DUNEOS_WIFI_HOSTED)
-    list(APPEND EXCLUDE_COMPONENTS duneos_hosted)
 endif()
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)

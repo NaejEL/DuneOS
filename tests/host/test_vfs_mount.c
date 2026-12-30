@@ -192,8 +192,55 @@ static void test_the_table_holds_the_boot_mounts_and_the_console_points(void)
     CHECK(DUNEOS_VFS_MOUNT_MAX >= 10);
 }
 
+/* What mount and df list, by index; NULL-terminated. */
+static void expect_listed(const duneos_vfs_mounts_t *t, const char *const *want)
+{
+    unsigned i = 0;
+    for (; want[i]; i++) {
+        const duneos_vfs_mount_t *m = duneos_vfs_mounts_nth(t, i);
+        CHECK(m != NULL);
+        if (m) CHECK_STR(m->path, want[i]);
+    }
+    CHECK(duneos_vfs_mounts_nth(t, i) == NULL);
+}
+
+static bool card_in(void *ctx) { return *(const bool *)ctx; }
+
+static void test_the_card_is_listed_while_its_file_system_is_mounted(void)
+{
+    static const duneos_vfs_backend_t be_card    = { .name = "fatfs", .mounted = card_in };
+    static const duneos_vfs_backend_t be_console = { .name = "console", .whole_path = true };
+    static const char *const without[] = { "/", "/tmp", "/data", NULL };
+    static const char *const with[]    = { "/", "/sd", "/tmp", "/data", NULL };
+    bool                in = true;
+    duneos_vfs_mounts_t t;
+
+    duneos_vfs_mounts_init(&t);
+    CHECK_INT(duneos_vfs_mount(&t, "/", &be_root, NULL), 0);
+    CHECK_INT(duneos_vfs_mount(&t, "/dev/console", &be_console, NULL), 0);
+    CHECK_INT(duneos_vfs_mount(&t, "/tmp", &be_dev, NULL), 0);
+    CHECK_INT(duneos_vfs_mount(&t, "/data", &be_root, NULL), 0);
+    expect_listed(&t, without);             /* no card since the boot: never in the table */
+
+    duneos_vfs_mounts_init(&t);
+    CHECK_INT(duneos_vfs_mount(&t, "/", &be_root, NULL), 0);
+    CHECK_INT(duneos_vfs_mount(&t, "/sd", &be_card, &in), 0);
+    CHECK_INT(duneos_vfs_mount(&t, "/tmp", &be_dev, NULL), 0);
+    CHECK_INT(duneos_vfs_mount(&t, "/data", &be_root, NULL), 0);
+    expect_listed(&t, with);                /* also while a PC holds it: it is not unmounted */
+    in = false;                             /* umount /sd: it keeps its place in the table */
+    expect_listed(&t, without);
+    CHECK_INT(t.count, 4);
+    duneos_vfs_match_t m;
+    CHECK_INT(duneos_vfs_resolve(&t, "/sd/x", &m), 0);
+    CHECK_STR(m.mount->path, "/sd");        /* so a path on it never falls to the flash */
+    in = true;                              /* mount /sd */
+    expect_listed(&t, with);
+}
+
 int main(void)
 {
+    test_the_card_is_listed_while_its_file_system_is_mounted();
     test_a_whole_path_backend_gets_the_full_path();
     test_the_table_holds_the_boot_mounts_and_the_console_points();
     test_longest_prefix();

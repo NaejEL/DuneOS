@@ -31,7 +31,8 @@ def platform(sdk: Path) -> _kernel_image.Platform:
                   CHIP / "sched", CHIP / "sched" / "include", tinyusb / "src",
                   DUNEOS_ROOT / "lib" / "sha256" / "include"],
         system_includes=sdk_include_dirs(sdk),
-        defines=[*THIRD_FLAGS, "-DDUNEOS_IMAGE_IN_FLASH=1"])
+        # The two pieces of arch/rp2350/hal/heap_rp2350.h.
+        defines=[*THIRD_FLAGS, "-DDUNEOS_IMAGE_IN_FLASH=1", "-DDHEAP_REGIONS_MAX=2u"])
 
 
 def build(board_dir: Path, build_dir: Path, tc: dict, sdk: Path) -> Path:

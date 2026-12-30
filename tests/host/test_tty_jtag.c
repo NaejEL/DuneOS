@@ -1,7 +1,6 @@
 /*
  * The USB Serial/JTAG port as a terminal (ADR 087): the shipped jtag_port.c and tty_jtag.c over a
- * fake of ESP-IDF's driver. DuneOS never reads that port with a wait, and a reader deleted in a
- * wait leaves nothing taken for the next one.
+ * fake port. A reader deleted in a wait leaves nothing taken for the next one.
  */
 #include <errno.h>
 #include <time.h>
@@ -16,24 +15,21 @@
 #include "duneos/tty_jtag.h"
 #include "tassert.h"
 
-/* ---- the fake driver --------------------------------------------------------------- */
+/* ---- the fake port ----------------------------------------------------------------- */
 
 static struct {
     uint8_t         b[512];
     size_t          len;
     pthread_mutex_t m;
 } g_drv = { .m = PTHREAD_MUTEX_INITIALIZER };
-static unsigned g_calls, g_waiting_calls;
+static unsigned g_calls;
 static bool     g_installed = true;
 
-bool usb_serial_jtag_is_driver_installed(void) { return g_installed; }
-
-/* ESP-IDF's blocking form would sleep here with the driver's lock taken. */
-int usb_serial_jtag_read_bytes(void *buf, uint32_t length, uint32_t ticks)
+int duneos_hal_usj_take(void *buf, size_t length)
 {
+    if (!g_installed) return 0;
     pthread_mutex_lock(&g_drv.m);
     g_calls++;
-    if (ticks) g_waiting_calls++;
     size_t k = length < g_drv.len ? length : g_drv.len;
     memcpy(buf, g_drv.b, k);
     memmove(g_drv.b, g_drv.b + k, g_drv.len - k);
@@ -190,7 +186,6 @@ static void test_reads_never_wait_in_the_driver(void)
     CHECK_INT(duneos_tty_jtag_read(b, sizeof(b)), -EINTR);
     g_stop = 0;
     CHECK(g_calls > 0);
-    CHECK_INT(g_waiting_calls, 0);            /* never a read that waits */
 }
 
 static void *blocked_reader(void *arg)
@@ -215,7 +210,6 @@ static void test_deleted_reader(void)
         CHECK_INT(duneos_tty_jtag_read(&c, 1), 1);
         CHECK_INT(c, 'k');
     }
-    CHECK_INT(g_waiting_calls, 0);
 }
 
 static void test_flush_and_release(void)

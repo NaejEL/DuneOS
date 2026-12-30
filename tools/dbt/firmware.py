@@ -210,12 +210,11 @@ def stage_companion_files(board: dict, root: Path | None = None, notes=None) -> 
     return files
 
 
-def pin_problems(host_pin: str, board_version: str, recipe_version: str, entry: dict) -> list:
+def pin_problems(board_version: str, recipe_version: str, entry: dict) -> list:
     """Where the places a companion's version is written disagree. They must move together:
-    the host component the kernel links, the board's pinned version, the recipe's source and
-    the catalogue entry (and the host component version it records)."""
+    the board's pinned version, the recipe's source and the catalogue entry (and the package
+    version it records)."""
     places = {
-        "the host component pin (platform/esp_idf/duneos_hosted/idf_component.yml)": host_pin,
         "the board's companions[].version": board_version,
         "the recipe's version (recipe.yaml)": recipe_version,
         "the catalogue image's version": entry.get("version"),

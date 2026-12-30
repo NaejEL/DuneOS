@@ -1321,7 +1321,7 @@ OSAL_TEST(C11, portable, a_static_binary_semaphore_starts_empty_and_gives_once)
     static osal_static_sem_t storage;
     OSAL_CHECK(osal_sem_create_binary_static(NULL) == NULL);
     osal_sem_t s = osal_sem_create_binary_static(&storage);
-    OSAL_CHECK(s != NULL);
+    OSAL_CHECK(s == (osal_sem_t)&storage);
     OSAL_CHECK_INT(osal_sem_take(s, 0), -ETIMEDOUT);
     OSAL_CHECK_INT(osal_sem_give(s), 0);
     OSAL_CHECK_INT(osal_sem_give(s), -EOVERFLOW);
@@ -1895,6 +1895,12 @@ typedef struct {
     volatile int      done;
 } xcrit_t;
 
+#ifdef FAULT_BACKEND_PTHREAD
+void osal_conf_inside_section(int round);   /* test_osal_conformance_faults.c */
+#else
+#define osal_conf_inside_section(round) ((void)0)
+#endif
+
 #define XCRIT_ROUNDS 20000
 #define XCRIT_TASKS  4
 
@@ -1908,6 +1914,7 @@ static void xcrit_task(void *raw)
         }
         c->inside = 1;
         uint32_t v = c->shared;
+        osal_conf_inside_section(i);
         for (volatile int k = 0; k < 40; k++) {
         }
         c->shared = v + 1;

@@ -31,9 +31,13 @@ the CONFIG_DUNEOS_DRV_* namespace, which bspgen owns end to end. LEG-32 withdrew
 CONFIG_DUNEOS_DRV_LOGIC from seven boards; walking the declared symbols cannot
 see that, because the symbol is no longer among them, and the build dir would
 have gone on linking the driver.
+
+It is also caught for the choices of board.yaml's speed keys (flash_read, flash_mhz,
+optimize, asserts): taking a key away must take the board back to ESP-IDF's default.
 """
 from pathlib import Path
 
+from . import board_facts
 from .constants import DUNEOS_ROOT
 
 # "n" and an absent-because-unset symbol are the same statement in Kconfig, and
@@ -85,6 +89,16 @@ def find_withdrawn(declared: dict, effective: dict) -> list:
     return sorted((sym, NOT_SET, val) for sym, val in effective.items()
                   if sym.startswith(DRIVER_PREFIX) and val == "y"
                   and sym not in declared)
+
+
+def find_left_choices(declared: dict, text: str) -> list:
+    """(symbol, n, y) for the speed keys' choices a build dir keeps once the key is gone.
+    ESP-IDF marks the values it chose itself with a `# default:` line above."""
+    choices = {sym for values in board_facts.SPEED_CHOICES.values() for sym in values.values()}
+    lines = [line.strip() for line in text.splitlines()]
+    kept = {line[:-2] for before, line in zip([""] + lines, lines)
+            if line.endswith("=y") and before != "# default:"}
+    return sorted((sym, NOT_SET, "y") for sym in choices & kept if sym not in declared)
 
 
 def declared_config(sources) -> dict:
@@ -147,9 +161,11 @@ def check_build_sdkconfig(board: str, sdkconfig, extra_sources=()) -> list:
     declared = declared_config(default_sources(board, extra_sources))
     if not declared:
         return []
-    effective = parse_sdkconfig(sdkconfig.read_text(encoding="utf-8"))
+    text = sdkconfig.read_text(encoding="utf-8")
+    effective = parse_sdkconfig(text)
     return sorted(find_conflicts(declared, effective)
-                  + find_withdrawn(declared, effective))
+                  + find_withdrawn(declared, effective)
+                  + find_left_choices(declared, text))
 
 
 def enforce(board: str, sdkconfig, printer=print, extra_sources=()) -> None:

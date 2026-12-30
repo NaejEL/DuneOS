@@ -57,7 +57,7 @@ def test_the_slots_directories_are_reaped_after_its_threads_and_before_it_is_fre
     sup = source("supervisor.c")
     threads = sup.index("threads_reap(slot, slot_gen, name)")
     reap = sup.index("dirs_reap(slot, false)", threads)
-    freed = sup.index("slot->active             = false", threads)
+    freed = sup.index("duneos_slot_end(&slot->life)", threads)
     assert threads < reap < freed
 
 

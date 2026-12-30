@@ -41,6 +41,21 @@ third_party/littlefs   littlefs     BSD-3-Clause
                        Copyright (c) 2022, The littlefs authors.
                        Copyright (c) 2017, Arm Limited. Git submodule.
 
+third_party/fatfs      FatFs        BSD-1-Clause
+                       Copyright (C) 2025, ChaN. Unmodified copy of R0.16
+                       with its author's patches (third_party/fatfs/
+                       README.md); compiled into the kernel.
+
+third_party/p256-m     p256-m       Apache-2.0
+                       Copyright (c) Manuel Pegourie-Gonnard. Git submodule,
+                       unpatched, dual Apache-2.0 / GPL-2.0-or-later, taken
+                       under Apache-2.0; the WiFi supplicant's elliptic curve
+                       (platform/esp_idf/wpa_supplicant).
+
+tests/wifi_crypto/wycheproof.txt  Project Wycheproof  Apache-2.0
+                       Copyright Google LLC and the C2SP contributors. An
+                       extract of its test vectors; never in an image.
+
 third_party/picolibc   PicoLibc     BSD-3-Clause
                        Copyright (c) Keith Packard and the PicoLibc and Newlib
                        authors (licenses per file: third_party/picolibc/
@@ -48,11 +63,6 @@ third_party/picolibc   PicoLibc     BSD-3-Clause
                        dbt into the libc that apps link (tools/dbt/applibc.py).
                        The kernel's libc is ESP-IDF's own PicoLibc on its chips
                        and this one elsewhere.
-
-third_party/tlsf       TLSF         BSD-3-Clause
-                       Copyright (c) 2006-2016, Matthew Conte. Git submodule,
-                       unpatched; the kernel's heap on a platform without
-                       ESP-IDF (kernel/duneos_posix).
 
 third_party/freertos-kernel  FreeRTOS-Kernel  MIT
                        Copyright (c) Amazon.com, Inc. or its affiliates. Git
@@ -71,9 +81,8 @@ third_party/nanosvg    NanoSVG      zlib
 
 third_party/tinyusb    TinyUSB      MIT
                        Copyright (c) 2018, hathach (tinyusb.org). Git submodule,
-                       unpatched (0.18.0); compiled into the images of the
-                       RP2350 only (platform/pico_sdk), never into an ESP-IDF
-                       kernel, which uses esp_tinyusb.
+                       unpatched (0.20.0); compiled into the kernels of the
+                       boards with a USB device: ESP32-S3, ESP32-P4, RP2350.
 
 pico-sdk 2.3.1         Raspberry Pi Pico SDK  BSD-3-Clause
                        Copyright (c) 2020 Raspberry Pi (Trading) Ltd. Not in the
@@ -113,6 +122,13 @@ esp_hosted_slave_c6    (image esp_hosted_slave_c6_sdio in firmware/catalogue.yam
                        Wi-Fi, Bluetooth and PHY libraries for the ESP32-C6,
                        which ship under Espressif's own licence terms. A release
                        carries this notice next to every companion image.
+
+kernel/duneos_kernel/  The numbers of the messages and fields come from
+src/drivers/net/       esp_hosted_rpc.proto of ESP-Hosted-MCU, Apache-2.0,
+hosted                 Copyright (c) Espressif Systems (Shanghai) CO LTD.
+                       tests/host/hosted_vectors.h was written with its encoder
+                       and protobuf-c (BSD-2-Clause, Copyright (c) Dave Benson
+                       and the protobuf-c authors).
 
 Full texts are in each submodule's own licence file. ESP-IDF and the components
 pulled by the IDF component manager (kernel/duneos_kernel/idf_component.yml) are

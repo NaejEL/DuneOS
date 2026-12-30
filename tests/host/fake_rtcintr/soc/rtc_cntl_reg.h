@@ -1,0 +1,2 @@
+#pragma once
+enum { RTC_CNTL_INT_ST_REG, RTC_CNTL_INT_ENA_REG, RTC_CNTL_INT_CLR_REG };

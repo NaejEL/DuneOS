@@ -1,7 +1,8 @@
 /*
  * The native FAT backend (ADR 062, stage S4). See duneos/vfs_fat.h.
  *
- * What it does follows esp_vfs_fat's vfs_fat.c, which it replaces: the same
+ * FatFs is third_party/fatfs; fat/fat_port.c is what it asks of the system. What this
+ * file does follows esp_vfs_fat's vfs_fat.c, which it replaced: the same
  * FRESULT-to-errno table, open flags, stat, and eight open files, and the same
  * lack of an ftruncate, a link or a seekdir.
  */
@@ -16,11 +17,9 @@
 #include <sys/stat.h>
 #include <string.h>
 
-#include "diskio_impl.h"
-#include "diskio_sdmmc.h"
-#include "ff.h"
-
+#include "duneos/klog.h"
 #include "duneos/osal.h"
+#include "fat/fat_port.h"
 #include "vfs_fat_map.h"
 
 #define FAT_MKFS_ALLOC_UNIT   (16u * 1024u)
@@ -41,8 +40,8 @@ typedef struct {
 struct duneos_fat {
     osal_mutex_t   lock;      /* the slot table and the two path buffers */
     FATFS         *fs;
-    sdmmc_card_t  *card;
-    BYTE           pdrv;
+    duneos_sd_medium_t *card;
+    int            drv;       /* the "<n>:" of FatFs */
     bool           ready;
     fat_slot_t    *slots[DUNEOS_FAT_FILES_MAX];
     char           drive[3];
@@ -68,46 +67,54 @@ bool duneos_fat_mounted(const duneos_fat_t *fat)
     return fat->ready;
 }
 
-static void drive_name(char out[3], BYTE pdrv)
+static void drive_name(char out[3], int drv)
 {
-    out[0] = (char)('0' + pdrv);
+    out[0] = (char)('0' + drv);
     out[1] = ':';
     out[2] = '\0';
 }
 
+#define SLOT_BUF offsetof(fat_slot_t, fil.buf)
+#define VOL_BUF  offsetof(FATFS, win)
+
 static int drive_free(duneos_fat_t *fat)
 {
     for (int i = 0; i < DUNEOS_FAT_FILES_MAX; i++) {
-        free(fat->slots[i]);
+        duneos_fat_free(fat->slots[i], SLOT_BUF);
         fat->slots[i] = NULL;
     }
     f_mount(NULL, fat->drive, 0);
-    ff_diskio_unregister(fat->pdrv);
-    free(fat->fs);
+    duneos_fat_drive_give(fat->drv);
+    duneos_fat_free(fat->fs, VOL_BUF);
     fat->fs    = NULL;
     fat->card  = NULL;
     fat->ready = false;
     return 0;
 }
 
-int duneos_fat_mount(duneos_fat_t *fat, sdmmc_card_t *card)
+int duneos_fat_mount(duneos_fat_t *fat, duneos_sd_medium_t *card)
 {
     osal_mutex_lock(fat->lock);
     int rc = 0;
-    BYTE pdrv = FF_DRV_NOT_USED;
+    int drv;
 
     if (fat->ready) {
         rc = -EBUSY;
-    } else if (ff_diskio_get_drive(&pdrv) != ESP_OK || pdrv == FF_DRV_NOT_USED) {
+    } else if (card->sector_size != FF_MAX_SS) {
+        rc = -ENODEV;
+    } else if ((drv = duneos_fat_drive_take(card)) < 0) {
         rc = -ENOMEM;
-    } else if (!(fat->fs = calloc(1, sizeof(FATFS)))) {
+    } else if (!(fat->fs = duneos_fat_alloc(sizeof(FATFS), VOL_BUF))) {
+        duneos_fat_drive_give(drv);
         rc = -ENOMEM;
     } else {
-        fat->pdrv = pdrv;
+        fat->drv = drv;
         fat->card = card;
-        drive_name(fat->drive, pdrv);
-        ff_diskio_register_sdmmc(pdrv, card);
-        if (f_mount(fat->fs, fat->drive, 1) != FR_OK) {
+        drive_name(fat->drive, drv);
+        FRESULT fr = f_mount(fat->fs, fat->drive, 1);
+        if (fr != FR_OK) {
+            klog_w("duneos/fat", "no FAT volume mounted: %s", fr == FR_NO_FILESYSTEM ? "none found"
+                   : fr == FR_DISK_ERR || fr == FR_NOT_READY ? "the card does not read" : "FatFS refused");
             drive_free(fat);
             rc = -ENODEV;
         } else {
@@ -125,17 +132,17 @@ void duneos_fat_unmount(duneos_fat_t *fat)
     osal_mutex_unlock(fat->lock);
 }
 
-static int mkfs_drive(BYTE pdrv, const sdmmc_card_t *card)
+static int mkfs_drive(int drive, const duneos_sd_medium_t *card)
 {
     uint8_t *work = malloc(FAT_MKFS_WORK_BYTES);
     if (!work) return -ENOMEM;
 
     const MKFS_PARM opt = {
         FM_ANY, 2, 0, 0,
-        duneos_fat_alloc_unit(card->csd.sector_size, FAT_MKFS_ALLOC_UNIT),
+        duneos_fat_alloc_unit(card->sector_size, FAT_MKFS_ALLOC_UNIT),
     };
     char drv[3];
-    drive_name(drv, pdrv);
+    drive_name(drv, drive);
     FRESULT fr = f_mkfs(drv, &opt, work, FAT_MKFS_WORK_BYTES);
     free(work);
     return fr == FR_OK ? 0 : -EIO;
@@ -148,10 +155,10 @@ int duneos_fat_format(duneos_fat_t *fat)
     if (fat->ready) {
         fat->ready = false;
         for (int i = 0; i < DUNEOS_FAT_FILES_MAX; i++) {
-            free(fat->slots[i]);
+            duneos_fat_free(fat->slots[i], SLOT_BUF);
             fat->slots[i] = NULL;
         }
-        rc = f_mount(NULL, fat->drive, 0) == FR_OK ? mkfs_drive(fat->pdrv, fat->card) : -EIO;
+        rc = f_mount(NULL, fat->drive, 0) == FR_OK ? mkfs_drive(fat->drv, fat->card) : -EIO;
         if (rc == 0) {
             if (f_mount(fat->fs, fat->drive, 1) == FR_OK) fat->ready = true;
             else rc = -EIO;
@@ -162,13 +169,12 @@ int duneos_fat_format(duneos_fat_t *fat)
     return rc;
 }
 
-int duneos_fat_mkfs_card(sdmmc_card_t *card)
+int duneos_fat_mkfs_card(duneos_sd_medium_t *card)
 {
-    BYTE pdrv = FF_DRV_NOT_USED;
-    if (ff_diskio_get_drive(&pdrv) != ESP_OK || pdrv == FF_DRV_NOT_USED) return -ENOMEM;
-    ff_diskio_register_sdmmc(pdrv, card);
-    int rc = mkfs_drive(pdrv, card);
-    ff_diskio_unregister(pdrv);
+    int drv = duneos_fat_drive_take(card);
+    if (drv < 0) return -ENOMEM;
+    int rc = mkfs_drive(drv, card);
+    duneos_fat_drive_give(drv);
     return rc;
 }
 
@@ -183,10 +189,7 @@ int duneos_fat_info(duneos_fat_t *fat, duneos_fat_info_t *out)
         if (fr != FR_OK || !fs) {
             rc = fr == FR_OK ? -EIO : duneos_fat_errno(fr);
         } else {
-            uint64_t sector = FF_MIN_SS;
-#if FF_MAX_SS != FF_MIN_SS
-            sector = fs->ssize;
-#endif
+            const uint64_t sector = FF_MAX_SS;
             out->total_bytes   = (uint64_t)(fs->n_fatent - 2) * fs->csize * sector;
             out->free_bytes    = (uint64_t)free_clusters * fs->csize * sector;
             out->cluster_bytes = (uint32_t)((uint64_t)fs->csize * sector);
@@ -229,7 +232,7 @@ static int fat_open(void *ctx, const char *path, int flags, int mode)
         osal_mutex_unlock(fat->lock);
         return -ENFILE;
     }
-    fat_slot_t *s = calloc(1, sizeof(*s));
+    fat_slot_t *s = duneos_fat_alloc(sizeof(*s), SLOT_BUF);
     if (!s) {
         osal_mutex_unlock(fat->lock);
         return -ENOMEM;
@@ -237,7 +240,7 @@ static int fat_open(void *ctx, const char *path, int flags, int mode)
 
     FRESULT fr = f_open(&s->fil, with_drive(fat, 0, path), (BYTE)duneos_fat_open_mode(flags));
     if (fr != FR_OK) {
-        free(s);
+        duneos_fat_free(s, SLOT_BUF);
         osal_mutex_unlock(fat->lock);
         return duneos_fat_errno(fr);
     }
@@ -255,7 +258,7 @@ static int fat_close(void *ctx, int h)
     int rc = -EBADF;
     if (s) {
         rc = duneos_fat_errno(f_close(&s->fil));
-        free(s);
+        duneos_fat_free(s, SLOT_BUF);
         fat->slots[h] = NULL;
     }
     osal_mutex_unlock(fat->lock);
@@ -426,7 +429,7 @@ static struct dirent *fat_readdir(void *ctx, void *dir)
 
     memset(&d->ent, 0, sizeof(d->ent));
     d->ent.d_type = (d->info.fattrib & AM_DIR) ? DT_DIR : DT_REG;
-    strncpy(d->ent.d_name, d->info.fname, sizeof(d->ent.d_name) - 1);
+    memcpy(d->ent.d_name, d->info.fname, strnlen(d->info.fname, sizeof(d->ent.d_name) - 1));
     return &d->ent;
 }
 
@@ -437,6 +440,11 @@ static int fat_closedir(void *ctx, void *dir)
     FRESULT fr = f_closedir(&d->dir);
     free(d);
     return duneos_fat_errno(fr);
+}
+
+static bool fat_medium(void *ctx)
+{
+    return duneos_fat_mounted(ctx);
 }
 
 const duneos_vfs_backend_t duneos_fat_backend = {
@@ -457,4 +465,5 @@ const duneos_vfs_backend_t duneos_fat_backend = {
     .opendir  = fat_opendir,
     .readdir  = fat_readdir,
     .closedir = fat_closedir,
+    .mounted  = fat_medium,
 };

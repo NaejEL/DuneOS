@@ -20,8 +20,7 @@
  * (bspgen derives the node table from board.yaml). A node owns one HAL
  * device, created by the first open and removed by the last close, so every
  * descriptor of the node shares the mode and speed — Linux spidev's model.
- * Nodes on the same bus share the bus handle; ESP-IDF's own bus mutex
- * serialises their transfers.
+ * Nodes on the same bus share the bus handle, and the bus its lock (hal_spi.h).
  */
 
 #define container_of(ptr, type, member) \
@@ -67,10 +66,8 @@ static spidev_node_t *node_from_fd(const duneos_devfd_t *fd)
 }
 
 /* The HAL device is made on the first transfer, with the mode and speed the
- * descriptors have set by then, and remade only when one of them changed since.
- * Adding or removing a device on a bus the SD card shares is the one thing that
- * can disturb its chip-select lines, so an open followed by two setting ioctls
- * costs one add, as the old per-CS pool did, not three. Called with the lock held. */
+ * descriptors have set by then, and changed only when one of them changed since.
+ * Called with the lock held. */
 static int ensure_dev(spidev_node_t *n)
 {
     duneos_hal_spi_dev_config_t cfg = {
@@ -134,6 +131,12 @@ static int run_message(spidev_node_t *n, const struct spi_ioc_transfer *x, unsig
     osal_mutex_lock(n->lock);
     rc = ensure_dev(n);
     for (unsigned i = 0; i < count && rc == 0; i++) {
+#ifdef CONFIG_DUNEOS_SPI_WORDS
+        if (x[i].bits_per_word == 16 && x[i].len != 0) {
+            rc = duneos_hal_spi_write_words(n->dev, (const uint16_t *)(uintptr_t)x[i].tx_buf, x[i].len / 2) == 0 ? 0 : -EIO;
+            continue;
+        }
+#endif
         if (x[i].len != 0 &&
             duneos_hal_spi_transfer(n->dev, (const void *)(uintptr_t)x[i].tx_buf,
                                     (void *)(uintptr_t)x[i].rx_buf, x[i].len) != 0)
@@ -229,35 +232,31 @@ static ssize_t node_read(duneos_devfd_t *fd, void *buf, size_t len)
     return node_transfer(fd, NULL, buf, len);
 }
 
-static bool bus_params(int index, int *host, int *mosi, int *miso, int *clk, bool *shared)
+static bool bus_params(int index, duneos_hal_spi_bus_config_t *cfg)
 {
-    *shared = false;
     switch (index) {
 #ifdef DUNEOS_SPI1_HOST
     case 1:
-        *host = DUNEOS_SPI1_HOST; *mosi = DUNEOS_SPI1_MOSI_PIN;
-        *miso = DUNEOS_SPI1_MISO_PIN; *clk = DUNEOS_SPI1_CLK_PIN;
-#  ifdef DUNEOS_SPI1_BUS_SHARED
-        *shared = true;
-#  endif
+        *cfg = (duneos_hal_spi_bus_config_t){
+            DUNEOS_SPI1_HOST, DUNEOS_SPI1_MOSI_PIN, DUNEOS_SPI1_MISO_PIN,
+            DUNEOS_SPI1_CLK_PIN,
+        };
         return true;
 #endif
 #ifdef DUNEOS_SPI2_HOST
     case 2:
-        *host = DUNEOS_SPI2_HOST; *mosi = DUNEOS_SPI2_MOSI_PIN;
-        *miso = DUNEOS_SPI2_MISO_PIN; *clk = DUNEOS_SPI2_CLK_PIN;
-#  ifdef DUNEOS_SPI2_BUS_SHARED
-        *shared = true;
-#  endif
+        *cfg = (duneos_hal_spi_bus_config_t){
+            DUNEOS_SPI2_HOST, DUNEOS_SPI2_MOSI_PIN, DUNEOS_SPI2_MISO_PIN,
+            DUNEOS_SPI2_CLK_PIN,
+        };
         return true;
 #endif
 #ifdef DUNEOS_SPI3_HOST
     case 3:
-        *host = DUNEOS_SPI3_HOST; *mosi = DUNEOS_SPI3_MOSI_PIN;
-        *miso = DUNEOS_SPI3_MISO_PIN; *clk = DUNEOS_SPI3_CLK_PIN;
-#  ifdef DUNEOS_SPI3_BUS_SHARED
-        *shared = true;
-#  endif
+        *cfg = (duneos_hal_spi_bus_config_t){
+            DUNEOS_SPI3_HOST, DUNEOS_SPI3_MOSI_PIN, DUNEOS_SPI3_MISO_PIN,
+            DUNEOS_SPI3_CLK_PIN,
+        };
         return true;
 #endif
     default:
@@ -270,25 +269,14 @@ static duneos_hal_spi_t *bus_ensure(int index)
     if (index < 1 || index > MAX_RAW_BUSES) return NULL;
     if (s_buses[index]) return s_buses[index];
 
-    int host, mosi, miso, clk;
-    bool shared;
-    if (!bus_params(index, &host, &mosi, &miso, &clk, &shared)) {
+    /* The SD card or the display may have brought the bus up already: this joins it. */
+    duneos_hal_spi_bus_config_t cfg;
+    if (!bus_params(index, &cfg)) {
         klog_e(TAG, "no board facts for raw SPI bus %d", index);
         return NULL;
     }
-    if (shared) {
-        s_buses[index] = duneos_hal_spi_bus_attach(host);
-    } else {
-        duneos_hal_spi_bus_config_t bus_cfg = {
-            .bus_id          = host,
-            .mosi_pin        = mosi,
-            .miso_pin        = miso,
-            .clk_pin         = clk,
-            .max_transfer_sz = SPIDEV_MAX_MESSAGE_BYTES,
-        };
-        s_buses[index] = duneos_hal_spi_bus_init(&bus_cfg);
-    }
-    if (!s_buses[index]) klog_e(TAG, "bus %d (host=%d) bring-up failed", index, host);
+    s_buses[index] = duneos_hal_spi_bus_init(&cfg);
+    if (!s_buses[index]) klog_e(TAG, "bus %d (host=%d) bring-up failed", index, cfg.bus_id);
     return s_buses[index];
 }
 

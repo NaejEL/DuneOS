@@ -1,0 +1,75 @@
+# Serial port names, directories in /tmp and /run, and the status of an app that is killed.
+# Every board, with the image and the kernel of the same build. Nothing is left behind.
+#   python3 tools/dbt.py shell script tests/board/linux-05d.yaml --usb 3-2 --log run.log
+description: No /dev/uart node, real directories in /tmp and /run, 128 + the signal.
+steps:
+  - kind: wait_prompt
+    timeout: 60
+  - kind: run
+    command: ls /dev
+    status: 0
+    expect_not:
+      - 'uart[0-9]'
+  - kind: run
+    command: echo x > /tmp/d05/f
+    status: nonzero
+  - kind: run
+    command: mkdir /tmp/d05 && mkdir /tmp/d05/in && echo hello > /tmp/d05/in/f && cat /tmp/d05/in/f
+    status: 0
+    expect:
+      - '^hello$'
+  - kind: run
+    command: mkdir /tmp/d05
+    status: 1
+    expect:
+      - '(?i)exists'
+  - kind: run
+    command: ls -l /tmp
+    status: 0
+    expect:
+      - '^d.*\bd05'
+  - kind: run
+    command: ls /tmp/d05/in
+    status: 0
+    expect:
+      - '^f\b'
+  - kind: run
+    command: mv /tmp/d05/in /tmp/d05/out && cat /tmp/d05/out/f && cd /tmp/d05/out && pwd && cd /
+    status: 0
+    expect:
+      - '^hello$'
+      - '^/tmp/d05/out$'
+  - kind: run
+    command: rm /tmp/d05
+    status: 1
+  - kind: run
+    command: rm -r /tmp/d05 && ls /tmp
+    status: 0
+    expect_not:
+      - 'd05'
+  - kind: run
+    command: ls /run
+    status: 0
+  # A command the kernel ends reports 128 + the signal; not found and not startable stay 127, 126.
+  - kind: run
+    command: sleep 30 &
+    status: 0
+  - kind: run
+    command: kill -9 $!; wait $!
+    status: 137
+  - kind: run
+    command: sleep 30 &
+    status: 0
+  - kind: run
+    command: kill $!; wait $!
+    status: 143
+  - kind: run
+    command: no-such-command
+    status: 127
+  - kind: run
+    command: cat /proc/meminfo
+    status: 0
+    expect:
+      - '^BootStackPeak'
+  - kind: klog
+    alerts: none

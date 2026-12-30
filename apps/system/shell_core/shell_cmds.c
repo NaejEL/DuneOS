@@ -52,6 +52,7 @@
 #ifdef SHELL_THIN
 #include "shell_handoff.h"
 #endif
+#include "duneos/path_norm.h"
 #include "duneos/tmpfs_store.h"
 #include "duneos/child_table.h"
 
@@ -99,6 +100,9 @@ extern int  duneos_child_stop(int pid);
 #endif
 static int s_sigint;
 
+static void ctrl_c_seen(void);
+static int  sh_interrupted(void);
+
 /* The console's line settings around a foreground command: kept before it starts,
  * given back when it was killed. Backends with no terminal define neither. */
 #ifndef SHELL_HAS_TTY
@@ -134,38 +138,11 @@ static void diag_ln(const char *s);
 
 /* ----- path resolution --------------------------------------------------- */
 
-/* Collapse `.`, `..` and `//` on an absolute path, in place. The VFS (FAT /
- * LittleFS) does not resolve `..` itself, so the shell must do it before any
- * stat()/open() — otherwise `cd ..`, `cat ../x`, globs, etc. all fail. */
-static void normalize_path(char *p, size_t cap)
-{
-    char out[CWD_MAX];
-    int  oi = 1;
-    out[0] = '/';
-    for (const char *s = p; *s; ) {
-        while (*s == '/') s++;
-        if (!*s) break;
-        const char *start = s;
-        while (*s && *s != '/') s++;
-        int len = (int)(s - start);
-        if (len == 1 && start[0] == '.') continue;
-        if (len == 2 && start[0] == '.' && start[1] == '.') {
-            while (oi > 1 && out[oi - 1] != '/') oi--;
-            if (oi > 1) oi--;                       /* drop the separating '/' */
-            continue;
-        }
-        if (oi > 1 && oi < (int)sizeof(out) - 1) out[oi++] = '/';
-        for (int i = 0; i < len && oi < (int)sizeof(out) - 1; i++) out[oi++] = start[i];
-    }
-    out[oi] = '\0';
-    sh_strlcpy(p, out, cap);
-}
-
 static void resolve_path(const char *arg, char *out, size_t out_sz)
 {
     if (arg[0] == '/') sh_strlcpy(out, arg, out_sz);
     else               snprintf(out, out_sz, "%s/%s", s_cwd, arg);
-    normalize_path(out, out_sz);
+    duneos_path_normalize(out);
 }
 
 /* `path` made absolute in place (the source and the destination must not overlap). */
@@ -204,7 +181,7 @@ static int args_io_close(void *ctx)
     return fd < 0 ? 0 : close(fd);
 }
 /* A stale file would hand the next bin the previous command's arguments
- * (`stop` read `services`' argc 1 and printed its usage). Better none. */
+ * (a command read another's argc and printed its usage). Better none. */
 static void args_io_remove(void *ctx)
 {
     (void)ctx;
@@ -645,8 +622,7 @@ static int wait_job(shell_job_t *j)
     while ((pid = job_live_pid(j)) != 0) {
         int intr = jobs_pump(pid);
         if (job_live_pid(j) && (intr || sh_poll_ctrl_c())) {
-            sh_outln("^C");
-            s_sigint = 1;
+            ctrl_c_seen();
             return -1;
         }
     }
@@ -760,11 +736,32 @@ static int try_run_bin(const char *cmd, int argc, char **argv,
     return run_app_path(cmd, path, argc, argv, sink, ctx);
 }
 
+static void ctrl_c_seen(void)
+{
+    (sh_outln)("^C");   /* the terminal's echo, not a diagnostic a `2>` takes */
+    s_sigint = 1;
+}
+
+/* Asked before the shell goes on to other work: a Ctrl-C typed while no child was waited for
+ * is seen here. The terminal is looked at first by any wait that may block, and no child has
+ * pid 0, so that one comes back at once. `sh` is itself a stopped child: it ends in the sleep.
+ * The other consoles have no look that costs nothing: see loop_stops. */
+static __attribute__((noinline)) int sh_interrupted(void)
+{
+#ifdef SHELL_TTY
+    if (!s_sigint && duneos_child_wait_err(0, NULL, NULL, NULL, NULL, NULL, 1) == -EINTR) ctrl_c_seen();
+#elif defined(SHELL_SH)
+    usleep(0);
+#endif
+    return s_sigint;
+}
+
 /* The arguments handed over and the child spawned: 0 and its pid, or the status the
  * statement ends in, the refusal already printed. */
 static __attribute__((noinline)) int child_start(const char *cmd, const char *path, int argc,
                                                  char **argv, int up, int piped, int *pid)
 {
+    if (sh_interrupted()) return DUNEOS_CHILD_EXIT_INTR;
     int refused = pass_exec_args(cmd, argc, argv);
     if (refused) return refused;
     int rc = duneos_child_spawn_piped(path, pid, up, piped);
@@ -818,7 +815,8 @@ static int run_app_wait(const char *cmd, const char *path, int argc, char **argv
     if (rc != 0) return rc;
 
     /* Bounded waits: each return drains the child's output to the sink and looks
-     * for Ctrl-C. The child's code is its own, 130 after the Ctrl-C. */
+     * for Ctrl-C. The child's code is its own, 130 after the Ctrl-C (exec_line sees to
+     * the one that had ended by then). */
     int code    = 0;
     int stopped = 0;
     duneos_shell_sink_fn es = s_emode == ERR_MERGE ? NULL : s_emode == ERR_FILE ? errfile_sink : errcons_sink;
@@ -834,23 +832,18 @@ static int run_app_wait(const char *cmd, const char *path, int argc, char **argv
             sh_outf("%.48s: wait failed (%s)", cmd, strerror(-rc));
             return 1;
         }
-        if (rc == -EINTR && !stopped) {
-            sh_outln("^C");
-            s_sigint = 1;
-            stopped = 1;
-        }
         /* An upstream stage blocks on a full stderr relay until it is drained. */
         if (s_stream)
             for (int i = 0; i < s_stream->n; i++) {
                 int up_code;
                 duneos_child_wait_err(s_stream->pids[i], &up_code, NULL, NULL, errcons_sink, NULL, 0);
             }
-        if (!stopped && !owns_tty && sh_poll_ctrl_c()) {
-            sh_outln("^C");
+        /* The kernel stopped what ran when it took the key; a stage started since did not hear it. */
+        if (!stopped && (rc == -EINTR || (!owns_tty && sh_poll_ctrl_c()))) {
+            ctrl_c_seen();
             duneos_child_stop(pid);
             if (s_stream) stream_stop_all(s_stream);
             stopped = 1;
-            s_sigint = 1;
         }
         jobs_pump(0);
     }
@@ -2337,11 +2330,11 @@ static void err_plan_end(int owned, int pm, int pfd)
     s_efd   = pfd;
 }
 
-/* A stage failed to start, or the line was refused, with upstream stages already
+/* A stage failed to start, the line was refused or a Ctrl-C ended it, with upstream stages already
  * running: they are stopped, not waited for. */
 static int stream_failed(int status, int first, int ns)
 {
-    return status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND || (status == 2 && first == ns);
+    return s_sigint || status == SHELL_EXIT_NOEXEC || status == SHELL_EXIT_NOTFOUND || (status == 2 && first == ns);
 }
 
 #ifndef SHELL_SH
@@ -2472,7 +2465,8 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
         say_not_found(argv[0]);
         return -ENOENT;
     }
-    return child_start(argv[0], path, argc, argv, up, 1, pid) ? -EIO : 0;
+    int st = child_start(argv[0], path, argc, argv, up, 1, pid);
+    return !st ? 0 : s_sigint ? -EINTR : -EIO;
 }
 #else
 /* A stage word the streaming path can start: an external command that exists. A
@@ -2511,7 +2505,8 @@ static __attribute__((noinline)) int launch_upstream(pipe_ws_t *ws, char *stage,
         say_not_found(argv[0]);
         return -ENOENT;
     }
-    return child_start(argv[0], path, argc, argv, up, !last, pid) ? -EIO : 0;
+    int st = child_start(argv[0], path, argc, argv, up, !last, pid);
+    return !st ? 0 : s_sigint ? -EINTR : -EIO;
 }
 #endif
 /* The upstream stages are done once the last one is: wait for each, stopping
@@ -2524,18 +2519,11 @@ static __attribute__((noinline)) void stream_reap(stream_ctx_t *st, int stop)
             int code = 0;
             int rc   = duneos_child_wait_err(st->pids[i], &code, NULL, NULL, errcons_sink, NULL,
                                              CHILD_POLL_MS);
-            if (SH_KTTY && rc == -EINTR) {
-                if (!stop) sh_outln("^C");
-                s_sigint = 1;
-                stop = 1;
-                continue;
-            }
-            if (rc != -ETIMEDOUT) break;
-            if (!stop && sh_poll_ctrl_c()) {
-                sh_outln("^C");
+            if (rc != -ETIMEDOUT && !(SH_KTTY && rc == -EINTR)) break;
+            if (rc == -EINTR || (!stop && sh_poll_ctrl_c())) {
+                if (!s_sigint) ctrl_c_seen();
                 stream_stop_all(st);
                 stop = 1;
-                s_sigint = 1;
             }
             jobs_pump(0);
         }
@@ -3011,7 +2999,7 @@ static void run_andor(char *seg)
         *sepp = '\0';
         if (run) run_statement(start);
         *sepp = saved;
-        if (s_sigint) break;
+        if (sep0 && sh_interrupted()) break;
         if      (sep0 == '&' && sep1 == '&') { run = (s_status == 0); p = sepp + 2; }
         else if (sep0 == '|' && sep1 == '|') { run = (s_status != 0); p = sepp + 2; }
         else break;
@@ -3245,7 +3233,18 @@ static int ctrl_run_range(stmts_t *S, int i, int end, int run)
  * goes on past it). */
 static int loop_stops(void)
 {
-    if (s_sigint) return 1;
+#if !SH_KTTY && !defined(SHELL_SH)
+    /* Commands that end within one wait never get to its look at the console, and this one may
+     * take 100 ms: once a second. */
+    static unsigned char looked;
+    struct timeval now;
+    gettimeofday(&now, NULL);
+    if ((unsigned char)now.tv_sec != looked && !s_sigint) {
+        looked = (unsigned char)now.tv_sec;
+        if (sh_poll_ctrl_c()) ctrl_c_seen();
+    }
+#endif
+    if (sh_interrupted()) return 1;
     if (s_loop_ctl == LOOP_BREAK)    { s_loop_ctl = LOOP_NONE; return 1; }
     if (s_loop_ctl == LOOP_CONTINUE) { s_loop_ctl = LOOP_NONE; return 0; }
     return s_loop_ctl != LOOP_NONE;
@@ -3327,7 +3326,6 @@ static __attribute__((noinline)) int ctrl_case(stmts_t *S, int i, int run)
     if (cword) expand_value(hdr, cword, SH_VARVAL);
     *stop = saved;
     if (!cword) { sh_outln("shell: out of memory"); s_status = 1; return end < S->n ? end + 1 : end; }
-    if (s_sigint) { free(cword); s_status = 130; return end < S->n ? end + 1 : end; }
 
     int matched = 0;
     for (i++; i < end; ) {
@@ -3416,7 +3414,9 @@ static int ctrl_exec(stmts_t *S, int i, int run)
     const char *r;
     int nl;
 
-    if (s_sigint) run = 0;
+    /* Not before the first statement of a text: a pasted line that is one builtin costs no look,
+     * which would drop what the terminal's queue has no room for. */
+    if (s_sigint || (run && i > 0 && sh_interrupted())) run = 0;
 
     if ((r = shell_kw(s, "if"))) {
         int cond = 0;
@@ -3777,9 +3777,8 @@ static int sh_main(int argc, char **argv)
 #ifndef SHELL_SH
 /* A line `sh` does not take: the interpreter in the shell where there is one, else
  * its statements one after the other. */
-static void exec_line(char *line)
+static void line_run(char *line)
 {
-    s_sigint = 0;
 #ifndef SHELL_OLD
     if (shell_needs_sh(line)) { handoff(line); return; }
 #endif
@@ -3794,9 +3793,17 @@ static void exec_line(char *line)
         if (en - st > SHELL_STMT_MAX) { sh_outln("shell: line too long"); s_status = 2; return; }
         *(char *)en = '\0';
         run_andor((char *)st);
-        if (s_sigint) break;
+        if (*rp && sh_interrupted()) break;
     }
 #endif
+}
+
+/* Whatever the Ctrl-C cut (a built-in, a `case`, the stages after the last one) ends in 130. */
+static void exec_line(char *line)
+{
+    s_sigint = 0;
+    line_run(line);
+    if (s_sigint) s_status = DUNEOS_CHILD_EXIT_INTR;
 }
 
 /* The operator pressed Enter on `line`: run it, or keep it as one more line of
