@@ -5,6 +5,7 @@
 #include "duneos/klog.h"
 #include "rtos_internal.h"
 #include "duneos/osal.h"
+#include "duneos/vfs.h"
 
 #include "esp_attr.h"
 #include "esp_bit_defs.h"
@@ -62,6 +63,13 @@ static void fault(void *arg)
  * Elsewhere the console does not depend on this kernel's tasks. */
 extern bool tud_mounted(void) __attribute__((weak));
 
+/* After `usbmode jtag`, or the crash guard, TinyUSB never starts and the PHY stays with USB-Serial/JTAG: a PC reaches the
+ * chip there without any code. */
+static bool usb_serial_jtag_owns_phy(void)
+{
+    return (REG_READ(RTC_CNTL_USB_CONF_REG) & (RTC_CNTL_SW_HW_USB_PHY_SEL | RTC_CNTL_SW_USB_PHY_SEL)) == 0u;
+}
+
 static void go_to_download(void)
 {
     REG_SET_BIT(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
@@ -103,8 +111,12 @@ static void settle(void *arg)
 {
     (void)arg;
     rtos_report_stacks();
-    if (!boot_guard_settle(&s_record, tud_mounted == NULL || tud_mounted())) {
+    if (!boot_guard_settle(&s_record, tud_mounted == NULL || tud_mounted() || usb_serial_jtag_owns_phy())) {
         klog_e("sched", "no PC has configured the USB device: this start counts as failed");
+        /* The abort runs no shutdown handler, and a card is mounted by now; the wait is bounded and allocates nothing. */
+#if DUNEOS_HAS_SD
+        duneos_vfs_sd_quiesce();
+#endif
         esp_system_abort("unreachable over USB");
     }
 }
