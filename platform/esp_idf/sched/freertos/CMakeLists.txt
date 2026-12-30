@@ -76,14 +76,18 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_CHAIN)
 if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_STAMP)      # for osal_wake.c
 endif()
-# The first C code of the chip: DuneOS's, or ESP-IDF's with external RAM, and to compare the two on a board, with
-# DUNEOS_IDF_CHIP_START in the environment of the configure.
-if(CONFIG_SPIRAM OR DEFINED ENV{DUNEOS_IDF_CHIP_START})
-    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_OWN_CHIP_START=0)
-    target_link_libraries(${COMPONENT_LIB} INTERFACE "-u rtos_start_core")
-else()
+# The first C code of the chip: ESP-IDF's cpu_start.c, or DuneOS's own (chip_start_s3.c) with DUNEOS_OWN_CHIP_START=1 in the
+# environment of the configure, which dbt gives a build directory of its own. The own start does not run on a real ESP32-S3
+# yet, and has no way to tune external RAM.
+if("$ENV{DUNEOS_OWN_CHIP_START}" STREQUAL "1")
+    if(CONFIG_SPIRAM)
+        message(FATAL_ERROR "DUNEOS_OWN_CHIP_START=1 does not combine with external RAM: ESP-IDF's start tunes it")
+    endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_OWN_CHIP_START=1)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,-e,rtos_chip_start0" "-Wl,--wrap=g_startup_time")
+else()
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_OWN_CHIP_START=0)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-u rtos_start_core")
 endif()
 # ESP-IDF forces its level 4 handler into every image, and with it the vectors that call FreeRTOS.
 function(duneos_drop_idf_level4)

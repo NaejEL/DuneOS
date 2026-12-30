@@ -122,6 +122,8 @@ ESP32-S3 only. It combines with `--conformance`. Apps, the system image and `/da
 - ESP-IDF's own code still calls FreeRTOS. An adapter (`platform/esp_idf/sched/freertos`) answers those calls and nothing
   else. `platform/esp_idf/sched/ledger.yaml` lists them by library; each build prints how many are left and refuses a new
   one. Kernel code never adds one: it uses `duneos/osal.h`.
+- The first C code of the chip is ESP-IDF's. `DUNEOS_OWN_CHIP_START=1` in the environment chooses DuneOS's own, in
+  `build-<board>.dsched-own/`; it does not run on a real ESP32-S3 yet. `dbt` prints which start the image has.
 - The build refuses an image where an interrupt that comes during a flash write can reach the flash, and prints the calls
   that lead there. The function needs `IRAM_ATTR` or a line in the adapter's `linker.lf`.
 - An interrupt handler written in C gets level 1. `esp_intr_alloc()` with level 2 or 3 only is refused, with a log line

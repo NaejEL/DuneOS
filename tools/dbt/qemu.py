@@ -983,7 +983,8 @@ def _scoped_overlay_env(fn):
 
 @_scoped_overlay_env
 def cmd_qemu(args) -> None:
-    from .kernel import CONFORMANCE_OVERLAY, CONFORMANCE_VARIANT, SCHED_OVERLAY
+    from .kernel import (CONFORMANCE_OVERLAY, CONFORMANCE_VARIANT, SCHED_OVERLAY, check_chip_start,
+                         chip_start_line, dsched_variant, own_chip_start)
     from .setup import run_bspgen
     from .toolchain import get_board_plugin
 
@@ -1021,7 +1022,9 @@ def cmd_qemu(args) -> None:
         payloads = PAYLOADS
 
     dsched = getattr(args, "sched", None) == "dsched"
-    variant = "-".join((["dsched"] if dsched else []) + ([CONFORMANCE_VARIANT] if conformance else []))
+    own_start = dsched and own_chip_start()
+    variant = dsched_variant(CONFORMANCE_VARIANT if conformance else None, own_start) if dsched else (
+        CONFORMANCE_VARIANT if conformance else "")
     overlays = [DUNEOS_ROOT / o for o, on in ((CONFORMANCE_OVERLAY, conformance), (SCHED_OVERLAY, dsched)) if on]
     build_dir = Path(getattr(args, "build_dir", None) or kernel_build_dir(board, variant or None))
     if not build_dir.is_absolute():
@@ -1078,6 +1081,9 @@ def cmd_qemu(args) -> None:
         else:
             enforce_sdkconfig(board, sdkconfig)
 
+    if dsched:
+        check_chip_start(build_dir, own_start)
+
     if not getattr(args, "no_build", False):
         print("\nBuilding kernel…")
         with _as_config_error("kernel build could not start"):
@@ -1092,6 +1098,9 @@ def cmd_qemu(args) -> None:
 
         if not conformance:
             _build_payloads(payloads, plugin, arch, cpu, board_cfg)
+
+    if dsched:
+        print(chip_start_line(build_dir, own_start))
 
     psram_mb = declared_psram_mb(board_cfg)
     if psram_mb:

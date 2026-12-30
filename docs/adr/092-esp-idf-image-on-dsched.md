@@ -17,8 +17,8 @@ The scheduler core runs alone on the ESP32-S3. The whole DuneOS image of that ch
 7. **ESP-IDF's spinlock and its nesting count per core stay**, for the kernel too: its critical sections nest with the drivers'.
 8. **A stack overflow ends the task**, app or not, through the supervisor's handler, instead of a panic.
 9. **A panic or a watchdog leaves a record** of both cores in RTC memory, which the next start writes to the log.
-10. **A kernel that does not start gives the chip back**: after three failed starts in a row it enters the ROM's download mode. A start fails when a panic or a watchdog ends it, or when no PC could configure the USB device in its first 60 seconds. The first lines count their attempts too, and give the USB connector back to the port that answers a PC without any code.
-11. **The start is a list of calls by name**, from the first C code of each core to the first task, instead of ESP-IDF's table filled by the linker. The clocks and the flash's timing are still ESP-IDF's functions, and with external RAM so is the first C code.
+10. **A kernel that does not start gives the chip back**: after three failed starts in a row it enters the ROM's download mode. A start fails when a panic or a watchdog ends it, or when no PC could configure the USB device in its first 60 seconds (a connector left to USB-Serial/JTAG counts as reachable, and the SD card is quiesced before that reset). The first lines count their attempts too, and give the USB connector back to the port that answers a PC without any code.
+11. **The start is a list of calls by name**, from the first C code of each core to the first task, instead of ESP-IDF's table filled by the linker. The clocks and the flash's timing are still ESP-IDF's functions. ESP-IDF's own first C code (`cpu_start.c`) is the default and the only one with external RAM; DuneOS's (`chip_start_s3.c`) is chosen by `DUNEOS_OWN_CHIP_START=1` in the environment, builds in its own directory (`build-<board>.dsched-own`) and does not run on a real ESP32-S3 yet. `dbt` prints which start an image has, and refuses a directory configured with the other one.
 
 ## Consequences
 
