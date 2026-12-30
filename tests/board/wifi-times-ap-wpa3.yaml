@@ -10,6 +10,7 @@
 # Only the lines "wifi-times:" are read from the kernel log: the rest of it holds the network's name. They hold no name,
 # no address and no key. "WPA3: SAE was run" is said after the peer's SAE confirm was accepted, not from what is offered.
 description: Offer a WPA3 test network, wait for five associations, read the times.
+needs: [hostapd_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

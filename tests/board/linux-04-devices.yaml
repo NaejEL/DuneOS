@@ -16,6 +16,7 @@
 # `gpioset` on a free pin needs a pin number that is free on that bench wiring, which no board-neutral
 # script can name: it stays in the human session above.
 description: Battery and backlight attributes, kmsg, ttyGS0, mount, gpioinfo and the route table behave as on Linux.
+needs: [gpioinfo]
 steps:
   - kind: wait_prompt
     timeout: 60

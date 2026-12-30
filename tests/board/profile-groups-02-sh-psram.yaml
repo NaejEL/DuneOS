@@ -1,6 +1,7 @@
 # PSRAM boards (T-Embed, Guition): sh is in the image and runs.
 #   python3 tools/dbt.py shell script tests/board/profile-groups-02-sh-psram.yaml --usb <port>
 description: sh -c runs on a board with PSRAM.
+needs: [sh]
 steps:
   - kind: wait_prompt
     timeout: 60

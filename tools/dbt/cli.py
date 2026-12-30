@@ -472,7 +472,7 @@ def cmd_system_flash(args) -> None:
             f"  Run `dbt system use {name}` first."
         )
     print(f"`dbt system flash` — profile '{name}' (board: {profile['board']})\n")
-    # build_profile reports the skipped group members itself.
+    # build_profile prints this report itself.
     if getattr(args, "no_build", False):
         profile_groups.report(profile)
 
@@ -1129,7 +1129,7 @@ def main(argv=None) -> None:
     p_sys_size = sys_sub.add_parser(
         "size",
         help="Report kernel + sysbin + SD size vs partition limits; the sysbin "
-             "is packed as LittleFS blocks and fails below its free-space margin",
+             "is packed as LittleFS blocks; fails on overflow, warns below its free-space margin",
     )
     p_sys_size.add_argument("--profile", help="Profile name (default: active)")
     p_sys_size.set_defaults(func=cmd_system_size)

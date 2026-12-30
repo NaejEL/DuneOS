@@ -8,6 +8,7 @@
 # The report is printed after the end mark of the step that caused it, so the script reads it with `jobs`.
 # `cmd &; next` is accepted by the shell, and `dbt shell` depends on it.
 description: run is gone, a bare name starts an app, a job prints [N] PID and keeps the prompt, jobs and wait, a fourth job is refused, start-stop-daemon.
+needs: [start-stop-daemon]
 steps:
   - kind: wait_prompt
     timeout: 60

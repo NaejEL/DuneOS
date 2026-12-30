@@ -57,8 +57,8 @@ def test_a_profile_without_usb_shell_in_init_is_refused(profile, board_cfg):
 
 
 def test_reboot_leaving_apps_flash_is_refused(profile, board_cfg):
-    profile["apps_flash"] = [{"group": "cli-core", "exclude": ["reboot"]}
-                             if isinstance(a, dict) and a.get("group") == "cli-core" else a
+    profile["apps_flash"] = [{"group": "base", "exclude": ["reboot"]}
+                             if isinstance(a, dict) and a.get("group") == "base" else a
                              for a in profile["apps_flash"]]
     why = system.recovery_path_error(profile, board_cfg)
     assert why and "reboot" in why

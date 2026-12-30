@@ -315,13 +315,13 @@ def test_a_group_that_overflows_the_sysbin_is_refused_whole(monkeypatch, tmp_pat
     monkeypatch.setattr(system, "parse_partition_sizes", lambda board: {"sysbin": 16 * BLOCK})
     assert system.check_profile_sysbin(prof) == 1
     out = capsys.readouterr().out
-    assert "OVERFLOW" in out and "group 'g'" in out and "2 of 2 member(s)" in out
+    assert "the image needs" in out and "group 'g'" in out and "2 of 2 member(s)" in out
     staging = tmp_path / "staging"
     flashimg._stage(staging, BOARD, prof, no_init=True)
     assert (staging / "bin" / "a.dap").is_file() and (staging / "bin" / "b.dap").is_file()
 
 
-def test_a_group_below_the_margin_names_the_shortfall_in_blocks(monkeypatch, tmp_path, capsys):
+def test_an_image_below_the_margin_warns_with_the_blocks_left(monkeypatch, tmp_path, capsys):
     make_env(monkeypatch, tmp_path, elf_size=8 * 1024)
     prof = profile()
     monkeypatch.setattr(system, "parse_partition_sizes", lambda board: {"sysbin": 4096 * BLOCK})
@@ -330,10 +330,9 @@ def test_a_group_below_the_margin_names_the_shortfall_in_blocks(monkeypatch, tmp
     used = int(re.search(r"(\d+)/4096 blocks", out).group(1))
     monkeypatch.setattr(system, "parse_partition_sizes",
                         lambda board: {"sysbin": (used + 1) * BLOCK})
-    assert system.check_profile_sysbin(prof) == 1
+    assert system.check_profile_sysbin(prof) == 0
     out = capsys.readouterr().out
     assert "1 block(s) free, below the" in out and "-block margin" in out
-    assert "group 'g'" in out
 
 
 def test_system_flash_refuses_a_group_that_does_not_fit_before_esptool(
@@ -354,26 +353,27 @@ def test_system_flash_refuses_a_group_that_does_not_fit_before_esptool(
     with pytest.raises(SystemExit) as exc:
         cli.main(["system", "flash", "--profile", "p", "--no-build"])
     assert exc.value.code
-    assert "does not fit" in str(exc.value.code) and "group:" in str(exc.value.code)
+    assert "the image needs" in str(exc.value.code) and "group:" in str(exc.value.code)
     assert "'g'" in str(exc.value.code)
 
 
 # --- AC8 ---------------------------------------------------------------------
 
 def _display_env(monkeypatch, tmp_path):
-    return make_env(monkeypatch, tmp_path, board=NO_DISPLAY_BOARD,
-                    caps={"b": {"capabilities": ["display"]}})
+    env = make_env(monkeypatch, tmp_path, board=NO_DISPLAY_BOARD,
+                   caps={"b": {"capabilities": ["display"]}})
+    write_group(env.root, "g", ["a"], when={"b": ["display"]})
+    profile_groups._MEMO.clear()
+    return env
 
 
-def test_a_group_member_the_board_cannot_run_is_skipped_with_one_line(
+def test_a_when_command_the_board_lacks_is_left_out_with_no_line(
         monkeypatch, tmp_path, capsys):
     _display_env(monkeypatch, tmp_path)
     prof = profile(board=NO_DISPLAY_BOARD)
     assert system.check_profile(prof) == 0
     out = capsys.readouterr().out
-    lines = [ln for ln in out.splitlines() if "skipped" in ln]
-    assert len(lines) == 1
-    assert "'b'" in lines[0] and "group 'g'" in lines[0] and "display" in lines[0]
+    assert "skipped" not in out and "'b'" not in out
     assert profile_groups.apps_flash(prof) == ["x", "a", "y"]
 
     staging = tmp_path / "staging"
@@ -382,7 +382,7 @@ def test_a_group_member_the_board_cannot_run_is_skipped_with_one_line(
     assert not (staging / "bin" / "b.dap").exists()
 
 
-def test_build_and_size_print_the_skip_too(monkeypatch, tmp_path, capsys):
+def test_build_prints_nothing_for_a_when_command_the_board_lacks(monkeypatch, tmp_path, capsys):
     _display_env(monkeypatch, tmp_path)
     prof = profile(board=NO_DISPLAY_BOARD)
 
@@ -392,7 +392,7 @@ def test_build_and_size_print_the_skip_too(monkeypatch, tmp_path, capsys):
 
     monkeypatch.setattr(builder, "build_single", lambda *a: Result())
     system.build_profile(prof, None, None, None, {}, None)
-    assert "member 'b' skipped" in capsys.readouterr().out
+    assert "'b'" not in capsys.readouterr().out
 
 
 def test_an_explicit_app_the_board_cannot_run_keeps_the_hard_error(
@@ -406,7 +406,7 @@ def test_an_explicit_app_the_board_cannot_run_keeps_the_hard_error(
 # --- AC9 ---------------------------------------------------------------------
 
 def missing_bins(bins: list[str], group: dict) -> list[str]:
-    covered = set(group["members"]) | set(group.get("excluded", {}))
+    covered = set(group["members"]) | set(group.get("when", {})) | set(group.get("excluded", {}))
     return sorted(b for b in bins if b not in covered)
 
 
@@ -416,22 +416,6 @@ def tracked_bins() -> list[str]:
         meta, _path = line.split("\t")
         names.append(yaml.safe_load(git("cat-file", "blob", meta.split()[1]))["name"])
     return sorted(names)
-
-
-def cli_core() -> dict:
-    return yaml.safe_load(blob("profiles/groups/cli-core.yaml"))
-
-
-def test_every_bin_is_in_cli_core_or_excluded_with_a_reason():
-    group, bins = cli_core(), tracked_bins()
-    assert bins, "no tracked bin found"
-    assert missing_bins(bins, group) == [], (
-        "bins in neither the cli-core group nor its `excluded:` list")
-    for name, reason in group["excluded"].items():
-        assert isinstance(reason, str) and reason.strip(), f"{name}: no reason"
-    assert not set(group["members"]) & set(group["excluded"])
-    assert set(group["members"]) <= set(bins), "a member that is not a bin"
-    assert set(group["excluded"]) <= set(bins), "an exclusion that is not a bin"
 
 
 def test_the_bin_check_names_a_bin_nobody_placed():
@@ -523,7 +507,7 @@ def test_the_tracked_expansion_applies_the_board_filter_and_flash_wins(tmp_path)
 def test_the_m5_default_ships_the_file_tools_through_the_group():
     from dbt.tests.profile_index import tracked_profile
     raw = yaml.safe_load(blob("profiles/m5stack-core-default/profile.yaml"))
-    assert {"group": "cli-core"} in raw["apps_flash"]
+    assert {"group": "base"} in raw["apps_flash"]
     assert {"rm", "mkdir", "wc", "cp"} <= set(tracked_profile("m5stack-core-default")["apps_flash"])
 
 

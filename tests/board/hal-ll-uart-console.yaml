@@ -9,6 +9,7 @@
 # sender is mid-block): the board must come back to a prompt with no byte of the old stream
 # in the first command's answer.
 description: stty, a long output through the console writer, a flood of input with no reader, the line still at 115200.
+needs: [stty]
 steps:
   - kind: wait_prompt
     timeout: 60

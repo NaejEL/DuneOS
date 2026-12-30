@@ -1,4 +1,4 @@
-# Every default profile takes its commands from the cli-core group: a script line that needs
+# Every default profile takes its commands from the command groups: a script line that needs
 # a `for`, a pipe, `head`, `sleep` and `ps` runs on every board. Same script on all four boards,
 # no SD access, no network.
 #   python3 tools/dbt.py system flash --profile <the board's default> --port <port>

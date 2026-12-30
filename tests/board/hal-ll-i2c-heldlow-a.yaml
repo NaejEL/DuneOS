@@ -6,6 +6,7 @@
 # Each failing read must end by itself (the step's timeout is its bound; the transfer's own is under 1 s) and
 # report i2c-tools' read failure, and the klog must hold no watchdog or stop-forced line.
 description: With SCL held low by a wire, reads fail in bounded time and the console stays alive.
+needs: [i2cget]
 steps:
   - kind: wait_prompt
     timeout: 60

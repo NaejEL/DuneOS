@@ -8,6 +8,7 @@
 # Start tests/board/wifi-times-ap-wpa2.yaml or -wpa3.yaml on the other board first, and this one when it says ENABLED.
 # Only the lines "wifi-times:" are read from the kernel log: the rest of it holds the network's name. They hold no name,
 # no address and no key. "WPA3: SAE was run" is said after the peer's SAE confirm was accepted, not from what is offered.
+needs: [wpa_cli]
 description: Join the test network five times from a cold radio and read the times.
 steps:
   - kind: wait_prompt

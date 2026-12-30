@@ -14,6 +14,7 @@
 # file must read back whole, a file past the pool continues in the heap until the reserve
 # refuses it, and every file removed gives the free back within 256 B.
 description: Largest internal block and free in idle, AP up/down, station up/down, six AP cycles, then /tmp in the chunk pool.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

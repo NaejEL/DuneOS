@@ -4,6 +4,7 @@
 # The transfers themselves are driven from the PC by `python3 tools/dbt.py system deploy --serial`
 # (AC9-AC12); this script checks the board side that needs no sender.
 description: stty and sha256sum on the serial console, rx and rb refuse a bad call, the line stays at 115200.
+needs: [rb, rx, sha256sum, stty]
 steps:
   - kind: wait_prompt
     timeout: 60

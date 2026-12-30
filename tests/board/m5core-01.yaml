@@ -11,6 +11,7 @@
 # the prompt separately when it must show no `gpio_pullup_en`, `spi_bus_add_device` or
 # `ESP_ERR_NO_MEM` line.
 description: Three boots, each with the services, the two I2C chips, the battery level, /proc/meminfo and a clean klog.
+needs: [i2cdetect]
 steps:
   - kind: wait_prompt
     timeout: 60

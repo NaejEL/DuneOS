@@ -2,6 +2,7 @@
 # (not saved), ping, wget.
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac31_peer.yaml --usb 3-4 --log net_svc_ac31_peer.log
 description: Scan for duneos-ap-test, join it, ping 192.168.4.1 and fetch the page.
+needs: [iw, ping, wget]
 steps:
   - kind: wait_prompt
     timeout: 60

@@ -1,0 +1,19 @@
+# Pins, buses, input events and screen capture. `when` is the board capabilities a command
+# needs, as in base.
+
+name: diagnostics
+description: "Pins, buses, input events and screen capture"
+
+members:
+  - gpioinfo
+  - gpioget
+  - gpioset
+
+when:
+  i2cdetect: [i2c]
+  i2cget: [i2c]
+  i2cset: [i2c]
+  i2ctransfer: [i2c]
+  i2c_watch: [i2c]
+  evtest: [input_events]
+  shot: [screen]

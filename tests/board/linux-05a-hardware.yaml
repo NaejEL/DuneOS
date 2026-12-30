@@ -5,6 +5,7 @@
 # The per-board scripts check VARIANT_ID against the profile that board runs.
 # This is the one script that types the three retired names, to prove they are gone.
 description: gpio, i2c and battery are gone (127), gpioinfo lists the chip, /etc/os-release names the profile.
+needs: [gpioinfo]
 steps:
   - kind: wait_prompt
     timeout: 60

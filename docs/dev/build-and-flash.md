@@ -225,7 +225,7 @@ python tools/dbt.py system size          # report image/partition sizes
 python tools/dbt.py system diff          # diff against what's on the device
 ```
 
-A profile can name a set of apps once as a *group* (`{ group: cli-core }`, defined in
+A profile can name a set of apps once as a *group* (`{ group: base }`, defined in
 `profiles/groups/`); every verb above sees the group's members, and an image that does not fit
 is refused with the group named, never trimmed. See
 [system images](dbt/system-images.md#app-groups).

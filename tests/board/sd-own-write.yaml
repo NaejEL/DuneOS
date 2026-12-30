@@ -5,6 +5,7 @@
 # Writes /sd/duneos-test only (a profile's syslogd and icon cache write their own files, as always). The
 # copy is read back from the card, not from a cache: after an eject and a remount, and after a reboot.
 description: Copy a large file on the card, check it after a remount and after a reboot, remove it.
+needs: [sha256sum, umount]
 steps:
   - kind: wait_prompt
     timeout: 60

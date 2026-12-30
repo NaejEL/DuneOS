@@ -12,6 +12,7 @@
 # tests/board/serial_rx_first_transfer.py (digests equal), then three cold boots with a clean klog and
 # the median of `free` at idle compared with the base image (within 128 B): see board-runs-pending.md.
 description: Ctrl-C stops cat, rb in mid-transfer (the line speed stays), sleep deep in a list and a loop, sleep with bytes arriving, ping, tail -f, a pipeline, a loop and a foreground beside a job, 20 times for cat, with status 130; what is typed ahead still runs; no forced stop in klog.
+needs: [ping, stty]
 steps:
   - kind: wait_prompt
     timeout: 60

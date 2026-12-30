@@ -7,6 +7,7 @@
 # another console is a hand check, since a script cannot type on a console that has been stopped.
 # Nothing touches /sd, /data, /dev/dsp or a pin.
 description: Ctrl-C stops ping, sleep and cat on the JTAG console with status 130, and the shell answers again after it ends.
+needs: [ping]
 steps:
   - kind: wait_prompt
     timeout: 60

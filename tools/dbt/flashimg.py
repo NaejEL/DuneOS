@@ -183,24 +183,89 @@ def group_fit_hint(profile: dict, staging_dir: Path) -> str:
     return "\n".join(lines)
 
 
-def _no_fit_message(board_name: str, profile_name: str, staged: int,
-                    capacity: int, metadata: bool = False, groups: str = "") -> str:
-    why = ("the raw bytes fit but the filesystem metadata did not"
-           if metadata else "the staged bytes exceed the partition")
-    return (
-        f"ERROR: the image does not fit the sysbin partition — {why}.\n"
-        f"  partition: {capacity} bytes ({capacity / 1024:.1f} KiB)\n"
-        f"  staged:    {staged} bytes ({staged / 1024:.1f} KiB)\n"
-        f"  profile:   {profile_name}\n"
-        f"  board:     {board_name}\n"
-        + (groups + "\n" if groups else "") +
-        f"  Drop apps from profiles/{profile_name}/profile.yaml — "
-        f"`dbt system size --profile {profile_name}` lists the biggest — or "
-        f"grow _SYSBIN_SIZE in tools/duneos-bspgen.py and re-run "
-        f"`python tools/duneos-bspgen.py boards/{board_name}/board.yaml`.\n"
-        f"  (board.yaml has no sysbin knob, and partitions.csv is generated — "
-        f"editing it by hand is reverted by the next bspgen run.)"
-    )
+_MIB = 1024 * 1024
+_NO_FIT = "ERROR: the image needs "
+_ARM_TAIL = 0x1000
+
+
+def sysbin_kb_limit(board_name: str) -> int | None:
+    """The largest `sysbin_size_kb` the generator accepts for the board (a multiple of
+    4 that leaves 1 MiB for /data), or None when the board's flash is not known."""
+    try:
+        cfg = load_board_yaml(DUNEOS_ROOT, board_name)
+        board = cfg.get("board", cfg)
+        flash = int(board["flash_size_mb"]) * _MIB
+        offset = _get_sysbin_offset(board_name)
+    except (SystemExit, KeyError, TypeError, ValueError):
+        return None
+    tail = _ARM_TAIL if board.get("cpu") == "rp2350" else 0
+    return max((flash - offset - tail - _MIB) // 1024 // 4 * 4, 0)
+
+
+def needed_kb_for(staging_dir: Path, capacity: int) -> int:
+    """KiB of LittleFS blocks the staged tree takes, metadata included: it is packed into
+    a capacity doubled until the pack succeeds, so the figure holds when `capacity` is too small."""
+    raw = _staged_bytes(staging_dir)
+    cap = max(capacity, _LFS_BLOCK_SIZE * 8)
+    while True:
+        usage = pack_usage(staging_dir, cap)
+        if usage is not None:
+            return usage[0] * _LFS_BLOCK_SIZE // 1024
+        if cap > 8 * raw + 64 * _MIB:
+            return -(-raw // 1024)
+        cap *= 2
+
+
+def sysbin_kb_for(staging_dir: Path, capacity: int, limit_kb: int) -> tuple[int | None, int | None]:
+    """(needed KiB, the smallest whole-MiB `sysbin_size_kb` above `capacity` that holds the
+    image with the margin, else `limit_kb` when the image fits there, else None)."""
+    from .system import margin_blocks
+    needed_kb = needed_kb_for(staging_dir, limit_kb * 1024)
+    if pack_usage(staging_dir, limit_kb * 1024) is None:
+        return needed_kb, None
+    mib = max(-(-needed_kb // 1024), capacity // _MIB + 1)
+    while mib * 1024 <= limit_kb:
+        usage = pack_usage(staging_dir, mib * _MIB)
+        if usage is not None and usage[1] - usage[0] >= margin_blocks(usage[1]):
+            return needed_kb, mib * 1024
+        mib += 1
+    if limit_kb * 1024 > capacity and pack_usage(staging_dir, limit_kb * 1024) is not None:
+        return needed_kb, limit_kb
+    return needed_kb, None
+
+
+def no_fit_message(board_name: str, profile_name: str, staging_dir: Path, capacity: int,
+                   groups: str = "") -> str:
+    """Why the staged tree does not fit the sysbin partition, and the one change that fixes it."""
+    cfg = load_board_yaml(DUNEOS_ROOT, board_name) if (
+        DUNEOS_ROOT / "boards" / board_name / "board.yaml").is_file() else {}
+    declared = cfg.get("board", cfg).get("sysbin_size_kb")
+    limit = sysbin_kb_limit(board_name)
+    want_kb = None
+    if limit:
+        needed_kb, want_kb = sysbin_kb_for(staging_dir, capacity, limit)
+    else:
+        needed_kb = needed_kb_for(staging_dir, capacity)
+    yaml_path = f"boards/{board_name}/board.yaml"
+    lines = [f"ERROR: the image needs {needed_kb} KiB, the sysbin partition of {board_name} "
+             f"has {capacity // 1024} KiB"]
+    if limit is not None:
+        lines.append(f"flash left: {max(limit - capacity // 1024, 0)} KiB (1 MiB stays for /data)")
+    save = "flash the kernel, then the system image; /data is lost, save it first"
+    if isinstance(declared, int) and declared * 1024 > capacity:
+        lines.append(f"{yaml_path} declares `sysbin_size_kb: {declared}` but partitions.csv "
+                     f"is older: run `python3 tools/duneos-bspgen.py {yaml_path}`, {save}")
+    elif want_kb is not None:
+        lines.append(f"set `sysbin_size_kb: {want_kb}` in {yaml_path}, {save}")
+    elif limit is None:
+        lines.append(f"raise `sysbin_size_kb` in {yaml_path}, {save}")
+    else:
+        lines.append(f"no `sysbin_size_kb` the generator accepts is enough: drop apps from "
+                     f"profiles/{profile_name}/profile.yaml (`dbt system size --profile "
+                     f"{profile_name}` lists the biggest)")
+    if groups:
+        lines.append(groups)
+    return "\n".join(lines)
 
 
 _XT_PROP_SECTIONS = frozenset({".xt.prop", ".rela.xt.prop"})
@@ -364,9 +429,7 @@ def _create_image(staging_dir: Path, out_path: Path, capacity: int,
     except LittleFSError as exc:
         if exc.code != LittleFSError.Error.LFS_ERR_NOSPC:
             raise
-        sys.exit(_no_fit_message(board_name, profile_name,
-                                 _staged_bytes(staging_dir), capacity,
-                                 metadata=True))
+        sys.exit(no_fit_message(board_name, profile_name, staging_dir, capacity))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(bytes(lfs.context.buffer))
@@ -883,8 +946,8 @@ def cmd_flashimg(args) -> None:
 
     staged = _staged_bytes(staging_dir)
     if staged > capacity:
-        sys.exit(_no_fit_message(board_name, profile["name"], staged, capacity,
-                                 groups=group_fit_hint(profile, staging_dir)))
+        sys.exit(no_fit_message(board_name, profile["name"], staging_dir, capacity,
+                                groups=group_fit_hint(profile, staging_dir)))
 
     out_path = out_dir / "sysbin.bin"
     print(f"Creating LittleFS image → {out_path}")
@@ -892,7 +955,7 @@ def cmd_flashimg(args) -> None:
         _create_image(staging_dir, out_path, capacity, board_name, profile["name"])
     except SystemExit as exc:
         hint = group_fit_hint(profile, staging_dir)
-        if hint and isinstance(exc.code, str) and "does not fit" in exc.code:
+        if hint and isinstance(exc.code, str) and exc.code.startswith(_NO_FIT):
             raise SystemExit(exc.code + "\n" + hint) from None
         raise
     size_kb = out_path.stat().st_size // 1024

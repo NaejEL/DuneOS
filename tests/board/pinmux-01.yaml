@@ -9,6 +9,7 @@
 # `test_pinmux cycle 50` and the `cycle:` line must differ by at most 256 B, and the first
 # `MemFreeBytes` after the reboot is recorded against the merge base's.
 description: The Grove port as /dev/ttyS1 or /dev/i2c-0, one at a time, with the observer and the leak check.
+needs: [i2cdetect]
 steps:
   - kind: reboot
     timeout: 120

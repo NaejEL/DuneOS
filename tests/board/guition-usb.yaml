@@ -5,6 +5,7 @@
 # Needs the sysbin of `guition-jc4880p443c-default` and a card in the slot. It never plays a sound
 # and never touches the high-speed connector.
 description: The shell on the one connector, the card used by the board, /dev/ttyS1 free of the USB pad, and a clean klog over three reboots.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

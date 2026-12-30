@@ -6,6 +6,7 @@
 # one that starts would hold the shell until the step's timeout. The `ps` step shows which of the two
 # happened, `kill` ends it in the second case, and the klog the run saves holds the driver's channel line.
 description: Join the open peer, start ap_smoke beside the station in the background, see in ps whether it stayed up, end it, leave.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

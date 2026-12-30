@@ -7,6 +7,7 @@
 #   awk '/^wifi-/{p=$1} /^[0-9]+\r?$/{print p,$1+0}' adc-ll.log | sort -k1,1 -k2,2n |
 #     awk '{v[$1,++n[$1]]=$2} END{for(p in n) print p,n[p],v[p,int((n[p]+1)/2)]}'
 description: The analogue inputs under /sys/bus/iio, then 200 readings of the ADC battery with WiFi off and associated.
+needs: [wpa_cli]
 steps:
   - kind: wait_prompt
     timeout: 60

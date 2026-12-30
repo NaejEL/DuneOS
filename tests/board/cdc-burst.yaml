@@ -23,6 +23,7 @@
 # branch's build there first (`cd apps/user/test_netmem && python3 ../../../tools/dbt.py build` then
 # `python3 ../../../tools/dbt.py deploy <sd target>`) and check the file's date on the card.
 description: Print 2.5 KiB in one command while the WiFi driver logs, 12 times; no line or marker is lost.
+needs: [iw]
 steps:
   - kind: wait_prompt
     timeout: 60

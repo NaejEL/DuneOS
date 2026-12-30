@@ -3,6 +3,7 @@
 # `ifconfig wlan0` printed on the T-Embed.
 #   python3 tools/dbt.py shell script tests/board/net_svc_ac30_client.yaml --usb 3-2 --log net_svc_ac30_client.log
 description: wget the T-Embed's web_hello page, clean klog.
+needs: [wget]
 steps:
   - kind: wait_prompt
     timeout: 60

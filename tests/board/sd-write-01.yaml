@@ -9,6 +9,7 @@
 # runs again and its first pass may hold a handle, so the script stops it once more before the final
 # `umount`, which succeeds only when nothing is open on the card. Where syslogd is not running, `service syslogd stop` only says so and the script goes on.
 description: Write a file on the SD card, read it back through a remount and a reboot, remove it.
+needs: [umount]
 steps:
   - kind: wait_prompt
     timeout: 60

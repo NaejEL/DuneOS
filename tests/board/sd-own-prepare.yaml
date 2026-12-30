@@ -5,6 +5,7 @@
 # The size of big.bin and the times of `cp big.bin n/big.bin` and `cat big.bin > /dev/null`, less that of
 # an empty command, give the write and read speeds of this kernel; sd-own-write.yaml has the same two.
 description: Write a file of about 1.5 MB and its checksum in /sd/duneos-test.
+needs: [sha256sum]
 steps:
   - kind: wait_prompt
     timeout: 60

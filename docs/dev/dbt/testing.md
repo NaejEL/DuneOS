@@ -140,6 +140,7 @@ clock: no serial port, no `pyserial` import.
 
 ```yaml
 description: free text
+needs: [ping, sha256sum]   # optional: commands the board must have, outside the `base` group
 steps:
   - kind: wait_prompt
     timeout: 60            # seconds, default 60
@@ -184,6 +185,12 @@ exits 0 only when every step passed, continues after a failure unless
 `--fail-fast`, and exits 125 when the port is lost or does not come back after a
 `reboot` step. `tests/board/smoke.yaml` uses only commands every profile's shell
 has.
+
+`needs:` lists every command a step uses that is not in the `members:` of the `base` group, as a
+list of names with no space or `/`. Before step 1 the script looks for each one in `/bin`,
+`/sd/bin` and `/sd/apps` with shell built-ins only; if one is missing it prints the script and the
+missing names, runs no step and exits 125. A test fails when a step uses such a command and the
+script does not list it; a step with `127`, or with `status: any` and no `expect` or `expect_not`, is not counted.
 
 ## Fuzzing (`fuzz-elf`)
 

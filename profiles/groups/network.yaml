@@ -1,0 +1,18 @@
+# Links, WiFi and downloads, for a board that has a network. A profile of a board with none
+# does not name this group. `when` is the board capabilities a command needs, as in base.
+
+name: network
+description: "Links, WiFi and downloads; only for a board with a network"
+
+members:
+  - ifconfig
+  - route
+  - ifup
+  - ifdown
+  - wget
+  - hostapd_cli
+
+when:
+  ping: [net]
+  iw: [wifi]
+  wpa_cli: [wifi]
