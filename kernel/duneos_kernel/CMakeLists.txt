@@ -90,7 +90,7 @@ endif()
 set(_osal_backend "esp_idf")
 if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
     set(_osal_backend "esp_idf_dsched")
-    list(REMOVE_ITEM DUNEOS_KERNEL_SRCS "src/osal_freertos.c" "src/osal_freertos_esp.c")
+    list(FILTER DUNEOS_KERNEL_SRCS EXCLUDE REGEX "^src/osal_freertos(_esp)?\\.c$")
 endif()
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     # MAIN-FIX-02: the pure CDC TX policy (host-testable), beside drv_usb_cdc.c.

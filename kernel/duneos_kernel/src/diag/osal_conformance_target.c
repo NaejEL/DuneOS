@@ -18,11 +18,10 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#include "esp_intr_alloc.h"
 #include "esp_timer.h"
-#include "soc/interrupts.h"
 
 #include "duneos/diag_flash.h"
+#include "duneos/diag_irq.h"
 #include "duneos/driver_init.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
@@ -30,8 +29,7 @@
 #include "osal_conformance.h"
 
 #ifdef CONFIG_DUNEOS_NET
-#include "duneos/hal_lwip.h"
-#include "lwip/tcpip.h"
+#include "duneos/diag_lwip.h"
 #endif
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
 /* TinyUSB's own header names its types as the OSAL does. */
@@ -312,7 +310,7 @@ static bool errno_is_per_task(void)
                                      .priority = RUNNER_PRIORITY, .core_id = OSAL_NUM_CORES - 1 };
     ok = osal_task_create(&cfg, NULL) == 0 && osal_sem_take(done, 1000) == 0;
 #ifdef CONFIG_DUNEOS_NET
-    ok = hal_lwip_start() == 0 && tcpip_callback(errno_look, &p[2]) == ERR_OK && osal_sem_take(done, 1000) == 0 && ok;
+    ok = duneos_diag_on_lwip(errno_look, &p[2]) == 0 && osal_sem_take(done, 1000) == 0 && ok;
 #endif
 #ifdef CONFIG_DUNEOS_DRV_USB_CDC
     usbd_defer_func(errno_look, &p[3], false);
@@ -343,9 +341,7 @@ static bool errno_is_per_task(void)
 static bool refusals_hold(void)
 {
 #ifdef OSAL_BACKEND_DSCHED_ESP_IDF
-    intr_handle_t h = NULL;
-    const bool level = esp_intr_alloc(ETS_FROM_CPU_INTR3_SOURCE, ESP_INTR_FLAG_LEVEL3, errno_look, NULL, &h) ==
-                       ESP_ERR_NOT_SUPPORTED && h == NULL;
+    const bool level = duneos_diag_irq_level3_refused();
     uint32_t ps;
     __asm__ volatile("rsil %0, 4" : "=a"(ps));
     const BaseType_t r = xTaskNotifyFromISR(xTaskGetCurrentTaskHandle(), 1, eSetBits, NULL);

@@ -8,7 +8,6 @@
 #include "boot_guard.h"
 
 #include "esp_heap_caps_init.h"
-#include "esp_intr_alloc.h"
 #include "esp_private/brownout.h"
 #include "esp_private/cache_utils.h"
 #include "esp_private/esp_flash_internal.h"
@@ -24,6 +23,7 @@
 #include "hal/crosscore_int_ll.h"
 #include "hal/rtc_cntl_ll.h"
 #include "hal/wdt_hal.h"
+#include "ll_intr.h"
 #include "soc/interrupts.h"
 #include "soc/rtc.h"
 #include "soc/rtc_cntl_reg.h"
@@ -105,8 +105,8 @@ static void IRAM_ATTR ipi_irq(void *arg)
 static void core_interrupts(void)
 {
     esp_int_wdt_cpu_init();
-    ESP_ERROR_CHECK(esp_intr_alloc(ETS_FROM_CPU_INTR0_SOURCE + xPortGetCoreID(), ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
-                                   ipi_irq, NULL, NULL));
+    ESP_ERROR_CHECK(ll_intr_alloc(ETS_FROM_CPU_INTR0_SOURCE + xPortGetCoreID(), ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
+                                  ipi_irq, NULL, NULL));
 }
 
 static void main_task(void *arg)

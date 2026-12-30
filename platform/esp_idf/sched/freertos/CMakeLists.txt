@@ -58,6 +58,7 @@ idf_component_register(
         "${SCHED}"
         "${LX7}"
         "${S3}"
+        "${ROOT}/arch/xtensa_esp32s3/hal"
         "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos"
         "$ENV{IDF_PATH}/components/esp_system/port/include"
         "$ENV{IDF_PATH}/components/esp_system/port/include/private"

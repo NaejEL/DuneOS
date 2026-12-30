@@ -14,10 +14,10 @@
 
 #include "esp_cpu.h"
 #include "freertos/freertos_debug.h"
-#include "esp_intr_alloc.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
+#include "ll_intr.h"
 #include "hal/crosscore_int_ll.h"
 #include "soc/extmem_reg.h"
 #include "soc/interrupts.h"
@@ -80,8 +80,8 @@ void rtos_vectors_start(void)
 static void start_this_core(void)
 {
     const unsigned c = xPortGetCoreID();
-    ESP_ERROR_CHECK(esp_intr_alloc(ETS_SYSTIMER_TARGET0_INTR_SOURCE + c, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
-                                   (intr_handler_t)dsched_esp32s3_timer_irq, NULL, NULL));
+    ESP_ERROR_CHECK(ll_intr_alloc(ETS_SYSTIMER_TARGET0_INTR_SOURCE + c, ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
+                                  (intr_handler_t)dsched_esp32s3_timer_irq, NULL, NULL));
     dsched_esp32s3_alarm_start();
     port_xSchedulerRunning[c] = 1;
     xthal_window_spill();

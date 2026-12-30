@@ -124,7 +124,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32/hal/hal_eth.c` | api, inc, isa | HAL | port | the RMII MAC and its DMA on `hal/emac_ll.h`; the PHY (`duneos/eth_phy.h`) and the rings (`ll_emac_ring.h`) are portable; P4 EMAC clock and pads differ |
 | `arch/xtensa_esp32/hal/hal_exec_ram.c` | inc | HAL | port | reserves the plain ESP32's IRAM-only range from the heap for the loader's exec pool; a target with no instruction-only RAM returns -ENOTSUP |
 | `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c` |
-| `arch/xtensa_esp32s3/hal/diag_irq.c` | api, inc | HAL | keep | an interrupt raised by software, for the timing part of the conformance build; ESP32-S3 only |
+| `arch/xtensa_esp32s3/hal/diag_irq.c` | api, cfg, inc, isa | HAL | keep | an interrupt raised by software, for the timing part of the conformance build; ESP32-S3 only |
 | `arch/xtensa_esp32s3/hal/hal_adc.c` | api, cfg, inc, isa | HAL | port | the one-shot read on `hal/adc_ll.h`, any unit and channel, for the ESP32 and the ESP32-S3; ADC unit and channel map differ; keep unit ids 1-based |
 | `arch/xtensa_esp32s3/hal/hal_adc_idf.c` | api, inc | HAL | port | the driver-based backend: `DUNEOS_HAL_ADC_BACKEND=idf` for the comparison, and the RISC-V chips |
 | `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | the rotary encoder on `hal/pcnt_ll.h`; the ESP32-S3 only, the pulse counter of the P4 has the same LL names |

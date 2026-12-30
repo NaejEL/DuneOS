@@ -1,10 +1,12 @@
 /*
- * diag_irq.c — an interrupt that software raises on this core, for the timing part of the conformance build
- * (src/diag/osal_timing.c). ESP32-S3 only: the fourth inter-core interrupt, which nothing else uses.
+ * diag_irq.c — an interrupt that software raises on this core, for the conformance build (src/diag/osal_timing.c). On
+ * the ESP32-S3 it is the fourth inter-core interrupt, which nothing else uses; the other chips have none here.
  */
 #include "duneos/diag_irq.h"
 
 #include "ll_idf.h"
+
+#if CONFIG_IDF_TARGET_ESP32S3
 
 #include "soc/interrupts.h"
 #include "soc/system_reg.h"
@@ -33,3 +35,25 @@ void duneos_diag_irq_stop(void)
 {
     (void)ll_intr_free(s_line);
 }
+
+bool duneos_diag_irq_level3_refused(void)
+{
+    intr_handle_t h = NULL;
+    return ll_intr_alloc(ETS_FROM_CPU_INTR3_SOURCE, ESP_INTR_FLAG_LEVEL3, on_irq, NULL, &h) == ESP_ERR_NOT_SUPPORTED &&
+           h == NULL;
+}
+
+#else
+
+bool duneos_diag_irq_start(void (*fn)(void *), void *arg)
+{
+    (void)fn;
+    (void)arg;
+    return false;
+}
+
+void duneos_diag_irq_raise(void) {}
+void duneos_diag_irq_stop(void) {}
+bool duneos_diag_irq_level3_refused(void) { return false; }
+
+#endif
