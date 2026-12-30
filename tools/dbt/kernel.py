@@ -85,7 +85,7 @@ CONFORMANCE_OVERLAY = "kconfig/sdkconfig.osal-conformance"
 SCHED_ENV = "DUNEOS_SCHED"
 SCHED_OVERLAY = "kconfig/sdkconfig.dsched"
 SCHED_CPUS = ("esp32s3",)
-# On that scheduler the first C code of the chip is ESP-IDF's, unless this variable says 1 in the environment: DuneOS's own
+# On that scheduler the first C code of the chip is the SDK's, unless this variable says 1 in the environment: DuneOS's own
 # start, which does not run on a real ESP32-S3 yet. Each start has its own build directory.
 OWN_CHIP_START_ENV = "DUNEOS_OWN_CHIP_START"
 _CHIP_START_DEFINE = re.compile(r"-DDUNEOS_OWN_CHIP_START=([01])\b")
@@ -109,7 +109,7 @@ def configured_chip_start(build_dir: Path) -> bool | None:
 
 
 def _start_name(own: bool) -> str:
-    return "DuneOS's own (chip_start_s3.c)" if own else "ESP-IDF's cpu_start.c"
+    return "DuneOS's own (chip_start_s3.c)" if own else "the SDK's cpu_start.c"
 
 
 def check_chip_start(build_dir: Path, own: bool) -> None:

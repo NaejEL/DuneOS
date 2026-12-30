@@ -81,7 +81,7 @@ endif()
 # yet, and has no way to tune external RAM.
 if("$ENV{DUNEOS_OWN_CHIP_START}" STREQUAL "1")
     if(CONFIG_SPIRAM)
-        message(FATAL_ERROR "DUNEOS_OWN_CHIP_START=1 does not combine with external RAM: ESP-IDF's start tunes it")
+        message(FATAL_ERROR "DUNEOS_OWN_CHIP_START=1 does not combine with external RAM: the SDK's start tunes it")
     endif()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE DUNEOS_OWN_CHIP_START=1)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,-e,rtos_chip_start0" "-Wl,--wrap=g_startup_time")
