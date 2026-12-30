@@ -8,12 +8,10 @@
 #include "esp_cpu.h"
 #include "esp_rom_sys.h"
 
+#include "duneos/diag_flash.h"
 #include "duneos/diag_irq.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
-
-/* esp_flash.h, whose component the kernel does not require. 0 is a success. */
-int esp_flash_read(void *chip, void *buffer, uint32_t address, uint32_t length);
 
 #define ROUNDS   2000u
 #define FLASH_ROUNDS 300u
@@ -129,21 +127,21 @@ static void irq_to_task(bench_t *b, int core)
         result(what, sum, ROUNDS, worst);                               \
     } while (0)
 
-/* The kernel's part of a flash operation: the other core stopped, the caches off and back. The read itself is four
+/* The kernel's part of a flash operation: the other core stopped, the caches off and back. The command itself is four
  * bytes. */
-static void flash_reads(void)
+static void flash_commands(void)
 {
-    uint32_t sum = 0, worst = 0, word;
+    uint32_t sum = 0, worst = 0;
     for (unsigned i = 0; i < FLASH_ROUNDS; i++) {
         const uint32_t t0 = esp_cpu_get_cycle_count();
-        if (esp_flash_read(NULL, &word, 0x1000, sizeof word) != 0) {
+        if (duneos_diag_flash_id() != 0) {
             return;
         }
         const uint32_t t = esp_cpu_get_cycle_count() - t0;
         sum += t;
         worst = t > worst ? t : worst;
     }
-    result("flash read of 4 bytes", sum, FLASH_ROUNDS, worst);
+    result("flash command of 4 bytes", sum, FLASH_ROUNDS, worst);
 }
 
 static void bench(void *arg)
@@ -162,7 +160,7 @@ static void bench(void *arg)
     round_trip(&b, "round trip between the cores", 0);
 #endif
     irq_to_task(&b, LAST);
-    flash_reads();
+    flash_commands();
     osal_queue_destroy(queue);
     osal_mutex_destroy(mutex);
     osal_sem_destroy(b.ping);

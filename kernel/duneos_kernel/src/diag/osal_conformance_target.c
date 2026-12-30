@@ -22,6 +22,7 @@
 #include "esp_timer.h"
 #include "soc/interrupts.h"
 
+#include "duneos/diag_flash.h"
 #include "duneos/driver_init.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
@@ -359,21 +360,17 @@ static bool refusals_hold(void)
 }
 
 /* A task is deleted from the other core while it stops both for the flash, over and over: the delete returns, and the
- * flash is not left locked. The reads go to the chip itself, not through the cache, and change nothing. */
+ * flash is not left locked. */
 #define FLASH_KILLS 60
 
 #ifdef OSAL_BACKEND_DSCHED_ESP_IDF
-/* esp_flash.h, whose component the kernel does not require. */
-esp_err_t esp_flash_read(void *chip, void *buffer, uint32_t address, uint32_t length);
-
 static volatile unsigned s_flash_reads;
 
 static void flash_reader(void *arg)
 {
     (void)arg;
-    uint32_t word[16];
     for (;;) {
-        if (esp_flash_read(NULL, word, 0x1000, sizeof word) == ESP_OK) {
+        if (duneos_diag_flash_id() == 0) {
             s_flash_reads++;
         }
     }
@@ -396,8 +393,7 @@ static bool flash_survives_kills(void)
         const bool reads = s_flash_reads != before;
         osal_delay_ms(i % 3u);
         osal_task_delete(h);
-        uint32_t word = 0;
-        stuck += esp_flash_read(NULL, &word, 0x1000, sizeof word) != ESP_OK || !reads;
+        stuck += duneos_diag_flash_id() != 0 || !reads;
     }
     klog_i(TAG, "OSAL-CONFORMANCE-FLASH-KILLS reads=%u stuck=%u %s", s_flash_reads, stuck, stuck == 0u ? "PASS" : "FAIL");
     printf("OSAL-CONFORMANCE-FLASH-KILLS reads=%u stuck=%u %s\n", s_flash_reads, stuck, stuck == 0u ? "PASS" : "FAIL");

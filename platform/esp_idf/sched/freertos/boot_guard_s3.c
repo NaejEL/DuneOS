@@ -8,8 +8,8 @@
 
 #include "esp_attr.h"
 #include "esp_bit_defs.h"
-#include "esp_flash.h"
 #include "esp_log.h"
+#include "esp_private/cache_utils.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
 #include "soc/rtc_cntl_reg.h"
@@ -23,12 +23,17 @@ static osal_static_timer_t s_timer, s_report_timer;
 static osal_static_timer_t s_fault_timer;
 
 #if DUNEOS_SCHED_TRIAL_FAULT == 3
+static void IRAM_ATTR __attribute__((noinline)) flash_alone(void)
+{
+    spi_flash_disable_interrupts_caches_and_other_cpu();
+    spi_flash_enable_interrupts_caches_and_other_cpu();
+}
+
 static void flash_reader(void *arg)
 {
     (void)arg;
     for (;;) {
-        uint32_t word;
-        esp_flash_read(NULL, &word, 0x1000, sizeof word);
+        flash_alone();
         osal_delay_ms(5);
     }
 }
