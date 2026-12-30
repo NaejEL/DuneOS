@@ -47,7 +47,7 @@ static IRAM_ATTR void hit(unsigned point, uint32_t cycles)
     }
 }
 
-#ifdef DUNEOS_OSAL_WAKE_DSCHED
+#ifdef OSAL_BACKEND_DSCHED
 
 void __real_dsched_port_ipi(unsigned core);
 void IRAM_ATTR __wrap_dsched_port_ipi(unsigned core)

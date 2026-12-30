@@ -195,18 +195,6 @@ idf_component_register(
 # error a mount returns, which is what the old component's ESP_LOG lines gave.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE LFS_NO_DEBUG LFS_NO_WARN LFS_NO_ERROR)
 
-if(_wake)
-    if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
-        set_property(SOURCE src/diag/osal_wake.c APPEND PROPERTY COMPILE_DEFINITIONS DUNEOS_OSAL_WAKE_DSCHED)
-        set(_points dsched_port_ipi dsched_on_ipi dsched_switch)
-    else()
-        set(_points esp_crosscore_int_send_yield _frxt_setup_switch _frxt_int_enter vTaskSwitchContext)
-    endif()
-    foreach(_sym ${_points})
-        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
-    endforeach()
-endif()
-
 # SD lost-write probe, never a shipped image: DUNEOS_SD_PROBE=1 in the environment of the configure
 # makes the first CMD25 after boot fail before it reaches the card (tests/board/sd-lost-write.yaml).
 # Re-read on every configure and recorded in the cache, as DUNEOS_WIFI_BLOB_TRACE is; `dbt release`
@@ -268,6 +256,18 @@ foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
 endforeach()
 unset(_sym)
+
+# The points of src/diag/osal_wake.c.
+if(_wake)
+    if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+        set(_points dsched_port_ipi dsched_on_ipi dsched_switch)
+    else()
+        set(_points esp_crosscore_int_send_yield _frxt_setup_switch _frxt_int_enter vTaskSwitchContext)
+    endif()
+    foreach(_sym ${_points})
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+endif()
 
 # Link-time substitutions an arch module asks for (arch/*/arch.cmake appends to
 # DUNEOS_ARCH_LINK_WRAPS), each defined as __wrap_<name> by that arch's sources.
