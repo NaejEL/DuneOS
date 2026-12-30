@@ -66,6 +66,11 @@ idf_component_register(
 )
 idf_component_set_property(freertos ORIG_INCLUDE_PATH "${IDF_RTOS}/FreeRTOS-Kernel/include/freertos/")
 
+# Of the two owners of the interrupt lines only ll_intr.c keeps every handler at the level the scheduler masks.
+if("$ENV{DUNEOS_HAL_CHIP_BACKEND}" STREQUAL "idf")
+    message(FATAL_ERROR "DUNEOS_HAL_CHIP_BACKEND=idf does not combine with --sched dsched")
+endif()
+
 target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_CHAIN)
 if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE DSCHED_XTENSA_STAMP)      # for osal_wake.c
@@ -102,25 +107,16 @@ endif()
 # For size, whatever the project's setting: most of it sits in internal RAM.
 target_compile_options(${COMPONENT_LIB} PRIVATE "-Os")
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-u app_main")
-foreach(_sym esp_intr_alloc esp_intr_alloc_bind esp_intr_alloc_intrstatus esp_intr_alloc_intrstatus_bind
-             esp_intr_alloc_info
-             esp_panic_handler panic_print_registers panic_soc_fill_info _invalid_pc_placeholder
+foreach(_sym esp_panic_handler panic_print_registers panic_soc_fill_info _invalid_pc_placeholder
              esp_ipc_isr_stall_other_cpu esp_ipc_isr_stall_other_cpu_safe esp_ipc_isr_release_other_cpu
              esp_ipc_isr_stall_pause esp_ipc_isr_stall_resume esp_ipc_isr_stall_abort
              esp_register_freertos_tick_hook esp_register_freertos_tick_hook_for_cpu
              esp_task_wdt_print_triggered_tasks esp_register_shutdown_handler esp_restart
              esp_apb_backup_dma_lock_init
-             __atomic_load_8 __atomic_fetch_or_8 __atomic_fetch_and_8
              spi_flash_init_lock spi_flash_disable_interrupts_caches_and_other_cpu
              spi_flash_enable_interrupts_caches_and_other_cpu
              # The last one has no caller left; wrapped, it does not bring ESP-IDF's tasks back in.
              esp_ipc_call_blocking esp_ipc_call esp_ipc_call_nonblocking
-             esp_libc_locks_init usleep _lock_init _lock_init_recursive _lock_close _lock_close_recursive
-             _lock_acquire _lock_acquire_recursive _lock_try_acquire _lock_try_acquire_recursive
-             _lock_release _lock_release_recursive
-             __retarget_lock_init __retarget_lock_init_recursive __retarget_lock_close
-             __retarget_lock_close_recursive __retarget_lock_acquire __retarget_lock_acquire_recursive
-             __retarget_lock_try_acquire __retarget_lock_try_acquire_recursive __retarget_lock_release
-             __retarget_lock_release_recursive)
+             usleep)
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
 endforeach()

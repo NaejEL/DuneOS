@@ -140,6 +140,12 @@ if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
     list(APPEND EXTRA_COMPONENT_DIRS "${DUNEOS_ROOT}/platform/esp_idf/sched")
 endif()
 
+# The scheduler's half of duneos/osal.h, for the components beside the kernel that include it.
+set(DUNEOS_OSAL_BACKEND_DIR "${DUNEOS_ROOT}/kernel/duneos_kernel/include/duneos/backend/esp_idf")
+if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+    string(APPEND DUNEOS_OSAL_BACKEND_DIR "_dsched")
+endif()
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # NET-RAM-03: ESP-IDF's lwipopts.h sets MEMP_MEM_MALLOC and MEM_LIBC_MALLOC, which turn lwIP's

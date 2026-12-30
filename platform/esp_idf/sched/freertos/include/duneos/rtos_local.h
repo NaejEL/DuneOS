@@ -13,6 +13,7 @@
 
 typedef struct {
     void         *keys, *thread;          /* kernel/duneos_posix/src/pthread.c */
+    uint8_t       place_prio, place_core; /* osal_thread_place_next(): 0 for the default; the core + 1, 0 for any */
 #ifndef ESP_PLATFORM
     void         *tls;                    /* FreeRTOS's thread-local pointer 0, for the PC tests only */
 #endif

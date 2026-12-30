@@ -36,9 +36,9 @@
 /* Without a header for other components. */
 void esp_libc_init(void);
 void esp_libc_time_init(void);
-void esp_libc_init_global_stdio(const char *console);
-esp_err_t esp_vfs_null_register(void);
-esp_err_t esp_stdio_register(void);
+void esp_libc_init_global_stdio(void);
+void duneos_log_start(void);
+void duneos_log_clock_start(void);
 void esp_apb_backup_dma_lock_init(void);
 int32_t psa_crypto_init(void) __attribute__((weak));      /* where the radio is */
 
@@ -140,17 +140,17 @@ void rtos_start_core(void)
     boot_guard_first_lines();
     rtos_vectors_start();
 #endif
+    duneos_log_start();
     heap_caps_init();
     ESP_ERROR_CHECK(esp_timer_early_init());
+    duneos_log_clock_start();
     esp_libc_init();
 #if CONFIG_SPIRAM
     psram_start();
 #endif
     esp_brownout_init();
     esp_libc_time_init();
-    ESP_ERROR_CHECK(esp_vfs_null_register());
-    ESP_ERROR_CHECK(esp_stdio_register());
-    esp_libc_init_global_stdio("/dev/console");
+    esp_libc_init_global_stdio();
     flash_start();
     extern void __libc_init_array(void);
     __libc_init_array();         /* reads the reset cause, for the next line */

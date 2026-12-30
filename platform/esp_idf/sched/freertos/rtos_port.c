@@ -148,7 +148,7 @@ uintptr_t dsched_xtensa_tls(uintptr_t top, uint32_t *threadptr)
 typedef struct { void (*fn)(void *); void *arg; } line_t;
 extern line_t _xt_interrupt_table[];
 
-/* The table ESP-IDF's allocator fills. */
+/* The table ll_intr.c fills. */
 void IRAM_ATTR dsched_xtensa_line(unsigned line)
 {
     const unsigned c = xPortGetCoreID();
@@ -175,57 +175,6 @@ void IRAM_ATTR dsched_port_ipi(unsigned core)
 #endif
     __asm__ volatile("memw");
     crosscore_int_ll_trigger_interrupt(core);
-}
-
-/* Handlers of levels 2 and 3 would cut into the scheduler's own, so every handler written in C gets level 1. */
-static bool level_one(int source, int *flags)
-{
-    if ((*flags & ESP_INTR_FLAG_LEVELMASK) != 0 && (*flags & ESP_INTR_FLAG_LEVEL1) == 0 &&
-        (*flags & ESP_INTR_FLAG_LOWMED) != 0) {
-        ESP_EARLY_LOGE("sched", "interrupt source %d asks for level 2 or 3 only (flags 0x%x): refused", source,
-                       *flags);
-        return false;
-    }
-    if ((*flags & ESP_INTR_FLAG_LEVELMASK) == 0 || (*flags & ESP_INTR_FLAG_LEVEL1) != 0) {
-        *flags = (*flags & ~ESP_INTR_FLAG_LEVELMASK) | ESP_INTR_FLAG_LEVEL1;
-    }
-    return true;
-}
-
-esp_err_t __real_esp_intr_alloc_info(const esp_intr_alloc_info_t *info, intr_handle_t *out);
-
-esp_err_t __wrap_esp_intr_alloc_info(const esp_intr_alloc_info_t *info, intr_handle_t *out)
-{
-    esp_intr_alloc_info_t i = *info;
-    return level_one(i.source, &i.flags) ? __real_esp_intr_alloc_info(&i, out) : ESP_ERR_NOT_SUPPORTED;
-}
-
-/* The three calls below end in the same function of ESP-IDF, inside one file, where the linker redirects nothing. */
-esp_err_t __wrap_esp_intr_alloc_intrstatus_bind(int source, int flags, uint32_t reg, uint32_t mask, intr_handler_t fn,
-                                                void *arg, intr_handle_t shared, intr_handle_t *out)
-{
-    const esp_intr_alloc_info_t i = {
-        .source = source, .flags = flags, .intrstatusreg = reg, .intrstatusmask = mask, .handler = fn, .arg = arg,
-        .bind_by.handle = shared,
-    };
-    return __wrap_esp_intr_alloc_info(&i, out);
-}
-
-esp_err_t __wrap_esp_intr_alloc_intrstatus(int source, int flags, uint32_t reg, uint32_t mask, intr_handler_t fn,
-                                           void *arg, intr_handle_t *out)
-{
-    return __wrap_esp_intr_alloc_intrstatus_bind(source, flags, reg, mask, fn, arg, NULL, out);
-}
-
-esp_err_t __wrap_esp_intr_alloc_bind(int source, int flags, intr_handler_t fn, void *arg, intr_handle_t shared,
-                                     intr_handle_t *out)
-{
-    return __wrap_esp_intr_alloc_intrstatus_bind(source, flags, 0, 0, fn, arg, shared, out);
-}
-
-esp_err_t __wrap_esp_intr_alloc(int source, int flags, intr_handler_t fn, void *arg, intr_handle_t *out)
-{
-    return __wrap_esp_intr_alloc_intrstatus_bind(source, flags, 0, 0, fn, arg, NULL, out);
 }
 
 bool IRAM_ATTR rtos_isr_level_ok(void)

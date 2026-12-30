@@ -137,16 +137,26 @@ static void early_putc(char c)
     klog_put_raw(c);
 }
 
-ESP_SYSTEM_INIT_FN(duneos_log_start, CORE, BIT(0), 2)
+void duneos_log_start(void)
 {
     esp_rom_install_channel_putc(1, early_putc);
+}
+
+void duneos_log_clock_start(void)
+{
+    s_timer_runs = true;
+}
+
+ESP_SYSTEM_INIT_FN(init_log, CORE, BIT(0), 2)
+{
+    duneos_log_start();
     return ESP_OK;
 }
 
 /* esp_timer starts at 101. */
-ESP_SYSTEM_INIT_FN(duneos_log_clock, CORE, BIT(0), 104)
+ESP_SYSTEM_INIT_FN(init_log_clock, CORE, BIT(0), 104)
 {
-    s_timer_runs = true;
+    duneos_log_clock_start();
     return ESP_OK;
 }
 
