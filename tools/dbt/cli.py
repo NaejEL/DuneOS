@@ -794,6 +794,10 @@ def main(argv=None) -> None:
         help="SD lost-write probe kernel in build-<board>.sd-probe/ (one CMD25 refused on purpose, "
              "tests/board/sd-lost-write.yaml); never a shipped configuration")
     p_flash_kernel.add_argument(
+        "--sched", choices=["freertos", "dsched"], default=None,
+        help="The scheduler of the kernel: freertos (the default) or dsched, DuneOS's own, on the ESP32-S3 "
+             "only, in build-<board>.dsched/; combines with --conformance and --measure")
+    p_flash_kernel.add_argument(
         "--ram", action="store_true",
         help="Load the RAM-only image (nothing is written to flash); only on a board whose chip "
              "can run from SRAM (the RP2350, the ESP32-S3)")
@@ -962,6 +966,8 @@ def main(argv=None) -> None:
                              "the payload apps: the kernel is the conformance build, in "
                              "build-<board>.conformance/, and the run ends on its totals line "
                              "(timeout 900 s unless --timeout is given)")
+    p_qemu.add_argument("--sched", choices=["freertos", "dsched"], default=None,
+                        help="The scheduler of the kernel, as for `dbt flash kernel`")
     p_qemu.add_argument("--quiet", action="store_true",
                         help="Do not echo the captured serial output")
     p_qemu.add_argument("--gdb-port", dest="gdb_port", type=int, default=None,

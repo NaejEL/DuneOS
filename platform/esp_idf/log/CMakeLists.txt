@@ -13,7 +13,7 @@ idf_component_register(
     INCLUDE_DIRS "${IDF_LOG}/include"
     PRIV_INCLUDE_DIRS
         "${IDF_LOG}/include/esp_private"
-        "${ROOT}/kernel/duneos_kernel/include/duneos/backend/esp_idf"
+        "${DUNEOS_OSAL_BACKEND_DIR}"
         "${ROOT}/kernel/duneos_kernel/include"
     PRIV_REQUIRES hal soc esp_hw_support esp_system esp_timer esp_rom
 )

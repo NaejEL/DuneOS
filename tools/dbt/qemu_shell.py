@@ -31,7 +31,7 @@ from . import xymodem
 from .constants import DUNEOS_ROOT
 
 APPS = ("uart_shell", "rb", "stty", "sha256sum", "ls", "cat", "tail", "sleep", "wc", "rm",
-        "killall", "dmesg", "test_posix_libc")
+        "killall", "dmesg", "test_posix_libc", "test_fault")
 PSRAM_APPS = ("sh",)   # a board with PSRAM runs `while` and `for` through /bin/sh
 EARLY_S = (0.0, 0.05, 0.15, 0.4)   # after Enter: while the programs of the line are being loaded, wherever that falls
 PROMPT_S = 3.0         # every Ctrl-C step ends at a prompt within this
@@ -269,6 +269,13 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         print(f"  boot stack peak: {peak.group(1).decode() if peak else 'not reported'} B")
 
         _tmp_scenarios(port, failures, psram_mb > 0)
+
+        for _ in range(3):
+            _command(port, "test_fault")
+        if b"\r\n0\r\n" in _status(port) or port.log.count(b"'test_fault' CPU exception: cause=29") != 3:
+            failures.append("a program that faults: not killed each time, or a status of 0")
+        expect("after a program that faulted", _command(port, "echo still-here"), b"still-here\r\n")
+
         for baud in RB_BAUDS:
             files = [(f"f{seed}_{baud}.bin", random.Random(seed).randbytes(n)) for seed, n in RB_FILES]
             files.append((f"ctl_{baud}.bin", bytes(CONTROL_BYTES) * 40 + random.Random(3).randbytes(300)))
@@ -311,7 +318,7 @@ def run(plugin, arch, cpu, board_cfg, board: str, build_dir: Path,
         for line in failures:
             print(f"  [FAIL] {line}")
         return EXIT_ASSERT, "; ".join(failures)[:400]
-    print("  [ ok ] prompt, stty, rb x2 at two rates with equal digests, a flood, Ctrl-C over tail, cat, sleep, a pipeline and a loop")
+    print("  [ ok ] prompt, stty, a program that faults, rb x2 at two rates with equal digests, a flood, Ctrl-C over tail, cat, sleep, a pipeline and a loop")
     return 0, ""
 
 

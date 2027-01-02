@@ -74,6 +74,24 @@ endif()
 # The SDK-neutral source list (ADR 065). It comes after the REQUIRES above because
 # the arch modules it includes append to DUNEOS_KERNEL_REQUIRES.
 include("${CMAKE_CURRENT_LIST_DIR}/sources.cmake")
+list(APPEND DUNEOS_KERNEL_SRCS "src/osal_esp_idf.c")
+
+# The conformance image times a wake between two cores (src/diag/osal_wake.c), on either scheduler.
+set(_wake OFF)
+if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE AND CONFIG_IDF_TARGET_ARCH_XTENSA AND NOT CONFIG_FREERTOS_UNICORE)
+    set(_wake ON)
+    if(NOT "$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+        list(APPEND DUNEOS_KERNEL_SRCS "src/diag/osal_wake_freertos.S")
+    endif()
+endif()
+
+# DuneOS's own scheduler (dbt flash kernel --sched dsched): the `freertos` component of
+# platform/esp_idf/sched compiles osal_dsched.c with the scheduler core.
+set(_osal_backend "esp_idf")
+if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+    set(_osal_backend "esp_idf_dsched")
+    list(FILTER DUNEOS_KERNEL_SRCS EXCLUDE REGEX "^src/osal_freertos(_esp)?\\.c$")
+endif()
 if(CONFIG_DUNEOS_DRV_USB_CDC)
     # MAIN-FIX-02: the pure CDC TX policy (host-testable), beside drv_usb_cdc.c.
     list(APPEND DUNEOS_KERNEL_SRCS "src/drivers/usb/cdc_tx.c")
@@ -148,7 +166,7 @@ idf_component_register(
     INCLUDE_DIRS
         # First: it shadows include/duneos/osal_backend.h with the FreeRTOS one (osal.h is
         # hermetic and takes its backend header from the include path).
-        "include/duneos/backend/esp_idf"
+        "include/duneos/backend/${_osal_backend}"
         "include"
         "${DUNEOS_BOARD_CONFIG_DIR}"
     PRIV_INCLUDE_DIRS
@@ -239,6 +257,18 @@ foreach(_sym _open_r _close_r _read_r _write_r _lseek_r _fstat_r _fcntl_r _stat_
 endforeach()
 unset(_sym)
 
+# The points of src/diag/osal_wake.c.
+if(_wake)
+    if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+        set(_points dsched_port_ipi dsched_on_ipi dsched_switch)
+    else()
+        set(_points esp_crosscore_int_send_yield _frxt_setup_switch _frxt_int_enter vTaskSwitchContext)
+    endif()
+    foreach(_sym ${_points})
+        target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=${_sym}")
+    endforeach()
+endif()
+
 # Link-time substitutions an arch module asks for (arch/*/arch.cmake appends to
 # DUNEOS_ARCH_LINK_WRAPS), each defined as __wrap_<name> by that arch's sources.
 foreach(_sym ${DUNEOS_ARCH_LINK_WRAPS})
@@ -256,7 +286,7 @@ endif()
 
 # C10 (ADR 050): ESP-IDF's two-core xTaskPriorityInherit() donates a waiter's priority to a
 # mutex holder without asking the holder's core to switch; osal_freertos_esp.c wraps it to ask.
-if(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1)
+if(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1 AND _osal_backend STREQUAL "esp_idf")
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=xTaskPriorityInherit")
 endif()
 

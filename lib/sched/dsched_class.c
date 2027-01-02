@@ -331,10 +331,13 @@ void dsched_class_switch_in_locked(unsigned c, dsched_task_t *t, uint64_t now)
     window_check(t, now);
 }
 
-void dsched_class_wake_locked(dsched_task_t *t, uint64_t now)
+void dsched_class_wake_locked(dsched_task_t *t)
 {
-    window_check(t, now);
-    credit_clamp(t, t->home, now);
+    if (is_hard(t) || t->policy == DSCHED_ORDINARY) {      /* the others have no account to bring up to date */
+        const uint64_t now = dsched_port_now_us();
+        window_check(t, now);
+        credit_clamp(t, t->home, now);
+    }
 }
 
 /* --- The timer ------------------------------------------------------------------------------------ */

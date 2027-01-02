@@ -63,7 +63,7 @@ static void set_isr(int32_t line, void *handler, void *arg)
 }
 
 /* True under a raised interrupt level as well: the caller asks whether it may block. */
-static bool is_from_isr(void)
+static bool IRAM_ATTR is_from_isr(void)
 {
     uint32_t ps;
     RSR(XT_REG_PS, ps);

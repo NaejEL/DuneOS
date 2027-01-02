@@ -6,6 +6,9 @@
  * switches nothing spills nothing: all windows go to the task's stack only when the task is switched out.
  *
  * MISC0 holds this core's dsched_xtensa_cpu_t; MISC1 to MISC3 belong to the fatal path.
+ *
+ * With DSCHED_XTENSA_CHAIN the image that hosts the port answers what the port does not: other exceptions, levels 2 and
+ * up (rtos_trap_*). It is entered as the hardware would enter it, with a0 as it was.
  */
 #include <xtensa/config/core-isa.h>
 
@@ -15,8 +18,20 @@
 #error "written for 64 address registers, EXCM level 3 and debug level 6"
 #endif
 
+/* The table. ESP-IDF's linker script has a place for each vector, at the start of the internal code RAM, and its first C
+ * code points the processor there: an image it hosts fills those places. */
+#ifdef DSCHED_XTENSA_CHAIN
+    .macro  vector name, offset
+    .section .\name\().text, "ax"
+    .endm
+    .section .WindowVectors.text, "ax"
+#else
+    .macro  vector name, offset
+    .org    \offset
+    .endm
     .section .iram1.dsched_vectors, "ax"
     .balign 1024
+#endif
     .global dsched_xtensa_vectors
 dsched_xtensa_vectors:
 
@@ -97,34 +112,36 @@ uf12:
     l32e    a11, a11, -20
     rfwu
 
-    .org XCHAL_INTLEVEL2_VECOFS
+    vector  Level2InterruptVector, XCHAL_INTLEVEL2_VECOFS
     wsr.excsave2 a0
     j       level2
-    .org XCHAL_INTLEVEL3_VECOFS
+    vector  Level3InterruptVector, XCHAL_INTLEVEL3_VECOFS
     wsr.excsave3 a0
     j       level3
-    .org XCHAL_INTLEVEL4_VECOFS
+    vector  Level4InterruptVector, XCHAL_INTLEVEL4_VECOFS
     wsr.excsave4 a0
     j       level4
-    .org XCHAL_INTLEVEL5_VECOFS
+    vector  Level5InterruptVector, XCHAL_INTLEVEL5_VECOFS
     wsr.excsave5 a0
     j       level5
-    .org XCHAL_DEBUG_VECOFS
+    vector  DebugExceptionVector, XCHAL_DEBUG_VECOFS
     wsr.excsave6 a0
     j       debug
-    .org XCHAL_NMI_VECOFS
+    vector  NMIExceptionVector, XCHAL_NMI_VECOFS
     wsr.excsave7 a0
     j       level7
-    .org XCHAL_KERNEL_VECOFS
+    vector  KernelExceptionVector, XCHAL_KERNEL_VECOFS
     wsr.excsave1 a0
     j       kernel
-    .org XCHAL_USER_VECOFS
+    vector  UserExceptionVector, XCHAL_USER_VECOFS
     wsr.excsave1 a0
     j       user
-    .org XCHAL_DOUBLEEXC_VECOFS
+    vector  DoubleExceptionVector, XCHAL_DOUBLEEXC_VECOFS
     wsr.excsave1 a0
     j       double
+#ifndef DSCHED_XTENSA_CHAIN
     .org 0x400
+#endif
 
     .section .iram1.dsched_trap, "ax"
     .literal_position
@@ -191,6 +208,7 @@ run_on:
     .align  4
 user:
     rsr.exccause a0
+    beqi    a0, 1, windows
     beqi    a0, 4, interrupt
     beqi    a0, 5, alloca
     addi    a0, a0, -32
@@ -205,12 +223,47 @@ kernel:
     beqi    a0, 5, alloca
     j       fatal_kernel
 
+/* SYSCALL 0 asks for every caller's registers in its stack: setjmp(), which is in the chip's ROM, starts so. Another
+ * number gets -1. The words used here are under the 16 bytes where a caller's registers may land. */
+windows:
+    addi    a0, a1, -64
+    s32i    a2, a0, 0
+    s32i    a3, a0, 4
+    rsr.epc1 a2
+    addi    a2, a2, 3
+    s32i    a2, a0, 8
+    rsr.ps  a2
+    s32i    a2, a0, 12
+    extui   a2, a2, 0, 4
+    movi    a3, 3
+    maxu    a2, a2, a3
+    movi    a3, 0x40020                 /* WOE and UM, with EXCM off for the overflow vectors */
+    or      a2, a2, a3
+    wsr.ps  a2
+    rsync
+    spill_windows
+    l32i    a2, a0, 12
+    wsr.ps  a2
+    rsync
+    l32i    a2, a0, 8
+    wsr.epc1 a2
+    l32i    a3, a0, 4
+    l32i    a2, a0, 0
+    movi    a0, -1
+    movnez  a2, a0, a2
+    rsr.excsave1 a0
+    rfe
+
 /* --- The interrupt ------------------------------------------------------------------------------------------ */
 
 interrupt:
     rsr.misc0 a0
     s32i    a2, a0, DSCHED_XT_C_A2
     s32i    a3, a0, DSCHED_XT_C_A3
+#ifdef DSCHED_XTENSA_STAMP
+    rsr.ccount a2
+    s32i    a2, a0, DSCHED_XT_C_STAMP
+#endif
     l32i    a2, a0, DSCHED_XT_C_LIMIT
     addi    a3, a1, -80
     addi    a3, a3, -80
@@ -408,16 +461,20 @@ overflow:
     mov     a3, a6
     j       load
 
-/* void dsched_xtensa_enter(dsched_xtensa_cpu_t *cpu, void *frame): the first task of a core. */
+/* void dsched_xtensa_enter(dsched_xtensa_cpu_t *cpu, void *frame, volatile unsigned *left): the first task of a core.
+ * `left`, if any, becomes 1 once nothing reads the stack of the caller any more. */
     .global dsched_xtensa_enter
     .type   dsched_xtensa_enter, @function
     .align  4
 dsched_xtensa_enter:
     entry   a1, 32
-    drop_windows a4
-    handler_ps a4
-    movi    a4, 1
-    slli    a4, a4, 31
+    drop_windows a5
+    handler_ps a5
+    movi    a5, 1
+    beqz    a4, 1f
+    memw
+    s32i    a5, a4, 0
+1:  slli    a4, a5, 31
     wsr.dbreakc0 a4
     j       load
 
@@ -506,6 +563,24 @@ debug:
 
 /* --- The end ---------------------------------------------------------------------------------------------------- */
 
+#ifdef DSCHED_XTENSA_CHAIN
+    .macro  chain name, vector, save
+\name:
+    rsr.\save a0
+    j       \vector
+    .endm
+
+    chain   fatal_user, rtos_trap_fault, excsave1
+    /* A fault in a handler goes the same way, so that its cause is reported. */
+    chain   fatal_kernel, rtos_trap_fault, excsave1
+    chain   double, rtos_trap_double, excsave1
+    chain   level2, rtos_trap_level2, excsave2
+    chain   level3, rtos_trap_level3, excsave3
+    chain   level4, rtos_trap_level4, excsave4
+    chain   level5, rtos_trap_level5, excsave5
+    chain   level6, rtos_trap_debug, excsave6
+    chain   level7, rtos_trap_level7, excsave7
+#else
     .macro  fatal_entry name, kind, epc, eps, save
 \name:
     wsr.misc1 a1
@@ -568,3 +643,4 @@ fatal:
     addi    a6, a2, DSCHED_XT_C_FAULT
     movi    a4, dsched_xtensa_fatal
     callx4  a4
+#endif

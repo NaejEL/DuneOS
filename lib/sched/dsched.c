@@ -193,13 +193,17 @@ void dsched_notify_locked(unsigned c)
 #if DSCHED_NUM_CORES > 1
     dsched_place_offer_locked(c);
     if (c != dsched_this_core()) {
+        /* The usual case first: a read of the clock is a trip over the chip's slow bus. */
+        if (dsched_needs_switch_locked(c)) {
+            ipi(c);
+            return;
+        }
         const dsched_task_t *t = k->cur;
         bool slice = t != NULL && t->state == DSCHED_ST_READY && t->level > 0u && t->policy != DSCHED_FIFO &&
                      k->slice_end == UINT64_MAX && has_peer_locked(c, t);
         /* A demoted task that joined its queue brings the end of its window with it: the core arms it
          * when it takes the interrupt, even when nothing there must switch. */
-        bool earlier = dsched_class_next_event_locked(c, dsched_port_now_us()) < k->armed;
-        if (dsched_needs_switch_locked(c) || slice || earlier) {
+        if (slice || dsched_class_next_event_locked(c, dsched_port_now_us()) < k->armed) {
             ipi(c);
         }
         return;
@@ -245,7 +249,7 @@ static bool outranks_here(const dsched_task_t *t)
  * wake and for a resume alike. What the class does for a task that was away (window, credit) is done here. */
 static void make_ready_locked(dsched_task_t *t, bool *outranks)
 {
-    dsched_class_wake_locked(t, dsched_port_now_us());
+    dsched_class_wake_locked(t);
     t->state = DSCHED_ST_READY;
     t->slice_left = 0u;
     if (t->on_core != 0u) {
@@ -302,7 +306,7 @@ void dsched_block_locked(dsched_task_t *t, dsched_waitq_t *wq, uint8_t kind, uin
         t->wait_kind = kind;
     }
     if (deadline_us != DSCHED_FOREVER) {
-        dsched_tq_insert_locked(&t->tq, deadline_us);
+        dsched_tq_link_locked(&t->tq, deadline_us);        /* the switch below sets the alarm */
     }
     dsched_port_switch_request();
 }
@@ -743,11 +747,12 @@ void dsched_on_ipi(void)
 {
     dsched_irq_t s = dsched_lock();
     unsigned c = dsched_this_core();
-    dsched_slice_update_locked(c, dsched_port_now_us());
+    /* The switch updates the slice and the alarm itself. */
     if (dsched_needs_switch_locked(c)) {
         dsched_port_switch_request();
+    } else {
+        dsched_timer_rearm_locked(c);
     }
-    dsched_timer_rearm_locked(c);
     dsched_unlock(s);
 }
 
@@ -836,7 +841,7 @@ void *dsched_switch(void *saved)
     n->on_core = (uint8_t)(c + 1u);
     dsched_class_switch_in_locked(c, n, now);
     k->slice_end = UINT64_MAX;
-    dsched_timer_rearm_locked(c);
+    dsched_timer_rearm_at_locked(c, now);
     n->slice_left = 0u;
 #if DSCHED_NUM_CORES > 1
     dsched_place_offer_locked(c);

@@ -6,7 +6,7 @@ uint64_t dsched_now_us(void)
     return dsched_port_now_us();
 }
 
-void dsched_tq_insert_locked(dsched_tq_t *e, uint64_t deadline_us)
+void dsched_tq_link_locked(dsched_tq_t *e, uint64_t deadline_us)
 {
     DSCHED_ASSERT_LOCKED();
     unsigned c = dsched_this_core();
@@ -19,7 +19,13 @@ void dsched_tq_insert_locked(dsched_tq_t *e, uint64_t deadline_us)
     e->core = (uint8_t)c;
     e->state = DSCHED_TQ_ARMED;
     dsched_list_add_after(n, &e->node);
-    if (h->next == &e->node) {
+}
+
+void dsched_tq_insert_locked(dsched_tq_t *e, uint64_t deadline_us)
+{
+    dsched_tq_link_locked(e, deadline_us);
+    unsigned c = dsched_this_core();
+    if (dsched_g.core[c].tq.next == &e->node) {
         dsched_timer_rearm_locked(c);
     }
 }
@@ -36,9 +42,13 @@ void dsched_tq_remove_locked(dsched_tq_t *e)
 
 void dsched_timer_rearm_locked(unsigned c)
 {
+    dsched_timer_rearm_at_locked(c, dsched_port_now_us());
+}
+
+void dsched_timer_rearm_at_locked(unsigned c, uint64_t now)
+{
     DSCHED_ASSERT_LOCKED();
     dsched_core_t *k = &dsched_g.core[c];
-    uint64_t now = dsched_port_now_us();
     dsched_slice_update_locked(c, now);
     uint64_t next = k->slice_end;
     if (k->tq.next != &k->tq) {
@@ -85,7 +95,7 @@ void dsched_on_timer(void)
         k->slice_end = UINT64_MAX;
         dsched_port_switch_request();
     }
-    dsched_timer_rearm_locked(c);
+    dsched_timer_rearm_at_locked(c, now);
     dsched_unlock(s);
     if (overrun != NULL && dsched_g.hooks->budget_overrun != NULL) {
         dsched_g.hooks->budget_overrun(overrun);

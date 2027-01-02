@@ -46,6 +46,10 @@ list(APPEND DUNEOS_ARCH_LINK_WRAPS esp_panic_handler)
 # hal_wifi.c drives the chip's own radio through esp_wifi; the P4 has none, so it is built only
 # when a board asks for the native WiFi driver on its own radio. A board whose radio is a
 # companion chip takes src/drivers/net/hosted instead, over the transport of the arch.
+if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
+    list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/diag_irq.c")  # its answers for a chip without that interrupt
+endif()
+
 if(CONFIG_DUNEOS_NET)
     list(APPEND DUNEOS_KERNEL_SRCS "${_DUNEOS_PORTABLE_HAL}/lwip_start_idf.c"
                                    "${_DUNEOS_PORTABLE_HAL}/hal_lwip_dhcps.c")

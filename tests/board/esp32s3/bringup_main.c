@@ -97,6 +97,20 @@ __attribute__((noinline)) static uint32_t alloca_chain(uint32_t n)
     return p[0] == n ? q[0] + n : 0u;
 }
 
+/* SYSCALL 0, with callers in the register file: all of them go to their stacks, and come back from there. */
+__attribute__((noinline)) static uint32_t syscall_chain(uint32_t n)
+{
+    if (n != 0u) {
+        uint32_t below = syscall_chain(n - 1u);
+        __asm__ volatile("" : "+r"(below));      /* a real frame for each: no loop in its place */
+        return below + n;
+    }
+    uint32_t zero, start, other;
+    __asm__ volatile("movi a2, 0\n\tsyscall\n\tmov %0, a2\n\trsr.windowstart %1\n\tmovi a2, 7\n\tsyscall\n\tmov %2, a2"
+                     : "=&r"(zero), "=&r"(start), "=&r"(other) : : "a2", "memory");
+    return zero == 0u && (start & (start - 1u)) == 0u && other == 0xFFFFFFFFu ? 0u : 1000u;
+}
+
 /* The first instruction for a coprocessor traps and finds zeroed registers, even after another task left its own. */
 static uint32_t first_use(void)
 {
@@ -217,6 +231,9 @@ static void run_checks(void)
     image_doing("alloca");
     uint32_t a0 = alloca_chain(24u), a1 = ask(6u);
     verdict("alloca with the caller in memory", a0 == 300u && a1 == 300u, "%u %u", (unsigned)a0, (unsigned)a1);
+    image_doing("syscall");
+    const uint32_t y0 = syscall_chain(24u), y1 = syscall_chain(2u);
+    verdict("syscall 0 leaves no caller in the registers", y0 == 300u && y1 == 3u, "%u %u", (unsigned)y0, (unsigned)y1);
 
     /* What a flash write does to a kernel is the normal state here. */
     uint32_t icache = R(EXTMEM_ICACHE_CTRL_REG), dcache = R(EXTMEM_DCACHE_CTRL_REG);

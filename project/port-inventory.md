@@ -41,6 +41,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_backend.h` | api, inc, rtos | OSAL | keep | the ESP-IDF flavour of what `osal.h` leaves to the backend (`portMUX_TYPE`, the inline hot-path wrappers); the kernel component puts it ahead of `include/` on its path |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/osal_freertos_port.h` | api, cfg, inc, rtos | OSAL | keep | what the standard-API part takes from ESP-IDF: header names, stack depth in bytes, the ISR test, the abort, the core count |
 | `kernel/duneos_kernel/include/duneos/backend/esp_idf/duneos/sys_backend.h` | api, cfg, inc | none | keep | the ESP-IDF names behind the kernel's few system calls: restart, free heap, memory a reset keeps, the ROM print, an error line |
+| `kernel/duneos_kernel/include/duneos/backend/esp_idf_dsched/duneos/osal_backend.h` | api, inc | OSAL | keep | the same header for DuneOS's own scheduler in an ESP-IDF image: its spinlock is ESP-IDF's, because the critical sections nest |
 | `kernel/duneos_kernel/include/duneos/sys_backend.h` | api | none | keep | the same calls on every other platform; it keeps the `ESP_ERR_*` values the loader uses inside |
 | `kernel/duneos_kernel/include/duneos/vfs_errno.h` | api, cfg, inc | none | keep | `esp_err_t` codes on target; header-only so a host test runs it |
 | `kernel/duneos_kernel/sources.cmake` | cfg, isa | arch.cmake | keep | the source list of the kernel; the measurement kernel's `measure_hi5.S` is added only on Xtensa |
@@ -48,6 +49,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/diag/cpu_trial.c` | api, inc | none | keep | `esp_pm_configure` for the 240 MHz dynamic-frequency trial; compiled only into that build |
 | `kernel/duneos_kernel/src/diag/measure.c` | api, cfg, inc, isa, rtos | none | retarget | the measurement build: ESP-IDF timer, GPIO and flash hooks; the level-5 sampler is Xtensa-only, so the RISC-V build keeps only the timer-lateness latency |
 | `kernel/duneos_kernel/src/diag/osal_conformance_target.c` | api, inc, rtos | OSAL | retarget | the OSAL conformance run on a board (never in a shipped image): it seeds faults into the FreeRTOS backend and reaches its diagnostics hooks, so a second backend needs its own seeds |
+| `kernel/duneos_kernel/src/diag/osal_timing.c` | api, inc | OSAL | keep | the times of the scheduler's calls, in the conformance build only: the cycle counter and the CPU's speed |
+| `kernel/duneos_kernel/src/diag/osal_wake.c` | api, cfg, inc, isa | OSAL | keep | the conformance build only: the stages of a wake between two Xtensa cores |
 | `kernel/duneos_kernel/src/diag/measure_sched.h` | api, cfg, inc | none | keep | the schedule, pairing and clock arithmetic of the measurement build; pure C, the one `esp_attr.h` include is behind `ESP_PLATFORM` |
 | `kernel/duneos_kernel/src/drivers/audio/codec_es8311.c` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_AUDIO_PA_HOLD_OFF`; the codec registers go over `i2c_transfer`, the PA over `hal_gpio.h`; the register sequences are the SDK-neutral `lib/es8311` |
 | `kernel/duneos_kernel/src/drivers/backlight/backlight.h` | cfg, inc | none | keep | `sdkconfig.h` and `CONFIG_DUNEOS_DRV_BACKLIGHT` |
@@ -63,11 +66,12 @@ port needs it (Phase 29, the first target on another SDK).
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_cdc.c` | inc | none | keep | TinyUSB's CDC class; takes the log's lines |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_msc_io.c` | inc | none | keep | TinyUSB's MSC callbacks |
 | `kernel/duneos_kernel/src/drivers/usb/drv_usb_mtp_priv.h` | inc | none | keep | |
+| `kernel/duneos_kernel/src/osal_esp_idf.c` | api, cfg, inc | OSAL | keep | what the OSAL takes from ESP-IDF whatever the scheduler: `heap_caps` and the task-watchdog record |
 | `kernel/duneos_kernel/src/drivers/usb/tusb/tusb_config.h` | cfg, inc, isa | none | port | TinyUSB's configuration per chip; another DWC2 chip adds its line |
 | `kernel/duneos_kernel/src/drivers/usb/tusb/tusb_os_custom.h` | inc | OSAL | keep | TinyUSB's OS layer; includes only its own `tusb_osal.h` |
 | `kernel/duneos_kernel/src/drivers/usb/tusb/tusb_osal.c` | inc | OSAL | keep | the same on `duneos/osal.h`, and the device task |
 | `kernel/duneos_kernel/src/osal_freertos.c` | rtos | OSAL | keep | the FreeRTOS backend, standard-API part: upstream FreeRTOS-Kernel's calls only (the host conformance run builds it on the GCC/Posix port); a port supplies `duneos/osal_backend.h`, `duneos/osal_freertos_port.h` and the allocator; 16-byte stack alignment holds on RISC-V |
-| `kernel/duneos_kernel/src/osal_freertos_esp.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend, Espressif part: core pinning, `heap_caps`, `esp_timer`, the idle-hook table, pthread keys, the task-watchdog record |
+| `kernel/duneos_kernel/src/osal_freertos_esp.c` | api, cfg, inc, rtos | OSAL | keep | the FreeRTOS backend, Espressif part: core pinning, `esp_timer`, the idle-hook table, pthread keys |
 | `kernel/duneos_kernel/src/osal_pthread.c` | cfg | OSAL | defer-29 | `#ifndef ESP_PLATFORM` host backend |
 | `kernel/duneos_kernel/src/power/screen_power.h` | cfg, inc | none | keep | |
 | `kernel/duneos_kernel/src/supervisor.c` | api, cfg, inc, isa | arch-ops | extract | `xt_set_exception_handler`, `XtExcFrame`, `EXCCAUSE_*` to `exc_xtensa.c` behind `duneos_arch_exception_t`; RISC-V `mcause` path is new |
@@ -120,6 +124,7 @@ port needs it (Phase 29, the first target on another SDK).
 | `arch/xtensa_esp32/hal/hal_eth.c` | api, inc, isa | HAL | port | the RMII MAC and its DMA on `hal/emac_ll.h`; the PHY (`duneos/eth_phy.h`) and the rings (`ll_emac_ring.h`) are portable; P4 EMAC clock and pads differ |
 | `arch/xtensa_esp32/hal/hal_exec_ram.c` | inc | HAL | port | reserves the plain ESP32's IRAM-only range from the heap for the loader's exec pool; a target with no instruction-only RAM returns -ENOTSUP |
 | `arch/xtensa_esp32s3/arch.cmake` | cfg, isa | arch.cmake | extract | add `loader_reloc_xtensa.c` and `exc_xtensa.c` |
+| `arch/xtensa_esp32s3/hal/diag_irq.c` | api, cfg, inc, isa | HAL | keep | an interrupt raised by software, for the timing part of the conformance build; ESP32-S3 only |
 | `arch/xtensa_esp32s3/hal/hal_adc.c` | api, cfg, inc, isa | HAL | port | the one-shot read on `hal/adc_ll.h`, any unit and channel, for the ESP32 and the ESP32-S3; ADC unit and channel map differ; keep unit ids 1-based |
 | `arch/xtensa_esp32s3/hal/hal_adc_idf.c` | api, inc | HAL | port | the driver-based backend: `DUNEOS_HAL_ADC_BACKEND=idf` for the comparison, and the RISC-V chips |
 | `arch/xtensa_esp32s3/hal/hal_encoder.c` | api, cfg, inc | HAL | port | the rotary encoder on `hal/pcnt_ll.h`; the ESP32-S3 only, the pulse counter of the P4 has the same LL names |
@@ -230,6 +235,27 @@ port needs it (Phase 29, the first target on another SDK).
 | `platform/esp_idf/efuse/Kconfig` | cfg | none | keep | ESP-IDF's options of the component |
 | `platform/esp_idf/mbedtls/CMakeLists.txt` | cfg | none | keep | component `mbedtls`: headers only |
 | `platform/esp_idf/mbedtls/Kconfig` | cfg | none | keep | ESP-IDF's options of the component |
+| `platform/esp_idf/sched/esp_timer/CMakeLists.txt` | cfg | none | keep | puts that esp_timer in the place of ESP-IDF's |
+| `platform/esp_idf/sched/esp_timer/Kconfig` | cfg | none | keep | reads ESP-IDF's esp_timer options, which its headers need |
+| `platform/esp_idf/sched/esp_timer/esp_timer_dsched.c` | api, inc | none | keep | ESP-IDF's esp_timer calls over the scheduler's timers, for the drivers that use them |
+| `platform/esp_idf/sched/freertos/CMakeLists.txt` | cfg, isa | none | keep | the component that takes ESP-IDF's FreeRTOS's place on DuneOS's own scheduler; ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
+| `platform/esp_idf/sched/freertos/Kconfig` | cfg | none | keep | reads ESP-IDF's FreeRTOS options, which its headers need |
+| `platform/esp_idf/sched/freertos/boot_guard_s3.c` | api, inc | none | keep | failed starts counted in RTC memory, then the ROM's download mode; ESP32-S3 registers |
+| `platform/esp_idf/sched/freertos/check.c` | api, cfg, inc, isa, rtos | none | keep | the conformance build only: counts the requests between the two cores |
+| `platform/esp_idf/sched/freertos/chip_start_s3.c` | api, cfg, inc, isa | none | keep | the first C code of both cores, chosen by `DUNEOS_OWN_CHIP_START=1`, in the place of ESP-IDF's `cpu_start.c`; ESP32-S3 without external RAM |
+| `platform/esp_idf/sched/freertos/chip_state.c` | inc | none | keep | a probe build only: the registers the first C code left, to compare two starts on a board |
+| `platform/esp_idf/sched/freertos/fault_record.c` | api, inc, isa, rtos | none | keep | both cores at the moment of a panic or a watchdog, kept in RTC memory for the next start's log; ESP32-S3 only |
+| `platform/esp_idf/sched/freertos/flash_stop.c` | api, inc, isa, rtos | none | keep | stops the other core around a flash write from the scheduler's directed interrupt; ESP32-S3 only; goes with ESP-IDF's flash driver |
+| `platform/esp_idf/sched/freertos/include/duneos/rtos_local.h` | cfg | none | keep | what that image keeps with every task; ESP32-S3 only |
+| `platform/esp_idf/sched/freertos/libc.c` | api, inc, rtos | none | keep | `usleep()` before the first task and where a task cannot wait; ESP32-S3 only |
+| `platform/esp_idf/sched/freertos/rtos_internal.h` | api, cfg, inc, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
+| `platform/esp_idf/sched/freertos/rtos_port.c` | api, cfg, inc, isa, rtos | none | keep | start, critical sections, interrupt lines and idle of that scheduler under ESP-IDF; ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
+| `platform/esp_idf/sched/freertos/rtos_queue.c` | api, cfg, inc, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
+| `platform/esp_idf/sched/freertos/rtos_task.c` | cfg, rtos | none | keep | ESP32-S3 only; goes when `platform/esp_idf/sched/ledger.yaml` is empty |
+| `platform/esp_idf/sched/freertos/start.c` | api, cfg, inc, rtos | none | keep | the start of that image on both cores, by name, after ESP-IDF's `cpu_start.c`; ESP32-S3 only |
+| `platform/esp_idf/sched/freertos/system.c` | api, cfg, inc, isa, rtos | none | keep | the hooks, the task watchdog and the restart of that image; ESP32-S3 only |
+| `platform/esp_idf/sched/pthread/CMakeLists.txt` | cfg | none | keep | puts `kernel/duneos_posix`'s threads in the place of ESP-IDF's component |
+| `platform/esp_idf/sched/pthread/Kconfig` | cfg | none | keep | reads ESP-IDF's pthread options, which its headers need |
 | `platform/esp_idf/setup.cmake` | cfg, isa, tool | none | keep | `SDKCONFIG_DEFAULTS`, `IDF_TARGET` from the board, `project.cmake`; the P4 only changes `idf_target.txt` |
 | `platform/esp_idf/wpa_supplicant/CMakeLists.txt` | cfg, isa | none | keep | component `wpa_supplicant`: hostap from ESP-IDF, DuneOS's cryptography and event loop |
 | `platform/esp_idf/wpa_supplicant/absent.c` | inc | none | keep | what Espressif's glue asks of WPS |
@@ -260,7 +286,8 @@ port needs it (Phase 29, the first target on another SDK).
 | `tools/dbt/ctorcheck.py` | tool | none | keep | reads the linked kernel of any chip: its constructors are in the array and are run |
 | `tools/dbt/isacheck.py` | isa, tool | none | keep | refuses a kernel whose C library was compiled for another core: SALT and SALTU on an Xtensa core older than the LX7, another architecture tag or an `esp.*` instruction on RISC-V; the rules are per architecture |
 | `tools/dbt/flashimg.py` | isa | none | keep | flashes through `plugin.flash_partition`; the sysbin layout is board data |
-| `tools/dbt/kernel.py` | cfg | none | keep | |
+| `tools/dbt/iramcheck.py` | isa | none | keep | reads Xtensa code: what an interrupt reaches during a flash write stays in internal RAM |
+| `tools/dbt/kernel.py` | cfg, isa | none | keep | `--sched dsched` is for the ESP32-S3 |
 | `tools/dbt/magic.py` | isa, tool | none | retarget | allow-list names `arch/xtensa_esp32s3/hal/*`; add `arch/riscv32/hal/*` (`ESP32P4` is already in the subsystem table) |
 | `tools/dbt/posix_inventory.py` | cfg, isa, tool | toolchain-plugin | keep | POSIX header probe compiles with the Xtensa prefix and `CFLAGS_XTENSA`; the recorded probe is Xtensa-only until a RISC-V board exists |
 | `tools/dbt/qemu.py` | cfg, isa, tool | none | keep | `qemu-xtensa` boards only; no P4 emulation, P4 is board-run |

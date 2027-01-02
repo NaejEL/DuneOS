@@ -33,7 +33,7 @@ idf_component_register(
 # The OSAL's headers. Not among the PRIV_INCLUDE_DIRS: ESP-IDF would ask for a dependency on the kernel, which has one
 # on this component.
 target_include_directories(${COMPONENT_LIB} PRIVATE
-    "${ROOT}/kernel/duneos_kernel/include/duneos/backend/esp_idf"
+    "${DUNEOS_OSAL_BACKEND_DIR}"
     "${ROOT}/kernel/duneos_kernel/include")
 set_source_files_properties(${STREAM_SRCS} PROPERTIES
     INCLUDE_DIRECTORIES "${STREAM_DIR}"

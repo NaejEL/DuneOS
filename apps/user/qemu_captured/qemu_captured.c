@@ -24,8 +24,10 @@
 
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "duneos/libdune.h"
@@ -215,6 +217,10 @@ static void host_main(void)
     if (!self_mem(&m)) fail("qemu_captured is missing from duneos_supervisor_list_mem()");
     else if (m.heap_size != 0) fail("the host slot has a pool of its own");
 
+    /* The boot task still has a file of /run to write, below this app's priority: its block of heap
+     * must not come between the two measures. */
+    nanosleep(&(struct timespec){ .tv_nsec = 300000000 }, NULL);
+
     /* The first run absorbs one-time allocations (the capture file, loader
      * state), so the baseline below is a steady state. */
     check_run(MODE_RETURN, 0);
@@ -229,8 +235,9 @@ static void host_main(void)
             "runs (leaked %u B per run)\n", (unsigned)before, (unsigned)after,
             LEAK_RUNS, (unsigned)(LEAK_BLOCKS * LEAK_BLOCK));
     if (before == 0 || after == 0) fail("duneos_meminfo failed");
-    if (drift > (long)HEAP_DRIFT || drift < -(long)HEAP_DRIFT)
-        fail("repeated leaking captured runs changed the kernel heap");
+    static char moved[80];
+    snprintf(moved, sizeof(moved), "the kernel heap moved by %ld B over leaking captured runs", drift);
+    if (drift > (long)HEAP_DRIFT || drift < -(long)HEAP_DRIFT) fail(moved);
 
     /* A shell allocation outside any run is the kernel heap's own and stays so. */
     void *mine = malloc(64);
@@ -239,7 +246,8 @@ static void host_main(void)
 
     if (s_failure) {
         dprintf(STDOUT_FILENO, "<<<DUNEOS-QEMU-CAPTURED FAILED: %s>>>\r\n", s_failure);
-        emit_uart("<<<DUNEOS-QEMU-CAPTURED FAILED>>>\r\n");
+        emit_uart(s_failure);
+        emit_uart("\r\n<<<DUNEOS-QEMU-CAPTURED FAILED>>>\r\n");
         duneos_exit(1);
         return;
     }

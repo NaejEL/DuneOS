@@ -1,0 +1,2 @@
+# FreeRTOS's options stay, because ESP-IDF's code and FreeRTOS's headers read them.
+source "$IDF_PATH/components/freertos/Kconfig"

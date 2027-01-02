@@ -25,6 +25,10 @@ typedef struct {
 } osal_spinlock_t;
 #define OSAL_SPINLOCK_INIT { 0u, 0u, 0u }
 
+#ifdef OSAL_DSCHED_FREERTOS   /* the FreeRTOS adapter of the ESP-IDF images, tested over this port */
+#include "duneos/rtos_local.h"
+#define OSAL_DSCHED_TASK_SETUP(tcb, name) osal_task_local_init(&(tcb)->local, (name))
+#else
 typedef struct {
     int   err;
     void *keys;
@@ -32,6 +36,7 @@ typedef struct {
     uint8_t place_prio;    /* osal_thread_place_next: 0 for the default */
     uint8_t place_core;    /* the core + 1, 0 for any */
 } osal_task_local_t;
+#endif
 
 typedef struct {
     dsched_task_t     t;
@@ -61,15 +66,16 @@ static inline void osal_task_yield(void) { dsched_yield(); }
 
 static inline osal_task_t osal_task_current(void) { return dsched_current(); }
 
+static inline const dsched_task_t *osal_dsched_task_or_self(osal_task_t handle)
+{
+    return handle != NULL ? (const dsched_task_t *)handle : dsched_current();
+}
+
+/* NULL for an idle task, which is the scheduler's own and has no such record, and for no task. */
 static inline osal_task_local_t *osal_task_local(osal_task_t handle)
 {
     dsched_task_t *t = handle;
     return t != NULL && t->base != DSCHED_LEVEL_IDLE ? &((osal_static_tcb_t *)t)->local : NULL;
-}
-
-static inline const dsched_task_t *osal_dsched_task_or_self(osal_task_t handle)
-{
-    return handle != NULL ? (const dsched_task_t *)handle : dsched_current();
 }
 
 static inline const char *osal_task_name(osal_task_t handle)

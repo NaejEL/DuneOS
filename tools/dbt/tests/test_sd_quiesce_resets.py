@@ -10,12 +10,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 DIRECT = re.compile(r"\b(esp_rom_software_reset_system|esp_restart_noos|duneos_hal_usb_core_reset|duneos_hal_usb_enter_download|esp_deep_sleep_start)\b")
+# An abort ends in a reset that runs no shutdown handler either.
+ABORT = re.compile(r"\besp_system_abort\(")
+RESTART = "platform/esp_idf/sched/freertos/system.c"
+GUARD = "platform/esp_idf/sched/freertos/boot_guard_s3.c"
 # The panic path cannot wait; the HAL functions are reached only from drv_usb.c, which quiesces.
 # Deep sleep ends in a reset that runs no shutdown handler: hal_sleep.c is reached only through
 # duneos_pm_suspend(), which quiesces right before duneos_hal_sleep_enter() (tested below).
 ALLOWED = {"kernel/duneos_kernel/src/supervisor.c", "arch/riscv32/hal/hal_usb.c",
            "arch/xtensa_esp32s3/hal/hal_usb.c",
-           "arch/xtensa_esp32s3/hal/hal_sleep.c"}
+           "arch/xtensa_esp32s3/hal/hal_sleep.c",
+           # On DuneOS's scheduler: esp_restart() itself, and the boot guard, whose only resets are go_to_download()
+           # in the first lines and in boot_guard_start(): before the first task, so before the kernel mounts a card.
+           # settle() resets nothing: a board with no PC runs on (all tested below).
+           RESTART, GUARD}
 PM = "kernel/duneos_kernel/src/power/pm.c"
 USB = "kernel/duneos_kernel/src/drivers/usb/drv_usb.c"
 
@@ -55,6 +63,39 @@ def test_no_other_file_resets_the_chip_directly():
     sources = _tracked("kernel/*.c", "arch/*.c", "platform/*.c", "main/*.c")
     found = {n for n, s in sources.items() if DIRECT.search(s) and n != USB}
     assert found <= ALLOWED, f"a direct reset without a quiesce: {sorted(found - ALLOWED)}"
+
+
+def test_the_restart_of_our_scheduler_runs_the_shutdown_handlers_first():
+    resets = [f for f in _functions(_tracked(RESTART)[RESTART]) if DIRECT.search(f)]
+    assert len(resets) == 1 and "void __wrap_esp_restart(void)" in resets[0]
+    assert 0 < resets[0].find("s_shutdown[n]();") < DIRECT.search(resets[0]).start()
+
+
+def _aborting_functions(src: str) -> list[str]:
+    """The functions that end the run in esp_system_abort(), which no shutdown handler follows."""
+    return [re.findall(r"^(?:static )?\w+ (\w+)\(", f, re.M)[-1] for f in _functions(src) if ABORT.search(f)]
+
+
+def test_go_to_download_resets_only_before_the_first_task():
+    functions = _functions(_tracked(GUARD)[GUARD])
+    assert [f.count("static void go_to_download(void)") for f in functions if DIRECT.search(f)] == [1]
+    callers = [re.findall(r"^(?:static )?void (\w+)\(", f, re.M)[-1] for f in functions if "go_to_download();" in f]
+    assert callers == ["boot_guard_first_lines", "boot_guard_start"]
+
+
+def test_the_boot_guard_aborts_nowhere_once_a_card_can_be_mounted():
+    src = _tracked(GUARD)[GUARD]
+    # Only the probe build's planted fault aborts; no image ships it. The guard's other end, 60 s in, resets nothing.
+    assert _aborting_functions(src) == ["fault"]
+    assert re.search(r"#ifdef DUNEOS_SCHED_TRIAL_FAULT\n.*?static void fault\(", src, re.S)
+    settle = next(f for f in _functions(src) if "static void settle(" in f)
+    assert not DIRECT.search(settle) and not ABORT.search(settle)
+
+
+def test_the_scan_sees_an_abort():
+    bad = "static void settle(void *arg)\n{\n    esp_system_abort(\"x\");\n}\n"
+    assert _aborting_functions(bad + "\nint z;\n") == ["settle"]
+    assert _aborting_functions("static void settle(void *arg)\n{\n}\n") == []
 
 
 def test_the_scan_sees_a_reset_without_a_quiesce():

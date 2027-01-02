@@ -24,6 +24,7 @@ typedef enum { OSAL_CONF_portable, OSAL_CONF_scheduler } osal_conf_tag_t;
 
 void osal_conf_register(const char *clause, const char *name, osal_conf_tag_t tag, void (*fn)(void));
 void osal_conf_check(bool ok, const char *file, int line, const char *expr);
+void osal_conf_check_int(long got, long want, const char *file, int line, const char *expr);
 void osal_conf_skip(const char *why);
 
 #define OSAL_TEST(clause, tag, name)                                                         \
@@ -36,7 +37,7 @@ void osal_conf_skip(const char *why);
 
 #define OSAL_CHECK(cond) osal_conf_check((cond), __FILE__, __LINE__, #cond)
 #define OSAL_CHECK_INT(got, want) \
-    osal_conf_check((long)(got) == (long)(want), __FILE__, __LINE__, #got " == " #want)
+    osal_conf_check_int((long)(got), (long)(want), __FILE__, __LINE__, #got " == " #want)
 
 /* Backend probes the runner supplies, since no portable API shows them:
  * osal_conf_task_sem_released() counts the per-task semaphores (osal_task_sem)
@@ -68,6 +69,10 @@ int osal_conf_run_one(const char *clause, const char *name);
 /* C10: the waiter's wait for the mutex in the last round, and the longest wait of any round. */
 extern volatile uint32_t osal_conf_boost_last_wait_ms;
 extern volatile uint32_t osal_conf_boost_worst_wait_ms;
+/* Same clause as the gives counted one by one: the wakes that took more than 20 ms, and the longest. A core that misses
+ * the interrupt of the other one wakes by itself within 100 ms, so a late wake there is a lost interrupt. */
+extern volatile uint32_t osal_conf_wakes_late;
+extern volatile uint32_t osal_conf_wakes_worst_ms;
 void osal_conf_totals(int *run, int *failed, int *skipped);
 
 /* Whether the backend's osal_mutex donates its waiter's priority to a lower-priority holder (C5

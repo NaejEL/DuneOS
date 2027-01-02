@@ -61,6 +61,18 @@ if(NOT "$ENV{DUNEOS_OSAL_CONFORMANCE}" STREQUAL "" AND NOT "$ENV{DUNEOS_OSAL_CON
     list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.osal-conformance")
 endif()
 
+# DuneOS's own scheduler instead of FreeRTOS: opt-in and no board's default. Reached only through
+# `dbt flash kernel --sched dsched`, in its own build dir. The component of platform/esp_idf/sched
+# has ESP-IDF's name for it, `freertos`, and takes its place.
+if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.dsched")
+endif()
+
+# The same optimisation for both schedulers, to compare their times on a board.
+if("$ENV{DUNEOS_BUILD_FOR_SIZE}" STREQUAL "1")
+    list(APPEND SDKCONFIG_DEFAULTS "kconfig/sdkconfig.size")
+endif()
+
 # PSRAM-EXEC-01 A/B build: the opt-out of `psram_app_exec: true` in board.yaml, never
 # the default. Reached only through `dbt flash kernel --no-psram-exec`, which gives it
 # its own build dir and sdkconfig; the overlay comes last so it wins over the board fragment.
@@ -124,6 +136,15 @@ set(EXTRA_COMPONENT_DIRS
     "${DUNEOS_ROOT}/kernel"
     "${DUNEOS_ROOT}/platform/esp_idf"
 )
+if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+    list(APPEND EXTRA_COMPONENT_DIRS "${DUNEOS_ROOT}/platform/esp_idf/sched")
+endif()
+
+# The scheduler's half of duneos/osal.h, for the components beside the kernel that include it.
+set(DUNEOS_OSAL_BACKEND_DIR "${DUNEOS_ROOT}/kernel/duneos_kernel/include/duneos/backend/esp_idf")
+if("$ENV{DUNEOS_SCHED}" STREQUAL "dsched")
+    string(APPEND DUNEOS_OSAL_BACKEND_DIR "_dsched")
+endif()
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 

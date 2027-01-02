@@ -1,0 +1,82 @@
+# The scheduler and what an interrupt uses to wake a task run from internal RAM: an interrupt may come while a flash
+# write has the caches off, and a switch should not wait for them. What only a task calls is in flash. The build follows
+# the calls of each image and refuses one that leaves internal RAM (tools/dbt/iramcheck.py).
+[mapping:freertos_dsched]
+archive: libfreertos.a
+entries:
+    * (default)
+    dsched_timer (noflash)
+    dsched_ticket_lock (noflash)
+    dsched_esp32s3 (noflash)
+
+    dsched (noflash)
+    dsched:dsched_waitq_init (default)
+    dsched:dsched_task_init (default)
+    dsched:dsched_task_stack_free (default)
+    dsched:dsched_task_exit (default)
+    dsched:dsched_reap_one (default)
+    dsched:stop_locked (default)
+    dsched:wait_off_core_locked (default)
+    dsched:dsched_gate_locked (default)
+    dsched:suspend_self (default)
+    dsched:dsched_task_suspend (default)
+    dsched:dsched_task_resume (default)
+    dsched:dsched_task_delete (default)
+    dsched:dsched_task_wait_dead (default)
+    dsched:dsched_yield (default)
+    dsched:dsched_sleep_until_us (default)
+    dsched:dsched_sleep_us (default)
+    dsched:dsched_init (default)
+    dsched:idle_entry (default)
+    dsched:dsched_start (default)
+
+    dsched_class (noflash)
+    dsched_class:dsched_class_task_init (default)
+
+    dsched_service (noflash)
+    dsched_service:dsched_service_reset (default)
+    dsched_service:dsched_timer_init (default)
+    dsched_service:disarm_locked (default)
+    dsched_service:dsched_timer_start (default)
+    dsched_service:dsched_timer_stop (default)
+    dsched_service:take_fired_locked (default)
+    dsched_service:service_entry (default)
+    dsched_service:dsched_service_start (default)
+
+    dsched_sync (noflash_text)
+    dsched_sync:dsched_sync_reset (default)
+    dsched_sync:dsched_sync_task_stopped_locked (default)
+    dsched_sync:dsched_sync_task_gone_locked (default)
+    dsched_sync:revoke_locked (default)
+    dsched_sync:park_locked (default)
+    dsched_sync:dsched_sem_init (default)
+    dsched_sync:dsched_sem_take (default)
+    dsched_sync:dsched_sem_deinit (default)
+    dsched_sync:dsched_mutex_init (default)
+    dsched_sync:acquire_locked (default)
+    dsched_sync:dsched_mutex_lock (default)
+    dsched_sync:mutex_pass_locked (default)
+    dsched_sync:dsched_mutex_unlock (default)
+    dsched_sync:dsched_mutex_deinit (default)
+    dsched_sync:dsched_queue_init (default)
+    dsched_sync:dsched_queue_receive (default)
+    dsched_sync:dsched_queue_deinit (default)
+    dsched_sync:dsched_evgrp_init (default)
+    dsched_sync:cond_met (default)
+    dsched_sync:dsched_evgrp_set (default)
+    dsched_sync:dsched_evgrp_clear (default)
+    dsched_sync:dsched_evgrp_get (default)
+    dsched_sync:dsched_evgrp_wait (default)
+    dsched_sync:dsched_evgrp_deinit (default)
+
+    dsched_port_xtensa (noflash)
+    dsched_port_xtensa:dsched_xtensa_core_init (default)
+
+    # The radio's interrupt sends to a queue of the kernel (wifi_blob_osal.c).
+    osal_dsched:osal_queue_send_from_isr (noflash_text)
+    osal_dsched:to_errno (noflash_text)
+    # The timer interrupt reads the scheduler's hooks while the caches may be off.
+    osal_dsched:s_hooks (noflash_data)
+    # Copies of the lock's inline functions that serve the notifications.
+    rtos_task:dsched_lock (noflash_text)
+    rtos_task:dsched_unlock (noflash_text)

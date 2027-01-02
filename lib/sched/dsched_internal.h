@@ -235,11 +235,15 @@ void dsched_notify_locked(unsigned c);
 /* The calling core. Sorted by deadline, equals in order of insertion. Re-arms the one-shot if the head
  * changed. The entry must be IDLE. */
 void dsched_tq_insert_locked(dsched_tq_t *e, uint64_t deadline_us);
+/* The same for a caller that switches at once: the switch sets the one-shot. */
+void dsched_tq_link_locked(dsched_tq_t *e, uint64_t deadline_us);
 /* Any core's queue; nothing when IDLE. May leave the one-shot armed for a deadline that no longer exists:
  * it fires, finds nothing, and re-arms. */
 void dsched_tq_remove_locked(dsched_tq_t *e);
 /* This core: programs the one-shot for min(queue head, slice_end, dsched_class_next_event_locked()). */
 void dsched_timer_rearm_locked(unsigned c);
+/* The same with a clock just read. */
+void dsched_timer_rearm_at_locked(unsigned c, uint64_t now);
 
 /* --- dsched_class.c ----------- */
 
@@ -254,7 +258,7 @@ bool dsched_class_before(const dsched_task_t *a, const dsched_task_t *b);
 void dsched_class_switch_out_locked(unsigned c, dsched_task_t *t, uint64_t now);
 void dsched_class_switch_in_locked(unsigned c, dsched_task_t *t, uint64_t now);
 /* t left a wait: credit clamp, window start. */
-void dsched_class_wake_locked(dsched_task_t *t, uint64_t now);
+void dsched_class_wake_locked(dsched_task_t *t);
 /* The next time the class needs this core's timer: end of the running task's budget or of its window;
  * UINT64_MAX when none. */
 uint64_t dsched_class_next_event_locked(unsigned c, uint64_t now);

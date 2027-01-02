@@ -2,7 +2,7 @@
  * dsched_esp32s3.c — the ESP32-S3 half of the scheduler port (dsched_port.h, ADR 089).
  *
  *   clock      SYSTIMER unit 0: 52 bits at 16 MHz from the crystal, whatever the cores' speed
- *   timer      SYSTIMER target n for core n; its registers belong to that core, so no lock is needed
+ *   timer      SYSTIMER target n for core n; the bit that enables it shares a register with the other's
  *   directed   SYSTEM_CPU_INTR_FROM_CPU_n: a level that core n clears before it calls the scheduler
  *   interrupt
  */
@@ -15,8 +15,10 @@
 #include "duneos/dsched.h"
 
 #define IRAM __attribute__((section(".iram1.dsched")))
+#ifndef R    /* a test on the PC brings its own registers */
 #define R(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
 #define BARRIER() __asm__ volatile("memw" : : : "memory")
+#endif
 
 /* Two level-1 lines of the interrupt matrix, the same on both cores. */
 #define LINE_TIMER 12u
@@ -29,6 +31,8 @@
 
 #define TARGET_HI(c) (SYSTIMER_TARGET0_HI_REG + 8u * (c))
 #define TARGET_LO(c) (SYSTIMER_TARGET0_LO_REG + 8u * (c))
+#define REAL_LO(c)   (SYSTIMER_REAL_TARGET0_LO_REG + 8u * (c))
+#define REAL_HI(c)   (SYSTIMER_REAL_TARGET0_HI_REG + 8u * (c))
 #define COMP_LOAD(c) (SYSTIMER_COMP0_LOAD_REG + 4u * (c))
 #define FROM_CPU(c)  (SYSTEM_CPU_INTR_FROM_CPU_0_REG + 4u * (c))
 
@@ -36,6 +40,19 @@
 #define TICKS_NEVER ((1ull << 51) - 1u)
 
 static uint64_t g_deadline[DSCHED_NUM_CORES];
+
+#ifdef DSCHED_XTENSA_CHAIN
+/* ESP-IDF's interrupt watchdog wants a sign of life of each core, which was FreeRTOS's tick: the alarm comes at least
+ * this often, and calls dsched_esp32s3_pulse(). */
+#define PULSE_US 100000u
+static uint64_t g_pulse[DSCHED_NUM_CORES];
+static volatile uint32_t g_pulse_us = PULSE_US;
+static uint32_t g_alarm_late[DSCHED_NUM_CORES];
+static uint32_t g_late[DSCHED_NUM_CORES];
+#define EARLIEST(core, deadline) ((deadline) < g_pulse[core] ? (deadline) : g_pulse[core])
+#else
+#define EARLIEST(core, deadline) (deadline)
+#endif
 
 /* The value is latched for both cores in the same registers: the low half is read again to see that the other core did
  * not latch another one in between. */
@@ -55,32 +72,88 @@ IRAM uint64_t dsched_port_now_us(void)
     }
 }
 
-IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
+static uint32_t g_conf_lock;
+
+IRAM static void conf_lock(void)
+{
+    while (__atomic_exchange_n(&g_conf_lock, 1u, __ATOMIC_ACQUIRE) != 0u) {
+    }
+}
+
+IRAM static void conf_unlock(void)
+{
+    __atomic_store_n(&g_conf_lock, 0u, __ATOMIC_RELEASE);
+}
+
+/* A comparator that has fired ignores a target already past, and one a microsecond ahead is past by the time it is
+ * loaded. Switched off and on, it fires at once: nothing else would wake an idle core. Interrupts are masked. */
+IRAM static inline __attribute__((always_inline)) void alarm_load(unsigned core, uint64_t deadline_us)
 {
     uint64_t ticks = deadline_us > (TICKS_NEVER >> 4) ? TICKS_NEVER : deadline_us << 4;
+    R(SYSTIMER_CONF_REG) &= ~SYSTIMER_CONF_TARGET(core);
     R(TARGET_HI(core)) = (uint32_t)(ticks >> 32);
     R(TARGET_LO(core)) = (uint32_t)ticks;
     R(COMP_LOAD(core)) = 1u;
+    R(SYSTIMER_CONF_REG) |= SYSTIMER_CONF_TARGET(core);
 }
+
+IRAM static void alarm_set(unsigned core, uint64_t deadline_us)
+{
+    conf_lock();
+    alarm_load(core, deadline_us);
+    conf_unlock();
+}
+
+#ifdef DSCHED_XTENSA_CHAIN
+void dsched_esp32s3_alarm_start(void)
+{
+    unsigned c = dsched_port_core_id();
+    R(SYSTIMER_TARGET0_CONF_REG + 4u * c) = 0u;        /* one shot, counter unit 0 */
+    dsched_irq_t s = dsched_port_irq_off();
+    conf_lock();
+    R(SYSTIMER_INT_ENA_REG) |= 1u << c;
+    conf_unlock();
+    dsched_port_timer_arm(UINT64_MAX);
+    dsched_port_irq_restore(s);
+}
+#endif
 
 IRAM void dsched_port_timer_arm(uint64_t deadline_us)
 {
     dsched_irq_t s = dsched_port_irq_off();
     unsigned c = dsched_port_core_id();
     g_deadline[c] = deadline_us;
-    alarm_set(c, deadline_us);
+    alarm_set(c, EARLIEST(c, deadline_us));
     BARRIER();
     dsched_port_irq_restore(s);
 }
 
 /* Cleared first, then compared: an alarm armed again meanwhile stays pending, and one that was moved away does not
  * reach the core. */
+#ifdef DSCHED_XTENSA_CHAIN
+IRAM void dsched_esp32s3_timer_irq(void)
+#else
 IRAM static void timer_irq(void)
+#endif
 {
     unsigned c = dsched_port_core_id();
     R(SYSTIMER_INT_CLR_REG) = 1u << c;
     (void)R(SYSTIMER_INT_ST_REG);
     uint64_t deadline = g_deadline[c];
+#ifdef DSCHED_XTENSA_CHAIN
+    uint64_t now = dsched_port_now_us();
+    if (now >= g_pulse[c]) {
+        if (g_pulse[c] != 0u && now - g_pulse[c] > g_late[c]) {
+            g_late[c] = (uint32_t)(now - g_pulse[c]);
+        }
+        g_pulse[c] = now + g_pulse_us;
+        dsched_esp32s3_pulse();
+    }
+    if (deadline == UINT64_MAX || now < deadline) {
+        alarm_set(c, EARLIEST(c, deadline));
+        return;
+    }
+#else
     if (deadline == UINT64_MAX) {
         return;
     }
@@ -88,11 +161,60 @@ IRAM static void timer_irq(void)
         alarm_set(c, deadline);
         return;
     }
+#endif
+#ifdef DSCHED_XTENSA_CHAIN
+    if (now - deadline > g_alarm_late[c]) {
+        g_alarm_late[c] = (uint32_t)(now - deadline);
+    }
+#endif
     g_deadline[c] = UINT64_MAX;
-    alarm_set(c, UINT64_MAX);
+    alarm_set(c, EARLIEST(c, UINT64_MAX));
     dsched_on_timer();
 }
 
+#ifdef DSCHED_XTENSA_CHAIN
+void dsched_esp32s3_pulse_every(uint32_t us)
+{
+    g_pulse_us = us == 0u ? PULSE_US : us;
+}
+
+uint32_t dsched_esp32s3_alarm_late(unsigned c)
+{
+    return __atomic_exchange_n(&g_alarm_late[c], 0u, __ATOMIC_RELAXED);
+}
+
+static int32_t from_now(uint64_t t_us, uint64_t now)
+{
+    int64_t d = (int64_t)(t_us - now);
+    return d > INT32_MAX ? INT32_MAX : d < INT32_MIN ? INT32_MIN : (int32_t)d;
+}
+
+void dsched_esp32s3_alarm(unsigned c, dsched_esp32s3_alarm_t *out)
+{
+    const uint64_t now = dsched_port_now_us();
+    const uint64_t written = ((uint64_t)R(TARGET_HI(c)) << 32) | R(TARGET_LO(c));
+    const uint64_t loaded = ((uint64_t)R(REAL_HI(c)) << 32) | R(REAL_LO(c));
+    *out = (dsched_esp32s3_alarm_t){
+        .pulse_in = from_now(g_pulse[c], now),
+        .deadline_in = g_deadline[c] == UINT64_MAX ? INT32_MAX : from_now(g_deadline[c], now),
+        .written_in = from_now(written >> 4, now),
+        .loaded_in = from_now(loaded >> 4, now),
+        .raised = (R(SYSTIMER_INT_ST_REG) >> c) & 1u,
+        .late_us = g_late[c],
+    };
+}
+
+void dsched_esp32s3_alarm_regs(uint32_t out[5])
+{
+    out[0] = R(SYSTIMER_CONF_REG);
+    out[1] = R(SYSTIMER_INT_ENA_REG);
+    out[2] = R(SYSTIMER_INT_RAW_REG);
+    out[3] = R(SYSTIMER_TARGET0_CONF_REG);
+    out[4] = R(SYSTIMER_TARGET0_CONF_REG + 4u);
+}
+#endif
+
+#ifndef DSCHED_XTENSA_CHAIN
 IRAM void dsched_port_ipi(unsigned core)
 {
     BARRIER();
@@ -115,7 +237,7 @@ void dsched_esp32s3_clock_init(void)
     for (unsigned c = 0; c < DSCHED_NUM_CORES; c++) {
         g_deadline[c] = UINT64_MAX;
         R(SYSTIMER_TARGET0_CONF_REG + 4u * c) = 0u;    /* one shot, counter unit 0 */
-        alarm_set(c, UINT64_MAX);
+        alarm_load(c, UINT64_MAX);      /* no lock: one core runs, and the atomics are not set up yet */
         R(FROM_CPU(c)) = 0u;
     }
     R(SYSTIMER_CONF_REG) = SYSTIMER_CONF_RUN;
@@ -150,3 +272,4 @@ void dsched_esp32s3_start_core1(void (*entry)(void))
     R(SYSTEM_CORE_1_CONTROL_0_REG) = SYSTEM_CONTROL_CORE_1_CLKGATE_EN;
     R(SYSTEM_CORE_1_CONTROL_1_REG) = (uint32_t)(uintptr_t)entry;
 }
+#endif

@@ -1,0 +1,14 @@
+# What still calls FreeRTOS in an image that runs on DuneOS's own scheduler (dbt flash kernel --sched dsched), library by
+# library: the calls of its API that the adapter of this directory answers, and what replaces them. The adapter is
+# scaffolding: it goes when this list is empty. Each build prints the count and refuses a call that is not here
+# (tools/dbt/rtos_ledger.py), so a line may only be removed, with the caller it stood for.
+callers:
+  libesp_hw_support.a:
+    replaced_by: "the RTC time and sleep (esp_clk.c, sleep_modes.c): DuneOS's own"
+    calls: [vPortExitCritical, xPortEnterCriticalTimeout, xPortInIsrContext]
+  libesp_mm.a:
+    replaced_by: "the map of addresses and the cache maintenance of the external RAM, on mmu_ll and cache_ll"
+    calls: [vPortExitCritical, xPortEnterCriticalTimeout, xPortInIsrContext]
+  libspi_flash.a:
+    replaced_by: "esp_partition's window on the partition table (flash_mmap.c), which goes with NVS"
+    calls: [vQueueDelete, xQueueGenericCreate, xQueueGenericSend, xQueueSemaphoreTake]

@@ -56,6 +56,16 @@ static uint32_t LL_FLASH_IRAM chip_size(uint8_t id[3])
     return bytes;
 }
 
+#if CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
+#include "duneos/diag_flash.h"
+
+int duneos_diag_flash_id(void)
+{
+    uint8_t id[3];
+    return chip_size(id) != 0 ? 0 : -EIO;
+}
+#endif
+
 /* One page or less of `data`, or with none one sector erased. `data` in internal RAM. */
 static int LL_FLASH_IRAM chip_write(uint32_t at, const void *data, uint32_t n)
 {

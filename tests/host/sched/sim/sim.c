@@ -313,7 +313,9 @@ void dsched_port_ipi(unsigned core)
 }
 #endif
 
-uint64_t dsched_port_now_us(void) { return S.now; }
+static unsigned long s_clock_reads;
+uint64_t dsched_port_now_us(void) { s_clock_reads++; return S.now; }
+unsigned long sim_clock_reads(void) { return s_clock_reads; }
 
 void dsched_port_timer_arm(uint64_t deadline_us) { me()->armed = deadline_us; }
 
@@ -635,8 +637,13 @@ const char *sim_check_invariants(void)
         }
         if (k->started) {
             uint64_t next = k->slice_end;
-            if (k->tq.next != &k->tq && ((const dsched_tq_t *)k->tq.next)->deadline < next) {
-                next = ((const dsched_tq_t *)k->tq.next)->deadline;
+            /* The timeout of a task that has just gone to sleep, too, is armed by the switch that is on its way. */
+            const dsched_node_t *first = k->tq.next;
+            if (k->cur != NULL && first == &k->cur->tq.node && k->cur->state != DSCHED_ST_READY && S.core[c].pend_switch) {
+                first = first->next;
+            }
+            if (first != &k->tq && ((const dsched_tq_t *)first)->deadline < next) {
+                next = ((const dsched_tq_t *)first)->deadline;
             }
             /* A current task that has left the run state is switched out before anything else runs, and the
              * switch re-arms from the class: until then its events are not the one-shot's business. */

@@ -87,6 +87,10 @@ endif()
 # Unguarded: CONFIG_* is empty in the requirements phase.
 list(APPEND DUNEOS_KERNEL_REQUIRES heap)  # hal/hal_heap_map.c:21 — esp_heap_caps.h (hal_heap.c:8 too)
 
+if(CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE)
+    list(APPEND DUNEOS_KERNEL_SRCS "${CMAKE_CURRENT_LIST_DIR}/hal/diag_irq.c")
+endif()
+
 # Peripheral HALs are gated on the symbol that already gates their sole consumer.
 # The kernel component is registered WHOLE_ARCHIVE, so an unguarded SRCS entry is
 # force-linked on every board and drags in the ESP-IDF component it calls together

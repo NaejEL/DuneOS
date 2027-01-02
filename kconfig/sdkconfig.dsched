@@ -1,0 +1,8 @@
+# DuneOS's own scheduler in place of FreeRTOS, NOT a shipped configuration.
+# Applied after sdkconfig.defaults and the board fragment only when DUNEOS_SCHED=dsched is set
+# (platform/esp_idf/setup.cmake), which `dbt flash kernel --sched dsched` does in its own build
+# directory, build-<board>.dsched/.
+
+# The inter-core call then runs at the highest level, always: the scheduler has no call that changes
+# the level of a task from outside, and its mutexes raise a holder by themselves.
+CONFIG_ESP_IPC_USES_CALLERS_PRIORITY=n

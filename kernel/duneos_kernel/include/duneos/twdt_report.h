@@ -8,7 +8,7 @@
  * The task-watchdog record (TWDT-01 D1).
  *
  * Pure encode/validate/format, so tests/host/test_twdt_report.c compiles the
- * shipped source. osal_freertos.c fills one in the TWDT interrupt, in RTC_NOINIT
+ * shipped source. osal_esp_idf.c fills one in the TWDT interrupt, in RTC_NOINIT
  * memory, before the panic; the boot core formats it on the next boot. After a task-WDT
  * reset nothing else survives to say who starved the idle task.
  */
@@ -54,5 +54,8 @@ bool twdt_record_take(twdt_record_t *src, twdt_record_t *out);
  */
 int twdt_record_format(const twdt_record_t *r, char *buf, size_t len);
 
-/* osal_freertos.c: the hook that fills the RTC record, and its boot-time reader. */
+/* The scheduler's backend of the OSAL, from that interrupt: what a core runs, and its priority. NULL: no task yet. */
+const char *osal_running_task(int cpu, uint8_t *prio);
+
+/* osal_esp_idf.c: the boot-time reader of the RTC record. */
 bool twdt_hook_take_boot_line(char *buf, size_t len);

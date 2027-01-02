@@ -1040,7 +1040,8 @@ static void app_exception_handler(XtExcFrame *frame)
         if (duneos_abort_line(&info, abort_walk, &bt, i, line, sizeof(line)))
             osal_panic_print("[KERN] %s\n", line);
     }
-    esp_reset_reason_set_hint(ESP_RST_PANIC);
+    /* The task watchdog ends here too, and has said so already. */
+    if (esp_reset_reason_get_hint() == ESP_RST_UNKNOWN) esp_reset_reason_set_hint(ESP_RST_PANIC);
     esp_restart_noos();
 }
 

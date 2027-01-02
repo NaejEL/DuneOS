@@ -56,7 +56,7 @@ M = [
     ("atomics without their bus setting", PORT, "    WSR(atomctl, 0x15u);\n", "", "bringup"),
     ("the clock keeps 32 bits", CHIP, "return (((uint64_t)hi << 32) | lo) >> 4;", "(void)hi; return (uint64_t)lo >> 4;", "contract"),
     ("the alarm keeps 32 bits", CHIP, "    R(TARGET_HI(core)) = (uint32_t)(ticks >> 32);\n", "    R(TARGET_HI(core)) = 0u;\n", "contract"),
-    ("both cores use core 0's alarm", CHIP, "    alarm_set(c, deadline_us);\n    BARRIER", "    alarm_set(0u, deadline_us);\n    BARRIER", "contract"),
+    ("both cores use core 0's alarm", CHIP, "    alarm_set(c, EARLIEST(c, deadline_us));\n    BARRIER", "    alarm_set(0u, deadline_us);\n    BARRIER", "contract"),
     ("a directed interrupt goes to its sender", CHIP, "    R(FROM_CPU(core)) = 1u;\n", "    R(FROM_CPU(1u - core)) = 1u;\n", "bringup"),
     ("a directed interrupt is cleared after its handler", CHIP,
      "    R(FROM_CPU(c)) = 0u;\n    (void)R(FROM_CPU(c));\n    BARRIER();\n    dsched_on_ipi();\n",

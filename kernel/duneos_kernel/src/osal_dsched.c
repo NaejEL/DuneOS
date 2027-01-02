@@ -7,7 +7,14 @@
 
 #include <errno.h>
 
+#ifndef OSAL_DSCHED_SERVICE_STACK
 #define OSAL_DSCHED_SERVICE_STACK  8192u
+#endif
+/* A backend whose tasks carry a record of their own sets it up here, before the task can run, and may keep a copy of
+ * the name. */
+#ifndef OSAL_DSCHED_TASK_SETUP
+#define OSAL_DSCHED_TASK_SETUP(tcb, name) ((tcb)->local = (osal_task_local_t){ 0 }, (name))
+#endif
 
 static uint64_t ms_to_us(uint32_t ms)
 {
@@ -116,8 +123,9 @@ static int task_start(const osal_task_config_t *cfg, osal_static_tcb_t *tcb, voi
                       osal_task_t *out_handle)
 {
     uint32_t prio = cfg->priority > osal_max_priority() ? osal_max_priority() : cfg->priority;
+    tcb->owned = owned ? 1u : 0u;
     dsched_task_cfg_t dc = {
-        .name = cfg->name,
+        .name = OSAL_DSCHED_TASK_SETUP(tcb, cfg->name),
         .entry = cfg->func,
         .arg = cfg->arg,
         .stack = stack,
@@ -127,8 +135,6 @@ static int task_start(const osal_task_config_t *cfg, osal_static_tcb_t *tcb, voi
         .role = DSCHED_ROLE_APP,
         .core = cfg->core_id,
     };
-    tcb->owned = owned ? 1u : 0u;
-    tcb->local = (osal_task_local_t){ 0 };
     if (out_handle != NULL) {
         *out_handle = &tcb->t;
     }

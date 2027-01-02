@@ -88,8 +88,11 @@ def test_the_esp_idf_backend_directory_shadows_the_host_header_first():
                       cmake, re.DOTALL).group(1)
     entries = [line.strip().strip('"') for line in block.splitlines()
                if line.strip() and not line.strip().startswith("#")]
-    assert entries[0] == "include/duneos/backend/esp_idf"
+    assert entries[0] == "include/duneos/backend/${_osal_backend}"
     assert entries.index("include") > 0
+    # ESP-IDF's FreeRTOS unless the build asks for DuneOS's own scheduler by its one environment variable.
+    assert re.findall(r'set\(_osal_backend "(\w+)"\)', cmake) == ["esp_idf", "esp_idf_dsched"]
+    assert re.search(r'if\("\$ENV\{DUNEOS_SCHED\}" STREQUAL "dsched"\)\s*set\(_osal_backend "esp_idf_dsched"\)', cmake)
 
 
 def test_the_esp_idf_backend_header_exists_for_the_shadow():

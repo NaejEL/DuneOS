@@ -164,8 +164,9 @@ void esp_libc_init(void)
 }
 
 /* Descriptors 0, 1 and 2, so that no file opened later is one of them. */
-void esp_libc_init_global_stdio(const char *device)
+void esp_libc_init_global_stdio(void)
 {
+    static const char device[] = "/dev/console";
     if (open(device, O_RDONLY) != 0 || open(device, O_WRONLY) != 1 || open(device, O_WRONLY) != 2) abort();
 }
 
@@ -183,7 +184,7 @@ ESP_SYSTEM_INIT_FN(init_libc_time, CORE, BIT(0), 106)
 
 ESP_SYSTEM_INIT_FN(init_libc_stdio, CORE, BIT(0), 120)
 {
-    esp_libc_init_global_stdio("/dev/console");
+    esp_libc_init_global_stdio();
     return ESP_OK;
 }
 

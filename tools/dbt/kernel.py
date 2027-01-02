@@ -7,6 +7,7 @@ board (pico-sdk plugin) works without changing this file.
 import functools
 import hashlib
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -80,6 +81,51 @@ CONFORMANCE_VARIANT = "conformance"
 CONFORMANCE_OVERLAY = "kconfig/sdkconfig.osal-conformance"
 
 
+# DuneOS's own scheduler instead of FreeRTOS. It combines with the conformance and the measurement builds.
+SCHED_ENV = "DUNEOS_SCHED"
+SCHED_OVERLAY = "kconfig/sdkconfig.dsched"
+SCHED_CPUS = ("esp32s3",)
+# On that scheduler the first C code of the chip is the SDK's, unless this variable says 1 in the environment: DuneOS's own
+# start, which does not run on a real ESP32-S3 yet. Each start has its own build directory.
+OWN_CHIP_START_ENV = "DUNEOS_OWN_CHIP_START"
+_CHIP_START_DEFINE = re.compile(r"-DDUNEOS_OWN_CHIP_START=([01])\b")
+
+
+def own_chip_start() -> bool:
+    return os.environ.get(OWN_CHIP_START_ENV) == "1"
+
+
+def dsched_variant(variant: str | None, own: bool) -> str:
+    return "-".join(["dsched"] + (["own"] if own else []) + ([variant] if variant else []))
+
+
+def configured_chip_start(build_dir: Path) -> bool | None:
+    """The start a configured build directory was set up with (True: DuneOS's own), or None when it is not configured."""
+    ninja = Path(build_dir) / "build.ninja"
+    if not ninja.is_file():
+        return None
+    found = _CHIP_START_DEFINE.search(ninja.read_text(encoding="utf-8", errors="replace"))
+    return None if found is None else found[1] == "1"
+
+
+def _start_name(own: bool) -> str:
+    return "DuneOS's own (chip_start_s3.c)" if own else "the SDK's cpu_start.c"
+
+
+def check_chip_start(build_dir: Path, own: bool) -> None:
+    """A directory configured with one start is never turned into the other: CMake does not see the environment change."""
+    have = configured_chip_start(build_dir)
+    if have is not None and have != own:
+        sys.exit(f"ERROR: {build_dir} was configured with {_start_name(have)}, and this build asks for "
+                 f"{_start_name(own)}: use the build directory of that start, or delete this one.")
+
+
+def chip_start_line(build_dir: Path, own: bool) -> str:
+    have = configured_chip_start(build_dir)
+    note = " (does not run on a real ESP32-S3 yet)" if (own if have is None else have) else ""
+    return f"  chip start: {_start_name(own if have is None else have)}{note}"
+
+
 # MEASURE-01: the measurement kernel and the 240 MHz trial, each in its own build directory. Like
 # every overlay above they are selected by an environment variable that only these flags set.
 MEASURE_ENV = "DUNEOS_MEASURE"
@@ -90,7 +136,7 @@ CPU_TRIAL_OVERLAYS = {"240": "kconfig/sdkconfig.cpu240", "240dfs": "kconfig/sdkc
 MEASURE_GPIO_OVERLAY_NAME = "measure-gpio.defaults"
 
 _OVERLAY_ENV = (NO_PSRAM_EXEC_ENV, NET_TUNE_PROBE_ENV, NET_TUNE_ENV, CONFORMANCE_ENV,
-                MEASURE_ENV, MEASURE_GPIO_ENV, CPU_TRIAL_ENV, SD_PROBE_ENV)
+                MEASURE_ENV, MEASURE_GPIO_ENV, CPU_TRIAL_ENV, SD_PROBE_ENV, SCHED_ENV)
 
 
 def measure_variant(measure: bool, cpu_trial: str | None) -> str | None:
@@ -149,6 +195,8 @@ def _overlay_env(fn):
             os.environ[CPU_TRIAL_ENV] = trial
         if getattr(args, "sd_probe", False):
             os.environ[SD_PROBE_ENV] = "1"
+        if getattr(args, "sched", None) == "dsched":
+            os.environ[SCHED_ENV] = "dsched"
         try:
             return fn(args)
         finally:
@@ -159,11 +207,30 @@ def _overlay_env(fn):
     return wrapper
 
 
+def enforce_dsched_image(build_dir: Path, plugin, diagnostic: bool = False) -> None:
+    """An image on DuneOS's own scheduler is no build result when an interrupt can leave internal RAM during a flash
+    write, or when a library calls FreeRTOS that did not before (a diagnostic build may: it tests those calls)."""
+    from . import iramcheck, rtos_ledger
+    build_dir = Path(build_dir)
+    prefix = str(plugin.find_compiler("xtensa", "esp32s3")["cc"]).removesuffix("gcc")
+    found = iramcheck.check_elf(build_dir / "duneos.elf", prefix + "objdump")
+    if found:
+        print("\n".join(["ERROR: an interrupt that comes during a flash write can reach the flash:"] + found))
+        raise SystemExit(1)
+    calls = rtos_ledger.callers(build_dir, prefix)
+    new = rtos_ledger.compare(calls, rtos_ledger.load(DUNEOS_ROOT / rtos_ledger.LEDGER))
+    print(rtos_ledger.summary(calls))
+    if new and not diagnostic:
+        print("\n".join([f"ERROR: calls of FreeRTOS that {rtos_ledger.LEDGER} does not have:"] + new))
+        raise SystemExit(1)
+
+
 def _load_sram_image(args, plugin, board: str, console) -> None:
     """`--ram` on a chip whose plugin builds SRAM test images: no Kconfig, no variant, nothing for flash."""
     refused = [flag for flag, name in (("--net-tune", "net_tune"), ("--no-psram-exec", "no_psram_exec"),
                                        ("--measure", "measure"), ("--cpu-trial", "cpu_trial"),
-                                       ("--sd-probe", "sd_probe")) if getattr(args, name, None)]
+                                       ("--sd-probe", "sd_probe"), ("--sched", "sched"))
+               if getattr(args, name, None)]
     if getattr(args, "arch", "arm") == "riscv":
         refused.append("--arch riscv")
     if refused:
@@ -286,6 +353,12 @@ def cmd_flash_kernel(args) -> None:
                else (f"net-{net_tune}" if net_tune else measure_variant(measure, cpu_trial)))
     if riscv:
         variant = f"{variant}-riscv" if variant else "riscv"
+    dsched = getattr(args, "sched", None) == "dsched"
+    own_start = dsched and own_chip_start()
+    if dsched:
+        if cpu not in SCHED_CPUS or not getattr(plugin, "USES_SDKCONFIG", True):
+            sys.exit(f"ERROR: --sched dsched is not available on {board}: the choice exists for the ESP32-S3.")
+        variant = dsched_variant(variant, own_start)
     build_dir = kernel_build_dir(board, variant)
     sdkconfig = kernel_sdkconfig(board, variant)
     extra = [DUNEOS_ROOT / NO_PSRAM_EXEC_OVERLAY] if no_psram_exec else []
@@ -301,6 +374,8 @@ def cmd_flash_kernel(args) -> None:
             extra.append(gpio_overlay)
     if cpu_trial:
         extra.append(DUNEOS_ROOT / CPU_TRIAL_OVERLAYS[cpu_trial])
+    if dsched:
+        extra.append(DUNEOS_ROOT / SCHED_OVERLAY)
 
     notice = legacy_notice()
     if notice:
@@ -329,6 +404,9 @@ def cmd_flash_kernel(args) -> None:
     else:
         enforce_sdkconfig(board, sdkconfig)
 
+    if dsched:
+        check_chip_start(build_dir, own_start)
+
     # 4. Build
     if flash_only and uses_sdkconfig:
         problem = getattr(plugin, "built_image_problem", lambda *a: "")(build_dir, board)
@@ -350,7 +428,12 @@ def cmd_flash_kernel(args) -> None:
                or cachecheck.refusal(plugin, arch, cpu, build_dir))
         if why:
             sys.exit(f"ERROR: {why}")
+        if dsched:
+            enforce_dsched_image(build_dir, plugin, bool(conformance or measure))
         _msg(console, "[green]✓ Build OK[/green]", "✓ Build OK")
+
+    if dsched:
+        print(chip_start_line(build_dir, own_start))
 
     # 5. Flash
     if not build_only:

@@ -19,7 +19,10 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 SOURCE_SUFFIXES = (".c", ".h", ".cpp", ".cc")
-HAL_DIR = re.compile(r"^arch/[^/]+/hal/")
+# The scheduler's port under ESP-IDF is chip code as well, and has no HAL below it: it owns the inter-core
+# interrupt, the watchdogs' interrupts and the state of the caches.
+SCHED_PORT = "platform/esp_idf/sched/"
+HAL_DIR = re.compile(r"^(arch/[^/]+/hal/|" + SCHED_PORT + ")")
 THIN_LAYER = "arch/xtensa_esp32s3/hal/ll_idf.h"
 INTR_OWNER = "arch/xtensa_esp32s3/hal/ll_intr.c"
 GATES_OWNER = "arch/xtensa_esp32s3/hal/ll_gates.c"
@@ -95,7 +98,7 @@ def hal_files_including_drivers(files: dict[str, str]) -> set[str]:
 
 def takes_shared_resource_raw(files: dict[str, str]) -> set[str]:
     return {path for path, text in files.items()
-            if path != THIN_LAYER
+            if path != THIN_LAYER and not path.startswith(SCHED_PORT)
             and LL_HEADER_INCLUDE.search(strip_comments(text))
             and SHARED_TAKE.search(strip_comments(text))}
 

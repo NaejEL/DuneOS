@@ -11,6 +11,7 @@
  * a reflash, not for use.
  */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -19,11 +20,21 @@
 
 #include "esp_timer.h"
 
+#include "duneos/diag_flash.h"
+#include "duneos/diag_irq.h"
 #include "duneos/driver_init.h"
 #include "duneos/klog.h"
 #include "duneos/osal.h"
 
 #include "osal_conformance.h"
+
+#ifdef CONFIG_DUNEOS_NET
+#include "duneos/diag_lwip.h"
+#endif
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+/* TinyUSB's own header names its types as the OSAL does. */
+void usbd_defer_func(void (*fn)(void *), void *arg, bool in_isr);
+#endif
 
 #define TAG "osal_conf"
 #define RUNNER_STACK_BYTES 8192
@@ -31,17 +42,22 @@
 
 #define DONE_MARK "OSAL-CONFORMANCE-DONE"
 
+#ifdef OSAL_BACKEND_DSCHED
+#define PROBE(name) osal_dsched_ ## name
+#else
+#define PROBE(name) osal_freertos_ ## name
 unsigned osal_freertos_task_sem_released(void);
 bool osal_freertos_stack_overflow_dispatch(osal_task_t task, const char *name);
+#endif
 
 unsigned osal_conf_task_sem_released(void)
 {
-    return osal_freertos_task_sem_released();
+    return PROBE(task_sem_released)();
 }
 
 bool osal_conf_overflow_dispatch(osal_task_t task, const char *name)
 {
-    return osal_freertos_stack_overflow_dispatch(task, name);
+    return PROBE(stack_overflow_dispatch)(task, name);
 }
 
 bool osal_conf_mutex_inherits(void)
@@ -49,7 +65,8 @@ bool osal_conf_mutex_inherits(void)
     return true;
 }
 
-#if OSAL_NUM_CORES > 1
+/* The faults are seeded in the FreeRTOS backend; the scheduler core has its own (tests/host/sched/mutants). */
+#if OSAL_NUM_CORES > 1 && !defined(OSAL_BACKEND_DSCHED)
 #define FAULT_MARK "OSAL-CONFORMANCE-FAULT"
 extern volatile bool osal_freertos_diag_boost_yield;
 extern volatile bool osal_freertos_diag_delete_stops_first;
@@ -244,10 +261,182 @@ static bool delete_fault_caught(void)
 }
 #endif
 
+/* --- errno, one per task, whoever made the task ------------------------------------------------ *
+ * The C library keeps errno in thread-local storage, which the scheduler's port lays out in each stack. The probe runs
+ * inside the real tasks: this one, one of the kernel's, lwIP's and TinyUSB's where the image has them. */
+
+typedef struct {
+    const char *who;
+    int        *at;          /* the task's own errno */
+    uintptr_t   sp, stack;
+    int         kept;        /* what it reads after the other tasks wrote theirs */
+    osal_sem_t  done;
+} errno_probe_t;
+
+static void errno_look(void *arg)
+{
+    errno_probe_t *p = arg;
+    p->at = &errno;
+    p->sp = (uintptr_t)__builtin_frame_address(0);
+    p->stack = osal_task_stack_start(NULL);
+    osal_sem_give(p->done);
+}
+
+static void errno_task(void *arg)
+{
+    errno_probe_t *p = arg;
+    errno = 77;
+    errno_look(p);
+    osal_delay_ms(100);
+    p->kept = errno;
+    osal_sem_give(p->done);
+    osal_task_delete(NULL);
+}
+
+static bool errno_is_per_task(void)
+{
+    errno_probe_t p[4] = { { .who = "this task" }, { .who = "a kernel task" }, { .who = "lwIP's" },
+                           { .who = "TinyUSB's" } };
+    unsigned seen = 0;
+    bool ok = true;
+    osal_sem_t done = osal_sem_create_counting(8, 0);
+    for (unsigned i = 0; i < 4u; i++) {
+        p[i].done = done;
+    }
+    errno_look(&p[0]);
+    osal_sem_take(done, 1000);
+    errno = 55;
+    const osal_task_config_t cfg = { .name = "errno", .func = errno_task, .arg = &p[1], .stack_size = 3072,
+                                     .priority = RUNNER_PRIORITY, .core_id = OSAL_NUM_CORES - 1 };
+    ok = osal_task_create(&cfg, NULL) == 0 && osal_sem_take(done, 1000) == 0;
+#ifdef CONFIG_DUNEOS_NET
+    ok = duneos_diag_on_lwip(errno_look, &p[2]) == 0 && osal_sem_take(done, 1000) == 0 && ok;
+#endif
+#ifdef CONFIG_DUNEOS_DRV_USB_CDC
+    usbd_defer_func(errno_look, &p[3], false);
+    ok = osal_sem_take(done, 1000) == 0 && ok;
+#endif
+    ok = osal_sem_take(done, 1000) == 0 && p[1].kept == 77 && errno == 55 && ok;
+    for (unsigned i = 0; i < 4u; i++) {
+        if (p[i].at == NULL) {
+            continue;
+        }
+        /* In its own stack, above the frame that looked, and nobody else's. */
+        bool own = (uintptr_t)p[i].at > p[i].sp && (uintptr_t)p[i].at < p[i].sp + 8192u && p[i].sp > p[i].stack;
+        for (unsigned j = 0; j < i; j++) {
+            own = own && p[j].at != p[i].at;
+        }
+        klog_i(TAG, "errno of %s: %p, stack from %p: %s", p[i].who, (void *)p[i].at, (void *)p[i].stack,
+               own ? "its own" : "WRONG");
+        ok = ok && own;
+        seen++;
+    }
+    osal_sem_destroy(done);
+    klog_i(TAG, "OSAL-CONFORMANCE-ERRNO tasks=%u %s", seen, ok ? "PASS" : "FAIL");
+    printf("OSAL-CONFORMANCE-ERRNO tasks=%u %s\n", seen, ok ? "PASS" : "FAIL");
+    return ok;
+}
+
+/* What the scheduler's image refuses: a C handler above level 1, a FreeRTOS call above the level the scheduler masks. */
+static bool refusals_hold(void)
+{
+#ifdef OSAL_BACKEND_DSCHED_ESP_IDF
+    const bool level = duneos_diag_irq_level3_refused();
+    uint32_t ps;
+    __asm__ volatile("rsil %0, 4" : "=a"(ps));
+    const BaseType_t r = xTaskNotifyFromISR(xTaskGetCurrentTaskHandle(), 1, eSetBits, NULL);
+    __asm__ volatile("wsr.ps %0\n\trsync" : : "a"(ps));
+    const bool call = r == pdFAIL && ulTaskNotifyTake(pdTRUE, 0) == 0u;
+    klog_i(TAG, "OSAL-CONFORMANCE-REFUSALS level=%d call=%d %s", level, call, level && call ? "PASS" : "FAIL");
+    printf("OSAL-CONFORMANCE-REFUSALS level=%d call=%d %s\n", level, call, level && call ? "PASS" : "FAIL");
+    return level && call;
+#else
+    return true;
+#endif
+}
+
+/* A task is deleted from the other core while it stops both for the flash, over and over: the delete returns, and the
+ * flash is not left locked. */
+#define FLASH_KILLS 60
+
+#ifdef OSAL_BACKEND_DSCHED_ESP_IDF
+static volatile unsigned s_flash_reads;
+
+static void flash_reader(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        if (duneos_diag_flash_id() == 0) {
+            s_flash_reads++;
+        }
+    }
+}
+
+static bool flash_survives_kills(void)
+{
+    unsigned stuck = 0;
+    for (unsigned i = 0; i < FLASH_KILLS; i++) {
+        osal_task_t h = NULL;
+        const osal_task_config_t cfg = { .name = "flashrd", .func = flash_reader, .stack_size = 4096, .priority = 3,
+                                         .core_id = OSAL_NUM_CORES - 1 };
+        const unsigned before = s_flash_reads;
+        if (osal_task_create(&cfg, &h) != 0) {
+            return false;
+        }
+        for (unsigned ms = 0; ms < 1000u && s_flash_reads == before; ms++) {
+            osal_delay_ms(1);
+        }
+        const bool reads = s_flash_reads != before;
+        osal_delay_ms(i % 3u);
+        osal_task_delete(h);
+        stuck += duneos_diag_flash_id() != 0 || !reads;
+    }
+    klog_i(TAG, "OSAL-CONFORMANCE-FLASH-KILLS reads=%u stuck=%u %s", s_flash_reads, stuck, stuck == 0u ? "PASS" : "FAIL");
+    printf("OSAL-CONFORMANCE-FLASH-KILLS reads=%u stuck=%u %s\n", s_flash_reads, stuck, stuck == 0u ? "PASS" : "FAIL");
+    return stuck == 0u;
+}
+#else
+static bool flash_survives_kills(void)
+{
+    return true;
+}
+#endif
+
+/* The scheduler's own check of the requests between its cores (check.c), around the clause that makes them. */
+extern void rtos_check_begin(void) __attribute__((weak));
+extern bool rtos_check_end(void) __attribute__((weak));
+static bool s_checking, s_requests_good = true;
+
+/* Its image without the check must not pass for one that made it. */
+static bool own_scheduler(void)
+{
+    extern void rtos_start_core0(void) __attribute__((weak));
+    return rtos_start_core0 != NULL;
+}
+
+static void requests_checked(const char *clause, const char *name)
+{
+    (void)clause;
+    if (rtos_check_begin == NULL) {
+        s_requests_good = !own_scheduler();
+        return;
+    }
+    if (s_checking) {
+        s_checking = false;
+        s_requests_good = rtos_check_end();
+    }
+    if (strcmp(name, "gives_and_wakes_are_the_same_number") == 0) {
+        s_checking = true;
+        rtos_check_begin();
+    }
+}
+
 static void to_klog(const char *line)
 {
     klog_i(TAG, "%s", line);
 }
+
+void osal_timing_run(void);
 
 static void runner_task(void *arg)
 {
@@ -255,22 +444,28 @@ static void runner_task(void *arg)
 
     osal_delay_ms((uint32_t)CONFIG_DUNEOS_OSAL_CONFORMANCE_DELAY_S * 1000u);
     osal_conf_line_sink = to_klog;
+    osal_conf_start_sink = requests_checked;
 
     printf("OSAL-CONFORMANCE-BEGIN cores=%d\n", OSAL_NUM_CORES);
     klog_i(TAG, "OSAL-CONFORMANCE-BEGIN cores=%d", OSAL_NUM_CORES);
 
     int rc = osal_conf_run("osal_conformance_target", false);
 
+    requests_checked("", "");
     int run, failed, skipped;
     osal_conf_totals(&run, &failed, &skipped);
 #if OSAL_NUM_CORES > 1
     klog_i(TAG, "C10 worst wait of a correct run: %u ms (limit 20)", (unsigned)osal_conf_boost_worst_wait_ms);
+    klog_i(TAG, "OSAL-CONFORMANCE-WAKES of=600 late=%u worst_ms=%u", (unsigned)osal_conf_wakes_late, (unsigned)osal_conf_wakes_worst_ms);
+    printf("OSAL-CONFORMANCE-WAKES of=600 late=%u worst_ms=%u\n", (unsigned)osal_conf_wakes_late, (unsigned)osal_conf_wakes_worst_ms);
 #endif
     bool boost_caught = boost_fault_caught();
     bool delete_caught = delete_fault_caught();
-    if (!boost_caught || !delete_caught) {
+    if (!errno_is_per_task() || !refusals_hold() || !flash_survives_kills() || !boost_caught || !delete_caught ||
+        !s_requests_good) {
         rc = 1;
     }
+    osal_timing_run();
     char last[96];
     snprintf(last, sizeof(last), DONE_MARK " cores=%d run=%d failed=%d skipped=%d verdict=%s",
              OSAL_NUM_CORES, run, failed, skipped, rc == 0 ? "PASS" : "FAIL");

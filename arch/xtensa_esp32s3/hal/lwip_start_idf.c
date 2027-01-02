@@ -76,3 +76,13 @@ int hal_lwip_stats(hal_lwip_stats_t *out)
     return -EOPNOTSUPP;
 }
 #endif
+
+#if CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
+#include "duneos/diag_lwip.h"
+
+int duneos_diag_on_lwip(void (*fn)(void *), void *arg)
+{
+    int rc = hal_lwip_start();
+    return rc != 0 ? rc : tcpip_callback(fn, arg) == ERR_OK ? 0 : -ENOMEM;
+}
+#endif

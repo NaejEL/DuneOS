@@ -46,7 +46,7 @@ One rule: finish before starting. The first unticked line is the one to take; a 
 
 **1. Written, not proven**
 
-- [ ] DuneOS's scheduler on the ESP32-S3, today an option (`--sched dsched`): the session on the CardPuter with the owner, then the shell step `cat | wc`.
+- [ ] DuneOS's scheduler on the ESP32-S3, an option (`--sched dsched`) that passes on the CardPuter: empty `platform/esp_idf/sched/ledger.yaml` (three libraries left), repair DuneOS's own first C code, which freezes on the chip, then make it the CardPuter's default.
 - [ ] lwIP from its authors instead of ESP-IDF's copy: one alternated download measure on the Core, four downloads at once, Ethernet beside WiFi on the `kincony-A16`.
 - [ ] Guition: our own SD controller driver, reading first, then writing on a spare card.
 

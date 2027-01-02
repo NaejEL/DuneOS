@@ -86,7 +86,7 @@ def test_the_verdict_tells_a_needed_wrap_from_a_redundant_and_a_dead_one():
 def test_the_repository_wraps_the_function_it_defines_the_wrapper_for():
     cmake = blob(CMAKE)
     assert '"-Wl,--wrap=xTaskPriorityInherit"' in cmake
-    assert re.search(r"if\(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1\)\s*\n\s*target_link_libraries"
+    assert re.search(r"if\(CONFIG_FREERTOS_NUMBER_OF_CORES GREATER 1 AND _osal_backend STREQUAL \"esp_idf\"\)\s*\n\s*target_link_libraries"
                      r"\(\$\{COMPONENT_LIB\} INTERFACE \"-Wl,--wrap=xTaskPriorityInherit\"\)", cmake)
     backend = blob(BACKEND)
     assert "BaseType_t __wrap_xTaskPriorityInherit(" in backend

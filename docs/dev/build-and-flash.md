@@ -113,6 +113,26 @@ not set `psram_app_exec: true`, and the default `flash kernel` clears a stray
 changed is refused by the stale-`sdkconfig` check; delete that directory once. See
 [App code in PSRAM](psram-app-exec.md).
 
+### DuneOS's own scheduler on an ESP32-S3
+
+`flash kernel --sched dsched` builds the kernel on DuneOS's scheduler instead of FreeRTOS, into `build-<board>.dsched/`;
+`dbt qemu --sched dsched` runs it on the emulated board. It is a trial: no board uses it by default, and it exists for the
+ESP32-S3 only. It combines with `--conformance`. Apps, the system image and `/data` are the same for both kernels.
+
+- ESP-IDF's own code still calls FreeRTOS. An adapter (`platform/esp_idf/sched/freertos`) answers those calls and nothing
+  else. `platform/esp_idf/sched/ledger.yaml` lists them by library; each build prints how many are left and refuses a new
+  one. Kernel code never adds one: it uses `duneos/osal.h`.
+- The first C code of the chip is ESP-IDF's. `DUNEOS_OWN_CHIP_START=1` in the environment chooses DuneOS's own, in
+  `build-<board>.dsched-own/`; it does not run on a real ESP32-S3 yet. `dbt` prints which start the image has.
+- The build refuses an image where an interrupt that comes during a flash write can reach the flash, and prints the calls
+  that lead there. The function needs `IRAM_ATTR` or a line in the adapter's `linker.lf`.
+- An interrupt handler written in C gets level 1. `esp_intr_alloc()` with level 2 or 3 only is refused, with a log line
+  that gives the source.
+- **A kernel that does not start gives the chip back.** After three failed starts in a row the board enters the ROM's
+  download mode by itself, and `flash kernel` works as usual. A start fails when a panic or a watchdog ends it, or when it
+  never reaches a minute of running. A board with no PC runs as usual, and switching it off and on is no failure.
+  A power cycle starts the count again.
+
 ### Measurement and 240 MHz builds
 
 `flash kernel --measure` builds a kernel that measures itself (interrupt-off time per core, interrupt-to-task latency, idle time, flash stops) into `build-<board>.measure/`. `--cpu-trial 240` or `240dfs` (dynamic frequency) runs the CPU at 240 MHz instead of 160, into `build-<board>.cpu240/` or `.cpu240dfs/`; the two flags combine. `--measure-gpio PIN` names a free pad for the GPIO latency probe (none is chosen by default). Results are `measure:` lines in `/run/measure` after `echo dump > /tmp/measure.ctl`. These are test kernels: no profile, board file or release selects them, and they do not combine with `--net-tune` or `--no-psram-exec`.

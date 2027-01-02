@@ -40,3 +40,14 @@ int duneos_hal_flash_erase(const duneos_hal_flash_t *flash, uint32_t off, size_t
 {
     return esp_partition_erase_range(part(flash), off, n) == ESP_OK ? 0 : -EIO;
 }
+
+#if CONFIG_DUNEOS_DIAG_OSAL_CONFORMANCE
+#include "duneos/diag_flash.h"
+#include "esp_flash.h"
+
+int duneos_diag_flash_id(void)
+{
+    uint32_t id;
+    return esp_flash_read_id(NULL, &id) == ESP_OK ? 0 : -EIO;
+}
+#endif
